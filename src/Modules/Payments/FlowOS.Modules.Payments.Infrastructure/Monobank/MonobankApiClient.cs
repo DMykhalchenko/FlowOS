@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,8 +11,13 @@ namespace FlowOS.Modules.Payments.Infrastructure.Monobank;
 public sealed class MonobankApiClient : IMonobankApiClient
 {
     private readonly HttpClient _http;
+    private readonly ILogger<MonobankApiClient> _logger;
 
-    public MonobankApiClient(HttpClient http) => _http = http;
+    public MonobankApiClient(HttpClient http, ILogger<MonobankApiClient> logger)
+    {
+        _http = http;
+        _logger = logger;
+    }
 
     public async Task<(string InvoiceId, string PageUrl)> CreateInvoiceAsync(
         long amountKopecks, string description, string orderId,
@@ -124,7 +130,109 @@ public sealed class MonobankApiClient : IMonobankApiClient
             if (string.IsNullOrWhiteSpace(result?.Status))
                 return null;
 
-            return new MonobankInvoiceStatusResult(result.Status, result.ErrCode, raw);
+            return new MonobankInvoiceStatusResult(result.Status, result.ErrCode, raw,
+                result.CancelList?.Select(c => new MonobankCancelEntry(c.Status, c.ExtRef)).ToList());
+        }
+    }
+
+    // #5057 — a refund. The only call in this client that MOVES MONEY, which is why its failure handling
+    // is the status query's and not the create's: a cancel whose response never arrived may still have
+    // executed, so an inconclusive answer must reach the caller as "unresolved" rather than as an
+    // exception the refund handler would have to guess the meaning of. Same short deadline for the same
+    // reason — it is called from a batch sweep as well as from a host action.
+    public async Task<MonobankCancelResult?> CancelInvoiceAsync(
+        string invoiceId, string extRef, long amountKopecks, string merchantToken, CancellationToken cancellationToken)
+    {
+        // `items` is deliberately absent. The Acquiring doc marks it required only «у випадку активованої
+        // опції фіскалізації», and CreateInvoiceAsync sends no basketOrder either — so a merchant with
+        // ПРРО on would need BOTH halves, and shipping half of it here would produce a cancel that fails
+        // at monobank for a reason the ledger cannot see. Whether our merchant has fiscalization enabled
+        // is not something this code can measure; #5057 records it as its own question.
+        var payload = new { invoiceId, extRef, amount = amountKopecks };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.monobank.ua/api/merchant/invoice/cancel")
+        {
+            Content = JsonContent.Create(payload, options: new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            })
+        };
+        request.Headers.Add("X-Token", merchantToken);
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(StatusQueryTimeout);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, deadline.Token).ConfigureAwait(false);
+        }
+        // LOGGED, unlike the status query above, and the asymmetry is the point: an unresolved STATUS is
+        // answered by asking again a tick later, while an unresolved CANCEL is a client's refund that has
+        // not happened. Every branch below returns the same `null`, so without a line here a rail that
+        // never works is indistinguishable from a provider that is merely slow — the row goes Pending,
+        // the sweep stays quiet (its only warning is the no-provider branch, which this rail no longer
+        // takes), and PaymentExpiryWorker reaps it 24h later with nothing written down anywhere. That is
+        // strictly less visible than the payment.refund_provider_unsupported this rail used to answer.
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex,
+                "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) did not reach the provider — unresolved.",
+                invoiceId, extRef);
+            return null;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) timed out after {Timeout} — unresolved.",
+                invoiceId, extRef, StatusQueryTimeout);
+            return null;
+        }
+
+        using (response)
+        {
+            // A 4xx here is NOT a refusal of the refund in the sense the ledger means. 400/404 say the
+            // request was malformed or the invoice is unknown to this token, 403 says the token is wrong,
+            // 429 says try later — none of them says "this money stays with the merchant", and the one
+            // that could (a rejected cancellation) arrives as a 200 carrying a status word. So every
+            // non-success answer is unresolved, and the status re-query decides.
+            if (!response.IsSuccessStatusCode)
+            {
+                // The body is what names the cause — a ПРРО merchant gets a 400 about missing `items`,
+                // which is a permanent configuration fault dressed as a transient one, and nothing else
+                // downstream can tell those apart.
+                var error = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) answered {StatusCode}: {Body} — unresolved.",
+                    invoiceId, extRef, (int)response.StatusCode, error);
+                return null;
+            }
+
+            var raw = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            CancelResponse? result;
+            try
+            {
+                result = JsonSerializer.Deserialize<CancelResponse>(raw);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex,
+                    "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) returned an unparseable body — unresolved.",
+                    invoiceId, extRef);
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(result?.Status))
+            {
+                _logger.LogWarning(
+                    "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) returned no status — unresolved.",
+                    invoiceId, extRef);
+                return null;
+            }
+
+            return new MonobankCancelResult(result.Status, raw);
         }
     }
 
@@ -136,5 +244,21 @@ public sealed class MonobankApiClient : IMonobankApiClient
     // it is the same invoice object — which is what lets one whitelist read both (MonobankInvoiceStatus).
     private sealed record InvoiceStatusResponse(
         [property: JsonPropertyName("status")] string? Status,
-        [property: JsonPropertyName("errCode")] string? ErrCode);
+        [property: JsonPropertyName("errCode")] string? ErrCode,
+        [property: JsonPropertyName("cancelList")] IReadOnlyList<CancelEntryResponse>? CancelList = null);
+
+    // Its OWN wire type rather than deserializing straight into MonobankCancelEntry, and the reason is a
+    // silent one: this client parses with default JsonSerializerOptions, which match property names
+    // CASE-SENSITIVELY. A port record named Status/ExtRef would bind nothing at all against monobank's
+    // `status`/`extRef` and hand every caller an entry of nulls — which reads exactly like "monobank has
+    // not listed this cancellation yet", the one answer that makes the sweep wait forever instead of
+    // resolving. Every other field on the wire here carries an explicit name for the same reason.
+    private sealed record CancelEntryResponse(
+        [property: JsonPropertyName("status")] string? Status,
+        [property: JsonPropertyName("extRef")] string? ExtRef);
+
+    // { "status": "processing", "createdDate": ..., "modifiedDate": ... } — the two dates are monobank's
+    // own bookkeeping and name nothing we correlate on, so only the status is read.
+    private sealed record CancelResponse(
+        [property: JsonPropertyName("status")] string? Status);
 }

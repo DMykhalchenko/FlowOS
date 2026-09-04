@@ -80,9 +80,45 @@ public sealed class ReconcileStuckRefundsHandler
                 continue;
             }
 
-            var result = await refundProvider
-                .CheckStatusAsync(order.Payee, original?.ProviderOrderRef ?? attempt.ProviderOrderRef, cancellationToken)
-                .ConfigureAwait(false);
+            // #5057 — ASKED ABOUT THE ATTEMPT, not about the charge. This used to pass the original's
+            // reference, which names the invoice: monobank returns every cancellation of an invoice in one
+            // cancelList, so with two refunds outstanding the answer was whichever entry came first. The
+            // attempt's own reference is already unique ({charge}:refund:{guid}) and is what went out as
+            // extRef, so it is the only thing that identifies THIS refund.
+            //
+            // ChargeProviderReference falls back to null when the original row could not be loaded, and a
+            // rail that needs it answers Unknown rather than asking about the wrong thing — the row waits
+            // for the next sweep instead of being settled on a guess.
+            var reference = new RefundReference(
+                order.Payee,
+                original?.ProviderOrderRef ?? attempt.ProviderOrderRef,
+                original?.MonobankInvoiceId?.Value,
+                attempt.ProviderOrderRef);
+
+            // GUARDED for the same reason the no-provider branch above is, and it was not: the handler's
+            // own rule is that one bad row must not abandon the rest of the batch, but the provider call
+            // sat outside it. IPaymentProviderCredentialResolver.ResolveAsync THROWS —
+            // payment.provider_not_connected for a Disconnected connection, and for a missing connection
+            // row at all in Staging/Production — and Decrypt throws on a key it cannot read. With the
+            // single SaveChangesAsync after the loop, one such row discarded every MarkRefundConfirmed
+            // already applied to earlier rows in the same pass. And GetStuckRefundsAsync orders
+            // oldest-first, so a row that throws on every tick blocked every row behind it until the
+            // stale-pending reaper took it 24h later.
+            //
+            // A cancellation is NOT swallowed: a worker being stopped must stop, and the provider's own
+            // internal timeout already comes back as Unknown rather than as an exception.
+            RefundResult result;
+            try
+            {
+                result = await refundProvider.CheckStatusAsync(reference, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex,
+                    "Refund attempt {PaymentId} (order {OrderId}, rail {Rail}) could not be queried — left unresolved for the next sweep.",
+                    attempt.Id, attempt.OrderId, attempt.Provider);
+                continue;
+            }
 
             switch (result.Outcome)
             {

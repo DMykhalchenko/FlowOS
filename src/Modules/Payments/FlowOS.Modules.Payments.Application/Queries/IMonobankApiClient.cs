@@ -31,11 +31,47 @@ public interface IMonobankApiClient
     /// </returns>
     Task<MonobankInvoiceStatusResult?> GetInvoiceStatusAsync(
         string invoiceId, string merchantToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels (refunds) a settled invoice — POST /api/merchant/invoice/cancel, «Скасування успішної оплати
+    /// рахунку». Unlike <see cref="GetInvoiceStatusAsync"/> this MOVES MONEY, so
+    /// <paramref name="extRef"/> is not optional to us even though the API marks it optional: it is the
+    /// only field that comes back in the invoice's <c>cancelList</c>, and without it two refunds of one
+    /// invoice cannot be told apart afterwards (#5057).
+    /// </summary>
+    /// <param name="amountKopecks">Minor units — a partial refund. The full amount when equal to the charge.</param>
+    /// <returns>
+    /// The status word the call answered with, or <c>null</c> when the call was INCONCLUSIVE — a transport
+    /// error, a non-success response, or a body carrying no status. Null is never "the refund was refused":
+    /// a cancel that we cannot confirm reached monobank may still have landed, and treating that as a
+    /// rejection is what re-sends a refund that already went out (DEC-069-A ruling #6).
+    /// </returns>
+    Task<MonobankCancelResult?> CancelInvoiceAsync(
+        string invoiceId, string extRef, long amountKopecks, string merchantToken, CancellationToken cancellationToken);
 }
+
+/// <summary>What POST /api/merchant/invoice/cancel answered. <paramref name="RawBody"/> is the evidence.</summary>
+public sealed record MonobankCancelResult(string Status, string RawBody);
+
+/// <summary>
+/// One entry of an invoice's <c>cancelList</c> — a single cancellation against that invoice.
+/// <paramref name="ExtRef"/> is the merchant's own reference for it, which is how a refund attempt finds
+/// ITS entry rather than a sibling's.
+/// </summary>
+public sealed record MonobankCancelEntry(string? Status, string? ExtRef);
 
 /// <summary>
 /// One invoice's status as monobank reports it. <paramref name="RawBody"/> is carried through as the
 /// settlement evidence the callback path stores, so a payment settled by re-query records the provider
 /// response that settled it rather than an empty string.
 /// </summary>
-public sealed record MonobankInvoiceStatusResult(string Status, string? FailureCode, string RawBody);
+/// <remarks>
+/// <paramref name="CancelList"/> is <c>null</c> — not an empty list — for an invoice nobody has refunded,
+/// because that is what monobank sends: the field is absent from the body rather than present and empty.
+/// Every caller that only asks about the CHARGE (the webhook path, the invoice sweep) therefore sees null,
+/// so read it with <c>?.</c> and never <c>.Count</c>. The refund path (#5057) is the only one that looks.
+/// One call answers both because it is one endpoint and one object: monobank reports a refund's progress
+/// inside the invoice it reverses, never as a resource of its own.
+/// </remarks>
+public sealed record MonobankInvoiceStatusResult(
+    string Status, string? FailureCode, string RawBody, IReadOnlyList<MonobankCancelEntry>? CancelList = null);

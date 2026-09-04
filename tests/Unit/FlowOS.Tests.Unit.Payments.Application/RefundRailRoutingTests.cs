@@ -75,8 +75,8 @@ public sealed class RefundRailRoutingTests
             new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await env.Monobank.Received(1).RefundAsync(
-            Arg.Any<ConnectionOwner>(), env.Original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>());
-        await env.LiqPay.DidNotReceiveWithAnyArgs().RefundAsync(default!, default!, default, default);
+            Arg.Is<RefundReference>(r => r.ChargeOrderRef == env.Original.ProviderOrderRef), 10000, Arg.Any<CancellationToken>());
+        await env.LiqPay.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public sealed class RefundRailRoutingTests
             new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await env.LiqPay.Received(1).RefundAsync(
-            Arg.Any<ConnectionOwner>(), env.Original.ProviderOrderRef, 10000, Arg.Any<CancellationToken>());
-        await env.Monobank.DidNotReceiveWithAnyArgs().RefundAsync(default!, default!, default, default);
+            Arg.Is<RefundReference>(r => r.ChargeOrderRef == env.Original.ProviderOrderRef), 10000, Arg.Any<CancellationToken>());
+        await env.Monobank.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);
     }
 
     // A rail with no implementation must REFUSE, not fall through to whichever provider happens to be
@@ -106,8 +106,8 @@ public sealed class RefundRailRoutingTests
                 new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
 
         Assert.Equal("payment.refund_provider_unsupported", error.Message);
-        await env.LiqPay.DidNotReceiveWithAnyArgs().RefundAsync(default!, default!, default, default);
-        await env.Monobank.DidNotReceiveWithAnyArgs().RefundAsync(default!, default!, default, default);
+        await env.LiqPay.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);
+        await env.Monobank.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);
 
         var rows = await env.Payments.GetByOrderAsync(env.Original.OrderId, Tenant, CancellationToken.None);
         Assert.DoesNotContain(rows, p => p.Kind is SettlementKind.Refund);
@@ -125,15 +125,18 @@ public sealed class RefundRailRoutingTests
         await env.Payments.AddAsync(attempt, CancellationToken.None);
         env.Stuck.Add(attempt);
 
-        env.Monobank.CheckStatusAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        env.Monobank.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         await env.Reconciler.HandleAsync(
             new ReconcileStuckRefundsCommand(Now, TimeSpan.FromMinutes(30)), CancellationToken.None);
 
+        // #5057 — and it is asked about THIS ATTEMPT. The reference used to be the original charge's,
+        // which names the invoice rather than the cancellation, so monobank's cancelList could answer
+        // about a sibling refund of the same invoice.
         await env.Monobank.Received(1).CheckStatusAsync(
-            Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await env.LiqPay.DidNotReceiveWithAnyArgs().CheckStatusAsync(default!, default!, default);
+            Arg.Is<RefundReference>(r => r.AttemptRef == attempt.ProviderOrderRef), Arg.Any<CancellationToken>());
+        await env.LiqPay.DidNotReceiveWithAnyArgs().CheckStatusAsync(default!, default);
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
     }
 
@@ -166,7 +169,7 @@ public sealed class RefundRailRoutingTests
         env.Stuck.Add(unsupported);
         env.Stuck.Add(supported);
 
-        env.LiqPay.CheckStatusAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         var resolved = await env.Reconciler.HandleAsync(
@@ -181,6 +184,52 @@ public sealed class RefundRailRoutingTests
         // TTL. The sweep declining to guess is the assertion here; the row's fate afterwards is that
         // worker's, and the handler logs a Warning naming it precisely because it will not survive.
         Assert.Equal(PaymentStatus.Pending, unsupported.Status);
+    }
+
+    // #5057 — the SAME batch-continuation rule, applied to the case the no-provider guard above does not
+    // cover: the provider call itself throwing. IPaymentProviderCredentialResolver.ResolveAsync throws
+    // payment.provider_not_connected for a Disconnected connection and for a missing connection row in
+    // Staging/Production, so this is an ordinary production state, not an exotic one. With a single
+    // SaveChangesAsync after the loop, one such row used to discard every transition already applied to
+    // earlier rows in the pass — and since GetStuckRefundsAsync orders oldest-first, a row that throws
+    // every tick blocked everything behind it until the stale-pending reaper took it 24h later.
+    [Fact]
+    public async Task TheReconciliationSweep_SurvivesAProviderThatThrows_AndStillResolvesTheRestOfTheBatch()
+    {
+        var env = await EnvAsync(PaymentProvider.Monobank);
+        var throwing = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(throwing, CancellationToken.None);
+
+        // A second order, for the same reason the unsupported-rail case needs one: uq_payments_pending_refund
+        // permits at most one Pending refund per order.
+        var otherOrder = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client,
+            $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var liqPayOriginal = Payment.Create(Tenant, otherOrder.Id, Client, $"order-{Guid.NewGuid():N}", 10000,
+            "Хатха-йога", provider: PaymentProvider.LiqPay);
+        liqPayOriginal.MarkCompleted("callback", Now);
+        liqPayOriginal.MarkRefundOwed("booking.cancelled", Now);
+        await env.Payments.AddAsync(liqPayOriginal, CancellationToken.None);
+        var behindIt = Payment.CreateRefundAttempt(Tenant, otherOrder.Id, liqPayOriginal, 10000,
+            $"{liqPayOriginal.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(behindIt, CancellationToken.None);
+        env.Orders.FindAsync(otherOrder.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(otherOrder);
+
+        env.Monobank.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns<Task<RefundResult>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        env.Stuck.Add(throwing);   // oldest-first: the thrower is in front
+        env.Stuck.Add(behindIt);
+
+        var resolved = await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now, TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        Assert.Equal(1, resolved);
+        Assert.Equal(PaymentStatus.Completed, behindIt.Status);
+        // Left for the next sweep — never guessed into a status by an exception.
+        Assert.Equal(PaymentStatus.Pending, throwing.Status);
     }
 
     // Two implementations claiming one rail has no safe resolution — either choice sends real money
@@ -214,12 +263,12 @@ public sealed class RefundRailRoutingTests
 
         var liqPay = Substitute.For<IRefundProvider>();
         liqPay.Provider.Returns(PaymentProvider.LiqPay);
-        liqPay.RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+        liqPay.RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         var monobank = Substitute.For<IRefundProvider>();
         monobank.Provider.Returns(PaymentProvider.Monobank);
-        monobank.RefundAsync(Arg.Any<ConnectionOwner>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+        monobank.RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         var registry = new RefundProviderRegistry([liqPay, monobank]);

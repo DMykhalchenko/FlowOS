@@ -75,9 +75,11 @@ public sealed class SettleRefundHandler
 
         // Saved Pending BEFORE the provider call: a query-then-insert idempotency check has a TOCTOU
         // window that only the DB constraint closes, so this row — and the constraint it lands on — is
-        // the authoritative guard against a concurrent second attempt (ruling #4). The provider call is
-        // dispatched with the ORIGINAL charge's provider-facing reference as the idempotency key
-        // (ruling #4's third layer) — LiqPay matches a refund to the charge it reverses by that key.
+        // the authoritative guard against a concurrent second attempt (ruling #4). Ruling #4's third layer
+        // is the provider-side idempotency key, and which reference plays that role is the RAIL's answer,
+        // not this handler's (#5057): LiqPay matches a refund to the charge by our order reference, while
+        // monobank keys on the attempt's own extRef against its invoice. Both are on the RefundReference
+        // built below.
         await _payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -85,7 +87,15 @@ public sealed class SettleRefundHandler
         var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.order_not_found");
 
-        var result = await refundProvider.RefundAsync(order.Payee, original.ProviderOrderRef, amount, cancellationToken)
+        // #5057 — the rail picks the field it needs off this rather than being handed LiqPay's. The invoice
+        // id is read from the ORIGINAL charge (a refund row never carries one, deliberately: two rows
+        // sharing an invoice id would break FindByMonobankInvoiceIdAsync, which the callback path uses to
+        // find the payment an invoice belongs to), and the attempt's own reference goes out as monobank's
+        // extRef so the status sweep can find this cancellation and not a sibling's.
+        var reference = new RefundReference(
+            order.Payee, original.ProviderOrderRef, original.MonobankInvoiceId?.Value, attempt.ProviderOrderRef);
+
+        var result = await refundProvider.RefundAsync(reference, amount, cancellationToken)
             .ConfigureAwait(false);
 
         switch (result.Outcome)

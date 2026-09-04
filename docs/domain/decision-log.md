@@ -2117,6 +2117,19 @@ code-anchor) and are removed from that file as they are formalized.
   3. **Scope** — v1 ships **LiqPay only**, behind an `IRefundProvider` abstraction. Monobank is a fast
      follow, blocked on verifying `invoice/cancel` semantics (partial amounts, sync-vs-webhook) against
      live provider docs. Unverified provider mechanics never ship against real money.
+
+     **The fast follow landed in #5057, and the block above is what shaped it.** `MonobankRefundProvider`
+     calls `POST /api/merchant/invoice/cancel` with the invoice id and a per-attempt `extRef`, and reads
+     the outcome back out of the invoice's `cancelList` by that same `extRef` — which is the only field
+     that tells two refunds of one invoice apart. The verification came back PARTIAL and the
+     implementation says so rather than papering over it: the Acquiring doc (read 2026-09-04) publishes
+     the cancel response's *shape* (`{status, createdDate, modifiedDate}`) and one sample word,
+     `processing`, but **enumerates no status vocabulary**. So `MonobankCancelStatus` maps only `success`
+     and `failure` and sends every other word to `Unknown` — ruling #6's third value is what makes
+     shipping against an unpublished vocabulary safe rather than lucky, since an unrecognised answer
+     leaves the money alone and asks again. Partial amounts are supported (`amount` in minor units);
+     `items` is still NOT sent, so a merchant with ПРРО fiscalization enabled would need both this and
+     `CreateInvoiceAsync`'s `basketOrder` — an open question #5057 records rather than guesses at.
   4. **Idempotency guard strength** — a DB-level partial unique index is required; an app-level check
      alone is not sufficient (TOCTOU under concurrent hosts):
      `CREATE UNIQUE INDEX uq_payments_pending_refund ON payments (tenant_id, order_id) WHERE kind = 'Refund' AND status = 'Pending'`.
