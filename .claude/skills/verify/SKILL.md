@@ -48,7 +48,7 @@ curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_c
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
 
-## The four gates, and why they are here and not in a reference
+## The five gates, and why they are here and not in a reference
 
 Everything below this line is a command or an invariant. The reasoning, the incidents, and the
 container setup live in `references/` — but these four rules do not, because a rule that loads only
@@ -65,6 +65,11 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
 4. **A screenshot proves a key EXISTS, never that it WORKS.** The Definition of Done asks for the
    action actually taken against a live database. The claims gate (`claims.js`) is that check —
    `references/sweeps-and-claims.md`.
+5. **A tall page can fail OR come back visibly corrupted, silently** (flowos-ops#1092).
+   `Page.captureScreenshot({captureBeyondViewport:true})` is unreliable on `chromedp/headless-shell`
+   past some page height (~2000–3939px measured at 1440 width) — sometimes an error, sometimes bytes
+   that decode fine but render wrong (a duplicated hero, a blank remainder). A returned `data` field
+   is not proof of a correct capture — `references/measurement-traps.md`.
 
 ## Where the detail lives
 
