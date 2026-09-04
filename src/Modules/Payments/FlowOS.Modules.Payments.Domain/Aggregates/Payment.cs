@@ -71,6 +71,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
+    [ExemptFromMoneyTransitionCoverage("persistence lifecycle hook, not a domain transition")]
     public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
@@ -166,6 +167,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // was often the only thing that would have let the payment complete (#3408).
     //
     // Idempotent: at-least-once sweeping must be able to see the same stale row twice.
+    [EndsWithoutMoney(typeof(PaymentExpired))]
     public void Expire(DateTimeOffset now)
     {
         if (Status is PaymentStatus.Expired)
@@ -198,6 +200,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     //
     // Idempotent, because the sweep is at-least-once: a second pass finds FailureLapsedAt set and returns
     // without raising a second event.
+    [ExemptFromMoneyTransitionCoverage(
+        "records the grace window elapsing on an already-Failed row; the abandonment already happened " +
+        "when the row went Failed, so this is not itself a settlement or an abandonment")]
     public void LapseAfterFailure(DateTimeOffset now)
     {
         if (FailureLapsedAt is not null)
@@ -228,6 +233,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // own creating command (RecordOfflinePayment, RecordComp, RepointOrderSubject) — checked one by one
     // rather than assumed, because the sibling of this bug was an enumeration claimed exhaustive after
     // one alternative was examined.
+    [SettlesMoneyIn(typeof(PaymentAccepted))]
     public void Accept(string method, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
@@ -244,6 +250,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider));
     }
 
+    [SettlesMoneyIn(typeof(PaymentCompleted))]
     public void MarkCompleted(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
@@ -257,6 +264,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
     }
 
+    [EndsWithoutMoney(typeof(PaymentFailed))]
     public void MarkFailed(string failureCode, string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
@@ -271,6 +279,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
     }
 
+    [ExemptFromMoneyTransitionCoverage("starts a charge; carries no settlement or abandonment status change")]
     public void AttachMonobankInvoice(MonobankInvoiceId invoiceId, string pageUrl, DateTimeOffset now)
     {
         if (Status != PaymentStatus.Pending)
@@ -280,6 +289,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new MonobankInvoiceCreated(TenantId, Id, ProviderOrderRef, invoiceId, pageUrl, now));
     }
 
+    [SettlesMoneyIn(typeof(MonobankPaymentCompleted))]
     public void MarkCompletedByMonobank(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
@@ -296,6 +306,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new MonobankPaymentCompleted(TenantId, Id, ProviderOrderRef, MonobankInvoiceId.Value, now));
     }
 
+    [EndsWithoutMoney(typeof(MonobankPaymentFailed))]
     public void MarkFailedByMonobank(string failureCode, string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
@@ -324,6 +335,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // here. Flipping straight to Completed would tell the studio a seat is filled that may already be
     // sold to someone else. The money is real, so the row goes to RefundOwed instead: settled, but owed
     // back, exactly like any other row this studio cannot honour (INV-PAY-016 addendum, DEC-112).
+    [ExemptFromMoneyTransitionCoverage(
+        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
     public void MarkCompletedByMonobankAfterFailure(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
@@ -351,6 +365,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // models like the online (Monobank) flow and NOT the manual Accept: Create (Pending) → record the
     // operation token as the terminal handoff starts → MarkPosChargeCompleted/Failed on the check.php
     // result. The order must NOT be fulfilled before completion — a token in flight is not money received.
+    [ExemptFromMoneyTransitionCoverage("opens the POS handoff; no settlement or abandonment status change")]
     public void InitiatePosCharge(PosOperationToken token, DateTimeOffset now)
     {
         if (Status != PaymentStatus.Pending)
@@ -363,6 +378,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PosChargeInitiated(TenantId, Id, ProviderOrderRef, now));
     }
 
+    [SettlesMoneyIn(typeof(PosChargeCompleted))]
     public void MarkPosChargeCompleted(string bankReference, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
@@ -381,6 +397,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PosChargeCompleted(TenantId, Id, ProviderOrderRef, now));
     }
 
+    [EndsWithoutMoney(typeof(PosChargeFailed))]
     public void MarkPosChargeFailed(string failureCode, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
@@ -401,6 +418,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // RefundOwed, so that status must be an accepted starting point here too — a settlement that could
     // only ever be refunded before the obligation was recorded is a dock key wired to nothing (it was:
     // RefundPaymentHandler had zero production callers, and this guard is why it could never have had one).
+    [ExemptFromMoneyTransitionCoverage(
+        "reverses an already-settled row; money going OUT, not a first-time settlement or an abandonment")]
     public void MarkRefunded(string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -419,6 +438,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // back-office dashboard, out of band from IRefundProvider. Requires actor identity and a provider
     // transaction reference so the attestation is auditable and distinguishable from a real
     // IRefundProvider confirmation in every report that reads RefundSourceKind.
+    [ExemptFromMoneyTransitionCoverage(
+        "reverses an already-settled row via out-of-band attestation; not a first-time settlement or an abandonment")]
     public void MarkRefundedManually(string reason, string actorId, string providerTransactionReference, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -447,6 +468,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // it rather than silently widening the set a report has to know about. Checked AFTER the idempotent
     // early-return above it, not before — a replay of an already-RefundOwed row must still no-op per the
     // DEC-069 at-least-once guarantee, whatever reason string a stale or misbehaving caller passes it.
+    [ExemptFromMoneyTransitionCoverage(
+        "records an already-settled row is now owed back; not itself a first-time settlement or an abandonment")]
     public void MarkRefundOwed(string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -470,6 +493,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Refund-kind row itself, never on the charge row it reverses — the charge row stays RefundOwed
     // (ruling #1); whether the order is now fully settled is an application-layer question over the
     // whole ledger, not something this single row can answer.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own money leaving (Kind is Refund by construction); excluded from money-IN by definition")]
     public void MarkRefundConfirmed(DateTimeOffset now)
     {
         if (Kind is not SettlementKind.Refund)
@@ -486,6 +511,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // DEC-069-A (#3419) — the provider EXPLICITLY rejected this refund attempt (never for a timeout or an
     // ambiguous response — ruling #6 keeps an ambiguous attempt Pending for the reconciliation worker).
     // The original charge row is untouched: it stays RefundOwed so a host can retry the attempt.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own refusal; the original charge stays untouched, and it lands in RefundFailed, " +
+        "not Failed — excluded from abandonment by construction")]
     public void MarkRefundRejected(string failureCode, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);

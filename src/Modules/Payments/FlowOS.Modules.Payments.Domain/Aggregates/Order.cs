@@ -49,6 +49,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
+    [ExemptFromMoneyTransitionCoverage("persistence lifecycle hook, not a domain transition")]
     public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
@@ -152,6 +153,9 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // was real and paid; that money is owed BACK, not voided away, and PaymentRefundOwedOnBookingCancellationHandler
     // records that on the Payment side. Voiding here would make a paid order silently stop reading as a
     // debt-that-was-paid, which is a different fact.
+    [ExemptFromMoneyTransitionCoverage(
+        "the CONSEQUENCE a subscriber applies after deciding, not an announcement of abandonment — folding " +
+        "it into the abandonment surface would demand a cancellation subscriber for every ordinary void")]
     public void Void(IEnumerable<SettlementLine> settlements, string reason, DateTimeOffset now)
     {
         if (IsVoided)
@@ -182,6 +186,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // Idempotent, and the marker is why: the sweep runs every 15 minutes forever, so without a recorded
     // lapse an order that no subscriber acts on re-announces on every tick for the life of the row.
     // Mirrors Payment.FailureLapsedAt, which exists for the same reason.
+    [EndsWithoutMoney(typeof(OrderAbandonedWithoutAttempt))]
     public void LapseWithoutAttempt(DateTimeOffset now)
     {
         if (AttemptLapsedAt is not null || IsVoided)
