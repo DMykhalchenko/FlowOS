@@ -160,8 +160,11 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements));
 
-        // «Сторінки» — the studio's Content-Hub pages (#2510), replacing the retired /admin/content index.
-        // Tenant-scoped like the two above, and resolved through the same single OR conditional. AllowsCreate
+        // «Сторінки» — Content-Hub pages (#2510), replacing the retired /admin/content index. WHOSE pages
+        // is the worn facet's question since #5013: Host → the studio's tenant pages, Teacher → the
+        // actor's own platform pages (the Practitioner Content Hub, whose only entry point this is). The
+        // descriptor is the same either way — the subject is chosen in DefaultActiveFeedStore, so this
+        // OR conditional is unchanged and is no longer "tenant-scoped like the two above". AllowsCreate
         // stays FALSE: the cell has its own create trigger routing to the editor FORM, rather than the
         // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))

@@ -435,7 +435,7 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.ContentCreate"]"
-                               Detail="@Localizer["Feed.ContentCreateHint"]"
+                               Detail="@Localizer[ContentCreateHintKey]"
                                Href="@($"{ContentEditorBase}/new")" />
                     @if (_items.Count == 0)
                     {
@@ -1795,6 +1795,14 @@
     // that can hold this cell is editing the studio's.
     private string ContentEditorBase =>
         _actualFacet == FeedRole.Teacher ? "/practitioner/content" : "/admin/content";
+
+    // #5013 — the hint has to follow the facet for the same reason the route does. It reads "…сторінку
+    // студії" / "on your studio site", which is a false statement to a teacher: wearing Teacher this
+    // trigger files the page in the practitioner's OWN hub, published at /p/{slug}/pages/{slug}. The
+    // route was made facet-aware and the copy was not, so the cell said one thing and did another —
+    // caught by reading the rendered screenshot, not by a test, because both strings render fine.
+    private string ContentCreateHintKey =>
+        _actualFacet == FeedRole.Teacher ? "Feed.ContentCreateHintOwn" : "Feed.ContentCreateHint";
 
     private void OpenContentPage(ContentPageFeedItem item) =>
         Nav.NavigateTo($"{ContentEditorBase}/{item.Page.Id}");

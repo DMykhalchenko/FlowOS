@@ -15,8 +15,8 @@
 
 The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`). It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
 
-> **How it is reached: nothing reaches it today (FlowOS#5013).** This spec said "reached via the gear →
-> «Контент-хаб»" from the day it was written, and that entry point was removed by the ratified #2132
+> **How it is reached: the «Сторінки» feed cell, wearing the Teacher facet (FlowOS#5013).** Nothing
+> reached it before that. This spec said "reached via the gear → «Контент-хаб»" from the day it was written, and that entry point was removed by the ratified #2132
 > settings-ring redesign — `SettingsPage.razor`'s ring comment ends "(Контент-хаб removed.)", and
 > page-canon §5a states the rule: *«Контент-хаб is removed from settings — it's a content destination
 > (its own feed-pattern page), not a setting.»* Nothing replaced it. `grep -rn '/practitioner/content'`
@@ -41,9 +41,10 @@ The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{Pa
 > **Host ⟺ has a tenant**, an independent practitioner has no tenant and therefore no tenant pages to
 > orphan, and a person holding both facets reaches either set by switching the one they wear.
 >
-> The cell's binding guard is `tenantId.HasValue` today (`DefaultActiveFeedStore`), which is why a
-> dependent teacher and an independent practitioner get no cell at all — that guard is what #5013
-> changes.
+> The cell's binding guard was `tenantId.HasValue`, which is why a dependent teacher and an independent
+> practitioner got no cell at all; #5013 replaced it with one case per facet (`actualFacet == Host &&
+> tenantId.HasValue` / `actualFacet == Teacher`), each naming its own facet rather than "not the other
+> one".
 
 ## Component inventory
 
