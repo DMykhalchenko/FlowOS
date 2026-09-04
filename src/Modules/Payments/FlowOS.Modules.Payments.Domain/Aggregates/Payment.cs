@@ -210,9 +210,30 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentAbandonmentLapsed(TenantId, Id, ProviderOrderRef, now, Provider));
     }
 
+    // #5084 — a REFUND ATTEMPT is not acceptable, and `IsSettleable` alone could not say so. Accept
+    // records that money was RECEIVED; a SettlementKind.Refund row exists to send money OUT, so
+    // accepting one writes the opposite of what happened into the ledger and the order's outstanding
+    // arithmetic reads it as an inbound settlement.
+    //
+    // It was reachable because a refund attempt is `Pending` by construction (CreateRefundAttempt saves
+    // the row before the provider call), and `Pending` was doing duty as a proxy for "a charge awaiting
+    // confirmation" in three places at once — this guard, the host's pending-payments query, and the
+    // sheet that renders it. The proxy stopped holding when #3419 gave a refund attempt its own row.
+    //
+    // Guarded here rather than only in the query, because this is an invariant of the aggregate and the
+    // query is a filter on what a host is SHOWN. A refund attempt's lifecycle is MarkRefundConfirmed /
+    // MarkRefundRejected; Accept has no meaning on it from any caller.
+    //
+    // Only Refund, deliberately. Cash, Comp and CreditOwed all reach Accept legitimately, each from its
+    // own creating command (RecordOfflinePayment, RecordComp, RepointOrderSubject) — checked one by one
+    // rather than assumed, because the sibling of this bug was an enumeration claimed exhaustive after
+    // one alternative was examined.
     public void Accept(string method, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
+
+        if (Kind is SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_not_acceptable");
 
         if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");

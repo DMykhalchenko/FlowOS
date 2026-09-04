@@ -159,6 +159,12 @@ public static class DomainErrorCodes
         // on that provider yet. User-facing, because the host presses «Повернути» and must be told why
         // nothing happened rather than watching a refund that silently went to the wrong provider.
         public const string RefundProviderUnsupported = "payment.refund_provider_unsupported";
+        // #5084 — a host pressed «Прийняти» on a SettlementKind.Refund row. Accept records money
+        // RECEIVED; a refund row exists to send money OUT, so accepting one writes the opposite of what
+        // happened into the ledger. User-facing because the row was offered to the host as acceptable
+        // (it is Pending like any charge), so they must be told why the button did nothing rather than
+        // meeting a raw key — #4671 again.
+        public const string RefundNotAcceptable = "payment.refund_not_acceptable";
         // #5054 — two refund implementations claim the same rail. A composition mistake with no safe
         // resolution, so it refuses rather than picking one; localized because it surfaces through the
         // same host-facing catch as every other payment error, and a raw key on screen is #4671 again.
