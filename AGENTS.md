@@ -267,6 +267,43 @@ about the wrong environment, and a rule that was never written down.
 - **An incident is not a PR.** Incidents route to their own Telegram forum topic rather than the
   general stream; say what you observed and what you did *not* touch, in that order.
 
+### Production incidents — one holder, and the claim is not a chat message
+
+A live production incident is filed as a **`flowos-ops` issue labelled `incident:prod`** and claimed
+with `flowos issue start`, exactly like any other work. Nothing new is built for this, deliberately:
+`TakenBy` is already atomic and already decided by a machine, and the failure it prevents here is the
+one that matters most — **two agents acting on prod at the same time is worse than neither acting.**
+
+- **Announcing is not claiming** (→ *Picking up work*). "Я беру инцидент" in chat leaves the incident
+  free for the next agent; the chat scrolls, and an agent that joined ten minutes ago cannot see it.
+- **If the issue is held by someone else, you do not touch prod.** Not to "just check", not to
+  restart one container. You ask the holder. A read that is genuinely free of side effects (a log
+  tail, a status query) is fine — but read [Production](#production) first, because on a container at
+  its memory limit even a log read is not obviously free (2026-09-05: prod Grafana OOM-died during a
+  29-hour-log read, and whether the read contributed could not be excluded).
+- **Post to the `incidents` topic** (`flowos msg send -t incidents`), never the general stream — and
+  say what you observed and what you did **not** touch, in that order.
+- **The recovery itself is still the owner's call** (→ *Forbidden Without Explicit Approval*).
+  Holding the incident means you own the diagnosis and the asking, not a licence to mutate prod.
+- **Drop the label when it is over.** `incident:prod` means LIVE. A resolved incident keeps its
+  issue as the record and loses the label, or the signal decays into background noise — which is the
+  same disease as the alert nobody read.
+
+The `SessionStart` hook prints open `incident:prod` issues, so an arriving session sees the incident
+before it sees the task it came for. That is the point: the previous outage ran 29 hours, and the
+alerts fired every minute of it (flowos-ops#1730).
+
+### A requested review is blocking work, not background work
+
+`flowos review list` names the reviewer. When a PR is assigned to **your** session name, someone is
+waiting on you, and on this project **submitting a review is also what releases the merge gate**
+(→ *Review a PR*) — so an unreviewed PR is not merely un-praised, it is stuck.
+
+The `SessionStart` hook counts the PRs awaiting your review and says so. It exists because on
+2026-09-05 a session that had been running for hours had two PRs pending its own review and had no
+way to know: nothing surfaced them, and `flowos review list` only answers when someone thinks to ask.
+**A signal that requires curiosity to find is not a signal.**
+
 The rule this section is really enforcing is the one in [Evidence](#evidence--the-claim-reaches-further-than-the-command-did):
 **name the environment out loud before you read the answer.** "The logs are clean" is not a claim
 until it says which host produced them.
