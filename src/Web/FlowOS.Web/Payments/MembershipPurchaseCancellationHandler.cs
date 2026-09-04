@@ -182,10 +182,21 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
             // changing hands, so owing it back would invent a debt to the client (ADR-0017, #3444).
             // Idempotent under at-least-once delivery: a replay finds each row already RefundOwed and
             // MarkRefundOwed's own guard skips it.
+            //
+            // #5064 — COMMITTED PER ROW, not once for the whole loop: Payment now carries an xmin
+            // concurrency token, and a conflict on one row must not roll back every other row this
+            // cancellation legitimately marked RefundOwed. A lost race is logged and skipped — idempotent
+            // outbox redelivery is this handler's own retry mechanism.
+            var now = DateTimeOffset.UtcNow;
             foreach (var payment in owed)
-                payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, DateTimeOffset.UtcNow);
+            {
+                payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
 
-            await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+                    _logger.LogInformation(
+                        "Payment {PaymentId} was settled by another writer while marking it RefundOwed after membership purchase {PurchaseId} cancelled; left as that writer settled it.",
+                        payment.Id, purchaseId);
+            }
 
             _logger.LogWarning(
                 "Membership purchase {PurchaseId} was cancelled but its order {OrderId} carries settled payment(s) — recorded as refund-owed; the order is left standing rather than voided.",

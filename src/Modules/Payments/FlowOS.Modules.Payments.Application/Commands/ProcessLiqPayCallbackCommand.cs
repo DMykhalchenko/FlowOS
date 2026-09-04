@@ -107,8 +107,13 @@ public sealed class ProcessLiqPayCallbackHandler
         if (!payment.IsSettleable)
             return PaymentDto.From(payment);
 
-        await ApplyPaymentStatusAsync(payment, command, now, cancellationToken).ConfigureAwait(false);
-
+        // #5064 — the card-token side effect runs BEFORE the payment transition below, not after:
+        // SaveStoredPaymentMethodHandler.HandleAsync (via StoredPaymentMethodRepository.TryAddAsync) calls
+        // its OWN immediate SaveChangesAsync on this SAME shared DbContext. If `payment` were already
+        // dirty at that point, that unrelated save would ALSO flush payment's pending update — and if a
+        // concurrent writer had already settled the row, this early, unplanned save would throw
+        // DbUpdateConcurrencyException with nothing here to catch it, crashing the handler before it ever
+        // reaches the retry logic below.
         if (command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
         {
             var display = ParseCardMask(command.CardMask, command.CardBrand);
@@ -118,6 +123,8 @@ public sealed class ProcessLiqPayCallbackHandler
                     new ProviderToken(command.CardToken), display),
                 cancellationToken).ConfigureAwait(false);
         }
+
+        await ApplyPaymentStatusAsync(payment, command, now, cancellationToken).ConfigureAwait(false);
 
         // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
         // authoritative writer) can settle this exact row between our read above and this write. Reload

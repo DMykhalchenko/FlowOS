@@ -83,14 +83,34 @@ file sealed class FakeProEntitlementQuery(bool isPro = true) : IProEntitlementQu
 file sealed class FakePaymentRepository : IPaymentRepository
 {
     private readonly List<Payment> _store = [];
+
+    // #5064 — a mutation test proved the retry tests below were vacuous: this fake's Find* methods return
+    // the SAME shared instance the first attempt already mutated (no clone, no rollback on a simulated
+    // failure), so deleting a handler's entire retry block still left the assertions green — the
+    // in-memory mutation was visible either way. These counters are what actually distinguishes "the
+    // reload+reapply code ran" from "it didn't": the reload call site lives INSIDE the retry block, so
+    // deleting that block drops the count from 2 to 1 regardless of what the shared object looks like.
+    public int FindCallCount { get; private set; }
+    public int FindByProviderOrderRefCallCount { get; private set; }
+    public int FindByMonobankInvoiceIdCallCount { get; private set; }
+
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    {
+        FindCallCount++;
+        return Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    }
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
+    {
+        FindByProviderOrderRefCallCount++;
+        return Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
+    }
     public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.TenantId == tenantId && p.OrderId == orderId).ToList());
     public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.MonobankInvoiceId == invoiceId));
+    {
+        FindByMonobankInvoiceIdCallCount++;
+        return Task.FromResult(_store.FirstOrDefault(p => p.MonobankInvoiceId == invoiceId));
+    }
     // #2479 — the «Оплати» cell's window; this fake holds no payments, so an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
@@ -420,9 +440,17 @@ public sealed class PaymentApplicationTests
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry", 85000, "Mat", PosToken), CancellationToken.None);
 
         payments.NextSaveLosesTheConcurrencyRace = true;
+        var findsBefore = payments.FindCallCount;
 
         await new MarkPosChargeCompletedHandler(payments, connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-retry"), CancellationToken.None);
+
+        // #5064 — a mutation test proved a version of this assertion alone is vacuous: the fake's FindAsync
+        // returns the SAME instance the first attempt already mutated, so the final status looks right
+        // even with the whole retry block deleted. The call-count delta is what actually distinguishes
+        // "the handler reloaded and reapplied" from "the in-memory mutation was visible anyway" — the
+        // reload's FindAsync call lives INSIDE the retry block, so deleting it drops this from 2 to 1.
+        Assert.Equal(2, payments.FindCallCount - findsBefore);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
@@ -1424,12 +1452,19 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         repo.NextSaveLosesTheConcurrencyRace = true;
+        var findsBefore = repo.FindByMonobankInvoiceIdCallCount;
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_retry", "success", null, "{}", "sig"),
             CancellationToken.None);
+
+        // #5064 — a mutation test proved the final-status assertion alone is vacuous (the fake's
+        // FindByMonobankInvoiceIdAsync returns the SAME instance the first attempt already mutated). The
+        // call-count delta is what actually proves the reload+reapply ran: that call site lives INSIDE the
+        // retry block, so deleting the block drops this from 2 to 1.
+        Assert.Equal(2, repo.FindByMonobankInvoiceIdCallCount - findsBefore);
 
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_retry"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
@@ -1965,7 +2000,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         await ARefusedLiqPayPaymentAsync(repo, "order-just-declined");
 
-        var lapsed = await new LapseFailedPaymentsHandler(repo).HandleAsync(
+        var lapsed = await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(
             new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(30)), CancellationToken.None);
 
         Assert.Equal(0, lapsed);
@@ -1981,10 +2016,10 @@ public sealed class PaymentApplicationTests
 
         var sweep = new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30));
 
-        Assert.Equal(1, await new LapseFailedPaymentsHandler(repo).HandleAsync(sweep, CancellationToken.None));
+        Assert.Equal(1, await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(sweep, CancellationToken.None));
 
         // At-least-once: the second sweep finds the same row and must not lapse it again.
-        Assert.Equal(0, await new LapseFailedPaymentsHandler(repo).HandleAsync(sweep, CancellationToken.None));
+        Assert.Equal(0, await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(sweep, CancellationToken.None));
     }
 
     [Fact]

@@ -113,17 +113,25 @@ public sealed class SettleRefundHandler
             var reloadedOriginal = await _payments.FindAsync(original.Id, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("payment.not_found");
 
-            try
-            {
+            // #5064 — ApplyRefundOutcome's own guards make this safe to reapply unconditionally: it never
+            // throws for "already applied by someone else" (MarkRefundConfirmed/MarkRefundRejected no-op
+            // via IsSettleable, and original.MarkRefunded is skipped once original is already Refunded).
+            // A PREVIOUS version of this retry wrapped the call in try/catch and returned the reloaded
+            // (but unsaved) attempt on any InvalidOperationException — silently reporting a Completed
+            // attempt the database still held as Pending, because the provider-confirmed
+            // MarkRefundConfirmed had already applied in memory before the unrelated MarkRefunded throw
+            // discarded the whole re-application. Fixed at the source (the guard below) rather than
+            // papered over here.
+            //
+            // Guarded on IsSettleable, same as ProcessLiqPayCallbackCommand's own retry: our whole
+            // transaction (both rows) rolled back on the lost race, so a fresh reload is normally
+            // Pending/RefundOwed again and safe to reapply — but if the reload instead shows `attempt`
+            // already resolved (a genuinely concurrent second SettleRefund call, or a replay), reapplying
+            // MarkRefundConfirmed/MarkRefundRejected a second time would throw `payment.invalid_transition`
+            // on a row that is, in fact, already correctly settled. Skipping in that case reports the
+            // truth instead of crashing on a re-application nobody needs.
+            if (reloadedAttempt.IsSettleable)
                 ApplyRefundOutcome(reloadedAttempt, reloadedOriginal, alreadyRefunded, amount, result, command.Reason, now);
-            }
-            catch (InvalidOperationException)
-            {
-                // The row moved to a state this outcome can no longer be applied to (e.g. another attempt
-                // already fully refunded `original`) — a legitimate fact change, not a bug. Report the
-                // attempt as it now stands rather than crashing on a re-application that is no longer valid.
-                return reloadedAttempt;
-            }
 
             if (!await _payments.TrySaveConcurrentlyAsync([reloadedAttempt, reloadedOriginal], cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
@@ -143,7 +151,13 @@ public sealed class SettleRefundHandler
                 attempt.MarkRefundConfirmed(now);
                 // No PartiallyRefunded status (ruling #1): the original row stays RefundOwed until the
                 // ledger, recomputed with THIS attempt's confirmed amount included, shows nothing left.
-                if (alreadyRefunded + amount >= original.AmountKopecks)
+                //
+                // #5064 — guarded against `original` already being Refunded (another attempt fully
+                // refunded it between this handler's read and a retry re-application): MarkRefunded throws
+                // `payment.refund_requires_completed` on a row that isn't Completed/Accepted/RefundOwed,
+                // and a retry must never let attempt's OWN valid confirmation (just above) go unsaved
+                // because a companion mutation it no longer needs to make turned out to be redundant.
+                if (alreadyRefunded + amount >= original.AmountKopecks && original.Status is not PaymentStatus.Refunded)
                     original.MarkRefunded(reason, now);
                 break;
             case RefundOutcome.ConfirmedRejected:

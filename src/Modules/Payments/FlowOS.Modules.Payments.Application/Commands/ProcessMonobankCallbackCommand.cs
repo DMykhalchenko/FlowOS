@@ -100,9 +100,15 @@ public sealed class ProcessMonobankCallbackHandler
 
         var now = DateTimeOffset.UtcNow;
 
-        var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
-        ApplyPaymentStatus(payment, command, hasPaymentStatus, now);
-
+        // #5064 — the wallet-creation side effect runs BEFORE the payment transition below, not after:
+        // SaveStoredPaymentMethodHandler.HandleAsync (via StoredPaymentMethodRepository.TryAddAsync) calls
+        // its OWN immediate SaveChangesAsync on this SAME shared DbContext. If `payment` were already
+        // dirty at that point (ApplyPaymentStatus already ran), that unrelated save would ALSO flush
+        // payment's pending update — and if a concurrent writer had already settled the row, this early,
+        // unplanned save would throw DbUpdateConcurrencyException with nothing here to catch it, crashing
+        // the handler before it ever reaches the retry logic below. Running this first, while `payment` is
+        // still Unchanged, means that save can only ever fail for ITS OWN reason (the unique-token
+        // violation TryAddAsync already handles), never for payment's.
         var isWalletCreation = command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken);
         if (isWalletCreation)
         {
@@ -113,6 +119,9 @@ public sealed class ProcessMonobankCallbackHandler
                     new ProviderToken(command.WalletCardToken!), display),
                 cancellationToken).ConfigureAwait(false);
         }
+
+        var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
+        ApplyPaymentStatus(payment, command, hasPaymentStatus, now);
 
         // An empty Status is legitimate only for a wallet-creation ping. A callback that carries neither
         // a payment status nor a wallet-created event is genuinely unexpected — a malformed payload or a

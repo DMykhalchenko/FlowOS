@@ -147,52 +147,20 @@ public sealed class ReconcileMonobankInvoicesHandler
 
         switch (outcome)
         {
+            // #5064 — this sweep is AUTHORITATIVE, not a presumption: `result` came from a REAL query
+            // against monobank's own status endpoint, the same kind of fact a webhook callback carries.
+            // A lost race here must therefore reload and reapply the SAME already-known result once
+            // (CommitSettlementAsync), never just skip-and-log the way ExpireStalePaymentsHandler does —
+            // skipping would let a local PRESUMPTION (e.g. the expiry worker's `Expired`) permanently
+            // shadow a fact this sweep already confirmed with the provider. And "permanently" is not
+            // hyperbole: GetStuckMonobankInvoicesAsync filters `Status == Pending`, so once this row is no
+            // longer Pending it drops out of this sweep's own query and is never re-queried again — a
+            // skipped conflict here would leave a genuinely-paid invoice reading Expired forever.
             case MonobankStatusOutcome.Completed:
             case MonobankStatusOutcome.Failed:
             case MonobankStatusOutcome.Expired:
-                // COMMITTED PER ROW, not once at the end of the batch — narrows the gap between this
-                // row's READ and its WRITE to one round trip, so a concurrent authoritative writer (a
-                // webhook, the host's manual Accept) racing this exact row has as small a window as
-                // possible to land in. #5064 closes what committing here narrows but does not close:
-                // Payment now carries an xmin concurrency token, so a writer who DOES land inside that
-                // window makes this SaveChanges fail cleanly instead of silently overwriting it and
-                // publishing a second, contradicting set of domain events.
-                if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                {
-                    _logger.LogInformation(
-                        "Monobank invoice {InvoiceId} was re-queried as {Status}, but another writer settled payment {PaymentId} first; left as that writer settled it.",
-                        invoiceId.Value, result.Status, payment.Id);
-                    return 0;
-                }
-
-                _logger.LogInformation(
-                    "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status}.",
-                    invoiceId.Value, result.Status);
-                return 1;
-
             case MonobankStatusOutcome.SettledAfterFailure:
-                // #5060 — NOT currently reachable through this handler: `GetStuckMonobankInvoicesAsync`
-                // filters `Status == Pending`, so a row already Failed is never loaded into `stuck` in the
-                // first place, and nothing in this method's own path sets `payment.Status` to Failed before
-                // this switch runs. Named explicitly anyway, rather than left to fall into `default` below,
-                // for the same reason `case "created" or "processing" or "hold"` is spelled out instead of
-                // reaching the unrecognised-word branch: a KNOWN outcome must never be reported (or
-                // silently dropped — `default` never calls SaveChangesAsync) as an unrecognised one if a
-                // future change to the stuck-query filter ever makes this reachable. #5064 — same
-                // concurrency-safe commit as the three cases above, for the same reason: if this DOES ever
-                // become reachable, it must not silently overwrite a concurrent authoritative write either.
-                if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                {
-                    _logger.LogInformation(
-                        "Monobank invoice {InvoiceId} was re-queried as completed after an earlier failure, but another writer settled payment {PaymentId} first; left as that writer settled it.",
-                        invoiceId.Value, payment.Id);
-                    return 0;
-                }
-
-                _logger.LogWarning(
-                    "Monobank invoice {InvoiceId} was re-queried and found completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
-                    invoiceId.Value, payment.Id);
-                return 1;
+                return await CommitSettlementAsync(payment, invoiceId, result, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
@@ -216,5 +184,56 @@ public sealed class ReconcileMonobankInvoicesHandler
                     invoiceId.Value, result.Status);
                 return 0;
         }
+    }
+
+    /// <returns>1 when this call committed the settlement, 0 otherwise (already settled by another writer, or lost the race twice).</returns>
+    private async Task<int> CommitSettlementAsync(
+        Payment payment, MonobankInvoiceId invoiceId, MonobankInvoiceStatusResult result, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // COMMITTED PER ROW, not once at the end of the batch — narrows the gap between this row's READ
+        // and its WRITE to one round trip, so a concurrent authoritative writer (a webhook, the host's
+        // manual Accept) racing this exact row has as small a window as possible to land in.
+        if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status}.",
+                invoiceId.Value, result.Status);
+            return 1;
+        }
+
+        // Lost the race. Reload and reapply the SAME already-known provider result once — never re-query
+        // monobank again, the fact we have is still true. MonobankInvoiceStatus.Apply reads the RELOADED
+        // row's current status, so it self-corrects regardless of what `outcome` originally was (e.g. a
+        // "success" result applied to a row the winner already marked Failed correctly falls into
+        // SettledAfterFailure, not a blind overwrite).
+        var reloaded = await _payments.FindByMonobankInvoiceIdAsync(invoiceId, cancellationToken).ConfigureAwait(false);
+        if (reloaded is null)
+            return 0; // gone by the time we retried — nothing left to apply the result to.
+
+        var retryOutcome = MonobankInvoiceStatus.Apply(reloaded, result.Status, result.FailureCode, result.RawBody, now);
+
+        if (retryOutcome is MonobankStatusOutcome.AlreadySettled)
+        {
+            _logger.LogInformation(
+                "Monobank invoice {InvoiceId} reports {Status}, but payment {PaymentId} was already settled by another writer with the same or a later fact; left as it is.",
+                invoiceId.Value, result.Status, reloaded.Id);
+            return 0;
+        }
+
+        if (!await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
+        {
+            // Bounded to one retry. A third writer squeezing into this exact window is left to the NEXT
+            // sweep tick — this row is still Pending-or-whatever-the-second-winner-left-it, and the sweep
+            // itself is the retry mechanism at that point.
+            _logger.LogWarning(
+                "Monobank invoice {InvoiceId} lost the concurrency race twice while being re-queried as {Status}; left for the next sweep tick.",
+                invoiceId.Value, result.Status);
+            return 0;
+        }
+
+        _logger.LogInformation(
+            "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status} (after one concurrency retry).",
+            invoiceId.Value, result.Status);
+        return 1;
     }
 }
