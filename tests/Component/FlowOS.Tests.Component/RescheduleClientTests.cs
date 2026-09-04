@@ -452,7 +452,7 @@ public sealed class RescheduleClientTests
         private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
 
         // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.
-        public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Payment>>([]);
         public List<Payment> Added { get; } = [];
         public FakeOrders Orders { get; } = new();

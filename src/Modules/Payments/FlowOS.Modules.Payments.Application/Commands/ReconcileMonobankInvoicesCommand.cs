@@ -22,9 +22,25 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // The answer is a READ-ONLY status query — it cannot move money, so retrying it is always safe — fed
 // through the SAME whitelist the webhook uses (MonobankInvoiceStatus), so the two paths cannot drift.
 //
-// `Grace` is passed in for the same reason ExpireStalePaymentsCommand's `Ttl` and
+// `Grace` and `MaxAge` are passed in for the same reason ExpireStalePaymentsCommand's `Ttl` and
 // ReconcileStuckRefundsCommand's `Grace` are: the domain has no opinion on how long a checkout may take,
 // the providers do, and the caller is the one configured with their windows.
+//
+// #5073 — the two together are a WINDOW, and `MaxAge` is the half that bounds a poison row. A row that
+// fails its outbound call on every tick — a permanently-revoked credential is the clean example — stays
+// Pending and stays at the HEAD of an OrderBy(CreatedAt) batch, so it reoccupies a slot on every tick
+// afterwards. Say the precondition out loud, because it is easy to read this as worse than it is: the
+// per-row catch below means ONE such row costs a wasted call and nothing else — every other row in the
+// batch is still processed. Starvation begins only once MORE THAN BatchSize rows are permanently
+// failing, at which point the batch is entirely poison and no younger row is ever reached. (So this
+// bound is also why BatchSize must not be shrunk casually: a smaller batch reaches that threshold with
+// fewer bad rows.)
+//
+// Nothing here ended that: what did was PaymentExpiryWorker's Ttl flipping the row out of Pending 24h
+// in, which is a private constant in a different worker, in a different file, that neither file named.
+// The bound is now this sweep's own and is stated where the sweep is, so changing that worker's Ttl for
+// its own unrelated reasons can no longer silently change this handler's behaviour.
+//
 // BatchSize is 50, not the 200 the sibling sweeps use, because this is the only one of them that makes an
 // outbound call PER ROW. The status query carries a 10-second deadline (MonobankApiClient), so a monobank
 // that is refusing every connection still costs at most ~8 minutes — inside the worker's 15-minute tick and
@@ -32,7 +48,20 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // minutes, overrun the tick, and flip the worker Unhealthy exactly when the provider is the thing that is
 // broken. Rows past the batch are not lost, only deferred: the query orders by CreatedAt, so the next tick
 // starts where this one stopped.
-public sealed record ReconcileMonobankInvoicesCommand(DateTimeOffset Now, TimeSpan Grace, int BatchSize = 50);
+public sealed record ReconcileMonobankInvoicesCommand(DateTimeOffset Now, TimeSpan Grace, TimeSpan MaxAge, int BatchSize = 50)
+{
+    // `Grace` and `MaxAge` are adjacent, interchangeable TimeSpans, and swapping them at a call site
+    // compiles. The result would be an INVERTED window — createdBefore earlier than createdNotBefore — so
+    // the query matches nothing, HandleAsync returns 0 before it logs anything, and monobank
+    // reconciliation is silently and completely off while looking exactly like "nothing is stuck". That
+    // is the failure this whole handler exists to end, so it refuses to be constructed that way rather
+    // than waiting for somebody to notice a sweep that settles zero rows forever.
+    public TimeSpan MaxAge { get; } = MaxAge > Grace
+        ? MaxAge
+        : throw new ArgumentOutOfRangeException(
+            nameof(MaxAge), MaxAge,
+            $"MaxAge must be greater than Grace ({Grace}); the window would otherwise be inverted and match nothing.");
+}
 
 public sealed class ReconcileMonobankInvoicesHandler
 {
@@ -57,7 +86,8 @@ public sealed class ReconcileMonobankInvoicesHandler
     public async Task<int> HandleAsync(ReconcileMonobankInvoicesCommand command, CancellationToken cancellationToken)
     {
         var stuck = await _payments
-            .GetStuckMonobankInvoicesAsync(command.Now - command.Grace, command.BatchSize, cancellationToken)
+            .GetStuckMonobankInvoicesAsync(
+                command.Now - command.Grace, command.Now - command.MaxAge, command.BatchSize, cancellationToken)
             .ConfigureAwait(false);
 
         if (stuck.Count == 0)
@@ -117,7 +147,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         // sweep runs long after the checkout it is asking about — so the resolver refusing with
         // payment.provider_not_connected is an ordinary outcome here, not an error. Skipped, not
         // thrown: this is a batch, and throwing would abandon every remaining row behind one
-        // disconnected studio. PaymentExpiryWorker's TTL still bounds such a row.
+        // disconnected studio. Such a row is bounded by this sweep's own MaxAge — it drops out of the
+        // batch once it is older than that — rather than by another worker's TTL (#5073).
         ResolvedProviderCredential credential;
         try
         {
@@ -172,7 +203,9 @@ public sealed class ReconcileMonobankInvoicesHandler
 
             case MonobankStatusOutcome.NonTerminal:
                 // Past validity = 3600 and monobank still says in-flight. Not an error and not
-                // actionable from here — the next sweep asks again, and the 24h TTL still bounds it.
+                // actionable from here — the next sweep asks again, and this command's own MaxAge bounds
+                // how long that continues (#5073; it named PaymentExpiryWorker's TTL until then, which is
+                // exactly the cross-file owner this issue removed from the sibling comment above).
                 _logger.LogInformation(
                     "Monobank invoice {InvoiceId} is still {Status} past its validity window; left pending.",
                     invoiceId.Value, result.Status);
