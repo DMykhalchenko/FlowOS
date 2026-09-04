@@ -97,6 +97,7 @@ public sealed class MonobankPublicKeyCacheTests
     // catch filter. The status belongs in the log instead, asserted separately below.
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]   // "Токен відсутній" — what this client used to provoke
+    [InlineData(HttpStatusCode.Unauthorized)] // not monobank's own, but anything fronting the API
     [InlineData(HttpStatusCode.Forbidden)]    // invalid token
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
@@ -113,6 +114,7 @@ public sealed class MonobankPublicKeyCacheTests
     // credential vs. touch nothing), and every one of them used to print as "not configured".
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, LogLevel.Error, "400")]
+    [InlineData(HttpStatusCode.Unauthorized, LogLevel.Error, "401")]
     [InlineData(HttpStatusCode.Forbidden, LogLevel.Error, "403")]
     [InlineData(HttpStatusCode.TooManyRequests, LogLevel.Warning, "429")]
     [InlineData(HttpStatusCode.ServiceUnavailable, LogLevel.Error, "503")]
@@ -129,6 +131,24 @@ public sealed class MonobankPublicKeyCacheTests
         Assert.Contains(expectedStatusText, entry.Message, StringComparison.Ordinal);
         // The reading, not only the number: a 429 must not tell anybody to go fix a credential.
         Assert.DoesNotContain("monobank_not_configured", entry.Message, StringComparison.Ordinal);
+    }
+
+    // 401 is not in monobank's own documented table for this endpoint, but a gateway in front of it can
+    // answer one, and reading it as an outage would send an operator looking in the wrong place.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task AnAuthFailure_ReadsAsABrokenCredential_NotAsAnOutage(HttpStatusCode status)
+    {
+        var (cache, _, _, log) = Cache(status: status);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => cache.GetPublicKeyAsync("tok", CancellationToken.None));
+
+        var message = Assert.Single(log.Entries).Message;
+        Assert.Contains("merchant token", message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("unexpected", message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

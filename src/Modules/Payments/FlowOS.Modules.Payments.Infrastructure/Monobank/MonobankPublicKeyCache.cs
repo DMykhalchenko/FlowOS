@@ -114,14 +114,21 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
         }
     }
 
-    // Every non-2xx from this endpoint threw — and printed — as monobank_not_configured, but the two
-    // classes the doc distinguishes call for OPPOSITE responses: 400 "Токен відсутній" / 403 "Токен
-    // невалідний" is a credential somebody has to fix, while 429 is monobank throttling us, which
-    // resolves on its own and which reacting to by rotating a credential would make worse. Nothing
-    // branches on this — the callback is dropped-with-200 either way (#5050) — so it is the operator's
-    // reading at 3am that the level and the status serve, and it matters more since the #5055 refetch
-    // cooldown, whose whole purpose is to keep us off that rate limit: if it ever fails to hold, 429 is
-    // the symptom.
+    // Every non-2xx from this endpoint threw — and printed — as monobank_not_configured, but the classes
+    // the doc distinguishes call for OPPOSITE responses: 400 "Токен відсутній" / 403 "Токен невалідний"
+    // (and a 401 from anything sitting in front of the API) is a credential somebody has to fix, while
+    // 429 is monobank throttling us, which resolves on its own and which reacting to by rotating a
+    // credential would make worse. It matters more since the #5055 refetch cooldown, whose whole purpose
+    // is to keep us off that rate limit: if it ever fails to hold, 429 is the symptom, and it printed as
+    // "not configured".
+    //
+    // Nothing branches on the status, and this deliberately does not claim what the CALLBACK then
+    // answers, because that differs by path and neither path is the 200 #5056's own text assumed: on the
+    // re-fetch after a failed verification MonobankSignatureService catches this and refuses the callback,
+    // while on an UNCACHED first fetch it escapes VerifySignatureAsync — which wraps only its second call
+    // — through ProcessMonobankCallbackHandler and the anonymous endpoint into DomainProblemDetailsMiddleware,
+    // which answers 422, so monobank retries. That escape is a pre-existing defect of its own (#5092),
+    // filed rather than widened into this change.
     //
     // The THROWN message stays exactly the error code, deliberately, against #5056's own suggestion of a
     // status suffix: DomainErrorLocalizer looks the code up by exact match and its IsDomainErrorCode
@@ -131,7 +138,7 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
     {
         var (level, reading) = status switch
         {
-            HttpStatusCode.BadRequest or HttpStatusCode.Forbidden =>
+            HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
                 (LogLevel.Error, "the stored merchant token is missing or invalid, and stays broken until somebody fixes it"),
             HttpStatusCode.TooManyRequests =>
                 (LogLevel.Warning, "monobank is throttling us; this clears on its own and rotating the credential would be wrong"),
@@ -140,7 +147,7 @@ public sealed class MonobankPublicKeyCache : IMonobankPublicKeyCache
 
         _logger.Log(
             level,
-            "monobank pubkey fetch failed with HTTP {Status} — {Reading}. The callback is dropped as unverified.",
+            "monobank pubkey fetch failed with HTTP {Status} — {Reading}. This callback cannot be verified.",
             (int)status,
             reading);
     }
