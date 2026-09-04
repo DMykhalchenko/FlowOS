@@ -23,9 +23,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      # --no-merges (FlowOS#5079): a merge commit introduces no content, so it certifies nothing and
-      # needs no sign-off — the standard DCO implementations (the DCO GitHub App / Probot, and kernel
-      # practice) skip them for that reason. Without it, bringing a branch up to date with
+      # --no-merges (FlowOS#5079): an ORDINARY merge commit introduces no content of its own, so it
+      # certifies nothing and needs no sign-off — the standard DCO implementations (the DCO GitHub
+      # App / Probot, and kernel practice) skip them for that reason.
+      #
+      # The exception, stated here so the next auditor meets it rather than deduces it: a merge CAN
+      # carry content — a conflict resolution, or a deliberate "evil merge" that edits the result —
+      # and after this flag that content is never sign-off-checked. That is a knowing trade, and the
+      # same one every standard DCO implementation makes: the alternative reds every ordinary merge
+      # to catch a rare case, which trains people to ignore the check and costs more than it saves.
+      # If it ever needs closing, the shape is to check merges whose diff against BOTH parents is
+      # non-empty, not to drop this flag. Without it, bringing a branch up to date with
       # `git merge main` — the documented recovery for a stale branch — reds this check even though
       # every authored commit is signed, and an agent following AGENTS.md verbatim (`git commit -s`)
       # cannot produce a signed merge commit at all. It reddened PR #5076 that way. Since
