@@ -37,13 +37,6 @@ regexes = [
   # a literal value — the rule's regex is naive about `x = configuration[...] ?? "default"` fallback
   # patterns and matches the expression instead of the literal after `??` (DevAdminSeeder.cs:15).
   '''\[$''',
-  # `null` as the captured value is a C# optional-parameter default or an explicit clear — never a
-  # secret, because it is the absence of one. The rule keys on the word `password` next to an `=`, so
-  # `string? password = null)` in a method signature matches it exactly as a connection string would
-  # (FlowOS#5015, a test helper seeding an account that deliberately has no password). Anchored and
-  # allowing the trailing `)` / `,` a signature ends with, so a real value merely CONTAINING "null"
-  # still trips the rule.
-  '''(?i)^null\s*[),]?$''',
 ]
 
 # --- Global allowlist ---------------------------------------------------------------------------
