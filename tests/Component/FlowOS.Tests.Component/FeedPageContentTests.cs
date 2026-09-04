@@ -76,6 +76,56 @@ public sealed class FeedPageContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-shell"));
     }
 
+    // #5013 — THE ENTRY POINT. The Practitioner Content Hub (`/practitioner/content`) had none at all:
+    // the gear item the canon named was removed by the ratified #2132 settings-ring redesign, page-canon
+    // §5a forbids putting it back (a content destination is not a setting), and nothing replaced it — so
+    // a practitioner could hold a populated, publicly-live page and have no in-product way to open it.
+    //
+    // Wearing TEACHER, this cell is that entry point: its rows lead to the actor's own editor.
+    [Fact]
+    public void ContentCell_WearingTeacher_OpensThePractitionerHub_NotTheStudioEditor()
+    {
+        var page = Item("About me", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-1));
+        var cut = RenderFeedAs(new ContentOnlyFeedStore([page]), AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        cut.Find(".fc-card").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() =>
+            Assert.EndsWith($"/practitioner/content/{page.Page.Id}", nav.Uri, StringComparison.Ordinal));
+        Assert.DoesNotContain("/admin/content", nav.Uri, StringComparison.Ordinal);
+    }
+
+    // The create trigger has to agree with the rows. Two hardcoded paths would be a working list whose
+    // create link files the new page in somebody else's Content Hub — and that reads as a permissions
+    // bug, not a routing one, which is what makes it expensive to find.
+    [Fact]
+    public void ContentCell_WearingTeacher_CreatesInThePractitionerHub()
+    {
+        var cut = RenderFeedAs(new ContentOnlyFeedStore([]), AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: false);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct a.asr")));
+        Assert.Equal("/practitioner/content/new", cut.Find(".fd-ct a.asr").GetAttribute("href"));
+    }
+
+    // THE CONTROL, and the more important half: a host must still reach the STUDIO's editor. Getting this
+    // wrong would fix an unreachable hub by making the studio's pages unreachable instead — the same
+    // defect mirrored, which is exactly the risk that held #5013 open while the facet question was open.
+    [Fact]
+    public void ContentCell_WearingHost_StillOpensTheStudioEditor()
+    {
+        var page = Item("About us", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-1));
+        var cut = RenderFeedAs(new ContentOnlyFeedStore([page]), AppFacet.Host, FlowOSRoles.Host, withTenant: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        cut.Find(".fc-card").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.EndsWith($"/admin/content/{page.Page.Id}", nav.Uri, StringComparison.Ordinal));
+        Assert.Equal("/admin/content/new", cut.Find(".fd-ct a.asr").GetAttribute("href"));
+    }
+
     // #3760 — EndUtc is the page's UpdatedAt, always in the past, so the class/slot «Відбулося» past-mark
     // would read on every row and say nothing (same bug and same fix as «Клієнти», #3373).
     [Fact]
@@ -154,6 +204,32 @@ public sealed class FeedPageContentTests : FlowOSTestContext
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
         ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
+    // #5013 — the same cell wearing a chosen facet. `ActiveFacetRoles` asks IsActiveAsync, not what the
+    // person holds, so the facet must be SET as well as claimed: a host who also teaches is a Teacher
+    // here only while wearing Teacher, which is precisely the case this fix exists for.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(
+        ContentOnlyFeedStore store, AppFacet facet, string role, bool withTenant)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+
+        List<Claim> claims =
+        [
+            new(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new(ClaimTypes.Role, role),
+        ];
+        if (withTenant) claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
