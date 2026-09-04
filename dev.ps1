@@ -22,6 +22,7 @@ $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
 $runnerCrashScript = Join-Path $repoRoot "scripts/tooling/runner-crash.ps1"
 $cliToolScript = Join-Path $repoRoot "scripts/tooling/flowos-cli-tool.ps1"
+$dotnetCaptureScript = Join-Path $repoRoot "scripts/tooling/dotnet-capture.ps1"
 $nugetConfigPath = Join-Path $repoRoot "NuGet.Config"
 
 if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
@@ -38,6 +39,11 @@ if (-not (Test-Path -LiteralPath $cliToolScript)) {
     throw "CLI provisioning helper not found: $cliToolScript"
 }
 . $cliToolScript
+
+if (-not (Test-Path -LiteralPath $dotnetCaptureScript)) {
+    throw "dotnet-capture helper not found: $dotnetCaptureScript"
+}
+. $dotnetCaptureScript
 
 function Invoke-Step {
     param(
@@ -63,27 +69,8 @@ function Invoke-DotNet {
     }
 }
 
-# Runs `dotnet` while still streaming its output live (Tee-Object, so a long CI run is not silent for
-# minutes) and returns both the exit code and the text, which the crash predicate above needs.
-# `$LASTEXITCODE` is the last NATIVE command's code and is unaffected by piping into a cmdlet.
-function Invoke-DotNetCaptured {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string[]]$Arguments
-    )
-
-    $captured = $null
-    # Tee-Object still passes each line on to the pipeline; without an explicit sink that output
-    # is an unreceived statement inside this function, so PowerShell folds it into the function's
-    # own return value instead of the host — silently corrupting `return` below (#5086).
-    & dotnet @Arguments 2>&1 | Tee-Object -Variable captured | Out-Host
-    $exitCode = $LASTEXITCODE
-
-    return [pscustomobject]@{
-        ExitCode = $exitCode
-        Output   = ($captured | Out-String)
-    }
-}
+# Invoke-DotNetCaptured now lives in scripts/tooling/dotnet-capture.ps1 (dot-sourced above), so
+# tests/Scripts/Test-DotNetCaptured.ps1 can dot-source the real function in isolation (#5086).
 
 function Confirm-Solution {
     if (-not (Test-Path -LiteralPath $solutionPath)) {
