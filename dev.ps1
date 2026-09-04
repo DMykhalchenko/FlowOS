@@ -21,6 +21,7 @@ $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
 $runnerCrashScript = Join-Path $repoRoot "scripts/tooling/runner-crash.ps1"
+$cliToolScript = Join-Path $repoRoot "scripts/tooling/flowos-cli-tool.ps1"
 $nugetConfigPath = Join-Path $repoRoot "NuGet.Config"
 
 if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
@@ -32,6 +33,11 @@ if (-not (Test-Path -LiteralPath $runnerCrashScript)) {
     throw "Runner-crash helper not found: $runnerCrashScript"
 }
 . $runnerCrashScript
+
+if (-not (Test-Path -LiteralPath $cliToolScript)) {
+    throw "CLI provisioning helper not found: $cliToolScript"
+}
+. $cliToolScript
 
 function Invoke-Step {
     param(
@@ -861,7 +867,11 @@ function Resolve-OpsPath {
 
 function Invoke-Tool {
     $packageId = "FlowOS.Ops.CLI"
-    $installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
+
+    # Both of these route through the helper so they read and write the tool store that is on PATH,
+    # not the repo-local one Initialize-Environment redirects DOTNET_CLI_HOME at (FlowOS#5088).
+    $installed = Test-FlowOSCliToolInstalled -PackageId $packageId
+    $toolPath = Get-FlowOSGlobalToolPath
 
     # Resolve the ops source: local checkout -> FLOWOS_CLI_SOURCE NuGet feed -> error.
     $opsPath = Resolve-OpsPath
@@ -880,36 +890,26 @@ function Invoke-Tool {
             }
         }
 
-        if ($installed) {
-            Invoke-Step -Name "Update flowos CLI" -Action {
-                & dotnet tool update --global $packageId --add-source $nugetOut
-                if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
-            }
-        } else {
-            Invoke-Step -Name "Install flowos CLI" -Action {
-                & dotnet tool install --global $packageId --add-source $nugetOut
-                if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
-            }
-        }
+        $source = $nugetOut
     } elseif ($env:FLOWOS_CLI_SOURCE) {
-        $source = @("--add-source", $env:FLOWOS_CLI_SOURCE)
-        if ($installed) {
-            Invoke-Step -Name "Update flowos CLI" -Action {
-                & dotnet tool update --global $packageId @source
-                if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
-            }
-        } else {
-            Invoke-Step -Name "Install flowos CLI" -Action {
-                & dotnet tool install --global $packageId @source
-                if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
-            }
-        }
+        $source = $env:FLOWOS_CLI_SOURCE
     } else {
         throw "flowos-ops source not found. Set FLOWOS_OPS_PATH to the local flowos-ops checkout, or FLOWOS_CLI_SOURCE to a NuGet feed URL."
     }
 
+    $operation = if ($installed) { "update" } else { "install" }
+    $stepName = if ($installed) { "Update flowos CLI" } else { "Install flowos CLI" }
+
+    Invoke-Step -Name $stepName -Action {
+        Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source)
+        if ($LASTEXITCODE -ne 0) { throw "dotnet tool $operation failed." }
+    }
+
     Write-Host ""
     Write-Host "flowos CLI ready." -ForegroundColor Green
+    # Named, not assumed: the defect this replaced wrote a second CLI into a store nothing puts on
+    # PATH and still printed this line (FlowOS#5088).
+    Write-Host "  Tool store:               $toolPath" -ForegroundColor White
     Write-Host "  Activate in this session: . ./scripts/tooling/activate.ps1" -ForegroundColor White
     Write-Host "  Then configure:           flowos init --repo-owner DMykhalchenko --repo-name FlowOS" -ForegroundColor White
 }
@@ -1229,12 +1229,18 @@ function Invoke-Setup {
             return
         }
 
+        # FlowOS#5088, same defect one tool over — MEASURED on DESKTOP-1B0B89L, where
+        # .flowos-tooling/dotnet-cli-home/.dotnet/tools held reportgenerator and ~/.dotnet/tools did
+        # not. A bare `--global` install runs under Initialize-Environment's DOTNET_CLI_HOME redirect
+        # and lands off PATH, so the `Get-Command` above never finds it, `coverage` says "Run
+        # './dev.ps1 setup' to install it", setup installs it into the same invisible store, and the
+        # loop never terminates while every step reports success.
         Write-Host "  Installing dotnet-reportgenerator-globaltool..." -ForegroundColor DarkGray
-        & dotnet tool install --global dotnet-reportgenerator-globaltool
+        Invoke-FlowOSGlobalTool -Arguments @("tool", "install", "--global", "dotnet-reportgenerator-globaltool")
         if ($LASTEXITCODE -ne 0) {
             Write-Host "  Installation failed. Install manually: dotnet tool install --global dotnet-reportgenerator-globaltool" -ForegroundColor Yellow
         } else {
-            Write-Host "  reportgenerator installed." -ForegroundColor Green
+            Write-Host "  reportgenerator installed into $(Get-FlowOSGlobalToolPath)." -ForegroundColor Green
         }
     }
 

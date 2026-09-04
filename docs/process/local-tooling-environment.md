@@ -163,6 +163,32 @@ Additional defaults:
 - `DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`
 - `DOTNET_CLI_TELEMETRY_OPTOUT=1`
 
+Recorded, not redirected:
+- `FLOWOS_USER_CLI_HOME` -> the `DOTNET_CLI_HOME` the redirect above displaced (the caller's, or the
+  user profile when unset)
+
+### `DOTNET_CLI_HOME` also owns the global tool store
+
+`dotnet tool ... --global` resolves its store from `DOTNET_CLI_HOME`, so the redirect moves *global
+tool installs* into `.flowos-tooling/dotnet-cli-home/.dotnet/tools` — a directory nothing puts on
+`PATH`. That is correct for the isolation this document is about and wrong for the one command whose
+job is to provision the tools the operator's shell runs: under the redirect, `dotnet tool list --global`
+reads the repo-local store, and an install lands beside the gates rather than on `PATH` while
+`~/.dotnet/tools` keeps whatever it had — with the step printing success either way (FlowOS#5088). For
+the CLI the store stayed empty and so `dev.ps1 tools` chose *install* every time, because the install
+it chose could not succeed (the `--prerelease` half above); `dev.ps1 setup` had no such second defect,
+so `reportgenerator` really did install — into
+`.flowos-tooling/dotnet-cli-home/.dotnet/tools`, where `Get-Command` cannot see it, so `dev.ps1
+coverage` asks for a `setup` that installs it there again, indefinitely.
+
+So provisioning does not run under the redirect. `scripts/tooling/flowos-cli-tool.ps1` owns every
+global-tool invocation this repo makes — the flowos CLI and `reportgenerator` — and swaps
+`DOTNET_CLI_HOME` back to `FLOWOS_USER_CLI_HOME` for the duration of each one, restoring it
+afterwards; both stages print the store they wrote to, so a green run names its target instead of
+leaving it assumed. One resolver (`Get-FlowOSUserCliHome`) answers for both the store written to and
+the path reported, because the two disagreeing is the same class of silent miss. Covered by
+`pwsh tests/Scripts/Test-CliToolProvisioning.ps1`.
+
 ## Normal Usage
 
 1. Configure hooks once:
