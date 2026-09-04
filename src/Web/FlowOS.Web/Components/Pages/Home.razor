@@ -100,54 +100,28 @@
         </div>
     </section>
 
-    @* #3976 — replaces the yoga-only 3D wheel: a lightweight abstraction of the real /me/feed shape
-       (tabs + avatar-initial rows + time/status), not a screenshot, so this section does not go
-       stale when the real feed's UI changes. Disciplines diversified per target-audience.md's
-       generalised "live transfer of practical knowledge requiring presence" — not yoga-only. *@
-    <section class="lp-feed" aria-labelledby="lp-feed-title">
+    @* #5096 — replaces the `lp-feed` imitation panel. The section's claim is BREADTH, and it is
+       now carried by running text at the section's own measure instead of by a copy of product UI.
+       The rule (docs/ui/pages/index/spec.md, "Scope field"): illustrate this claim with content the
+       product treats as OPEN, never with structure the product defines. Disciplines qualify —
+       DisciplineMastery keys mastery by a free-text discipline name, so there is no vocabulary here
+       to contradict; the old tab labels did not, and named cells the real feed does not have. *@
+    <section class="lp-scope" aria-labelledby="lp-scope-title">
         <div class="lp-section-inner">
-            <div class="lp-feed-head lp-scroll">
-                <p class="lp-eyebrow">@Localizer["Home.FeedEyebrow"]</p>
-                <h2 id="lp-feed-title">@Localizer["Home.FeedTitle"]</h2>
-                <p class="lp-section-lede">@Localizer["Home.FeedBody"]</p>
+            <div class="lp-scope-head lp-scroll">
+                <p class="lp-eyebrow">@Localizer["Home.ScopeEyebrow"]</p>
+                <h2 id="lp-scope-title">@Localizer["Home.ScopeTitle"]</h2>
+                <p class="lp-section-lede">@Localizer["Home.ScopeBody"]</p>
             </div>
-            <div class="lp-feed-panel lp-scroll" aria-hidden="true">
-                <div class="lp-feed-tabs">
-                    <span class="lp-feed-tab lp-feed-tab-active">@Localizer["Home.FeedTabDiscover"]</span>
-                    <span class="lp-feed-tab">@Localizer["Home.FeedTabLatest"]</span>
-                    <span class="lp-feed-tab">@Localizer["Home.FeedTabFavorites"]</span>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--take">H</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow1Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow1Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow1Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow1Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow1Status"]</div></div>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--water">V</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow2Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow2Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow2Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow2Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow2Status"]</div></div>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--take">U</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow3Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow3Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow3Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow3Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow3Status"]</div></div>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--water">P</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow4Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow4Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow4Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow4Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow4Status"]</div></div>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--take">S</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow5Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow5Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow5Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow5Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow5Status"]</div></div>
-                </div>
-                <div class="lp-feed-row">
-                    <span class="lp-feed-av lp-feed-av--water">K</span>
-                    <div class="lp-feed-mid"><div class="lp-feed-ctx">@Localizer["Home.FeedRow6Ctx"]</div><div class="lp-feed-title-text">@Localizer["Home.FeedRow6Title"]</div></div>
-                    <div class="lp-feed-right"><div class="lp-feed-time">@Localizer["Home.FeedRow6Time"]</div><div class="lp-feed-day">@Localizer["Home.FeedRow6Day"]</div><div class="lp-feed-status">@Localizer["Home.FeedRow6Status"]</div></div>
-                </div>
-            </div>
+            @* A real list, so assistive tech announces it as one; set inline in CSS so it wraps
+               like text. Middot separators are decorative ::after content, never markup. *@
+            <ul class="lp-scope-field lp-scroll">
+                @foreach (var discipline in ScopeDisciplines)
+                {
+                    <li class="lp-scope-item">@discipline</li>
+                }
+                <li class="lp-scope-item lp-scope-open">@Localizer["Home.ScopeOpenEnd"]</li>
+            </ul>
         </div>
     </section>
 
@@ -269,36 +243,49 @@
         <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
             <FlowWordmark Size="FlowWordmarkSize.Nav" />
         </a>
-        <nav class="lp-footer-links" aria-label="@Localizer["Home.FooterNavLabel"]">
-            <a class="lp-link" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
-            <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
-            <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
-            <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
-            @* #3976 — placeholder links (DoD: must not 404 as dead links). FAQ is a real in-page
-               anchor. Pricing became a real destination in #4151. Our thesis / Open source still have
-               no page — #4911: a fragment href never 404s but still reads as a real link that goes
-               nowhere, so these render as non-interactive spans (no href) instead. *@
-            <a class="lp-link" href="/pricing">@Localizer["Home.Pricing"]</a>
-            <a class="lp-link" href="#lp-faq-title">@Localizer["Home.Faq"]</a>
-            <span class="lp-link" data-coming-soon>@Localizer["Home.OurThesis"] <span class="lp-soon">@Localizer["Home.ComingSoon"]</span></span>
-            <span class="lp-link" data-coming-soon>@Localizer["Home.OpenSource"] <span class="lp-soon">@Localizer["Home.ComingSoon"]</span></span>
+        @* #5096 — 15 flat links become four labelled clusters, in a fixed order. The two
+           `data-coming-soon` placeholders ("Наша теза", "Відкритий код") are REMOVED, not
+           regrouped: #4911 had already demoted them to non-interactive spans because a link that
+           goes nowhere reads worse than a 404, and that fix is not available twice — inside a
+           LABELLED cluster, a non-destination is worse still, because the label promises its
+           members are places you can go. They return as real links when their pages exist. *@
+        <div class="lp-footer-links">
+            <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupProduct"]">
+                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupProduct"]</p>
+                <a class="lp-link" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
+                <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+                <a class="lp-link" href="/pricing">@Localizer["Home.Pricing"]</a>
+                <a class="lp-link" href="#lp-faq-title">@Localizer["Home.Faq"]</a>
+            </nav>
+            <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupCommunity"]">
+                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupCommunity"]</p>
+                <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
+                <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
+            </nav>
             @* Legal access points (#3540) — privacy-consent-legal-ux.md → "Public footer and the
-               account area link to the current Terms and Privacy Policy." Until a universal public
-               footer exists, this one and the auth screen are the two entry points. *@
-            <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
-            <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
-            @* #4160 — the acquirer-required documents naming FlowOS as seller of the subscription. *@
-            <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
-            <a class="lp-link" href="/refund-policy">@Localizer["Legal.RefundPolicy.Title"]</a>
-            @* #4161 — the seller-requisites page the acquirer review expects, linked from the same
-               row as its legal siblings. *@
-            <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
-            @* #4153 — the public feedback form, linked alongside its Contacts sibling. *@
-            <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
-            @* Re-entry to the cookie-consent manager (component-canon §12) — CSP-safe: consent.js
-               binds [data-cc-open] via a delegated listener, no inline handler. *@
-            <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
-        </nav>
+               account area link to the current Terms and Privacy Policy." #4160 added the
+               acquirer-required documents naming FlowOS as seller of the subscription. The cookie
+               manager belongs here rather than with the contact links: it is a consent control
+               (component-canon §12), and consent is why it exists. CSP-safe — consent.js binds
+               [data-cc-open] via a delegated listener, no inline handler. *@
+            <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupLegal"]">
+                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupLegal"]</p>
+                <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
+                <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
+                <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
+                <a class="lp-link" href="/refund-policy">@Localizer["Legal.RefundPolicy.Title"]</a>
+                <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
+            </nav>
+            @* #4161 — the seller-requisites page the acquirer review expects. #4153 — the public
+               feedback form. Their own cluster (#5096): two items, deliberately, because this is
+               what a visitor scans for when they want a human, and items 6-7 of a seven-item legal
+               list is where that need went to die. *@
+            <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupContact"]">
+                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupContact"]</p>
+                <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
+                <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
+            </nav>
+        </div>
         @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes
            payments through them. Scope is exactly the providers IBillingProvider integrates (LiqPay
            only today), not every rail PaymentProviderRail classifies as online — see
@@ -321,6 +308,13 @@
     private bool _redirecting;
 
     private static int CurrentYear => DateTime.UtcNow.Year;
+
+    // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
+    // block this replaced carried 36 `Home.Feed*` keys because every fake row owned five of them,
+    // and per-item keys are exactly how a list rots into orphans when the list changes.
+    private IEnumerable<string> ScopeDisciplines =>
+        Localizer["Home.ScopeDisciplines"].Value
+            .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     protected override async Task OnInitializedAsync()
     {

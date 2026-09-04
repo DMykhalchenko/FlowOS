@@ -454,9 +454,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FinalSub" xml:space="preserve">
     <value>Start free today. Everything you build stays yours.</value>
   </data>
-  <data name="Home.FooterNavLabel" xml:space="preserve">
-    <value>Footer</value>
-  </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Practitioner-first by design</value>
   </data>
@@ -526,114 +523,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
     <value>Change studios, cities, even your craft — your Trust stays with you. It belongs to you, not the platform.</value>
   </data>
-  <data name="Home.FeedEyebrow" xml:space="preserve">
-    <value>Any kind of practice</value>
-  </data>
-  <data name="Home.FeedTitle" xml:space="preserve">
-    <value>Yoga. Violin. Language. Pottery. Krav Maga. Anything passed on in person.</value>
-  </data>
-  <data name="Home.FeedBody" xml:space="preserve">
-    <value>FlowOS doesn't ask what you teach. If your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
-  </data>
-  <data name="Home.FeedTabDiscover" xml:space="preserve">
-    <value>Discover</value>
-  </data>
-  <data name="Home.FeedTabLatest" xml:space="preserve">
-    <value>Latest</value>
-  </data>
-  <data name="Home.FeedTabFavorites" xml:space="preserve">
-    <value>Favorites</value>
-  </data>
-  <data name="Home.FeedRow1Ctx" xml:space="preserve">
-    <value>Hatha · My Studio</value>
-  </data>
-  <data name="Home.FeedRow1Title" xml:space="preserve">
-    <value>Morning Practice</value>
-  </data>
-  <data name="Home.FeedRow1Time" xml:space="preserve">
-    <value>08:00</value>
-  </data>
-  <data name="Home.FeedRow1Day" xml:space="preserve">
-    <value>Tomorrow</value>
-  </data>
-  <data name="Home.FeedRow1Status" xml:space="preserve">
-    <value>4 spots</value>
-  </data>
-  <data name="Home.FeedRow2Ctx" xml:space="preserve">
-    <value>Violin · Studio Andante</value>
-  </data>
-  <data name="Home.FeedRow2Title" xml:space="preserve">
-    <value>Repertoire Session</value>
-  </data>
-  <data name="Home.FeedRow2Time" xml:space="preserve">
-    <value>17:00</value>
-  </data>
-  <data name="Home.FeedRow2Day" xml:space="preserve">
-    <value>Thu</value>
-  </data>
-  <data name="Home.FeedRow2Status" xml:space="preserve">
-    <value>1 spot</value>
-  </data>
-  <data name="Home.FeedRow3Ctx" xml:space="preserve">
-    <value>Ukrainian · Online</value>
-  </data>
-  <data name="Home.FeedRow3Title" xml:space="preserve">
-    <value>Conversation Circle</value>
-  </data>
-  <data name="Home.FeedRow3Time" xml:space="preserve">
-    <value>11:00</value>
-  </data>
-  <data name="Home.FeedRow3Day" xml:space="preserve">
-    <value>Sat</value>
-  </data>
-  <data name="Home.FeedRow3Status" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="Home.FeedRow4Ctx" xml:space="preserve">
-    <value>Pottery · The Wheel Room</value>
-  </data>
-  <data name="Home.FeedRow4Title" xml:space="preserve">
-    <value>Hand-building Basics</value>
-  </data>
-  <data name="Home.FeedRow4Time" xml:space="preserve">
-    <value>14:00</value>
-  </data>
-  <data name="Home.FeedRow4Day" xml:space="preserve">
-    <value>Sun</value>
-  </data>
-  <data name="Home.FeedRow4Status" xml:space="preserve">
-    <value>3 spots</value>
-  </data>
-  <data name="Home.FeedRow5Ctx" xml:space="preserve">
-    <value>Somatic Therapy · Private</value>
-  </data>
-  <data name="Home.FeedRow5Title" xml:space="preserve">
-    <value>Individual Session</value>
-  </data>
-  <data name="Home.FeedRow5Time" xml:space="preserve">
-    <value>By request</value>
-  </data>
-  <data name="Home.FeedRow5Day" xml:space="preserve">
-    <value>Flexible</value>
-  </data>
-  <data name="Home.FeedRow5Status" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="Home.FeedRow6Ctx" xml:space="preserve">
-    <value>Krav Maga · City Dojo</value>
-  </data>
-  <data name="Home.FeedRow6Title" xml:space="preserve">
-    <value>Fundamentals</value>
-  </data>
-  <data name="Home.FeedRow6Time" xml:space="preserve">
-    <value>19:00</value>
-  </data>
-  <data name="Home.FeedRow6Day" xml:space="preserve">
-    <value>Tue</value>
-  </data>
-  <data name="Home.FeedRow6Status" xml:space="preserve">
-    <value>6 spots</value>
-  </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Before you start</value>
   </data>
@@ -687,15 +576,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.Faq" xml:space="preserve">
     <value>FAQ</value>
-  </data>
-  <data name="Home.OurThesis" xml:space="preserve">
-    <value>Our thesis</value>
-  </data>
-  <data name="Home.OpenSource" xml:space="preserve">
-    <value>Open source</value>
-  </data>
-  <data name="Home.ComingSoon" xml:space="preserve">
-    <value>soon</value>
   </data>
   <data name="Home.B3Title" xml:space="preserve">
     <value>What it means for you</value>
@@ -3586,5 +3466,32 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Number verified.</value>
+  </data>
+  <data name="Home.ScopeEyebrow" xml:space="preserve">
+    <value>Any kind of practice</value>
+  </data>
+  <data name="Home.ScopeTitle" xml:space="preserve">
+    <value>Yoga. Violin. Language. Pottery. Krav Maga. Anything passed on in person.</value>
+  </data>
+  <data name="Home.ScopeBody" xml:space="preserve">
+    <value>FlowOS doesn't ask what you teach. If your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
+  </data>
+  <data name="Home.ScopeDisciplines" xml:space="preserve">
+    <value>Piano|Voice|Contemporary dance|Acting|Pilates|Swimming|Climbing|Boxing|Aikido|Archery|Cooking|Bread baking|Woodworking|Blacksmithing|Weaving|Calligraphy|Painting|Photography|Chess|Mathematics|Breathwork|Horse riding|Gardening</value>
+  </data>
+  <data name="Home.ScopeOpenEnd" xml:space="preserve">
+    <value>…and whatever we haven’t seen yet</value>
+  </data>
+  <data name="Home.FooterGroupProduct" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Home.FooterGroupCommunity" xml:space="preserve">
+    <value>Community</value>
+  </data>
+  <data name="Home.FooterGroupLegal" xml:space="preserve">
+    <value>Legal</value>
+  </data>
+  <data name="Home.FooterGroupContact" xml:space="preserve">
+    <value>Contact</value>
   </data>
 </root>

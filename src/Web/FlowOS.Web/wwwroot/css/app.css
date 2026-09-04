@@ -179,14 +179,15 @@ html:has(body .lp-root), body:has(.lp-root) {
     padding: 6px 4px;
 }
 @media (hover: hover) {
-    .lp-link:not([data-coming-soon]):hover { color: var(--take-ink); }
+    /* #5096 — the `:not([data-coming-soon])` qualifier went with the two placeholders it excluded;
+       nothing in the app carries that attribute any more. */
+    .lp-link:hover { color: var(--take-ink); }
 }
 /* The cookie-settings re-entry is a <button> (calls consent.js, not a nav href) — strip button chrome
-   so it reads identically to the sibling footer links. */
-button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; }
-/* #4911 — "Our thesis" / "Open source" have no destination yet: a plain, non-interactive <span>,
-   so no pointer cursor and no hover affordance implies a destination that isn't there. */
-.lp-link[data-coming-soon] { cursor: default; }
+   so it reads identically to the sibling footer links. `text-align: left` is part of that (#5096): a
+   button centres its own text, so inside the footer's flex column it was the one member of the
+   Правове cluster that did not start on the same left edge as its siblings. */
+button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; text-align: left; }
 
 .lp-btn {
     display: inline-flex;

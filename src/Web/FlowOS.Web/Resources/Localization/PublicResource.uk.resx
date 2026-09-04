@@ -454,9 +454,6 @@
   <data name="Home.FinalSub" xml:space="preserve">
     <value>Почни безкоштовно сьогодні. Усе, що ти напрацюєш, лишається з тобою.</value>
   </data>
-  <data name="Home.FooterNavLabel" xml:space="preserve">
-    <value>Підвал</value>
-  </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Створено насамперед для практиків</value>
   </data>
@@ -526,114 +523,6 @@
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
     <value>Змінюєш студію, місто, навіть справу — твоя Довіра лишається з тобою. Вона належить тобі, а не платформі.</value>
   </data>
-  <data name="Home.FeedEyebrow" xml:space="preserve">
-    <value>Будь-яка практика</value>
-  </data>
-  <data name="Home.FeedTitle" xml:space="preserve">
-    <value>Йога. Скрипка. Мова. Гончарство. Крав-мага. Усе, що передається особисто.</value>
-  </data>
-  <data name="Home.FeedBody" xml:space="preserve">
-    <value>FlowOS не питає, що саме ти викладаєш. Якщо твоє знання передається живою зустріччю — йому тут місце. Одна стрічка: твої заняття, твої люди, твій розклад.</value>
-  </data>
-  <data name="Home.FeedTabDiscover" xml:space="preserve">
-    <value>Огляд</value>
-  </data>
-  <data name="Home.FeedTabLatest" xml:space="preserve">
-    <value>Останні</value>
-  </data>
-  <data name="Home.FeedTabFavorites" xml:space="preserve">
-    <value>Обране</value>
-  </data>
-  <data name="Home.FeedRow1Ctx" xml:space="preserve">
-    <value>Хатха · «Моя Студія»</value>
-  </data>
-  <data name="Home.FeedRow1Title" xml:space="preserve">
-    <value>Ранкова практика</value>
-  </data>
-  <data name="Home.FeedRow1Time" xml:space="preserve">
-    <value>08:00</value>
-  </data>
-  <data name="Home.FeedRow1Day" xml:space="preserve">
-    <value>Завтра</value>
-  </data>
-  <data name="Home.FeedRow1Status" xml:space="preserve">
-    <value>вільно 4</value>
-  </data>
-  <data name="Home.FeedRow2Ctx" xml:space="preserve">
-    <value>Скрипка · «Studio Andante»</value>
-  </data>
-  <data name="Home.FeedRow2Title" xml:space="preserve">
-    <value>Робота над репертуаром</value>
-  </data>
-  <data name="Home.FeedRow2Time" xml:space="preserve">
-    <value>17:00</value>
-  </data>
-  <data name="Home.FeedRow2Day" xml:space="preserve">
-    <value>Чт</value>
-  </data>
-  <data name="Home.FeedRow2Status" xml:space="preserve">
-    <value>вільно 1</value>
-  </data>
-  <data name="Home.FeedRow3Ctx" xml:space="preserve">
-    <value>Українська · Онлайн</value>
-  </data>
-  <data name="Home.FeedRow3Title" xml:space="preserve">
-    <value>Розмовний клуб</value>
-  </data>
-  <data name="Home.FeedRow3Time" xml:space="preserve">
-    <value>11:00</value>
-  </data>
-  <data name="Home.FeedRow3Day" xml:space="preserve">
-    <value>Сб</value>
-  </data>
-  <data name="Home.FeedRow3Status" xml:space="preserve">
-    <value>Відкрито</value>
-  </data>
-  <data name="Home.FeedRow4Ctx" xml:space="preserve">
-    <value>Гончарство · «The Wheel Room»</value>
-  </data>
-  <data name="Home.FeedRow4Title" xml:space="preserve">
-    <value>Основи ліплення</value>
-  </data>
-  <data name="Home.FeedRow4Time" xml:space="preserve">
-    <value>14:00</value>
-  </data>
-  <data name="Home.FeedRow4Day" xml:space="preserve">
-    <value>Нд</value>
-  </data>
-  <data name="Home.FeedRow4Status" xml:space="preserve">
-    <value>вільно 3</value>
-  </data>
-  <data name="Home.FeedRow5Ctx" xml:space="preserve">
-    <value>Соматична терапія · Приватно</value>
-  </data>
-  <data name="Home.FeedRow5Title" xml:space="preserve">
-    <value>Індивідуальна сесія</value>
-  </data>
-  <data name="Home.FeedRow5Time" xml:space="preserve">
-    <value>За запитом</value>
-  </data>
-  <data name="Home.FeedRow5Day" xml:space="preserve">
-    <value>Гнучко</value>
-  </data>
-  <data name="Home.FeedRow5Status" xml:space="preserve">
-    <value>Відкрито</value>
-  </data>
-  <data name="Home.FeedRow6Ctx" xml:space="preserve">
-    <value>Крав-мага · «City Dojo»</value>
-  </data>
-  <data name="Home.FeedRow6Title" xml:space="preserve">
-    <value>Основи</value>
-  </data>
-  <data name="Home.FeedRow6Time" xml:space="preserve">
-    <value>19:00</value>
-  </data>
-  <data name="Home.FeedRow6Day" xml:space="preserve">
-    <value>Вт</value>
-  </data>
-  <data name="Home.FeedRow6Status" xml:space="preserve">
-    <value>вільно 6</value>
-  </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Перш ніж почати</value>
   </data>
@@ -687,15 +576,6 @@
   </data>
   <data name="Home.Faq" xml:space="preserve">
     <value>Питання</value>
-  </data>
-  <data name="Home.OurThesis" xml:space="preserve">
-    <value>Наша теза</value>
-  </data>
-  <data name="Home.OpenSource" xml:space="preserve">
-    <value>Відкритий код</value>
-  </data>
-  <data name="Home.ComingSoon" xml:space="preserve">
-    <value>скоро</value>
   </data>
   <data name="Home.B3Title" xml:space="preserve">
     <value>Чим корисний — кожному</value>
@@ -3586,5 +3466,32 @@
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Номер підтверджено.</value>
+  </data>
+  <data name="Home.ScopeEyebrow" xml:space="preserve">
+    <value>Будь-яка практика</value>
+  </data>
+  <data name="Home.ScopeTitle" xml:space="preserve">
+    <value>Йога. Скрипка. Мова. Гончарство. Крав-мага. Усе, що передається особисто.</value>
+  </data>
+  <data name="Home.ScopeBody" xml:space="preserve">
+    <value>FlowOS не питає, що саме ти викладаєш. Якщо твоє знання передається живою зустріччю — йому тут місце. Одна стрічка: твої заняття, твої люди, твій розклад.</value>
+  </data>
+  <data name="Home.ScopeDisciplines" xml:space="preserve">
+    <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Пілатес|Плавання|Скелелазіння|Бокс|Айкідо|Стрільба з лука|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Верхова їзда|Садівництво</value>
+  </data>
+  <data name="Home.ScopeOpenEnd" xml:space="preserve">
+    <value>…і те, чого ми ще не бачили</value>
+  </data>
+  <data name="Home.FooterGroupProduct" xml:space="preserve">
+    <value>Продукт</value>
+  </data>
+  <data name="Home.FooterGroupCommunity" xml:space="preserve">
+    <value>Спільнота</value>
+  </data>
+  <data name="Home.FooterGroupLegal" xml:space="preserve">
+    <value>Правове</value>
+  </data>
+  <data name="Home.FooterGroupContact" xml:space="preserve">
+    <value>Контакти</value>
   </data>
 </root>
