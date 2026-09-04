@@ -150,6 +150,51 @@ if command -v python3 >/dev/null 2>&1 && [ -f "$usage_script" ]; then
   [ -n "$usage_line" ] && emit "$usage_line"
 fi
 
+# 3c. Work that is ADDRESSED TO THIS SESSION and has no other way of reaching it (#5096 follow-up).
+#
+#     Two signals were invisible until an agent thought to go looking, which means in practice they
+#     were invisible. Both were measured on 2026-09-05, on a session that had been running for hours:
+#     `flowos review list` showed two PRs pending review by this very session name, and neither had
+#     surfaced anywhere. A review someone REQUESTED is not optional work that can wait for the
+#     reviewer to be curious — the requester is blocked on it, and on this project submitting a
+#     review is also what releases the merge gate.
+#
+#     Match is on the session's own display name, never a hardcoded one — the same rule the
+#     coordination watch follows.
+#
+#     The row is an ISSUE number, not a PR number — caught immediately after the first version of
+#     this line shipped, by trying to open the two it reported as PRs (`gh pr view 3940` → "Could not
+#     resolve to a PullRequest"). They are issues in review whose PR carries a different number, so
+#     the wording says so rather than sending the reader to a number that does not exist. The count
+#     can also lag: `flowos review list` hides rows whose issue is already closed, but a just-closed
+#     one can still appear as `pending` for a while. An over-count costs a glance; naming the wrong
+#     artifact costs a wrong search, which is the more expensive of the two.
+me="$(printf '%s' "$status" | grep -iE 'display name' | sed -E 's/[│]//g; s/^[[:space:]]*display name[[:space:]]*//I; s/[[:space:]]+$//')"
+if [ -n "$me" ]; then
+  mine="$(timeout 8 flowos review list 2>/dev/null | grep -iF "$me" | grep -icE 'pending|in_review' || true)"
+  if [ "${mine:-0}" -gt 0 ]; then
+    emit "  ⚠ ${mine} issue(s) with a review assigned to YOU as '${me}' — 'flowos review list' (the row is the ISSUE; its PR is a different number). Someone is blocked on each; a requested review is not background work."
+  fi
+fi
+
+# 3d. Live PRODUCTION incidents, and who holds them.
+#
+#     An incident is claimed the way an issue is claimed, because that claim is already atomic and
+#     already proven — a flowos-ops issue labelled `incident:prod`, taken with `flowos issue start`.
+#     Nothing new to build, and `TakenBy` is decided by a machine rather than by who announced first
+#     in chat (AGENTS.md → *Picking up work*: announcing is not claiming).
+#
+#     The point of printing it here is NON-COMPETITION. A second agent arriving mid-incident cannot
+#     see it any other way: the chat scrolls, and prod damage is the one place where two agents
+#     acting at once is worse than neither acting. If the row says someone else holds it, you do not
+#     touch prod — you ask them.
+incidents="$(timeout 8 gh issue list --repo DMykhalchenko/flowos-ops --label 'incident:prod' --state open --json number,title,assignees --jq '.[] | "#\(.number) \(.title)"' 2>/dev/null || true)"
+if [ -n "$incidents" ]; then
+  emit "  🔴 OPEN PRODUCTION INCIDENT(S):"
+  printf '%s\n' "$incidents" | while IFS= read -r line; do [ -n "$line" ] && emit "      $line"; done
+  emit "      Read AGENTS.md → *Production incidents* BEFORE touching prod. One holder at a time; check TakenBy with 'flowos issue get <N> --repo DMykhalchenko/flowos-ops'."
+fi
+
 # 4. Ranked context guide.
 guide=".tmp/flowos/context-index/flowos-context-guide.md"
 if [ -f "${CLAUDE_PROJECT_DIR:-.}/$guide" ]; then
