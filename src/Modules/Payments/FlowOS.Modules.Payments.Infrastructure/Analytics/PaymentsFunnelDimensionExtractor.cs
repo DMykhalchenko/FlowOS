@@ -55,11 +55,20 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
     // this split a studio's Created and Expired both counted refunds as checkout activity on the rail the
     // refund was reversing — inflating Created and inflating abandonment at the same time.
     //
-    // Deliberately only these two. PaymentAbandonmentLapsed is NOT here: it is raised from
-    // GetLapsedFailuresAsync, which filters `Status == Failed`, and a rejected refund lands in
-    // `RefundFailed` (MarkRefundRejected) — a different status that sweep never matches. #5081's own body
-    // claimed that path was affected too; it is not, and asserting it would have been a fix for a defect
+    // Two entries, and the boundary is what a SWEEP can reach, not every outcome a refund row can.
+    //
+    // PaymentAbandonmentLapsed is deliberately absent: it comes from GetLapsedFailuresAsync, which filters
+    // `Status == Failed`, while a rejected refund lands in `RefundFailed` (MarkRefundRejected) — a status
+    // that sweep never matches. #5081's own body claimed otherwise; asserting it would have fixed a defect
     // that does not exist.
+    //
+    // `Accepted` is absent for a different and weaker reason, so do not read this table as exhaustive.
+    // Payment.Accept gates on IsSettleable alone with no Kind guard, and a refund attempt is Pending by
+    // construction — so a host confirming a pending row by hand raises PaymentAccepted and the funnel
+    // counts it as a checkout on the rail the refund was reversing. It is not covered here because the
+    // fix is not this table: PaymentAccepted carries no Kind, and whether a refund row should be
+    // acceptable AT ALL is a domain question, not a reporting one. Splitting the outcome first would make
+    // the funnel read correctly about a transition that should probably not exist. Tracked as #5084.
     private static readonly IReadOnlyDictionary<string, string> RefundOutcomes =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -99,10 +108,18 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             // Created per checkout everywhere, and the provider-side "the charge was opened at the
             // provider" step under its own outcome on the two rails that have one.
             //
-            // Forward-only, deliberately, and unlike #5077/#5081 there is no payload field that could make
-            // it otherwise: rollup rows already written carry the outcome they were written with, so
-            // historical Monobank Created stays doubled. Say so where the numbers are read rather than
-            // silently changing what a stored row means.
+            // A REBUILD REPAIRS HISTORY HERE, and it is the #5077/#5081 splits that it cannot repair —
+            // the reverse of what it looks like. AnalyticsProjector keeps its own cursor and its header
+            // states the contract: "reset the cursor to zero, delete the rollups, run again, and the
+            // numbers must come back identical, because the projection is a pure function of (log
+            // contents, cursor position) and nothing else." So replaying the log sends every historical
+            // MonobankInvoiceCreated through this table and reclassifies it. The Kind splits get no such
+            // second chance: a payload written before Kind existed does not grow one on replay.
+            //
+            // The cost of that, which belongs next to the rule rather than in an incident: for rows
+            // predating this change a rebuild NO LONGER reproduces the same numbers, so the projector's
+            // exactness invariant is broken across this commit by design. Standing rollups keep the
+            // doubled Monobank Created they were written with until someone rebuilds.
             [nameof(MonobankInvoiceCreated)] = ("Monobank", "Initiated"),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
