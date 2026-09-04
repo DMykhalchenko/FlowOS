@@ -20,8 +20,20 @@ namespace FlowOS.Tests.Architecture.Booking;
 /// transition that leaves the aggregate <c>Completed</c> or <c>Accepted</c> AND moves money IN. A refund
 /// settling (<c>MarkRefundConfirmed</c>) also lands in <c>Completed</c>, but on a Refund-kind row — money
 /// going OUT, long after the class was paid for — and is excluded the same way the abandonment guards
-/// exclude <c>PaymentRefundRejected</c>: by reading the row's own <c>SettlementKind.Refund</c> guard clause,
-/// not by naming the method.</para>
+/// exclude <c>PaymentRefundRejected</c>: by reading the row's own guard clause, not by naming the
+/// method.</para>
+///
+/// <para><b>The clause's POLARITY is the discriminator, not the words in it (#5084).</b> This said
+/// "the row's own <c>SettlementKind.Refund</c> guard clause" and matched exactly that — any mention of the
+/// name. It held only while every mention in a transition body happened to be
+/// <c>Kind is not SettlementKind.Refund</c>, i.e. "refuse anything that is NOT a refund". The moment
+/// <c>Accept</c> gained the opposite clause — <c>Kind is SettlementKind.Refund</c>, refusing a refund row
+/// so a refund attempt cannot be marked as money received — the guard read that refusal as proof that
+/// <c>Accept</c> HAD BECOME a refund transition, dropped it from the surface, and failed a correct change.
+/// A transition that REQUIRES a refund row is a refund transition; one that REFUSES one is a charge
+/// transition defending itself. Both sources are also read with comments stripped now: prose explaining a
+/// guard is indistinguishable from the guard to a regex, and <c>Payment.cs</c> was being parsed raw while
+/// <c>Program.cs</c> already was not.</para>
 /// </summary>
 public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
 {
@@ -77,12 +89,18 @@ public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
 
         // Split on the member declarations rather than brace-matching: this file declares one public void
         // transition per outcome, and each raises its event in its own body.
-        foreach (var body in Regex.Split(File.ReadAllText(PaymentAggregate), @"\n    public void ").Skip(1))
+        foreach (var body in Regex.Split(WithoutComments(PaymentAggregate), @"\n    public void ").Skip(1))
         {
             if (!Regex.IsMatch(body, @"Status = PaymentStatus\.(Completed|Accepted)\b"))
                 continue;
 
-            if (body.Contains("SettlementKind.Refund", StringComparison.Ordinal))
+            // #5084 — the exclusion reads the guard's POLARITY, not the mere presence of the name. A
+            // transition that REQUIRES a refund row ("is not ... Refund" and throw) is a refund
+            // transition; one that REFUSES a refund row ("is ... Refund" and throw) is a charge
+            // transition defending itself, and belongs in this set. Matching the bare name treated the
+            // two as one, so the fix that stopped a refund attempt being Accepted by hand read to this
+            // guard as "Accept became a refund transition" and dropped PaymentAccepted from the surface.
+            if (Regex.IsMatch(body, @"Kind is not SettlementKind\.Refund\b"))
                 continue;
 
             foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
@@ -99,7 +117,7 @@ public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
     /// </summary>
     private static HashSet<string> RegisteredVoidedOrderHandlerEventTypes()
     {
-        var program = ProgramWithoutComments();
+        var program = WithoutComments(ProgramFile);
         var subscribed = new HashSet<string>();
 
         foreach (var file in Directory.EnumerateFiles(WebPaymentsDir, "*.cs"))
@@ -134,10 +152,13 @@ public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
     /// regex over raw text cannot tell the difference. Truncating at <c>//</c> can only ever hide a real
     /// registration, never invent one, so the worst this can do is fail loudly.
     /// </summary>
-    private static string ProgramWithoutComments()
+    // #5084 — this existed for Program.cs alone, and Payment.cs was parsed raw. That asymmetry is what
+    // broke: prose ABOUT the refund guard reads to a regex exactly like the guard itself. Both sources go
+    // through it now, because the reason applies to both and always did.
+    private static string WithoutComments(string path)
     {
         // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(File.ReadAllText(path), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {
