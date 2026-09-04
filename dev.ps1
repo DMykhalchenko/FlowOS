@@ -57,6 +57,28 @@ function Invoke-Step {
     & $Action
 }
 
+# Repo-local-first resolution for a sudo-free-installed tool, same shape gitleaks already uses below:
+# a tool `setup` installed itself lives in .flowos-tooling/bin and is checked before PATH, so `ci`
+# runs the copy `setup` just provisioned even on a host whose PATH also carries a different (possibly
+# stale, possibly sudo-installed) copy. Shared by every lint step that has a sudo-free installer
+# (FlowOS#5087) instead of repeating the gitleaks lookup once per tool.
+function Resolve-FlowOSTool {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Name
+    )
+
+    $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
+    $repoLocal = Join-Path $repoRoot ".flowos-tooling/bin/$Name$exeSuffix"
+    if (Test-Path -LiteralPath $repoLocal) { return $repoLocal }
+
+    $found = Get-Command "$Name$exeSuffix" -ErrorAction SilentlyContinue
+    if (-not $found) { $found = Get-Command $Name -ErrorAction SilentlyContinue }
+    if ($found) { return $found.Source }
+
+    return $null
+}
+
 function Invoke-DotNet {
     param(
         [Parameter(Mandatory = $true)]
@@ -245,21 +267,23 @@ function Invoke-ShellLint {
         # would report this step green on a host that checked nothing, which is a gate that decides
         # nothing. Unconditional throw, not gated behind -Enforce/FLOWOS_HOOK_LINT — those only ever
         # governed the PSScriptAnalyzer advisory surface, which shell lint has none of.
-        if (-not (Get-Command shellcheck -ErrorAction SilentlyContinue)) {
+        $shellcheck = Resolve-FlowOSTool -Name "shellcheck"
+        if (-not $shellcheck) {
             Write-Host "  [shell lint] SKIPPED — shellcheck not installed." -ForegroundColor Yellow
-            throw "shellcheck not installed — cannot verify $($absolutePaths.Count) tracked .sh file(s). Install with: sudo apt-get install -y shellcheck (or see https://github.com/koalaman/shellcheck#installing)"
+            throw "shellcheck not installed — cannot verify $($absolutePaths.Count) tracked .sh file(s). Run: ./dev.ps1 setup (installs a sudo-free static binary into .flowos-tooling/bin), or: sudo apt-get install -y shellcheck (see https://github.com/koalaman/shellcheck#installing)"
         }
-        if (-not (Get-Command shfmt -ErrorAction SilentlyContinue)) {
+        $shfmt = Resolve-FlowOSTool -Name "shfmt"
+        if (-not $shfmt) {
             Write-Host "  [shell lint] SKIPPED — shfmt not installed." -ForegroundColor Yellow
-            throw "shfmt not installed — cannot verify formatting of $($absolutePaths.Count) tracked .sh file(s). Install with: sudo apt-get install -y shfmt (or see https://github.com/mvdan/sh#shfmt)"
+            throw "shfmt not installed — cannot verify formatting of $($absolutePaths.Count) tracked .sh file(s). Run: ./dev.ps1 setup (installs a sudo-free static binary into .flowos-tooling/bin), or: sudo apt-get install -y shfmt (see https://github.com/mvdan/sh#shfmt)"
         }
 
-        & shellcheck @absolutePaths
+        & $shellcheck @absolutePaths
         if ($LASTEXITCODE -ne 0) {
             throw "shellcheck found finding(s) in tracked .sh files (see above) — always blocking. Suppress a specific line with a '# shellcheck disable=SCxxxx' comment and a reason, never a blanket disable."
         }
 
-        $unformatted = & shfmt -l @absolutePaths
+        $unformatted = & $shfmt -l @absolutePaths
         if ($unformatted) {
             $unformatted | ForEach-Object { Write-Host "  $_  not shfmt-formatted" -ForegroundColor Yellow }
             throw "shfmt found $($unformatted.Count) unformatted .sh file(s) (see above) — always blocking. Run: shfmt -w <file>"
@@ -368,9 +392,10 @@ function Invoke-YamlLint {
             return
         }
 
-        if (-not (Get-Command yamllint -ErrorAction SilentlyContinue)) {
+        $yamllint = Resolve-FlowOSTool -Name "yamllint"
+        if (-not $yamllint) {
             Write-Host "  [yaml lint] SKIPPED — yamllint not installed." -ForegroundColor Yellow
-            throw "yamllint not installed — cannot verify $($yamlFiles.Count) tracked .yaml/.yml file(s). Install with: pipx install yamllint (or: sudo apt-get install -y yamllint / pip install yamllint). ./dev.ps1 setup does this for you."
+            throw "yamllint not installed — cannot verify $($yamlFiles.Count) tracked .yaml/.yml file(s). Run: ./dev.ps1 setup (installs it sudo-free via pipx or uv), or: pipx install yamllint / sudo apt-get install -y yamllint / pip install yamllint"
         }
 
         $configPath = Join-Path $repoRoot ".yamllint.yml"
@@ -388,7 +413,7 @@ function Invoke-YamlLint {
         # path argument — verified with a stub yamllint: 1 path produced 125 single-character args.
         $absolutePaths = @($yamlFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
-        & yamllint -c $configPath --strict @absolutePaths
+        & $yamllint -c $configPath --strict @absolutePaths
         $exit = $LASTEXITCODE
         # yamllint exits 255 when the CONFIG itself is invalid (measured), which is a different fault
         # than a finding in one of the linted files — reporting it as "found finding(s) in tracked
@@ -443,9 +468,10 @@ function Invoke-PythonLint {
             return
         }
 
-        if (-not (Get-Command ruff -ErrorAction SilentlyContinue)) {
+        $ruff = Resolve-FlowOSTool -Name "ruff"
+        if (-not $ruff) {
             Write-Host "  [python lint] SKIPPED — ruff not installed." -ForegroundColor Yellow
-            throw "ruff not installed — cannot verify $($pyFiles.Count) tracked .py file(s). Install with: pipx install ruff (or: pip install ruff). ./dev.ps1 setup does this for you."
+            throw "ruff not installed — cannot verify $($pyFiles.Count) tracked .py file(s). Run: ./dev.ps1 setup (installs it sudo-free via pipx or uv), or: pipx install ruff / pip install ruff"
         }
 
         $configPath = Join-Path $repoRoot ".ruff.toml"
@@ -456,12 +482,12 @@ function Invoke-PythonLint {
         # equivalent line documents above (1 path would otherwise iterate character by character).
         $absolutePaths = @($pyFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
-        & ruff format --config $configPath --check @absolutePaths
+        & $ruff format --config $configPath --check @absolutePaths
         if ($LASTEXITCODE -ne 0) {
             throw "ruff format found unformatted tracked .py file(s) (see above) — always blocking. Run: ruff format --config $configPath <file>"
         }
 
-        & ruff check --config $configPath @absolutePaths
+        & $ruff check --config $configPath @absolutePaths
         if ($LASTEXITCODE -ne 0) {
             throw "ruff found finding(s) in tracked .py files (see above) — always blocking. Rule set and baseline are in .ruff.toml."
         }
@@ -1178,6 +1204,168 @@ function Install-Gitleaks {
     Write-Host "  gitleaks $gitleaksVersion installed at: $target" -ForegroundColor Green
 }
 
+$shellcheckVersion = "0.11.0"
+
+# Standalone binary, same shape as Install-Gitleaks above — no package manager, no sudo. Verified
+# working sudo-free path for FlowOS#5087 (a fresh agent host has no shellcheck and `ci` blocks on it
+# unconditionally — see the Invoke-ShellLint comment above).
+function Install-ShellCheck {
+    $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
+    $exe = if ($IsWindows) { "shellcheck.exe" } else { "shellcheck" }
+    $target = Join-Path $binDir $exe
+
+    if (Test-Path -LiteralPath $target) {
+        $versionLine = (& $target --version 2>$null) | Select-String "^version:"
+        if ($versionLine -and $versionLine.ToString().Substring(8).Trim() -eq $shellcheckVersion) {
+            Write-Host "  shellcheck $shellcheckVersion already installed at: $target" -ForegroundColor DarkGray
+            return
+        }
+    }
+
+    if ($IsWindows) {
+        $asset = "shellcheck-v${shellcheckVersion}.zip"
+    }
+    else {
+        $os = if ($IsMacOS) { "darwin" } else { "linux" }
+        $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+            "Arm64" { "aarch64" }
+            default { "x86_64" }
+        }
+        $asset = "shellcheck-v${shellcheckVersion}.${os}.${arch}.tar.xz"
+    }
+    $url = "https://github.com/koalaman/shellcheck/releases/download/v${shellcheckVersion}/$asset"
+
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) $asset
+    Write-Host "  Downloading $url" -ForegroundColor DarkGray
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+    }
+    catch {
+        Write-Host "  Download failed: $($_.Exception.Message). Install shellcheck $shellcheckVersion manually into $binDir." -ForegroundColor Yellow
+        return
+    }
+
+    $extractDir = Join-Path ([System.IO.Path]::GetTempPath()) "shellcheck-$shellcheckVersion-extract"
+    if (Test-Path -LiteralPath $extractDir) { Remove-Item -Recurse -Force $extractDir }
+    New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+    if ($IsWindows) {
+        Expand-Archive -Path $tmp -DestinationPath $extractDir -Force
+        Copy-Item -Force (Join-Path $extractDir $exe) $target
+    }
+    else {
+        & tar -xJf $tmp -C $extractDir
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  Extraction failed for $tmp." -ForegroundColor Yellow
+            return
+        }
+        Copy-Item -Force (Join-Path $extractDir "shellcheck-v$shellcheckVersion/shellcheck") $target
+        & chmod +x $target
+    }
+    Remove-Item -Recurse -Force $extractDir -ErrorAction SilentlyContinue
+    Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+    Write-Host "  shellcheck $shellcheckVersion installed at: $target" -ForegroundColor Green
+}
+
+$shfmtVersion = "3.14.0"
+
+# shfmt ships a bare per-platform binary (no archive), unlike shellcheck/gitleaks above.
+function Install-Shfmt {
+    $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
+    $exe = if ($IsWindows) { "shfmt.exe" } else { "shfmt" }
+    $target = Join-Path $binDir $exe
+
+    if (Test-Path -LiteralPath $target) {
+        $existing = (& $target --version 2>$null)
+        if ($existing -and $existing.Trim() -eq "v$shfmtVersion") {
+            Write-Host "  shfmt v$shfmtVersion already installed at: $target" -ForegroundColor DarkGray
+            return
+        }
+    }
+
+    $os = if ($IsWindows) { "windows" } elseif ($IsMacOS) { "darwin" } else { "linux" }
+    $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+        "Arm64" { "arm64" }
+        default { "amd64" }
+    }
+    $assetExt = if ($IsWindows) { ".exe" } else { "" }
+    $asset = "shfmt_v${shfmtVersion}_${os}_${arch}${assetExt}"
+    $url = "https://github.com/mvdan/sh/releases/download/v${shfmtVersion}/$asset"
+
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    Write-Host "  Downloading $url" -ForegroundColor DarkGray
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $target -UseBasicParsing
+    }
+    catch {
+        Write-Host "  Download failed: $($_.Exception.Message). Install shfmt v$shfmtVersion manually into $binDir." -ForegroundColor Yellow
+        return
+    }
+    if (-not $IsWindows) { & chmod +x $target }
+    Write-Host "  shfmt v$shfmtVersion installed at: $target" -ForegroundColor Green
+}
+
+$uvVersion = "0.12.9"
+
+# uv is a single static binary with no Python dependency of its own, so it bootstraps `uv tool
+# install` on a host where pipx cannot even be installed sudo-free — a PEP 668 "externally managed"
+# host with no python3-venv (measured on DESKTOP-1B0B89L, FlowOS#5087). Used below as the fallback
+# yamllint/ruff installer when pipx is absent.
+function Install-Uv {
+    $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
+    $exe = if ($IsWindows) { "uv.exe" } else { "uv" }
+    $target = Join-Path $binDir $exe
+
+    if (Test-Path -LiteralPath $target) {
+        $existing = (& $target --version 2>$null)
+        if ($existing -and $existing.Trim().StartsWith("uv $uvVersion")) {
+            Write-Host "  uv $uvVersion already installed at: $target" -ForegroundColor DarkGray
+            return $target
+        }
+    }
+
+    $os = if ($IsWindows) { "pc-windows-msvc" } elseif ($IsMacOS) { "apple-darwin" } else { "unknown-linux-gnu" }
+    $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+        "Arm64" { "aarch64" }
+        default { "x86_64" }
+    }
+    $triple = "$arch-$os"
+    $ext = if ($IsWindows) { "zip" } else { "tar.gz" }
+    $asset = "uv-$triple.$ext"
+    $url = "https://github.com/astral-sh/uv/releases/download/$uvVersion/$asset"
+
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) $asset
+    Write-Host "  Downloading $url" -ForegroundColor DarkGray
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+    }
+    catch {
+        Write-Host "  Download failed: $($_.Exception.Message). Install uv $uvVersion manually into $binDir." -ForegroundColor Yellow
+        return $null
+    }
+
+    $extractDir = Join-Path ([System.IO.Path]::GetTempPath()) "uv-$uvVersion-extract"
+    if (Test-Path -LiteralPath $extractDir) { Remove-Item -Recurse -Force $extractDir }
+    New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+    if ($IsWindows) {
+        Expand-Archive -Path $tmp -DestinationPath $extractDir -Force
+    }
+    else {
+        & tar -xzf $tmp -C $extractDir
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  Extraction failed for $tmp." -ForegroundColor Yellow
+            return $null
+        }
+    }
+    Copy-Item -Force (Join-Path $extractDir "uv-$triple/$exe") $target
+    Remove-Item -Recurse -Force $extractDir -ErrorAction SilentlyContinue
+    Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+    if (-not $IsWindows) { & chmod +x $target }
+    Write-Host "  uv $uvVersion installed at: $target" -ForegroundColor Green
+    return $target
+}
+
 function Invoke-Setup {
     Invoke-Step -Name "Configure hooks path" -Action {
         & git config core.hooksPath .githooks
@@ -1238,52 +1426,132 @@ function Invoke-Setup {
         Install-Gitleaks
     }
 
+    # FlowOS#5087: `ci`'s lint steps block unconditionally on PSScriptAnalyzer/shellcheck/shfmt, but
+    # this script installed none of the three, so a machine that had just run `setup` still could not
+    # run `ci` — every one of the four steps below either installs its tool sudo-free or throws,
+    # rather than warning and reporting `setup` complete regardless (the yamllint/ruff steps used to
+    # do exactly that, which is what let the gap through: a Yellow line is not "loud" if the process
+    # still exits 0 having provisioned nothing).
+    Invoke-Step -Name "Install PSScriptAnalyzer module (CurrentUser scope)" -Action {
+        if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
+            Write-Host "  PSScriptAnalyzer already installed." -ForegroundColor DarkGray
+            return
+        }
+
+        # -Scope CurrentUser needs no sudo — same reasoning as pipx/uv below, just PowerShell's own
+        # package manager instead of Python's.
+        try {
+            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop
+        }
+        catch {
+            throw "Install-Module PSScriptAnalyzer failed: $($_.Exception.Message)"
+        }
+
+        if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            throw "Install-Module PSScriptAnalyzer reported success but the module still cannot be found — check `$env:PSModulePath."
+        }
+        Write-Host "  PSScriptAnalyzer installed." -ForegroundColor Green
+    }
+
+    Invoke-Step -Name "Install shellcheck" -Action {
+        if (Resolve-FlowOSTool -Name "shellcheck") {
+            Write-Host "  shellcheck already installed." -ForegroundColor DarkGray
+            return
+        }
+        Install-ShellCheck
+        if (-not (Resolve-FlowOSTool -Name "shellcheck")) {
+            throw "shellcheck could not be installed sudo-free (see the download failure above). Install manually: see https://github.com/koalaman/shellcheck#installing"
+        }
+    }
+
+    Invoke-Step -Name "Install shfmt" -Action {
+        if (Resolve-FlowOSTool -Name "shfmt") {
+            Write-Host "  shfmt already installed." -ForegroundColor DarkGray
+            return
+        }
+        Install-Shfmt
+        if (-not (Resolve-FlowOSTool -Name "shfmt")) {
+            throw "shfmt could not be installed sudo-free (see the download failure above). Install manually: see https://github.com/mvdan/sh#shfmt"
+        }
+    }
+
     # pipx over pip/apt (Zenbook, PR review #4246): a plain `pip install --user` fails outright on a
     # PEP 668 "externally managed" host (Debian 12+/Ubuntu 23.10+, which both flowos-dev-host and
     # zenbook are) unless the user passes --break-system-packages — not something a setup script
     # should silently do to system Python. pipx installs into its own isolated venv and exposes just
     # the `yamllint` binary on PATH, so it needs no such flag and cannot collide with any other
     # Python tool on the host. apt-get would work too but needs sudo, which this script never assumes.
-    Invoke-Step -Name "Install yamllint (pipx)" -Action {
-        if (Get-Command yamllint -ErrorAction SilentlyContinue) {
+    #
+    # FlowOS#5087: pipx itself is not always installable sudo-free — a PEP 668 host with no
+    # python3-venv can bootstrap neither `pip install --user pipx` nor `python3 -m venv` (measured on
+    # DESKTOP-1B0B89L). uv is a single static binary with no such dependency, so it is the fallback
+    # here, not a second first choice — a host where pipx already works keeps using it unchanged.
+    Invoke-Step -Name "Install yamllint (pipx, falling back to uv)" -Action {
+        if (Resolve-FlowOSTool -Name "yamllint") {
             Write-Host "  yamllint already installed." -ForegroundColor DarkGray
             return
         }
 
-        if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) {
-            Write-Host "  pipx not found — install yamllint manually: pipx install yamllint (or: sudo apt-get install -y yamllint / pip install yamllint)" -ForegroundColor Yellow
-            return
+        if (Get-Command pipx -ErrorAction SilentlyContinue) {
+            & pipx install yamllint
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "  yamllint installed (pipx)." -ForegroundColor Green
+                return
+            }
+            Write-Host "  pipx install failed — falling back to uv." -ForegroundColor Yellow
         }
 
-        & pipx install yamllint
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "  pipx install failed. Install manually: pipx install yamllint" -ForegroundColor Yellow
+        $uv = Resolve-FlowOSTool -Name "uv"
+        if (-not $uv) { $uv = Install-Uv }
+        if (-not $uv) {
+            throw "Neither pipx nor uv is available to install yamllint. Install manually: pipx install yamllint (or: sudo apt-get install -y yamllint / pip install yamllint)"
         }
-        else {
-            Write-Host "  yamllint installed." -ForegroundColor Green
+
+        $toolBinDir = Join-Path $repoRoot ".flowos-tooling/bin"
+        $env:UV_TOOL_BIN_DIR = $toolBinDir
+        # --force: `uv tool install` is idempotent against uv's OWN tool registry
+        # (~/.local/share/uv/tools), not against whether a shim exists at $env:UV_TOOL_BIN_DIR — a
+        # tool already registered there from a run with a different UV_TOOL_BIN_DIR (or no override
+        # at all) reports "already installed" and skips recreating the shim, leaving it unresolvable
+        # from .flowos-tooling/bin (measured on DESKTOP-1B0B89L, FlowOS#5087 follow-up).
+        & $uv tool install yamllint --quiet --force
+        if ($LASTEXITCODE -ne 0 -or -not (Resolve-FlowOSTool -Name "yamllint")) {
+            throw "uv tool install yamllint failed (see above)."
         }
+        Write-Host "  yamllint installed (uv) into $toolBinDir." -ForegroundColor Green
     }
 
     # Same reasoning as yamllint above: pipx over a bare `pip install --user`, isolated venv,
-    # exposes just the `ruff` binary on PATH.
-    Invoke-Step -Name "Install ruff (pipx)" -Action {
-        if (Get-Command ruff -ErrorAction SilentlyContinue) {
+    # exposes just the `ruff` binary on PATH — uv as the sudo-free fallback when pipx is unavailable.
+    Invoke-Step -Name "Install ruff (pipx, falling back to uv)" -Action {
+        if (Resolve-FlowOSTool -Name "ruff") {
             Write-Host "  ruff already installed." -ForegroundColor DarkGray
             return
         }
 
-        if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) {
-            Write-Host "  pipx not found — install ruff manually: pipx install ruff (or: pip install ruff)" -ForegroundColor Yellow
-            return
+        if (Get-Command pipx -ErrorAction SilentlyContinue) {
+            & pipx install ruff
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "  ruff installed (pipx)." -ForegroundColor Green
+                return
+            }
+            Write-Host "  pipx install failed — falling back to uv." -ForegroundColor Yellow
         }
 
-        & pipx install ruff
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "  pipx install failed. Install manually: pipx install ruff" -ForegroundColor Yellow
+        $uv = Resolve-FlowOSTool -Name "uv"
+        if (-not $uv) { $uv = Install-Uv }
+        if (-not $uv) {
+            throw "Neither pipx nor uv is available to install ruff. Install manually: pipx install ruff (or: pip install ruff)"
         }
-        else {
-            Write-Host "  ruff installed." -ForegroundColor Green
+
+        $toolBinDir = Join-Path $repoRoot ".flowos-tooling/bin"
+        $env:UV_TOOL_BIN_DIR = $toolBinDir
+        # --force: same reasoning as yamllint's install step above.
+        & $uv tool install ruff --quiet --force
+        if ($LASTEXITCODE -ne 0 -or -not (Resolve-FlowOSTool -Name "ruff")) {
+            throw "uv tool install ruff failed (see above)."
         }
+        Write-Host "  ruff installed (uv) into $toolBinDir." -ForegroundColor Green
     }
 }
 
