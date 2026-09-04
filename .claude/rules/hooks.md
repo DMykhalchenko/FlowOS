@@ -27,10 +27,10 @@ regression unattributable.
 
 ## Guardrail & Context Hooks
 
-`PreToolUse` hooks in `.claude/hooks/` (wired in `.claude/settings.json`, `.sh`+`.ps1` pairs — the `.ps1` runs when `pwsh` is present) stop process violations before they happen:
+`PreToolUse` hooks in `.claude/hooks/` (wired in `.claude/settings.json`, `.sh`+`.ps1` pairs — `settings.json` matches the **tool**: `Bash` → `.sh`, `PowerShell` → `.ps1`. Not "whichever shell is installed": `pwsh` is present on every agent host because `dev.ps1` is the build entry point, and a `.sh` that delegated to its `.ps1` on that basis handed bash a PowerShell pipeline — flowos-ops#1594) stop process violations before they happen:
 
 - `block-push-main` / `block-edit-on-main` — no direct push to / edit on `main`.
-- `filter-build-output` — trims verbose build/test output.
+- `filter-build-output` — trims verbose build/test output. Same shape as `flowos-first-guard` below: the logic is one `shlex`-based Python file (`filter-build-output.py`) with a `.test.py` suite, and the `.sh` forwards stdin to it and fails open. The `.ps1` is a separate implementation for the PowerShell tool and is covered by the same suite where `pwsh` exists.
 - **`flowos-first-guard`** — blocks commands that violate the flowos-first rule when a `flowos` equivalent exists (AGENTS.md → *Tooling*), and names the correct command. The logic is one `shlex`-based Python file (`flowos-first-guard.py`); the `.sh`/`.ps1` just forward stdin to it (single source of truth, no parity drift), and fail open if `python3` is absent. Rules:
   - `git … --no-verify` → forbidden (absolute — not overridable).
   - `gh pr create` → `flowos issue finish <N>` / `flowos pr open`.
