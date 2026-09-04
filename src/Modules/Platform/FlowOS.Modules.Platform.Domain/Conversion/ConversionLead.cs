@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Platform.Domain.Conversion;
 
@@ -12,9 +13,11 @@ namespace FlowOS.Modules.Platform.Domain.Conversion;
 //
 // Platform-scoped but ACTOR-LESS: deliberately NOT IPlatformOwned. There is no PlatformActorId because the
 // visitor has no account — that is the whole point (their locale has no studio, and they are not converting
-// toward one). It carries no TenantId for the same reason: the locale has no tenant yet. This is the same
-// marker-less shape as Tenant in this module (an aggregate that owns neither an actor nor a tenant).
-public sealed class ConversionLead : IHasDomainEvents
+// toward one). It carries no TenantId for the same reason: the locale has no tenant yet. That is exactly what
+// IPlatformGlobal names (#3540/#3554), and declaring it is what makes the renunciation visible to a guard:
+// until #5104 this aggregate said all of the above in a comment and nothing checked a word of it, which is
+// structurally indistinguishable from an aggregate that simply forgot tenancy (AGENTS.md → Development Rules).
+public sealed class ConversionLead : IHasDomainEvents, IPlatformGlobal
 {
     // Column caps, enforced here AND used by the EF mapping so the two never drift. A public,
     // unauthenticated POST is exactly where an over-length value arrives, and without a domain guard it
