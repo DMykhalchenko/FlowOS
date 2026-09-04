@@ -273,6 +273,196 @@ def _scan_cases():
     return results
 
 
+def _staged_scan_cases():
+    """The COMMIT GATE half (--scan-staged) — flowos-ops#1678.
+
+    Run against a throwaway git repo, as a subprocess, because the thing under test is a
+    `git diff --cached` call and neither an import-only suite nor a fake index exercises it.
+
+    THE ENVIRONMENT IS SCRUBBED, and that is not tidiness. `git` reads GIT_DIR, GIT_INDEX_FILE
+    and GIT_WORK_TREE from the environment, and these tests can be run from inside a hook or a
+    git operation that has them set — in which case every `git` call below would silently
+    address the REAL repository's index instead of the temp one, and the suite would measure
+    something other than what it claims. That failure is invisible: the assertions still pass
+    or fail, just about the wrong repo.
+    """
+    import os
+    import subprocess
+    import tempfile
+
+    guard_path = str(pathlib.Path(__file__).with_name("flowos-edit-guard.py"))
+    results = []
+
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_SYSTEM"] = os.devnull
+
+    def git(cwd, *args):
+        return subprocess.run(
+            ["git", *args], cwd=cwd, env=env, capture_output=True, text=True
+        )
+
+    def scan_staged(cwd):
+        return subprocess.run(
+            [sys.executable, guard_path, "--scan-staged"],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    # Fake shape only (see the header comment on the #4178/#4870 CASES) — never the real
+    # staging address.
+    fake_addr = "93.184.216.34"  # flowos-guard:allow
+
+    with tempfile.TemporaryDirectory() as d:
+        git(d, "init", "-q")
+        git(d, "config", "user.email", "t@example.invalid")
+        git(d, "config", "user.name", "t")
+
+        # A tracked file that ALREADY contains a matching sequence on a line nobody will
+        # touch — this is the docs/ui/sitemap.html shape that motivated the issue.
+        legacy = pathlib.Path(d, "legacy.md")
+        legacy.write_text(
+            f"pre-existing `{fake_addr}` line\nsecond line\n", encoding="utf-8"
+        )
+        git(d, "add", "legacy.md")
+        # Committed with the guard bypassed — the point is that this content is ALREADY in
+        # history, exactly like the minified bundle was.
+        git(d, "commit", "-q", "--no-verify", "-m", "seed")
+
+        # THE BUG: editing an unrelated line of that file must now be committable.
+        legacy.write_text(
+            f"pre-existing `{fake_addr}` line\nsecond line EDITED\n", encoding="utf-8"
+        )
+        git(d, "add", "legacy.md")
+        r = scan_staged(d)
+        results.append(
+            (
+                "--scan-staged allows an edit to an untouched-line file (flowos-ops#1678)",
+                r.returncode == 0,
+                r.returncode,
+                0,
+            )
+        )
+        git(d, "commit", "-q", "--no-verify", "-m", "edit")
+
+        # THE CONTROL Zenbook asked for, and the one that matters most: the guard must still
+        # say NO. A commit that genuinely ADDS an identifier to a file that already contains
+        # one stays blocked — without this, "the guard stopped nagging" and "the guard stopped
+        # working" are the same observation.
+        legacy.write_text(
+            f"pre-existing `{fake_addr}` line\nsecond line EDITED\nnewly added `{fake_addr}` here\n",
+            encoding="utf-8",
+        )
+        git(d, "add", "legacy.md")
+        r = scan_staged(d)
+        results.append(
+            (
+                "--scan-staged STILL BLOCKS a newly added identifier in that same file",
+                r.returncode == 2,
+                r.returncode,
+                2,
+            )
+        )
+        results.append(
+            (
+                "--scan-staged names the ADDED line, not the pre-existing one",
+                "legacy.md:3" in r.stderr and "legacy.md:1" not in r.stderr,
+                r.stderr.strip()[:80],
+                "legacy.md:3 only",
+            )
+        )
+        git(d, "reset", "-q", "HEAD", "legacy.md")
+
+        # The index is the authority, not the working tree: a line staged CLEAN and then
+        # dirtied on disk must not be judged in its newer form. The old whole-file scan read
+        # the working tree and got this backwards in both directions.
+        drift = pathlib.Path(d, "drift.md")
+        drift.write_text("clean `$FLOWOS_STAGING_HOST` line\n", encoding="utf-8")
+        git(d, "add", "drift.md")
+        drift.write_text(
+            f"dirtied `{fake_addr}` line\n", encoding="utf-8"
+        )  # NOT staged
+        r = scan_staged(d)
+        results.append(
+            (
+                "--scan-staged judges the INDEX, not the working tree",
+                r.returncode == 0,
+                r.returncode,
+                0,
+            )
+        )
+
+        # And the plain positive: a newly added identifier in a new file is blocked.
+        fresh = pathlib.Path(d, "fresh.py")
+        fresh.write_text(f'HOST = "{fake_addr}"\n', encoding="utf-8")
+        git(d, "add", "fresh.py")
+        r = scan_staged(d)
+        results.append(
+            (
+                "--scan-staged blocks a newly added identifier in a new file",
+                r.returncode == 2,
+                r.returncode,
+                2,
+            )
+        )
+    # Its own repo, so the still-staged fresh.py above cannot make this pass for the wrong
+    # reason — a marker case that shares an index with a blocking case proves nothing.
+    with tempfile.TemporaryDirectory() as d:
+        git(d, "init", "-q")
+        git(d, "config", "user.email", "t@example.invalid")
+        git(d, "config", "user.name", "t")
+        marked = pathlib.Path(d, "marked.md")
+        marked.write_text(
+            f"host `{fake_addr}` <!-- flowos-guard:allow -->\n", encoding="utf-8"
+        )
+        git(d, "add", "marked.md")
+        r = scan_staged(d)
+        results.append(
+            (
+                "--scan-staged honours flowos-guard:allow on an added line",
+                r.returncode == 0,
+                r.returncode,
+                0,
+            )
+        )
+
+    # A gate that cannot MEASURE must not report clean (AGENTS.md -> Evidence).
+    #
+    # GIT_CEILING_DIRECTORIES, and it is load-bearing rather than belt-and-braces: this case
+    # asserts behaviour in a directory that is NOT a git repository, and whether a temp
+    # directory satisfies that depends on where TMPDIR points. Under the pre-commit hook it
+    # points INSIDE this repo — scripts/tooling/flowos-local-env.ps1 sets TEMP/TMP to a root
+    # under .flowos-tooling/ — so `git diff --cached` found the REAL repo, returned its
+    # (clean) staged diff, and the guard exited 0. The case then failed for a reason with
+    # nothing to do with the guard, and would have PASSED for the wrong reason had the real
+    # index happened to carry a finding. The ceiling stops git's upward search at the temp
+    # directory's PARENT, so this measures what it claims wherever it is created. The parent,
+    # not the directory itself — measured, not assumed: with the ceiling set to `d`, git still
+    # walked above it and found the repo (exit 0); with the parent it stops ("fatal: not a git
+    # repository"). A ceiling bounds the walk AT itself, so naming `d` still permits the step
+    # out of `d`.
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run(
+            [sys.executable, guard_path, "--scan-staged"],
+            cwd=d,
+            env=dict(env, GIT_CEILING_DIRECTORIES=os.path.dirname(d)),
+            capture_output=True,
+            text=True,
+        )
+        results.append(
+            (
+                "--scan-staged fails loudly outside a git repo rather than reporting clean",
+                r.returncode == 1,
+                r.returncode,
+                1,
+            )
+        )
+
+    return results
+
+
 def run():
     failures = []
     for label, fp, content, expected in CASES:
@@ -286,6 +476,11 @@ def run():
     for label, ok, actual, expected in _scan_cases():
         total += 1
         print(f"  {'✓' if ok else '✗'} [scan ] {label}")
+        if not ok:
+            failures.append(f"{label} (got {actual!r}, want {expected!r})")
+    for label, ok, actual, expected in _staged_scan_cases():
+        total += 1
+        print(f"  {'✓' if ok else '✗'} [stagd] {label}")
         if not ok:
             failures.append(f"{label} (got {actual!r}, want {expected!r})")
 

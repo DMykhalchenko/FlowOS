@@ -71,9 +71,11 @@ function Invoke-InternalIdentifierScan {
     # Every staged file, not only markdown: the whole repo ships verbatim on the open-core
     # release, and a .md-only scan is exactly what let a leak back into HEAD unnoticed inside
     # a .py test fixture (#4870). flowos-edit-guard.py itself excludes binary asset extensions.
-    $staged = @(& git diff --cached --name-only --diff-filter=ACMR)
-    $staged = @($staged | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $repoRoot $_)) })
-    if ($staged.Count -eq 0) { return }
+    #
+    # Only an early-out now — the guard reads the staged diff itself (flowos-ops#1678), so this
+    # no longer builds the list it scans. The working-tree Test-Path filter that used to sit
+    # here went with it: which paths exist on disk is not a question about what is committed.
+    if (@(& git diff --cached --name-only --diff-filter=ACMR).Count -eq 0) { return }
 
     $python = Get-Command "python3" -ErrorAction SilentlyContinue
     if (-not $python) { $python = Get-Command "python" -ErrorAction SilentlyContinue }
@@ -85,8 +87,14 @@ function Invoke-InternalIdentifierScan {
     $guard = Join-Path $repoRoot ".claude/hooks/flowos-edit-guard.py"
     if (-not (Test-Path -LiteralPath $guard)) { return }
 
-    Write-Host "FlowOS pre-commit: scanning staged files for internal ops identifiers"
-    & $python.Source $guard "--scan" @staged
+    # flowos-ops#1678 — the STAGED DIFF, not the staged files in full. A whole-file scan
+    # reports lines the commit never touched, so any tracked file that already contains a
+    # matching byte sequence (docs/ui/sitemap.html's minified JS bundle) becomes permanently
+    # uncommittable, with no way back except --no-verify, which this same hook forbids. It
+    # also read the WORKING TREE rather than the index, so it judged text that was not being
+    # committed. Same input `gitleaks protect --staged` above reads.
+    Write-Host "FlowOS pre-commit: scanning the staged diff for internal ops identifiers"
+    & $python.Source $guard "--scan-staged"
     if ($LASTEXITCODE -ne 0) {
         throw @'
 FlowOS pre-commit: internal-identifier scan BLOCKED this commit (see the file:line findings above).
