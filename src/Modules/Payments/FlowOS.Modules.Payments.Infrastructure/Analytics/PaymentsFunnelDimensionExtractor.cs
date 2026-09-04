@@ -85,7 +85,25 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(PaymentFailed)] = ("LiqPay", "Failed"),
             [nameof(PaymentExpired)] = (null, Expired),
             [nameof(PaymentAbandonmentLapsed)] = (null, "AbandonmentLapsed"),
-            [nameof(MonobankInvoiceCreated)] = ("Monobank", Created),
+            // #5082 — "Initiated", NOT Created, and this is the POS shape rather than a new one.
+            // CreateMonobankInvoiceCommand calls Payment.Create(provider: Monobank) and then
+            // AttachMonobankInvoice on the same aggregate in ONE SaveChanges, so a single monobank
+            // checkout raises PaymentCreated (Created, via its Monobank payload since #5065) AND this
+            // event. While both mapped to Created the Monobank rail counted every checkout twice, and any
+            // Created-to-Completed conversion for Monobank read about HALF its true value — uniformly,
+            // which is why it never looked like an error.
+            //
+            // InitiatePosChargeCommand has the identical two-event shape (Payment.Create then
+            // InitiatePosCharge) and PosChargeInitiated has always been "Initiated", so POS never
+            // double-counted. Monobank was the outlier; this makes the three rails symmetric — one
+            // Created per checkout everywhere, and the provider-side "the charge was opened at the
+            // provider" step under its own outcome on the two rails that have one.
+            //
+            // Forward-only, deliberately, and unlike #5077/#5081 there is no payload field that could make
+            // it otherwise: rollup rows already written carry the outcome they were written with, so
+            // historical Monobank Created stays doubled. Say so where the numbers are read rather than
+            // silently changing what a stored row means.
+            [nameof(MonobankInvoiceCreated)] = ("Monobank", "Initiated"),
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
             [nameof(MonobankPaymentSettledAfterFailure)] = ("Monobank", "SettledAfterFailure"),

@@ -210,6 +210,32 @@ public sealed class PaymentsFunnelDimensionExtractorTests
         Assert.Equal(("Monobank", "Created"), Extract(message));
     }
 
+    // #5082 — one checkout, one Created. CreateMonobankInvoiceCommand raises PaymentCreated AND
+    // MonobankInvoiceCreated from a single SaveChanges, and while both mapped to Created the Monobank rail
+    // counted every checkout twice, halving its apparent conversion rate.
+    //
+    // POS is the control and the precedent in one: InitiatePosChargeCommand has the identical two-event
+    // shape and has always produced Created + Initiated. If this fix had been made by dropping the
+    // monobank event instead, the Monobank row below would be missing an outcome POS still has.
+    [Fact]
+    public void AProviderSideOpeningStep_IsInitiated_NotASecondCreated()
+    {
+        var monobankCreated = MessageFor(new PaymentCreated(
+            Tenant, PaymentId.New(), "order-1", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now,
+            PaymentProvider.Monobank, SettlementKind.Charge));
+        var invoice = MessageFor(new MonobankInvoiceCreated(
+            Tenant, PaymentId.New(), "order-1", new MonobankInvoiceId("inv-1"), "https://pay", Now));
+        var posCreated = MessageFor(new PaymentCreated(
+            Tenant, PaymentId.New(), "order-2", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now,
+            PaymentProvider.PrivatBankTerminal, SettlementKind.Charge));
+        var posInitiated = MessageFor(new PosChargeInitiated(Tenant, PaymentId.New(), "order-2", Now));
+
+        Assert.Equal(("Monobank", "Created"), Extract(monobankCreated));
+        Assert.Equal(("Monobank", "Initiated"), Extract(invoice));
+        Assert.Equal(("POS", "Created"), Extract(posCreated));
+        Assert.Equal(("POS", "Initiated"), Extract(posInitiated));
+    }
+
     [Fact]
     public void AnEventTypeItDoesNotKnow_IsDeclined()
     {
