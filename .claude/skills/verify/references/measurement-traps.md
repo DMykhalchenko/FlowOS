@@ -41,6 +41,38 @@ All six shooters send `Network.setCacheDisabled` at startup via the shared [`_cd
 
 And prefer an assertion over an eyeball: read the computed value over CDP (`getComputedStyle(el).whiteSpace`) rather than deciding from a PNG. A screenshot cannot distinguish "the rule didn't apply" from "the rule applied and I misread the pixels".
 
+### A tall page can fail the shot OR come back visibly corrupted, with no error either way (flowos-ops#1092)
+
+`Page.captureScreenshot({captureBeyondViewport:true})` — the call every shooter used for a
+full-page capture — is unreliable on `chromedp/headless-shell` past some page height. Bisected on a
+fresh container each time, at 1440px wide: `captureBeyondViewport:false` with an explicit
+`Emulation.setDeviceMetricsOverride` height of 2000 succeeds every time; height 3939 (a real page's
+actual height) fails every time, deterministically, on the very first call against a clean
+container/target — not a resource-leak or flakiness pattern.
+
+**The failure is not always an error, which is the sharper trap.** One capture past the threshold
+returned `data` with no error at all — decodable, valid PNG bytes — and was still **wrong**: the
+hero rendered twice and the rest of the page was blank. So a check of the shape "did
+`Page.captureScreenshot` throw" is not sufficient; a returned `data` field is not proof of a
+correct capture, only proof that *some* bytes came back.
+
+**The other half was a masked instrument, not the capture itself.** Every CDP call in this repo
+goes through `_cdp.js`'s shared `send()`, which used to resolve `msg.result` unconditionally —
+so a refusal (`{id, error: {code, message}}`, no `result` key) silently became `undefined`, and the
+next line to touch it threw `Cannot read properties of undefined (reading 'data')` instead of
+surfacing the real CDP error. `send()` now rejects on `msg.error` with the actual message, so a
+future capture failure (or any other CDP refusal) names itself instead of hiding behind a generic
+type error.
+
+**Not yet fixed here: an automated scroll-and-stitch capture path for pages past the safe
+height.** The reliable workaround — `window.scrollTo` to each position and take an ordinary
+viewport-clipped shot (no `captureBeyondViewport`), then composite the fragments — is documented on
+the issue but was not implemented in the fix that added the error-surfacing above; doing so needs a
+live CDP container to verify the composite is pixel-correct (device-scale-factor math, no seams at
+the stitch boundaries) rather than trading one silent-corruption class for another. Until it lands,
+treat any single-shot capture of a page taller than ~2000px at 1440 width as unverified, and fall
+back to the manual scroll-and-shoot workaround by hand.
+
 ### The third shape, and the one an assertion does NOT save you from: reading a representation that transforms what you are measuring (#3543)
 
 Both traps above are about the **subject** being stale. This one is about the **observation**: the check

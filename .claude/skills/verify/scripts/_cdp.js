@@ -58,14 +58,27 @@ async function connect(port) {
 
   let idc = 0;
   const pend = new Map();
+  // flowos-ops#1092: a CDP command that the browser REFUSES (not merely times out) comes back as
+  // `{id, error: {code, message}}`, no `result` key at all. This used to resolve `msg.result`
+  // unconditionally, so a refusal silently became `undefined`, and the next line to touch it threw
+  // "Cannot read properties of undefined (reading '...')" — the real CDP error message (why it was
+  // refused) was already in `msg`, discarded before any caller saw it. Reject with it instead.
   ws.on('message', m => {
     const msg = JSON.parse(m);
-    if (msg.id && pend.has(msg.id)) { pend.get(msg.id)(msg.result); pend.delete(msg.id); }
+    if (!msg.id || !pend.has(msg.id)) return;
+    const { resolve, reject, method } = pend.get(msg.id);
+    pend.delete(msg.id);
+    if (msg.error) reject(new Error(`CDP error from ${method}: ${msg.error.message} (code ${msg.error.code})`));
+    else resolve(msg.result);
   });
   const send = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++idc;
     const timer = setTimeout(() => { pend.delete(id); reject(new Error(`CDP command timed out after 15s: ${method}`)); }, 15000);
-    pend.set(id, result => { clearTimeout(timer); resolve(result); });
+    pend.set(id, {
+      method,
+      resolve: result => { clearTimeout(timer); resolve(result); },
+      reject: err => { clearTimeout(timer); reject(err); },
+    });
     ws.send(JSON.stringify({ id, method, params }));
   });
 
