@@ -204,7 +204,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var retryRef = LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId));
         const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
-            _tenant, PaymentId.New(), retryRef, DateTimeOffset.UtcNow));
+            _tenant, PaymentId.New(), retryRef, DateTimeOffset.UtcNow, PaymentProvider.LiqPay));
 
         await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
@@ -222,7 +222,8 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var bookings = BookingRepository(ConfirmedBooking());
         const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
-            _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow));
+            _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow,
+            PaymentProvider.LiqPay));
 
         await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
@@ -240,7 +241,8 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var bookings = BookingRepository(ConfirmedBooking());
         const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
-            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
+            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow,
+            PaymentProvider.LiqPay));
 
         var cash = Payment.Create(_tenant, _order.Id, PaymentClientId.ForCrmClient(_clientId),
             "desk-" + Guid.NewGuid(), OrderKopecks, "Ранкова практика", SettlementKind.Cash);
@@ -262,7 +264,8 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var bookings = BookingRepository(ConfirmedBooking());
         const string eventType = "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed";
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
-            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow));
+            _tenant, PaymentId.New(), BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow,
+            PaymentProvider.LiqPay));
 
         var retry = Payment.Create(_tenant, _order.Id, PaymentClientId.ForCrmClient(_clientId),
             LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId)), OrderKopecks,
@@ -285,7 +288,8 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             {
                 "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed",
                 JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
-                    SharedTenant, PaymentId.New(), BookingPaymentOrderId.For(SharedBookingId), DateTimeOffset.UtcNow))
+                    SharedTenant, PaymentId.New(), BookingPaymentOrderId.For(SharedBookingId), DateTimeOffset.UtcNow,
+                    PaymentProvider.LiqPay))
             },
         };
     }
@@ -295,7 +299,8 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             _tenant,
             "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
             JsonSerializer.Serialize(new PaymentExpired(
-                _tenant, PaymentId.New(), orderId ?? BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow)),
+                _tenant, PaymentId.New(), orderId ?? BookingPaymentOrderId.For(_bookingId), DateTimeOffset.UtcNow,
+                PaymentProvider.LiqPay)),
             DateTimeOffset.UtcNow);
 
     private Booking ConfirmedBooking()

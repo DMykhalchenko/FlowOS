@@ -192,7 +192,7 @@ public sealed class MembershipGrantOnSettlementHandlerTests
             "FlowOS.Modules.Payments.Domain.Events.PaymentAccepted",
             new PaymentAccepted(
                 _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(purchase.Id.Value),
-                method, DateTimeOffset.UtcNow));
+                method, DateTimeOffset.UtcNow, Provider: null));
 
     private OutboxMessage PosMessage(MembershipPurchase purchase) =>
         Message(
