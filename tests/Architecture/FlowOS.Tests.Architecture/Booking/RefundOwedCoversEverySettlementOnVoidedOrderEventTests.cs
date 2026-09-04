@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Tests.Architecture.Payments;
 
 namespace FlowOS.Tests.Architecture.Booking;
 
@@ -31,18 +33,23 @@ namespace FlowOS.Tests.Architecture.Booking;
 /// so a refund attempt cannot be marked as money received — the guard read that refusal as proof that
 /// <c>Accept</c> HAD BECOME a refund transition, dropped it from the surface, and failed a correct change.
 /// A transition that REQUIRES a refund row is a refund transition; one that REFUSES one is a charge
-/// transition defending itself. Both sources are also read with comments stripped now: prose explaining a
-/// guard is indistinguishable from the guard to a regex, and <c>Payment.cs</c> was being parsed raw while
-/// <c>Program.cs</c> already was not.</para>
+/// transition defending itself.</para>
+///
+/// <para><b>#5097 — the surface is no longer read from source text at all.</b> Both failure shapes above
+/// were failures of TEXT: a guard clause's wording, and a comment's placement relative to the method it
+/// describes. Neither shape can recur once the discriminator is <see cref="SettlesMoneyInAttribute"/>,
+/// compiled metadata on the transition itself, read via <see cref="MoneyTransitionSurface"/> — a rewording
+/// of <c>Accept</c>'s guard clause or a comment placed anywhere near it changes nothing this guard reads.
+/// <c>Payment.cs</c> itself is the demonstration: <c>Accept</c> carries the very
+/// <c>Kind is SettlementKind.Refund</c> guard that broke the old regex, and is still correctly in the
+/// settlement surface below, because the attribute — not the clause — is what is read. Program.cs is
+/// still read as source, so its comment-stripping stays.</para>
 /// </summary>
 public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
 {
     private const string EventsNamespace = "FlowOS.Modules.Payments.Domain.Events.";
 
     private static readonly string RepoRoot = FindRepoRoot();
-
-    private static readonly string PaymentAggregate =
-        Path.Combine(RepoRoot, "src/Modules/Payments/FlowOS.Modules.Payments.Domain/Aggregates/Payment.cs");
 
     private static readonly string WebPaymentsDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Payments");
 
@@ -59,8 +66,8 @@ public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
         Assert.Equal(settlementEvents.OrderBy(e => e), subscribed.OrderBy(e => e));
     }
 
-    // The guard's own control: a parse that silently matched nothing would let the assertion above pass
-    // vacuously and keep passing through the very defect it exists for.
+    // The guard's own control: a reflection pass that silently found nothing would let the assertion above
+    // pass vacuously and keep passing through the very defect it exists for.
     [Fact]
     public void TheAggregateParse_FindsTheKnownSettlementTransitions()
     {
@@ -73,42 +80,18 @@ public sealed class RefundOwedCoversEverySettlementOnVoidedOrderEventTests
 
         // The negative half of the control. MarkRefundConfirmed also lands the aggregate in Completed —
         // but on a Refund-kind row, where the money is going OUT to reverse an earlier charge, not landing
-        // for the first time. It is guarded by "Kind is not SettlementKind.Refund" rather than any status
-        // check, which is what keeps it out here — asserted so a status-only rewrite cannot pull it in
-        // silently the way the abandonment guards assert against PaymentRefundRejected.
+        // for the first time. It carries ExemptFromMoneyTransitionCoverage rather than SettlesMoneyIn,
+        // which is what keeps it out here — asserted so re-attributing it cannot pull it in silently.
         Assert.DoesNotContain(EventsNamespace + "PaymentRefundConfirmed", settlementEvents);
     }
 
     /// <summary>
-    /// Every event raised by a transition that lands money IN on the aggregate for the first time. A
-    /// refund transition also reaches <c>Completed</c> but is excluded — see the class remarks.
+    /// Every event raised by a transition that lands money IN on the aggregate for the first time — read
+    /// from <see cref="SettlesMoneyInAttribute"/> via <see cref="MoneyTransitionSurface"/>, not parsed from
+    /// source. A refund transition also reaches <c>Completed</c> but is excluded — see the class remarks.
     /// </summary>
     private static HashSet<string> SettlementEventsRaisedByPaymentAggregate()
-    {
-        var events = new HashSet<string>();
-
-        // Split on the member declarations rather than brace-matching: this file declares one public void
-        // transition per outcome, and each raises its event in its own body.
-        foreach (var body in Regex.Split(WithoutComments(PaymentAggregate), @"\n    public void ").Skip(1))
-        {
-            if (!Regex.IsMatch(body, @"Status = PaymentStatus\.(Completed|Accepted)\b"))
-                continue;
-
-            // #5084 — the exclusion reads the guard's POLARITY, not the mere presence of the name. A
-            // transition that REQUIRES a refund row ("is not ... Refund" and throw) is a refund
-            // transition; one that REFUSES a refund row ("is ... Refund" and throw) is a charge
-            // transition defending itself, and belongs in this set. Matching the bare name treated the
-            // two as one, so the fix that stopped a refund attempt being Accepted by hand read to this
-            // guard as "Accept became a refund transition" and dropped PaymentAccepted from the surface.
-            if (Regex.IsMatch(body, @"Kind is not SettlementKind\.Refund\b"))
-                continue;
-
-            foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
-                events.Add(EventsNamespace + raised.Groups[1].Value);
-        }
-
-        return events;
-    }
+        => MoneyTransitionSurface.SettlementEvents(typeof(Payment));
 
     /// <summary>
     /// The event types actually SUBSCRIBED for a voided-order refund-owed check — read from each

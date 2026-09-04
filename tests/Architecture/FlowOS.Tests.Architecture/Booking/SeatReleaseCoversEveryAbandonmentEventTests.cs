@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Tests.Architecture.Payments;
 
 namespace FlowOS.Tests.Architecture.Booking;
 
@@ -21,6 +23,13 @@ namespace FlowOS.Tests.Architecture.Booking;
 /// <para><b>The surface, not a list of names.</b> The abandonment set is derived from <c>Payment.cs</c>:
 /// every transition that leaves the aggregate <c>Failed</c> or <c>Expired</c>. A fifth such transition
 /// fails this test on the commit that adds it, whichever route its author then chooses for it.</para>
+///
+/// <para><b>#5097 — derived from <see cref="EndsWithoutMoneyAttribute"/> via
+/// <see cref="MoneyTransitionSurface"/>, not from a regex over <c>Payment.cs</c> text.</b> The sibling
+/// settlement guard broke twice on rewording (#5084: guard-clause polarity, and a comment's placement);
+/// this guard reads the same shape of surface from the same aggregate and shared the same fragility, even
+/// without a recorded instance of it breaking. Compiled metadata cannot be reworded or mis-placed the way
+/// source text can.</para>
 /// </summary>
 public sealed class SeatReleaseCoversEveryAbandonmentEventTests
 {
@@ -91,8 +100,8 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
         Assert.Contains("_events.Add(new PaymentAbandonmentLapsed(", source);
     }
 
-    // The guard's own control: a parse that silently matched nothing would let the assertions above pass
-    // vacuously and keep passing through the very defect they exist for.
+    // The guard's own control: a reflection pass that silently found nothing would let the assertions
+    // above pass vacuously and keep passing through the very defect they exist for.
     [Fact]
     public void TheAggregateParse_FindsTheKnownAbandonmentTransitions()
     {
@@ -105,30 +114,19 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
 
         // The negative half of the control. MarkRefundRejected is also a settlement attempt that failed —
         // but on a Refund-kind row, where the money was going OUT: the class was paid for long before, and
-        // there is no held seat to release. It lands in its own status (RefundFailed) rather than Failed,
-        // which is what keeps it out — asserted here so a status rename cannot pull it in silently.
+        // there is no held seat to release. It lands in its own status (RefundFailed) rather than Failed
+        // and carries ExemptFromMoneyTransitionCoverage rather than EndsWithoutMoney, which is what keeps
+        // it out — asserted here so re-attributing it cannot pull it in silently.
         Assert.DoesNotContain(EventsNamespace + "PaymentRefundRejected", abandonmentEvents);
     }
 
     /// <summary>
-    /// Every event raised by a transition that ends the payment attempt with no money collected. A refund
-    /// or settlement transition raises its own events and is not in scope here.
+    /// Every event raised by a transition that ends the payment attempt with no money collected — read
+    /// from <see cref="EndsWithoutMoneyAttribute"/> via <see cref="MoneyTransitionSurface"/>, not parsed
+    /// from source. A refund or settlement transition raises its own events and is not in scope here.
     /// </summary>
     private static HashSet<string> AbandonmentEventsRaisedByPaymentAggregate()
-    {
-        var events = new HashSet<string>();
-
-        foreach (var body in TransitionBodies(File.ReadAllText(PaymentAggregate)))
-        {
-            if (!Regex.IsMatch(body, @"Status = PaymentStatus\.(Failed|Expired)\b"))
-                continue;
-
-            foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
-                events.Add(EventsNamespace + raised.Groups[1].Value);
-        }
-
-        return events;
-    }
+        => MoneyTransitionSurface.AbandonmentEvents(typeof(Payment));
 
     // Split on the member declarations rather than brace-matching: this file declares one public void
     // transition per outcome, and each raises its event in its own body.

@@ -38,6 +38,9 @@
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Domain\FlowOS.Modules.Relationships.Domain.csproj" />
+    <!-- #5097 — the money-transition coverage guards read SettlesMoneyIn/EndsWithoutMoney attributes off
+         Payment/Order via reflection instead of parsing the aggregate's source as text. -->
+    <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Domain\FlowOS.Modules.Payments.Domain.csproj" />
   </ItemGroup>
 
 </Project>
