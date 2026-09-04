@@ -20,8 +20,20 @@ public sealed class MonobankSignatureService : IMonobankSignatureService
     public async Task<bool> VerifySignatureAsync(
         string body, string xSignBase64, string merchantToken, CancellationToken cancellationToken)
     {
-        if (await VerifyOnceAsync(body, xSignBase64, merchantToken, cancellationToken).ConfigureAwait(false))
-            return true;
+        try
+        {
+            if (await VerifyOnceAsync(body, xSignBase64, merchantToken, cancellationToken).ConfigureAwait(false))
+                return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // An uncached key whose fetch itself failed — monobank down, rate-limiting us, or a
+            // credential that no longer works. Same reasoning as the re-fetch catch below: this is not a
+            // verdict on THIS signature, and it must not escape as a raw exception that reaches
+            // DomainProblemDetailsMiddleware only by accident of its default status mapping (#5092).
+            _logger.LogWarning(ex, "monobank public key could not be fetched; treating the callback as unverified.");
+            return false;
+        }
 
         // The provider's own instruction for a key that stopped working: "робити запит на отримання
         // нового, коли верифікація підпису з поточним ключем перестане працювати". Without it, one key
