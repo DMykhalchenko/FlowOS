@@ -2,6 +2,7 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Analytics;
@@ -54,7 +55,8 @@ public sealed class PaymentsFunnelDimensionExtractorTests
     public void PaymentCreatedAndAccepted_AreCountedAgainstTheirOwnRail(PaymentProvider provider, string expected)
     {
         var created = MessageFor(new PaymentCreated(
-            Tenant, PaymentId.New(), "order-1", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now, provider));
+            Tenant, PaymentId.New(), "order-1", PaymentClientId.ForCrmClient(Guid.NewGuid()), 10000, "Class", Now, provider,
+            SettlementKind.Charge));
         var accepted = MessageFor(new PaymentAccepted(Tenant, PaymentId.New(), "order-1", "card", Now, provider));
 
         Assert.Equal((expected, "Created"), Extract(created));
@@ -117,6 +119,58 @@ public sealed class PaymentsFunnelDimensionExtractorTests
 
         Assert.Equal(("Monobank", "Completed"), Extract(monobank));
         Assert.Equal(("POS", "Completed"), Extract(pos));
+    }
+
+    // #5077 — the two facts PaymentCreated carries. A refund attempt goes through the same factory-shaped
+    // event a checkout does, so counting it as Created inflated every provider's Created figure by that
+    // studio's refund count and with it every conversion and abandonment number derived from Created.
+    //
+    // Both events here come out of the real aggregate rather than being hand-built, so the test cannot
+    // pass against a Kind production never writes — and the charge case is the CONTROL: if the split were
+    // broken the other way (everything RefundCreated, or the property never read), one of these two fails.
+    [Theory]
+    [InlineData(PaymentProvider.LiqPay, "LiqPay")]
+    [InlineData(PaymentProvider.Monobank, "Monobank")]
+    [InlineData(PaymentProvider.PrivatBankTerminal, "POS")]
+    public void ARefundAttempt_GetsItsOwnOutcome_OnTheRailItReverses(PaymentProvider provider, string expected)
+    {
+        var charge = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"order-{Guid.NewGuid():N}", 10000, "Class", provider: provider);
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+            $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
+
+        var chargeCreated = MessageFor(charge.DomainEvents.OfType<PaymentCreated>().Single());
+        var refundCreated = MessageFor(refund.DomainEvents.OfType<PaymentCreated>().Single());
+
+        Assert.Equal((expected, "Created"), Extract(chargeCreated));
+        Assert.Equal((expected, "RefundCreated"), Extract(refundCreated));
+    }
+
+    // A settlement that never reaches a provider is still a checkout-side row, so it keeps Created and only
+    // its provider is Unknown. Named separately from the refund case because "Unknown provider" and "not a
+    // charge" are two different facts that the funnel must not collapse into one bucket.
+    [Fact]
+    public void AProviderLessSettlement_KeepsCreated_AndOnlyLosesItsProvider()
+    {
+        var comp = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"order-{Guid.NewGuid():N}", 0, "Comped class", SettlementKind.Comp);
+
+        Assert.Equal(("Unknown", "Created"), Extract(MessageFor(comp.DomainEvents.OfType<PaymentCreated>().Single())));
+    }
+
+    // A PaymentCreated row written before #5077 has no Kind property at all. It must keep counting as
+    // Created — which is what it has always been counted as — rather than falling into a third bucket or
+    // being declined outright.
+    [Fact]
+    public void ALegacyPaymentCreatedWithoutTheKindProperty_StaysCreated()
+    {
+        var message = OutboxMessage.For(
+            Tenant,
+            "FlowOS.Modules.Payments.Domain.Events.PaymentCreated",
+            """{"TenantId":{"Value":"00000000-0000-0000-0000-000000000001"},"OrderId":"order-1","Provider":1}""",
+            Now);
+
+        Assert.Equal(("Monobank", "Created"), Extract(message));
     }
 
     [Fact]
