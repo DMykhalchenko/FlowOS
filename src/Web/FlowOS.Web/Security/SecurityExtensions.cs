@@ -111,6 +111,12 @@ internal static class SecurityExtensions
         var feedbackPermitLimit = feedbackSection.GetValue("PermitLimit", 5);
         var feedbackWindowMinutes = feedbackSection.GetValue("WindowMinutes", 10);
 
+        // #5015 — same config-driven, toggleable shape as Conversion/Feedback above.
+        var accountEmailSection = configuration.GetSection("RateLimiting:AccountEmail");
+        var accountEmailEnabled = accountEmailSection.GetValue("Enabled", true);
+        var accountEmailPermitLimit = accountEmailSection.GetValue("PermitLimit", 3);
+        var accountEmailWindowMinutes = accountEmailSection.GetValue("WindowMinutes", 10);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -175,6 +181,35 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = feedbackPermitLimit,
                     Window = TimeSpan.FromMinutes(feedbackWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5015 — the two account-email doors (change-email and resend-confirmation) share ONE
+            // allowance, because they spend one resource: outbound mail to a person-supplied address, paid
+            // for in this domain's sending reputation. Partitioned per ACCOUNT rather than per IP:
+            // the endpoint is authenticated, so the account is the thing worth capping, and an IP partition
+            // would let one person on a studio's wifi spend everyone else's allowance. Keyed on the user id
+            // claim rather than on the name, because the sibling change-email write moves UserName — a name
+            // partition would hand a person a fresh allowance by changing their address.
+            //
+            // 3 per 10 minutes: a person who did not get the letter tries again, checks spam, tries once
+            // more. Anything above that is a script or a mistake, and each permit spends real mail
+            // reputation on a domain FlowOS shares with every other letter it sends.
+            options.AddPolicy("account-email", context =>
+            {
+                var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.User.FindFirst("sub")?.Value
+                    ?? ResolveClientIp(context);
+
+                if (!accountEmailEnabled)
+                    return RateLimitPartition.GetNoLimiter(key);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = accountEmailPermitLimit,
+                    Window = TimeSpan.FromMinutes(accountEmailWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

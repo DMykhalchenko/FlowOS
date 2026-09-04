@@ -26,8 +26,31 @@ Three mutually exclusive states, driven entirely by query flags — no fetch, no
 | Query | Rendered |
 |---|---|
 | `?Success=true` | Success message + inline link to sign-in. |
-| `?Failed=true` | Failure message + link to "request a new link" (`/account/forgot-password` — reused, not a dedicated resend-verification flow, see Discrepancies) + a "back to sign-in" footer link. |
+| `?Failed=true` | Failure message + a recovery action that **depends on whether the visitor is signed in** (FlowOS#5015, see below) + a "back to sign-in" footer link. |
 | *(neither)* | Hint copy only ("check your email") — this is the state shown immediately after registration, before the user has clicked the link. |
+
+## The Failed state's recovery action (FlowOS#5015)
+
+The page stays **anon** and stays free of a form — but the recovery action is no longer one link for
+everybody, because the two visitors who land here in the Failed state need different things and only one
+of them can be served safely:
+
+| Visitor | Action | Why |
+|---|---|---|
+| **signed in** (the ordinary case) | a native POST to `/account/resend-confirmation` — no payload, the address is the signed-in account's own | `HandleRegister` signs the person in the moment the account exists, so someone who registered, waited, and clicked an expired link is still authenticated in that browser |
+| **anonymous** | a link to `/account/sign-in`, with the copy saying that a new link is sent from the account | the address is unknown here, and asking for it is what makes the endpoint unsafe |
+
+**Why the resend endpoint is authenticated rather than taking an email.** An anonymous resend necessarily
+accepts an address as input, and that makes it two things at once: an account-enumeration oracle (a
+differently-worded answer for a registered and an unregistered address, and a *timing* difference even
+when the wording is identical) and a way to make FlowOS send mail to a stranger from its own domain,
+which is paid for in deliverability rather than in errors. Neither is worth the anonymous case, which is
+rare and already has a working path — sign in, then resend from Security settings.
+
+`/account/forgot-password` is **retired** as this page's recovery action. Reusing password reset to
+re-trigger email verification was a mismatch of intent — the person's password is fine; it is the address
+that is unproven — and it also happened to work only because the reset letter goes to the same address
+that is failing to be verified.
 
 ## Required states (page-canon §8)
 
@@ -41,4 +64,4 @@ All other required-states rows do not apply — this is a static, stateless land
 
 ## Discrepancies / backlog
 
-- The "Failed" state's recovery link points at `/account/forgot-password` (password reset), not a dedicated "resend verification email" action — reusing the password-reset flow to re-trigger email verification is a mismatch of intent that a user could find confusing. Worth confirming with product whether this is intentional reuse or a placeholder.
+- ~~The "Failed" state's recovery link points at `/account/forgot-password` (password reset), not a dedicated "resend verification email" action.~~ **Resolved by FlowOS#5015** — it was a placeholder, not intentional reuse; the dedicated `/account/resend-confirmation` action above replaces it. Kept struck through rather than deleted because the entry is what the fix was filed against.

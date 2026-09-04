@@ -72,6 +72,63 @@
         <p class="sec-phone-verify sec-phone-verified" role="status">@Localizer["SecuritySettings.PhoneVerified"]</p>
     }
 
+    @* #5015 — a live support case: a host registered with a mistyped address and there was no way for her,
+       or for anyone, to correct it — the letter was delivered correctly to an address she does not read.
+
+       Native POST, unlike the two rows above and for exactly Password's reason rather than by analogy:
+       UserManager.SetEmailAsync bumps the SecurityStamp, so RefreshSignInAsync is required to keep THIS
+       session alive, and re-issuing the auth cookie is a Set-Cookie write a circuit cannot reliably do past
+       the handshake. The test for this section is "does the write bump the stamp", not "does it feel
+       important" — see docs/ui/components/SecuritySettingsBody/spec.md. *@
+    <form method="post" action="/account/change-email" class="sec-email">
+        <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
+                       Name="Email" Type="email" Autocomplete="email" Required="true"
+                       Value="@_email" />
+
+        @* Re-authentication, and the reason it is stricter here than it looks: this write moves the LOGIN
+           IDENTIFIER (UserName follows Email), so without a password a merely-borrowed session is a
+           complete, irreversible takeover — the owner is signed out of every other session and can no
+           longer sign in under the address they know. Found in review of #5015, before merge.
+           Asked only of an account that HAS a password: a social-signup user has none, and demanding one
+           would lock them out of their own address permanently — the same shape of defect this issue
+           exists to fix. Same split Password above makes between ChangePassword and AddPassword.
+
+           Its own label and its own reason line, NOT the Password section's «Поточний пароль» borrowed one
+           row up: a 390px shot of the first version showed the two rows reading as one ambiguous pair with
+           nothing on screen saying why an address needs a password. A person not told why a control
+           appeared assumes it is a mistake — and this control is the difference between a correction and a
+           takeover. *@
+        @if (_hasPassword)
+        {
+            <p class="flow-muted sec-email-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
+            <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                           Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+        }
+
+        <button type="submit" class="sec-edit">@Localizer["SecuritySettings.ChangeEmail"]</button>
+    </form>
+
+    @* The email's CONFIRMED state and the one way to fix it, directly under the row it is a fact about —
+       the same placement rule as the phone's verification note above (#4823).
+       The resend carries no payload: the address is the signed-in account's own, which is what lets the
+       endpoint stay authenticated instead of becoming an enumeration oracle. *@
+    @if (!string.IsNullOrWhiteSpace(_email) && !_emailConfirmed)
+    {
+        @* The form is a sibling and the button references it by id, rather than being nested inside the
+           <p>: <p> takes phrasing content only, so a <form> within it is auto-closed by the parser and the
+           note's markup silently becomes something other than what is written here. Same `form="id"`
+           pattern the auth pages use for their dock keys. *@
+        <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
+        <p class="sec-email-verify" role="status">
+            <span>@Localizer["SecuritySettings.EmailNotConfirmed"]</span>
+            <button type="submit" form="resend-confirmation" class="sec-edit">@Localizer["SecuritySettings.ResendConfirmation"]</button>
+        </p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_email) && _emailConfirmed)
+    {
+        <p class="sec-email-verify sec-email-confirmed" role="status">@Localizer["SecuritySettings.EmailConfirmed"]</p>
+    }
+
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
        but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
        page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true". *@
@@ -187,6 +244,8 @@
     private string? _displayName;
     private string? _phoneNumber;
     private bool _phoneConfirmed;
+    private string? _email;
+    private bool _emailConfirmed;
     private string? _socialMediaLink;
     private string? _personalInfoMessage;
     private bool _personalInfoIsError;
@@ -219,6 +278,11 @@
         "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
         "display_name" => Localizer["SecuritySettings.Status.DisplayNameChanged"].Value,
         "phone_number" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
+        // #5015 — the change also clears EmailConfirmed and sends a fresh letter, so the message says
+        // BOTH: a person told only "email updated" has no reason to go looking for the letter that is now
+        // the only way back through the #4787 booking gate.
+        "email" => Localizer["SecuritySettings.Status.EmailChanged"].Value,
+        "confirmation_sent" => Localizer["SecuritySettings.Status.ConfirmationSent"].Value,
         _ => Success switch
         {
             "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
@@ -240,8 +304,16 @@
                 "no_profile"            => Localizer["SecuritySettings.Status.NoProfile"].Value,
                 "phone_number_required" => Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value,
                 "phone_number_invalid"  => Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value,
+                // #5015
+                "email_required"            => Localizer["SecuritySettings.Status.EmailRequired"].Value,
+                "email_invalid"             => Localizer["SecuritySettings.Status.EmailInvalid"].Value,
+                "email_taken"               => Localizer["SecuritySettings.Status.EmailTaken"].Value,
+                "email_unchanged"           => Localizer["SecuritySettings.Status.EmailUnchanged"].Value,
+                "password_incorrect"        => Localizer["SecuritySettings.Status.PasswordIncorrect"].Value,
+                "confirmation_send_failed"  => Localizer["SecuritySettings.Status.ConfirmationSendFailed"].Value,
                 _ => Info switch
                 {
+                    "already_confirmed"       => Localizer["SecuritySettings.Status.EmailAlreadyConfirmed"].Value,
                     "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
                     "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
                     "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
@@ -280,6 +352,8 @@
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
             _phoneConfirmed = user.PhoneNumberConfirmed;
+            _email = user.Email;
+            _emailConfirmed = user.EmailConfirmed;
             _socialMediaLink = user.SocialMediaLink?.Value;
 
             // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person

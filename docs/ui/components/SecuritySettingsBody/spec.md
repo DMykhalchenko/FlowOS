@@ -75,15 +75,74 @@ note below.
   (well-formed absolute http/https URL). **Additive-only, unlike Phone number**: a blank submit *clears*
   the field rather than being rejected as required — this field has no presence requirement anywhere, and
   never gates booking/enrollment.
+- **Email address** (FlowOS#5015) — the account's own address, and the **second** row in this section that
+  is native-POST rather than instant-apply (see *Personal info vs Password* below, which is no longer a
+  one-member exception). Rendered as a `<form method="post" action="/account/change-email">` holding a
+  `<FlowLineField Name="Email" Type="email">` pre-filled with the current address and a
+  `.sec-edit` submit — the same shape the Password block below already uses inside this component.
+
+  **The row asks for the current password, and this is the strictest gate in the section.** It is not
+  symmetry with Password below — it is stricter than it looks, because this write moves the **login
+  identifier**. Without it, a session an attacker merely holds is a complete and irreversible takeover
+  with no knowledge of the password at all: POST the attacker's address → `UserName` moves with it →
+  `UpdateSecurityStampAsync` signs the **owner** out of every other session while `RefreshSignInAsync`
+  keeps the attacker in → the owner can no longer sign in, because the address they know is no longer the
+  user name → password reset now delivers to the attacker. Every step but the first already existed; the
+  first is the one this row would otherwise have added. Found in review of FlowOS#5015, before merge — the
+  first draft asked only for an active session while `change-password` demanded `CurrentPassword`, an
+  asymmetry that was **inverted**: the weaker gate sat in front of the stronger capability.
+
+  An account with **no** password is asked for none — the same split `HandleChangePassword` makes between
+  `ChangePasswordAsync` and `AddPasswordAsync`. A social-signup user has nothing to prove, the provider and
+  the session *are* the credential, and demanding a password would lock them out of their own address
+  permanently — which is the exact shape of defect this issue exists to fix.
+
+  Three things then happen on one successful write, and none of them is optional:
+
+  - **`UserName` moves with `Email`.** `HandleLogin` calls `SignInManager.PasswordSignInAsync(request.Email, …)`,
+    which resolves the account by **user name** (`FindByNameAsync`), and `FlowOSUser.CreatePlatformUser`
+    sets `UserName = email` at registration. Writing `Email` alone would leave the person signing in with
+    the address they just replaced — a defect with no visible symptom until the next sign-in, on a screen
+    that has already said «збережено». `SetUserNameAsync` and `SetEmailAsync` are therefore one act.
+  - **`EmailConfirmed` clears**, because `UserManager.SetEmailAsync` clears it — the same clear-on-edit
+    the phone row inherits from `SetPhoneNumberAsync` (#4788), and for the same reason: an address the
+    person merely typed has not been proven. Per #4787 this drops them back behind the booking/enrollment
+    gate until the new address is confirmed, **by design** — the alternative is a typed address inheriting
+    the verified standing of the one it replaced.
+  - **A fresh confirmation letter is sent to the NEW address** via `IEmailConfirmationMailer`, on the same
+    `GenerateEmailConfirmationTokenAsync` path registration uses. A failed or unconfigured send does not
+    fail the change (the address is already written and the account is real), mirroring
+    `HandleRegister` — it logs at Error, exactly as `EmailConfirmationMailer` already does.
+
+  **Duplicate addresses are Identity's own refusal, not an invented check.** `RequireUniqueEmail = true`
+  (`PlatformInfrastructureExtensions.AddIdentity`) makes the user validator reject a second account on the
+  same address with `DuplicateEmail`, and the `UserName` half adds `DuplicateUserName`. Both are netted to
+  the `email_taken` code below rather than surfaced as Identity's raw English string — this row is the one
+  place a person can collide with an account that is not theirs, and «Ця пошта вже зайнята» is the only
+  part of that they can act on.
+
+- **Resend confirmation** (FlowOS#5015) — a line directly UNDER the email row, the same shape as the
+  phone's verification note above it (#4823) and for the same reason: it is a fact about that row.
+  Rendered **only while `EmailConfirmed` is false**; a confirmed address shows a quiet confirmation line
+  and no action. The action is a native POST to `/account/resend-confirmation` — no payload at all, since
+  the address is the signed-in account's own.
+
+  **It is authenticated, and that is a design decision rather than a convenience.** An anonymous resend
+  endpoint necessarily takes an address as input, which makes it both an account-enumeration oracle and a
+  way to send mail to a stranger from FlowOS's domain. Registration signs the person in immediately
+  (`HandleRegister` → `SignInAsync`), so the ordinary path — registered, letter arrived, link expired —
+  is already authenticated in that browser. See the verify-email page spec for what the anonymous case
+  gets instead.
+
 - Personal-info fields are pre-filled with the current value (`Value="@_displayName"` /
-  `Value="@_phoneNumber"` / `Value="@_socialMediaLink"`) read in `OnInitializedAsync` — unlike Password's
-  fields, which always start blank.
+  `Value="@_phoneNumber"` / `Value="@_socialMediaLink"` / `Value="@_email"`) read in `OnInitializedAsync`
+  — unlike Password's fields, which always start blank.
 - Save feedback is a group-level inline message (`_personalInfoMessage`/`_personalInfoIsError`), the same
   `flow-inline-message` convention `StudioSettingsBody`'s `_savedMessage`/`_saveError` uses — not the
   page's top-of-component `StatusMessage` banner, which stays reserved for the link/unlink/password
   redirect codes below (those still cross an HTTP round trip and need a query string to carry the result).
 
-### Personal info vs Password — why one stayed native-POST and the other didn't (#4718)
+### Personal info vs Password — why some rows stayed native-POST and others didn't (#4718, extended #5015)
 
 Both used to justify themselves as "the same row-law" — that shared justification is what let the
 canon violation hide for as long as it did. They are **not** actually the same case:
@@ -99,6 +158,15 @@ canon violation hide for as long as it did. They are **not** actually the same c
   being signed out of it). Re-issuing a cookie is an HTTP-response-level `Set-Cookie` write, which a
   Blazor Server circuit cannot reliably perform once past the initial connection handshake. Native POST
   stays for Password because of this concrete constraint, not because "it was always the pattern."
+- **Email is the second member of Password's carve-out, not a third pattern** (#5015). `UserManager.SetEmailAsync`
+  bumps the `SecurityStamp` through Identity's own `UpdateSecurityStampInternal`, exactly as
+  `ChangePasswordAsync` does — so the same `SignInManager.RefreshSignInAsync(user)` is required
+  immediately after, and for the same reason: without it the person who just corrected their address is
+  signed out of the session they corrected it from. That refresh is an HTTP-response-level `Set-Cookie`
+  write, which a Blazor Server circuit cannot reliably perform past the handshake. **The test for this
+  carve-out is "does the write bump the security stamp", not "does it feel important"** — display name and
+  phone do not, email and password do. Anything added to this section later gets asked the same question
+  rather than inheriting either answer.
 - Deliberately **not** propagated to `CRM.Client` (the studio's own record of the person): per DEC-032
   anti-capture, a client's studio-facing name/phone is never set unilaterally by the platform identity —
   it stays the studio's own editable copy.
@@ -129,6 +197,14 @@ banner at all** — a silent success or a silent failure.
 | `info` | `already_linked` · `facebook_already_linked` | nothing to do |
 | `info` | `not_linked` · `facebook_not_linked` | nothing to unlink |
 | `ok` | `password` | password changed (#2649) |
+| `ok` | `email` | email changed; `EmailConfirmed` cleared and a fresh letter sent to the new address (#5015) |
+| `ok` | `confirmation_sent` | confirmation letter re-sent to the current address (#5015) |
+| `error` | `email_required` | blank submit (#5015) |
+| `error` | `email_invalid` | Identity refused the address as malformed (#5015) |
+| `error` | `email_taken` | another account already holds it — `DuplicateEmail`/`DuplicateUserName` (#5015) |
+| `error` | `email_unchanged` | submitted the address it already has; nothing was written and no letter sent (#5015) |
+| `error` | `password_incorrect` | re-authentication failed — asked only of an account that has a password (#5015) |
+| `error` | `confirmation_send_failed` | the address was **not** changed — the send is only reported this way for a *resend*, where sending is the entire act (#5015) |
 
 The `linked`/`link_failed` pair arrived with #3349, which is also when linking first worked: the callback
 route both link handlers redirect to was mapped nowhere, so every attempt ended on a 404 and no success

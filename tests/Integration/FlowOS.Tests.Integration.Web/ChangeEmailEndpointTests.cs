@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Web.Account;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #5015 — a live support case (tenant sintez, 2026-09-03): a host registered with an address she does not
+/// read, the confirmation letter was delivered correctly to it, and nothing in the product let her or
+/// anyone correct the address or ask for the letter again. These tests cover the two doors that closed
+/// that gap, and in particular the one claim whose failure would be silent.
+/// </summary>
+public sealed class ChangeEmailEndpointTests : IDisposable
+{
+    private const string Pw = "Correct!Horse#2026";
+
+    private readonly ChangeEmailWebFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    // THE test of this file. HandleLogin calls PasswordSignInAsync(email, …), which resolves the account by
+    // USER NAME, and registration sets UserName = email. An implementation that writes only Email passes
+    // every assertion a person would think to make — the address is right on the settings screen, the
+    // letter goes to the right place — and locks the owner out of their own account at the next sign-in,
+    // with the screen having already said it succeeded.
+    [Fact]
+    public async Task ChangingEmail_MovesTheUserNameWithIt_SoSignInStillFindsTheAccount()
+    {
+        var userId = await SeedUserAsync("old@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "new@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        // Both halves, and the lookup that sign-in actually performs — not the stored field, which could be
+        // right while the normalized index the query uses is stale.
+        var byName = await userManager.FindByNameAsync("new@flowos.local");
+        Assert.NotNull(byName);
+        Assert.Equal(userId, byName.Id);
+        Assert.Equal("new@flowos.local", byName.Email);
+
+        // And the old address must stop resolving, or two addresses reach one account and only one of them
+        // is the one we told the person to use.
+        Assert.Null(await userManager.FindByNameAsync("old@flowos.local"));
+    }
+
+    // Mirrors the phone row's clear-on-edit (#4788): an address the person merely typed has not been
+    // proven, and must not inherit the verified standing of the one it replaced. Per #4787 this puts them
+    // back behind the booking gate until the new letter is opened — deliberately.
+    [Fact]
+    public async Task ChangingEmail_ClearsTheConfirmedFlag_AndSendsAFreshLetterToTheNewAddress()
+    {
+        var userId = await SeedUserAsync("confirmed@flowos.local", confirmed: true, password: Pw);
+
+        await PostAsync(userId, "/account/change-email",
+            ("Email", "moved@flowos.local"), ("CurrentPassword", Pw));
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.False(user!.EmailConfirmed);
+
+        // The letter is the only way back through the gate the line above just closed, so "did it send" is
+        // not enough — it has to have gone to the NEW address. Sending to the old one is the exact shape of
+        // the original support case.
+        Assert.Equal("moved@flowos.local", _factory.Mailer.LastRecipient);
+    }
+
+    // Identity's RequireUniqueEmail (PlatformInfrastructureExtensions) plus the user-name half both refuse,
+    // and a person can act on "taken" — they cannot act on Identity's raw English validator prose.
+    [Fact]
+    public async Task ChangingEmail_ToAnAddressAnotherAccountHolds_IsRefused_AndChangesNothing()
+    {
+        await SeedUserAsync("taken@flowos.local", confirmed: true, password: null);
+        var userId = await SeedUserAsync("mine@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "taken@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Contains("error=email_taken", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        // A rejected write must leave BOTH fields alone. Setting the user name and failing on the email
+        // would leave an account whose owner can sign in by neither address.
+        Assert.Equal("mine@flowos.local", user!.Email);
+        Assert.Equal("mine@flowos.local", user.UserName);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
+    // Submitting the address you already have is not a harmless no-op: it would clear EmailConfirmed and
+    // put the person behind the booking gate for pressing Save on an unchanged field.
+    [Fact]
+    public async Task SubmittingTheSameAddress_ChangesNothing_AndKeepsTheConfirmedFlag()
+    {
+        var userId = await SeedUserAsync("same@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "SAME@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Contains("error=email_unchanged", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.True(user!.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
+    // Found in review, before merge. This write moves the LOGIN IDENTIFIER, so a session alone must not be
+    // enough: a borrowed session plus no password at all would otherwise be a complete, irreversible
+    // takeover — the owner signed out everywhere and unable to sign back in, because the address they know
+    // is no longer the user name, with password reset delivering to the attacker.
+    [Fact]
+    public async Task ChangingEmail_WithoutTheCurrentPassword_IsRefused_AndChangesNothing()
+    {
+        var userId = await SeedUserAsync("guarded@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "attacker@flowos.local"), ("CurrentPassword", "not-the-password"));
+
+        Assert.Contains("error=password_incorrect", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.Equal("guarded@flowos.local", user!.Email);
+        Assert.Equal("guarded@flowos.local", user.UserName);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
+    [Fact]
+    public async Task ChangingEmail_WithTheCurrentPassword_Succeeds()
+    {
+        var userId = await SeedUserAsync("knows@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", "knows-new@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+    }
+
+    // The control the gate needs, and the reason it is conditional. A social-signup account has NO
+    // password — demanding one would lock every such person out of their own address permanently, which is
+    // the exact defect this issue exists to fix, reintroduced by its own security fix.
+    [Fact]
+    public async Task ChangingEmail_OnAnAccountWithNoPassword_IsNotBlockedByTheGate()
+    {
+        var userId = await SeedUserAsync("social@flowos.local", confirmed: true, password: null);
+
+        var response = await PostAsync(userId, "/account/change-email", ("Email", "social-new@flowos.local"));
+
+        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        Assert.Equal("social-new@flowos.local", user!.UserName);
+    }
+
+    [Fact]
+    public async Task ResendingConfirmation_SendsToTheAccountsOwnAddress_WithNoInputAtAll()
+    {
+        var userId = await SeedUserAsync("unconfirmed@flowos.local", confirmed: false, password: null);
+
+        var response = await PostAsync(userId, "/account/resend-confirmation");
+
+        Assert.Contains("ok=confirmation_sent", response.Headers.Location?.OriginalString);
+        Assert.Equal("unconfirmed@flowos.local", _factory.Mailer.LastRecipient);
+
+        // The endpoint takes no address, which is what keeps it from being an account-enumeration oracle.
+        // Asserting the recipient came from the ACCOUNT rather than from the request is that claim.
+        Assert.Equal(1, _factory.Mailer.SendCount);
+    }
+
+    // Nothing to confirm is not a failure, and must not be reported as a sent letter either — a person told
+    // "letter sent" would wait for one that was never going to arrive.
+    [Fact]
+    public async Task ResendingConfirmation_OnAnAlreadyConfirmedAccount_SendsNothing()
+    {
+        var userId = await SeedUserAsync("done@flowos.local", confirmed: true, password: null);
+
+        var response = await PostAsync(userId, "/account/resend-confirmation");
+
+        Assert.Contains("info=already_confirmed", response.Headers.Location?.OriginalString);
+        Assert.Equal(0, _factory.Mailer.SendCount);
+    }
+
+    // A refused send is the whole act failing, unlike the change-email path where the address is already
+    // written and the send is best-effort. Reporting it as success would leave the person waiting.
+    [Fact]
+    public async Task ResendingConfirmation_WhenTheMailerRefuses_SaysSo()
+    {
+        var userId = await SeedUserAsync("refused@flowos.local", confirmed: false, password: null);
+        _factory.Mailer.Succeeds = false;
+
+        var response = await PostAsync(userId, "/account/resend-confirmation");
+
+        Assert.Contains("error=confirmation_send_failed", response.Headers.Location?.OriginalString);
+    }
+
+    private async Task<HttpResponseMessage> PostAsync(
+        Guid userId, string path, params (string Key, string Value)[] form)
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = new FormUrlEncodedContent(
+                form.Select(f => new KeyValuePair<string, string>(f.Key, f.Value))),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+
+        return await client.SendAsync(request);
+    }
+
+    // `password: null` seeds a social-signup shaped account — one HasPasswordAsync answers false for.
+    // The parameter is REQUIRED rather than defaulted, and every call site names it. A `= null` default
+    // here reads to the repo's own gitleaks rule as `password = <value>`, and on a whole-file scan the
+    // capture runs past the newline to the next `;` — a long, high-entropy match that no anchored
+    // allowlist can exclude. Naming the argument (`password:`, a colon) sidesteps the rule entirely
+    // without weakening it, and says at each call site which kind of account is being seeded.
+    private async Task<Guid> SeedUserAsync(string email, bool confirmed, string? password)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(email);
+        user.EmailConfirmed = confirmed;
+        var created = password is null
+            ? await userManager.CreateAsync(user)
+            : await userManager.CreateAsync(user, password);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        return user.Id;
+    }
+}
+
+internal sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
+{
+    public string? LastRecipient { get; private set; }
+    public int SendCount { get; private set; }
+    public bool Succeeds { get; set; } = true;
+
+    public Task<bool> SendAsync(string email, string userId, string token, string baseUrl, CancellationToken cancellationToken)
+    {
+        LastRecipient = email;
+        SendCount++;
+        return Task.FromResult(Succeeds);
+    }
+}
+
+internal sealed class ChangeEmailWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _keyRoot =
+        Path.Combine(Path.GetTempPath(), "flowos-change-email-tests", Guid.NewGuid().ToString("N"));
+
+    private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+
+    public SpyEmailConfirmationMailer Mailer { get; } = new();
+
+    private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
+    {
+        ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Attendance"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Booking"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:CRM"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:ContentHub"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Gamification"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Integrations"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:LearningPaths"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Memberships"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Notifications"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Payments"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
+                .SetApplicationName("FlowOS");
+
+            var descriptors = services
+                .Where(d => d.ServiceType == typeof(PlatformDbContext)
+                            || (d.ServiceType.IsGenericType
+                                && d.ServiceType.GetGenericArguments() is [var arg]
+                                && arg == typeof(PlatformDbContext)))
+                .ToList();
+            foreach (var descriptor in descriptors)
+                services.Remove(descriptor);
+
+            var inMemoryProvider = new ServiceCollection()
+                .AddEntityFrameworkInMemoryDatabase()
+                .BuildServiceProvider();
+            services.AddDbContext<PlatformDbContext>(options => options
+                .UseInMemoryDatabase(_platformDbName)
+                .UseInternalServiceProvider(inMemoryProvider));
+
+            // The letter is the observable half of both endpoints; the real mailer would need SMTP and
+            // would report "not configured" rather than "not called", which are different claims.
+            services.RemoveAll<IEmailConfirmationMailer>();
+            services.AddSingleton<IEmailConfirmationMailer>(Mailer);
+
+            services.AddAuthentication(SeededUserAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
+            services.PostConfigure<AuthenticationOptions>(options =>
+            {
+                options.DefaultAuthenticateScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultChallengeScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultScheme = SeededUserAuthHandler.SchemeName;
+            });
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_keyRoot))
+            Directory.Delete(_keyRoot, recursive: true);
+    }
+}
