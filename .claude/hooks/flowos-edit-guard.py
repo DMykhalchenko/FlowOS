@@ -21,6 +21,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 
 STYLE = """🚫 Inline style="…" is forbidden in .razor (CSP #602 — the strict Content-Security-Policy
@@ -129,12 +130,23 @@ def check(file_path, content):
 
 
 def scan(paths):
-    """Repo-level mode: report any file whose CURRENT content trips a rule.
+    """Whole-file mode: report any file whose CURRENT WORKING-TREE content trips a rule.
 
     The hook half only sees an Edit/Write, so a `sed`/heredoc rewrite — or any commit made
-    outside a Claude Code session — reaches the tree unexamined. The pre-commit hook calls
-    this over staged files so the same regexes gate both paths; two implementations in two
-    languages would drift, and gitleaks' RE2 engine cannot express these lookarounds anyway.
+    outside a Claude Code session — reaches the tree unexamined. The same regexes must gate
+    both paths; two implementations in two languages would drift, and gitleaks' RE2 engine
+    cannot express these lookarounds anyway.
+
+    NOT what the pre-commit hook calls any more (flowos-ops#1678) — see scan_staged. Kept for
+    an explicit audit of a file in full, where "what does this file contain" is the question
+    actually being asked. Two reasons it is the wrong question for a commit gate:
+
+    · It reads the WORKING TREE, not the index, so it judges content that is not being
+      committed — a staged line since edited is scored in its newer, unstaged form.
+    · It reports findings on lines the commit never touched, which makes the cost of editing
+      a file proportional to everything it has ever contained. That permanently stranded
+      docs/ui/sitemap.html, a tracked export whose minified JS bundle contains digit runs
+      shaped like an address, with no way back except --no-verify, which the same hook forbids.
     """
     findings = []
     for path in paths:
@@ -156,7 +168,97 @@ def scan(paths):
     return 0
 
 
+def _staged_added_lines():
+    """Yield (path, lineno, text) for every line the staged diff ADDS.
+
+    The index is the authority — `git diff --cached` — not the working tree, so what is
+    judged is exactly what would be committed.
+
+    -U0 so no context line is mistaken for an addition: a context line is unchanged content
+    and reporting it is the whole defect this replaces. `--no-renames` keeps a pure rename
+    from re-reporting every line of a file whose content nobody touched.
+    """
+    out = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--cached",
+            "--unified=0",
+            "--no-color",
+            "--no-renames",
+            "--diff-filter=ACMR",
+        ],
+        capture_output=True,
+        text=True,
+        errors="ignore",
+    )
+    if out.returncode != 0:
+        # Not a git repo, or git is unavailable. Say nothing rather than pass silently —
+        # the caller decides, because "no findings" and "could not look" are different
+        # claims and collapsing them is how a guard becomes decorative.
+        raise RuntimeError(out.stderr.strip() or "git diff --cached failed")
+
+    path = None
+    lineno = 0
+    for line in out.stdout.splitlines():
+        if line.startswith("+++ "):
+            target = line[4:]
+            # /dev/null is a deletion; there is nothing added to judge.
+            path = (
+                None
+                if target == "/dev/null"
+                else target[2:]
+                if target.startswith("b/")
+                else target
+            )
+            continue
+        if line.startswith("@@"):
+            m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+            lineno = int(m.group(1)) if m else 0
+            continue
+        if path is None or not line.startswith("+"):
+            continue
+        yield path, lineno, line[1:]
+        lineno += 1
+
+
+def scan_staged():
+    """Commit gate: report only findings the STAGED DIFF introduces (flowos-ops#1678).
+
+    A finding outside the diff cannot have been introduced by the commit being made, so
+    reporting it blocks work on content the author never touched — and the escape hatch is
+    worse than the block, because marking someone else's minified bundle `flowos-guard:allow`
+    silences the guard on lines nobody has read.
+
+    This is the same input `gitleaks protect --staged` reads, which is precisely why gitleaks
+    stayed quiet on the file that stranded this guard.
+    """
+    findings = []
+    for path, lineno, text in _staged_added_lines():
+        if "flowos-guard:allow" in text:
+            continue
+        if check(path, text) is IDENT:
+            findings.append((path, lineno, text.strip()[:120]))
+
+    for path, lineno, text in findings:
+        sys.stderr.write(f"{path}:{lineno}: {text}\n")
+    if findings:
+        sys.stderr.write("\n" + IDENT.strip() + "\n")
+        return 2
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--scan-staged":
+        try:
+            return scan_staged()
+        except RuntimeError as exc:
+            # A gate that cannot measure must not report "clean" (AGENTS.md -> Evidence:
+            # unknown is not a claim). Fail loudly instead.
+            sys.stderr.write(
+                f"internal-identifier scan could not read the staged diff: {exc}\n"
+            )
+            return 1
     if len(sys.argv) > 1 and sys.argv[1] == "--scan":
         return scan(sys.argv[2:])
 
