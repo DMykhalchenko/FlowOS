@@ -13,7 +13,18 @@
 
 ## Purpose
 
-The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`), reached via the gear → «Контент-хаб». It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
+The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`). It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
+
+> **How it is reached: nothing reaches it today (FlowOS#5013).** This spec said "reached via the gear →
+> «Контент-хаб»" from the day it was written, and that entry point was removed by the ratified #2132
+> settings-ring redesign — `SettingsPage.razor`'s ring comment ends "(Контент-хаб removed.)", and
+> page-canon §5a states the rule: *«Контент-хаб is removed from settings — it's a content destination
+> (its own feed-pattern page), not a setting.»* Nothing replaced it. `grep -rn '/practitioner/content'`
+> over `src/Web` matches only the three ContentHub pages themselves, so a practitioner can hold a
+> populated, publicly-live page and have no in-product way to open it.
+>
+> The routes work when typed. **The destination this becomes is still being ratified** — see #5013; do
+> not re-add a settings-ring entry, which is the one resolution §5a already rules out.
 
 ## Component inventory
 
