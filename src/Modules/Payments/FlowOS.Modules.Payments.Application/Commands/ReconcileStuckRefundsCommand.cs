@@ -100,11 +100,16 @@ public sealed class ReconcileStuckRefundsHandler
             // own rule is that one bad row must not abandon the rest of the batch, but the provider call
             // sat outside it. IPaymentProviderCredentialResolver.ResolveAsync THROWS —
             // payment.provider_not_connected for a Disconnected connection, and for a missing connection
-            // row at all in Staging/Production — and Decrypt throws on a key it cannot read. With the
-            // single SaveChangesAsync after the loop, one such row discarded every MarkRefundConfirmed
-            // already applied to earlier rows in the same pass. And GetStuckRefundsAsync orders
-            // oldest-first, so a row that throws on every tick blocked every row behind it until the
-            // stale-pending reaper took it 24h later.
+            // row at all in Staging/Production — and Decrypt throws on a key it cannot read.
+            //
+            // #5064 — the claim this guard was ORIGINALLY written against no longer holds, and is
+            // corrected here rather than left to mislead: this loop used to commit once at the end via a
+            // single trailing SaveChangesAsync, so one throwing row discarded every OTHER row's
+            // already-applied transition in the same pass. CommitRefundOutcomeAsync below now commits
+            // PER ROW, so an uncaught throw here no longer loses anyone else's commit. What it still
+            // costs is PASSES, not commits: GetStuckRefundsAsync orders oldest-first, and an uncaught
+            // throw here would still exit the `foreach` for this tick — every row behind the thrower
+            // waits for the next sweep. The guard stays for that narrower, still-real reason.
             //
             // A cancellation is NOT swallowed: a worker being stopped must stop, and the provider's own
             // internal timeout already comes back as Unknown rather than as an exception.
