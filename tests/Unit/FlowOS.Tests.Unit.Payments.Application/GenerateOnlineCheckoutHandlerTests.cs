@@ -71,6 +71,11 @@ internal sealed class FakeMonobankApiClient : IMonobankApiClient
         long amountKopecks, string description, string orderId, string webHookUrl, string redirectUrl,
         string merchantToken, bool saveCard, string? walletId, CancellationToken cancellationToken)
         => Task.FromResult(("inv-" + orderId, "https://pay.mbnk.biz/" + orderId));
+
+    // #5053 — checkout generation never re-queries a status; INCONCLUSIVE is the honest answer here.
+    public Task<MonobankInvoiceStatusResult?> GetInvoiceStatusAsync(
+        string invoiceId, string merchantToken, CancellationToken cancellationToken)
+        => Task.FromResult<MonobankInvoiceStatusResult?>(null);
 }
 
 // #5047 — GenerateOnlineCheckoutHandler is the fix for "the checkout always requests a LiqPay credential,

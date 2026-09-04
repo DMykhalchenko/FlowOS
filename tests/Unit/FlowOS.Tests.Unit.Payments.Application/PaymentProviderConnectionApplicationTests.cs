@@ -28,6 +28,10 @@ file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 
 file sealed class FakePaymentRepository : IPaymentRepository
 {
+    // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.
+    public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+
     // Uniform default applied to every provider unless overridden per-provider below — keeps existing
     // single-provider tests unchanged while letting cross-provider isolation tests diverge the two.
     public int PendingCount { get; set; }

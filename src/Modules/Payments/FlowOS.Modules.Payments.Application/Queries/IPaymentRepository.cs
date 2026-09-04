@@ -82,6 +82,27 @@ public interface IPaymentRepository
     // and a checkout the client sat on for an hour before being declined has not thereby used its grace up.
     Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken cancellationToken);
 
+    // #5053 — every tenant's Pending monobank CHARGES whose invoice has outlived the provider's own
+    // validity window, for MonobankInvoiceReconciliationWorker's status re-query. Cross-tenant for the
+    // same reason as the three sweeps above: the sweep is a platform job with no tenant in context, and
+    // each row is asked about, and transitioned, against its own tenant only.
+    //
+    // Narrower than GetStalePendingAsync. `Provider == Monobank` and a non-null invoice id, because the
+    // status endpoint is asked BY invoice id — a row without one names nothing to query. That second
+    // clause is also what keeps a Refund-kind row out today, which is the case that would actually hurt:
+    // a refund attempt is swept by GetStuckRefundsAsync against the REFUND status endpoint, and asking
+    // the INVOICE endpoint about one returns the original charge's status — a `success` that would settle
+    // the refund row as a completed charge. CreateRefundAttempt stamps no invoice id, so the filter above
+    // already excludes it.
+    //
+    // `Kind == Charge` is therefore REDUNDANT as the code stands, and is kept deliberately rather than
+    // trimmed: it states the intent directly instead of leaving it to a property of a factory in another
+    // file, so a later refund path that did stamp an invoice id cannot quietly walk into the trap above.
+    // Said out loud because a mutation test proved the point — dropping this clause kills no test, and a
+    // comment claiming it is the guard would have read as evidence that it is.
+    Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
+        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
