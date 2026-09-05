@@ -300,8 +300,7 @@ as a live reference just because a real path happens to sit elsewhere on the sam
   deleted in #1681 (T6 normalization cleanup). S4 resolutions were folded into the live docs
   they resolved; no single successor exists. Still cited by docs/patterns/payment-patterns.md.
 - TRC-UI-VISUAL-AUDIT-001 — was ui/ui-visual-audit-2026-06.md, deleted in #975 ("archive stale
-  UI-audit"); no successor audit document exists. Still cited by docs/ui/sitemap.md and
-  docs/ui/sitemap.html.
+  UI-audit"); no successor audit document exists. Still cited by docs/ui/sitemap.md.
 - TRC-TEMPLATES-001 — was _archive/ui/industry-templates-presets.md, a forward-looking spec for
   a feature never built. Deleted with the rest of _archive/ in #4348; no successor document, no
   other live citation found.

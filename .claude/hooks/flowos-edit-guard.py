@@ -145,8 +145,9 @@ def scan(paths):
       committed — a staged line since edited is scored in its newer, unstaged form.
     · It reports findings on lines the commit never touched, which makes the cost of editing
       a file proportional to everything it has ever contained. That permanently stranded
-      docs/ui/sitemap.html, a tracked export whose minified JS bundle contains digit runs
-      shaped like an address, with no way back except --no-verify, which the same hook forbids.
+      docs/ui/sitemap.html (a tracked export whose minified JS bundle contained digit runs
+      shaped like an address; deleted in #5067) with no way back except --no-verify, which
+      the same hook forbids.
     """
     findings = []
     for path in paths:
