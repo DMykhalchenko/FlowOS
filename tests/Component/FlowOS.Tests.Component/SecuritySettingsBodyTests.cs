@@ -599,7 +599,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void WhileTheKeyGateHolds_TheSurfaceExplainsWhy()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("held@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
         Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
 
         var cut = Render<SecuritySettingsBody>();
@@ -614,7 +614,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void WithNoGateHolding_TheSurfaceSaysNothingAboutBeingLocked()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("free@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -626,7 +626,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void WhileANonKeyGateHolds_ThisSurfaceStaysQuiet()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("held@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
         Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "disciplines");
 
         var cut = Render<SecuritySettingsBody>();
