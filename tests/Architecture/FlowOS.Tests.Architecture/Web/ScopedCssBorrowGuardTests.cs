@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace FlowOS.Tests.Architecture.Web;
+
+// #5176 — A BORROWED SCOPED CLASS INHERITS THE NAME AND NONE OF THE RULES, AND NOTHING SAYS A WORD.
+//
+// Blazor rewrites a `X.razor.css` selector to `.cls[b-<hash of X>]` and stamps that attribute onto X's
+// markup only. So a class defined in `PaymentDetail.razor.css` and written into `DebtDetail.razor` has,
+// at runtime, no rules whatsoever — while reading, in both files, exactly like styling that works. The
+// build is clean, the bundle really does contain the rule, a grep for the class name finds it, and the
+// component renders as raw browser defaults.
+//
+// That is what shipped: DebtDetail borrowed sixteen `.pd-*` classes from PaymentDetail (and `.pd-note`
+// from PractitionerDirectoryPage, an unrelated public page that happens to share the prefix), so its
+// payment-method radiogroup rendered as three default grey buttons until an owner saw it on a screen.
+// RentChargeDetail had the same defect in its hero and info rows.
+//
+// The knowledge was not even missing. `CreditDetail.razor.css`'s header comment named the mechanism AND
+// both victims — «DebtDetail/RentChargeDetail predate this being written down and still borrow .pd-*
+// unstyled; not this task's fix» — and sat there unread, because a note inside a third component's
+// stylesheet is not a place anyone looks. component-canon §6b likewise asked for «scoped `.<xx>-shell`
+// classes», which reads as a naming convention rather than the correctness rule it is.
+//
+// So it is a test. A rule that depends on someone remembering it is the rule this repo keeps re-learning.
+public sealed class ScopedCssBorrowGuardTests
+{
+    // THE DEFECT IS WIDER THAN THE COMPONENT THAT SURFACED IT — 57 borrows across these nine, measured
+    // by this guard on the commit that introduced it. They are frozen here rather than fixed in the same
+    // change for the reason `WebClientScopeIsolationGuardTests` freezes its own: a guard that cannot be
+    // turned on until every violation is gone is a guard that does not get turned on, and each of these
+    // is a real visual change to a real surface that deserves its own eyes. #5181 drains the list.
+    //
+    // The allowlist CANNOT ROT: a name here whose borrows are all gone fails the second test below, so
+    // fixing a component and forgetting to delete its entry is itself a failure. An allowlist that only
+    // ever suppresses is how a guard quietly stops guarding.
+    private static readonly Dictionary<string, string> KnownBorrowers = new(StringComparer.Ordinal)
+    {
+        ["BookingDetail"] = "borrows .spd-* from SpaceDetail",
+        ["FlowParticipants"] = "borrows from FlowPlate",
+        ["MembershipDetail"] = "borrows .spd-* from SpaceDetail",
+        ["OrderDetail"] = "borrows .spd-* from SpaceDetail",
+        ["PlatformContentPublicPage"] = "borrows from PublicContentPage",
+        ["PractitionerProfilePage"] = "borrows .pf-* from Profile",
+        ["SlotDetail"] = "borrows .spd-* from SpaceDetail",
+        ["StudentProfilePage"] = "borrows .pf-* from Profile",
+        ["WaitlistDetail"] = "borrows .spd-* from SpaceDetail",
+    };
+
+    // A class token in markup: class="a b @(x ? "c" : "")" — the literal runs only, which is what a
+    // stylesheet can match anyway.
+    private static readonly Regex ClassAttribute = new("""class\s*=\s*"([^"]*)""", RegexOptions.Compiled);
+    private static readonly Regex Selector = new(@"\.(?<cls>[a-zA-Z_][\w-]*)", RegexOptions.Compiled);
+
+    [Fact]
+    public void NoComponentUsesAClassOnlyAnotherComponentsScopedStylesheetDefines()
+    {
+        var root = FindRepoRoot();
+        var webRoot = Path.Combine(root, "src", "Web", "FlowOS.Web");
+
+        // Global stylesheets are fair game — `.flow-panel`, `.flow-inline-message` and friends are shared
+        // on purpose and carry no scope attribute. Only `*.razor.css` is rewritten per component.
+        var global = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var css in Directory.EnumerateFiles(Path.Combine(webRoot, "wwwroot"), "*.css", SearchOption.AllDirectories))
+            AddSelectors(File.ReadAllText(css), global);
+
+        // Owner of each scoped class: the component whose own stylesheet defines it. A class may be
+        // defined by several components (each owns its copy); every owner is recorded.
+        var owners = ScopedClassOwners(webRoot);
+        var byComponent = FindBorrows(webRoot, owners, global);
+
+        var borrowed = byComponent
+            .Where(b => !KnownBorrowers.ContainsKey(b.Key))
+            .SelectMany(b => b.Value)
+            .Distinct()
+            .Order()
+            .ToList();
+
+        Assert.True(borrowed.Count == 0,
+            "A scoped CSS class borrowed from another component renders with NO rules — the name is "
+            + "inherited, the styling is not, and nothing in the build says so (#5176). Give the component "
+            + "its own .razor.css under its own prefix (component-canon §6b), or move the rule to a global "
+            + "stylesheet if it is genuinely shared:"
+            + $"{Environment.NewLine}{string.Join(Environment.NewLine, borrowed.Select(b => "  " + b))}");
+    }
+
+    // The allowlist above must SHRINK, never merely sit there. A component whose borrows are all fixed
+    // and whose entry was left behind would silently re-open the hole for its next borrow.
+    [Fact]
+    public void EveryAllowlistedBorrower_StillActuallyBorrows()
+    {
+        var root = FindRepoRoot();
+        var webRoot = Path.Combine(root, "src", "Web", "FlowOS.Web");
+
+        var global = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var css in Directory.EnumerateFiles(Path.Combine(webRoot, "wwwroot"), "*.css", SearchOption.AllDirectories))
+            AddSelectors(File.ReadAllText(css), global);
+
+        var owners = ScopedClassOwners(webRoot);
+        var byComponent = FindBorrows(webRoot, owners, global);
+
+        var stale = KnownBorrowers.Keys.Where(c => !byComponent.ContainsKey(c)).Order().ToList();
+
+        Assert.True(stale.Count == 0,
+            "These components no longer borrow anything — delete their KnownBorrowers entries (#5181). "
+            + "An allowlist that outlives its violations stops being a record and becomes a blind spot:"
+            + $"{Environment.NewLine}{string.Join(Environment.NewLine, stale.Select(s => "  " + s))}");
+    }
+
+    private static Dictionary<string, List<string>> FindBorrows(
+        string webRoot, Dictionary<string, List<string>> owners, HashSet<string> global)
+    {
+        var byComponent = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var razor in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        {
+            if (razor.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                continue;
+
+            var component = Path.GetFileNameWithoutExtension(razor);
+            var own = owners.Where(o => o.Value.Contains(component, StringComparer.Ordinal)).Select(o => o.Key);
+            var mine = new HashSet<string>(own, StringComparer.Ordinal);
+
+            foreach (Match m in ClassAttribute.Matches(File.ReadAllText(razor)))
+            {
+                foreach (var raw in m.Groups[1].Value.Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                {
+                    // Razor expressions inside the attribute are not literal class names.
+                    if (raw.Contains('@', StringComparison.Ordinal) || raw.Contains('(', StringComparison.Ordinal))
+                        continue;
+
+                    if (mine.Contains(raw) || global.Contains(raw))
+                        continue;
+
+                    // Defined by SOME component's scoped sheet, but not by this one: it will render unstyled.
+                    if (owners.TryGetValue(raw, out var definedBy))
+                    {
+                        if (!byComponent.TryGetValue(component, out var hits))
+                            byComponent[component] = hits = [];
+
+                        hits.Add(
+                            $"{component}.razor uses .{raw}, defined only in {string.Join(", ", definedBy)}.razor.css");
+                    }
+                }
+            }
+        }
+
+        return byComponent;
+    }
+
+    // The guard's own control. A test that has never been made to fail is not evidence it can — and this
+    // one's whole job is to notice an absence, the failure mode that passes for every wrong reason.
+    [Fact]
+    public void TheGuardDetectsABorrow_WhenOneIsPlanted()
+    {
+        var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal) { ["pd-opt"] = ["PaymentDetail"] };
+        var global = new HashSet<string>(StringComparer.Ordinal) { "flow-panel" };
+
+        Assert.True(IsBorrowed("pd-opt", "DebtDetail", owners, global));      // the real #5176 shape
+        Assert.False(IsBorrowed("pd-opt", "PaymentDetail", owners, global));  // its own class
+        Assert.False(IsBorrowed("flow-panel", "DebtDetail", owners, global)); // global, shared on purpose
+        Assert.False(IsBorrowed("dd-shell", "DebtDetail", owners, global));   // nobody's scoped class
+    }
+
+    private static bool IsBorrowed(
+        string cls, string component, Dictionary<string, List<string>> owners, HashSet<string> global)
+        => !global.Contains(cls)
+            && owners.TryGetValue(cls, out var definedBy)
+            && !definedBy.Contains(component, StringComparer.Ordinal);
+
+    private static Dictionary<string, List<string>> ScopedClassOwners(string webRoot)
+    {
+        var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var css in Directory.EnumerateFiles(webRoot, "*.razor.css", SearchOption.AllDirectories))
+        {
+            if (css.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                continue;
+
+            var component = Path.GetFileName(css)[..^".razor.css".Length];
+            var declared = new HashSet<string>(StringComparer.Ordinal);
+            AddSelectors(File.ReadAllText(css), declared);
+
+            foreach (var cls in declared)
+            {
+                if (!owners.TryGetValue(cls, out var list))
+                    owners[cls] = list = [];
+                list.Add(component);
+            }
+        }
+
+        return owners;
+    }
+
+    // Comments are stripped and only SELECTOR text is scanned, and the planted-borrow run is what forced
+    // both. These stylesheets talk about each other in their headers — CreditDetail's says «Mirrors
+    // PaymentDetail.razor.css's .pd-shell/.pd-hero rhythm» — so a naive whole-file scan concluded that
+    // CreditDetail DEFINES .pd-shell. That is not merely a wrong message: a component whose comment
+    // happens to name the class it borrows would have been read as its owner, and its borrow would never
+    // have been reported. The guard would have been most blind exactly where the borrow was documented.
+    private static void AddSelectors(string css, HashSet<string> into)
+    {
+        var withoutComments = Regex.Replace(css, @"/\*.*?\*/", " ", RegexOptions.Singleline);
+
+        foreach (var block in withoutComments.Split('}'))
+        {
+            var brace = block.IndexOf('{', StringComparison.Ordinal);
+            if (brace < 0)
+                continue;
+
+            foreach (Match m in Selector.Matches(block[..brace]))
+                into.Add(m.Groups["cls"].Value);
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

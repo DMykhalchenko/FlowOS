@@ -20,22 +20,22 @@
 @inject ILogger<DebtDetail> Logger
 @implements IDisposable
 
-<div class="pd-shell">
+<div class="dd-shell">
     @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
-    <header class="pd-hero">
-        <div class="pd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
-        <h1 class="pd-hero-title">@Money.FromKopecks(Debt.Debt.OutstandingKopecks).ToDisplay()</h1>
-        <div class="pd-hero-sub">@Debt.Debt.Description</div>
+    <header class="dd-hero">
+        <div class="dd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <h1 class="dd-hero-title">@Money.FromKopecks(Debt.Debt.OutstandingKopecks).ToDisplay()</h1>
+        <div class="dd-hero-sub">@Debt.Debt.Description</div>
     </header>
 
     @if (Debt.IsPartiallySettled)
     {
         @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that
            never happened — the same fabrication this whole issue is about, one line smaller. *@
-        <div class="pd-rows">
-            <div class="pd-row">
-                <span class="pd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
-                <span class="pd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
+        <div class="dd-rows">
+            <div class="dd-row">
+                <span class="dd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
+                <span class="dd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
                     Money.FromKopecks(Debt.Debt.SettledKopecks).ToDisplay(),
                     Money.FromKopecks(Debt.Debt.AmountDueKopecks).ToDisplay()]</span>
             </div>
@@ -44,18 +44,18 @@
 
     @if (CanRecord)
     {
-    <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
+    <div class="dd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
         @foreach (var (id, label, sub) in PaymentMethods)
         {
             var methodId = id;
-            <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
+            <button type="button" class="dd-opt @(_method == methodId ? "dd-opt--on" : "")"
                     role="radio" aria-checked="@(_method == methodId)"
                     @onclick="@(() => SelectMethod(methodId))">
-                <span class="pd-opt-body">
-                    <span class="pd-opt-label">@label</span>
-                    <span class="pd-opt-sub">@sub</span>
+                <span class="dd-opt-body">
+                    <span class="dd-opt-label">@label</span>
+                    <span class="dd-opt-sub">@sub</span>
                 </span>
-                <span class="pd-opt-rd" aria-hidden="true"></span>
+                <span class="dd-opt-rd" aria-hidden="true"></span>
             </button>
         }
     </div>
@@ -69,7 +69,7 @@
            remainder needs a command that appends to a KNOWN order under a fresh provider reference; it
            does not exist yet, and is filed rather than faked. A key that is offered and then refuses is
            worse than one that was never offered (component-canon §6b). *@
-        <p class="pd-note">@AdminLocalizer["Payments.PartialRemainderNotSupported"]</p>
+        <p class="dd-note">@AdminLocalizer["Payments.PartialRemainderNotSupported"]</p>
     }
 
     @if (_notice is not null)
