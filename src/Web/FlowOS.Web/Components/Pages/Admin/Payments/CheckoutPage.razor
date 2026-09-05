@@ -72,7 +72,16 @@
             {
                 <div class="flow-panel flow-state-panel" aria-label="@Localizer["Checkout.ResultAria"]">
                     <p class="flow-inline-message flow-inline-message-success">@Localizer["Checkout.Generated", _checkoutResult.PaymentId]</p>
-                    <p class="flow-muted">@Localizer["Checkout.RedirectHint"]</p>
+                    @* #5180 (review) — the hint is rail-specific and must follow the rail that actually
+                       generated this checkout. The Apple Pay / Google Pay promise is LiqPay's hosted page,
+                       not a property of paying online, so it cannot be rendered above a monobank handoff.
+                       The CTA label beside it is neutral for the same reason — BookingPage's precedent on
+                       the same pair (Booking.PayNow) names no rail at all. *@
+                    <p class="flow-muted">
+                        @(_checkoutResult.Provider == PaymentProvider.Monobank
+                            ? Localizer["Checkout.RedirectHintMonobank"]
+                            : Localizer["Checkout.RedirectHint"])
+                    </p>
                     @* #5180 — the handoff for whichever rail GENERATED this checkout, in the shape that
                        rail uses. Which one is OnlineCheckoutResult.Provider's answer, so this switches on
                        it rather than null-checking the two payload halves. Same pair, same treatment, as

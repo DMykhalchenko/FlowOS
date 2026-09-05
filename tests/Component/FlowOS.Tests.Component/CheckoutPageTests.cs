@@ -154,6 +154,15 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
         Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
 
+        // #5180 (review, Tesseract) — the COPY, which an href assertion cannot see. Before this the CTA
+        // read "Pay via LiqPay" and the hint promised LiqPay's Apple Pay / Google Pay, both rendered
+        // above a monobank link: the one studio this whole change exists for would have been told the
+        // wrong acquirer's name on the button that takes their payer somewhere else.
+        var visible = cut.Markup;
+        Assert.DoesNotContain("LiqPay", visible, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Apple Pay", visible, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Google Pay", visible, StringComparison.OrdinalIgnoreCase);
+
         // #5047 — monobank's callback route is its own, and the page must supply it; the handler cannot
         // derive it from LiqPay's, which carries a ?tenantId= the monobank route does not need.
         Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastMonobankWebHookUrl));

@@ -1312,8 +1312,11 @@
   <data name="Checkout.RedirectHint" xml:space="preserve">
     <value>Відкриє LiqPay у новій вкладці — картка, Apple Pay і Google Pay на підтримуваних пристроях.</value>
   </data>
+  <data name="Checkout.RedirectHintMonobank" xml:space="preserve">
+    <value>Відкриє сторінку оплати monobank у новій вкладці.</value>
+  </data>
   <data name="Checkout.Pay" xml:space="preserve">
-    <value>Сплатити через LiqPay</value>
+    <value>Сплатити</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Дані</value>
