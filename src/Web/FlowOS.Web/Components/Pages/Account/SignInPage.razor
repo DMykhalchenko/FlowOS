@@ -289,6 +289,10 @@
         "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"].Value,
         "phone_session_expired"    => Localizer["SignIn.Error.PhoneSessionExpired"].Value,
         "phone_no_email"           => Localizer["SignIn.Error.PhoneNoEmail"].Value,
+        // #5143/DEC-117 — the typed number is already someone else's account key (UserName is the
+        // canonical phone, unique). Sent to sign-in rather than back to the phone form: retyping a
+        // different number is not the fix, since this genuinely IS the person's own number.
+        "phone_already_registered" => Localizer["SignIn.Error.PhoneAlreadyRegistered"].Value,
         // #2168 — an invite link that no longer works must say WHICH way it failed. "This link doesn't work"
         // sends the person to ask the practitioner a question the practitioner also cannot answer.
         "invite_unknown"                 => Localizer["Auth.Invite.Unknown"].Value,

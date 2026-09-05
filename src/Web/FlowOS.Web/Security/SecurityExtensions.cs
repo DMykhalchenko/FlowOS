@@ -125,10 +125,31 @@ internal static class SecurityExtensions
         var loginPermitLimit = loginSection.GetValue("PermitLimit", 20);
         var loginWindowMinutes = loginSection.GetValue("WindowMinutes", 5);
 
+        // #5136 — minting a Telegram sign-in nonce. Its OWN counter, and #5139 left this seam open on
+        // purpose rather than inventing an endpoint to hang a policy on before the door existed.
+        var tgSection = configuration.GetSection("RateLimiting:TelegramSignIn");
+        var tgEnabled = tgSection.GetValue("Enabled", true);
+        var tgPermitLimit = tgSection.GetValue("PermitLimit", 15);
+        var tgWindowMinutes = tgSection.GetValue("WindowMinutes", 10);
+
         var registerSection = configuration.GetSection("RateLimiting:AccountRegister");
         var registerEnabled = registerSection.GetValue("Enabled", true);
         var registerPermitLimit = registerSection.GetValue("PermitLimit", 10);
         var registerWindowMinutes = registerSection.GetValue("WindowMinutes", 60);
+
+        // #5147 — the phone-OTP send/verify doors, each its OWN counter for the same reason
+        // account-register is not account-login's: send caps a real per-message COST (every permit is an
+        // SMS FlowOS pays for), verify caps GUESSING — two different jobs, and coupling them would let a
+        // guessing burst exhaust the budget that legitimate resends need.
+        var phoneOtpSendSection = configuration.GetSection("RateLimiting:PhoneOtpSend");
+        var phoneOtpSendEnabled = phoneOtpSendSection.GetValue("Enabled", true);
+        var phoneOtpSendPermitLimit = phoneOtpSendSection.GetValue("PermitLimit", 5);
+        var phoneOtpSendWindowMinutes = phoneOtpSendSection.GetValue("WindowMinutes", 15);
+
+        var phoneOtpVerifySection = configuration.GetSection("RateLimiting:PhoneOtpVerify");
+        var phoneOtpVerifyEnabled = phoneOtpVerifySection.GetValue("Enabled", true);
+        var phoneOtpVerifyPermitLimit = phoneOtpVerifySection.GetValue("PermitLimit", 15);
+        var phoneOtpVerifyWindowMinutes = phoneOtpVerifySection.GetValue("WindowMinutes", 15);
 
         services.AddRateLimiter(options =>
         {
@@ -266,6 +287,29 @@ internal static class SecurityExtensions
             //
             // 10 per hour: a person registers once, twice after a field error. A studio onboarding
             // several students from one wifi still fits; a script does not.
+            // #5136 — three doors, three jobs, three counters. Login caps GUESSING an existing account,
+            // register caps CREATING new ones, and this caps MINTING a nonce. Sharing any two would let a
+            // flood of one lock out another, which is the #5063 lesson these policies exist to not repeat.
+            //
+            // Minting is cheap for us and useless to an attacker on its own — a nonce is worthless
+            // without the session cookie that came with it — so the ceiling is set to stop a machine
+            // filling the table, not to ration a person: 15 per 10 minutes covers someone retrying a
+            // flaky Telegram hand-off several times over.
+            options.AddPolicy("telegram-signin", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!tgEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = tgPermitLimit,
+                    Window = TimeSpan.FromMinutes(tgWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
             options.AddPolicy("account-register", context =>
             {
                 var ip = ResolveClientIp(context);
@@ -276,6 +320,45 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = registerPermitLimit,
                     Window = TimeSpan.FromMinutes(registerWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5147 — /account/phone-otp/send. IP-partitioned like account-register: this door is
+            // anonymous (it exists precisely so an account can be created — there is no account to key
+            // on yet). 5 per 15 minutes: a person requests a code, and resends once or twice after
+            // "didn't arrive". Anything above that is a script and, unlike a login guess, each permit is
+            // a real SMS FlowOS pays TurboSMS for.
+            options.AddPolicy("phone-otp-send", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!phoneOtpSendEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = phoneOtpSendPermitLimit,
+                    Window = TimeSpan.FromMinutes(phoneOtpSendWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5147 — /account/phone-otp/verify. The AGGREGATE already caps guesses against ONE code at
+            // MaxAttempts (PhoneVerificationCode.Verify) — this is the second, independent brake: it caps
+            // a single SOURCE trying many DIFFERENT phones/codes across many requests, which the
+            // per-code ceiling cannot see at all.
+            options.AddPolicy("phone-otp-verify", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!phoneOtpVerifyEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = phoneOtpVerifyPermitLimit,
+                    Window = TimeSpan.FromMinutes(phoneOtpVerifyWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

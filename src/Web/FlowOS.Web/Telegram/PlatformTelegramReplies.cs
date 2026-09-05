@@ -24,6 +24,12 @@ internal static class PlatformTelegramReplies
     internal const string LinkNotUsable =
         "Це посилання більше не діє. Поверніться до FlowOS і отримайте нове.";
 
+    // #5136 — the sign-in door. Deliberately says nothing about WHO signed in: a bot message is not a
+    // place to confirm an identity the person has not yet seen on their own screen, and the browser is
+    // about to show it anyway.
+    internal const string SignedIn =
+        "Готово. Повертайтеся до FlowOS — вас уже впізнано.";
+
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
 }

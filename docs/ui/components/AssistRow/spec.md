@@ -22,7 +22,7 @@ Two things separate it from an event row, and both are deliberate:
 | parameter | type | notes |
 |---|---|---|
 | `Icon` | `string` *(required)* | `FlowIcon` name for the neutral action avatar. |
-| `Title` | `string` *(required)* | The take-coloured action title. |
+| `Title` | `string` *(required)* | The take-coloured action title. **Truncates with an ellipsis** — see *A title that does not fit* below. |
 | `Context` | `string?` | Eyebrow above the title. |
 | `Detail` | `string?` | Detail line under the title. |
 | `Href` | `string?` | Navigation target — used when `OnClick` is not set. |
@@ -31,6 +31,32 @@ Two things separate it from an event row, and both are deliberate:
 | `Menu` | `bool` | The row opens a menu/dialog → `aria-haspopup="dialog"`. |
 | `Trailing` | `RenderFragment?` | **Replaces the chevron.** A «Змінити» button, a switch, a value — this is what turns a navigable row into an inline-action / self-saving settings row (§6a, and the settings law §5a: each row saves itself). |
 | `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
+
+## A title that does not fit (#5169)
+
+**The title clips to one line and ends in an ellipsis** — the same `white-space: nowrap; overflow:
+hidden; text-overflow: ellipsis` the `Detail` line has always carried. Owner ruling, Danylo,
+2026-09-05, choosing truncation over wrapping: a wrapping title changes the row's HEIGHT, and this
+row is the unit a feed, a settings list and a drum all lay out by — one long value would push its
+neighbours and, on the drum, move rows off the scroll centre the «зараз» law positions them on.
+Truncation keeps the row law's one certainty: every row is the same height.
+
+**What went wrong without this rule.** The guards lived on `.asr-detail` and on nothing else, and the
+flex layout around them is *correct* — `.asr-body` carries `min-width: 0` so it can shrink,
+`.asr-trailing` carries `flex: 0 0 auto` so it will not. So the BOX measured right while the CONTENT
+escaped it: an email address has no spaces, nothing can wrap it, and nothing was clipping it. It ran
+under the trailing button and, on the notification rows, under two more pieces of text
+(«Підписники» and «Сповіщення» on staging, 2026-09-05).
+
+**Why nothing caught it.** It is visible only when a title is both longer than the row and unbreakable
+— demo data with short names renders perfectly — and a bUnit component test computes no layout at
+all, so no existing test could have failed. A live viewport at 390px is the only instrument that
+answers this question.
+
+**The cost this rule accepts, stated rather than hidden:** an ellipsis hides part of an identifier,
+and on the followers row that identifier is how you tell one person from another before blocking
+them. Where a surface needs the whole value legible, the answer is to give the row a `Detail` line
+carrying it, or a different surface — not to let the title overflow.
 
 ## The fact row (#2677)
 

@@ -21,30 +21,30 @@
 @inject ILogger<RentChargeDetail> Logger
 @implements IDisposable
 
-<div class="pd-shell">
-    <header class="pd-hero">
-        <div class="pd-hero-ctx">@PayerName</div>
-        <h1 class="pd-hero-title">@Money.FromKopecks(Charge.Charge.AmountKopecks).ToDisplay()</h1>
-        <div class="pd-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
+<div class="rc-shell">
+    <header class="rc-hero">
+        <div class="rc-hero-ctx">@PayerName</div>
+        <h1 class="rc-hero-title">@Money.FromKopecks(Charge.Charge.AmountKopecks).ToDisplay()</h1>
+        <div class="rc-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
     </header>
 
     @if (!IsDue)
     {
-        <div class="pd-rows">
-            <div class="pd-row">
-                <span class="pd-row-tx">@OutcomeLabel</span>
+        <div class="rc-rows">
+            <div class="rc-row">
+                <span class="rc-row-tx">@OutcomeLabel</span>
                 @if (!string.IsNullOrWhiteSpace(Charge.Charge.TerminalReasonCode))
                 {
-                    <span class="pd-row-rt">@DomainErrorLocalizer.Localize(Charge.Charge.TerminalReasonCode!)</span>
+                    <span class="rc-row-rt">@DomainErrorLocalizer.Localize(Charge.Charge.TerminalReasonCode!)</span>
                 }
             </div>
         </div>
     }
     else if (_waiving)
     {
-        <div class="pd-field">
-            <label class="pd-label" for="rent-charge-waive-reason">@AdminLocalizer["RentCharge.WaiveReasonLabel"]</label>
-            <input id="rent-charge-waive-reason" class="pd-input" type="text" maxlength="256"
+        <div class="rc-field">
+            <label class="rc-label" for="rent-charge-waive-reason">@AdminLocalizer["RentCharge.WaiveReasonLabel"]</label>
+            <input id="rent-charge-waive-reason" class="rc-input" type="text" maxlength="256"
                    placeholder="@AdminLocalizer["RentCharge.WaiveReasonPlaceholder"]"
                    value="@_reason"
                    @oninput="@(e => SetReason(e.Value?.ToString()))" />

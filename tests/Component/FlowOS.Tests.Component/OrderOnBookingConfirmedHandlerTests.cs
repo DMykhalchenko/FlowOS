@@ -216,7 +216,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             JsonSerializer.Serialize(new BookingConfirmed(
                 _tenant,
                 new BookingId(_bookingId),
-                new BookingClientId(_clientId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfClient(new BookingClientId(_clientId)),
                 new BookingSlotId(_slotId),
                 membershipId,
                 isTrial,

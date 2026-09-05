@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -166,7 +167,17 @@ public static class AccountEndpoints
 
         app.MapPost("/account/complete-phone-signup", HandleCompletePhoneSignup)
            .AllowAnonymous()
-           .DisableAntiforgery();
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-send");
+
+        // #5143/DEC-117 — the form's second phase: verifies the code sent above and only then creates
+        // the account. Its own route (not a Code parameter on the same route) so it can carry the
+        // "phone-otp-verify" policy instead of "phone-otp-send" — an SMS send and a code guess are
+        // different abuse shapes with different limits (PhoneOtpEndpoints, #5147).
+        app.MapPost("/account/complete-phone-signup/confirm", HandleCompletePhoneSignupConfirm)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-verify");
 
         app.MapPost("/account/link-facebook", HandleLinkFacebook)
            .RequireAuthorization()
@@ -450,7 +461,10 @@ public static class AccountEndpoints
     // StudentProfile — and the student disciplines onboarding gate then threw student.profile_not_found,
     // stranding the account. ActivateStudentFacet is idempotent (returns the existing profile), so calling
     // this for an account that already has one is safe.
-    private static async Task ProvisionStudentForNewUserAsync(
+    // #5136 — internal rather than private so the Telegram sign-in door can provision the same way every
+    // other door does, instead of growing a second copy of "what a new account gets". The same reason
+    // RenameFacetsAsync is internal: one helper, called from wherever an account is born.
+    internal static async Task ProvisionStudentForNewUserAsync(
         FlowOSUser user,
         string displayName,
         UserManager<FlowOSUser> userManager,
@@ -1230,27 +1244,28 @@ public static class AccountEndpoints
     /// <summary>
     /// #4821 — closes the hole named in docs/ui/pages/account/sign-in/spec.md: «Continue with
     /// Google»/«Continue with Facebook» used to provision a full Student account with no phone at all,
-    /// because an OAuth callback has no form to ask on. This is that form, reached from the Google and
-    /// Facebook new-account branches (email already known from the provider claim) and chained after
-    /// HandleCompleteFacebookSignup when Facebook also withheld the email (carried through as a hidden
-    /// field, since it never went through a provider claim this handler could re-read).
+    /// because an OAuth callback has no form to ask on. This is that form's FIRST phase, reached from
+    /// the Google and Facebook new-account branches (email already known from the provider claim) and
+    /// chained after HandleCompleteFacebookSignup when Facebook also withheld the email (carried
+    /// through as a hidden field, since it never went through a provider claim this handler could
+    /// re-read). #5143/DEC-117 — this phase only validates the number and sends an SMS code; account
+    /// creation moves to <see cref="HandleCompletePhoneSignupConfirm"/>, once the code is in hand.
     /// </summary>
     private static async Task<IResult> HandleCompletePhoneSignup(
-        HttpContext ctx,
-        UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        ActivateStudentFacetHandler activateStudent,
+        UserManager<FlowOSUser> userManager,
+        SendPhoneVerificationCodeHandler sendHandler,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupRequest request,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.PhoneNumber))
-            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_required"));
+            return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, "phone_number_required"));
 
-        // Same value object as the form door (HandleRegister, #4788) and the settings-page editor
-        // (HandleUpdatePhoneNumber) — no third shape of "a phone number" exists in this codebase.
-        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(request.PhoneNumber.Trim(), out var phoneNumber))
-            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_invalid"));
+        // AccountPhoneKey, not the contact PhoneNumber — the value SendPhoneVerificationCodeCommand and
+        // VerifyPhoneVerificationCodeCommand both canonicalize with, so the number this phase validates
+        // is the SAME shape those two calls key their code lookup on (DEC-117).
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber.Trim(), out var phoneKey))
+            return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, "phone_number_invalid"));
 
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
@@ -1271,28 +1286,126 @@ public static class AccountEndpoints
         if (userByEmail is not null)
         {
             // Another request for the same person completed first (double submit, two tabs) — link
-            // rather than fail; whatever phone that account already carries is untouched.
+            // rather than fail, and skip the SMS entirely: there is no new account to verify a phone
+            // for. Whatever phone that account already carries is untouched.
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
             if (!addLoginResult.Succeeded)
-                return Results.Redirect(CompletePhoneSignupRedirect(request, "create_failed"));
+                return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, "create_failed"));
 
             await signInManager.SignInAsync(userByEmail, isPersistent: false);
             return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
         }
 
+        // The typed number is a DIFFERENT account's key (UserName is the canonical phone, unique) — not
+        // this signup's phone to claim. Refuse before sending anything: an SMS this account has no use
+        // for costs money, and letting the flow continue only reaches a doomed CreateAsync once Confirm
+        // hits the same UserName-uniqueness violation (caught in review, #5143).
+        if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_already_registered"));
+
+        try
+        {
+            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message)));
+        }
+
+        return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl));
+    }
+
+    /// <summary>
+    /// #5143/DEC-117 — the form's SECOND phase: verifies the SMS code against the phone
+    /// <see cref="HandleCompletePhoneSignup"/> sent it to, then creates the account only once that
+    /// verification succeeds. An account created through this door is created with
+    /// <c>PhoneNumberConfirmed = true</c> from the start — never from the typed value alone.
+    /// </summary>
+    private static async Task<IResult> HandleCompletePhoneSignupConfirm(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ActivateStudentFacetHandler activateStudent,
+        VerifyPhoneVerificationCodeHandler verifyHandler,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupConfirmRequest request,
+        CancellationToken cancellationToken)
+    {
+        // Phone shape validated FIRST (#5143, caught in review): the hidden phone field is
+        // server-generated (phase 1's own canonical value), so an invalid shape here means tampering,
+        // not a typo — nothing to preserve, start the door over. Checking this before the blank-Code
+        // guard below matters: a blank Code with a tampered phone must not carry that raw, unvalidated
+        // string into the code-step redirect, where the page would render it as "the number the code
+        // was sent to" even though nothing was ever sent to it.
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber, out var phoneKey))
+            return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, "phone_number_invalid"));
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "otp_code_required"));
+
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_session_expired"));
+
+        // Email resolved and the double-submit race checked BEFORE the code is verified (#5143, caught
+        // in review): VerifyPhoneVerificationCodeCommand consumes the one-time code as a side effect of
+        // succeeding, so failing this door on a missing/invalid email AFTER that call would discard a
+        // correctly-entered code for a reason that had nothing to do with it, forcing a restart from
+        // phase 1 for an entirely new SMS.
+        var emailClaim = !string.IsNullOrWhiteSpace(request.Email)
+            ? request.Email
+            : info.Principal.FindFirstValue(ClaimTypes.Email);
+
+        if (!Email.TryCreate(emailClaim, out var validatedEmail))
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_no_email"));
+
+        var email = validatedEmail.Value;
+        var userByEmail = await userManager.FindByEmailAsync(email);
+        if (userByEmail is not null)
+        {
+            // Same double-submit race HandleCompletePhoneSignup already guards — nothing new to verify
+            // a phone FOR, so this branch never touches the OTP at all: reserve login never changes an
+            // EXISTING account's number (DEC-116/#5138), and this links + signs in without touching
+            // whatever phone that account already carries.
+            var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
+            if (!addLoginResult.Succeeded)
+                return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "create_failed"));
+
+            await signInManager.SignInAsync(userByEmail, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+        }
+
+        // The typed number is a DIFFERENT account's key, not this signup's to claim (#5143, caught in
+        // review). Refused BEFORE verifying: VerifyPhoneVerificationCodeCommand's own ConfirmAsync side
+        // effect flips PhoneNumberConfirmed on WHATEVER account already carries this UserName — with no
+        // relation to the email above — so verifying here would silently confirm a phone on an unrelated
+        // account, and CreateAsync below would then fail on the same UserName-uniqueness violation
+        // anyway, reporting a generic create_failed for what is really "not your number to claim".
+        if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_already_registered"));
+
+        AccountPhoneKey confirmedPhone;
+        try
+        {
+            confirmedPhone = await verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(phoneKey.Value, request.Code), cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message)));
+        }
+
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        if (!AccountPhoneKey.TryCreate(phoneNumber.Value, out var oauthPhoneKey))
-            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_invalid"));
-
-        var newUser = FlowOSUser.CreatePlatformUser(oauthPhoneKey, email, AttributionCookie.Resolve(ctx));
+        var newUser = FlowOSUser.CreatePlatformUser(confirmedPhone, email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
+        // The code just verified above IS the evidence DEC-117 requires — set before CreateAsync, so an
+        // account created through this door never exists without it (same rule as EmailConfirmed here
+        // and PhoneNumberConfirmed on the Telegram-bound doors).
+        newUser.PhoneNumberConfirmed = true;
 
-        // Set before CreateAsync, so an account created through this door never exists without one —
-        // same rule as HandleRegister. PhoneNumberConfirmed stays false: a number the person typed is a
-        // claim, not evidence (docs/ui/pages/account/sign-in/spec.md — the phone field).
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
-            return Results.Redirect(CompletePhoneSignupRedirect(request, "create_failed"));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "create_failed"));
 
         await userManager.AddLoginAsync(newUser, info);
         // Human-first Student, like every other sign-up door (#3225) — not a studio.
@@ -1303,13 +1416,48 @@ public static class AccountEndpoints
         return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
     }
 
-    private static string CompletePhoneSignupRedirect(CompletePhoneSignupRequest request, string error)
+    // Shared by both phone-signup redirect shapes below (caught in review, #5143 — was two independent
+    // hand-rolled query builders that could drift on a future route/param rename). `phase`/`phone` are
+    // the code-step's own params; the phone-1 redirect passes neither.
+    private static string CompletePhoneSignupFormUrl(
+        string? returnUrl, string? email, string? error, string? phase = null, string? phone = null)
     {
-        var url = $"/account/complete-phone-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error={error}";
-        if (!string.IsNullOrWhiteSpace(request.Email))
-            url += $"&email={Uri.EscapeDataString(request.Email)}";
+        var url = "/account/complete-phone-signup-form?";
+        // phase/phone lead when present — the code step's route is identified by `?phase=code` at the
+        // front (tests and the razor page's phase switch both key off this), not by a param that could
+        // sit anywhere in the string.
+        if (!string.IsNullOrWhiteSpace(phase))
+            url += $"phase={phase}&";
+        if (!string.IsNullOrWhiteSpace(phone))
+            url += $"phone={Uri.EscapeDataString(phone)}&";
+        url += $"returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(returnUrl))}";
+        if (!string.IsNullOrWhiteSpace(email))
+            url += $"&email={Uri.EscapeDataString(email)}";
+        if (!string.IsNullOrWhiteSpace(error))
+            url += $"&error={error}";
         return url;
     }
+
+    private static string CompletePhoneSignupRedirect(string? email, string? returnUrl, string error) =>
+        CompletePhoneSignupFormUrl(returnUrl, email, error);
+
+    private static string CompletePhoneSignupCodeStepUrl(string? phone, string? email, string? returnUrl, string? error = null) =>
+        CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", phone: phone);
+
+    // Maps the dot-namespaced domain errors SendPhoneVerificationCodeCommand/VerifyPhoneVerificationCodeCommand
+    // throw (FlowOS.Modules.Platform.Application.Identity) onto this door's own `?error=` copy keys —
+    // same convention as every other typed domain error surfaced by this file.
+    private static string MapOtpErrorCode(string domainError) => domainError switch
+    {
+        "account.phone_key_invalid" => "phone_number_invalid",
+        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => "otp_send_failed",
+        "auth.phone_otp_not_found" => "otp_not_found",
+        "auth.phone_otp_already_used" => "otp_already_used",
+        "auth.phone_otp_expired" => "otp_expired",
+        "auth.phone_otp_attempts_exceeded" => "otp_attempts_exceeded",
+        "auth.phone_otp_incorrect" => "otp_incorrect",
+        _ => "otp_send_failed",
+    };
 
     private static async Task<IResult> HandleLinkFacebook(
         HttpContext ctx,
@@ -1640,6 +1788,7 @@ internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
+internal sealed record CompletePhoneSignupConfirmRequest(string? PhoneNumber, string? Code, string? Email, string? ReturnUrl);
 internal sealed record CompleteHostOnboardingRequest(
     string? PlaceName,
     string? StreetAddress,

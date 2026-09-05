@@ -22,7 +22,10 @@ public interface IClientRepository
     // tell an unambiguous hit from zero or several. An erased client's Phone is already wiped (see
     // Client.Erase), so this excludes them without a separate filter, but IsErased is checked explicitly
     // anyway — an intent this method's caller should not have to derive from a side effect elsewhere.
-    Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken cancellationToken);
+    // #5119 — takes the number as the CALLER has it and matches every stored form that denotes it
+    // (`PhoneMatchForms`). It used to take an already-normalized string and compare it exactly, which
+    // made the answer depend on which of several equivalent shapes both sides happened to carry.
+    Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string rawPhone, CancellationToken cancellationToken);
     Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken);
 
     // Resolve a known SET of clients in one round-trip (#2506). A caller holding N client ids — a feed

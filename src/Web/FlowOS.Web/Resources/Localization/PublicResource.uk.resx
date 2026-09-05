@@ -130,6 +130,9 @@
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
   </data>
+  <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
+    <value>Цей номер телефону вже прив'язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
+  </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Створити обліковий запис</value>
   </data>
@@ -360,14 +363,47 @@
   <data name="CompletePhoneSignup.Subtitle" xml:space="preserve">
     <value>Додайте номер телефону, щоб завершити створення облікового запису.</value>
   </data>
+  <data name="CompletePhoneSignup.CodeSubtitle" xml:space="preserve">
+    <value>Ми надіслали код на {0}.</value>
+  </data>
   <data name="CompletePhoneSignup.Continue" xml:space="preserve">
     <value>Продовжити</value>
+  </data>
+  <data name="CompletePhoneSignup.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="CompletePhoneSignup.Code" xml:space="preserve">
+    <value>Код підтвердження</value>
+  </data>
+  <data name="CompletePhoneSignup.ChangeNumber" xml:space="preserve">
+    <value>Змінити номер</value>
   </data>
   <data name="CompletePhoneSignup.Error.PhoneRequired" xml:space="preserve">
     <value>Будь ласка, введіть ваш номер телефону.</value>
   </data>
   <data name="CompletePhoneSignup.Error.InvalidPhone" xml:space="preserve">
     <value>Це не схоже на дійсний номер телефону. Перевірте його та спробуйте ще раз.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpSendFailed" xml:space="preserve">
+    <value>Не вдалося надіслати код підтвердження. Спробуйте ще раз.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpCodeRequired" xml:space="preserve">
+    <value>Будь ласка, введіть код, який ми надіслали.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpIncorrect" xml:space="preserve">
+    <value>Цей код невірний. Спробуйте ще раз.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpExpired" xml:space="preserve">
+    <value>Термін дії цього коду закінчився. Запросіть новий.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpAlreadyUsed" xml:space="preserve">
+    <value>Цей код вже було використано. Запросіть новий.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpAttemptsExceeded" xml:space="preserve">
+    <value>Забагато невірних спроб. Запросіть новий код.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
+    <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
@@ -2172,7 +2208,7 @@
     <value>Оплатити після</value>
   </data>
   <data name="Detail.Pay" xml:space="preserve">
-    <value>Оплатити {0}</value>
+    <value>Оплатити</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Оплата</value>

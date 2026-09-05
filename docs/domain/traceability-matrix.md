@@ -344,6 +344,76 @@ ContentHub v2 (Epic #1167): dual-scope authored content pages (tenant-scoped stu
 
 ---
 
+## DeveloperPlatform Trace Set
+
+DeveloperPlatform (Epic #5032): third-party apps integrating via public API + domain-event webhooks,
+Model A (ADR-0021). Family established here per the epic's own Trace Scope note — its blueprint
+(`docs/architecture/domain/developer-platform-blueprint.md`) is the model these rows summarize; read
+that doc for invariants and the full v1 event surface, not this table.
+
+| Trace ID | Chain segment | Status |
+| --- | --- | --- |
+| TRC-DEVPLAT-001 | DeveloperAccount lifecycle (register, verify, two-tier suspend/reinstate) | Planned |
+| TRC-DEVPLAT-002 | AppRegistration lifecycle (submit, review-gated/self-service publish, version, visibility) | Planned |
+| TRC-DEVPLAT-003 | TenantAppInstallation lifecycle (install/consent, scope re-consent, uninstall, force-revoke) | Planned |
+| TRC-DEVPLAT-004 | WebhookDelivery lifecycle (enqueue, delivery-time re-authorization, bounded retry, terminal state) | Planned |
+
+### TRC-DEVPLAT-001
+- Workflow: DeveloperAccount lifecycle
+- Invariants: no `TenantId` (`IPlatformOwned`, DEC-114); suspension is two-tier (self vs. platform/abuse
+  with human review) and never automated; suspension cascades same-commit to owned `AppRegistration`s
+- Commands / Queries: RegisterDeveloperAccount, VerifyDeveloperAccount, SuspendDeveloperAccountSelf,
+  SuspendDeveloperAccountForAbuse, ReinstateDeveloperAccount
+- Events: DeveloperAccountRegistered, DeveloperAccountVerified, DeveloperAccountSuspended,
+  DeveloperAccountReinstated
+- Test Focus: platform-scope guard (no `TenantId`), suspension cascade reaches every owned app's
+  installations, no automated suspension path exists
+- Milestone: M10 - Developer Platform & Third-Party Apps
+- Notes: epic child #7, indicative until sliced into Features/Tasks; see blueprint §1.1
+
+### TRC-DEVPLAT-002
+- Workflow: AppRegistration lifecycle
+- Invariants: `IPlatformOwned` (DEC-114); scope-widening requires a new app version + explicit
+  re-consent, never a silent grant; no payment-touching scope may ever be declared (DEC-094 rule 6)
+- Commands / Queries: SubmitAppForReview, PublishAppVersionSelfService, ApproveAppSubmission,
+  RejectAppSubmission, SetAppVisibility, DeprecateAppVersion
+- Events: AppRegistrationSubmitted, AppVersionPublished, AppSubmissionApproved, AppSubmissionRejected,
+  AppVisibilityChanged, AppVersionDeprecated
+- Test Focus: both review-gated and self-service submission paths, scope-widening blocked without a new
+  version, no payment scope reachable at any version
+- Milestone: M10 - Developer Platform & Third-Party Apps
+- Notes: epic child #8, indicative until sliced; `AppScopeSet` itself is designed in the epic child #5
+  `authorization-model.md` extension, not here; see blueprint §1.2
+
+### TRC-DEVPLAT-003
+- Workflow: TenantAppInstallation lifecycle
+- Invariants: `ITenantOwned`; consent is a strict subset of the app version's published scopes; webhook
+  signing secret derived per (tenant,app); revocation synchronous in one transaction (invalidate tokens,
+  tombstone, raise `TenantAppUninstalled` via outbox); every grant/revoke IS the audit trail
+- Commands / Queries: InstallApp, GrantAppScopeConsent, UninstallApp, ForceRevokeInstallation
+- Events: TenantAppInstalled, TenantAppScopeConsentGranted, TenantAppUninstalled, TenantAppForceRevoked
+- Test Focus: consent never exceeds published scopes, per-(tenant,app) secret derivation, same-commit
+  revocation, force-revoke reachable only from a suspension cascade (never user-facing)
+- Milestone: M10 - Developer Platform & Third-Party Apps
+- Notes: epic child #9, indicative until sliced; see blueprint §1.3
+
+### TRC-DEVPLAT-004
+- Workflow: WebhookDelivery lifecycle
+- Invariants: bounded retry/backoff as an aggregate invariant; terminal `Failed` visible to the studio,
+  never a silent drop; **authorization re-checked at delivery time, not only enqueue time** (open
+  constraint, blueprint §4); SSRF guarding on the destination URL at both registration and delivery time
+- Commands / Queries: EnqueueWebhookDelivery, RecordWebhookDeliveryAttempt, MarkWebhookDeliveryDelivered,
+  MarkWebhookDeliveryFailed
+- Events: WebhookDeliveryEnqueued, WebhookDeliveryAttempted, WebhookDeliveryDelivered,
+  WebhookDeliveryFailed
+- Test Focus: retry/backoff bound enforced, terminal Failed surfaced not dropped, delivery to a
+  mid-flight-revoked installation refused, SSRF-guarded destinations rejected at both checkpoints
+- Milestone: M10 - Developer Platform & Third-Party Apps
+- Notes: epic child #10, indicative until sliced; the delivery-time re-authorization row is the
+  blueprint's named open implementation constraint, not yet closed by any Feature/Task; see blueprint §4
+
+---
+
 ## Governance
 
 - Update this matrix when workflows/invariants/events/commands change.

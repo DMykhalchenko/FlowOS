@@ -57,8 +57,13 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
     public async Task HandleAsync(TenantId tenantId, TelegramUpdate update, CancellationToken cancellationToken)
     {
         if (update.FromUserId is not { } userId || update.ChatId is not { } chatId
-            || update.ContactPhoneNumber is not { } rawPhone)
+            || update.ContactPhoneNumber is not { } sharedPhone)
             return;
+
+        // #5149 — Telegram hands this number back with a '+' and without one, on the same stand, and a
+        // foreign number without one is refused by every downstream parser. CanHandle has already
+        // established the self-share, which is what makes the number international by definition.
+        var rawPhone = TelegramVouchedPhone.ToInternational(sharedPhone)!;
 
         // Telegram redelivers webhooks; a second delivery of the same share must not throw on an
         // already-Active binding the same way TelegramBotStartCommandHandler guards against it for /start.

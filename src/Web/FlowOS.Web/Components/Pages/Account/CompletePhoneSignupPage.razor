@@ -10,25 +10,48 @@
 
 <div class="signin-form">
     <h1 class="signin-title">@Localizer["CompletePhoneSignup.Title"]</h1>
-    <p class="signin-subtitle">@Localizer["CompletePhoneSignup.Subtitle"]</p>
+    <p class="signin-subtitle">
+        @(IsCodePhase ? Localizer["CompletePhoneSignup.CodeSubtitle", Phone ?? string.Empty] : Localizer["CompletePhoneSignup.Subtitle"])
+    </p>
 
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="signin-error" role="alert">@ErrorMessage</div>
     }
 
-    <form id="cpsf" method="post" action="/account/complete-phone-signup" class="signin-fields">
-        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-        <input type="hidden" name="Email" value="@Email" />
+    @if (IsCodePhase)
+    {
+        <form id="cpsf" method="post" action="/account/complete-phone-signup/confirm" class="signin-fields">
+            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+            <input type="hidden" name="Email" value="@Email" />
+            <input type="hidden" name="PhoneNumber" value="@Phone" />
 
-        <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
-                       Name="PhoneNumber"
-                       Type="tel"
-                       Autocomplete="tel"
-                       Required="true"
-                       autofocus="autofocus"
-                       Value="@PhoneNumber" />
-    </form>
+            <FlowLineField Label="@Localizer["CompletePhoneSignup.Code"]"
+                           Name="Code"
+                           Type="text"
+                           Autocomplete="one-time-code"
+                           MaxLength="6"
+                           Required="true"
+                           autofocus="autofocus"
+                           inputmode="numeric"
+                           Value="@Code" />
+        </form>
+    }
+    else
+    {
+        <form id="cpsf" method="post" action="/account/complete-phone-signup" class="signin-fields">
+            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+            <input type="hidden" name="Email" value="@Email" />
+
+            <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
+                           Name="PhoneNumber"
+                           Type="tel"
+                           Autocomplete="tel"
+                           Required="true"
+                           autofocus="autofocus"
+                           Value="@Phone" />
+        </form>
+    }
 
     @* Same #3929 fix as CompleteFacebookSignupPage/SignInPage: FlowLanguageSwitcher is itself a
        <form>, and a form nested in a form is dropped by the HTML parser. *@
@@ -37,13 +60,23 @@
     </div>
 
     <AuthDock AriaLabel="@Localizer["CompletePhoneSignup.Title"]">
-        <a href="/account/sign-in" class="adk">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-            <span>@Shared["Common.BackToSignIn"]</span>
-        </a>
+        @if (IsCodePhase)
+        {
+            <a href="@ChangeNumberUrl" class="adk">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                <span>@Localizer["CompletePhoneSignup.ChangeNumber"]</span>
+            </a>
+        }
+        else
+        {
+            <a href="/account/sign-in" class="adk">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                <span>@Shared["Common.BackToSignIn"]</span>
+            </a>
+        }
         <button type="submit" form="cpsf" class="adk adk-confirm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>@Localizer["CompletePhoneSignup.Continue"]</span>
+            <span>@(IsCodePhase ? Localizer["CompletePhoneSignup.Confirm"] : Localizer["CompletePhoneSignup.Continue"])</span>
         </button>
     </AuthDock>
 </div>
@@ -55,15 +88,43 @@
     [SupplyParameterFromQuery]
     public string? Email { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? Phone { get; set; }
+
+    [SupplyParameterFromQuery(Name = "phase")]
+    public string? Phase { get; set; }
+
     [SupplyParameterFromQuery(Name = "error")]
     public string? ErrorCode { get; set; }
 
-    private string? PhoneNumber { get; set; }
+    private string? Code { get; set; }
+
+    private bool IsCodePhase => Phase == "code";
+
+    private string ChangeNumberUrl
+    {
+        get
+        {
+            var url = $"/account/complete-phone-signup-form?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
+            if (!string.IsNullOrWhiteSpace(Email))
+                url += $"&email={Uri.EscapeDataString(Email)}";
+            if (!string.IsNullOrWhiteSpace(Phone))
+                url += $"&phone={Uri.EscapeDataString(Phone)}";
+            return url;
+        }
+    }
 
     private string? ErrorMessage => ErrorCode switch
     {
         "phone_number_required" => Localizer["CompletePhoneSignup.Error.PhoneRequired"].Value,
         "phone_number_invalid"  => Localizer["CompletePhoneSignup.Error.InvalidPhone"],
+        "otp_send_failed"       => Localizer["CompletePhoneSignup.Error.OtpSendFailed"],
+        "otp_code_required"     => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"],
+        "otp_incorrect"         => Localizer["CompletePhoneSignup.Error.OtpIncorrect"],
+        "otp_expired"           => Localizer["CompletePhoneSignup.Error.OtpExpired"],
+        "otp_already_used"      => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"],
+        "otp_attempts_exceeded" => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"],
+        "otp_not_found"         => Localizer["CompletePhoneSignup.Error.OtpNotFound"],
         "create_failed"         => Localizer["CompletePhoneSignup.Error.CreateFailed"],
         _ => null
     };

@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Account;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -25,6 +26,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
 
     private readonly IPlatformTelegramBindingRepository _bindings;
     private readonly IActorPhoneVerification _phoneVerification;
+    private readonly ITelegramSignInRegistration _signInRegistration;
     private readonly IPlatformTelegramBotSender _sender;
     private readonly TimeProvider _clock;
     private readonly ILogger<PlatformTelegramVerificationHandler> _logger;
@@ -32,12 +34,14 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
     public PlatformTelegramVerificationHandler(
         IPlatformTelegramBindingRepository bindings,
         IActorPhoneVerification phoneVerification,
+        ITelegramSignInRegistration signInRegistration,
         IPlatformTelegramBotSender sender,
         TimeProvider clock,
         ILogger<PlatformTelegramVerificationHandler> logger)
     {
         _bindings = bindings;
         _phoneVerification = phoneVerification;
+        _signInRegistration = signInRegistration;
         _sender = sender;
         _clock = clock;
         _logger = logger;
@@ -59,9 +63,14 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
 
     // The separator matters: without it "/startle me" is claimed by this handler and parsed as the code
     // "e me", answering «це посилання більше не діє» to someone who typed something else entirely.
+    // #5136 — a sign-in code is NOT this handler's, and the exclusion is explicit rather than positional.
+    // The processor dispatches to the first claimant and returns, so without this the two kinds of
+    // /start code would be sorted by registration order — invisible where it breaks, and the loser's
+    // codes answered «це посилання більше не діє», which reads as an expired link rather than a misroute.
     private static bool IsStartWithCode(TelegramUpdate update)
         => update.MessageText is { } text
-            && TryReadStartCode(text, out _)
+            && TryReadStartCode(text, out var startCode)
+            && !startCode.StartsWith(TelegramSignInCode.DeepLinkPrefix, StringComparison.Ordinal)
             && update.FromUserId is not null
             && update.ChatId is not null
             && IsPrivateChat(update);
@@ -123,7 +132,32 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
-        await VerifyPhoneAsync(update, cancellationToken).ConfigureAwait(false);
+        // #5136 — a shared contact is now TWO things, and only a database read tells them apart: it
+        // completes a REGISTRATION when this Telegram account claimed a sign-in code at /start, and it
+        // verifies a phone for an already-signed-in person otherwise. That distinction cannot live in
+        // the dispatcher — CanHandle is synchronous and the processor takes the first claimant — so one
+        // handler owns the update type and asks the question here.
+        //
+        // Registration is checked FIRST because it is the narrower claim: it requires a code that was
+        // claimed, unresolved and unspent, so it cannot fire for anyone merely verifying. The reverse
+        // order would need verification to know about sign-in codes in order to decline them.
+        // #5149 — put the '+' on ONCE, here, and pass the same value down both branches. Telegram hands
+        // the number back with a leading '+' and without one, on the same stand, and a foreign number
+        // without one is refused by every downstream parser — a registration that never completes and a
+        // confirmed number stored in two different shapes. CanHandle has already established the
+        // self-share (IsSelfSharedContact), which is what makes this number international by definition.
+        var vouchedPhone = TelegramVouchedPhone.ToInternational(update.ContactPhoneNumber)!;
+
+        if (await _signInRegistration
+                .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, vouchedPhone, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            await _sender.SendAsync(update.ChatId!.Value, PlatformTelegramReplies.SignedIn, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        await VerifyPhoneAsync(update, vouchedPhone, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task GreetAsync(TelegramUpdate update, CancellationToken cancellationToken)
@@ -193,7 +227,8 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             .ConfigureAwait(false);
     }
 
-    private async Task VerifyPhoneAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    private async Task VerifyPhoneAsync(
+        TelegramUpdate update, string vouchedPhone, CancellationToken cancellationToken)
     {
         var chatId = update.ChatId!.Value;
 
@@ -210,7 +245,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
-        if (!PhoneNumber.TryCreate(update.ContactPhoneNumber!, out var phone))
+        if (!PhoneNumber.TryCreate(vouchedPhone, out var phone))
         {
             _logger.LogWarning(
                 "Platform contact share from Telegram user {UserId} carried an unparseable phone number",

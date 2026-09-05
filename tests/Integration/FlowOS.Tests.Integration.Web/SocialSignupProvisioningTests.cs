@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 using System;
 using System.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -28,18 +30,24 @@ namespace FlowOS.Tests.Integration.Web;
 /// <see cref="FakeExternalAuthHandler"/>.
 ///
 /// #4821 changed the shape of all three doors below: none of them creates the account directly any
-/// more. Each redirects to the phone interstitial (GET /account/complete-phone-signup), and the account
-/// is created only once HandleCompletePhoneSignup (POST /account/complete-phone-signup) receives a
-/// phone number — mirroring the two-step shape HandleCompleteFacebookSignup already had for a missing
-/// email. Every test here is therefore two requests on the SAME client: the door, then the phone step,
-/// both carrying the same FakeExternalAuthHandler headers (the external cookie is header-driven in this
-/// harness, not persisted between requests — see FakeExternalAuthHandler's own doc comment).
+/// more. Each redirects to the phone interstitial (GET /account/complete-phone-signup), which used to
+/// create the account itself once a phone number was posted.
+///
+/// #5143/DEC-117 changed it again: the phone step (POST /account/complete-phone-signup) now only
+/// validates the number and sends an SMS code, redirecting to a THIRD step
+/// (POST /account/complete-phone-signup/confirm) that verifies the code and only then creates the
+/// account — with <c>PhoneNumberConfirmed = true</c> from the start, never from the typed value alone.
+/// Every test here is therefore three requests on the SAME client, all carrying the same
+/// <see cref="FakeExternalAuthHandler"/> headers (the external cookie is header-driven in this harness,
+/// not persisted between requests) and reading the issued code back off
+/// <see cref="SocialSignupWebFactory.FakeSender"/>, the same fake
+/// <see cref="PhoneVerificationConfirmFlowTests"/> already uses for the same reason.
 ///
 /// Scope: HandleGoogleCallback (GET /account/google-callback), HandleFacebookCallback's with-email
 /// new-account branch (GET /account/facebook-callback), and HandleCompleteFacebookSignup
 /// (POST /account/complete-facebook-signup) chained into HandleCompletePhoneSignup — all three
 /// social-signup doors route new accounts through ProvisionStudentForNewUserAsync exactly once, at the
-/// phone step. The Facebook with-email branch was the third door #3225 missed; #3263 closed it.
+/// confirm step. The Facebook with-email branch was the third door #3225 missed; #3263 closed it.
 /// </summary>
 public sealed class SocialSignupProvisioningTests : IDisposable
 {
@@ -72,28 +80,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.StartsWith("/account/complete-phone-signup?", callbackLocation);
         Assert.DoesNotContain("email=", callbackLocation); // Google's claim already carries it.
 
-        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
-        {
-            // Email sent as an empty field, matching the real form: CompletePhoneSignupPage always
-            // renders the hidden Email input (see its razor markup), even when there is nothing to put
-            // in it — a field entirely ABSENT from the post (vs. present-but-empty) 400s at the
-            // framework's own FromForm binding stage, before this handler ever runs.
-            Content = new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
-                new KeyValuePair<string, string>("Email", string.Empty),
-                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
-            ]),
-        };
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-3228");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Google User");
-
-        var phoneResponse = await client.SendAsync(phoneRequest);
-
-        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
-        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+        await CompletePhoneStepsAsync(client, "Google", "google-key-3228", email, "New Google User", formEmail: string.Empty);
 
         await AssertProvisionedAsStudentAsync(email, ValidPhone);
     }
@@ -123,28 +110,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.NotNull(callbackLocation);
         Assert.StartsWith("/account/complete-phone-signup?", callbackLocation);
 
-        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
-        {
-            // Email sent as an empty field, matching the real form: CompletePhoneSignupPage always
-            // renders the hidden Email input (see its razor markup), even when there is nothing to put
-            // in it — a field entirely ABSENT from the post (vs. present-but-empty) 400s at the
-            // framework's own FromForm binding stage, before this handler ever runs.
-            Content = new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
-                new KeyValuePair<string, string>("Email", string.Empty),
-                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
-            ]),
-        };
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3263");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook Email User");
-
-        var phoneResponse = await client.SendAsync(phoneRequest);
-
-        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
-        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+        await CompletePhoneStepsAsync(client, "Facebook", "facebook-key-3263", email, "New Facebook Email User", formEmail: string.Empty);
 
         await AssertProvisionedAsStudentAsync(email, ValidPhone);
     }
@@ -181,25 +147,262 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.StartsWith("/account/complete-phone-signup?", emailStepLocation);
         Assert.Contains($"email={Uri.EscapeDataString(email)}", emailStepLocation);
 
+        await CompletePhoneStepsAsync(client, "Facebook", "facebook-key-3228", email, "New Facebook User", formEmail: email);
+
+        await AssertProvisionedAsStudentAsync(email, ValidPhone);
+    }
+
+    /// <summary>
+    /// #5143/DEC-117's own claim, at the HTTP door rather than the handler unit: a wrong code must not
+    /// create the account. <see cref="PhoneVerificationConfirmFlowTests"/> already proves the OTP
+    /// aggregate rejects a wrong guess; this proves the DOOR never reaches <c>CreateAsync</c> when it
+    /// does — the gap #5143 exists to close was never "does Verify reject a bad code", it was "does
+    /// anything upstream of account creation actually call Verify at all".
+    /// </summary>
+    [Fact]
+    public async Task GoogleCallback_WrongCode_DoesNotCreateAccount()
+    {
+        const string email = "wrong-code-google-user@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-wrong-code");
+        callback.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        callback.Headers.Add(FakeExternalAuthHandler.NameHeader, "Wrong Code User");
+        await client.SendAsync(callback);
+
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
             Content = new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
-                new KeyValuePair<string, string>("Email", email),
+                new KeyValuePair<string, string>("Email", string.Empty),
                 new KeyValuePair<string, string>("ReturnUrl", "/feed"),
             ]),
         };
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3228");
-        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook User");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-wrong-code");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Wrong Code User");
+        await client.SendAsync(phoneRequest);
+
+        // Derived from the code actually issued, never a hardcoded literal (caught in review, #5143):
+        // GenerateCode() is a uniform 6-digit draw, so a fixed guess ("000000") has a real, if tiny,
+        // chance of matching it — a flake this codebase's own evidence standard treats as a defect to
+        // close, not a probability to accept. Incrementing one digit (mod 10) guarantees a mismatch.
+        var issuedText = _factory.FakeSender.LastSentText;
+        Assert.NotNull(issuedText);
+        var issuedCode = System.Text.RegularExpressions.Regex.Match(issuedText!, @"\d{6}").Value;
+        Assert.NotEmpty(issuedCode);
+        var wrongCode = ((char)('0' + (issuedCode[0] - '0' + 1) % 10)) + issuedCode[1..];
+
+        var confirmRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup/confirm")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Code", wrongCode),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-wrong-code");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Wrong Code User");
+
+        var confirmResponse = await client.SendAsync(confirmRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        var location = confirmResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(location);
+        Assert.StartsWith("/account/complete-phone-signup-form?phase=code", location);
+        Assert.Contains("error=otp_incorrect", location);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Null(await userManager.FindByEmailAsync(email));
+    }
+
+    /// <summary>
+    /// #5143 — the double-submit guard <see cref="HandleCompletePhoneSignup"/> already had (two tabs,
+    /// same email) must still short-circuit BEFORE an SMS is sent: there is no new account to verify a
+    /// phone for, so sending one would just be a wasted send with nothing on the other end reading it.
+    ///
+    /// Reaches the phone step directly, WITHOUT visiting <c>/account/google-callback</c> first:
+    /// <c>HandleGoogleCallback</c> already has its own "email matches an existing account" branch and
+    /// would link+sign-in there, never reaching this door at all — this test is for the race the phone
+    /// step's OWN guard exists for (two tabs, the account created by the other tab between this tab's
+    /// callback and its phone-step submit), which <see cref="FakeExternalAuthHandler"/>'s per-request,
+    /// header-driven external login lets this test reach directly.
+    /// </summary>
+    [Fact]
+    public async Task ExistingAccountEmail_SkipsOtpEntirely_LinksAndSignsIn()
+    {
+        const string email = "existing-account-user@flowos.local";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var existing = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110099"), email);
+            var created = await userManager.CreateAsync(existing);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        }
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-existing");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Existing Account User");
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        // Straight to ReturnUrl — never to the code step, and no SMS sent for it.
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+        Assert.Null(_factory.FakeSender.LastSentText);
+    }
+
+    /// <summary>
+    /// #5143 — caught in review: the typed number can already be a DIFFERENT account's key (UserName is
+    /// the canonical phone, unique) even when the two accounts' emails don't match at all. Verifying the
+    /// code anyway would silently flip PhoneNumberConfirmed on that unrelated account (a side effect of
+    /// VerifyPhoneVerificationCodeCommand's own ConfirmAsync call, keyed on the phone alone) before
+    /// CreateAsync fails on the same UserName-uniqueness violation — so the refusal must land before any
+    /// SMS is sent (phase 1) or, defensively, before verification is even attempted (phase 2/confirm, not
+    /// exercised separately here since phase 1 already refuses).
+    /// </summary>
+    [Fact]
+    public async Task PhoneAlreadyBelongsToADifferentAccount_RefusesBeforeSendingOtp_NeverTouchesThatAccount()
+    {
+        const string existingEmail = "phone-owner@flowos.local";
+        const string newEmail = "different-person-same-phone@flowos.local";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var existing = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(ValidPhone), existingEmail);
+            existing.PhoneNumberConfirmed = false; // deliberately unconfirmed — the case this guard protects
+            var created = await userManager.CreateAsync(existing);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        }
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-collision");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, newEmail);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Different Person");
 
         var phoneResponse = await client.SendAsync(phoneRequest);
 
         Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
-        Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
+        var location = phoneResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(location);
+        Assert.StartsWith("/account/sign-in?", location);
+        Assert.Contains("error=phone_already_registered", location);
 
-        await AssertProvisionedAsStudentAsync(email, ValidPhone);
+        // No SMS sent, no account created for the new email, and the existing account's own
+        // (deliberately unconfirmed) phone is untouched — this refusal never reached ConfirmAsync.
+        Assert.Null(_factory.FakeSender.LastSentText);
+        using var scope2 = _factory.Services.CreateScope();
+        var users = scope2.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Null(await users.FindByEmailAsync(newEmail));
+        var untouched = await users.FindByEmailAsync(existingEmail);
+        Assert.NotNull(untouched);
+        Assert.False(untouched!.PhoneNumberConfirmed);
+    }
+
+    /// <summary>
+    /// #5143/DEC-117 — the two remaining steps every door above shares once it reaches the phone
+    /// interstitial: send the number, read the code the fake SMS sender captured, confirm it. Asserts
+    /// the two intermediate redirects along the way (phone step → code step → ReturnUrl) so a
+    /// regression in either phase's redirect target fails here, not only in a phone-signup-specific test.
+    /// </summary>
+    /// <param name="headerEmail">
+    /// The external login's own claim (<see cref="FakeExternalAuthHandler.EmailHeader"/>) — present on
+    /// every door, since <see cref="FakeExternalAuthHandler"/> always carries it once a caller sets it.
+    /// </param>
+    /// <param name="formEmail">
+    /// What the door itself puts in the form's hidden <c>Email</c> field: empty when the door already
+    /// has it from the provider claim (Google, Facebook-with-email — the server re-derives it from
+    /// <paramref name="headerEmail"/>'s claim instead), the typed value when Facebook withheld it and
+    /// <c>HandleCompleteFacebookSignup</c> carried it through as a hidden field instead.
+    /// </param>
+    private async Task CompletePhoneStepsAsync(
+        HttpClient client, string provider, string providerKey, string headerEmail, string name, string formEmail)
+    {
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", formEmail),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, provider);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, headerEmail);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, name);
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        var codeStepLocation = phoneResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(codeStepLocation);
+        Assert.StartsWith("/account/complete-phone-signup-form?phase=code", codeStepLocation);
+        Assert.Contains($"phone={Uri.EscapeDataString(ValidPhone)}", codeStepLocation);
+
+        var issuedText = _factory.FakeSender.LastSentText;
+        Assert.NotNull(issuedText);
+        // The SMS body carries other words around the code; the code is the only run of six digits in it.
+        var code = System.Text.RegularExpressions.Regex.Match(issuedText!, @"\d{6}").Value;
+        Assert.NotEmpty(code);
+
+        var confirmRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup/confirm")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Code", code),
+                new KeyValuePair<string, string>("Email", formEmail),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, provider);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, headerEmail);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, name);
+
+        var confirmResponse = await client.SendAsync(confirmRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        Assert.Equal("/feed", confirmResponse.Headers.Location?.OriginalString);
     }
 
     private async Task AssertProvisionedAsStudentAsync(string email, string expectedPhone)
@@ -215,8 +418,10 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.True(await userManager.IsInRoleAsync(user, FlowOSRoles.Student));
 
         // #4821 — the whole point of the interstitial: the account never exists without a phone.
+        // #5143/DEC-117 — and now never exists without it being CONFIRMED, either: the confirm step
+        // only creates the account once the SMS code has verified this exact number.
         Assert.Equal(expectedPhone, user.PhoneNumber);
-        Assert.False(user.PhoneNumberConfirmed);
+        Assert.True(user.PhoneNumberConfirmed);
 
         var profiles = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
         var profile = await profiles.FindByActorAsync(PlatformActorId.From(user.Id), CancellationToken.None);
@@ -235,6 +440,8 @@ internal sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
 
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
     private readonly string _relationshipsDbName = "relationships-" + Guid.NewGuid().ToString("N");
+
+    public FakeSmsSender FakeSender { get; } = new();
 
     // PlatformDbContext and RelationshipsDbContext both bind the "Platform" connection string in
     // production; a Google/Facebook new-account callback writes the Identity user (Platform) and the
@@ -280,6 +487,15 @@ internal sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
                 if (options.SchemeMap.TryGetValue(IdentityConstants.ExternalScheme, out var scheme))
                     scheme.HandlerType = typeof(FakeExternalAuthHandler);
             });
+
+            // #5143/DEC-117 — TurboSmsSender is unconfigured in the test environment (no
+            // TurboSms__ApiKey), and the phone step now sends a real OTP before the account exists.
+            // Swapped for the same fake PhoneVerificationConfirmFlowTests uses, for the same reason:
+            // a fake, not a mock, at this HTTP-boundary port.
+            var smsDescriptors = services.Where(d => d.ServiceType == typeof(ISmsSender)).ToList();
+            foreach (var descriptor in smsDescriptors)
+                services.Remove(descriptor);
+            services.AddSingleton<ISmsSender>(FakeSender);
         });
     }
 

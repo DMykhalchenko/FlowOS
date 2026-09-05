@@ -35,8 +35,17 @@ public sealed class PlatformTelegramVerificationHandlerTests
         bindings.ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([]));
 
+        // #5136 — a shared contact can also COMPLETE a sign-in registration, and one handler owns that
+        // update type because the distinction needs a database read (see the handler). Returning false
+        // here is the ordinary case these tests are about: nothing claimed a sign-in code, so the
+        // contact is a plain verification and every assertion below means what it always meant.
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(false));
+
         var handler = new PlatformTelegramVerificationHandler(
-            bindings, phones, sender, new FakeTimeProvider(Now),
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
             NullLogger<PlatformTelegramVerificationHandler>.Instance);
 
         return (handler, bindings, phones, sender);
@@ -110,6 +119,26 @@ public sealed class PlatformTelegramVerificationHandlerTests
     {
         var (handler, _, _, _) = Build();
         Assert.False(handler.CanHandle(AMessage(text)));
+    }
+
+    // #5136 — a SIGN-IN code is not this handler's, and the exclusion has to be explicit. The processor
+    // dispatches to the first claimant and returns, so two handlers claiming `/start <code>` would be
+    // sorted by REGISTRATION ORDER — invisible at the point it breaks, and the loser's codes answered
+    // «це посилання більше не діє», which reads as an expired link rather than as a misroute.
+    [Fact]
+    public void CanHandle_ASignInCode_IsNotOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AStart(TelegramSignInCode.DeepLinkPrefix + "abc123")));
+    }
+
+    // Its control, and without it the test above is green for a handler that stopped claiming ANY start
+    // code — which would break verification entirely while looking like a tightened boundary.
+    [Fact]
+    public void CanHandle_AVerificationCode_IsStillOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.True(handler.CanHandle(AStart("abc123")));
     }
 
     // #4503's rule: a PERSONAL binding may only be made from a chat that belongs to exactly that person.
@@ -231,6 +260,57 @@ public sealed class PlatformTelegramVerificationHandlerTests
 
         await phones.DidNotReceiveWithAnyArgs().ConfirmAsync(default, default!, default);
         await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.StartFirst, Arg.Any<CancellationToken>());
+    }
+
+    // #5149 — Telegram hands contact.phone_number back with a leading '+' and WITHOUT one, on the same
+    // stand, and a foreign number arriving without one used to reach AccountPhoneKey as a national
+    // number: refused outright, so registration simply did not complete for anyone outside Ukraine. The
+    // '+' is now put on at this ingress, where the self-share has already been established, rather than
+    // in the key type — which must keep refusing a foreign number a PERSON typed (DEC-117).
+    //
+    // Asserted on BOTH branches the shared contact can take, because one value now feeds both: the
+    // registration attempt below and the verification that follows it.
+    [Theory]
+    [InlineData("48501234567", "+48501234567")]
+    [InlineData("12025550123", "+12025550123")]
+    [InlineData("447700900123", "+447700900123")]
+    [InlineData("+48501234567", "+48501234567")]  // the form that already carries it — unchanged
+    public async Task ContactShare_FromAForeignNumberWithoutAPlus_IsVerifiedAsInternational(
+        string vouched, string expected)
+    {
+        var (handler, bindings, phones, _) = Build();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var binding = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        binding.Activate(TgUser, ChatId, Now);
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+
+        await handler.HandleAsync(AContactShare(phone: vouched), CancellationToken.None);
+
+        await phones.Received(1).ConfirmAsync(actorId.Value, expected, Arg.Any<CancellationToken>());
+    }
+
+    // The same value reaches the registration branch, which is where the defect actually cost an
+    // account: AccountPhoneKey.TryCreate refused it and the claimed sign-in code stayed unresolved.
+    [Fact]
+    public async Task ContactShare_HandsTheRegistrationBranchTheInternationalForm()
+    {
+        var bindings = Substitute.For<IPlatformTelegramBindingRepository>();
+        var phones = Substitute.For<IActorPhoneVerification>();
+        var sender = Substitute.For<IPlatformTelegramBotSender>();
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
+
+        var handler = new PlatformTelegramVerificationHandler(
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
+            NullLogger<PlatformTelegramVerificationHandler>.Instance);
+
+        await handler.HandleAsync(AContactShare(phone: "48501234567"), CancellationToken.None);
+
+        await signInRegistration.Received(1)
+            .TryCompleteAsync(TgUser, ChatId, "+48501234567", Arg.Any<CancellationToken>());
     }
 
     [Fact]

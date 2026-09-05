@@ -13,36 +13,48 @@ public sealed class BookingRepository : IBookingRepository
 
     public BookingRepository(BookingDbContext db) => _db = db;
 
+    // DEC-119 — every predicate below reads TenantIdOrNull/SubjectId, the real EF-mapped columns, not
+    // the backward-compatible TenantId/ClientId properties (Booking.cs): those are computed and
+    // EF-ignored for in-memory reads, and a LINQ predicate needs a real, translatable column — EF
+    // cannot turn a C# getter into SQL. Every method here already takes a TenantId (or is explicitly
+    // cross-tenant), so filtering the nullable column against a non-null value is exactly the
+    // tenant-scoped query it always was; a venue-less booking's null TenantIdOrNull never matches.
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
-        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantId == tenantId, cancellationToken);
+        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantIdOrNull == tenantId, cancellationToken);
 
     public async Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken)
-        => await _db.Bookings.Where(b => b.TenantId == tenantId && b.ClientId == clientId).OrderBy(b => b.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+        => await _db.Bookings.Where(b => b.TenantIdOrNull == tenantId && b.SubjectId == clientId.Value).OrderBy(b => b.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<BookingAggregate>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Bookings
-            .Where(b => b.TenantId == tenantId && b.RequestedAtUtc >= from && b.RequestedAtUtc <= to)
+            .Where(b => b.TenantIdOrNull == tenantId && b.RequestedAtUtc >= from && b.RequestedAtUtc <= to)
             .OrderByDescending(b => b.RequestedAtUtc)
             .ToListAsync(cancellationToken);
 
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
-        => _db.Bookings.CountAsync(b => b.TenantId == tenantId && b.ClientId == clientId, cancellationToken);
+        => _db.Bookings.CountAsync(b => b.TenantIdOrNull == tenantId && b.SubjectId == clientId.Value, cancellationToken);
 
+    // No tenant filter here — the only method on this interface without one — so, unlike its siblings,
+    // this one must name the subject KIND explicitly rather than lean on a non-null tenant to imply it:
+    // nothing else here rules out a coincidental collision between a ClientId and a PlatformActorId.
     public async Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken)
-        => await _db.Bookings.Where(b => b.ClientId == clientId).OrderBy(b => b.Id).ToListAsync(cancellationToken);
+        => await _db.Bookings
+            .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.Client && b.SubjectId == clientId.Value)
+            .OrderBy(b => b.Id)
+            .ToListAsync(cancellationToken);
 
     public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
-            b => b.TenantId == tenantId
-              && b.ClientId == clientId
+            b => b.TenantIdOrNull == tenantId
+              && b.SubjectId == clientId.Value
               && b.Status == Domain.Entities.BookingStatus.Confirmed,
             cancellationToken);
 
     public async Task<IReadOnlyList<SlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => await _db.Bookings
-            .Where(b => b.TenantId == tenantId
-                     && b.ClientId == clientId
+            .Where(b => b.TenantIdOrNull == tenantId
+                     && b.SubjectId == clientId.Value
                      && b.Status == Domain.Entities.BookingStatus.Confirmed)
             .Select(b => b.SlotId)
             .Distinct()
@@ -50,15 +62,15 @@ public sealed class BookingRepository : IBookingRepository
 
     public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
         => _db.Bookings.AnyAsync(
-            b => b.TenantId == tenantId
-              && b.ClientId == clientId
+            b => b.TenantIdOrNull == tenantId
+              && b.SubjectId == clientId.Value
               && b.SlotId == slotId
               && b.Status != Domain.Entities.BookingStatus.Cancelled,
             cancellationToken);
 
     public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
-            b => b.TenantId == tenantId
+            b => b.TenantIdOrNull == tenantId
               && b.SlotId == slotId
               && b.Status == Domain.Entities.BookingStatus.Confirmed,
             cancellationToken);
@@ -84,7 +96,7 @@ public sealed class BookingRepository : IBookingRepository
 
     public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.Bookings
-            .Where(b => b.TenantId == tenantId && b.SlotId == slotId)
+            .Where(b => b.TenantIdOrNull == tenantId && b.SlotId == slotId)
             .OrderBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
@@ -114,7 +126,10 @@ public sealed class BookingRepository : IBookingRepository
 
     // Matched on the index NAME, not on the bare SQLSTATE: 23505 covers every unique violation on this
     // table, and translating an unrelated one into "you already booked this" would be a confident lie.
+    // DEC-119 added a second index for the venue-less case (Postgres treats distinct NULLs as
+    // non-colliding, so the tenant-scoped index alone would never catch a duplicate venue-less
+    // booking) — both names mean the same domain error.
     private static bool IsActiveBookingUniquenessViolation(DbUpdateException ex)
         => ex.InnerException is Npgsql.PostgresException { SqlState: "23505" } pg
-           && pg.ConstraintName == "ux_bookings_active_client_slot";
+           && (pg.ConstraintName == "ux_bookings_active_client_slot" || pg.ConstraintName == "ux_bookings_active_actor_slot");
 }

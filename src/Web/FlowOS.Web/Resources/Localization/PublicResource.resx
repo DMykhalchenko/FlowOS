@@ -130,6 +130,9 @@
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Could not complete sign-up: no email address was found for this account.</value>
   </data>
+  <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
+    <value>This phone number is already linked to another account. Try signing in with that account instead.</value>
+  </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Create account</value>
   </data>
@@ -360,14 +363,47 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="CompletePhoneSignup.Subtitle" xml:space="preserve">
     <value>Add a phone number to finish creating your account.</value>
   </data>
+  <data name="CompletePhoneSignup.CodeSubtitle" xml:space="preserve">
+    <value>We sent a code to {0}.</value>
+  </data>
   <data name="CompletePhoneSignup.Continue" xml:space="preserve">
     <value>Continue</value>
+  </data>
+  <data name="CompletePhoneSignup.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="CompletePhoneSignup.Code" xml:space="preserve">
+    <value>Verification code</value>
+  </data>
+  <data name="CompletePhoneSignup.ChangeNumber" xml:space="preserve">
+    <value>Change number</value>
   </data>
   <data name="CompletePhoneSignup.Error.PhoneRequired" xml:space="preserve">
     <value>Please enter your phone number.</value>
   </data>
   <data name="CompletePhoneSignup.Error.InvalidPhone" xml:space="preserve">
     <value>That doesn't look like a valid phone number. Please check it and try again.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpSendFailed" xml:space="preserve">
+    <value>Could not send a verification code. Please try again.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpCodeRequired" xml:space="preserve">
+    <value>Please enter the code we sent you.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpIncorrect" xml:space="preserve">
+    <value>That code is incorrect. Please try again.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpExpired" xml:space="preserve">
+    <value>That code has expired. Please request a new one.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpAlreadyUsed" xml:space="preserve">
+    <value>That code has already been used. Please request a new one.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpAttemptsExceeded" xml:space="preserve">
+    <value>Too many incorrect attempts. Please request a new code.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
+    <value>We couldn't find a pending code for this number. Please request a new one.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Could not create account. Please try again.</value>
@@ -2172,7 +2208,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pay after</value>
   </data>
   <data name="Detail.Pay" xml:space="preserve">
-    <value>Pay {0}</value>
+    <value>Pay</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Payment</value>

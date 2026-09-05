@@ -46,7 +46,7 @@ public class BookingEventsPersonalDataTests
     [Fact]
     public void BookingCreated_IsAboutTheClientInItsOwnTenant()
     {
-        var evt = new BookingCreated(Tenant, new BookingId(Guid.NewGuid()), Client, new SlotId(Guid.NewGuid()), DateTimeOffset.UtcNow);
+        var evt = new BookingCreated(Tenant, new BookingId(Guid.NewGuid()), BookingSubject.OfClient(Client), new SlotId(Guid.NewGuid()), DateTimeOffset.UtcNow);
 
         var described = Describe(evt);
 
@@ -69,8 +69,8 @@ public class BookingEventsPersonalDataTests
         var now = DateTimeOffset.UtcNow;
 
         ICarriesPersonalData evt = expectedStatus == "Confirmed"
-            ? new BookingConfirmed(Tenant, bookingId, Client, slotId, MembershipId: null, IsTrial: false, now)
-            : new BookingCancelled(Tenant, bookingId, Client, slotId, now, "client_requested");
+            ? new BookingConfirmed(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, MembershipId: null, IsTrial: false, now)
+            : new BookingCancelled(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, now, "client_requested");
 
         var described = Describe(evt);
 
@@ -102,10 +102,10 @@ public class BookingEventsPersonalDataTests
 
         ICarriesPersonalData[] events =
         [
-            new BookingCreated(Tenant, bookingId, Client, slotId, now),
-            new BookingConfirmed(Tenant, bookingId, Client, slotId, null, false, now),
-            new BookingCancelled(Tenant, bookingId, Client, slotId, now, "client_requested"),
-            new TrialClassClaimed(Tenant, bookingId, Client, slotId, now),
+            new BookingCreated(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, now),
+            new BookingConfirmed(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, null, false, now),
+            new BookingCancelled(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, now, "client_requested"),
+            new TrialClassClaimed(Tenant, bookingId, BookingSubject.OfClient(Client), slotId, now),
             new WaitlistEntryCreated(Tenant, entryId, Client, slotId, 1, now),
             new WaitlistPromoted(Tenant, entryId, Client, slotId, now, now.AddHours(2)),
             new WaitlistPromotionExpired(Tenant, entryId, Client, slotId, bookingId, now),
