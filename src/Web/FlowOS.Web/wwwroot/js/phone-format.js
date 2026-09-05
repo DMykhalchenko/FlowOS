@@ -56,6 +56,18 @@
     // that PhoneNumber accepts (it allows 8–15 digits), which is #5116's own defect wearing a new hat.
     var NATIONAL_LENGTH = 9;
 
+    // #5144 — exactly nine digits is necessary but not sufficient: a Ukrainian mobile number in that
+    // shape also starts with a real operator code (39, or 5x/6x/7x/9x — same set AccountPhoneKey checks
+    // server-side, kept identical so the two can never disagree). Nine digits alone used to be treated as
+    // Ukrainian regardless of shape, which is fine while the number is only ever a contact field but not
+    // once it can become the account key: a foreign nine-digit number sharing one of these prefixes (a
+    // Polish mobile, for one) still completes as if Ukrainian — a narrow, named gap, not a closed one;
+    // closing it fully needs real per-country validation, which hard rule #6 forbids.
+    function looksUkrainianMobile(nsn) {
+        return nsn.length === NATIONAL_LENGTH &&
+            (nsn.indexOf('39') === 0 || '5679'.indexOf(nsn.charAt(0)) !== -1);
+    }
+
     function toInternational(raw) {
         var digits = digitsOf(raw);
         var typedPlus = raw.trim().charAt(0) === '+';
@@ -77,6 +89,13 @@
         // the first keystroke into an empty box): every later keystroke sees a value that already begins
         // with '+', so nothing here can destabilise typing.
         if (national.length > NATIONAL_LENGTH)
+            return '+' + digits;
+
+        // A complete nine-digit number that doesn't look Ukrainian (#5144) gets the same treatment as
+        // "too long": leave it as typed digits with a bare '+' rather than silently handing it a country
+        // it never claimed. Still typing (fewer than nine digits) stays ambiguous, so the default-country
+        // assumption below is harmless there and left alone.
+        if (national.length === NATIONAL_LENGTH && !looksUkrainianMobile(national))
             return '+' + digits;
 
         return DEFAULT_CODE + national;
