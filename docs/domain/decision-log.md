@@ -4771,6 +4771,16 @@ broken one (#4788).
   does not block them, which is how an allowlist entry stops being read.
 - Next Action: #4921 marked blocked-by #4952 and left there; #4953 planned independently. Revisit only
   if the owner reopens rule 1.
+- **Correction (#5022, 2026-09-05):** point 3's premise — that once #4952 shipped, the remaining gap was
+  "a caller/surface design, not a domain gap" — does not hold against #4952's actual implementation (PR
+  #4959). `Booking.Create` and `ActOccurrence.Open`/`OpenOnSchedule` both still require a non-nullable
+  `TenantId`, and #4952's own `ClassLifecycleSweeper` change explicitly skips a tenantless slot ("a
+  venue-less (tenantless) slot has no tenant to anchor on ... skip rather than guess at a tenantless
+  attendance model") rather than closing that gap. So no event or flow anywhere yet fires "a person
+  participated in a venue-less event" — the calling-context gap point 3 assumed was closed is still
+  open. Rules 1, 2, 4 and 5 are unaffected; only the "stops there" conclusion of point 3 is corrected.
+  Filed as **#5126**, tail of this same decision chain, replacing #5022 in
+  `OrphanedHandlerGuardTests.KnownOrphans`.
 
 ## DEC-108
 - Title: The studio's audience gets no separate feed entry when a guest teacher's collaboration
