@@ -446,6 +446,24 @@ Two rules the wording above hides, both learned the hard way (#2504):
 
 The watch also renders **alerts** inline — `deploy.failed`, `pipeline.failed`, `agent.stuck`, `agent.subagent_stalled`, `main.red`, `disk.pressure` (flowos-ops#393) — and, in green, `deploy.passed` (flowos-ops#429), so a deploy landing is visible and not only a deploy breaking. `--no-alerts` restores chat-only output.
 
+**A `Critical` project-health verdict obliges backlog hygiene before new backlog work.** The weekly
+`project.health` alert (flowos-ops#1756) reports the verdict, the counts, and the **issue numbers** —
+it replaced a chat line that linked to a report file and said nothing about whether anything was
+wrong. On `Critical` it names what to fix. Do it, then `flowos report generate` to re-measure.
+
+The findings are metadata, not a grooming backlog, and that distinction is what makes this bounded
+enough to actually be done: a Feature/Task with no **native** sub-issue relation (the body mirror is
+not the relation — `AGENTS.md` → *GitHub Issue and PR Workflow*), an issue carrying `status:blocked`,
+an issue with no milestone. Each is a correctness problem rather than untidiness: `flowos plan next`
+and every label-filtered view already read those issues **wrongly**, so an unhealthy verdict means
+the board is lying to the next agent who asks it for work.
+
+Two things this rule is not. It is not a licence to fix a number you have not read — the alert's
+numbers are a snapshot of the last weekly tick, so re-measure before acting on a stale one. And it is
+not a second copy of the findings: the alert is the authority on what is currently wrong, this
+paragraph only says that a Critical verdict must not be scrolled past. An agent that starts on a
+Tuesday never sees Monday's alert, which is exactly why the obligation is written here as well.
+
 **Restart the watch after `flowos update`.** A long-running watch keeps the subscription its own binary was built with: one started before flowos-ops#393/#429 shows no alerts at all, silently. This has happened — a watch from a two-day-old CLI showed neither deploy failures nor successes while the operator polled `flowos daemon health` in a loop instead. Rather than polling for a deploy: read the watch, or read the `Update available: daemon <v> CLI <v>` line the CLI prints on every command.
 
 Then:
