@@ -16,6 +16,12 @@ namespace FlowOS.BuildingBlocks.Domain.Platform;
 /// </summary>
 public readonly record struct AccountPhoneKey
 {
+    // Separators a person may type or paste; anything else makes the input something other than a
+    // phone number and is refused rather than filtered away. The contact type strips whatever it does
+    // not recognise, which is right for a field nobody authenticates against — but silently reading
+    // "user-380501234567" as a key would let unrelated input resolve to somebody's account.
+    private const string Separators = " -()./\u00a0";
+
     public string Value { get; }
 
     private AccountPhoneKey(string value) => Value = value;
@@ -26,7 +32,12 @@ public readonly record struct AccountPhoneKey
         if (string.IsNullOrWhiteSpace(value))
             return false;
 
-        var digits = new string(value.Where(char.IsDigit).ToArray());
+        var trimmed = value.Trim();
+        var body = trimmed.StartsWith('+') ? trimmed[1..] : trimmed;
+        if (body.Any(c => !char.IsDigit(c) && !Separators.Contains(c)))
+            return false;
+
+        var digits = new string(body.Where(char.IsDigit).ToArray());
         if (digits.Length is < 8 or > 15 || digits.StartsWith('0'))
             return false;
 

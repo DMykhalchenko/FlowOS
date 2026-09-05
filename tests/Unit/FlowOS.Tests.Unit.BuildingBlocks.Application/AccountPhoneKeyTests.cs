@@ -25,6 +25,9 @@ public sealed class AccountPhoneKeyTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("not-a-phone")]
+    [InlineData("user-380501234567")]   // a valid number wearing unrelated text — filtered away, it
+    [InlineData("380501234567@mail")]   // would resolve to somebody else's account
+    [InlineData("+380 50 123 456a")]
     [InlineData("0501234567")]         // national form — no country, and no E.164 code starts with '0'
     [InlineData("+0501234567")]        // the same, wearing a '+' it has not earned
     [InlineData("1234567")]            // 7 digits — below the 8-digit floor
