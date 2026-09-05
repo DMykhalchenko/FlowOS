@@ -223,7 +223,7 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
     private static async Task<FlowOSUser> CreateTenantUserAsync(
         UserManager<FlowOSUser> userManager, string email, TenantId tenantId, string label)
     {
-        var user = FlowOSUser.CreateTenantUser(email, tenantId);
+        var user = FlowOSUser.CreateTenantUser(SeedPhones.For(email), tenantId, email);
         user.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(user, DemoPassword).ConfigureAwait(false), label);
         return user;
@@ -232,7 +232,7 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
     private static async Task<FlowOSUser> CreatePlatformUserAsync(
         UserManager<FlowOSUser> userManager, string email, string label)
     {
-        var user = FlowOSUser.CreatePlatformUser(email);
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(user, DemoPassword).ConfigureAwait(false), label);
         return user;

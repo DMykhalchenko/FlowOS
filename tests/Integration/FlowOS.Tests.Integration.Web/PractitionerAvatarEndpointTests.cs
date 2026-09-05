@@ -1,18 +1,14 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +16,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -78,7 +79,7 @@ public sealed class PractitionerAvatarEndpointTests : IDisposable
         using var scope = _factory.Services.CreateScope();
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = FlowOSUser.CreatePlatformUser("teacher@flowos.local");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("teacher@flowos.local"), "teacher@flowos.local");
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));

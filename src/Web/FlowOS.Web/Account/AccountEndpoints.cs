@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Security.Claims;
-using System.Text;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
-using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using System.Security.Claims;
+using System.Text;
 
 namespace FlowOS.Web.Account;
 
@@ -253,7 +253,16 @@ public static class AccountEndpoints
             return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
-        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim(), AttributionCookie.Resolve(ctx));
+        // #5135 — the KEY is parsed by AccountPhoneKey, not by the contact type above: the contact type
+        // keeps a leading '+' only when the input had one, so two spellings of one number would become
+        // two accounts. Canonical form is what the unique index on NormalizedUserName then enforces.
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber.Trim(), out var phoneKey))
+        {
+            errors.Add("Phone number is not valid.");
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        }
+
+        var user = FlowOSUser.CreatePlatformUser(phoneKey, request.Email.Trim(), AttributionCookie.Resolve(ctx));
 
         // Set before CreateAsync, so an account created through THIS door never exists without one.
         // PhoneNumberConfirmed stays false — its own default — and only the Telegram contact-share path
@@ -266,7 +275,6 @@ public static class AccountEndpoints
         // post-OAuth completion step of the kind HandleCompleteFacebookSignup already is for a missing
         // email — its own piece of work, tracked as #4821, rather than a claim made here and contradicted 500
         // lines down.
-        user.PhoneNumber = phoneNumber.Value;
         var result = await userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
@@ -641,16 +649,31 @@ public static class AccountEndpoints
         // at registration. Writing Email alone would leave the person signing in with the address they just
         // replaced — and nothing would say so, because this screen would have already reported success.
         //
-        // Both fields plus the confirmed flag are set on the instance and committed by ONE UpdateAsync,
-        // rather than SetUserNameAsync followed by SetEmailAsync: those are two validated writes, and a
-        // failure between them leaves the account with a new user name and its old address — an account
-        // whose owner can no longer sign in by either. UpdateAsync runs the same UserValidator (unique user
-        // name always, unique email because RequireUniqueEmail is set in PlatformInfrastructureExtensions)
-        // and normalizes both fields, so nothing is lost by doing it in one.
+        // Committed by ONE UpdateAsync, which normalizes the address and runs the UserValidator (unique
+        // user name always — the key, untouched here; email uniqueness is the explicit check above, since
+        // RequireUniqueEmail is off).
+        // #5135 — THE USER NAME NO LONGER MOVES. It carries the account KEY, which is the phone, so
+        // writing the email into it would destroy the key and leave the person unable to sign in by
+        // either — the exact defect the old "UserName moves with Email" rule existed to prevent, now
+        // caused by that same rule. `PasswordSignInAsync` resolves by user name and is unchanged; it
+        // simply resolves a phone now.
+        //
+        // With the key no longer moving, this write is an ordinary contact-field edit rather than a
+        // rewrite of the login identifier. The re-authentication above stays regardless: the address
+        // still receives password-reset mail, so taking it over is still worth a password.
+        //
+        // Duplicate address is now OUR check, and it has to be: `RequireUniqueEmail` is off (it makes an
+        // optional email impossible — see PlatformInfrastructureExtensions), so Identity's validator no
+        // longer raises `DuplicateEmail` at all. Without this the write would reach the filtered unique
+        // index in the database and surface as a DbUpdateException — a 500 where the person should read
+        // «Ця пошта вже зайнята».
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null && existing.Id != user.Id)
+            return Results.Redirect($"{Back}&error=email_taken");
+
         var previousEmail = user.Email;
         var previousUserName = user.UserName;
 
-        user.UserName = email;
         user.Email = email;
 
         // Mirrors SetEmailAsync's own clear, and the phone row's clear-on-edit (#4788): an address the
@@ -1231,14 +1254,15 @@ public static class AccountEndpoints
         }
 
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
+        if (!AccountPhoneKey.TryCreate(phoneNumber.Value, out var oauthPhoneKey))
+            return Results.Redirect(CompletePhoneSignupRedirect(request, "phone_number_invalid"));
+
+        var newUser = FlowOSUser.CreatePlatformUser(oauthPhoneKey, email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
 
         // Set before CreateAsync, so an account created through this door never exists without one —
         // same rule as HandleRegister. PhoneNumberConfirmed stays false: a number the person typed is a
         // claim, not evidence (docs/ui/pages/account/sign-in/spec.md — the phone field).
-        newUser.PhoneNumber = phoneNumber.Value;
-
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
             return Results.Redirect(CompletePhoneSignupRedirect(request, "create_failed"));

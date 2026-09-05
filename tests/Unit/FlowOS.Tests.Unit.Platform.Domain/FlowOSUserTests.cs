@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
@@ -8,10 +9,12 @@ namespace FlowOS.Tests.Unit.Platform.Domain;
 
 public sealed class FlowOSUserTests
 {
+    private static readonly AccountPhoneKey Key = AccountPhoneKey.Create("+380501234567");
+
     [Fact]
     public void CreatePlatformUser_WithNoAttribution_LeavesAttributionNull()
     {
-        var user = FlowOSUser.CreatePlatformUser("owner@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "owner@example.com");
 
         Assert.Null(user.Attribution);
     }
@@ -21,7 +24,7 @@ public sealed class FlowOSUserTests
     {
         var attribution = AttributionInfo.Capture("newsletter", "email", "spring-sale", null, null, null);
 
-        var user = FlowOSUser.CreatePlatformUser("owner@example.com", attribution);
+        var user = FlowOSUser.CreatePlatformUser(Key, "owner@example.com", attribution);
 
         Assert.Equal(attribution, user.Attribution);
     }
@@ -29,7 +32,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void AssignTenant_SetsTenant_WhenUserHasNone()
     {
-        var user = FlowOSUser.CreatePlatformUser("owner@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "owner@example.com");
         var tenantId = TenantId.New();
 
         user.AssignTenant(tenantId);
@@ -40,7 +43,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void AssignTenant_Throws_WhenUserAlreadyHasTenant()
     {
-        var user = FlowOSUser.CreateTenantUser("owner@example.com", TenantId.New());
+        var user = FlowOSUser.CreateTenantUser(Key, TenantId.New(), "owner@example.com");
 
         var ex = Assert.Throws<InvalidOperationException>(() => user.AssignTenant(TenantId.New()));
         Assert.Equal("user.tenant_already_assigned", ex.Message);
@@ -50,7 +53,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void NewUser_WearsNoFacetYet()
     {
-        var user = FlowOSUser.CreatePlatformUser("nina@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
 
         Assert.Null(user.ActiveFacetRole);
     }
@@ -61,7 +64,7 @@ public sealed class FlowOSUserTests
     [InlineData(FlowOSRoles.Host)]
     public void SetActiveFacet_RemembersTheFacetChosen(string facet)
     {
-        var user = FlowOSUser.CreatePlatformUser("nina@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
 
         user.SetActiveFacet(facet);
 
@@ -75,7 +78,7 @@ public sealed class FlowOSUserTests
     [InlineData("NotARole")]
     public void SetActiveFacet_RefusesAnythingThatIsNotAFacet(string notAFacet)
     {
-        var user = FlowOSUser.CreatePlatformUser("nina@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
 
         var ex = Assert.Throws<InvalidOperationException>(() => user.SetActiveFacet(notAFacet));
 
@@ -89,7 +92,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void SetAvatar_SetsReference()
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
 
         user.SetAvatar("p.actor.image");
 
@@ -101,7 +104,7 @@ public sealed class FlowOSUserTests
     [InlineData("   ")]
     public void SetAvatar_EmptyRef_Throws(string empty)
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
 
         var ex = Assert.Throws<InvalidOperationException>(() => user.SetAvatar(empty));
 
@@ -112,7 +115,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void ClearAvatar_RemovesReference()
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
         user.SetAvatar("p.actor.image");
 
         user.ClearAvatar();
@@ -124,7 +127,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void NewUser_HasNoSocialMediaLink()
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
 
         Assert.Null(user.SocialMediaLink);
     }
@@ -132,7 +135,7 @@ public sealed class FlowOSUserTests
     [Fact]
     public void SetSocialMediaLink_SetsTheLink()
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
         Assert.True(SocialMediaLink.TryCreate("https://instagram.com/olena", out var link));
 
         user.SetSocialMediaLink(link);
@@ -143,12 +146,58 @@ public sealed class FlowOSUserTests
     [Fact]
     public void ClearSocialMediaLink_RemovesTheLink()
     {
-        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        var user = FlowOSUser.CreatePlatformUser(Key, "olena@example.com");
         Assert.True(SocialMediaLink.TryCreate("https://instagram.com/olena", out var link));
         user.SetSocialMediaLink(link);
 
         user.ClearSocialMediaLink();
 
         Assert.Null(user.SocialMediaLink);
+    }
+
+    // #5135 — the key IS the phone: UserName carries it, which is what makes Identity's existing unique
+    // index on NormalizedUserName enforce the account key without a second index of our own.
+    [Fact]
+    public void CreatePlatformUser_PutsTheCanonicalPhoneInUserNameAndPhoneNumber()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key);
+
+        Assert.Equal("+380501234567", user.UserName);
+        Assert.Equal("+380501234567", user.PhoneNumber);
+    }
+
+    // The email is optional now, and its absence must be NULL rather than an empty string: '' is an
+    // ordinary value in a unique index and would let exactly one email-less account exist, while NULLs
+    // do not collide. The filtered unique index in PlatformDbContext depends on this.
+    [Fact]
+    public void CreatePlatformUser_WithNoEmail_LeavesEmailNullRatherThanEmpty()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key);
+
+        Assert.Null(user.Email);
+    }
+
+    [Fact]
+    public void CreateTenantUser_PutsTheCanonicalPhoneInUserName_AndKeepsTheTenant()
+    {
+        var tenantId = TenantId.New();
+
+        var user = FlowOSUser.CreateTenantUser(Key, tenantId);
+
+        Assert.Equal("+380501234567", user.UserName);
+        Assert.Equal(tenantId, user.TenantId);
+        Assert.Null(user.Email);
+    }
+
+    // Control on the type, not on this class: the factory takes an AccountPhoneKey, so an account with a
+    // non-canonical number cannot be constructed at all. Two spellings of one number are one key, and
+    // therefore one UserName — which is the whole reason the key is not a string here.
+    [Fact]
+    public void TwoSpellingsOfOneNumber_ProduceOneUserName()
+    {
+        var typed = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380 50 123-4567"));
+        var fromTelegram = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("380501234567"));
+
+        Assert.Equal(typed.UserName, fromTelegram.UserName);
     }
 }

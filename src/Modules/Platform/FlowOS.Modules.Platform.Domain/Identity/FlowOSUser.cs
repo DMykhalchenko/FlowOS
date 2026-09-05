@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.AspNetCore.Identity;
 
@@ -69,11 +70,40 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     private FlowOSUser() { }
 
-    public static FlowOSUser CreatePlatformUser(string email, AttributionInfo? attribution = null) =>
-        new() { Id = Guid.NewGuid(), Email = email, UserName = email, Attribution = attribution };
+    // #5135 — THE PHONE IS THE ACCOUNT KEY, and the email is not (DEC-116/DEC-117). `UserName` carries
+    // the canonical phone, which is what makes the key unique for free: Identity already holds a unique
+    // index on `NormalizedUserName`, so no second index and no RequireUniquePhoneNumber of our own.
+    // Sign-in needed no change either — `PasswordSignInAsync` resolves by `NormalizedUserName` and was
+    // key-agnostic all along.
+    //
+    // Taken as an `AccountPhoneKey` rather than a `string` deliberately (Zenbook's ask on #5135): an
+    // account with a non-canonical number then cannot be constructed AT ALL, instead of being possible
+    // and merely discouraged by a comment. The type does what the comment could not.
+    //
+    // The email is optional and stays a contact field. Nothing may treat its absence as an error — see
+    // the FindByEmailAsync callers audited in this change.
+    public static FlowOSUser CreatePlatformUser(
+        AccountPhoneKey phone, string? email = null, AttributionInfo? attribution = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            UserName = phone.Value,
+            PhoneNumber = phone.Value,
+            Attribution = attribution
+        };
 
-    public static FlowOSUser CreateTenantUser(string email, TenantId tenantId, AttributionInfo? attribution = null) =>
-        new() { Id = Guid.NewGuid(), Email = email, UserName = email, TenantId = tenantId, Attribution = attribution };
+    public static FlowOSUser CreateTenantUser(
+        AccountPhoneKey phone, TenantId tenantId, string? email = null, AttributionInfo? attribution = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            UserName = phone.Value,
+            PhoneNumber = phone.Value,
+            TenantId = tenantId,
+            Attribution = attribution
+        };
 
     // Assigns the owning tenant to a platform user that does not yet have one (e.g. a
     // pre-existing account creating its first studio). A user's tenant is set once.

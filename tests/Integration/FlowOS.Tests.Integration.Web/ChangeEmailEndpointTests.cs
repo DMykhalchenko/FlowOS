@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Net;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Web.Account;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -11,8 +11,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -31,15 +32,19 @@ public sealed class ChangeEmailEndpointTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    // THE test of this file. HandleLogin calls PasswordSignInAsync(email, …), which resolves the account by
-    // USER NAME, and registration sets UserName = email. An implementation that writes only Email passes
-    // every assertion a person would think to make — the address is right on the settings screen, the
-    // letter goes to the right place — and locks the owner out of their own account at the next sign-in,
-    // with the screen having already said it succeeded.
+    // THE test of this file, and #5135 REVERSED its answer. It used to assert that the user name moves
+    // with the address, because the user name WAS the address and sign-in resolves by it. The account key
+    // is the phone now (DEC-116/DEC-117), so the same reasoning gives the opposite requirement: moving the
+    // address into the user name would destroy the key, and the person could then sign in by neither.
+    //
+    // Sign-in is still what is being measured, and still through the lookup it actually performs
+    // (FindByNameAsync) rather than through the stored field, which can be right while the normalized
+    // index the query uses is stale.
     [Fact]
-    public async Task ChangingEmail_MovesTheUserNameWithIt_SoSignInStillFindsTheAccount()
+    public async Task ChangingEmail_LeavesTheAccountKeyAlone_SoSignInStillFindsTheAccount()
     {
         var userId = await SeedUserAsync("old@flowos.local", confirmed: true, password: Pw);
+        var key = SeedPhones.For("old@flowos.local").Value;
 
         var response = await PostAsync(userId, "/account/change-email",
             ("Email", "new@flowos.local"), ("CurrentPassword", Pw));
@@ -50,16 +55,18 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        // Both halves, and the lookup that sign-in actually performs — not the stored field, which could be
-        // right while the normalized index the query uses is stale.
-        var byName = await userManager.FindByNameAsync("new@flowos.local");
-        Assert.NotNull(byName);
-        Assert.Equal(userId, byName.Id);
-        Assert.Equal("new@flowos.local", byName.Email);
+        // The key still resolves — this is the assertion that fails if the address is written into it.
+        var byKey = await userManager.FindByNameAsync(key);
+        Assert.NotNull(byKey);
+        Assert.Equal(userId, byKey.Id);
+        Assert.Equal("new@flowos.local", byKey.Email);
 
-        // And the old address must stop resolving, or two addresses reach one account and only one of them
-        // is the one we told the person to use.
-        Assert.Null(await userManager.FindByNameAsync("old@flowos.local"));
+        // Control, so a green run cannot come from the address simply being ignored: the NEW address
+        // resolves and the old one no longer does.
+        var byEmail = await userManager.FindByEmailAsync("new@flowos.local");
+        Assert.NotNull(byEmail);
+        Assert.Equal(userId, byEmail.Id);
+        Assert.Null(await userManager.FindByEmailAsync("old@flowos.local"));
     }
 
     // Mirrors the phone row's clear-on-edit (#4788): an address the person merely typed has not been
@@ -102,10 +109,10 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
         var user = await userManager.FindByIdAsync(userId.ToString());
 
-        // A rejected write must leave BOTH fields alone. Setting the user name and failing on the email
-        // would leave an account whose owner can sign in by neither address.
+        // A rejected write must leave the address alone, and the key was never in play (#5135) — asserted
+        // anyway, because "the key is untouched" is the claim the whole change rests on.
         Assert.Equal("mine@flowos.local", user!.Email);
-        Assert.Equal("mine@flowos.local", user.UserName);
+        Assert.Equal(SeedPhones.For("mine@flowos.local").Value, user.UserName);
         Assert.True(user.EmailConfirmed);
         Assert.Null(_factory.Mailer.LastRecipient);
     }
@@ -149,7 +156,7 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         var user = await userManager.FindByIdAsync(userId.ToString());
 
         Assert.Equal("guarded@flowos.local", user!.Email);
-        Assert.Equal("guarded@flowos.local", user.UserName);
+        Assert.Equal(SeedPhones.For("guarded@flowos.local").Value, user.UserName);
         Assert.True(user.EmailConfirmed);
         Assert.Null(_factory.Mailer.LastRecipient);
     }
@@ -180,7 +187,8 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
         var user = await userManager.FindByIdAsync(userId.ToString());
-        Assert.Equal("social-new@flowos.local", user!.UserName);
+        Assert.Equal("social-new@flowos.local", user!.Email);
+        Assert.Equal(SeedPhones.For("social@flowos.local").Value, user.UserName);
     }
 
     [Fact]
@@ -251,7 +259,7 @@ public sealed class ChangeEmailEndpointTests : IDisposable
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser(email);
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = confirmed;
         var created = password is null
             ? await userManager.CreateAsync(user)

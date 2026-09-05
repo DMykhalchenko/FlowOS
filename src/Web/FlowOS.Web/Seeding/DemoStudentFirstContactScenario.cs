@@ -45,12 +45,12 @@ internal sealed class DemoStudentFirstContactScenario : ISeedScenario
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
         // Unverified student — S1 actor; verification gate is the walkthrough's first obstacle.
-        var student = FlowOSUser.CreatePlatformUser(StudentEmail);
+        var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = false;
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "S1 student");
 
         // Verified teacher — discoverable on the feed.
-        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S1 teacher");
 
