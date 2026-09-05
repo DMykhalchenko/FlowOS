@@ -6,6 +6,8 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -18,6 +20,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
@@ -479,6 +482,51 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastPriceKopecks);
+    }
+
+    // #5010 — TrialEligibilityLookup.ResolveAsync never applies a trial discount to an unpriced slot, so
+    // an enabled trial policy against a free class silently applies to nothing. The note tells the host
+    // why, mirroring #2981's free-class prepay note in the same `.cs-mismatch` idiom.
+    [Fact]
+    public void ShowsTrialNoPriceNote_When_TrialPolicyEnabled_AndClassLeftFree()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new FakeTrialPolicyPaymentsClient(trialEnabled: true));
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+
+        cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
+    }
+
+    [Fact]
+    public void Hides_TrialNoPriceNote_Once_APriceIsTyped()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new FakeTrialPolicyPaymentsClient(trialEnabled: true));
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+
+        // Prove the load actually landed and the note was showing, so its disappearance below is caused
+        // by typing a price — not by the async read never having completed.
+        cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
+
+        cut.Find("input[name=slot-price]").Change("250");
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("trial policy is enabled", cut.Markup));
+    }
+
+    [Fact]
+    public void Hides_TrialNoPriceNote_When_TrialPolicyDisabled()
+    {
+        // Default fake (FlowOSTestContext's NullPaymentProviderConnectionsClient) reports the policy
+        // Disabled — this is the ordinary studio that never opted in, and must see nothing about it.
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-title]")));
+        Assert.DoesNotContain("trial policy is enabled", cut.Markup);
     }
 
     [Fact]
@@ -1908,6 +1956,44 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #5010 — the default fake (FlowOSTestContext.NullPaymentProviderConnectionsClient) always reports the
+    // trial policy Disabled, which is right for every OTHER test on this page but cannot exercise the note
+    // itself. This one reports it Enabled and never connects a payment provider, so only the trial-no-price
+    // note is in play — never the unrelated #2981 free-class prepay note.
+    private sealed class FakeTrialPolicyPaymentsClient(bool trialEnabled) : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Off);
+
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(trialEnabled
+                ? new TrialClassPolicyResult(true, TrialPricingMode.Free, null)
+                : TrialClassPolicyResult.Disabled);
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }
