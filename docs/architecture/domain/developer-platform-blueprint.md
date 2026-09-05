@@ -18,13 +18,13 @@ Related:
   (epic child #4, #5038/PR #5184) extends.
 - `docs/architecture/authorization-model.md` — `AppScopeSet` permission-surface extension (epic child
   #5, #5039) is a sibling doc to this one, not restated here.
-- `docs/product/trust-economy.md` — the real Trust ledger `AppMisconductReport` (epic child #6, not yet
-  filed) deliberately does not touch; named here only as an out-of-scope boundary (§2).
+- `docs/product/trust-economy.md` — the real Trust ledger `AppMisconductReport` (epic child #6, #5040)
+  deliberately does not touch; named here only as an out-of-scope boundary (§2).
 
 Status: **Authored.** Domain model for a module that does not exist in `src/` yet — this blueprint runs
 ahead of the code, matching DEC-114's own stated pattern (the cheap moment to decide shape is before the
 file exists). Two sibling docs are cross-referenced rather than restated here: the authorization-model
-extension (epic child #5, #5039) and the AppMisconductReport design (epic child #6, not yet filed).
+extension (epic child #5, #5039) and the AppMisconductReport design (epic child #6, #5040).
 
 ---
 
