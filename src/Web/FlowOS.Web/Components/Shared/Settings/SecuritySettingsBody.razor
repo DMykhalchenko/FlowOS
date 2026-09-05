@@ -55,12 +55,25 @@
     @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
        number rather than in its own section: it is a fact about that row, and a person who has just
        typed a number is exactly who needs to be told it is not proof of itself yet.
-       Rendered only when there is a number to verify and a bot to verify it with — a stand with no
-       platform bot configured shows nothing rather than a dead link (ADR-0005 / DEC-101). *@
-    @if (!string.IsNullOrWhiteSpace(_phoneNumber) && !_phoneConfirmed && PhoneVerification.IsAvailable)
+       A configured bot is still required — a stand with no platform bot shows nothing rather than a
+       dead link (ADR-0005 / DEC-101).
+
+       #5137 — a STORED NUMBER IS NOT REQUIRED, and that is the whole point rather than a relaxation.
+       DEC-116 made the phone the account identifier, confirmed by this channel alone, so this line is
+       the door to the key rather than a footnote about the row above it. Three facts forced it:
+       IssueAsync takes only a PlatformActorId (the deep link never needed a number); ConfirmAsync
+       REPLACES whatever is stored with the number Telegram vouched for (so a number typed first is
+       overwritten seconds later, and by DEC-116 could never have been the key anyway); and 5 of the 7
+       production accounts carry no number at all — exactly the people #5137's gate holds here. The old
+       condition rendered the only exit solely for those who did not need it. *@
+    @if (!_phoneConfirmed && PhoneVerification.IsAvailable)
     {
         <p class="sec-phone-verify" role="status">
-            <span>@Localizer["SecuritySettings.PhoneNotVerified"]</span>
+            <span>
+                @(string.IsNullOrWhiteSpace(_phoneNumber)
+                    ? Localizer["SecuritySettings.PhoneNotAdded"]
+                    : Localizer["SecuritySettings.PhoneNotVerified"])
+            </span>
             <button type="button" class="sec-edit" @onclick="StartPhoneVerificationAsync">
                 @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
             </button>

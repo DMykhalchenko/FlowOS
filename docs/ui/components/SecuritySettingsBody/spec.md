@@ -53,10 +53,35 @@ note below.
   («Підтвердити через Telegram») that mints a single-use code and navigates to the platform bot's deep
   link. Verified → a quiet confirmation line, no action.
 
-  **Rendered only when there is both a number to verify and a bot to verify it with.** A stand where the
-  platform bot is unconfigured shows nothing at all rather than a dead link
+  **Rendered whenever a bot exists to verify with — a stored number is NOT a precondition (#5137).** A
+  stand where the platform bot is unconfigured shows nothing at all rather than a dead link
   (`IPlatformTelegramVerificationClient.IsAvailable`) — an unset bot is the normal state of every stand
-  until an operator sets a token, not a fault.
+  until an operator sets a token, not a fault. That half is unchanged.
+
+  What changed is the *number* half, and it changed because DEC-116 made the phone the account
+  **identifier**, confirmed by exactly one channel. Three facts make requiring a stored number wrong:
+
+  - `IPlatformTelegramVerificationClient.IssueAsync` takes only a `PlatformActorId`. **The deep link
+    never needed a number** — the dependency was historical, from when this line was conceived as a
+    footnote about the row above it rather than as the door to the key.
+  - `ActorPhoneVerification.ConfirmAsync` **replaces** whatever the account carried with the number
+    Telegram vouched for. A number typed first is a value that will be overwritten seconds later, and
+    by DEC-116 it could never have become the key anyway.
+  - Measured on production 2026-09-05: **5 of 7 accounts carry no number at all.** Under #5137's gate
+    those are exactly the people held here, so the precondition hid the only exit from precisely the
+    people who could not leave without it. A gate whose door renders only for those who do not need it
+    is a trap, not a gate.
+
+  So the note carries **three** states, not two:
+
+  | Account state | Line | Action |
+  |---|---|---|
+  | no number stored | «Номер не додано» — and it says the number will come *from* Telegram, so nothing is asked of the person first | «Підтвердити через Telegram» |
+  | number stored, unconfirmed | «Номер ще не підтверджено.» | «Підтвердити через Telegram» |
+  | confirmed | quiet confirmation line | none |
+
+  The first row is new. Its copy must not ask the person to type anything: the whole point is that the
+  number arrives as evidence, not as a claim.
 
   The action reuses this component's own `.sec-edit` rule rather than a class borrowed from elsewhere:
   Blazor scopes CSS per component, so a borrowed class is an *unstyled* class, not an inherited one

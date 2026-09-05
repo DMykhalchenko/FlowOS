@@ -3458,6 +3458,9 @@
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте номер телефону перед записом — поділіться контактом у Telegram-боті студії.</value>
   </data>
+  <data name="SecuritySettings.PhoneNotAdded" xml:space="preserve">
+    <value>Номер не додано — він надійде з Telegram.</value>
+  </data>
   <data name="SecuritySettings.PhoneNotVerified" xml:space="preserve">
     <value>Номер ще не підтверджено.</value>
   </data>
