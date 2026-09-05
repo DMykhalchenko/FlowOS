@@ -85,3 +85,89 @@ Required for:
 - role/permission changes
 - payment/refund operations
 - integration/security configuration changes
+
+## AppScopeSet — Third-Party App Permission Surface (#5032/#5039)
+
+A **third dimension**, alongside Facet Identity and Platform Authorization Roles above — not a
+variant of either. `AppScopeSet` governs what an installed third-party app (`DeveloperPlatform`
+module, ADR-0021 — epic child #2, #5035/PR #5173 — and
+`docs/architecture/domain/developer-platform-blueprint.md` — epic child #3, #5037/PR #5177) may read
+via the public API and receive via webhook. It exists because neither existing dimension answers "what may
+an external app touch": Facet Identity is about which human trust-role an *actor* holds; Platform
+Authorization Roles grant infra rights to platform *staff*. An app is neither — it is a third party a
+tenant has installed, and it needs its own, narrower grant shape.
+
+### Why AppScopeSet is orthogonal, not derived from Host/facet
+
+**The Host facet cannot be decomposed into app scopes, because it isn't decomposed at all.** Today
+"Host facet: manage studio settings and all tenant-local operations" (Policy Examples, above) is one
+undifferentiated grant — there is no admin-vs-teaching, or billing-vs-scheduling, split inside it to
+reuse. Deriving `AppScopeSet` from the Host facet has exactly two possible shapes, and both are wrong:
+
+1. **Grant an installed app the Host facet's own scope.** An app would receive the studio's *entire*
+   tenant-local surface — including Payments, the Trust ledger, and pedagogy content — which is
+   precisely what the epic's out-of-scope list (blueprint §2) forbids. A facet is not fine-grained
+   enough to hand to a party that is not a trusted human actor.
+2. **Decompose the Host facet into fine-grained internal permissions first, then reuse those for
+   apps.** This is a real, separate, larger project — rewriting how every tenant-local authorization
+   check is expressed — not a side effect of shipping four new aggregates. It would also couple two
+   things that must be able to change independently: an internal refactor of how Host-facet checks are
+   implemented should never silently change what an already-installed third-party app can reach.
+
+**The two dimensions also answer different questions about different subjects.** Facet Identity asks
+*who is this person, and what do they trust-bear* — a Host is a human (or their staff) who opened the
+studio. `AppScopeSet` asks *what data may this installed app's code touch* — the app is not a person,
+carries no Довіра, and its access is a property of what the studio *consented to install*, not of any
+human's role. Collapsing the two would let a facet change (a new Host permission) silently widen every
+installed app's reach, which is exactly the silent-grant failure mode the scope-widening rule below
+exists to prevent.
+
+### Scope taxonomy — closed, versioned, tiered by data sensitivity
+
+`AppScopeSet` is a **closed, versioned enum** — never wildcard or free-text (blueprint §3). Each entry
+carries a **data-sensitivity tier**, and the tier — not the owning module — is what governs how a scope
+is presented at consent time and how cautiously it is granted:
+
+| Tier | Meaning |
+|---|---|
+| **Operational** | Scheduling/booking/membership-lifecycle/operational-attendance/shop-leasing facts — no PII beyond an internal identifier reference. |
+| **Client — Basic** | A client's name and contact *status* only (not the contact value itself). |
+| **Client — Full** | A client's full profile. |
+
+The v1 scope list (blueprint §2's in-scope event surface — the API-surface child #12 designs the
+concrete command list; this table fixes the *permission* granularity, not the endpoint shapes):
+
+| Scope | Tier | Grants read + webhook delivery for |
+|---|---|---|
+| `Scheduling.Read` | Operational | `ScheduleCreated`/`Updated`, `SlotSeriesOpened`, `SlotInstructorAssigned`, `HallUpdated`, `AvailabilityBlockRecorded` |
+| `Booking.Read` | Operational | `BookingCreated`/`Confirmed`/`Cancelled`, `WaitlistEntryCreated`/`Promoted`/`Expired`, `TrialClassClaimed` |
+| `Membership.Read` | Operational | `Purchase`/`Cancelled`/`Activated`/`Expired`/`Suspended`, `PlanCreated`/`Updated`, `VisitConsumed` — lifecycle only, no financials |
+| `Attendance.Read` | Operational | `AttendanceMarked`, `ParticipantMarkedPresent` only — explicitly **not** `TrustSignalIssued`, which no scope ever grants |
+| `Client.ReadBasic` | Client — Basic | Name and contact status only |
+| `Client.ReadFull` | Client — Full | Full client profile |
+| `Shop.Read` | Operational | `OrderPlaced`/`Cancelled`, `ProductCreated` — non-payment only |
+| `Leasing.Read` | Operational | `HostLeaseProposed`/`Activated`/`Ended`, `RentChargeRecorded`/`Settled` — non-payment only |
+
+No scope exists for Payments, the Trust ledger, ContentHub/LearningPaths, Relationships core, or
+Gamification — matching the blueprint's hard excludes exactly, because a scope that doesn't exist
+cannot later be silently loosened by a consent-flow bug.
+
+**Naming is deliberately its own namespace, not the internal `<context>.<resource>.<action>`
+convention above.** The internal convention gates FlowOS's own code paths; `AppScopeSet` gates a
+different subject entirely — an external app. Sharing one string format would let a copy-paste turn an
+internal permission into what reads like a valid app-facing grant, or vice versa; keeping them visually
+and structurally distinct (`Client.ReadFull` vs. `payments.payment.refund`) makes that confusion harder
+to make by accident.
+
+### Scope-widening and versioning — never a silent grant
+
+- **A published app version's declared `AppScopeSet` is immutable.** Widening what an app can access
+  is **publishing a new app version**, never an edit to a live one.
+- **An installed app's actual grant is a consented subset of its version's declared scopes**, and
+  moving to a version that declares a wider scope set requires the tenant's **explicit re-consent** —
+  the studio sees exactly which new scope was added and approves it, or the install stays on the old
+  version's grant.
+- **There is no silent-widening path.** A version bump that does not touch `AppScopeSet` never touches
+  consent; a version bump that does touch it always does. This is the same rule
+  `docs/architecture/domain/developer-platform-blueprint.md` §1.2/§1.3 states at the aggregate level —
+  restated here because this is the document a future authorization change is checked against.
