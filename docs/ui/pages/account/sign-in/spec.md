@@ -42,12 +42,20 @@ post-OAuth-interstitial shape the Facebook flow already used for a missing email
 created, mirroring `HandleCompleteFacebookSignup`'s own missing-email step.
 
 **The account is created with the number UNVERIFIED, and nothing on this screen can change that.** A
-number a person typed is a claim; the only evidence this product can obtain for free is a contact shared
-with a **studio's** Telegram bot, which Telegram itself vouches for. That cannot happen here: every bot
-and identity binding in FlowOS is tenant-owned (`TelegramBotConfig : ITenantOwned`), and a person
-registering belongs to no studio yet — there is no platform-wide bot for them to talk to. Verification
-therefore happens later, inside a studio, and a platform-scoped bot would be its own Feature
-(`IPlatformOwned` + a DEC entry), not a line in this one.
+number a person typed is a claim, not proof — verification is a separate Telegram-deep-link flow (DEC-101,
+DEC-116; `docs/architecture/telegram-identity-binding.md`), reached from `CompletePhoneSignupPage` rather
+than typed here. This page's phone field never becomes the account key by itself: only a number Telegram
+itself vouches for does (DEC-116).
+
+**A platform-scoped Telegram bot exists and predates this page's next revision.** DEC-101 (2026-08-31)
+ratified `PlatformTelegramBinding` as `IPlatformOwned` — carrying a `PlatformActorId`, not a `TenantId` —
+precisely because a person registering here belongs to no studio yet, and every *tenant* bot
+(`TelegramBotConfig : ITenantOwned`) is scoped to a studio that doesn't exist for them. The platform bot,
+`PlatformTelegramWebhookEndpoints`, and `PlatformTelegramBotSender` are already in code. An earlier
+revision of this section claimed no platform bot exists and that verification could only ever happen
+inside a studio — that claim was already false the moment DEC-101 shipped, and stayed uncorrected here
+past it (the exact drift class DEC-102 names): a spec that denies a decision that overturned it, read by
+the next author as still current.
 
 
 Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-password) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`, locale + theme as one stacked unit) · **`AuthDock`** — a 3-key contextual dock (mode-toggle · socials-sheet-toggle · confirm), same shape as the editing-surface contextual dock (component-canon §4a) but purpose-built for auth. Social sign-in is a bottom-sheet (`auth-sheet`) listing only configured providers (`IAuthenticationSchemeProvider` — Google / Facebook conditionally rendered), never a placeholder for an unconfigured provider.
@@ -80,6 +88,7 @@ Other required-states rows (background refresh, empty data, partial failure, for
 ## Discrepancies / backlog
 
 - ~~`mockup.html` exists but is **0 bytes** — either restore the intended mockup or remove the dangling reference from the field table.~~ **RESOLVED** — the mockup was restored 2026-07-07; `docs/ui/pages/account/sign-in/mockup.html` is 12461 bytes (canon-rot sweep #2449).
+- ~~The phone-verification note above asserted no platform-scoped Telegram bot exists and that verification could only ever happen inside a studio.~~ **RESOLVED** — DEC-101 (2026-08-31) ratified `PlatformTelegramBinding` as `IPlatformOwned`, and the bot is in code; the note survived that decision uncorrected until DEC-116/#5133 (2026-09-05).
 - The confirm key has no in-flight/disabled state during the POST round-trip (page-canon §8 "mutation pending") — a slow auth request currently gives no feedback beyond the browser's own navigation spinner.
 - ~~No password show/hide toggle here, unlike `/account/reset-password` (`FlowIcon` visibility toggle) — minor inconsistency across the auth funnel.~~ **RESOLVED** — sign-in's password fields are `FlowLineField` (`SignInPage.razor:44-48`, `:58-62`) and `FlowLineField` renders the `.lf-eye` toggle for any `Type == "password"` (`src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor:33-48`), so both pages behave identically (canon-rot sweep #2449).
 - Archetype field has no true "Auth" archetype to point to (`archetypes.md` only defines Tenant-Mobile/Tenant-Desktop/Admin/Public-Marketing) — flagged for the whole Public/Auth facet, not just this page.

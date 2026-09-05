@@ -5298,3 +5298,106 @@ broken one (#4788).
   the marker-less register replace the "Today:" enumeration).
 - Risks if Delayed: none remaining — decided and enforced in the same change.
 - Next Action: none.
+
+---
+
+## DEC-116
+- Title: Phone is the account IDENTIFIER, confirmed only by Telegram — email/Google/Meta are RESERVE
+  authenticators, and reserve login cannot change the number
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-05, refined same-day after #5132/#5133 were filed — the first
+  edition of both issues stated a narrower and partly incorrect model; this entry records the refined
+  one), recorded by QA implementing #5133
+- Supersedes: nothing. Formalizes a same-day owner ruling that existed only as issue-body prose in
+  #5132/#5133 and was never in `session-rulings-pending.md`.
+- Related: #5132 (parent Feature), #5133 (this task), #5134 (canonical phone-as-key type, in progress —
+  Tesseract), #5135/#5136/#5137/#5138/#5139 (sibling tasks implementing this model), DEC-101
+  (`PlatformTelegramBinding` is `IPlatformOwned`; its revocation-on-rebind behaviour is the mechanism
+  that lets a person replace a lost Telegram binding), `docs/architecture/telegram-identity-binding.md`,
+  `docs/ui/pages/account/sign-in/spec.md` (canon corrected in this same change), `docs/ui/page-canon.md`
+  §5 (hard-gate pattern the migration gate reuses)
+- Context: Production measurement 2026-09-05 (counts only, no PII): 7 accounts, 2 carry a phone, 0
+  confirmed, and the two already disagree on shape (one with a leading `+`, one without) — there is
+  effectively nothing to migrate, and the cost of the current state only grows. Free verification
+  channels were measured the same day, not guessed:
+
+  | Channel | Why rejected |
+  |---|---|
+  | Firebase Phone Auth | 10 free SMS/day, then $0.01–0.46 each; more importantly it is a *second* identity system — a separate client SDK and reCAPTCHA living beside ASP.NET Identity |
+  | Telegram Gateway | $0.01/code, `checkSendAbility` is free, and a token provider slot already exists in Identity — the strongest fallback candidate if one is ever needed, deliberately deferred (ruling 3 below) |
+  | WhatsApp Cloud API | no free tier for auth-category templates at all |
+  | Viber | €175/month for a sender ID in Ukraine, and the bot path is separately closed — bots have been commercial-only since 2024-02-05, and subscribers address by Viber ID, not phone number |
+
+  The first editions of #5132/#5133 also asserted "a person without Telegram cannot register", which is
+  false: `/account/google-challenge` and `/account/facebook-challenge` are live, anonymous, and mapped
+  today, and route a new person through `CompletePhoneSignupPage`. What was true, and is the actual
+  constraint: without Telegram a person cannot obtain a **confirmed** number — a hand-typed one is a
+  claim, not proof.
+- Decision:
+  - **Five owner rulings**, in the order they compose:
+    1. The account key is the **phone number**, not email.
+    2. Only **Telegram** confirms a number — the one free channel where a bot cannot write first, but a
+       person opens a deep link and shares a contact Telegram itself vouches for.
+    3. No paid fallback delivery channel exists yet — "Telegram for now," a deliberate seam rather than a
+       welded door (Telegram Gateway is the standing candidate if one is ever added).
+    4. **Email is a reserve**, not a second registration path for the key.
+    5. **Google and Meta are also reserve** — they are sign-in doors already built (three of four
+       authenticators exist today), not doors to a confirmed number.
+  - **The model those five rulings compose into:** phone is the account **identifier** (`UserName`), and
+    it is confirmed by exactly one channel (Telegram). **Authentication is separate from identification**
+    and has several methods — bound Telegram, email+password, Google, Meta — any of which lets a person
+    into an account that already exists.
+  - **The invariant a reserve authenticator must respect:** logging in via email, Google, or Meta never
+    grants the right to change the account's phone number. The number changes only by proving ownership
+    of the *new* number through Telegram. Without this, a reserve authenticator becomes a takeover path
+    for the very key it was meant to only unlock — exactly the hole making phone the key was supposed to
+    close.
+  - **This closes the risk #5132 raised only for an account that already holds a second authenticator**
+    ("losing the bound Telegram account means losing the FlowOS account irrecoverably"): such a person
+    signs in through the reserve authenticator and binds a *new* Telegram account;
+    `PlatformTelegramBinding`'s existing revoke-older-active-bindings behaviour (DEC-101) is exactly the
+    supersession this replacement needs — no new mechanism, just this model applied.
+  - **It does NOT close the risk for the account the new door actually produces** (caught in review —
+    Zenbook, on #5140). An account created through the Telegram deep-link door has no email, no
+    password, and no Google/Meta login — Telegram is its *only* authenticator, singular, at the moment
+    it is created. For exactly that account, "sign in through a reserve authenticator" has nothing to
+    sign in through, and losing Telegram is still unrecoverable under this model alone. The model makes
+    recovery **possible** wherever a second authenticator exists; it does not make a second authenticator
+    **exist**. Whether and when a Telegram-only account is offered or required to add one is genuinely
+    undecided and is #5138's actual open question, not a foregone implementation of an already-closed
+    decision — its own body frames it exactly this way ("в какой момент ему предлагается завести
+    резерв — сразу после регистрации, или это добровольно и навсегда необязательно"), and this entry
+    must not read as though it settled that ahead of #5138.
+  - **The precise, machine-checkable invariant behind "canonicalization needs no country logic" (sharpened
+    in review — Tesseract raised it, Zenbook restated it as a guard rather than a paragraph):** the reason
+    the account-key phone type never needs country-specific parsing is **not** "Telegram is the only
+    door" — a future fallback channel (Telegram Gateway, Firebase, generic SMS) would *also* hand back a
+    fully international number, so that framing would silently survive a fallback's arrival. The actual
+    invariant, the one a fallback's arrival cannot weaken, is: **a hand-typed number never becomes the
+    key.** Only a number a channel itself vouches for as fully international does. `#5134`'s test suite
+    must therefore show two things together, not one: the key type cannot be constructed from the
+    contact-facing `BuildingBlocks.Domain.Contact.PhoneNumber`, **and** that contact type keeps accepting
+    national-form input unmodified — a green test proving only the first half proves nothing, because a
+    key type that simply doesn't exist yet would pass it too.
+  - **What this changes on the existing surface:** `CompletePhoneSignupPage` (reached today from
+    `google-challenge`/`facebook-challenge` for a genuinely new account) stops asking a person to *type* a
+    number — that is a claim, not proof — and instead routes to Telegram binding, which *is* proof. A
+    typed number remains a contact-only field and never becomes the key.
+- Impacted Docs: `docs/ui/pages/account/sign-in/spec.md`, corrected in this same change (see below) to
+  stop asserting the platform bot does not exist. **`AGENTS.md` → *Development Rules* `ITenantOwned`
+  exception register is NOT affected** — this decision introduces no new marker-less aggregate or scope
+  marker; `PlatformTelegramBinding`'s `IPlatformOwned` status is unchanged and already ratified by
+  DEC-101.
+- Risks if Delayed: none remaining for recording this entry — decided and recorded in the same change.
+  **One risk stays genuinely open, not closed by this entry** (caught in review, #5140): an account
+  created through the new Telegram deep-link door has exactly one authenticator at creation time, so
+  "sign in via reserve, then rebind Telegram" has no reserve to sign in through for that account. This
+  entry closes the recoverability risk only for an account that holds a second authenticator; whether and
+  when a Telegram-only account is offered or required to add one is #5138's open question, stated as such
+  in its own body, and unresolved here.
+- Next Action: #5134 implements the canonical key type honoring the invariant above (not "no other
+  doors", but "a typed number never becomes the key"); #5135/#5136/#5137 build the identifier/UserName
+  and deep-link door on top of it; #5138 decides and implements the still-open question above (timing/
+  mandatoriness of a second authenticator for a Telegram-only account) and, whatever it picks, the
+  cannot-change-the-number guard as a tested invariant, not documentation alone.
