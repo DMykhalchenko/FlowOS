@@ -12,7 +12,10 @@ namespace FlowOS.Web.Payments;
 public interface IPaymentAdminClient
 {
     Task<PagedResult<PaymentDto>> GetPaymentsAsync(TenantId tenantId, PaymentStatus? status, int page, int pageSize, CancellationToken cancellationToken);
-    Task<LiqPayCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
+    // #5180 — returns whichever ONLINE rail the payee actually has Connected, not a LiqPay-shaped result.
+    // Two callback URLs because the two rails name different routes with different shapes, and the caller
+    // already knows its own base URL (GenerateOnlineCheckoutCommand's own reasoning, #5047).
+    Task<OnlineCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of
@@ -41,24 +44,29 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<LiqPayCheckoutResult> GenerateCheckoutAsync(
+    // #5180 — through GenerateOnlineCheckoutHandler, not GenerateLiqPayCheckoutHandler. This was the last
+    // checkout call site still naming a rail: #5047 moved booking and membership onto the agnostic command
+    // and this admin path was never migrated, so a studio connected only to Monobank was handed a
+    // LiqPay-shaped refusal after filling the whole form.
+    public async Task<OnlineCheckoutResult> GenerateCheckoutAsync(
         TenantId tenantId,
         Guid clientId,
         string orderId,
         long amountKopecks,
         string description,
-        string callbackUrl,
+        string liqPayCallbackUrl,
+        string monobankWebHookUrl,
         string returnUrl,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<GenerateLiqPayCheckoutHandler>();
+        var handler = scope.ServiceProvider.GetRequiredService<GenerateOnlineCheckoutHandler>();
         return await handler.HandleAsync(
-            new GenerateLiqPayCheckoutCommand(
+            new GenerateOnlineCheckoutCommand(
                 // #4544 — as in PaymentEndpoints: the studio is the payee of a charge it opens itself,
                 // and an existing order's own payee still wins inside the handler.
                 tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(clientId), orderId,
-                amountKopecks, description, callbackUrl, returnUrl),
+                amountKopecks, description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl),
             cancellationToken).ConfigureAwait(false);
     }
 }

@@ -59,7 +59,13 @@ public sealed class MonobankApiClient : IMonobankApiClient
         }
 
         var result = await response.Content.ReadFromJsonAsync<InvoiceCreateResponse>(cancellationToken).ConfigureAwait(false);
-        if (result?.InvoiceId is null || result.PageUrl is null)
+        // #5180 (review) — WHITESPACE, not just null. `PageUrl` is declared non-nullable on
+        // MonobankInvoiceResult, so every caller is entitled to treat it as a real address; an empty
+        // string passed the old `is null` check and travelled as one. It reaches an `href` (the admin
+        // checkout's monobank handoff, CheckoutPage.razor), where an empty value is not an error but a
+        // link back to the current page — a dead button that reports nothing. Same for InvoiceId, which
+        // is what the status sweep re-queries by.
+        if (string.IsNullOrWhiteSpace(result?.InvoiceId) || string.IsNullOrWhiteSpace(result.PageUrl))
             throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankInvoiceCreateFailed);
 
         return (result.InvoiceId, result.PageUrl);
