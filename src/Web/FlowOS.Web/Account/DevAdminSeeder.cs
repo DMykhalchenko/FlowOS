@@ -2,6 +2,8 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 
+using FlowOS.Web.Seeding;
+
 namespace FlowOS.Web.Account;
 
 // Development-only convenience: guarantees a Host account exists so the
@@ -23,7 +25,7 @@ public static class DevAdminSeeder
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            user = FlowOSUser.CreatePlatformUser(email);
+            user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
             user.EmailConfirmed = true;
             var created = await userManager.CreateAsync(user, password);
             if (!created.Succeeded)

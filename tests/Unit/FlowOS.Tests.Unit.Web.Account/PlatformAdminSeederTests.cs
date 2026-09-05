@@ -1,6 +1,7 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Web.Account;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -40,7 +41,7 @@ public class PlatformAdminSeederTests
     private static async Task<FlowOSUser> RegisterAsync(IServiceProvider services, string email)
     {
         var users = services.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = FlowOSUser.CreatePlatformUser(email);
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         var result = await users.CreateAsync(user);
         Assert.True(result.Succeeded);
         return user;

@@ -160,7 +160,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
 
-        var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, Password).ConfigureAwait(false), "syntez host");
         var hostActorId = new PlatformActorId(host.Id);

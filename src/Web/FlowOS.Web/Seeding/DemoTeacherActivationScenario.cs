@@ -40,7 +40,7 @@ internal sealed class DemoTeacherActivationScenario : ISeedScenario
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
         // Verified teacher — past identity gate; profile activation is the next step.
-        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S4 teacher");
 

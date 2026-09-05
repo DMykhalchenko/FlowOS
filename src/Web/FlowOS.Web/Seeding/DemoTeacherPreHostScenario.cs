@@ -41,7 +41,7 @@ internal sealed class DemoTeacherPreHostScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20260106) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S6 teacher");
 

@@ -111,7 +111,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
 
-        var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "stand host");
 
@@ -124,7 +124,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
 
         // The throwaway student the DoD asks for: a real, signable-in account whose bookings and payments
         // nobody minds losing. Kept separate from the host so a walk-through can be two actors.
-        var student = FlowOSUser.CreatePlatformUser(StudentEmail);
+        var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "stand student");
 

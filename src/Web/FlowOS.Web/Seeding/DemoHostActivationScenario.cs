@@ -43,7 +43,7 @@ internal sealed class DemoHostActivationScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20260107) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "S7 host");
 

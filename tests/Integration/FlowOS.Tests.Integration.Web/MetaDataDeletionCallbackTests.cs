@@ -1,14 +1,15 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -208,7 +209,9 @@ public sealed class MetaDataDeletionCallbackTests
         using var scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser($"meta-deletion-{Guid.NewGuid():N}@flowos.local");
+        var email = $"meta-deletion-{Guid.NewGuid():N}@flowos.local";
+
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));

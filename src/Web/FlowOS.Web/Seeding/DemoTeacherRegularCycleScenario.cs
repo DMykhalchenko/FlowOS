@@ -79,19 +79,19 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20260105) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S5 teacher");
 
-        var student1 = FlowOSUser.CreatePlatformUser(Student1Email);
+        var student1 = FlowOSUser.CreatePlatformUser(SeedPhones.For(Student1Email), Student1Email);
         student1.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(student1, DemoPassword).ConfigureAwait(false), "S5 student1");
 
-        var student2 = FlowOSUser.CreatePlatformUser(Student2Email);
+        var student2 = FlowOSUser.CreatePlatformUser(SeedPhones.For(Student2Email), Student2Email);
         student2.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(student2, DemoPassword).ConfigureAwait(false), "S5 student2");
 
-        var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "S5 host");
 

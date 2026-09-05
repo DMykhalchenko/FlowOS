@@ -47,11 +47,11 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20260103) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var student = FlowOSUser.CreatePlatformUser(StudentEmail);
+        var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "S3 student");
 
-        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S3 teacher");
 
