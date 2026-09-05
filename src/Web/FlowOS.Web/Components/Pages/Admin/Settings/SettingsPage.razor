@@ -8,6 +8,7 @@
    every other category and forcing "disciplines" active, instead of the old redirect-to-a-different-
    page approach. Avoids a redirect loop: AdminDisciplineGateLayout would otherwise bounce this same
    route back to itself via the /admin/settings/disciplines deep-link stub. *@
+@inject FlowOS.Web.Components.ShellGateState ShellGate
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -102,6 +103,15 @@ else
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string _active = "studio";
+
+    // #5137 — this page runs its own discipline gate (AdminDisciplineGateState, see the header note),
+    // but the ACCOUNT-KEY gate is set by MainLayout on ShellGateState and is not this page's to own.
+    // Without honouring it a Host held for an unconfirmed phone kept every category open: the nav-dock
+    // locked, so they could not leave settings, but they could still wander inside it — a gate with a
+    // soft middle. Either gate locks; whichever is active names the category that satisfies it.
+    private bool GateActive => _hardGateActive || ShellGate.HardGateActive;
+
+    private string GateCategory => ShellGate.HardGateActive ? (ShellGate.HardGateCategory ?? "disciplines") : "disciplines";
     private bool _hardGateActive;
     private bool _initialized;
     private TenantId? _tenantId;
@@ -129,7 +139,7 @@ else
         // (#2453) — and via the scope-isolated client (ADR-0014) it wouldn't anyway.
         if (_tenantId is { } tid)
             _studioName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
-        _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "studio");
+        _active = GateActive ? GateCategory : (RequestedActive ?? "studio");
         ResolveMessengerOutcome();
         RefreshCategories();
         _initialized = true;
@@ -208,14 +218,14 @@ else
                 x.Id,
                 x.Label,
                 Filled: false,
-                Locked: _hardGateActive && x.Id != "disciplines",
+                Locked: GateActive && x.Id != GateCategory,
                 Section: x.Section))
             .ToList();
     }
 
     private void SelectCategory(string id)
     {
-        if (_hardGateActive && id != "disciplines")
+        if (GateActive && id != GateCategory)
             return;
         _active = id;
     }

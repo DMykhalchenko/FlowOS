@@ -107,6 +107,19 @@ public static class AccountEndpoints
            .RequireRateLimiting("account-email")
            .DisableAntiforgery();
 
+        // #5137 — re-issues this person's auth cookie so a claim that changed in the database reaches
+        // their principal. It exists because there is nowhere else it CAN happen: the phone is confirmed
+        // by a Telegram webhook (a different request, which cannot touch this person's cookie), and a
+        // Blazor Server component cannot set one either — the response is long finished by the time the
+        // circuit is interactive. A real HTTP request is the only place a cookie can be rewritten, so the
+        // settings surface navigates here with forceLoad when it sees the database and the claim disagree.
+        //
+        // Safe to call at any time and by anyone signed in: it re-reads the account and re-issues exactly
+        // what the claims factory would have issued at sign-in. It grants nothing, and a person who is not
+        // confirmed simply gets another cookie that says so.
+        app.MapGet("/account/refresh-claims", HandleRefreshClaims)
+           .RequireAuthorization();
+
         // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
         // status page; sharing the path raises AmbiguousMatchException on GET (HTTP 500 — see #790).
         // The email confirmation link must point here; the handler redirects back to the page with
@@ -183,6 +196,20 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         return app;
+    }
+
+    // #5137 — see the mapping above for why this endpoint has to exist at all.
+    private static async Task<IResult> HandleRefreshClaims(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        string? returnUrl)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is not null)
+            await signInManager.RefreshSignInAsync(user);
+
+        return Results.Redirect(SanitizeReturnUrl(returnUrl));
     }
 
     private static async Task<IResult> HandleLogin(

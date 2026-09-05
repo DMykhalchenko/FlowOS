@@ -93,6 +93,10 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private string _active = "security";
+
+    // #5137 — see the twin on /me/settings. The gate names its own category; disciplines is the fallback
+    // because that gate predates the field and says nothing.
+    private string GateCategory => ShellGate.HardGateCategory ?? "disciplines";
     private bool _loading = true;
     private bool _saving;
     private string? _error;
@@ -119,7 +123,7 @@
     // every navigation, including the first, so it belongs here instead.
     protected override void OnParametersSet()
     {
-        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
+        _active = ShellGate.HardGateActive ? GateCategory : (RequestedActive ?? "security");
     }
 
     protected override async Task OnInitializedAsync()
@@ -180,13 +184,13 @@
                 x.Id,
                 x.Label,
                 Filled: x.Id == "disciplines" && _selected.Count > 0,
-                Locked: ShellGate.HardGateActive && x.Id != "disciplines"))
+                Locked: ShellGate.HardGateActive && x.Id != GateCategory))
             .ToList();
     }
 
     private void SelectCategory(string id)
     {
-        if (ShellGate.HardGateActive && id != "disciplines")
+        if (ShellGate.HardGateActive && id != GateCategory)
             return;
         _active = id;
     }

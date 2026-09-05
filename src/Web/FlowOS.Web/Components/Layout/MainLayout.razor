@@ -10,6 +10,7 @@
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 @inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
 @inject IClientPermissionCheck Permissions
+@inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @using System.Security.Claims
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
@@ -59,7 +60,15 @@
         <main class="flow-content">
             <ErrorBoundary>
                 <ChildContent>
-                    @Body
+                    @* #5137 — the body is withheld while the account-key gate holds this circuit on a
+                       DIFFERENT route, matching PractitionerGateLayout/AdminDisciplineGateLayout, which
+                       hold `@if (_allowed)` rather than trusting a redirect (#2687). A redirect alone
+                       still renders the page it is leaving, so the surface a person is being moved off
+                       flashes — and if the navigation is ever missed, it simply stays. *@
+                    @if (_keyGateRoute is null || IsOnKeyGateRoute(Nav.Uri))
+                    {
+                        @Body
+                    }
                 </ChildContent>
                 <ErrorContent>
                     <section class="flow-page-empty" role="alert">
@@ -88,6 +97,9 @@
     private List<FacetActivation> _activatable = [];
     private AppFacet _activeFacet;
 
+    // #5137 — the settings route this circuit is held on, or null when no key gate is active.
+    private string? _keyGateRoute;
+
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
@@ -102,6 +114,13 @@
         // #4793 — this is now the ONLY place this runs. It fires once, for the route the circuit
         // started on; ordinary in-app navigation (OnLocationChanged, above) never calls it again.
         ReconcileActiveFacetFromRoute(Nav.Uri);
+        // #5137 — the account-key gate, and it runs BEFORE the disciplines gate can matter. This layout
+        // is Routes.razor's DefaultLayout, so it covers every authenticated page; LandingLayout (public)
+        // and AccountLayout (the sign-in funnel) do not use it, which is exactly the boundary wanted — a
+        // person must always be able to reach sign-in and sign-out without meeting a gate. Placed after
+        // ReconcileActiveFacetFromRoute because the destination is the ACTIVE facet's own settings
+        // surface, and the reconciled facet is the one the person is actually looking at.
+        EnforceAccountKeyGate(user);
         // #2673 — the bell used to require a `tenant_id` claim as well, so it never counted anything for a
         // student (who has none — a student is a studio's client, not its member). The badge was blank for
         // the only role with notifications to be counted. Identity is the key; the tenant never was.
@@ -146,6 +165,10 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        // FIRST, before anything else this handler does: a person held by the account-key gate must not
+        // be able to walk out of it by ordinary in-app navigation.
+        HoldToKeyGate(e.Location);
+
         // #2654 — A DOCK BELONGS TO THE SURFACE THAT OPENED IT, SO LEAVING THE SURFACE LEAVES THE DOCK.
         //
         // It did not. A practitioner sheet opened from «Досліджуй» left «Закрити | Стежити» sitting at the
@@ -249,6 +272,80 @@
         }
         catch { }
     }
+
+    // #5137 — an account whose phone is unconfirmed has no valid identifier (DEC-116), so it is held on
+    // the settings surface until it does. Three things decide it, and the order matters:
+    //
+    // 1. NOT AUTHENTICATED — nothing to gate. This layout also renders for a signed-out visitor landing
+    //    on an authenticated route before the redirect resolves.
+    // 2. NO BOT — no gate AT ALL. SecuritySettingsBody renders no binding control when the platform bot
+    //    is unconfigured, so gating anyway would lock the dock, lock every category, and draw no way
+    //    out: an unsatisfiable trap, not a gate. Requiring what cannot be done is not strictness. (This
+    //    is NOT #3842's "a hidden button is not a closed door" — there the door was live and the button
+    //    hidden; here there is genuinely no door.)
+    // 3. CLAIM PRESENT — confirmed, let them through.
+    //
+    // The claim answers "hold?" and never "release?" — it is issued at sign-in and the confirmation
+    // arrives on a Telegram webhook, a different request that cannot re-issue this person's cookie, so
+    // it is stale for exactly as long as it takes them to walk back from Telegram. Absence therefore
+    // means gated, every staleness errs toward holding, and the release decision belongs to a real read
+    // on the settings surface (docs/ui/pages/me/settings/spec.md).
+    private void EnforceAccountKeyGate(ClaimsPrincipal user)
+    {
+        if (user.Identity?.IsAuthenticated != true)
+            return;
+
+        if (!PhoneVerification.IsAvailable)
+            return;
+
+        if (user.HasClaim(FlowClaimTypes.PhoneConfirmed, "true"))
+            return;
+
+        ShellGate.SetHardGate(true, "security");
+
+        // Remembered for the circuit, because OnInitializedAsync runs ONCE and in-app navigation never
+        // re-enters it — caught in review by QA, with a concrete escape: the header wordmark links to
+        // /calendar, so one click walked out of the gate. A one-time redirect is not what #5137 asked
+        // for and not what its own DoD said.
+        //
+        // Safe to cache for the circuit's whole life: the claim is fixed for this cookie, and the only
+        // way to satisfy the gate is /account/refresh-claims, which is a full page load and therefore a
+        // NEW circuit. A stale value here cannot outlive the thing it describes.
+        _keyGateRoute = SettingsRouteFor(_activeFacet);
+
+        HoldToKeyGate(Nav.Uri);
+    }
+
+    // Re-asserted on EVERY navigation, not once at mount. Standing on the surface itself is
+    // held-but-not-moved: redirecting to where they already are would loop this layout against itself.
+    private bool IsOnKeyGateRoute(string location)
+    {
+        if (_keyGateRoute is not { } settings)
+            return true;
+
+        var here = "/" + Nav.ToBaseRelativePath(location).Split('?')[0].TrimEnd('/');
+        return string.Equals(here, settings, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void HoldToKeyGate(string location)
+    {
+        if (_keyGateRoute is null)
+            return;
+
+        if (IsOnKeyGateRoute(location))
+            return;
+
+        var settings = _keyGateRoute;
+
+        Nav.NavigateTo($"{settings}?active=security", replace: true);
+    }
+
+    private static string SettingsRouteFor(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher => "/practitioner/settings",
+        AppFacet.Host => "/admin/settings",
+        _ => "/me/settings",
+    };
 
     private async Task<ClaimsPrincipal> GetUserAsync()
     {

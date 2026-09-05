@@ -72,6 +72,15 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string _active = "security";
+
+    // #5137 — WHICH category satisfies the gate currently holding this person. Two hard gates exist now
+    // and they are satisfied in different places: the account-key gate on «Безпека» (a Telegram binding
+    // proves the phone, which is the account identifier — DEC-116), the first-run gate on «Дисципліни».
+    //
+    // The gate names its own category (ShellGateState.HardGateCategory); this falls back to disciplines
+    // because that gate predates the field and says nothing. Deriving it here instead — "is the phone
+    // claim missing?" — would put the same conditional on all three settings surfaces and let them drift.
+    private string GateCategory => ShellGate.HardGateCategory ?? "disciplines";
     private bool _saving;
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
@@ -97,7 +106,7 @@
     // OnParametersSet runs on every navigation, including the first, so it belongs here instead.
     protected override void OnParametersSet()
     {
-        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
+        _active = ShellGate.HardGateActive ? GateCategory : (RequestedActive ?? "security");
     }
 
     protected override async Task OnInitializedAsync()
@@ -150,13 +159,13 @@
                 x.Id,
                 x.Label,
                 Filled: x.Id == "disciplines" && _selected.Count > 0,
-                Locked: ShellGate.HardGateActive && x.Id != "disciplines"))
+                Locked: ShellGate.HardGateActive && x.Id != GateCategory))
             .ToList();
     }
 
     private void SelectCategory(string id)
     {
-        if (ShellGate.HardGateActive && id != "disciplines")
+        if (ShellGate.HardGateActive && id != GateCategory)
             return;
         _active = id;
     }
