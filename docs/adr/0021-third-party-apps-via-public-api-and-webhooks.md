@@ -121,5 +121,5 @@ does. Rejected on three independent grounds, any one of which is sufficient:
 - `docs/architecture/capability-catalog-and-extensions.md` — states the no-untrusted-loading invariant
   this ADR preserves
 - AGENTS.md → *Forbidden Without Explicit Approval* — why Model C is rejected as currently scoped
-- `docs/architecture/domain/developer-platform-blueprint.md` — epic child #3 (not yet filed); should
-  cite this ADR rather than restate it
+- `docs/architecture/domain/developer-platform-blueprint.md` — epic child #3, #5037/PR #5177; cites
+  this ADR rather than restating it
