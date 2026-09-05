@@ -19,11 +19,11 @@ Full editor for one content page: title/slug metadata, a block-based body editor
 
 ## Component inventory
 
-`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `OgImagePicker` (#4846, own canon at `../../../../components/OgImagePicker/spec.md`) directly under the OG image `FlowLineField` · `SeoPreviewCard` (#4848, own canon at `../../../../components/SeoPreviewCard/spec.md`) inside the SEO disclosure · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
+`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `OgImagePicker` (#4846, own canon at `../../../../components/OgImagePicker/spec.md`) directly under the OG image `FlowLineField` · `SeoPreviewCard` (#4848, own canon at `../../../../components/SeoPreviewCard/spec.md`) inside the SEO disclosure · `FlowButton` (Unpublish/Archive secondary actions) · the **shell** `FlowDock`, driven through `ShellDockState` (Закрити · Guide (disabled) · Save/Publish) — the page draws no dock of its own (#5122).
 
 ## Behaviour
 
-Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon"). Editing the slug shows a live warning that the public URL will change. The primary dock action is state-dependent: "Зберегти" (submits the meta form) when already `Published`, "Опублікувати" (save-then-publish) otherwise. Secondary actions (Unpublish/Archive) appear conditionally based on current status. SEO fields (meta title/description/OG image) are inside a native `<details>` disclosure, collapsed by default.
+Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon"); it is a `DockKey` with `Enabled: false`, carried by the shell dock like the other two. Editing the slug shows a live warning that the public URL will change. The primary dock action is state-dependent: "Зберегти" (submits the meta form) when already `Published`, "Опублікувати" (save-then-publish) otherwise. Secondary actions (Unpublish/Archive) appear conditionally based on current status. SEO fields (meta title/description/OG image) are inside a native `<details>` disclosure, collapsed by default.
 
 ## SEO preview (#4848)
 
@@ -45,10 +45,12 @@ Same `OgImagePicker` (#4846) directly under the OG image field, landed on both e
 | validation failure | `ValidationMessage` under Title/Slug |
 | mutation failure (domain) | Inline message via `MessageClass` (error variant), localized through `DomainErrorLocalizer` |
 | mutation success | Same inline message slot (success variant) — "Збережено." / "Опубліковано." / etc., page stays open |
-| mutating in-flight | Dock's primary key shows "…" and disables; secondary actions disable too |
+| mutating in-flight | The shell dock's primary key relabels and disables (`DockKey.Enabled`); secondary actions disable too |
 
 ## Discrepancies / backlog
 
-- **Contextual dock is hand-rolled** (`ch-dock` div with plain `<button>`s), not built on `FlowPlate`/`FlowDock` — does not yet reflect the ratified button/dock interaction language (flat plate-cell keys, static vertical hairline separators, panel-through press). Worth a follow-up once `FlowDock` lands.
+- ~~**Contextual dock is hand-rolled** (`ch-dock` div with plain `<button>`s), not built on `FlowPlate`/`FlowDock` — does not yet reflect the ratified button/dock interaction language. Worth a follow-up once `FlowDock` lands.~~ **RESOLVED (#5122)** — the page hands its keys to `ShellDockState` and `FlowDock` renders them, so the editor surface has ONE dock. The follow-up this bullet asked for was overdue in a way the bullet did not convey: the shell dock never stopped rendering the three nav keys underneath the hand-rolled one, so both were on screen at once and the floating second dock covered the block being edited. A backlog note that reads as a styling debt can be describing a live defect.
+- **The primary key no longer submits the form natively.** It was `<button type="submit" form="ch-meta">`; a `DockKey` is a click handler, so each page holds its own `EditContext` and calls `Validate()` before saving. Any new dock key that writes must do **three** things the submit button gave for free: validate, guard against re-entry, and call `StateHasChanged()`. The third is the one that bites — a dock key fires outside the page's event context (`FlowDock` owns the event), so a publish can succeed against the database while nothing on screen moves, and the key still offers to publish an already-published page. `CreateClientPage.razor` and `EventDetail.razor` carry the same note.
+- **Implicit submission needs a submit button in the form.** With the dock key living outside `#ch-meta`, pressing Enter in a field submitted nothing until a visually-hidden `type="submit"` was put back.
 - ~~`ContentBlockEditor` uses a raw `<textarea>` for Markdown blocks — no `FlowTextarea` primitive exists yet (component-consolidation gap B3, #1882).~~ **RESOLVED (#2202)** — `FlowTextarea` exists (`Components/Shared/FlowTextarea.razor`) and `ContentBlockEditor.razor:47` uses it for the rich-text block (canon-rot sweep #2449).
-- Guide key is present but permanently disabled — dead affordance until the Guide feature ships; consider hiding rather than showing a disabled, unexplained key.
+- Guide key is present but permanently disabled — dead affordance until the Guide feature ships; consider hiding rather than showing a disabled, unexplained key. It was carried through the #5122 move unchanged **on purpose**: retiring a key is a product decision, not a side effect of moving where it is drawn. Its label is #5117's subject.

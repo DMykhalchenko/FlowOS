@@ -11,6 +11,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreatePlatformContentPage> Logger
+@inject ShellDockState Dock
+@implements IDisposable
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] — FlowOS</PageTitle>
 
@@ -34,7 +36,7 @@ else
         </div>
 
         @* ── Title + Slug fields ──────────────────────────────────────── *@
-        <EditForm Model="@_model" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
+        <EditForm EditContext="@_editContext" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
             <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
                            Name="page-title"
@@ -44,6 +46,11 @@ else
                            Name="page-slug"
                            @bind-Value="_model.Slug"
                            @bind-Value:after="OnSlugEdited" />
+            @* #5122 — implicit submission needs a submit button IN the form. The dock key that replaced
+               the old `type="submit" form="ch-meta"` one is a click handler outside the form, so without
+               this, pressing Enter in a field stopped doing anything for keyboard users. Hidden, not
+               removed: it is the form's submit semantics, not a second visible action (§6b). *@
+            <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">submit</button>
         </EditForm>
 
         @* ── Block drum ───────────────────────────────────────────────── *@
@@ -55,23 +62,6 @@ else
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
         }
-
-        @* ── Contextual dock: Close · Guide · Create ─────────────────── *@
-        <div class="ch-dock-fade" aria-hidden="true"></div>
-        <div class="ch-dock" role="toolbar" aria-label="@Localizer["PlatformContentEditor.DockAria"]">
-            <button class="ch-dk" @onclick="GoBack">
-                <FlowIcon Name="close" Size="20" />
-                <span>@Localizer["PlatformContentEditor.Close"]</span>
-            </button>
-            <button class="ch-dk" disabled title="@Localizer["PlatformContentEditor.GuideComingSoon"]">
-                <FlowIcon Name="guide" Size="20" />
-                <span>@Localizer["PlatformContentEditor.Guide"]</span>
-            </button>
-            <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@_saving">
-                <FlowIcon Name="add" Size="20" />
-                <span>@(_saving ? Localizer["CreateContent.Creating"] : Localizer["CreateContent.CreatePage"])</span>
-            </button>
-        </div>
 
     </div>
 }
@@ -90,6 +80,8 @@ else
         new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
     ];
     private bool _slugManuallyEdited;
+    private EditContext? _editContext;
+    private bool? _dockSaving;
     private Guid? _createdPageId;
 
     private void DeriveSlug()
@@ -108,8 +100,95 @@ else
 
     private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
+    // #5122 — same as the edit page: the shell dock carries these keys, instead of this page drawing a
+    // second dock over the three nav keys the shell was still rendering underneath it.
+    protected override void OnAfterRender(bool firstRender) => RefreshDock();
+
+    private void RefreshDock()
+    {
+        // No actor, no form: the page renders the "access unavailable" panel, and a live «Створити» key
+        // over it is an action that visibly does nothing (CreateAsync returns on the same check). The
+        // markup this replaced could not have this problem — its dock lived inside the `else` branch.
+        if (_actorId is null)
+        {
+            Dock.Exit();
+            _dockSaving = null;
+            return;
+        }
+
+        if (_dockSaving == _saving && Dock.ContextActive)
+            return;
+
+        _dockSaving = _saving;
+
+        var label = _saving
+            ? Localizer["CreateContent.Creating"].Value
+            : Localizer["CreateContent.CreatePage"].Value;
+
+        // The guide key stays present and disabled, exactly as this page's own dock had it (#5117 owns
+        // its label).
+        var keys = new List<DockKey>
+        {
+            new(Localizer["PlatformContentEditor.Close"].Value, "close", () => { GoBack(); return Task.CompletedTask; }),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default,
+                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
+            new(label, "add", SubmitAsync, DockKeyKind.Primary, Enabled: !_saving),
+        };
+
+        Dock.Enter(new DockContext(
+            OnSave: SubmitAsync, SaveLabel: label,
+            OnClose: GoBack, CloseLabel: Localizer["PlatformContentEditor.Close"].Value,
+            Keys: keys));
+    }
+
+    // Same two gaps as the edit page's SaveOrPublishAsync — see the note there. Here the rendering one
+    // is worse: CreateAsync's failure path only sets _error, so without StateHasChanged a taken slug
+    // produces no message, no relabel and no navigation, which is indistinguishable from a dead key.
+    private async Task SubmitAsync()
+    {
+        if (_saving || _editContext is null)
+            return;
+
+        if (!_editContext.Validate())
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _saving = true;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await CreateAsync();
+        }
+        finally
+        {
+            _saving = false;
+
+            // CreateAsync navigates away on success. Touching the dock or the render tree afterwards
+            // would re-Enter THIS page's dock over the destination's — the leak #2822 is about — so the
+            // post-work refresh only runs when we are still the surface on screen.
+            if (!_disposed)
+            {
+                RefreshDock();
+                StateHasChanged();
+            }
+        }
+    }
+
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Dock.Exit();
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        _editContext = new EditContext(_model);
         _actorId = await ResolveActorIdAsync();
     }
 
