@@ -131,8 +131,8 @@ This is a source of truth for:
   reach `CRM.Client` by construction.
 - Severity: Critical
 - Error Code: `relationships.no_studio_participant_written_to_tenant_crm`
-- Notes: Named in code comments, DEC-032/DEC-107/DEC-118 and
-  `AddEventParticipantToClientBaseHandlerTests`, but had no entry here until DEC-118 (2026-09-05) —
+- Notes: Named in code comments, DEC-032/DEC-107/DEC-119 and
+  `AddEventParticipantToClientBaseHandlerTests`, but had no entry here until DEC-119 (2026-09-05) —
   documented now to close that drift, not because the rule changed. `INV-REL-001` is not currently
   used anywhere in this codebase.
 

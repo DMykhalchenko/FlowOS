@@ -326,7 +326,7 @@ public sealed class StudioAnnouncementHandlersTests
             null,
             "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
             JsonSerializer.Serialize(new BookingCancelled(
-                tenantId, bookingId, ClientId.New(), new SlotId(slot.Id.Value), Now, "client_request")),
+                tenantId, bookingId, BookingSubject.OfClient(ClientId.New()), new SlotId(slot.Id.Value), Now, "client_request")),
             Now);
 
     [Fact]
@@ -409,7 +409,7 @@ public sealed class StudioAnnouncementHandlersTests
                 null,
                 "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
                 JsonSerializer.Serialize(new BookingCancelled(
-                    tenantId, cancelledBooking, clientId, new SlotId(slot.Id.Value), Now, "client_request")),
+                    tenantId, cancelledBooking, BookingSubject.OfClient(clientId), new SlotId(slot.Id.Value), Now, "client_request")),
                 Now),
             CancellationToken.None);
 

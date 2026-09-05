@@ -29,12 +29,28 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.Id)
              .HasConversion(id => id.Value, raw => new BookingId(raw))
              .HasColumnName("id");
-            b.Property(x => x.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
+            // DEC-119 — nullable: a venue-less booking has no tenant at all. TenantId (the public,
+            // non-nullable, backward-compatible property) is NOT mapped directly — it would make EF
+            // materialize through a throwing getter, which breaks EF's own value-reading for every row.
+            b.Property(x => x.TenantIdOrNull)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TenantId(raw.Value) : (TenantId?)null)
              .HasColumnName("tenant_id");
-            b.Property(x => x.ClientId)
-             .HasConversion(id => id.Value, raw => new ClientId(raw))
-             .HasColumnName("client_id");
+            // DEC-119 — WHO the booking is for, stored as an opaque (kind, id) rather than a foreign
+            // key: a PlatformActor subject has no tenant CRM row to reference. Kind is a STRING for
+            // the reason ScheduleSlot's own SlotOwner.Kind is (#3330): an ordinal enum is append-only
+            // and a reorder would silently relabel stored rows. Replaces the old client_id column —
+            // ClientId (the public, backward-compatible property) is derived from this, not stored.
+            //
+            // Two plain scalars rather than a ComplexProperty (unlike ScheduleSlot.Owner): the
+            // duplicate-booking unique indexes below need to index on subject_id directly, and this
+            // EF Core version's HasIndex has no supported way to reach into a ComplexProperty's
+            // sub-member (measured while writing this migration — both the lambda and dotted-string
+            // overloads reject it). Booking.Subject itself stays the canonical, EF-invisible view.
+            b.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(x => x.SubjectId).HasColumnName("subject_id");
+            b.Ignore(x => x.Subject);
             b.Property(x => x.SlotId)
              .HasConversion(id => id.Value, raw => new SlotId(raw))
              .HasColumnName("slot_id");
@@ -61,9 +77,13 @@ public sealed class BookingDbContext : DbContext
             // booking, so the migration backfills false (a truthful claim about history — none were trials).
             b.Property(x => x.IsTrial).HasColumnName("is_trial");
             b.Ignore(x => x.DomainEvents);
+            // Computed, backward-compatible views (see the property comments above) — not real state,
+            // same reasoning as DomainEvents above. TenantIdOrNull and Subject are what EF persists.
+            b.Ignore(x => x.TenantId);
+            b.Ignore(x => x.ClientId);
 
-            b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");
-            b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId))
+            b.HasIndex(x => x.TenantIdOrNull).HasDatabaseName("ix_bookings_tenant_id");
+            b.HasIndex(x => new { x.TenantIdOrNull, x.SubjectId })
              .HasDatabaseName("ix_bookings_tenant_client");
 
             // #3291 — the duplicate-booking rule, enforced by the DATABASE and not only by
@@ -76,10 +96,20 @@ public sealed class BookingDbContext : DbContext
             // the ORDINAL 2 because Status is persisted as the enum's number, not its name; that is safe
             // only because the enum is append-only (AGENTS.md) — renaming Cancelled is free, renumbering it
             // would silently redefine this index.
-            b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId), nameof(BookingAggregate.SlotId))
+            //
+            // DEC-119 — split into TWO partial indexes rather than one. Postgres treats distinct NULLs
+            // as non-colliding in a unique index, so a single index still carrying tenant_id would
+            // silently stop deduplicating venue-less bookings (every one of them has tenant_id NULL, so
+            // none would ever collide with another for the same subject+slot). The tenant-scoped index
+            // below is the original rule, unchanged in meaning; the venue-less one is DEC-119's new one.
+            b.HasIndex(x => new { x.TenantIdOrNull, x.SubjectId, x.SlotId })
              .HasDatabaseName("ux_bookings_active_client_slot")
              .IsUnique()
-             .HasFilter("status <> 2");
+             .HasFilter("status <> 2 AND tenant_id IS NOT NULL");
+            b.HasIndex(x => new { x.SubjectId, x.SlotId })
+             .HasDatabaseName("ux_bookings_active_actor_slot")
+             .IsUnique()
+             .HasFilter("status <> 2 AND tenant_id IS NULL");
         });
 
         builder.Entity<WaitlistEntry>(b =>

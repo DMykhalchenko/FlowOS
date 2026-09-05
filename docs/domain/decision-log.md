@@ -4781,8 +4781,8 @@ broken one (#4788).
   open. Rules 1, 2, 4 and 5 are unaffected; only the "stops there" conclusion of point 3 is corrected.
   Filed as **#5126**, tail of this same decision chain, replacing #5022 in
   `OrphanedHandlerGuardTests.KnownOrphans`.
-- **Ruling (DEC-118, 2026-09-05):** #5126's two acceptance criteria — the booking-surface shape and the
-  ClientBase-write trigger — are decided in DEC-118: `Booking` gains a nullable-tenant `BookingSubject`
+- **Ruling (DEC-119, 2026-09-05):** #5126's two acceptance criteria — the booking-surface shape and the
+  ClientBase-write trigger — are decided in DEC-119: `Booking` gains a nullable-tenant `BookingSubject`
   (DEC-109's shape, not a second aggregate), and booking confirmation alone authorizes the write, not
   attendance.
 
@@ -5500,7 +5500,7 @@ broken one (#4788).
   field, redirecting it into verification. #5138's open question (whether/when a Telegram-only account
   must add a second authenticator) is unaffected and still open.
 
-## DEC-118
+## DEC-119
 - Title: `Booking` gains a nullable-tenant `BookingSubject` instead of a second venue-less booking
   surface; booking confirmation alone — not attendance — authorizes the no-studio `ClientBase` write
 - Status: Decided
@@ -5555,3 +5555,22 @@ broken one (#4788).
 - Next Action: #5126 implemented in slices — (1) `Booking`/`BookingSubject`/nullable-tenant change, (2)
   the venue-less booking entry surface, (3) the `BookingConfirmed` outbox consumer wiring +
   `KnownOrphans` removal. Tracked under #5126.
+- **Addendum (2026-09-05, before #5158's implementation started):** decision 1's blast radius was
+  measured incompletely before this entry was recorded — the domain-design pass counted only
+  `Booking.Create`'s 5-6 tenant-scoped CALLERS, not the far larger set of existing READERS of
+  `Booking.ClientId`/`Booking.TenantId`. Measured directly: ~90 files across Attendance, Memberships,
+  Payments, CRM, and Web (notification handlers, adapters, endpoints), plus ~30 tests, read one or both
+  properties expecting their current non-nullable types. A naive rename to `Subject`/nullable `TenantId`
+  would force edits across that entire perimeter for no behavioral reason — none of those consumers can
+  ever see a venue-less booking today, because DEC-107 already keeps Attendance/Memberships/Payments
+  tenant-required and out of this feature's scope.
+  This does NOT reverse decision 1 — `Booking` still gains `BookingSubject` and a nullable tenant, no
+  second aggregate — it constrains HOW: `ClientId` and `TenantId` stay public, non-nullable properties
+  with their current names and types, computed from nullable backing storage and throwing only for a
+  venue-less booking (`booking.client_id_not_applicable_for_platform_subject` /
+  `booking.tenant_id_not_applicable_for_platform_subject`) — a state no existing caller can produce or
+  reach. `INullableTenantOwned.TenantId` is satisfied via an explicit interface implementation reading
+  the same nullable backing field, which `DomainEventOutboxInterceptor` already dispatches through the
+  interface reference (verified against its source), so this needs no interceptor change. Net effect:
+  zero edits to the ~90-file existing consumer set; only `Booking.cs`, its four domain events, and
+  `BookingDbContext`'s mapping change in #5158.
