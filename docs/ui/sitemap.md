@@ -4,6 +4,16 @@ Trace ID: TRC-UI-PLAN-001
 
 Authoritative map of the **routable UI surface** — generated from the actual `@page` / `@layout` directives and folder-level `_Imports.razor` in `src/Web/FlowOS.Web/Components/Pages/**`. When routes change, update this file in the same PR.
 
+**This markdown is the only copy.** A rendered `sitemap.html` sat next to it until #5067 — a
+hand-exported VS Code markdown preview, 36 MB, with nothing in the repo regenerating it. Two
+commits in its whole life against five to this file, so it held whatever the markdown said on the
+day someone last exported it and certified a retired answer from then on: it still called
+`/practitioner/content` canon-documented and intentional on the authority of page-canon §5a — a
+section that says the opposite — which is the false certification that made the #2311/#2315 orphan
+audit pass over that route. This file's own row for it has since moved twice (#5013 retracted the
+claim, then gave the route a real surface); the export moved neither time. **Do not export a new one.** GitHub renders this file; a second copy
+with no generator is a second source of truth that only ever gets less true.
+
 ## How layout & auth are resolved
 
 - **App default layout** is `MainLayout` (`Components/Routes.razor` → `AuthorizeRouteView DefaultLayout="typeof(MainLayout)"`). A page with no `@layout` and in a folder whose `_Imports.razor` sets none uses `MainLayout`.

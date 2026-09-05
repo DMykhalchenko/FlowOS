@@ -89,8 +89,9 @@ function Invoke-InternalIdentifierScan {
 
     # flowos-ops#1678 — the STAGED DIFF, not the staged files in full. A whole-file scan
     # reports lines the commit never touched, so any tracked file that already contains a
-    # matching byte sequence (docs/ui/sitemap.html's minified JS bundle) becomes permanently
-    # uncommittable, with no way back except --no-verify, which this same hook forbids. It
+    # matching byte sequence becomes permanently uncommittable, with no way back except
+    # --no-verify, which this same hook forbids -- as docs/ui/sitemap.html's minified JS
+    # bundle did, until #5067 deleted that file for unrelated reasons. It
     # also read the WORKING TREE rather than the index, so it judged text that was not being
     # committed. Same input `gitleaks protect --staged` above reads.
     Write-Host "FlowOS pre-commit: scanning the staged diff for internal ops identifiers"
