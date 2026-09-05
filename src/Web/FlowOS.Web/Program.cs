@@ -146,6 +146,13 @@ builder.Services.Configure<FlowOS.Modules.Telegram.Application.PlatformTelegramB
 builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramBotSender, FlowOS.Web.Telegram.PlatformTelegramBotSender>();
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
     FlowOS.Web.Telegram.PlatformTelegramVerificationHandler>();
+
+// #5136 — the sign-in door. Registration ORDER is deliberately not what separates it from the handler
+// above: each claims its own code shape and the other declines it, so this list may be reordered freely.
+// That is the point — the processor takes the first claimant and returns, and a boundary that depended
+// on this order would break invisibly, answering «посилання більше не діє» to a perfectly good code.
+builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
+    FlowOS.Web.Telegram.TelegramSignInHandler>();
 builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient,
     FlowOS.Web.Telegram.PlatformTelegramVerificationClient>();
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();
