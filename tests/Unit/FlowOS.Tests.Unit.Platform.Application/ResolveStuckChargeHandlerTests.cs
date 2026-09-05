@@ -99,7 +99,8 @@ public sealed class ResolveStuckChargeHandlerTests
 
     private sealed class AlwaysValidVerifier : IBillingSignatureVerifier
     {
-        public bool Verify(string data, string signature) => true;
+        public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+            => Task.FromResult(true);
     }
 
     private sealed class StubHasher : IBillingTokenHasher
@@ -129,7 +130,8 @@ public sealed class ResolveStuckChargeHandlerTests
     private sealed class StatusRecordingProvider : IBillingProvider
     {
         public bool StatusRequested { get; private set; }
-        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("d", "s");
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("d", "s");
         public BillingProviderRequest BuildStatusRequest(string orderId)
         {

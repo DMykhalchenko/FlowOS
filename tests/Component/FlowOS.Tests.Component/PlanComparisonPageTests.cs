@@ -149,7 +149,9 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     public async Task Purchase_CarriesTheEditionsItDisplayed_IntoTheCommand()
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
-        _client.PurchaseResult = SubscriptionPurchaseResult.Ok("data", "sig");
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok(HostedCheckout.FormPost(
+            "https://acquirer.example/checkout",
+            new Dictionary<string, string> { ["data"] = "data", ["signature"] = "sig" }));
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pc-plan button")));
@@ -199,11 +201,14 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    // The form-POST shape (LiqPay's): the page posts the fields it is handed, to the URL it is handed.
     [Fact]
-    public void BuyingMonthly_RendersTheLiqPayCheckoutForm_NeverInfersActivationLocally()
+    public void BuyingMonthly_PostsTheAcquirersFieldsToTheAddressItWasHanded_NeverInfersActivationLocally()
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
-        _client.PurchaseResult = SubscriptionPurchaseResult.Ok("the-data", "the-sig");
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok(HostedCheckout.FormPost(
+            "https://acquirer.example/checkout",
+            new Dictionary<string, string> { ["data"] = "the-data", ["signature"] = "the-sig" }));
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Contains("Monthly", string.Concat(cut.Nodes.Select(n => n.TextContent))));
@@ -216,11 +221,55 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         {
             Assert.Equal(BillingPeriod.Month, _client.LastPeriod);
             Assert.Equal(_tenantId, _client.LastTenant);
+            Assert.NotEmpty(cut.FindAll("form[action='https://acquirer.example/checkout']"));
             Assert.Contains("the-data", cut.Markup);
             Assert.Contains("the-sig", cut.Markup);
             // Server-authoritative: the page never shows a locally-inferred "you are Pro now" message.
             Assert.DoesNotContain("Pro active", string.Concat(cut.Nodes.Select(n => n.TextContent)));
         });
+    }
+
+    // The redirect shape (Monobank's): an acquirer that mints one invoice page per purchase and answers with
+    // its address. #5162 — the page rendered a form to a HARD-CODED liqpay.ua action, so this purchase would
+    // have sent the buyer to LiqPay on a stand configured for someone else, and nothing would have said so.
+    [Fact]
+    public void BuyingMonthly_FollowsTheAcquirersMintedPage_WhenTheHandoffIsARedirect()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok(
+            HostedCheckout.Redirect("https://pay.acquirer.example/invoice/xyz"));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("Monthly", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+
+        cut.FindAll("button.flow-btn-publish")[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("a.flow-btn-publish[href='https://pay.acquirer.example/invoice/xyz']");
+            Assert.Equal("_blank", link.GetAttribute("target"));
+            Assert.Empty(cut.FindAll("form"));
+        });
+    }
+
+    // The control for both of the above, and the whole point of #5162: no acquirer's address survives in
+    // this page's own markup. A green pair of shape tests would still pass if the hard-coded form were
+    // left behind beside them.
+    [Fact]
+    public void ThePage_NeverNamesAnAcquirersAddressItself()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok(
+            HostedCheckout.Redirect("https://pay.acquirer.example/invoice/xyz"));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("Monthly", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+
+        cut.FindAll("button.flow-btn-publish")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pay.acquirer.example", cut.Markup));
+        Assert.DoesNotContain("liqpay.ua", cut.Markup);
+        Assert.DoesNotContain("monobank.ua", cut.Markup);
     }
 
     [Fact]

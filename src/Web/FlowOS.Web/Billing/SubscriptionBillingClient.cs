@@ -50,14 +50,18 @@ public interface ISubscriptionBillingClient
 }
 
 
-// #4477 — either the signed LiqPay hosted-capture request the caller renders as an auto-submit form, or a
-// domain error key (Success=false) the page localizes — the plan is not purchasable, or the subject already
-// has a subscription (nothing to purchase; the existing «Підписка» body already reflects its state).
-public sealed record SubscriptionPurchaseResult(bool Success, string? ErrorCode, string? CheckoutData, string? CheckoutSignature)
+// #4477 — either where the buyer's browser must go to enter its card, or a domain error key
+// (Success=false) the page localizes — the plan is not purchasable, or the subject already has a
+// subscription (nothing to purchase; the existing «Підписка» body already reflects its state).
+//
+// #5162 — the destination is carried whole (HostedCheckout) rather than unpacked into LiqPay's two signed
+// fields. It used to be (CheckoutData, CheckoutSignature), which only an acquirer that signs a blob can
+// fill, so the page could render nothing else and named liqpay.ua itself to render that.
+public sealed record SubscriptionPurchaseResult(bool Success, string? ErrorCode, HostedCheckout? Checkout)
 {
-    public static SubscriptionPurchaseResult Ok(string data, string signature) => new(true, null, data, signature);
+    public static SubscriptionPurchaseResult Ok(HostedCheckout checkout) => new(true, null, checkout);
 
-    public static SubscriptionPurchaseResult Fail(string errorCode) => new(false, errorCode, null, null);
+    public static SubscriptionPurchaseResult Fail(string errorCode) => new(false, errorCode, null);
 }
 
 public sealed record SubscriptionCancellationResult(bool Success, string? ErrorCode);
@@ -119,12 +123,12 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
         try
         {
-            var request = await handler
+            var checkout = await handler
                 .HandleAsync(
                     new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown),
                     DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
-            return SubscriptionPurchaseResult.Ok(request.Data, request.Signature);
+            return SubscriptionPurchaseResult.Ok(checkout);
         }
         catch (InvalidOperationException ex)
         {

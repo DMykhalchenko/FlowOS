@@ -330,7 +330,8 @@ public sealed class ReconcileBillingWebhookHandlerTests
 
     private sealed class StubSignatureVerifier(bool valid) : IBillingSignatureVerifier
     {
-        public bool Verify(string data, string signature) => valid;
+        public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+            => Task.FromResult(valid);
     }
 
     private sealed class StubTokenHasher : IBillingTokenHasher

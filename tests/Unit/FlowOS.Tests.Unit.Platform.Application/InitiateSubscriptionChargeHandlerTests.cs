@@ -219,7 +219,8 @@ public sealed class InitiateSubscriptionChargeHandlerTests
 
     private sealed class StubProvider : IBillingProvider
     {
-        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
         public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
     }
@@ -230,7 +231,8 @@ public sealed class InitiateSubscriptionChargeHandlerTests
     {
         public BillingChargeContext? CapturedContext { get; private set; }
 
-        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
 
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context)
         {

@@ -6,4 +6,9 @@ namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 public enum BillingProvider
 {
     LiqPay = 0,
+
+    // #5162 — appended, not inserted: the column is `integer` (verified against the live
+    // `platform.billing_payment_methods.provider`), so a value placed anywhere but the end would
+    // relabel every stored row silently.
+    Monobank = 1,
 }

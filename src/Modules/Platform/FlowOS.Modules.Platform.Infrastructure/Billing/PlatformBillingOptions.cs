@@ -19,6 +19,17 @@ public sealed class PlatformBillingOptions
     public string LiqPayPublicKey { get; set; } = string.Empty;
     public string LiqPayPrivateKey { get; set; } = string.Empty;
 
+    // #5162 — the platform's Monobank ACQUIRING token (X-Token). One secret, not a pair: Monobank
+    // authenticates a server call by this header and signs its callbacks with its OWN key, which is fetched
+    // rather than configured (MonobankBillingPublicKeyCache). Empty is tolerated at bind time like the
+    // LiqPay pair above — a stand boots unconfigured and refuses only when a charge is actually attempted.
+    public string MonobankToken { get; set; } = string.Empty;
+
+    // The Monobank API root. Its own value rather than ApiBaseUrl, because the two acquirers can be
+    // configured on one stand — the selection decides which is USED, and a shared field would make a
+    // switch between them silently point one at the other's host.
+    public string MonobankApiBaseUrl { get; set; } = "https://api.monobank.ua/";
+
     // #3180f — the payer-facing description and the public URL LiqPay POSTs the authoritative charge result
     // to (the app's /platform/billing/callback — a deployment value). ApiBaseUrl is the LiqPay server-API
     // root the token charge is POSTed to; overridable so a non-prod environment can point elsewhere. The

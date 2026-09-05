@@ -49,7 +49,7 @@ public sealed class ReconcileBillingWebhookHandler
         // Reject a forgery BEFORE decoding or touching any row — the signature is the only authentication an
         // unauthenticated webhook has. Then let the acquirer's own adapter translate its payload into the
         // provider-agnostic result the core below works on (#5041).
-        if (!_signature.Verify(command.Data, command.Signature))
+        if (!await _signature.VerifyAsync(command.Data, command.Signature, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("platform.billing.invalid_signature");
 
         await ReconcileResultAsync(_callbacks.Translate(command.Data), cancellationToken).ConfigureAwait(false);
