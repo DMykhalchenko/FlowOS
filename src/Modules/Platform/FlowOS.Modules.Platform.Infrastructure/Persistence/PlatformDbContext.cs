@@ -36,6 +36,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
+    public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -208,6 +209,29 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .IsUnique()
              .HasFilter("status = 'Requested'")
              .HasDatabaseName("uq_privacy_requests_actor_type_pending");
+        });
+
+        // #5147 — DEC-117's SMS reserve channel. IPlatformGlobal, not IPlatformOwned: the subject is a
+        // PHONE NUMBER, not a person — the registration door sends one before any FlowOSUser exists.
+        builder.Entity<PhoneVerificationCode>(b =>
+        {
+            b.ToTable("phone_verification_codes", "platform");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).HasColumnName("id");
+            b.Property(c => c.Phone)
+             .HasConversion(phone => phone.Value, raw => AccountPhoneKey.Create(raw))
+             .HasColumnName("phone")
+             .HasMaxLength(20);
+            b.Property(c => c.Code).HasColumnName("code").HasMaxLength(6);
+            b.Property(c => c.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(c => c.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(c => c.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+            b.Property(c => c.AttemptCount).HasColumnName("attempt_count");
+
+            // FindLatestAsync orders by CreatedAtUtc DESC for every lookup — the one query this table
+            // exists to serve.
+            b.HasIndex(nameof(PhoneVerificationCode.Phone), nameof(PhoneVerificationCode.CreatedAtUtc))
+             .HasDatabaseName("ix_phone_verification_codes_phone_created_at");
         });
 
         // #4617 — the automated answer to a DataExport request. Platform-scoped like the request it

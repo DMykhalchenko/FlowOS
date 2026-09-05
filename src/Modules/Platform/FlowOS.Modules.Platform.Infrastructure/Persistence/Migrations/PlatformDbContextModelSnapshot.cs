@@ -400,6 +400,49 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", "public");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Identity.PhoneVerificationCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Phone", "CreatedAtUtc")
+                        .HasDatabaseName("ix_phone_verification_codes_phone_created_at");
+
+                    b.ToTable("phone_verification_codes", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics", b =>
                 {
                     b.Property<Guid>("TenantId")

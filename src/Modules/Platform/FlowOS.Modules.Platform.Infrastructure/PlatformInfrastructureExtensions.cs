@@ -230,6 +230,27 @@ public static class PlatformInfrastructureExtensions
 
         AddSocialProviders(services, configuration);
 
+        // #5147 — DEC-117's SMS reserve channel: the OTP entity's persistence, the TurboSMS transport
+        // behind ISmsSender, and the send/verify handlers. AddHttpClient<TInterface, TImplementation>
+        // mirrors the LiqPay transport above — a typed client pointed at the configured base address.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions.SectionName));
+        services.AddHttpClient<
+            FlowOS.Modules.Platform.Application.Identity.ISmsSender,
+            FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsSender>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions>>().Value;
+            client.BaseAddress = new Uri(o.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IPhoneVerificationCodeRepository,
+            FlowOS.Modules.Platform.Infrastructure.Identity.PhoneVerificationCodeRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountPhoneConfirmation,
+            FlowOS.Modules.Platform.Infrastructure.Identity.AccountPhoneConfirmationService>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.SendPhoneVerificationCodeHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.VerifyPhoneVerificationCodeHandler>();
+
         return services;
     }
 
