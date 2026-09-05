@@ -141,8 +141,15 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
         // Registration is checked FIRST because it is the narrower claim: it requires a code that was
         // claimed, unresolved and unspent, so it cannot fire for anyone merely verifying. The reverse
         // order would need verification to know about sign-in codes in order to decline them.
+        // #5149 — put the '+' on ONCE, here, and pass the same value down both branches. Telegram hands
+        // the number back with a leading '+' and without one, on the same stand, and a foreign number
+        // without one is refused by every downstream parser — a registration that never completes and a
+        // confirmed number stored in two different shapes. CanHandle has already established the
+        // self-share (IsSelfSharedContact), which is what makes this number international by definition.
+        var vouchedPhone = TelegramVouchedPhone.ToInternational(update.ContactPhoneNumber)!;
+
         if (await _signInRegistration
-                .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, update.ContactPhoneNumber!, cancellationToken)
+                .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, vouchedPhone, cancellationToken)
                 .ConfigureAwait(false))
         {
             await _sender.SendAsync(update.ChatId!.Value, PlatformTelegramReplies.SignedIn, cancellationToken)
@@ -150,7 +157,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
-        await VerifyPhoneAsync(update, cancellationToken).ConfigureAwait(false);
+        await VerifyPhoneAsync(update, vouchedPhone, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task GreetAsync(TelegramUpdate update, CancellationToken cancellationToken)
@@ -220,7 +227,8 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             .ConfigureAwait(false);
     }
 
-    private async Task VerifyPhoneAsync(TelegramUpdate update, CancellationToken cancellationToken)
+    private async Task VerifyPhoneAsync(
+        TelegramUpdate update, string vouchedPhone, CancellationToken cancellationToken)
     {
         var chatId = update.ChatId!.Value;
 
@@ -237,7 +245,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
-        if (!PhoneNumber.TryCreate(update.ContactPhoneNumber!, out var phone))
+        if (!PhoneNumber.TryCreate(vouchedPhone, out var phone))
         {
             _logger.LogWarning(
                 "Platform contact share from Telegram user {UserId} carried an unparseable phone number",
