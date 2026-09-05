@@ -2208,7 +2208,7 @@
     <value>Оплатити після</value>
   </data>
   <data name="Detail.Pay" xml:space="preserve">
-    <value>Оплатити {0}</value>
+    <value>Оплатити</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Оплата</value>

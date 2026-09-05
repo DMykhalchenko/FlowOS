@@ -23,6 +23,12 @@ namespace FlowOS.Tests.Component;
 // «Follow»/«Invite» landed next to it (#2519/#2543): one dock, two languages.
 public sealed class EventDetailPageTests : FlowOSTestContext
 {
+    // #5178 — the pay key names the VERB only; the amount lives in the body's price row. Held in one
+    // constant because two of the five assertions below are DoesNotContain: a label changed in the
+    // component and not here would make those pass trivially — the key could be offered and the negative
+    // assertion would still be true, which is precisely the money guard #3637 exists to hold.
+    private const string PayKeyLabel = "Pay";
+
     // A class that has ALREADY BEGUN. Most tests here want this: the conduct key («Провести заняття»)
     // appears only from StartUtc onwards, so the whole Conduct_* group depends on it being past —
     // `Conduct_KeyIsAbsent_BeforeTheClassBegins` even declares its own local `future` to say so.
@@ -1967,9 +1973,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == PayKeyLabel);
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Pay 250.00 UAH").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Contains("encoded-data", cut.Markup);
@@ -2005,7 +2011,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
         // Asserted against a dock that DID render keys, so an empty result cannot pass for the wrong reason.
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == PayKeyLabel);
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
         Assert.False(client.PaymentInitiated);
     }
@@ -2040,7 +2046,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == PayKeyLabel);
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
         Assert.False(client.PaymentInitiated);
     }
@@ -2072,7 +2078,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Pay 250.00 UAH").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-notice", cut.Markup));
         // The remedy is named, and no LiqPay form was rendered for a checkout that never existed.

@@ -2208,7 +2208,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pay after</value>
   </data>
   <data name="Detail.Pay" xml:space="preserve">
-    <value>Pay {0}</value>
+    <value>Pay</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Payment</value>

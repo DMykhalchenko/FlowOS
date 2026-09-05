@@ -996,10 +996,16 @@
                 // DebtDetail's «Записати платіж»), same as any other debt, not through the future-booking
                 // prepay flow. The time-state banner above already tells the viewer why (#3081) — no new
                 // copy needed here.
-                if (_paymentState is { OwesPayment: true } payment && _model.StartUtc > DateTimeOffset.UtcNow)
+                if (_paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow)
                 {
-                    var priceDisplay = Money.FromKopecks(payment.PriceKopecks).ToDisplay();
-                    keys.Add(new DockKey(Localizer["Detail.Pay", priceDisplay].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                    // #5178 — the key names the VERB only. The amount is already a body row two lines up
+                    // (the price row), and the dock's scarcest resource is width: on a three-key dock at
+                    // 390px «Оплатити 350.00 UAH» was the only key that was a sentence rather than a
+                    // verb, and it ran to the edge. Owner ruling, smith 2026-09-05; spec: "The key names
+                    // the verb only". The pay STEP in the body still names the sum — it is the last
+                    // surface before the provider, and sending someone to pay without saying how much is
+                    // a different defect from this one.
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
                 }
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
