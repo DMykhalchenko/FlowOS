@@ -21,6 +21,7 @@ public sealed class TelegramDbContext : DbContext
     public DbSet<TelegramGroupLinkCode> TelegramGroupLinkCodes => Set<TelegramGroupLinkCode>();
     public DbSet<TelegramBindingAdoptionCode> TelegramBindingAdoptionCodes => Set<TelegramBindingAdoptionCode>();
     public DbSet<PlatformTelegramBinding> PlatformTelegramBindings => Set<PlatformTelegramBinding>();
+    public DbSet<TelegramSignInCode> TelegramSignInCodes => Set<TelegramSignInCode>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -286,6 +287,37 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(x => x.ActorId)
              .HasDatabaseName("IX_platform_telegram_bindings_actor");
 
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // #5136 — the sign-in door's code. Platform-global (IPlatformGlobal): no tenant, and no actor
+        // either, because at issue time nobody is signed in. See the entity for why that is the whole
+        // difference from the three codes above it.
+        builder.Entity<TelegramSignInCode>(b =>
+        {
+            b.ToTable("telegram_sign_in_codes", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            b.Property(x => x.SessionSecretHash).HasColumnName("session_secret_hash").HasMaxLength(128).IsRequired();
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ClaimedTelegramUserId).HasColumnName("claimed_telegram_user_id");
+            b.Property(x => x.ClaimedAtUtc).HasColumnName("claimed_at_utc");
+            b.Property(x => x.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+
+            // Half the claim, so it must be unique on its own — the other half is the session secret,
+            // which is never a lookup key and therefore never indexed.
+            b.HasIndex(x => x.Code)
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_sign_in_codes_code");
+
+            // xmin is not boilerplate here. Consume() refuses a second spend by reading ConsumedAtUtc,
+            // and that check is TOCTOU on its own: two requests can both read an unconsumed row and both
+            // write it. For a phone binding a lost race costs a duplicate row; here it would issue a
+            // SECOND SESSION from one code, which is the thing the whole door exists to make impossible.
+            // The row version is what actually refuses the second writer.
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
 

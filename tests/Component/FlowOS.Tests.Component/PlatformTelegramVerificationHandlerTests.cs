@@ -35,8 +35,17 @@ public sealed class PlatformTelegramVerificationHandlerTests
         bindings.ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([]));
 
+        // #5136 — a shared contact can also COMPLETE a sign-in registration, and one handler owns that
+        // update type because the distinction needs a database read (see the handler). Returning false
+        // here is the ordinary case these tests are about: nothing claimed a sign-in code, so the
+        // contact is a plain verification and every assertion below means what it always meant.
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(false));
+
         var handler = new PlatformTelegramVerificationHandler(
-            bindings, phones, sender, new FakeTimeProvider(Now),
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
             NullLogger<PlatformTelegramVerificationHandler>.Instance);
 
         return (handler, bindings, phones, sender);
@@ -110,6 +119,26 @@ public sealed class PlatformTelegramVerificationHandlerTests
     {
         var (handler, _, _, _) = Build();
         Assert.False(handler.CanHandle(AMessage(text)));
+    }
+
+    // #5136 — a SIGN-IN code is not this handler's, and the exclusion has to be explicit. The processor
+    // dispatches to the first claimant and returns, so two handlers claiming `/start <code>` would be
+    // sorted by REGISTRATION ORDER — invisible at the point it breaks, and the loser's codes answered
+    // «це посилання більше не діє», which reads as an expired link rather than as a misroute.
+    [Fact]
+    public void CanHandle_ASignInCode_IsNotOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AStart(TelegramSignInCode.DeepLinkPrefix + "abc123")));
+    }
+
+    // Its control, and without it the test above is green for a handler that stopped claiming ANY start
+    // code — which would break verification entirely while looking like a tightened boundary.
+    [Fact]
+    public void CanHandle_AVerificationCode_IsStillOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.True(handler.CanHandle(AStart("abc123")));
     }
 
     // #4503's rule: a PERSONAL binding may only be made from a chat that belongs to exactly that person.
