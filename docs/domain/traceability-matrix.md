@@ -374,7 +374,7 @@ that doc for invariants and the full v1 event surface, not this table.
 ### TRC-DEVPLAT-002
 - Workflow: AppRegistration lifecycle
 - Invariants: `IPlatformOwned` (DEC-114); scope-widening requires a new app version + explicit
-  re-consent, never a silent grant; no payment-touching scope may ever be declared (DEC-093)
+  re-consent, never a silent grant; no payment-touching scope may ever be declared (DEC-094 rule 6)
 - Commands / Queries: SubmitAppForReview, PublishAppVersionSelfService, ApproveAppSubmission,
   RejectAppSubmission, SetAppVisibility, DeprecateAppVersion
 - Events: AppRegistrationSubmitted, AppVersionPublished, AppSubmissionApproved, AppSubmissionRejected,

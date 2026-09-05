@@ -9,7 +9,7 @@ Related:
   Epic child #2, #5035/PR #5173.
 - DEC-114 (`docs/domain/decision-log.md`) — `DeveloperAccount`/`AppRegistration` ratified `IPlatformOwned`;
   `TenantAppInstallation`/`WebhookDelivery` stay `ITenantOwned`.
-- DEC-093 — merchant-of-record posture; why no payment scope reaches a third-party app.
+- DEC-094 rule 6 — merchant-of-record posture; why no payment scope reaches a third-party app.
 - `docs/architecture/extensibility.md` — Provider Registry Model this module generalizes outward.
 - `docs/architecture/capability-catalog-and-extensions.md` — the no-untrusted-plugin-loading invariant
   ADR-0021 preserves rather than amends.
@@ -88,7 +88,7 @@ visibility change → deprecation. The epic ratifies **both** submission paths c
 - **Scope-widening on an installed app requires a new app version + explicit re-consent — never a
   silent grant.** A published app's declared `AppScopeSet` is immutable per version; widening it is
   publishing a new version, not mutating the old one.
-- No payment-touching scope may ever be declared by any version (DEC-093).
+- No payment-touching scope may ever be declared by any version (DEC-094 rule 6).
 
 **Indicative commands:** `SubmitAppForReview`, `PublishAppVersionSelfService`, `ApproveAppSubmission`,
 `RejectAppSubmission`, `SetAppVisibility`, `DeprecateAppVersion`.
@@ -159,7 +159,7 @@ trust.
 
 **Out of scope (v1, hard excludes — not deferred, rejected):**
 
-- **All Payments/financial data and any payment-touching app** (DEC-093 merchant-of-record posture).
+- **All Payments/financial data and any payment-touching app** (DEC-094 rule 6 merchant-of-record posture).
 - **The Trust ledger entirely** — `TrustLedger`, `TrustSignalIssued`, `ActEntryAppended`,
   `DisciplineMasteryBaseGranted`. Widening its actor list to include "Developer" under this epic's
   timeline is explicitly rejected as premature — a future DEC/M7-taxonomy-governance decision.
