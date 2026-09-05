@@ -15,10 +15,20 @@ public sealed class TelegramSignInCodeTests
 
     private static TelegramSignInCode Issued() => TelegramSignInCode.Issue("code-abc", Secret, Now);
 
+    // Signing IN: both steps at the same moment, because the person is already bound.
     private static TelegramSignInCode Resolved()
     {
         var code = Issued();
-        code.Resolve(TelegramUser, Now);
+        code.Claim(TelegramUser, Now);
+        code.Resolve(Now);
+        return code;
+    }
+
+    // REGISTERING: claimed at /start, and not resolvable until the contact arrives in a separate update.
+    private static TelegramSignInCode ClaimedOnly()
+    {
+        var code = Issued();
+        code.Claim(TelegramUser, Now);
         return code;
     }
 
@@ -80,11 +90,11 @@ public sealed class TelegramSignInCodeTests
     // not reach it, so the same tap arrives twice — and refusing it produced a contradiction the person
     // could read: «Готово», then «це посилання більше не діє», for one action taken once.
     [Fact]
-    public void Resolve_RedeliveredForTheSameTelegramAccount_IsIdempotent()
+    public void Claim_RedeliveredForTheSameTelegramAccount_IsIdempotent()
     {
         var code = Resolved();
 
-        code.Resolve(TelegramUser, Now);
+        code.Claim(TelegramUser, Now);
 
         Assert.True(code.IsResolved);
         Assert.Equal(TelegramUser, code.Consume(Secret, Now));
@@ -94,33 +104,33 @@ public sealed class TelegramSignInCodeTests
     // Telegram accounts answering one browser's code is a real collision, and silently overwriting who
     // is about to be signed in would be the worst possible reading of "be forgiving about repeats".
     [Fact]
-    public void Resolve_ByADifferentTelegramAccount_IsRefused()
+    public void Claim_ByADifferentTelegramAccount_IsRefused()
     {
         var code = Resolved();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => code.Resolve(TelegramUser + 1, Now));
-        Assert.Equal("telegram.signin_code.resolved_by_another", ex.Message);
+        var ex = Assert.Throws<InvalidOperationException>(() => code.Claim(TelegramUser + 1, Now));
+        Assert.Equal("telegram.signin_code.claimed_by_another", ex.Message);
     }
 
     // And the collision must not move the answer either — a refusal that had already overwritten the
     // account would be a refusal in message only.
     [Fact]
-    public void Resolve_ByADifferentTelegramAccount_LeavesTheFirstAnswerStanding()
+    public void Claim_ByADifferentTelegramAccount_LeavesTheFirstAnswerStanding()
     {
         var code = Resolved();
 
-        Assert.Throws<InvalidOperationException>(() => code.Resolve(TelegramUser + 1, Now));
+        Assert.Throws<InvalidOperationException>(() => code.Claim(TelegramUser + 1, Now));
 
         Assert.Equal(TelegramUser, code.Consume(Secret, Now));
     }
 
     [Fact]
-    public void Resolve_AfterExpiry_IsRefused()
+    public void Claim_AfterExpiry_IsRefused()
     {
         var code = Issued();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => code.Resolve(TelegramUser, code.ExpiresAtUtc.AddSeconds(1)));
+            () => code.Claim(TelegramUser, code.ExpiresAtUtc.AddSeconds(1)));
         Assert.Equal("telegram.signin_code.expired", ex.Message);
     }
 
@@ -149,11 +159,60 @@ public sealed class TelegramSignInCodeTests
         var fresh = Issued();
         Assert.False(fresh.IsRedeemable(Now));
 
+        Assert.False(ClaimedOnly().IsRedeemable(Now));
+
         var resolved = Resolved();
         Assert.True(resolved.IsRedeemable(Now));
         Assert.False(resolved.IsRedeemable(resolved.ExpiresAtUtc.AddSeconds(1)));
 
         resolved.Consume(Secret, Now);
         Assert.False(resolved.IsRedeemable(Now));
+    }
+
+    // THE REGISTRATION WINDOW, and the whole reason Claim and Resolve are two steps. Between /start and
+    // the shared contact there is no account yet, so the code must NOT be spendable — a browser waiting
+    // on the page would otherwise be sent to sign in to something that does not exist.
+    [Fact]
+    public void Consume_WhenOnlyClaimed_IsRefused()
+    {
+        var code = ClaimedOnly();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => code.Consume(Secret, Now));
+        Assert.Equal("telegram.signin_code.not_resolved", ex.Message);
+    }
+
+    // Its control: the SAME code, once the contact has resolved it, spends normally. Without this the
+    // test above is green for a code that can never be spent at all.
+    [Fact]
+    public void Consume_AfterTheContactResolvesIt_Works()
+    {
+        var code = ClaimedOnly();
+
+        code.Resolve(Now);
+
+        Assert.Equal(TelegramUser, code.Consume(Secret, Now));
+    }
+
+    // Resolving what nobody claimed would mean a code becoming spendable with no Telegram account behind
+    // it — a session issued to whoever holds the string.
+    [Fact]
+    public void Resolve_WithoutAClaim_IsRefused()
+    {
+        var code = Issued();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => code.Resolve(Now));
+        Assert.Equal("telegram.signin_code.not_claimed", ex.Message);
+    }
+
+    // Telegram redelivers the CONTACT update too, not only /start.
+    [Fact]
+    public void Resolve_Redelivered_IsIdempotent()
+    {
+        var code = ClaimedOnly();
+
+        code.Resolve(Now);
+        code.Resolve(Now);
+
+        Assert.Equal(TelegramUser, code.Consume(Secret, Now));
     }
 }

@@ -21,7 +21,8 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     session_secret_hash = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                     created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     expires_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    resolved_telegram_user_id = table.Column<long>(type: "bigint", nullable: true),
+                    claimed_telegram_user_id = table.Column<long>(type: "bigint", nullable: true),
+                    claimed_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     resolved_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     consumed_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)

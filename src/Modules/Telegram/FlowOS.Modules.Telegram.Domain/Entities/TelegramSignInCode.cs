@@ -62,8 +62,8 @@ public sealed class TelegramSignInCode : IPlatformGlobal
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset ExpiresAtUtc { get; private set; }
 
-    /// <summary>Which Telegram account pressed Start — written by the webhook, which knows this and
-    /// nothing about the browser. Not an actor: see the type comment.</summary>
+    /// <summary>Which Telegram account pressed Start — written by <see cref="Claim"/>, which knows this
+    /// and nothing about the browser. Not an actor: see the type comment.</summary>
     /// <remarks>
     /// NO CHAT ID HERE, and the omission is deliberate — the module's other platform-scoped aggregate,
     /// <see cref="PlatformTelegramBinding"/>, carries one because "a bot that cannot answer is
@@ -76,7 +76,9 @@ public sealed class TelegramSignInCode : IPlatformGlobal
     /// binding, which stores it for exactly that reason. Copying it here would be a second, staler
     /// place to look up the same chat.
     /// </remarks>
-    public long? ResolvedTelegramUserId { get; private set; }
+    public long? ClaimedTelegramUserId { get; private set; }
+
+    public DateTimeOffset? ClaimedAtUtc { get; private set; }
 
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
     public DateTimeOffset? ConsumedAtUtc { get; private set; }
@@ -103,43 +105,66 @@ public sealed class TelegramSignInCode : IPlatformGlobal
         };
     }
 
-    /// <summary>The deep link was followed. IDEMPOTENT for the Telegram account that already followed
-    /// it, and refused for any other.</summary>
+    /// <summary>Records WHO followed the deep link, without making the code spendable. Idempotent for
+    /// that same Telegram account, refused for any other.</summary>
     /// <remarks>
+    /// SPLIT FROM <see cref="Resolve"/> because the two branches of the door need them at different
+    /// moments, and collapsing them was only correct for one of the two.
+    ///
+    /// Signing IN, both happen at once: the person is already bound, so the moment we know who followed
+    /// the link we also know who to sign in.
+    ///
+    /// REGISTERING, they cannot. There is no account yet, and the number that will become its key
+    /// arrives in a SEPARATE update — the shared contact. Making the code spendable at `/start` would
+    /// open a window in which a waiting browser is sent to sign in to an account that does not exist;
+    /// worse, the contact may never arrive at all (a person presses Start and shares nothing), and then
+    /// a spendable code with no account behind it would last until it expired. So `/start` only claims,
+    /// and the contact resolves.
+    ///
     /// A REDELIVERED WEBHOOK IS NOT A SECOND TAP — it is the same tap arriving twice, which Telegram
-    /// does as a matter of course whenever our own acknowledgement did not get back to it. Treating it
-    /// as a conflict was this method's first shape and it produced a contradiction the person could
-    /// read: «Готово» from the first delivery, then «це посилання більше не діє» from the second, for
-    /// one action they took once. The second message was simply false (caught in review by Tesseract).
-    ///
-    /// The mistake underneath it was carrying <see cref="TelegramBindingAdoptionCode.Consume"/>'s
-    /// argument here. Spending is one-shot BY NATURE — that is what spending means — so refusing a
-    /// repeat is right there. Resolving is not: it records which Telegram account answered, and the
-    /// same account answering again records the same fact. The repository's own convention names this
-    /// (`MarkPresent_IsIdempotentOnRepeat`).
-    ///
-    /// WHO is what separates the two cases, and only one of them is an event: the same
-    /// <paramref name="telegramUserId"/> is a redelivery and must be quiet; a DIFFERENT one on an
-    /// already-resolved code is a real collision — two Telegram accounts answering one browser's
-    /// code — and must refuse loudly rather than silently overwrite who is about to be signed in.
+    /// does whenever our acknowledgement did not get back to it. Treating it as a conflict produced a
+    /// contradiction the person could read: «Готово» from the first delivery, «це посилання більше не
+    /// діє» from the second, for one action taken once (caught in review by Tesseract). WHO separates
+    /// the two cases: the same account is a redelivery and is silent; a DIFFERENT one on a claimed code
+    /// is a real collision — two Telegram accounts answering one browser — and refuses without moving
+    /// the answer already recorded.
     /// </remarks>
-    public void Resolve(long telegramUserId, DateTimeOffset now)
+    public void Claim(long telegramUserId, DateTimeOffset now)
     {
         if (ConsumedAtUtc is not null)
             throw new InvalidOperationException("telegram.signin_code.already_used");
 
-        if (ResolvedTelegramUserId is { } already)
+        if (ClaimedTelegramUserId is { } already)
         {
             if (already == telegramUserId)
                 return;
 
-            throw new InvalidOperationException("telegram.signin_code.resolved_by_another");
+            throw new InvalidOperationException("telegram.signin_code.claimed_by_another");
         }
 
         if (now > ExpiresAtUtc)
             throw new InvalidOperationException("telegram.signin_code.expired");
 
-        ResolvedTelegramUserId = telegramUserId;
+        ClaimedTelegramUserId = telegramUserId;
+        ClaimedAtUtc = now;
+    }
+
+    /// <summary>Makes a claimed code spendable — the browser may now exchange it for a session.
+    /// Idempotent, for the same reason <see cref="Claim"/> is.</summary>
+    public void Resolve(DateTimeOffset now)
+    {
+        if (ConsumedAtUtc is not null)
+            throw new InvalidOperationException("telegram.signin_code.already_used");
+
+        if (ClaimedTelegramUserId is null)
+            throw new InvalidOperationException("telegram.signin_code.not_claimed");
+
+        if (ResolvedAtUtc is not null)
+            return;
+
+        if (now > ExpiresAtUtc)
+            throw new InvalidOperationException("telegram.signin_code.expired");
+
         ResolvedAtUtc = now;
     }
 
@@ -156,7 +181,7 @@ public sealed class TelegramSignInCode : IPlatformGlobal
         if (ConsumedAtUtc is not null)
             throw new InvalidOperationException("telegram.signin_code.already_used");
 
-        if (ResolvedAtUtc is null || ResolvedTelegramUserId is not { } telegramUserId)
+        if (ResolvedAtUtc is null || ClaimedTelegramUserId is not { } telegramUserId)
             throw new InvalidOperationException("telegram.signin_code.not_resolved");
 
         if (now > ExpiresAtUtc)

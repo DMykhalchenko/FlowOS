@@ -603,6 +603,14 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ClaimedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("claimed_at_utc");
+
+                    b.Property<long?>("ClaimedTelegramUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("claimed_telegram_user_id");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -624,10 +632,6 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ResolvedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("resolved_at_utc");
-
-                    b.Property<long?>("ResolvedTelegramUserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("resolved_telegram_user_id");
 
                     b.Property<string>("SessionSecretHash")
                         .IsRequired()

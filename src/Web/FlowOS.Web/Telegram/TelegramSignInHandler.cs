@@ -86,7 +86,11 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
         // sign-in endpoint is for, and it is the one that spends the code.
         try
         {
-            row.Resolve(telegramUserId, _clock.GetUtcNow());
+            // SIGNING IN: both steps at once. The person is already bound, so the moment we know who
+            // followed the link we also know who to sign in — unlike the registration branch above,
+            // where the number that becomes the key has not arrived yet.
+            row.Claim(telegramUserId, _clock.GetUtcNow());
+            row.Resolve(_clock.GetUtcNow());
         }
         catch (InvalidOperationException ex)
         {

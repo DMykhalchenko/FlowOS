@@ -302,7 +302,8 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.SessionSecretHash).HasColumnName("session_secret_hash").HasMaxLength(128).IsRequired();
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
-            b.Property(x => x.ResolvedTelegramUserId).HasColumnName("resolved_telegram_user_id");
+            b.Property(x => x.ClaimedTelegramUserId).HasColumnName("claimed_telegram_user_id");
+            b.Property(x => x.ClaimedAtUtc).HasColumnName("claimed_at_utc");
             b.Property(x => x.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
 
