@@ -29,6 +29,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; background:var(--paper-1); border-radius:var(--r-pill); overflow:hidden; }
 .nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; padding:8px 18px; border-right:1px solid var(--line); }
 .nav-dock button:last-child { border-right:none; }
+.nav-dock button { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.nav-dock button.prim { color:var(--take); }
+.nav-dock button:disabled { opacity:.4; }
 </style>
 </head>
 <body>
@@ -46,10 +49,15 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <div class="lf"><label>Slug</label><input value="pro-praktyku" placeholder="my-first-article">
     <p class="err" style="display:none">The Slug field is required.</p>
   </div>
-  <div class="actions"><button class="submit">+ Створити сторінку</button></div>
 </div>
+<!-- #5122 — an editor surface has ONE dock, and it is the shell's: the three nav keys are REPLACED by
+     the editor's own, they do not sit underneath them. This mockup used to show an in-form «Створити»
+     button above a nav dock, which is neither what the page did (it drew a second dock) nor what canon
+     asks for. -->
 <div class="nav-dock">
-  <button>Стрічка</button><button>Календар</button><button>Профіль</button>
+  <button>✕<span>Закрити</span></button>
+  <button disabled title="Guide — coming soon">?<span>Guide</span></button>
+  <button class="prim">+<span>Створити</span></button>
 </div>
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}

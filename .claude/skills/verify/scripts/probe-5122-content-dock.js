@@ -72,6 +72,16 @@ const DOCKS = `JSON.stringify((() => {
     console.log(`edit dock keys: ${JSON.stringify(edit.shellKeys)}`);
   }
 
+  // A DIRECT load of the editor, not a drill-in. These are different code paths — the drill-in enters
+  // the dock while the circuit is already up, a fresh load races the component's own first render
+  // against the shell's LocationChanged handler (#2822's subject). A screenshot of a direct load is
+  // what first suggested they disagree.
+  await nav(send, `${base}${landed}`, 4000);
+  await sleep(3000);
+  const direct = JSON.parse(await evaluate(send, DOCKS));
+  check('a direct load of the editor also carries the editor keys', direct.shellKeys.length === 3 && !direct.shellKeys.includes('Стрічка'), true);
+  console.log(`direct-load dock keys: ${JSON.stringify(direct.shellKeys)}`);
+
   // Control, and the one this fix could plausibly break: leaving the editor must give the nav keys
   // back. Dock.Exit() on dispose is what does it, and a leaked dock (#2654/#2822) looks identical to a
   // working one until you navigate away.

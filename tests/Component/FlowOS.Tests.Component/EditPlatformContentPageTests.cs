@@ -35,6 +35,15 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
     }
 
+    // #5122 — the editor hands Закрити · Guide · Save to ShellDockState instead of drawing its own
+    // dock, so what these tests must read is the dock CONTRACT the shell consumes, not this component's
+    // markup. Same shape CreateClientPageTests already uses.
+    private IReadOnlyList<string> DockKeyLabels() =>
+        Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label).ToList();
+
+    private DockKey PrimaryDockKey() =>
+        Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary);
+
     [Fact]
     public void RendersInEnglish_WhenCultureIsEnglish()
     {
@@ -44,7 +53,10 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
             CultureInfo.CurrentUICulture = new CultureInfo("en");
             var cut = RenderPage();
 
-            cut.WaitForAssertion(() => Assert.Contains("Close", cut.Markup));
+            // #5122 — the keys live on the shell dock now, so they are NOT in this component's markup.
+            // Asserting on Markup here would fail for the right reason today and, once someone "fixed" it
+            // by matching any occurrence of the word, pass on the page title instead.
+            cut.WaitForAssertion(() => Assert.Contains("Close", DockKeyLabels()));
         }
         finally
         {
@@ -61,7 +73,7 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
             CultureInfo.CurrentUICulture = new CultureInfo("uk");
             var cut = RenderPage();
 
-            cut.WaitForAssertion(() => Assert.Contains("Закрити", cut.Markup));
+            cut.WaitForAssertion(() => Assert.Contains("Закрити", DockKeyLabels()));
         }
         finally
         {
@@ -102,20 +114,12 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
 
         cut.Find("input[name='page-slug']").Change("new-slug");
 
-        cut.WaitForAssertion(() =>
-        {
-            var saveButton = cut.Find(".ch-dk-prim");
-            Assert.True(saveButton.HasAttribute("disabled"));
-        });
+        cut.WaitForAssertion(() => Assert.False(PrimaryDockKey().Enabled));
 
         var checkbox = cut.Find(".ch-slug-warn input[type='checkbox']");
         checkbox.Change(true);
 
-        cut.WaitForAssertion(() =>
-        {
-            var saveButton = cut.Find(".ch-dk-prim");
-            Assert.False(saveButton.HasAttribute("disabled"));
-        });
+        cut.WaitForAssertion(() => Assert.True(PrimaryDockKey().Enabled));
     }
 
     [Fact]

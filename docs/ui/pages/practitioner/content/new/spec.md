@@ -19,11 +19,11 @@ Minimal creation form for a new content page: title + slug, slug auto-derived fr
 
 ## Component inventory
 
-`EditForm`+`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (canon field family) · `FlowButton` (Back ghost, Create submit).
+`EditForm`+`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (canon field family) · the **shell** `FlowDock`, driven through `ShellDockState` (Закрити · Guide (disabled) · Створити) — the page draws no dock of its own (#5122).
 
 ## Behaviour
 
-Title and Slug are two `FlowInput`s inside one `FlowForm`. Typing the title auto-populates the slug (kebab-cased) until the user manually edits the slug field, after which auto-derivation stops (`_slugManuallyEdited`). Submits via `EditForm.OnValidSubmit`; a caught `InvalidOperationException` is localized via `DomainErrorLocalizer` and shown inline; any other exception falls back to a generic message.
+Title and Slug are two `FlowInput`s inside one `FlowForm`. Typing the title auto-populates the slug (kebab-cased) until the user manually edits the slug field, after which auto-derivation stops (`_slugManuallyEdited`). The create action is the shell dock's primary key, not an in-form submit button: because a `DockKey` is a click handler rather than a `type="submit"`, the page holds its own `EditContext` and calls `Validate()` before creating, so `OnValidSubmit` still runs and the `DataAnnotations` rules still apply (#5122); a caught `InvalidOperationException` is localized via `DomainErrorLocalizer` and shown inline; any other exception falls back to a generic message.
 
 ## Required states (page-canon §8)
 
@@ -32,7 +32,7 @@ Title and Slug are two `FlowInput`s inside one `FlowForm`. Typing the title auto
 | forbidden (actor unresolved) | In-page `flow-state-panel` "Access unavailable", same soft-state pattern as the list page |
 | validation failure | Per-field `ValidationMessage` under Title/Slug; form stays editable |
 | mutation failure (domain) | `flow-inline-message-error` above the submit button, localized |
-| mutation in-flight | Submit button relabels to "Creating…" and disables |
+| mutation in-flight | The shell dock's primary key relabels to "Creating…" and disables (`DockKey.Enabled`) |
 | mutation success | Navigates directly to the new page's editor — no distinct success state on this page |
 
 ## Discrepancies / backlog

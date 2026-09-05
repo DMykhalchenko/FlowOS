@@ -25,6 +25,7 @@ const fs = require('fs');
 const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, assertPointerMedia } = require('./_cdp');
 
 const args = process.argv.slice(2);
+const SETTLE_MS = Number(process.env.FLOWOS_SHOT_SETTLE) || 1800;
 const themeArg = args.find(a => a.startsWith('--theme='));
 const theme = themeArg ? themeArg.slice('--theme='.length) : null;
 const hoverArg = args.find(a => a.startsWith('--hover='));
@@ -99,7 +100,11 @@ async function main() {
 
   for (const route of routes) {
     await nav(send, base + route);
-    await sleep(1800);
+    // A page whose data arrives after the settle is photographed MID-LOAD, and the photo then reads as
+    // the page — #5122's editor dock was captured as the nav dock this way, contradicting a probe that
+    // had measured it correctly. Raise it per-run for a route that loads over the circuit rather than
+    // slowing every shot: FLOWOS_SHOT_SETTLE=4000 node cdpshot.js …
+    await sleep(SETTLE_MS);
 
     // Assert the theme BEFORE capturing, per route — a redirect (the disciplines gate, an admin
     // tenant gate) reloads the document, and this is the only moment the claim "this PNG is dark" can
