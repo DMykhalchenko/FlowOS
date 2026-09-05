@@ -4781,6 +4781,10 @@ broken one (#4788).
   open. Rules 1, 2, 4 and 5 are unaffected; only the "stops there" conclusion of point 3 is corrected.
   Filed as **#5126**, tail of this same decision chain, replacing #5022 in
   `OrphanedHandlerGuardTests.KnownOrphans`.
+- **Ruling (DEC-118, 2026-09-05):** #5126's two acceptance criteria — the booking-surface shape and the
+  ClientBase-write trigger — are decided in DEC-118: `Booking` gains a nullable-tenant `BookingSubject`
+  (DEC-109's shape, not a second aggregate), and booking confirmation alone authorizes the write, not
+  attendance.
 
 ## DEC-108
 - Title: The studio's audience gets no separate feed entry when a guest teacher's collaboration
@@ -5495,3 +5499,59 @@ broken one (#4788).
   #5143 is rewritten against this entry before its own implementation resumes — not deleting the phone
   field, redirecting it into verification. #5138's open question (whether/when a Telegram-only account
   must add a second authenticator) is unaffected and still open.
+
+## DEC-118
+- Title: `Booking` gains a nullable-tenant `BookingSubject` instead of a second venue-less booking
+  surface; booking confirmation alone — not attendance — authorizes the no-studio `ClientBase` write
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-05, answering #5126's two acceptance criteria), recorded by QA
+- Supersedes: nothing — extends DEC-107's chain (the correction filed at #5126) and applies DEC-109's
+  precedent to a second aggregate
+- Related: DEC-107 (venue-less event stays a product goal; #5126 is its tail), DEC-109 (`ScheduleSlot`
+  precedent — nullable `TenantId` + `INullableTenantOwned`, owner distinct from tenant), DEC-032 (the
+  consent principle — own authenticated action), DEC-097 ruling 5 (participation alone does not supply
+  consent for a `TeacherStudentEdge`), INV-REL-002, #4952 (venue-less slot, shipped), #5126 (the
+  Feature this ruling unblocks)
+- Context: #5126 measured that #4952 closed the schema gap on `ScheduleSlot` but not the
+  calling-context gap: `Booking.Create`
+  (`src/Modules/Booking/FlowOS.Modules.Booking.Domain/Entities/Booking.cs:126`) still requires
+  non-nullable `TenantId`/`ClientId`; no `PlatformActorId`-based booking path exists anywhere;
+  `ActOccurrence.Open`/`OpenOnSchedule` remain tenant-required end to end. Two questions were explicit
+  acceptance criteria rather than something to guess at: (1) does a venue-less participant book
+  through a new `PlatformActorId`-only surface, or does `Booking.Create` grow a nullable-tenant path;
+  (2) does attendance gate the no-studio `ClientBase` write, or is booking confirmation alone
+  authoritative.
+- Decision:
+  1. **`Booking` gains a `BookingSubject` (discriminating `ClientId` vs `PlatformActorId`), `TenantId`
+     becomes `TenantId?`, and `Booking` adopts `INullableTenantOwned`** — the identical shape DEC-109
+     already gave `ScheduleSlot`. No second, parallel venue-less booking aggregate is introduced:
+     DEC-107 point 2 already rejected a separate tenantless flow on the grounds that a venue-less event
+     is "the same event spine, one input optional," and the identical reasoning holds for booking it —
+     a second aggregate would re-derive `Confirm`/`Cancel`/trial/attribution logic that has nothing to
+     do with tenancy. `Booking` becomes a fourth type in the nullable-tenant family this codebase
+     already runs deliberately (`ScheduleSlot`, `FlowOSUser`, now `Booking`) — a distinct family from
+     the fully marker-less one (`Subscription`/`BillingPaymentMethod`/`Platform…Tenants.Tenant`/
+     `Payments…PaymentProviderConnection`; see AGENTS.md's scope-marker table).
+  2. **Booking confirmation alone authorizes the no-studio `ClientBase` write; attendance/presence is
+     explicitly NOT a precondition.** DEC-032 already requires the person's own authenticated action
+     (self-booking/claim) for consent — the existing `ResolveOrCreateLinkedClientCommand` call sites
+     already gate on booking/purchase confirmation, never on attendance. DEC-097 ruling 5 already held
+     that mere participation does not supply consent for an automatic `TeacherStudentEdge` — gating on
+     attendance would answer presence, not agreement, and would not strengthen the consent case DEC-032
+     actually requires. Requiring attendance would also introduce a second, still-open dependency
+     (`ActOccurrence`'s tenant-required gap) that the booking-only path avoids entirely.
+  3. **`AddEventParticipantToClientBaseHandler`'s own signature is unaffected.** Its caller becomes an
+     `IOutboxEventHandler` in the Relationships module subscribing to `BookingConfirmed`, filtering on
+     `TenantId is null`. Its `KnownOrphans` entry is removed once that consumer exists.
+- Impacted Docs: this entry; `docs/domain/invariants.md` (`INV-REL-002` formalized in the same change —
+  it existed only in code comments/decision-log/tests before this); DEC-107 (chain-pointer added, that
+  entry itself left as originally recorded, matching this file's own convention for correcting a prior
+  already-merged entry).
+- Risks if Delayed: none new — #5126 was already correctly held open rather than implemented against a
+  guessed answer. The risk this entry removes is the class DEC-107's own correction named: implementing
+  against an unruled premise (a second aggregate, or an attendance gate) would be work built on an
+  answer the owner had not yet given.
+- Next Action: #5126 implemented in slices — (1) `Booking`/`BookingSubject`/nullable-tenant change, (2)
+  the venue-less booking entry surface, (3) the `BookingConfirmed` outbox consumer wiring +
+  `KnownOrphans` removal. Tracked under #5126.

@@ -119,6 +119,25 @@ This is a source of truth for:
 
 ---
 
+## Relationships
+
+### INV-REL-002
+- Context: Relationships
+- Aggregate: StudentProfile / Edge (Relationships module, `IPlatformOwned`)
+- Rule: For a no-studio event (no tenant), the only authoritative record of participation is the
+  practitioner's platform-scoped portable ClientBase — a participant must never be written to any
+  tenant-scoped `CRM.Client`. Enforced structurally: `AddEventParticipantToClientBaseCommand`
+  depends only on Relationships-module aggregates (`IPlatformOwned`, no `TenantId`) and cannot
+  reach `CRM.Client` by construction.
+- Severity: Critical
+- Error Code: `relationships.no_studio_participant_written_to_tenant_crm`
+- Notes: Named in code comments, DEC-032/DEC-107/DEC-118 and
+  `AddEventParticipantToClientBaseHandlerTests`, but had no entry here until DEC-118 (2026-09-05) —
+  documented now to close that drift, not because the rule changed. `INV-REL-001` is not currently
+  used anywhere in this codebase.
+
+---
+
 ## Scheduling
 
 ### INV-SCH-001
