@@ -20,6 +20,20 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
+@inject FlowOS.Web.Components.ShellGateState ShellGate
+
+@* #5153 — the key gate owes the person an explanation, and it goes FIRST because it is the reason
+   they are on this screen at all. The verification note further down is a footnote about the phone row
+   (#4823); it was never an instruction, and letting it act as one is what left the gate unexplained.
+   Own CSS rules rather than the disciplines page's .guide — Blazor scopes CSS per component, so a
+   borrowed class is an unstyled one (#4663). *@
+@if (ShellGate.HardGateActive && ShellGate.HardGateCategory == "security")
+{
+    <div class="sec-gate" role="status">
+        <span class="sec-gate-t">@Localizer["SecuritySettings.KeyGateTitle"]</span>
+        <p class="sec-gate-b">@Localizer["SecuritySettings.KeyGateBody"]</p>
+    </div>
+}
 
 @if (!string.IsNullOrWhiteSpace(StatusMessage))
 {

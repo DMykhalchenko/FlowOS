@@ -47,6 +47,25 @@ note below.
   behind the booking gate, by design**. `IdentityResult` failure is not an exception, so this write is
   netted inline (its own `if (!result.Succeeded)` check) rather than through `DomainAction`, which only
   catches `InvalidOperationException`.
+- **Key-gate banner** (#5153) — rendered ABOVE everything else in this body, and only while the
+  account-key hard gate is holding this circuit here (`ShellGateState.HardGateActive` with
+  `HardGateCategory == "security"`). It says three things in one breath: the rest of the product is
+  locked, this is why, and here is what releases it — because they are one fact and splitting them is
+  what made the first version unreadable.
+
+  **Why it exists at all.** #5137 shipped the gate without one. The owner's first live look reported
+  «не совсем понятно что требуется ввести номер телефона для разблокировки»: every category dimmed,
+  the dock locked, and the only thing on screen about any of it was the 13px muted verification note
+  below. That note was **correct as a footnote** about the row above it (#4823) and became the gate's
+  only instruction by accident — a second job it was never styled, worded or positioned for. It states
+  a FACT («номер не додано») where a REQUIREMENT was owed.
+
+  Mirrors the disciplines gate's banner (`page-canon.md` §5, which now says the banner belongs to ANY
+  hard gate rather than to that one category) — but **with its own CSS rules, not that page's**.
+  `.guide`/`.gl` live in `Student/SettingsPage.razor.css`, and Blazor scopes CSS per component, so
+  borrowing those class names here would give an *unstyled* element rather than an inherited one — the
+  same trap this spec already records for `.sec-edit` (#4663, #4736).
+
 - **Phone verification note** (#4823) — a line directly UNDER the phone row, not a section of its own: it
   is a fact about that row, and the person who has just typed a number is exactly who needs telling that a
   number is not proof of itself. Unverified → «Номер ще не підтверджено.» plus a `.sec-edit` text button

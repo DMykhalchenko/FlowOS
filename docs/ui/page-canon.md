@@ -80,6 +80,26 @@ in-app navigation walks straight out of it — the header wordmark alone was an 
 re-asserts on every navigation AND withholds the page body, which is what
 `PractitionerGateLayout`/`AdminDisciplineGateLayout` have always done with `@if (_allowed)`.
 
+**EVERY hard gate owes the person an explanation, and it is not a footnote (#5153).** The disciplines
+gate has always shown an inline guide banner while it holds — that banner is a property of HOLDING
+SOMEONE, not a feature of that one category, and this section previously read as though it belonged to
+disciplines alone. The key gate shipped without one and the defect was immediate: the owner's first
+live look reported «не совсем понятно что требуется ввести номер телефона для разблокировки». Every
+category was dimmed, the dock was locked, and the only thing on screen about it was a 13px muted line
+saying «Номер не додано» — a statement of FACT where a statement of REQUIREMENT was owed.
+
+So, for any gate that holds:
+
+- It says **why the person is here**, that the rest is locked, and that the two are the same fact —
+  not one of the three.
+- It says **what releases it**, in the imperative.
+- It is styled as the **most** prominent thing on that surface while it holds, not the least. A note
+  that was correct as a footnote about the row above it does not become an instruction by being given
+  a second job; it stays a footnote and the gate stays unexplained.
+- **A screenshot cannot verify any of this.** It answers "did it render", which is a different question
+  from "does the person know what is wanted" — the #5137 review had screenshots at both widths and both
+  themes, and the gap survived all of them.
+
 Onboarding is **not a separate wizard flow**. The "wizard" is just **filling the fields mandatory to activate a role**, done **on the settings surface** (the category-drum + contextual-dock surface — component-canon §4a). Canonical render: `pages/onboarding/mockup.html`; enforced in code by `DisciplinePicker` + `PractitionerGateLayout` / `AdminDisciplineGateLayout`.
 
 - **First-run (hard gate).** After registration the user has an account and lands in **settings** with the **«Дисципліни»** category active. Until disciplines are **saved**, every other category **and the nav-dock are locked** (shown, not hidden — lock glyph in the drum, dimmed dock). Saving activates access and **the feed forms by the chosen disciplines**.

@@ -3458,6 +3458,12 @@
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте номер телефону перед записом — поділіться контактом у Telegram-боті студії.</value>
   </data>
+  <data name="SecuritySettings.KeyGateTitle" xml:space="preserve">
+    <value>Потрібен номер телефону</value>
+  </data>
+  <data name="SecuritySettings.KeyGateBody" xml:space="preserve">
+    <value>Решта FlowOS залишається замкненою, доки номер не підтверджено — саме він визначає ваш акаунт. Підтвердьте його через Telegram нижче: номер надійде з Telegram, вводити його не треба.</value>
+  </data>
   <data name="SecuritySettings.PhoneNotAdded" xml:space="preserve">
     <value>Номер не додано — він надійде з Telegram.</value>
   </data>

@@ -591,4 +591,45 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
     }
+
+    // #5153 — the gate owes an explanation, and it shipped without one. The owner's first live look
+    // reported «не совсем понятно что требуется ввести номер телефона для разблокировки»: every
+    // category dimmed, the dock locked, and nothing on screen saying those were one fact.
+    [Fact]
+    public void WhileTheKeyGateHolds_TheSurfaceExplainsWhy()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("held@studio.test"), []);
+        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
+
+        var cut = Render<SecuritySettingsBody>();
+
+        Assert.NotEmpty(cut.FindAll(".sec-gate"));
+    }
+
+    // The control, and it is the half that matters more here: a banner that shows ALWAYS would pass the
+    // test above while telling every person who ever opens their own settings that the product is
+    // locked — a worse defect than the silence it replaces, and one no screenshot of the gated state
+    // would reveal.
+    [Fact]
+    public void WithNoGateHolding_TheSurfaceSaysNothingAboutBeingLocked()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("free@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        Assert.Empty(cut.FindAll(".sec-gate"));
+    }
+
+    // The gate can also be held by the DISCIPLINES gate, which is satisfied elsewhere entirely. Showing
+    // a phone-number instruction to someone held for disciplines would send them to the wrong control.
+    [Fact]
+    public void WhileANonKeyGateHolds_ThisSurfaceStaysQuiet()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser("held@studio.test"), []);
+        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "disciplines");
+
+        var cut = Render<SecuritySettingsBody>();
+
+        Assert.Empty(cut.FindAll(".sec-gate"));
+    }
 }
