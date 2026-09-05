@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -13,11 +13,11 @@ using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -84,6 +84,14 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .HasMaxLength(512);
             // #4789 — nullable SocialMediaLink VO, same conversion shape as Tenant.BillingContactEmail
             // above: additive-only, no verification semantics.
+            // #5135 — the email is optional now, so Identity's RequireUniqueEmail is off (see
+            // PlatformInfrastructureExtensions for why it HAD to be). Uniqueness moves here, filtered:
+            // two accounts may both have no email, and no two may share one. Identity's own index on
+            // NormalizedEmail is non-unique, so this adds the constraint rather than replacing it.
+            b.HasIndex(u => u.NormalizedEmail)
+             .IsUnique()
+             .HasFilter("\"NormalizedEmail\" IS NOT NULL")
+             .HasDatabaseName("ix_aspnetusers_normalized_email_unique");
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,

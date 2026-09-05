@@ -1,10 +1,11 @@
-using System.Net;
-using System.Web;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+using System.Web;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -117,7 +118,9 @@ public sealed class UnconfiguredSocialAuthDoorTests
         using var scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser($"link-unavailable-{Guid.NewGuid():N}@flowos.local");
+        var email = $"link-unavailable-{Guid.NewGuid():N}@flowos.local";
+
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));

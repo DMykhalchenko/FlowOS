@@ -105,7 +105,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
 
-        var host = FlowOSUser.CreateTenantUser(studio.HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(studio.HostEmail), tenantId, studio.HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), $"{studio.Slug} host");
         var hostActorId = new PlatformActorId(host.Id);

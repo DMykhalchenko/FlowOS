@@ -1,3 +1,7 @@
+using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -24,18 +28,15 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
-using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
-using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
-using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
-using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Tests.Component;
 
@@ -655,7 +656,7 @@ public sealed class EventDetailClientTests
     {
         public override Task<FlowOSUser?> FindByIdAsync(string userId)
         {
-            var user = FlowOSUser.CreatePlatformUser("actor@example.com");
+            var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("actor@example.com"), "actor@example.com");
             user.EmailConfirmed = emailConfirmed;
             user.PhoneNumberConfirmed = phoneConfirmed;
             return Task.FromResult<FlowOSUser?>(user);

@@ -47,11 +47,11 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20260108) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var host = FlowOSUser.CreateTenantUser(HostEmail, tenantId);
+        var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "S8 host");
 
-        var practitioner = FlowOSUser.CreateTenantUser(PractitionerEmail, tenantId);
+        var practitioner = FlowOSUser.CreateTenantUser(SeedPhones.For(PractitionerEmail), tenantId, PractitionerEmail);
         practitioner.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(practitioner, DemoPassword).ConfigureAwait(false), "S8 practitioner");
 
@@ -137,7 +137,7 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         var students = new List<(PlatformActorId ActorId, string Email)>();
         foreach (var studentEmail in new[] { "s8.student1@demo.flowos.ua", "s8.student2@demo.flowos.ua", "s8.student3@demo.flowos.ua" })
         {
-            var studentUser = FlowOSUser.CreatePlatformUser(studentEmail);
+            var studentUser = FlowOSUser.CreatePlatformUser(SeedPhones.For(studentEmail), studentEmail);
             studentUser.EmailConfirmed = true;
             ThrowIfFailed(await userManager.CreateAsync(studentUser, DemoPassword).ConfigureAwait(false), $"S8 {studentEmail}");
             students.Add((new PlatformActorId(studentUser.Id), studentEmail));

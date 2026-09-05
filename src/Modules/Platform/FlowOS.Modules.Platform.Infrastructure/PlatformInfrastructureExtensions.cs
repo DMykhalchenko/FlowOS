@@ -43,7 +43,18 @@ public static class PlatformInfrastructureExtensions
             options.Password.RequireUppercase = true;
             options.Password.RequireLowercase = true;
             options.Password.RequireNonAlphanumeric = true;
-            options.User.RequireUniqueEmail = true;
+            // #5135 — OFF, and not as a relaxation: with it ON, Identity's own UserValidator refuses a
+            // user whose email is empty (it validates the email whenever this flag is set), so an
+            // optional email is impossible while it is true. The email is a contact field and a reserve
+            // authenticator now; the ACCOUNT KEY is the phone in UserName, whose uniqueness comes from
+            // Identity's existing unique index on NormalizedUserName.
+            //
+            // Email uniqueness is not abandoned with it — it moves to a FILTERED unique index on
+            // NormalizedEmail (PlatformDbContext), which two accounts without an email do not collide
+            // in, because NULLs do not collide in a unique index the way '' would. That distinction is
+            // load-bearing: an empty string is an ordinary value there and would let exactly one
+            // email-less account exist.
+            options.User.RequireUniqueEmail = false;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             options.Lockout.MaxFailedAccessAttempts = 5;
         })
