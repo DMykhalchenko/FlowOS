@@ -158,7 +158,11 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // read "Pay via LiqPay" and the hint promised LiqPay's Apple Pay / Google Pay, both rendered
         // above a monobank link: the one studio this whole change exists for would have been told the
         // wrong acquirer's name on the button that takes their payer somewhere else.
-        var visible = cut.Markup;
+        // VISIBLE TEXT, not cut.Markup. The markup carries the acquirer's URL in an href/action, so a
+        // markup-wide search for "LiqPay" answers about the address rather than about the copy — an
+        // instrument that cannot tell the two apart cannot say no about either. (Measured: the positive
+        // control below passed with the hint neutralised, because the URL kept matching.)
+        var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
         Assert.DoesNotContain("LiqPay", visible, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Apple Pay", visible, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Google Pay", visible, StringComparison.OrdinalIgnoreCase);
@@ -194,6 +198,14 @@ public sealed class CheckoutPageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
         Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
+
+        // #5180 (review, Tesseract) — the POSITIVE half, and it is what holds the negative half up. On
+        // the LiqPay rail the page SHOULD name LiqPay and SHOULD promise the wallet methods, because
+        // there they are true. Without this, the three DoesNotContain assertions in the monobank test are
+        // satisfied by copy that names nothing anywhere: neutralise Checkout.RedirectHint some day — a
+        // plausible tidy-up once the CTA went neutral — and the suite stays green while a LiqPay payer
+        // stops being told which acquirer they are going to.
+        Assert.Contains("LiqPay", string.Concat(cut.Nodes.Select(n => n.TextContent)), StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class NoRailConnections : IPaymentProviderConnectionsClient
