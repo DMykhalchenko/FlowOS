@@ -5353,11 +5353,22 @@ broken one (#4788).
     of the *new* number through Telegram. Without this, a reserve authenticator becomes a takeover path
     for the very key it was meant to only unlock — exactly the hole making phone the key was supposed to
     close.
-  - **This is also the fix for the risk #5132 raised** ("losing the bound Telegram account means losing
-    the FlowOS account irrecoverably"): it does not need a separate recovery mechanism. A person who lost
-    their Telegram account signs in through a reserve authenticator and binds a *new* Telegram account;
+  - **This closes the risk #5132 raised only for an account that already holds a second authenticator**
+    ("losing the bound Telegram account means losing the FlowOS account irrecoverably"): such a person
+    signs in through the reserve authenticator and binds a *new* Telegram account;
     `PlatformTelegramBinding`'s existing revoke-older-active-bindings behaviour (DEC-101) is exactly the
-    supersession this replacement needs. #5138 implements this path, not a new one.
+    supersession this replacement needs — no new mechanism, just this model applied.
+  - **It does NOT close the risk for the account the new door actually produces** (caught in review —
+    Zenbook, on #5140). An account created through the Telegram deep-link door has no email, no
+    password, and no Google/Meta login — Telegram is its *only* authenticator, singular, at the moment
+    it is created. For exactly that account, "sign in through a reserve authenticator" has nothing to
+    sign in through, and losing Telegram is still unrecoverable under this model alone. The model makes
+    recovery **possible** wherever a second authenticator exists; it does not make a second authenticator
+    **exist**. Whether and when a Telegram-only account is offered or required to add one is genuinely
+    undecided and is #5138's actual open question, not a foregone implementation of an already-closed
+    decision — its own body frames it exactly this way ("в какой момент ему предлагается завести
+    резерв — сразу после регистрации, или это добровольно и навсегда необязательно"), and this entry
+    must not read as though it settled that ahead of #5138.
   - **The precise, machine-checkable invariant behind "canonicalization needs no country logic" (sharpened
     in review — Tesseract raised it, Zenbook restated it as a guard rather than a paragraph):** the reason
     the account-key phone type never needs country-specific parsing is **not** "Telegram is the only
@@ -5378,10 +5389,15 @@ broken one (#4788).
   exception register is NOT affected** — this decision introduces no new marker-less aggregate or scope
   marker; `PlatformTelegramBinding`'s `IPlatformOwned` status is unchanged and already ratified by
   DEC-101.
-- Risks if Delayed: none remaining for this entry — decided and recorded in the same change. The risk
-  this entry closes for the *feature* (irrecoverable account loss on a lost Telegram binding) is resolved
-  by the model itself, not left open for #5138 to re-decide.
+- Risks if Delayed: none remaining for recording this entry — decided and recorded in the same change.
+  **One risk stays genuinely open, not closed by this entry** (caught in review, #5140): an account
+  created through the new Telegram deep-link door has exactly one authenticator at creation time, so
+  "sign in via reserve, then rebind Telegram" has no reserve to sign in through for that account. This
+  entry closes the recoverability risk only for an account that holds a second authenticator; whether and
+  when a Telegram-only account is offered or required to add one is #5138's open question, stated as such
+  in its own body, and unresolved here.
 - Next Action: #5134 implements the canonical key type honoring the invariant above (not "no other
   doors", but "a typed number never becomes the key"); #5135/#5136/#5137 build the identifier/UserName
-  and deep-link door on top of it; #5138 implements reserve-authenticator sign-in with the
+  and deep-link door on top of it; #5138 decides and implements the still-open question above (timing/
+  mandatoriness of a second authenticator for a Telegram-only account) and, whatever it picks, the
   cannot-change-the-number guard as a tested invariant, not documentation alone.
