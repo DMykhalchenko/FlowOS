@@ -31,6 +31,14 @@ internal sealed class TelegramSignInCodeRepository : ITelegramSignInCodeReposito
     public Task<TelegramSignInCode?> FindByCodeAsync(string code, CancellationToken cancellationToken)
         => _db.TelegramSignInCodes.FirstOrDefaultAsync(c => c.Code == code, cancellationToken);
 
+    public Task<TelegramSignInCode?> FindClaimedUnresolvedAsync(long telegramUserId, CancellationToken cancellationToken)
+        => _db.TelegramSignInCodes
+            .Where(c => c.ClaimedTelegramUserId == telegramUserId
+                        && c.ResolvedAtUtc == null
+                        && c.ConsumedAtUtc == null)
+            .OrderByDescending(c => c.ClaimedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

@@ -15,6 +15,13 @@ namespace FlowOS.Web.Telegram;
 /// order the two are registered in. The processor dispatches to the first claimant and returns, so
 /// without that the loser's codes would come back as «це посилання більше не діє»: an answer that reads
 /// as an expired link rather than as a misroute.</para>
+/// <para><b>The shared contact is NOT handled here, and that is forced rather than chosen.</b>
+/// <c>CanHandle</c> is synchronous and the processor dispatches to the FIRST claimant, so telling a
+/// registration contact apart from a verification contact — which needs a database read, since the only
+/// difference is whether this Telegram account has a claimed sign-in code waiting — cannot happen in the
+/// dispatcher at all. Two handlers both claiming self-shared contacts would be sorted by registration
+/// order, which is exactly the failure the deep-link prefix exists to avoid. So one claimant owns that
+/// update type and branches internally, after the lookup.</para>
 public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
 {
     private const string StartCommand = "/start";
@@ -63,20 +70,29 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
         var binding = await _bindings.FindActiveByTelegramUserIdAsync(telegramUserId, cancellationToken).ConfigureAwait(false);
         if (binding is null)
         {
-            // REGISTRATION, and it is deliberately not built here yet: it needs an account, and the
-            // factory that creates one is #5135's (`CreatePlatformUser(AccountPhoneKey, …)`), which is
-            // not on main. Building it against a signature that is still in review would be work to redo.
-            //
-            // The ORDER it will need is already decided and is not the obvious one: `/start` must NOT
-            // resolve the code — it only asks for the contact. The contact arrives as a SEPARATE update,
-            // and between the two there would otherwise be a window where the code is consumable and no
-            // account exists yet, so a browser waiting on the page would be sent to sign in to nothing.
-            // The account and the binding are created on the contact, and only then is the code resolved.
-            _logger.LogInformation(
-                "Sign-in code {Code} came from Telegram user with no active binding — registration branch is not built yet (#5136)",
-                code);
+            // REGISTERING. The code is CLAIMED here and deliberately not resolved: there is no account
+            // yet, and the number that will become its key arrives in a separate update — the shared
+            // contact. Resolving now would let a waiting browser be sent to sign in to nothing, and the
+            // contact may never arrive at all (a person presses Start and shares nothing), which time
+            // does not fix.
+            try
+            {
+                row.Claim(telegramUserId, _clock.GetUtcNow());
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogInformation("Sign-in code {Code} was not claimable: {Reason}", code, ex.Message);
+                await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken).ConfigureAwait(false);
+                return;
+            }
 
-            await _sender.SendAsync(chatId, PlatformTelegramReplies.StartFirst, cancellationToken).ConfigureAwait(false);
+            await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // The number is asked for, never typed: Telegram vouches for what it sends back, and a typed
+            // one is a claim (DEC-116). Completing the registration belongs to whoever handles that
+            // contact — see the note on this class about why that cannot be a second handler.
+            await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
