@@ -26,8 +26,8 @@ namespace FlowOS.Tests.Architecture.Web;
 // So it is a test. A rule that depends on someone remembering it is the rule this repo keeps re-learning.
 public sealed class ScopedCssBorrowGuardTests
 {
-    // THE DEFECT IS WIDER THAN THE COMPONENT THAT SURFACED IT — 57 borrows across these nine, measured
-    // by this guard on the commit that introduced it. They are frozen here rather than fixed in the same
+    // THE DEFECT IS WIDER THAN THE COMPONENT THAT SURFACED IT — these seven, measured by this guard on
+    // the commit that introduced it. They are frozen here rather than fixed in the same
     // change for the reason `WebClientScopeIsolationGuardTests` freezes its own: a guard that cannot be
     // turned on until every violation is gone is a guard that does not get turned on, and each of these
     // is a real visual change to a real surface that deserves its own eyes. #5181 drains the list.
@@ -42,15 +42,30 @@ public sealed class ScopedCssBorrowGuardTests
         ["MembershipDetail"] = "borrows .spd-* from SpaceDetail",
         ["OrderDetail"] = "borrows .spd-* from SpaceDetail",
         ["PlatformContentPublicPage"] = "borrows from PublicContentPage",
-        ["PractitionerProfilePage"] = "borrows .pf-* from Profile",
         ["SlotDetail"] = "borrows .spd-* from SpaceDetail",
-        ["StudentProfilePage"] = "borrows .pf-* from Profile",
         ["WaitlistDetail"] = "borrows .spd-* from SpaceDetail",
     };
 
-    // A class token in markup: class="a b @(x ? "c" : "")" — the literal runs only, which is what a
-    // stylesheet can match anyway.
-    private static readonly Regex ClassAttribute = new("""class\s*=\s*"([^"]*)""", RegexOptions.Compiled);
+    // A class attribute, captured to the end of the line rather than to the next quote — because the
+    // next quote is usually not the end of the attribute. Tesseract measured this on the very markup
+    // this PR fixes: in `class="dd-opt @(_method == methodId ? "dd-opt--on" : "")"` a capture that stops
+    // at the first inner quote yields `dd-opt @(_method == methodId ? ` and never sees `dd-opt--on`.
+    // That is the worst blind spot this guard could have: STATE MODIFIERS (`--on`, `--busy`, `--error`)
+    // live almost exclusively inside those ternaries, and a borrowed modifier renders unstyled in
+    // exactly the state a screenshot is least likely to catch.
+    //
+    // But the wider capture may NOT simply be tokenized whole, and the first attempt to do so is why
+    // this comment is long. Razor expressions inside the attribute carry ordinary C# identifiers, and
+    // some of those collide with real class names other components define — `row`, `on`, `off`, `dot`,
+    // `k`. Tokenizing the whole region reported seven confident false borrows (`EventDetail` "uses"
+    // `.row` because `@(row.IsX ? …)` mentions a loop variable). Over-capturing is only safe when the
+    // filter downstream can reject the excess, and the owners map cannot: a short generic identifier is
+    // indistinguishable from a short generic class. So only LITERAL class text is read — bare tokens
+    // before any `@`, and the contents of quoted strings, which is where a ternary keeps its modifier.
+    private static readonly Regex ClassAttribute = new("""class\s*=\s*"([^\r\n>]*)""", RegexOptions.Compiled);
+    private static readonly Regex QuotedLiteral = new("\"([^\"]*)\"", RegexOptions.Compiled);
+    private static readonly Regex ClassToken = new(@"^[A-Za-z][\w-]*$", RegexOptions.Compiled);
+
     private static readonly Regex Selector = new(@"\.(?<cls>[a-zA-Z_][\w-]*)", RegexOptions.Compiled);
 
     [Fact]
@@ -123,12 +138,8 @@ public sealed class ScopedCssBorrowGuardTests
 
             foreach (Match m in ClassAttribute.Matches(File.ReadAllText(razor)))
             {
-                foreach (var raw in m.Groups[1].Value.Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                foreach (var raw in LiteralClassNames(m.Groups[1].Value))
                 {
-                    // Razor expressions inside the attribute are not literal class names.
-                    if (raw.Contains('@', StringComparison.Ordinal) || raw.Contains('(', StringComparison.Ordinal))
-                        continue;
-
                     if (mine.Contains(raw) || global.Contains(raw))
                         continue;
 
@@ -167,6 +178,28 @@ public sealed class ScopedCssBorrowGuardTests
         => !global.Contains(cls)
             && owners.TryGetValue(cls, out var definedBy)
             && !definedBy.Contains(component, StringComparer.Ordinal);
+
+    // Literal class text only: everything before the first Razor expression, plus the contents of every
+    // quoted string (a ternary's `"dd-opt--on"`). Never a bare identifier inside an expression.
+    private static IEnumerable<string> LiteralClassNames(string attributeValue)
+    {
+        // The capture runs past the attribute's own closing quote (it stops at the line end or `>`), so
+        // the bare run ends at whichever comes first: the closing quote, or the first Razor expression.
+        var at = attributeValue.IndexOf('@', StringComparison.Ordinal);
+        var quote = attributeValue.IndexOf('"', StringComparison.Ordinal);
+        var bareEnd = Math.Min(at < 0 ? attributeValue.Length : at, quote < 0 ? attributeValue.Length : quote);
+        var literal = attributeValue[..bareEnd];
+
+        var names = literal.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ToList();
+
+        if (at >= 0)
+        {
+            foreach (Match q in QuotedLiteral.Matches(attributeValue[at..]))
+                names.AddRange(q.Groups[1].Value.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        return names.Where(n => ClassToken.IsMatch(n));
+    }
 
     private static Dictionary<string, List<string>> ScopedClassOwners(string webRoot)
     {
@@ -207,7 +240,21 @@ public sealed class ScopedCssBorrowGuardTests
             if (brace < 0)
                 continue;
 
-            foreach (Match m in Selector.Matches(block[..brace]))
+            // `::deep` is Blazor's SANCTIONED way for a parent's stylesheet to reach into a child's
+            // markup — the scope attribute lands on the ancestor and descendants match unscoped. So a
+            // class behind `::deep` is not a definition this guard may attribute to the writing
+            // component: `Profile.razor.css`'s `.pf-nebula ::deep .fa-ambient` legitimately styles
+            // FlowAvatar's own element, and counting it as "Profile owns .fa-ambient" reported
+            // FlowAvatar as a borrower of a class that is deliberately styled from outside. Only the
+            // ancestor half — the part before `::deep`, which is the writer's own markup — is a
+            // definition. Found by widening the capture in this same PR: the widened guard's first new
+            // finding was this false positive, which is the other half of getting the aim right.
+            var selectorText = block[..brace];
+            var deep = selectorText.IndexOf("::deep", StringComparison.Ordinal);
+            if (deep >= 0)
+                selectorText = selectorText[..deep];
+
+            foreach (Match m in Selector.Matches(selectorText))
                 into.Add(m.Groups["cls"].Value);
         }
     }
