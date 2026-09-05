@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -28,21 +29,48 @@ namespace FlowOS.Modules.Booking.Domain.Events;
 // comment above): it belongs to Payments, and OrderOnBookingConfirmedHandler resolves it fresh from
 // TenantTrialPolicy at drain time, exactly as it already resolves a priced class's amount from the slot at
 // drain time rather than trusting a value baked in at booking time.
+//
+// DEC-119 — TenantIdOrNull/Subject are the CANONICAL, possibly-venue-less state. TenantId/ClientId
+// below are a backward-compatible IN-MEMORY view kept at their original names AND types for the many
+// existing consumers (Payments/Web notification handlers) that only ever see a tenant-scoped booking
+// today; see the DEC-119 addendum and Booking.cs's own facade. Both throw only for a venue-less
+// booking's event, a state no consumer before #5158 could receive.
+//
+// This event is never dispatched in-memory (AGENTS.md: outbox consumption only) — every real consumer
+// (OrderOnBookingConfirmedHandler among them) deserializes it back from JSON into its OWN local
+// payload record rather than this type. [JsonPropertyName] below keeps "TenantId"/"ClientId" as the
+// serialized keys with their original {Value: guid} shape, so every existing local payload record
+// keeps deserializing correctly with zero edits. ClientIdOrNull exists ONLY to carry that key; nothing
+// in this codebase reads it as a C# member.
 public sealed record BookingConfirmed(
-    TenantId TenantId,
+    [property: JsonPropertyName("TenantId")] TenantId? TenantIdOrNull,
     BookingId BookingId,
-    ClientId ClientId,
+    BookingSubject Subject,
     SlotId SlotId,
     Guid? MembershipId,
     bool IsTrial,
     DateTimeOffset OccurredAtUtc,
     bool IsDiscountedTrial = false) : ICarriesPersonalData
 {
+    [JsonIgnore]
+    public TenantId TenantId => TenantIdOrNull
+        ?? throw new InvalidOperationException("booking.tenant_id_not_applicable_for_platform_subject");
+
+    [JsonIgnore]
+    public ClientId ClientId => Subject.AsClientId();
+
+    [JsonPropertyName("ClientId")]
+    public ClientId? ClientIdOrNull => Subject.Kind == BookingSubjectKind.Client ? Subject.AsClientId() : null;
+
     // #4618 — the event names the personal data it carries and the CLIENT it is about. This
     // module knows nothing of accounts, and deliberately: whether a person signed in behind
     // this client is CRM's knowledge, resolved later and elsewhere.
     public void Describe(IPersonalDataWriter writer) =>
-        writer.About(PersonalDataSubject.Client(TenantId, ClientId.Value), "booking.booking")
+        writer.About(
+                  TenantIdOrNull.HasValue
+                      ? PersonalDataSubject.Client(TenantIdOrNull.Value, Subject.Id)
+                      : PersonalDataSubject.Actor(Subject.AsPlatformActorId()),
+                  "booking.booking")
               .Field("booking_id", BookingId.Value.ToString())
               .Field("slot_id", SlotId.Value.ToString())
               .Field("status", "Confirmed")

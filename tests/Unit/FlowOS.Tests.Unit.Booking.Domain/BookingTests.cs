@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.Events;
@@ -470,5 +471,94 @@ public sealed class BookingTests
 
         Assert.False(booking.IsTrial);
         Assert.Empty(booking.DomainEvents.OfType<TrialClassClaimed>());
+    }
+
+    // DEC-119 — the backward-compatible facade: every tenant-scoped booking (the only kind that
+    // existed before #5158) must keep returning the exact same TenantId/ClientId it always did,
+    // through the exact same non-nullable, non-throwing properties every existing consumer reads.
+    [Fact]
+    public void Create_TenantScoped_TenantIdAndClientIdMatchWhatWasPassedIn()
+    {
+        var tenantId = TenantId.New();
+        var clientId = ClientId.New();
+
+        var booking = BookingAggregate.Create(tenantId, clientId, SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Equal(tenantId, booking.TenantId);
+        Assert.Equal(clientId, booking.ClientId);
+        Assert.Equal(BookingSubjectKind.Client, booking.Subject.Kind);
+    }
+
+    // DEC-119/#5158 — the venue-less counterpart. No tenant, no CRM client: the aggregate must accept
+    // a PlatformActorId subject with a null tenant, and its own TenantId/ClientId legacy accessors —
+    // reachable only by code that has not been updated for the venue-less case — must throw rather
+    // than fabricate a value, so a bug that forgets to check IsVenueLess fails loudly instead of
+    // silently mis-scoping data.
+    [Fact]
+    public void CreateForVenuelessEvent_HasNoTenant_AndLegacyAccessorsThrow()
+    {
+        var actorId = PlatformActorId.New();
+
+        var booking = BookingAggregate.CreateForVenuelessEvent(actorId, SlotId.New(),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Null(booking.TenantIdOrNull);
+        Assert.Equal(BookingSubjectKind.PlatformActor, booking.Subject.Kind);
+        Assert.Equal(actorId, booking.Subject.AsPlatformActorId());
+        Assert.Throws<InvalidOperationException>(() => booking.TenantId);
+        Assert.Throws<InvalidOperationException>(() => booking.ClientId);
+
+        var created = booking.DomainEvents.OfType<BookingCreated>().Single();
+        Assert.Null(created.TenantIdOrNull);
+        Assert.Equal(BookingSubjectKind.PlatformActor, created.Subject.Kind);
+        Assert.Throws<InvalidOperationException>(() => created.TenantId);
+        Assert.Throws<InvalidOperationException>(() => created.ClientId);
+    }
+
+    [Fact]
+    public void CreateForVenuelessEvent_WhenBookerIsSlotInstructor_ThrowsInstructorCannotBookOwnClass()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForVenuelessEvent(PlatformActorId.New(), SlotId.New(),
+                bookerIsSlotInstructor: true, slotStatusIsBookingOpen: true,
+                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
+
+        Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
+    }
+
+    [Fact]
+    public void CreateForVenuelessEvent_WhenClassAlreadyStarted_ThrowsClassAlreadyStarted()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForVenuelessEvent(PlatformActorId.New(), SlotId.New(),
+                bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                slotStartUtc: now, nowUtc: now));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // Confirm/Cancel must not go through the throwing legacy TenantId/ClientId properties
+    // internally — a venue-less booking's own lifecycle methods would break on its own state.
+    [Fact]
+    public void ConfirmAndCancel_OnAVenuelessBooking_DoNotThrow()
+    {
+        var booking = BookingAggregate.CreateForVenuelessEvent(PlatformActorId.New(), SlotId.New(),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        var confirmed = booking.DomainEvents.OfType<BookingConfirmed>().Single();
+        Assert.Null(confirmed.TenantIdOrNull);
+        Assert.Equal(BookingSubjectKind.PlatformActor, confirmed.Subject.Kind);
+
+        booking.Cancel(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), TimeSpan.Zero, "client_requested");
+        var cancelled = booking.DomainEvents.OfType<BookingCancelled>().Single();
+        Assert.Null(cancelled.TenantIdOrNull);
+        Assert.Equal(BookingSubjectKind.PlatformActor, cancelled.Subject.Kind);
     }
 }

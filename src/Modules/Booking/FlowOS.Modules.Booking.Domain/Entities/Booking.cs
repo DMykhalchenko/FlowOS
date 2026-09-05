@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -7,13 +9,53 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Booking.Domain.Entities;
 
-public sealed class Booking : ITenantOwned, IHasDomainEvents
+// DEC-119 — sheds ITenantOwned for INullableTenantOwned: a venue-less (DEC-107/hoteling) booking has
+// no tenant at all. Subject and TenantId are the SAME axis here (unlike ScheduleSlot's Owner/TenantId,
+// which are independent) — this feature has no tenant-scoped PlatformActor booking and no venue-less
+// Client booking, so Subject.Kind == PlatformActor iff TenantId is null. Create()/CreateForVenuelessEvent()
+// are the only two places that construct one, and each enforces its own half of that coherence.
+public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
+    // Nullable, EF-mapped storage — present iff this is a tenant-scoped (Client-subject) booking.
+    // DEC-119 addendum (docs/domain/decision-log.md): the public TenantId/ClientId properties below
+    // stay non-nullable and throw only for a venue-less booking, precisely so the ~90 existing
+    // consumers across Attendance/Memberships/Payments/CRM/Web need no change — none of them can
+    // produce or reach a venue-less booking today (DEC-107 keeps those modules tenant-required).
+    public TenantId? TenantIdOrNull { get; private set; }
+
     public BookingId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
-    public ClientId ClientId { get; private set; }
+
+    // Backward-compatible view for every existing tenant-scoped consumer. Throws only for a
+    // venue-less booking, a state no caller before #5158 could construct. JsonIgnore: a throwing
+    // getter must never be reachable from reflection-based serialization (nothing serializes Booking
+    // directly today, but the sibling domain-event records DO get serialized by
+    // DomainEventOutboxInterceptor, and that IS where this would otherwise crash an outbox write for
+    // a real venue-less booking — kept here too for the same reason, defensively).
+    [JsonIgnore]
+    public TenantId TenantId => TenantIdOrNull
+        ?? throw new InvalidOperationException("booking.tenant_id_not_applicable_for_platform_subject");
+
+    TenantId? INullableTenantOwned.TenantId => TenantIdOrNull;
+
+    // Stored as two plain scalars rather than BookingSubject directly (unlike ScheduleSlot.Owner,
+    // which is a genuine EF ComplexProperty): EF Core's HasIndex has no supported way to index into a
+    // ComplexProperty's sub-member in the version this project is on (measured while writing this
+    // migration — both the lambda and the dotted-string HasIndex overloads reject it), and the
+    // duplicate-booking guard below needs an index on exactly that sub-member. Subject itself stays
+    // the canonical, EF-invisible view every other piece of code reads.
+    public BookingSubjectKind SubjectKind { get; private set; }
+    public Guid SubjectId { get; private set; }
+
+    [JsonIgnore]
+    public BookingSubject Subject => new(SubjectKind, SubjectId);
+
+    // Backward-compatible view for every existing tenant-scoped consumer. Throws only for a
+    // venue-less booking, a state no caller before #5158 could construct.
+    [JsonIgnore]
+    public ClientId ClientId => Subject.AsClientId();
+
     public SlotId SlotId { get; private set; }
     public BookingStatus Status { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
@@ -66,11 +108,12 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Booking() { }
 
-    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution, Guid? membershipId)
+    private Booking(BookingId id, TenantId? tenantId, BookingSubject subject, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution, Guid? membershipId)
     {
         Id = id;
-        TenantId = tenantId;
-        ClientId = clientId;
+        TenantIdOrNull = tenantId;
+        SubjectKind = subject.Kind;
+        SubjectId = subject.Id;
         SlotId = slotId;
         RequestedAtUtc = requestedAtUtc;
         Status = BookingStatus.Requested;
@@ -190,15 +233,51 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("trial.discounted_flag_without_trial");
         }
 
-        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution, membershipId);
-        booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, nowUtc));
+        var subject = BookingSubject.OfClient(clientId);
+        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution, membershipId);
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc));
 
         if (trialRequested)
         {
             booking.IsTrial = true;
             booking.IsDiscountedTrial = trialIsDiscounted;
-            booking.AddEvent(new TrialClassClaimed(tenantId, booking.Id, clientId, slotId, nowUtc, trialIsDiscounted));
+            booking.AddEvent(new TrialClassClaimed(tenantId, booking.Id, subject, slotId, nowUtc, trialIsDiscounted));
         }
+
+        return booking;
+    }
+
+    // DEC-119/#5158 — the venue-less (DEC-107/hoteling) counterpart to Create() above. Deliberately a
+    // separate, much smaller factory rather than a parameter added to Create(): tenant-suspended,
+    // tenant-booking-closed, trial eligibility, membership and email/phone confirmation are all tenant
+    // concepts with no venue-less equivalent in this feature's scope (#5126 records ClientBase
+    // participation only — trials/memberships/payments for a hoteling event are untouched, out of
+    // scope). The universal guards (instructor-cannot-book-own-class, slot-must-be-open, class-not-yet-
+    // started) still apply — they are properties of the SLOT, not of tenancy.
+    //
+    // Who may call this and how the participant's own PlatformActorId is resolved is #5159's scope, not
+    // this aggregate's: Booking must not reference Platform/Auth, so the caller resolves the acting
+    // person's identity, exactly as Create()'s own callers resolve ClientId today.
+    public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+    {
+        if (bookerIsSlotInstructor)
+        {
+            throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
+        }
+
+        if (!slotStatusIsBookingOpen)
+        {
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
+        }
+
+        if (nowUtc >= slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        var subject = BookingSubject.OfActor(participantActorId);
+        var booking = new Booking(BookingId.New(), tenantId: null, subject, slotId, nowUtc, attribution, membershipId: null);
+        booking.AddEvent(new BookingCreated(null, booking.Id, subject, slotId, nowUtc));
 
         return booking;
     }
@@ -222,7 +301,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = DateTimeOffset.UtcNow;
-        AddEvent(new BookingConfirmed(TenantId, Id, ClientId, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow, IsDiscountedTrial));
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow, IsDiscountedTrial));
     }
 
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
@@ -243,7 +322,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
         CancellationReasonCode = reasonCode;
-        AddEvent(new BookingCancelled(TenantId, Id, ClientId, SlotId, nowUtc, reasonCode));
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode));
     }
 
     private void AddEvent(object @event)
