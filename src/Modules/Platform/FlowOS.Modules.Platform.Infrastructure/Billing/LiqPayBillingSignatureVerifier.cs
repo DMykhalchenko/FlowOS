@@ -14,6 +14,8 @@ public sealed class LiqPayBillingSignatureVerifier : IBillingSignatureVerifier
 
     public LiqPayBillingSignatureVerifier(IOptions<PlatformBillingOptions> options) => _options = options.Value;
 
-    public bool Verify(string data, string signature)
-        => LiqPayBillingSignature.Verify(data, signature, _options.LiqPayPrivateKey);
+    // No I/O of its own: the shared secret is already bound. Completed-task rather than async/await so the
+    // hot path allocates no state machine for a computation that never yields.
+    public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+        => Task.FromResult(LiqPayBillingSignature.Verify(data, signature, _options.LiqPayPrivateKey));
 }

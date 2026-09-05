@@ -99,7 +99,8 @@ public sealed class ResolveStuckChargeHandlerTests
 
     private sealed class AlwaysValidVerifier : IBillingSignatureVerifier
     {
-        public bool Verify(string data, string signature) => true;
+        public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+            => Task.FromResult(true);
     }
 
     private sealed class StubHasher : IBillingTokenHasher

@@ -316,7 +316,8 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
     private sealed class AcceptAllSignatureVerifier : IBillingSignatureVerifier
     {
-        public bool Verify(string data, string signature) => true;
+        public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+            => Task.FromResult(true);
     }
 
     private sealed class StubTokenHasher : IBillingTokenHasher
