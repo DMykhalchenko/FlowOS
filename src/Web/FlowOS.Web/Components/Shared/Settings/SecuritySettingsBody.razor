@@ -364,6 +364,25 @@
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
             _phoneConfirmed = user.PhoneNumberConfirmed;
+
+            // #5137 — the RELEASE half of the account-key gate, and the only place it can be decided.
+            // MainLayout holds a person on the strength of the phone_confirmed CLAIM, which is issued at
+            // sign-in; the confirmation itself arrives on a Telegram webhook — a different request, which
+            // cannot re-issue this person's cookie. So the moment they walk back from Telegram the
+            // database says confirmed and their claim still says otherwise, and the gate would hold
+            // someone who has already satisfied it, showing them an exit that looks pressed and does
+            // nothing.
+            //
+            // The database is the authority here (the claim only ever answers "hold?"). When the two
+            // disagree in THIS direction, send them through the one place a cookie can be rewritten — a
+            // real HTTP request. forceLoad is required and not incidental: a circuit-internal navigation
+            // would keep the same cookie and change nothing.
+            if (_phoneConfirmed && !auth.User.HasClaim(FlowClaimTypes.PhoneConfirmed, "true"))
+            {
+                var back = Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri));
+                Nav.NavigateTo($"/account/refresh-claims?returnUrl=/{back}", forceLoad: true);
+                return;
+            }
             _email = user.Email;
             _emailConfirmed = user.EmailConfirmed;
             _socialMediaLink = user.SocialMediaLink?.Value;
