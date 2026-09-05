@@ -117,6 +117,19 @@ internal static class SecurityExtensions
         var accountEmailPermitLimit = accountEmailSection.GetValue("PermitLimit", 3);
         var accountEmailWindowMinutes = accountEmailSection.GetValue("WindowMinutes", 10);
 
+        // #5139 — the two anonymous account doors. Same config-driven, toggleable shape as the
+        // sections above, but SEPARATE sections on purpose: see the policies for why one counter must
+        // not serve both.
+        var loginSection = configuration.GetSection("RateLimiting:AccountLogin");
+        var loginEnabled = loginSection.GetValue("Enabled", true);
+        var loginPermitLimit = loginSection.GetValue("PermitLimit", 20);
+        var loginWindowMinutes = loginSection.GetValue("WindowMinutes", 5);
+
+        var registerSection = configuration.GetSection("RateLimiting:AccountRegister");
+        var registerEnabled = registerSection.GetValue("Enabled", true);
+        var registerPermitLimit = registerSection.GetValue("PermitLimit", 10);
+        var registerWindowMinutes = registerSection.GetValue("WindowMinutes", 60);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -210,6 +223,59 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = accountEmailPermitLimit,
                     Window = TimeSpan.FromMinutes(accountEmailWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5139 — /account/login. Until now the ONLY brake here was Identity lockout, which counts
+            // 5 failures per ACCOUNT: it stops someone guessing one person's password and does nothing
+            // at all about one source trying one guess against thousands of DIFFERENT accounts. Feature
+            // #5132 turns that from a weakness into enumeration of a namespace — once the account key is
+            // a phone number, "does this account exist" is asked by posting a number, and the answer is
+            // worth having on its own even when the password is wrong.
+            //
+            // Partitioned per SOURCE, because the account partition is the one that already exists and
+            // is precisely the one enumeration walks around. The cost is the known shared-IP tradeoff
+            // (a studio's wifi is one partition), which is why the ceiling is set well above a human
+            // and far below a script: 20 per 5 minutes lets a whole front desk mistype passwords, and
+            // caps a source at ~5,760 guesses a day against a namespace of tens of millions.
+            options.AddPolicy("account-login", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!loginEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = loginPermitLimit,
+                    Window = TimeSpan.FromMinutes(loginWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5139 — /account/register, deliberately its OWN counter rather than sharing the login one.
+            // #5063 is the lesson being applied: "account-email" ended up as one counter serving two
+            // jobs, sized for the first, so the next person to tune it for either silently retunes the
+            // other. These two doors are two jobs — login caps GUESSING an existing account, register
+            // caps CREATING new ones — and they want different numbers and different windows for
+            // unrelated reasons. Coupling them would also hand an attacker a way to lock legitimate
+            // registration by exhausting the login budget, which is a second reason and not a
+            // restatement of the first.
+            //
+            // 10 per hour: a person registers once, twice after a field error. A studio onboarding
+            // several students from one wifi still fits; a script does not.
+            options.AddPolicy("account-register", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!registerEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = registerPermitLimit,
+                    Window = TimeSpan.FromMinutes(registerWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

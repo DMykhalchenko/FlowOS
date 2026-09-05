@@ -37,8 +37,11 @@ public static class AccountEndpoints
 
     public static WebApplication MapAccountEndpoints(this WebApplication app)
     {
+        // #5139 — per-SOURCE cap. Identity lockout counts per account and so does nothing against one
+        // source walking many accounts, which is what a phone-number key makes worth doing (#5132).
         app.MapPost("/account/login", HandleLogin)
            .AllowAnonymous()
+           .RequireRateLimiting("account-login")
            .DisableAntiforgery();
 
         app.MapPost("/account/logout", HandleLogout)
@@ -54,8 +57,11 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
+        // #5139 — its own counter, not the login one: two doors, two jobs (see the policy, and #5063
+        // for the counter that was allowed to serve two).
         app.MapPost("/account/register", HandleRegister)
            .AllowAnonymous()
+           .RequireRateLimiting("account-register")
            .DisableAntiforgery();
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
