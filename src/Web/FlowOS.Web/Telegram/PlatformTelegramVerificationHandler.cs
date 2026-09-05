@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Account;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -59,9 +60,14 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
 
     // The separator matters: without it "/startle me" is claimed by this handler and parsed as the code
     // "e me", answering «це посилання більше не діє» to someone who typed something else entirely.
+    // #5136 — a sign-in code is NOT this handler's, and the exclusion is explicit rather than positional.
+    // The processor dispatches to the first claimant and returns, so without this the two kinds of
+    // /start code would be sorted by registration order — invisible where it breaks, and the loser's
+    // codes answered «це посилання більше не діє», which reads as an expired link rather than a misroute.
     private static bool IsStartWithCode(TelegramUpdate update)
         => update.MessageText is { } text
-            && TryReadStartCode(text, out _)
+            && TryReadStartCode(text, out var startCode)
+            && !startCode.StartsWith(TelegramSignInCode.DeepLinkPrefix, StringComparison.Ordinal)
             && update.FromUserId is not null
             && update.ChatId is not null
             && IsPrivateChat(update);

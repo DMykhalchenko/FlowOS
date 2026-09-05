@@ -112,6 +112,26 @@ public sealed class PlatformTelegramVerificationHandlerTests
         Assert.False(handler.CanHandle(AMessage(text)));
     }
 
+    // #5136 — a SIGN-IN code is not this handler's, and the exclusion has to be explicit. The processor
+    // dispatches to the first claimant and returns, so two handlers claiming `/start <code>` would be
+    // sorted by REGISTRATION ORDER — invisible at the point it breaks, and the loser's codes answered
+    // «це посилання більше не діє», which reads as an expired link rather than as a misroute.
+    [Fact]
+    public void CanHandle_ASignInCode_IsNotOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.False(handler.CanHandle(AStart(TelegramSignInCode.DeepLinkPrefix + "abc123")));
+    }
+
+    // Its control, and without it the test above is green for a handler that stopped claiming ANY start
+    // code — which would break verification entirely while looking like a tightened boundary.
+    [Fact]
+    public void CanHandle_AVerificationCode_IsStillOurs()
+    {
+        var (handler, _, _, _) = Build();
+        Assert.True(handler.CanHandle(AStart("abc123")));
+    }
+
     // #4503's rule: a PERSONAL binding may only be made from a chat that belongs to exactly that person.
     // Pasted into a group, this would bind the GROUP's chat id — and the bot would then post the
     // request-contact keyboard, and later «номер підтверджено», in front of everyone in it.

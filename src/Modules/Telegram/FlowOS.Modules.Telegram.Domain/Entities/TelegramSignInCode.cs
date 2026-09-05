@@ -35,6 +35,20 @@ namespace FlowOS.Modules.Telegram.Domain.Entities;
 // TelegramBindingAdoptionCode already states for itself.
 public sealed class TelegramSignInCode : IPlatformGlobal
 {
+    /// <summary>Every sign-in code carries this prefix in the deep link, and it is not decoration.</summary>
+    /// <remarks>
+    /// The platform webhook dispatches to the FIRST handler whose <c>CanHandle</c> claims an update and
+    /// then returns (<c>PlatformTelegramWebhookProcessor</c>). The verification handler claims ANY
+    /// <c>/start &lt;code&gt;</c>, so without a way to tell the two kinds apart, which handler gets a code
+    /// would be decided by REGISTRATION ORDER — and the loser's codes would be answered «це посилання
+    /// більше не діє», a wrong answer that looks like an expired link rather than like a misroute.
+    ///
+    /// Registration order is exactly the wrong thing to depend on: it is invisible at the point where it
+    /// breaks, and nothing near either handler would say why. The prefix makes the boundary explicit and
+    /// order-independent — each handler claims its own shape and neither can take the other's.
+    /// </remarks>
+    public const string DeepLinkPrefix = "si_";
+
     public Guid Id { get; private set; }
 
     /// <summary>Carried in the deep link (<c>t.me/&lt;bot&gt;?start=&lt;code&gt;</c>) and therefore visible
