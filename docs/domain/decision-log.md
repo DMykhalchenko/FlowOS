@@ -5401,3 +5401,91 @@ broken one (#4788).
   and deep-link door on top of it; #5138 decides and implements the still-open question above (timing/
   mandatoriness of a second authenticator for a Telegram-only account) and, whatever it picks, the
   cannot-change-the-number guard as a tested invariant, not documentation alone.
+
+## DEC-117
+- Title: SMS is a reserve verification channel — corrects DEC-116's ruling 3 and its
+  "a typed number never becomes the key" invariant
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-05, same day as DEC-116 and later than it — DEC-116 had already
+  merged to `main` when this ruling landed, so `main` briefly carried a claim this decision refutes),
+  recorded by QA implementing #5144
+- Supersedes: DEC-116's ruling 3 ("no paid fallback delivery channel exists yet") and the invariant it
+  was used to justify ("a hand-typed number never becomes the key, which is what keeps
+  `AccountPhoneKey` country-agnostic and correct"). Everything else in DEC-116 — phone as identifier,
+  Telegram as the confirming channel for its own door, email/Google/Meta as reserve *authenticators*
+  that cannot change the number, the still-open #5138 question — is unaffected.
+- Related: #5132 (parent Feature), #5144 (this task), #5143 (`CompletePhoneSignupPage`, held for
+  rewrite pending this entry — its premise assumed ruling 3), #5142 (`AccountPhoneKey` garbage-input
+  refusal, orthogonal to this change and unaffected by it), #5134/#5141 (introduced `AccountPhoneKey`
+  under the now-superseded invariant), DEC-116 (the entry this corrects), Zenbook (flagged the
+  contradiction live, 2026-09-05, before any code was written against the stale premise)
+- Context: DEC-116 rejected every paid fallback channel it measured and left "Telegram for now" as
+  ruling 3, deliberately a seam rather than a welded door. The owner picked an SMS provider as that
+  reserve channel the same day, after DEC-116 had already merged (09:29:19Z) — so the merged record and
+  the live decision disagreed for a window nobody had a chance to close before code could be written
+  against the stale one. DEC-116's invariant ("a typed number never becomes the key") was justified by
+  an argument about country-agnosticism that assumed every channel had the same *direction*: "a future
+  fallback channel would also hand back a fully international number, so the invariant survives its
+  arrival." That assumption is false for a push-vs-pull distinction DEC-116 never drew:
+  - **Telegram (push):** the channel HANDS you the number. It is what the contact-sharing person
+    already had in their Telegram account, always fully international, and the person never types it
+    for this purpose. Nothing they type can be mistaken for proof.
+  - **SMS / Telegram Gateway / Firebase (pull):** the channel is GIVEN a number by the person and only
+    proves they can receive at it. The number itself has exactly one source — what they typed. There is
+    no second, more-trustworthy value to prefer over it.
+  So under a pull channel, "a typed-and-confirmed number becomes the key" is not a violation of the
+  country-agnostic design — it is the design working as intended, applied to a channel DEC-116 did not
+  yet have.
+- Decision:
+  - **The invariant is corrected, not removed.** Replace "a hand-typed number never becomes the key"
+    with: **a number becomes the key only after some channel has proved ownership of it** — Telegram
+    proves it by handing back a number it already vouches for; an SMS/Gateway/Firebase reserve channel
+    proves it by confirming receipt at a number the person supplied. Both are proof; only their
+    *direction* differs, and country-agnosticism survives either direction unchanged — it was never
+    about who typed the digits, only about whether a channel backs them.
+  - **What was never true, and DEC-116 did not claim it was:** the defect this whole effort closes is
+    not "a person types a number" — typing is how every pull channel necessarily starts. The defect is
+    a typed number being **stored as if it were proof** with no channel behind it at all, which is
+    exactly what the pre-#5132 `HandleRegister`/`CompletePhoneSignupPage` doors still do today
+    (`PhoneNumberConfirmed` stays `false` forever on that path). Fixing that means routing the typed
+    value **into verification**, not deleting the field that collects it.
+  - **`AccountPhoneKey`'s country-agnosticism is preserved by a narrower rule, not abandoned:** hard
+    rule #6 (no third-party country-parsing library) is untouched, and no general country logic is
+    added. The only completion `AccountPhoneKey` performs on a number with no explicit `+` is
+    Ukraine-specific and mirrors the browser's own `phone-format.js` default-country assumption
+    exactly, so the two can never disagree about which nine-digit strings are genuinely Ukrainian
+    (operator codes `39`, `5x`, `6x`, `7x`, `9x`) — anything else must arrive with its own `+`, never
+    guessed at. This is a **narrow, named residual gap, not a closed one**: a foreign national number
+    that happens to start with one of those same digits (a Polish mobile, for one) still completes as
+    if Ukrainian. Closing that fully would require actual per-country validation, which hard rule #6
+    forbids — so it is accepted, not hidden.
+  - **`AccountPhoneKey`'s blanket rejection of any leading zero is reconsidered, not removed wholesale.**
+    DEC-116-era reasoning ("no E.164 country code starts with 0, so a leading zero means the country is
+    missing") is correct for a value that already carries a `+` — that check stays. For a value with no
+    `+`, a leading zero is the Ukrainian national trunk prefix (`0671234567`), not evidence of a missing
+    country, and rejecting it wholesale is exactly the "leading zero means the country is missing" guess
+    the pre-SMS invariant could afford and the SMS model cannot: it would refuse the single most common
+    way a person types their own Ukrainian number. #5142's separate rejection of non-digit garbage
+    (`"user-380501234567"` read as a number) is untouched by this entry — that defect is orthogonal and
+    remains correct under either model.
+  - **Canonicalization must exist twice, deliberately.** `phone-format.js` reformats the field live in
+    the browser, but it is a `document`-level delegated listener: absent with JS disabled, absent on a
+    direct POST, absent for any non-browser client. While the typed value was only ever a contact field,
+    a missed canonicalization was cosmetic. Once it can become the key, uniqueness of the key depends on
+    canonicalization happening — so `AccountPhoneKey` must perform the identical completion server-side,
+    independent of whether the browser's script ran at all.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry; DEC-116 itself is left as originally
+  recorded rather than edited in place, matching this file's own convention for correcting a prior,
+  already-merged entry — see DEC-102/DEC-103/DEC-115). `AccountPhoneKey.cs`'s doc comment (corrected in
+  the same change) and `phone-format.js` (server/browser canonicalization brought into agreement).
+  `docs/ui/pages/account/complete-phone-signup-form/spec.md` is **not** corrected by this entry — #5143
+  owns that rewrite, once it can be written against a settled premise.
+- Risks if Delayed: every hour #5143 or any sibling is implemented against DEC-116's uncorrected
+  invariant is an hour of work built on a premise the owner has already reversed — caught once, in
+  chat, before any such code was written (2026-09-05); a later catch would mean reverting shipped code
+  instead of an issue body.
+- Next Action: `AccountPhoneKey` and `phone-format.js` updated to the corrected model (this task, #5144).
+  #5143 is rewritten against this entry before its own implementation resumes — not deleting the phone
+  field, redirecting it into verification. #5138's open question (whether/when a Telegram-only account
+  must add a second authenticator) is unaffected and still open.

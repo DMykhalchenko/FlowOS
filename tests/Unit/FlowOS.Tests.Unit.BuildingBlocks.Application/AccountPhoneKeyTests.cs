@@ -13,6 +13,8 @@ public sealed class AccountPhoneKeyTests
     [InlineData("380501234567")]
     [InlineData("  +380 50 123-4567  ")]
     [InlineData("(380) 50.123.4567")]
+    [InlineData("0501234567")]         // DEC-117 — a typed Ukrainian national number now completes too
+    [InlineData("050 123 4567")]       // the same, exactly as a person would type it with no JS running
     public void TryCreate_EverySpellingOfOneNumberYieldsOneValue(string input)
     {
         Assert.True(AccountPhoneKey.TryCreate(input, out var key));
@@ -25,10 +27,11 @@ public sealed class AccountPhoneKeyTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("not-a-phone")]
-    [InlineData("0501234567")]         // national form — no country, and no E.164 code starts with '0'
-    [InlineData("+0501234567")]        // the same, wearing a '+' it has not earned
+    [InlineData("+0501234567")]        // a leading zero wearing a '+' it has not earned
     [InlineData("1234567")]            // 7 digits — below the 8-digit floor
     [InlineData("+1234567890123456")]  // 16 digits — above the 15-digit ceiling
+    [InlineData("812345678")]          // 9 digits, no '+', but no UA operator code — not guessed at
+    [InlineData("212345678")]          // same — the narrowed 9-digit case (DEC-117), not "0 means Ukraine"
     public void TryCreate_Refuses(string? input)
     {
         Assert.False(AccountPhoneKey.TryCreate(input, out _));
@@ -37,20 +40,31 @@ public sealed class AccountPhoneKeyTests
     [Fact]
     public void Create_ThrowsDomainErrorOnInvalid()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => AccountPhoneKey.Create("0501234567"));
+        var ex = Assert.Throws<InvalidOperationException>(() => AccountPhoneKey.Create("812345678"));
         Assert.Equal("account.phone_key_invalid", ex.Message);
     }
 
-    // The invariant the whole country-agnostic design rests on: a number a person TYPED is a contact
-    // field and never becomes a key. The national form below is valid contact input and must stay so
-    // — the control — while the key type refuses it.
+    // DEC-117 corrects DEC-116's original invariant ("a typed number never becomes the key"): under an
+    // SMS/Gateway reserve channel, the typed value is the only source the channel has, so a typed and
+    // confirmed number becomes exactly the key. The contact type is untouched — same raw value, read
+    // independently by each type, no conversion between them (see NoConversionFromContactPhoneNumberExists).
     [Fact]
-    public void NationalContactNumber_IsValidAsContact_AndRefusedAsKey()
+    public void NationalContactNumber_IsValidAsContact_AndCompletesToTheSameKey()
     {
         Assert.True(PhoneNumber.TryCreate("(050) 123-4567", out var contact));
         Assert.Equal("0501234567", contact.Value);
 
-        Assert.False(AccountPhoneKey.TryCreate(contact.Value, out _));
+        Assert.True(AccountPhoneKey.TryCreate(contact.Value, out var key));
+        Assert.Equal("+380501234567", key.Value);
+    }
+
+    // Control (DEC-117): an explicit '+' is always trusted as already fully international and is never
+    // rewritten to Ukrainian, no matter what digits follow it.
+    [Fact]
+    public void ForeignNumberWithExplicitPlus_IsNeverRewrittenToUkrainian()
+    {
+        Assert.True(AccountPhoneKey.TryCreate("+48501234567", out var key));
+        Assert.Equal("+48501234567", key.Value);
     }
 
     // A key must not be mintable FROM a contact number, or the invariant above becomes a convention.
