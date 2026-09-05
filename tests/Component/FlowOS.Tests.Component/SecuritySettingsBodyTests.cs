@@ -269,8 +269,13 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Assert.Null(spyPractitioner.LastDisplayName);
     }
 
+    // #5138 (DEC-116/DEC-117, reversed) — the row used to commit `Change` straight through
+    // UserManager.SetPhoneNumberAsync; this is the control that proves the write path is actually gone,
+    // not merely that a button is missing. A disabled input's own `disabled` attribute stops a real
+    // browser from ever firing this event, but bUnit dispatches it directly against the component, which
+    // is exactly why this is the test that would catch a write path silently left wired underneath.
     [Fact]
-    public void ChangingPhoneNumber_CommitsInline_ThroughUserManager()
+    public void PhoneNumberField_IsDisabled_AndCannotBeChangedThroughUserManager()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         var store = new PhoneCapableUserStore();
@@ -279,41 +284,50 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = Render<SecuritySettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
 
-        cut.Find("input[name='PhoneNumber']").Change("+380501234567");
+        var input = cut.Find("input[name='PhoneNumber']");
+        Assert.True(input.HasAttribute("disabled"));
 
+        input.Change("+380501234567");
+
+        // Nothing happened: no write reached the store, and the row shows no success/error banner at all
+        // — the control for "no write happened" rather than "a write happened and failed silently."
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("+380501234567", store.SavedPhoneNumber);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
+            Assert.Null(store.SavedPhoneNumber);
+            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
         });
     }
 
-    // #4823 — found in review, and the worse half is the one that removes the remedy. SetPhoneNumberAsync
-    // clears PhoneNumberConfirmed in the database, but the component's own copy of that flag was never
-    // reset: it went on rendering «Номер підтверджено.» for a number nobody had proven, AND hid the
-    // «Підтвердити через Telegram» button, which is the only in-page way to prove it.
+    // #5138 — the case the read-only field would otherwise leave silent: no verification bot configured
+    // (the WireUp default — see FlowOSTestContext's NullPlatformTelegramVerificationClient), so neither
+    // the "verify via Telegram" line nor the "verified" line renders, and a disabled field with no stated
+    // reason next to it is a hidden door (#3842), not a closed one.
     [Fact]
-    public void ChangingPhoneNumber_DropsTheVerifiedState_AndOffersVerificationAgain()
+    public void PhoneNumberField_ShowsReadOnlyReason_WhenNoVerificationBotIsConfigured()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sec-phone-verify")));
+        Assert.DoesNotContain("sec-edit", cut.Find(".sec-phone-verify").InnerHtml);
+    }
+
+    // The verified state still renders correctly once the field can no longer be edited away from it —
+    // there is no longer a "change drops verification" path to test, only that the state persists.
+    [Fact]
+    public void PhoneNumberField_StaysVerified_WhenAlreadyConfirmed()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.PhoneNumber = "+380501110000";
         user.PhoneNumberConfirmed = true;
-        var store = new PhoneCapableUserStore();
-        WireUp(user, [], userStore: store);
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
         var cut = Render<SecuritySettingsBody>();
+
         cut.WaitForAssertion(() => Assert.Contains("sec-phone-verified", cut.Markup));
-
-        cut.Find("input[name='PhoneNumber']").Change("+380509998877");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("sec-phone-verified", cut.Markup);
-            // The remedy is back, which is the half a "does it still say verified" assertion would miss.
-            Assert.Single(cut.FindAll(".sec-phone-verify button"));
-        });
     }
 
     private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient

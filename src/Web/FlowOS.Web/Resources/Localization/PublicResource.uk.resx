@@ -3533,6 +3533,9 @@
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Номер підтверджено.</value>
   </data>
+  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
+    <value>Цей номер можна змінити лише підтвердженням нового через Telegram.</value>
+  </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Будь-яка практика</value>
   </data>

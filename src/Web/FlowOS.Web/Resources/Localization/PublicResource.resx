@@ -3533,6 +3533,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Number verified.</value>
   </data>
+  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
+    <value>This number can only be changed by proving a new one through Telegram.</value>
+  </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Any kind of practice</value>
   </data>
