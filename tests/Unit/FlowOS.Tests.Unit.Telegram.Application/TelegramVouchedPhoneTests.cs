@@ -47,6 +47,23 @@ public sealed class TelegramVouchedPhoneTests
         Assert.Equal("+48501234567", TelegramVouchedPhone.ToInternational("  +48501234567  "));
     }
 
+    // Tesseract's review question on PR #5174, answered by measurement rather than by expectation —
+    // which is the whole lesson of this issue, where BOTH input forms were found by measuring and
+    // neither by predicting. A '00' international prefix would become "+00380…", which is not a key.
+    // It is refused BOTH before and after this change, so the helper introduces no regression: without
+    // the '+' the Ukrainian completion strips one leading zero and is left with 13 digits against the 9
+    // it requires; with the '+' the leading zero is refused outright (no E.164 country code starts with
+    // one). The case is asserted rather than reasoned about, so a future change to either branch cannot
+    // quietly start accepting it.
+    [Theory]
+    [InlineData("00380671234567")]
+    [InlineData("0048501234567")]
+    public void DoubleZeroInternationalPrefix_IsRefusedBeforeAndAfter(string vouched)
+    {
+        Assert.False(AccountPhoneKey.TryCreate(vouched, out _));
+        Assert.False(AccountPhoneKey.TryCreate(TelegramVouchedPhone.ToInternational(vouched), out _));
+    }
+
     // Nothing to vouch for is passed through unchanged, so the caller's own "unparseable number" branch
     // reports it — returning a bare "+" would turn a missing number into a malformed one and lose which
     // of the two happened.

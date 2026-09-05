@@ -12,6 +12,9 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Feed;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
@@ -53,12 +56,17 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        PaymentsOnlyFeedStore store, FakePaymentClient paymentClient)
+        PaymentsOnlyFeedStore store, FakePaymentClient paymentClient,
+        IPaymentProviderConnectionsClient? connections = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+        // #5175 — defaults to the base FlowOSTestContext fake, which returns no connections at all (no
+        // online rail); tests that need one registered pass their own via `connections`.
+        if (connections is not null)
+            Services.AddScoped<IPaymentProviderConnectionsClient>(_ => connections);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -312,13 +320,73 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     public void PaymentsGroup_BothGroupTriggers_StayVisible_WhenTheWindowIsEmpty()
     {
         var store = new PaymentsOnlyFeedStore([]);
-        var cut = RenderFeed(store, new FakePaymentClient());
+        // #5175 — «Новий чек» now needs a Connected online rail to render at all; this test is about the
+        // empty-window case, not the no-rail case, so it declares one explicitly rather than relying on
+        // an implicit default (that implicit-default gap is exactly what let #5175 through unnoticed).
+        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail());
 
         // Both triggers are now canon AssistRows (#2768), not page-local pills: «Записати» opens a sheet
         // (button, aria-haspopup=dialog) and «Новий чек» navigates (anchor with the checkout href).
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
         Assert.Single(cut.FindAll(".fd-pay a.asr"));
         Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
+    }
+
+    // #5175 — «Нова оплата» rendered unconditionally: a studio with no online rail at all (the default
+    // fake's empty connection list, the common case for any not-yet-connected tenant) still saw a live
+    // "New checkout" link into a form that could only fail after being filled in. «Записати» carries no
+    // such gate — it must stay visible regardless.
+    [Fact]
+    public void NewCheckoutTrigger_IsHidden_WhenTheStudioHasNoOnlineRailConnected()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+        Assert.DoesNotContain("New checkout", cut.Markup);
+    }
+
+    // The exact reported shape (#5175, live on prod): a studio with ONLY in-person payment configured —
+    // PrivatBankTerminal is Connected, but PaymentProviderRail.IsOnline() is false for it — must not see
+    // «Новий чек» either. A bare "any connection exists" check would have re-introduced the bug in a new
+    // shape instead of fixing it.
+    [Fact]
+    public void NewCheckoutTrigger_IsHidden_WhenOnlyAnInPersonTerminalIsConnected()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.PrivatBankTerminal));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+    }
+
+    // Deliberately the OPPOSITE of BookingPageTests.OnlinePayOption_IsOffered_WhenOnlyMonobankIsConnected
+    // (#5014) — and that asymmetry is the point, not an inconsistency. BookingPage submits through the
+    // provider-agnostic GenerateOnlineCheckoutCommand, so any IsOnline() rail genuinely works there. This
+    // trigger still leads to CheckoutPage, which submits through GenerateLiqPayCheckoutHandler — hardcoded
+    // to LiqPay (#5180, filed and deliberately not fixed here). A Monobank-only studio must not see this
+    // trigger yet: showing it would pass the visibility gate only to fail on submit, reproducing #5175
+    // one click later. Revisit once #5180 rewires the submit path onto the provider-agnostic command.
+    [Fact]
+    public void NewCheckoutTrigger_IsHidden_WhenOnlyMonobankIsConnected()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.Monobank));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+    }
+
+    // The one shape that MUST still show the trigger: a Connected LiqPay rail, which the current
+    // submit path (GenerateLiqPayCheckoutHandler) genuinely supports.
+    [Fact]
+    public void NewCheckoutTrigger_Renders_WhenLiqPayIsConnected()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.LiqPay));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay a.asr")));
     }
 
     [Fact]
@@ -513,6 +581,38 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
         ]);
+    }
+
+    // #5175 — mirrors BookingPageTests.ConnectedOptionalPayments: a studio with one live Connected rail.
+    // Defaults to LiqPay; pass PrivatBankTerminal to exercise the "connected but not IsOnline" shape.
+    private sealed class ConnectedOnlineRail(PaymentProvider connected = PaymentProvider.LiqPay) : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([
+                new PaymentProviderConnectionDto(
+                    Guid.NewGuid(), connected.ToString(), "Connected", 1,
+                    null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
+            ]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Optional);
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient

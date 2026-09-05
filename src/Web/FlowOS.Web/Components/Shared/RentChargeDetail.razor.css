@@ -1,20 +1,96 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The waive-reason field — RentChargeDetail's only body input (#4642). No .pd-* sibling defines an
+/* RentChargeDetail's own scoped shell (#5176) — same fix and same reason as DebtDetail.razor.css,
+   which carries the full note. This component defined only the field trio below and borrowed
+   the .pd-shell, .pd-hero and .pd-row families from PaymentDetail, so its hero and info rows had no
+   rules either.
+   The FOCUS here is the charge's amount, exactly as in the sibling sheets. */
+.rc-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.rc-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.rc-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.rc-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.rc-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+/* FOCUS = the amount the charge is for. */
+.rc-hero-title {
+    font-family: var(--num);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.1;
+}
+
+.rc-rows { display: flex; flex-direction: column; }
+
+.rc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+    font-size: 14px;
+}
+
+.rc-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.rc-row:last-child::after { display: none; }
+
+.rc-row-tx { flex: 1; color: var(--sumi); }
+.rc-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+/* The waive-reason field — RentChargeDetail's only body input (#4642). No .rc-* sibling defines an
    input field (PaymentDetail/DebtDetail's only body input is the method radiogroup), so this adds the
    field/label/input trio in the same visual language rather than reaching for a bordered card. */
-.pd-field {
+.rc-field {
     margin-top: var(--space-2);
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.pd-label {
+.rc-label {
     font-size: 11.5px;
     color: var(--sumi-3);
 }
 
-.pd-input {
+.rc-input {
     font: inherit;
     font-size: 15px;
     padding: 11px 12px;
@@ -24,7 +100,7 @@
     color: var(--sumi);
 }
 
-.pd-input:focus-visible {
+.rc-input:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: 1px;
 }

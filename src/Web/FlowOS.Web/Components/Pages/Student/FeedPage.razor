@@ -24,6 +24,7 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -31,6 +32,7 @@
 @inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
+@inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
 @inject NavigationManager Nav
@@ -331,10 +333,17 @@
                                Detail="@AdminLocalizer["Payments.RecordHint"]"
                                Menu="true"
                                OnClick="OpenRecord" />
-                    <AssistRow Icon="payment"
-                               Title="@AdminLocalizer["PaymentList.NewCheckout"]"
-                               Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
-                               Href="/admin/payments/checkout" />
+                    @* #5175 — «Новий чек» is an ONLINE checkout link; it must not be offered when the
+                       studio has no rail to receive it through (same invariant BookingPage already
+                       enforces for the client-facing entry point, #5014). «Записати» above needs no
+                       rail — it records money already taken through any means. *@
+                    @if (_onlineProviderConnected)
+                    {
+                        <AssistRow Icon="payment"
+                                   Title="@AdminLocalizer["PaymentList.NewCheckout"]"
+                                   Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
+                                   Href="/admin/payments/checkout" />
+                    }
                     @if (_items.Count == 0)
                     {
                         @* #2900 — the payments cell is the canon-sanctioned exception to §6a's assist-row law
@@ -1052,6 +1061,11 @@
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
     private bool _initialized;
+    // #5175 — «Новий чек» (an online checkout link) must not be offered when the studio cannot actually
+    // submit one. Gated on Connected LiqPay specifically, not "any IsOnline() rail" the way BookingPage
+    // gates its own online-pay option (#5014) — see the reasoning at the assignment site (#5180).
+    // «Записати» (an offline/manual payment) carries no such gate — it needs no rail at all.
+    private bool _onlineProviderConnected;
 
     private FeedState _feedState = FeedState.Loading;
 
@@ -1944,7 +1958,29 @@
         _actorId = actor is not null && Guid.TryParse(actor, out var ag) ? new PlatformActorId(ag) : null;
 
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
-        _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+        TenantId? newTenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+
+        // #5175 — refetched only when the resolved tenant actually changes, mirroring the
+        // `_actorId != prev` guard OnParametersSetAsync already applies before reloading groups: every
+        // other OnParametersSetAsync tick (e.g. a `?group=` switch) resolves the same tenant and would
+        // otherwise re-issue an unchanged connections query on every page interaction.
+        if (newTenantId != _tenantId)
+        {
+            // #5175/#5180 — deliberately NOT the same "any IsOnline() rail" check BookingPage.razor runs
+            // for the client-facing «оплатити онлайн» (#5014): THAT check is correct there because
+            // BookingPage submits through the provider-agnostic GenerateOnlineCheckoutCommand. «Новий
+            // чек» still submits through CheckoutPage → PaymentAdminClient.GenerateCheckoutAsync →
+            // GenerateLiqPayCheckoutHandler, which is hardcoded to LiqPay — a Monobank-only studio would
+            // pass an IsOnline() check, reach the form, and still fail on submit (#5180, filed and
+            // deliberately not fixed here). Until #5180 rewires that submit path, the trigger must gate
+            // on LiqPay specifically, or it reproduces #5175 one click later instead of fixing it.
+            _onlineProviderConnected = newTenantId is { } tid &&
+                (await PaymentConnections.GetConnectionsAsync(PaymentsSubject.Studio(tid.Value), CancellationToken.None))
+                    .Any(c => c.Status == "Connected" &&
+                        Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
+                        provider == PaymentProvider.LiqPay);
+        }
+        _tenantId = newTenantId;
     }
 
     // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
