@@ -82,12 +82,23 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     //
     // The email is optional and stays a contact field. Nothing may treat its absence as an error — see
     // the FindByEmailAsync callers audited in this change.
+    //
+    // ABSENCE IS NORMALIZED TO NULL HERE, and that is not tidiness. The filtered unique index on
+    // NormalizedEmail excludes NULL only: an empty string is an ordinary value in it, so two accounts
+    // created with "" collide with each other while the first one passes. A caller with no email to give
+    // — the Telegram door, which has none at all — would otherwise hand over "" and the SECOND such
+    // account would die on the index. A defect that appears only with the second user is invisible on a
+    // stand holding one test account (found by Zenbook on real PostgreSQL, reviewing #5152; the
+    // in-memory provider enforces no unique index and could not have shown it).
+    //
+    // Same argument as the phone being an AccountPhoneKey rather than a string: the type, not the
+    // caller's discipline, is what makes the wrong value unrepresentable.
     public static FlowOSUser CreatePlatformUser(
         AccountPhoneKey phone, string? email = null, AttributionInfo? attribution = null) =>
         new()
         {
             Id = Guid.NewGuid(),
-            Email = email,
+            Email = NormalizeOptionalEmail(email),
             UserName = phone.Value,
             PhoneNumber = phone.Value,
             Attribution = attribution
@@ -98,12 +109,15 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         new()
         {
             Id = Guid.NewGuid(),
-            Email = email,
+            Email = NormalizeOptionalEmail(email),
             UserName = phone.Value,
             PhoneNumber = phone.Value,
             TenantId = tenantId,
             Attribution = attribution
         };
+
+    private static string? NormalizeOptionalEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email;
 
     // Assigns the owning tenant to a platform user that does not yet have one (e.g. a
     // pre-existing account creating its first studio). A user's tenant is set once.

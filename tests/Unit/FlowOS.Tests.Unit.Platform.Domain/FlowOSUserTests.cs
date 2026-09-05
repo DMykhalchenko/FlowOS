@@ -200,4 +200,39 @@ public sealed class FlowOSUserTests
 
         Assert.Equal(typed.UserName, fromTelegram.UserName);
     }
+
+    // Zenbook's finding on #5152, from real PostgreSQL. The filtered unique index excludes NULL only, so
+    // an empty string is an ordinary value in it and two accounts carrying "" collide — while the FIRST
+    // one passes, which is what makes this invisible on a stand holding a single test account. A caller
+    // with no email to give (the Telegram door has none at all) must not be able to produce that value.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void CreatePlatformUser_WithAnAbsentEmail_StoresNullRatherThanAnEmptyString(string? email)
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, email);
+
+        Assert.Null(user.Email);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void CreateTenantUser_WithAnAbsentEmail_StoresNullRatherThanAnEmptyString(string? email)
+    {
+        var user = FlowOSUser.CreateTenantUser(Key, TenantId.New(), email);
+
+        Assert.Null(user.Email);
+    }
+
+    // Control, so the two theories above cannot pass by the factory simply dropping every email.
+    [Fact]
+    public void CreatePlatformUser_WithARealEmail_KeepsIt()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+
+        Assert.Equal("nina@example.com", user.Email);
+    }
 }
