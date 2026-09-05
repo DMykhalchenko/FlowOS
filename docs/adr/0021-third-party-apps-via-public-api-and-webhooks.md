@@ -6,7 +6,7 @@ Related: #5032 (parent epic — DeveloperPlatform module), DEC-114 (`DeveloperAc
 are `IPlatformOwned`), `docs/architecture/extensibility.md` (Provider Registry Model, generalized
 outward here), `docs/architecture/capability-catalog-and-extensions.md` (the no-dynamic/untrusted-
 plugin-loading invariant this ADR preserves rather than amends), AGENTS.md → *Forbidden Without
-Explicit Approval* (microservices), DEC-093 (merchant-of-record posture)
+Explicit Approval* (microservices), DEC-094 rule 6 (merchant-of-record posture)
 
 ## Context
 
@@ -89,8 +89,8 @@ does. Rejected on three independent grounds, any one of which is sufficient:
 - **Payments, the Trust ledger, and pedagogy content stay unreachable by construction, not by a
   runtime check.** No third-party code executes in a process that could reach `Payments`, `TrustLedger`,
   or `ContentHub` — the only path in is whatever `AppScopeSet` explicitly grants, and the epic grants
-  none of those scopes (DEC-093's merchant-of-record posture for Payments; the epic's own out-of-scope
-  list for the rest).
+  none of those scopes (DEC-094 rule 6's merchant-of-record posture for Payments; the epic's own
+  out-of-scope list for the rest).
 - **Model B and Model C remain available as future escalation paths, not as this epic's fallback.** If
   a future integration class genuinely needs in-process access Model A cannot express, adopting either
   needs its own ADR. Model C specifically needs a ratified Forbidden-Without-Approval exception for
@@ -116,7 +116,7 @@ does. Rejected on three independent grounds, any one of which is sufficient:
 
 - #5032 — parent epic, DeveloperPlatform module (API + webhooks)
 - DEC-114 — `DeveloperAccount`/`AppRegistration` ratified `IPlatformOwned`, downstream of this decision
-- DEC-093 — merchant-of-record posture; why no payment scope reaches a third-party app
+- DEC-094 rule 6 — merchant-of-record posture; why no payment scope reaches a third-party app
 - `docs/architecture/extensibility.md` — Provider Registry Model, generalized outward here
 - `docs/architecture/capability-catalog-and-extensions.md` — states the no-untrusted-loading invariant
   this ADR preserves
