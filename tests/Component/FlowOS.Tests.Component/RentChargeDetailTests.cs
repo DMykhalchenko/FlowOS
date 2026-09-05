@@ -35,8 +35,8 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeRentChargeClient());
 
-        Assert.Equal("Марта Дорошенко", cut.Find(".pd-hero-ctx").TextContent.Trim());
-        Assert.Contains("600", cut.Find(".pd-hero-title").TextContent);
+        Assert.Equal("Марта Дорошенко", cut.Find(".rc-hero-ctx").TextContent.Trim());
+        Assert.Contains("600", cut.Find(".rc-hero-title").TextContent);
     }
 
     [Fact]
