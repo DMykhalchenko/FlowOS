@@ -51,7 +51,7 @@ The dev server reads `appsettings.Development.json` which overrides `DataProtect
 ## The five gates, and why they are here and not in a reference
 
 Everything below this line is a command or an invariant. The reasoning, the incidents, and the
-container setup live in `references/` — but these four rules do not, because a rule that loads only
+container setup live in `references/` — but these five rules do not, because a rule that loads only
 when you open a reference is not a rule (the lesson of FlowOS#4705).
 
 1. **Prove the server is the build you just made.** A screenshot of a stale process is
