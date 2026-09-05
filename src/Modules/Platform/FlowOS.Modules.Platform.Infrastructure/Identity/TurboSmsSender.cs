@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using FlowOS.Modules.Platform.Application.Identity;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace FlowOS.Modules.Platform.Infrastructure.Identity;
+
+public sealed class TurboSmsOptions
+{
+    public const string SectionName = "TurboSms";
+
+    public string? ApiKey { get; set; }
+
+    /// The alphanumeric sender id shown as the message's "from" — must be pre-registered with TurboSMS
+    /// before it will accept a send under that name (mirrors EmailOptions.FromAddress needing its
+    /// domain authenticated with Brevo first: an unregistered value fails at the PROVIDER, not here).
+    public string? Sender { get; set; }
+
+    public string BaseUrl { get; set; } = "https://api.turbosms.ua/";
+}
+
+// #5147 — DEC-117 ratifies TurboSMS as the SMS reserve channel's provider (owner ruling, 2026-09-05).
+//
+// Plain HttpClient + System.Text.Json, no vendor SDK — same choice IEmailSender's SMTP implementation
+// made and for the same reason: the interface this implements is the boundary the domain/application
+// layers see, so nothing here needs to be swappable from inside this class, only behind ISmsSender.
+public sealed class TurboSmsSender : ISmsSender
+{
+    private readonly HttpClient _httpClient;
+    private readonly TurboSmsOptions _options;
+    private readonly ILogger<TurboSmsSender> _logger;
+
+    public TurboSmsSender(HttpClient httpClient, IOptions<TurboSmsOptions> options, ILogger<TurboSmsSender> logger)
+    {
+        _httpClient = httpClient;
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(_options.ApiKey) && !string.IsNullOrWhiteSpace(_options.Sender);
+
+    public async Task<bool> SendAsync(SmsMessage message, CancellationToken cancellationToken)
+    {
+        if (!IsConfigured)
+            return false;
+
+        // TurboSMS takes the recipient WITHOUT the leading '+' — the AccountPhoneKey value always has
+        // one, so this strips it rather than asking the caller to know the provider's own convention.
+        var recipient = message.To.TrimStart('+');
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "message/send.json")
+        {
+            Headers = { Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey) },
+            Content = JsonContent.Create(new TurboSmsSendRequest(
+                [recipient], new TurboSmsSendRequestBody(_options.Sender!, message.Text))),
+        };
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "TurboSMS send failed (transport); treating as transient.");
+            return false;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("TurboSMS send failed with HTTP {StatusCode}.", (int)response.StatusCode);
+            return false;
+        }
+
+        var body = await response.Content
+            .ReadFromJsonAsync<TurboSmsSendResponse>(cancellationToken)
+            .ConfigureAwait(false);
+
+        // response_code 0 is the provider's own success marker — a 200 with a non-zero code is a
+        // provider-level refusal (bad sender id, insufficient balance, blocked recipient), not a
+        // transport failure, but it is still something the caller should treat as "did not send".
+        if (body is null || body.ResponseCode != 0)
+        {
+            _logger.LogWarning(
+                "TurboSMS refused the message: {ResponseStatus} ({ResponseCode}).",
+                body?.ResponseStatus, body?.ResponseCode);
+            return false;
+        }
+
+        return true;
+    }
+
+    private sealed record TurboSmsSendRequest(
+        [property: JsonPropertyName("recipients")] IReadOnlyList<string> Recipients,
+        [property: JsonPropertyName("sms")] TurboSmsSendRequestBody Sms);
+
+    private sealed record TurboSmsSendRequestBody(
+        [property: JsonPropertyName("sender")] string Sender,
+        [property: JsonPropertyName("text")] string Text);
+
+    private sealed record TurboSmsSendResponse(
+        [property: JsonPropertyName("response_code")] int ResponseCode,
+        [property: JsonPropertyName("response_status")] string? ResponseStatus);
+}

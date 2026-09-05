@@ -1,0 +1,164 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Identity;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Application;
+
+public class PhoneVerificationCodeHandlersTests
+{
+    private const string RawPhone = "+380671234567";
+    private static readonly DateTimeOffset Now = new(2026, 9, 5, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Send_IssuesAndSendsACode_WhenTheProviderIsConfigured()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+
+        await handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+
+        var stored = Assert.Single(repository.Stored);
+        var sent = Assert.Single(sender.Sent);
+        Assert.Equal("+380671234567", sent.To);
+        Assert.Contains(stored.Code, sent.Text);
+    }
+
+    [Fact]
+    public async Task Send_ThrowsInvalidPhone_ForAnUnparsableNumber()
+    {
+        var handler = new SendPhoneVerificationCodeHandler(
+            new FakePhoneVerificationCodeRepository(), new FakeSmsSender(), FixedClock(Now));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand("not-a-phone"), CancellationToken.None));
+
+        Assert.Equal("account.phone_key_invalid", ex.Message);
+    }
+
+    [Fact]
+    public async Task Send_ThrowsProviderNotConfigured_RatherThanMintingACodeNobodyReceives()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender { IsConfigured = false };
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None));
+
+        Assert.Equal("auth.sms_provider_not_configured", ex.Message);
+        Assert.Empty(repository.Stored);
+    }
+
+    [Fact]
+    public async Task Send_ThrowsSendFailed_WhenTheProviderRejectsTheMessage()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender { NextSendSucceeds = false };
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_send_failed", ex.Message);
+        // The row is still persisted — a transient send failure does not erase the fact a code exists;
+        // it simply expires unused, which is the correct fate for a code nobody actually received.
+        Assert.Single(repository.Stored);
+    }
+
+    [Fact]
+    public async Task Verify_WithTheCorrectCode_ConfirmsAnExistingAccountAndReturnsThePhone()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var confirmation = new FakeAccountPhoneConfirmation();
+        var phone = AccountPhoneKey.Create(RawPhone);
+        confirmation.RegisterExistingAccount(phone);
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        var issuedCode = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
+        var result = await verifyHandler.HandleAsync(
+            new VerifyPhoneVerificationCodeCommand(RawPhone, issuedCode), CancellationToken.None);
+
+        Assert.Equal(phone, result);
+        Assert.Contains(phone, confirmation.Confirmed);
+    }
+
+    [Fact]
+    public async Task Verify_WithNoAccountYet_StillReturnsTheConfirmedPhone_ButConfirmsNothing()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var confirmation = new FakeAccountPhoneConfirmation(); // no account registered — registration door
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        var issuedCode = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
+        var result = await verifyHandler.HandleAsync(
+            new VerifyPhoneVerificationCodeCommand(RawPhone, issuedCode), CancellationToken.None);
+
+        Assert.Equal(AccountPhoneKey.Create(RawPhone), result);
+        Assert.Empty(confirmation.Confirmed);
+    }
+
+    [Fact]
+    public async Task Verify_ThrowsNotFound_WhenNoCodeWasEverSentToThisPhone()
+    {
+        var handler = new VerifyPhoneVerificationCodeHandler(
+            new FakePhoneVerificationCodeRepository(), new FakeAccountPhoneConfirmation(), FixedClock(Now));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new VerifyPhoneVerificationCodeCommand(RawPhone, "123456"), CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task Verify_WithAWrongCode_IsRefused_AndConfirmsNothing()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var confirmation = new FakeAccountPhoneConfirmation();
+        confirmation.RegisterExistingAccount(AccountPhoneKey.Create(RawPhone));
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        var issuedCode = repository.Stored.Single().Code;
+        var wrongCode = issuedCode == "000000" ? "111111" : "000000";
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => verifyHandler.HandleAsync(new VerifyPhoneVerificationCodeCommand(RawPhone, wrongCode), CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_incorrect", ex.Message);
+        Assert.Empty(confirmation.Confirmed);
+    }
+
+    // A number that only CHANGED mid-flow (a new code requested for a different number) must not let a
+    // stale guess against the OLD number's code resolve to the caller's currently-typed value — the
+    // repository is looked up by the phone actually passed to Verify, not by whichever code is freshest
+    // overall.
+    [Fact]
+    public async Task Verify_NeverMatchesACodeIssuedForADifferentPhone()
+    {
+        const string otherPhone = "+380509876543";
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(otherPhone), CancellationToken.None);
+        var codeForOtherPhone = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(
+            repository, new FakeAccountPhoneConfirmation(), FixedClock(Now));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(RawPhone, codeForOtherPhone), CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_not_found", ex.Message);
+    }
+
+    private static TimeProvider FixedClock(DateTimeOffset now) => new FakeTimeProvider(now);
+
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}

@@ -1064,6 +1064,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+app.MapPhoneOtpEndpoints();
 app.MapMetaDataDeletionEndpoints();
 app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();

@@ -130,6 +130,20 @@ internal static class SecurityExtensions
         var registerPermitLimit = registerSection.GetValue("PermitLimit", 10);
         var registerWindowMinutes = registerSection.GetValue("WindowMinutes", 60);
 
+        // #5147 — the phone-OTP send/verify doors, each its OWN counter for the same reason
+        // account-register is not account-login's: send caps a real per-message COST (every permit is an
+        // SMS FlowOS pays for), verify caps GUESSING — two different jobs, and coupling them would let a
+        // guessing burst exhaust the budget that legitimate resends need.
+        var phoneOtpSendSection = configuration.GetSection("RateLimiting:PhoneOtpSend");
+        var phoneOtpSendEnabled = phoneOtpSendSection.GetValue("Enabled", true);
+        var phoneOtpSendPermitLimit = phoneOtpSendSection.GetValue("PermitLimit", 5);
+        var phoneOtpSendWindowMinutes = phoneOtpSendSection.GetValue("WindowMinutes", 15);
+
+        var phoneOtpVerifySection = configuration.GetSection("RateLimiting:PhoneOtpVerify");
+        var phoneOtpVerifyEnabled = phoneOtpVerifySection.GetValue("Enabled", true);
+        var phoneOtpVerifyPermitLimit = phoneOtpVerifySection.GetValue("PermitLimit", 15);
+        var phoneOtpVerifyWindowMinutes = phoneOtpVerifySection.GetValue("WindowMinutes", 15);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -276,6 +290,45 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = registerPermitLimit,
                     Window = TimeSpan.FromMinutes(registerWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5147 — /account/phone-otp/send. IP-partitioned like account-register: this door is
+            // anonymous (it exists precisely so an account can be created — there is no account to key
+            // on yet). 5 per 15 minutes: a person requests a code, and resends once or twice after
+            // "didn't arrive". Anything above that is a script and, unlike a login guess, each permit is
+            // a real SMS FlowOS pays TurboSMS for.
+            options.AddPolicy("phone-otp-send", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!phoneOtpSendEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = phoneOtpSendPermitLimit,
+                    Window = TimeSpan.FromMinutes(phoneOtpSendWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5147 — /account/phone-otp/verify. The AGGREGATE already caps guesses against ONE code at
+            // MaxAttempts (PhoneVerificationCode.Verify) — this is the second, independent brake: it caps
+            // a single SOURCE trying many DIFFERENT phones/codes across many requests, which the
+            // per-code ceiling cannot see at all.
+            options.AddPolicy("phone-otp-verify", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!phoneOtpVerifyEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = phoneOtpVerifyPermitLimit,
+                    Window = TimeSpan.FromMinutes(phoneOtpVerifyWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });
