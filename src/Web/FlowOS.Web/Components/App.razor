@@ -85,6 +85,9 @@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
     <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
+       module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
+    <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
     <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
