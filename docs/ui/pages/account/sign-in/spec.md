@@ -82,6 +82,7 @@ Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-pas
 | unauthorized (401) | N/A — this *is* the sign-in surface. |
 | mutation pending | Not implemented client-side — the confirm key has no disabled/spinner state while the POST is in flight (see Discrepancies). |
 | mutation failure | `?error=<code>` round-trip after redirect; prefilled email/full name preserved so the user doesn't retype. |
+| **external login refused — address not proven (#5191)** | `?error=email_not_confirmed`, rendered through the same inline `role="alert"` banner. Reached when an external login (Google/Facebook, and both phases of the phone-signup completion) matches an existing account **by an address that account never confirmed**. The door refuses instead of signing in, sends a confirmation letter to the address, and attaches **no** provider identity — owner ruling 2026-09-06, option 2 on #5191. The copy says "confirm the address and sign in again" and deliberately **does not say which account or provider matched**: this door is reachable by anyone holding any Google account, so naming what was found would turn it into an oracle for which addresses are registered. That reticence is the same rule the password-reset form already follows (`HandleForgotPassword` answers identically whether or not the address exists). |
 
 Other required-states rows (background refresh, empty data, partial failure, forbidden, tenant missing, mutation success) do not apply — this is a stateless credential form, not a data surface.
 

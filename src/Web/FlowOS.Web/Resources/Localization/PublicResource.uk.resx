@@ -127,6 +127,9 @@
   <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
     <value>Сесія входу завершилася. Спробуйте ще раз.</value>
   </data>
+  <data name="SignIn.Error.EmailNotConfirmed" xml:space="preserve">
+    <value>Цю адресу ще не підтверджено. Ми надіслали на неї лист із посиланням — відкрийте його й увійдіть ще раз.</value>
+  </data>
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
   </data>

@@ -569,6 +569,47 @@ public static class AccountEndpoints
         return Results.Redirect("/account/forgot-password?sent=true");
     }
 
+    // #5191 — an UNCONFIRMED address is a claim, not a proof, and it must not be enough to be let into
+    // the account that made it. Every external-login path that finds an account BY EMAIL passes through
+    // here before it links or signs anything in.
+    //
+    // Owner ruling 2026-09-06 (option 2 of the three on the issue): link by an unconfirmed address is not
+    // forbidden outright — being let IN is. So this refuses the sign-in, sends the address a confirmation
+    // link, and leaves the account exactly as it was: NO external login is attached. Linking first and
+    // withholding only the sign-in would leave a stranger's provider identity permanently attached to the
+    // account — a standing way back in, granted by the very request we are refusing.
+    //
+    // The residual this does NOT close, stated because it is the owner's to weigh and is invisible from
+    // the code: the person arriving from Google has already had that address verified BY GOOGLE, so an
+    // email round-trip proves nothing they had not already proven. It defends the typo case (someone
+    // mistyped an address they do not own) and it does NOT defend the prepared-account case (an attacker
+    // registers the victim's address unconfirmed and waits, so the victim confirms their own address and
+    // is handed an account the attacker built). Closing that one means not linking to an unproven account
+    // at all — option 1 or 3 on the issue.
+    //
+    // Mail failure is deliberately not surfaced and does not change the answer: the refusal stands either
+    // way, and the person can ask for the letter again from the sign-in page. Reporting the send would
+    // also turn this door into an oracle for which addresses exist unconfirmed.
+    private static async Task<IResult?> RefuseSignInToAnUnprovenAddressAsync(
+        FlowOSUser userByEmail,
+        UserManager<FlowOSUser> userManager,
+        IEmailConfirmationMailer confirmationMailer,
+        HttpRequest request,
+        IConfiguration configuration,
+        string? returnUrl,
+        CancellationToken cancellationToken)
+    {
+        if (userByEmail.EmailConfirmed)
+            return null;
+
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(userByEmail);
+        await confirmationMailer.SendAsync(
+            userByEmail.Email!, userByEmail.Id.ToString(), token,
+            ResolveAccountBaseUrl(request, configuration), cancellationToken);
+
+        return Results.Redirect(BuildSignInUrl(returnUrl, "email_not_confirmed"));
+    }
+
     // Same shape as the Telegram webhook base URL (TelegramAdminEndpoints): configuration wins, the request
     // is the fallback. It matters more here than there — a reset link is followed by a person, not a server,
     // so behind a proxy that rewrites Host the configured value is the only one that reaches them.
@@ -959,9 +1000,12 @@ public static class AccountEndpoints
             signInManager, schemes, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable");
 
     private static async Task<IResult> HandleGoogleCallback(
+        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -1001,6 +1045,13 @@ public static class AccountEndpoints
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
+            // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
+            // so a refused attempt leaves no provider identity attached.
+            if (await RefuseSignInToAnUnprovenAddressAsync(
+                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
+                    returnUrl, cancellationToken) is { } unproven)
+                return unproven;
+
             // Link Google identity to existing account.
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
             if (!addLoginResult.Succeeded)
@@ -1123,9 +1174,12 @@ public static class AccountEndpoints
         => await schemes.GetSchemeAsync(provider) is not null;
 
     private static async Task<IResult> HandleFacebookCallback(
+        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -1167,6 +1221,13 @@ public static class AccountEndpoints
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
+            // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
+            // so a refused attempt leaves no provider identity attached.
+            if (await RefuseSignInToAnUnprovenAddressAsync(
+                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
+                    returnUrl, cancellationToken) is { } unproven)
+                return unproven;
+
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
             if (!addLoginResult.Succeeded)
                 return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_link_failed"));
@@ -1189,9 +1250,13 @@ public static class AccountEndpoints
     }
 
     private static async Task<IResult> HandleCompleteFacebookSignup(
+        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
-        [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request)
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email))
             return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_required");
@@ -1214,6 +1279,13 @@ public static class AccountEndpoints
 
         if (userByEmail is not null)
         {
+            // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
+            // so a refused attempt leaves no provider identity attached.
+            if (await RefuseSignInToAnUnprovenAddressAsync(
+                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
+                    request.ReturnUrl, cancellationToken) is { } unproven)
+                return unproven;
+
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
             if (!addLoginResult.Succeeded)
                 return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_taken");
@@ -1252,9 +1324,12 @@ public static class AccountEndpoints
     /// creation moves to <see cref="HandleCompletePhoneSignupConfirm"/>, once the code is in hand.
     /// </summary>
     private static async Task<IResult> HandleCompletePhoneSignup(
+        HttpContext ctx,
         SignInManager<FlowOSUser> signInManager,
         UserManager<FlowOSUser> userManager,
         SendPhoneVerificationCodeHandler sendHandler,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupRequest request,
         CancellationToken cancellationToken)
     {
@@ -1285,6 +1360,13 @@ public static class AccountEndpoints
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
+            // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
+            // so a refused attempt leaves no provider identity attached.
+            if (await RefuseSignInToAnUnprovenAddressAsync(
+                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
+                    request.ReturnUrl, cancellationToken) is { } unproven)
+                return unproven;
+
             // Another request for the same person completed first (double submit, two tabs) — link
             // rather than fail, and skip the SMS entirely: there is no new account to verify a phone
             // for. Whatever phone that account already carries is untouched.
@@ -1328,6 +1410,8 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         VerifyPhoneVerificationCodeHandler verifyHandler,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupConfirmRequest request,
         CancellationToken cancellationToken)
     {
@@ -1363,6 +1447,13 @@ public static class AccountEndpoints
         var userByEmail = await userManager.FindByEmailAsync(email);
         if (userByEmail is not null)
         {
+            // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
+            // so a refused attempt leaves no provider identity attached.
+            if (await RefuseSignInToAnUnprovenAddressAsync(
+                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
+                    request.ReturnUrl, cancellationToken) is { } unproven)
+                return unproven;
+
             // Same double-submit race HandleCompletePhoneSignup already guards — nothing new to verify
             // a phone FOR, so this branch never touches the OTP at all: reserve login never changes an
             // EXISTING account's number (DEC-116/#5138), and this links + signs in without touching

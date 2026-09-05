@@ -289,6 +289,12 @@
         "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"].Value,
         "phone_session_expired"    => Localizer["SignIn.Error.PhoneSessionExpired"].Value,
         "phone_no_email"           => Localizer["SignIn.Error.PhoneNoEmail"].Value,
+        // #5191 — an external login matched an account by an address that account never PROVED, so it was
+        // refused rather than let in, and a confirmation letter was sent to the address. Deliberately says
+        // "confirm the address and try again" and NOT which account or provider matched: this door is
+        // reachable by anyone with any Google account, so naming what was found would make it an oracle
+        // for which addresses are registered.
+        "email_not_confirmed"      => Localizer["SignIn.Error.EmailNotConfirmed"].Value,
         // #5143/DEC-117 — the typed number is already someone else's account key (UserName is the
         // canonical phone, unique). Sent to sign-in rather than back to the phone form: retyping a
         // different number is not the fix, since this genuinely IS the person's own number.

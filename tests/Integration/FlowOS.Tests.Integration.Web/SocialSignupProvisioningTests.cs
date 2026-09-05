@@ -248,6 +248,12 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
             var existing = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110099"), email);
+            // #5191 — CONFIRMED, and now deliberately so rather than by default. This test is about the
+            // double-submit race, not about proof of address; since #5191 an unconfirmed address is
+            // refused at this same door, so leaving the fixture on CreatePlatformUser's default would
+            // have made it assert the refusal instead of the race it is named for. The unconfirmed
+            // variant has its own test below.
+            existing.EmailConfirmed = true;
             var created = await userManager.CreateAsync(existing);
             Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
         }
@@ -275,6 +281,63 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
         Assert.Equal("/feed", phoneResponse.Headers.Location?.OriginalString);
         Assert.Null(_factory.FakeSender.LastSentText);
+    }
+
+    /// <summary>
+    /// #5191 — the SAME double-submit door, with the one thing changed that the rule is about: the
+    /// existing account never proved its address. The race short-circuit must not become a second way in.
+    /// </summary>
+    /// <remarks>
+    /// This door is not reachable from <c>SocialLinkByUnverifiedEmailTests</c>, which walks the provider
+    /// callbacks — the callback branch refuses first and never gets here. So without this test the guard
+    /// on <c>HandleCompletePhoneSignup</c> would be code nothing runs, and the whole point of #5191 was
+    /// that the rule holds on every path that finds an account by email, not just the one that fires.
+    /// </remarks>
+    [Fact]
+    public async Task ExistingAccountEmail_ThatIsUnconfirmed_IsRefused_AndAttachesNoLogin()
+    {
+        const string email = "unconfirmed-race-user@flowos.local";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var existing = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110044"), email);
+            var created = await userManager.CreateAsync(existing);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+            Assert.False(existing.EmailConfirmed);
+        }
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-unconfirmed-race");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Somebody Else Entirely");
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+
+        var location = phoneResponse.Headers.Location?.OriginalString ?? "";
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+        Assert.StartsWith("/account/sign-in", location, StringComparison.Ordinal);
+        Assert.Contains("error=email_not_confirmed", location, StringComparison.Ordinal);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var existing = await userManager.FindByEmailAsync(email);
+            Assert.NotNull(existing);
+            Assert.Empty(await userManager.GetLoginsAsync(existing!));
+        }
     }
 
     /// <summary>
