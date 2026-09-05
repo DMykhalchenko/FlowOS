@@ -133,10 +133,21 @@ public sealed class OrphanedHandlerGuardTests
             + "teacher today (#4908 stopped FeedGroupPolicy.Resolve from offering it as an always-empty tab)",
         // #4902: #2559 CLOSED, and unlike the LearningPaths six above, nothing ever named a successor for
         // these four — an investigation, not a design, so batched into one issue rather than four guesses.
-        ["RevokeRelationshipChannelHandler"] = "#5023 — no caller since it was written",
-        ["GetCollaborationHandler"] = "#5023 — no caller since it was written",
-        ["SetSlugHandler"] = "#5023 — no caller since it was written",
-        ["GetPaymentProviderConnectionQueryHandler"] = "#5023 — no caller since it was written",
+        // #5023 resolved all four: one was already owned by an existing issue, the other three got their
+        // own scoped issue rather than staying pointed at the investigation itself.
+        ["RevokeRelationshipChannelHandler"] = "#4953 — confirmed the SAME gap as EstablishTeacherEdgeHandler/"
+            + "SeverTeacherEdgeHandler above, not merely adjacent: this is the student's own channel-revoke "
+            + "action, and #4953 already names this exact handler in its own acceptance criteria",
+        ["GetCollaborationHandler"] = "#5128 — dead-code disposition, not a design gap: the sibling plural "
+            + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
+            + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
+            + "the master-detail view this singular by-id handler would serve",
+        ["SetSlugHandler"] = "#5129 — needs real UX design before wiring, not trivial: the practitioner's "
+            + "public profile route is keyed by slug (docs/ui/pages/p/[slug]/spec.md), so a slug-change "
+            + "control needs uniqueness feedback and an explicit broken-link warning; no canon exists yet",
+        ["GetPaymentProviderConnectionQueryHandler"] = "#5130 — redundant with the plural "
+            + "GetPaymentProviderConnectionsQuery, which IS wired into PaymentsSettingsBody.razor via "
+            + "list-then-filter; no caller legitimately wants a single-provider read instead",
 
         // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
         // of UI/OAuth wiring (owner decision, #3680's decomposition). ConnectMessengerPageHandler and
