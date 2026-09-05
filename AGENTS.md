@@ -219,6 +219,7 @@ Claude Code subagents live in `.claude/agents/`. Delegate to them for substantiv
 | The branch/PR lives in a different repo from the issue | `--pr-repo owner/name` | pairs with `--issue N` and `--relates`, so the PR references the issue instead of closing it |
 | Referring to an issue you did **not** claim | `--issue N` | no `issue start`, no `TakenBy` |
 | Pushing a branch that is not the work context's | `--branch <name>` | `flowos push` **refuses** rather than guessing — pushing the wrong branch would report success |
+| Opening a PR whose head is not the branch you are standing on | `--branch <name>` | the same flag and the same rule, on `flowos pr open` (flowos-ops#1540). Needed whenever `--pr-repo` names a repo this checkout is not — the cwd's branch has no meaning there, and until #1540 the documented cross-repo shape simply could not be expressed. Standing IN the PR's repo on the right branch still needs nothing |
 | Creating an issue outside FlowOS | *(none — use `gh`)* | `flowos issue create` is FlowOS-only |
 
 **Why a bare number is not a reference.** Measured 2026-08-29 — the same three numbers exist in both repositories, about entirely unrelated things:
