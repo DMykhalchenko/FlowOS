@@ -80,6 +80,17 @@
     margin: 1px 0;
     font-size: 16px;
     color: var(--take-ink);
+
+    /* #5169 — the same clip .asr-detail has always had, and for a reason the flex box hides: the
+       LAYOUT here is already correct (.asr-body shrinks via min-width:0, .asr-trailing refuses to via
+       flex:0 0 auto), so the box measures right while the content escapes it. An email address has no
+       spaces, so nothing wraps it and — until this rule — nothing clipped it: it ran under the
+       trailing button. Truncation rather than wrapping is the owner's ruling (spec: "A title that does
+       not fit"), because a wrapping title changes the ROW HEIGHT that the feed, the settings list and
+       the «зараз» drum all lay out by. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .asr-detail {
