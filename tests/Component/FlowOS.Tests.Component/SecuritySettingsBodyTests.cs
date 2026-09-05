@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -6,11 +5,13 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Seeding;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -25,7 +26,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         // Google linked, Facebook not — and both providers configured on this installation.
         WireUp(
-            FlowOSUser.CreatePlatformUser("someone@studio.test"),
+            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
             [new UserLoginInfo("Google", "g-123", "Google")],
             "Google", "Facebook");
 
@@ -66,7 +67,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void UnconfiguredProvider_OffersNoLinkButton_AndReadsAsUnavailable()
     {
         // Neither scheme registered — exactly staging's state (Auth:Social:* unset).
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -91,7 +92,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void OneConfiguredProvider_OffersOnlyThatLinkButton()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], "Google");
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], "Google");
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -113,7 +114,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void LinkedProvider_StaysUnlinkable_AfterItsCredentialsAreRemoved()
     {
         WireUp(
-            FlowOSUser.CreatePlatformUser("someone@studio.test"),
+            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
             [new UserLoginInfo("Google", "g-123", "Google")]);
 
         var cut = Render<SecuritySettingsBody>();
@@ -135,7 +136,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void PersonalInfoRows_HaveNoNativeFormOrSaveButton()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -161,7 +162,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void EmailRow_RendersTheAccountsAddress_AsANativePostRow()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -180,7 +181,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void EmailRow_AsksForTheCurrentPassword_WhenTheAccountHasOne()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [],
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [],
             userStore: new PhoneCapableUserStore());
 
         var cut = Render<SecuritySettingsBody>();
@@ -201,7 +202,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void UnconfirmedEmail_SaysSo_AndOffersTheResend()
     {
-        var user = FlowOSUser.CreatePlatformUser("unconfirmed@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("unconfirmed@studio.test"), "unconfirmed@studio.test");
         user.EmailConfirmed = false;
         WireUp(user, []);
 
@@ -222,7 +223,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ConfirmedEmail_ShowsTheQuietLine_AndNoResend()
     {
-        var user = FlowOSUser.CreatePlatformUser("confirmed@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("confirmed@studio.test"), "confirmed@studio.test");
         user.EmailConfirmed = true;
         WireUp(user, []);
 
@@ -239,7 +240,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void ChangingDisplayName_CommitsInline_ThroughPractitionerClient_NoPageNavigation()
     {
         var spyPractitioner = new SpyPractitionerClient();
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], practitionerClient: spyPractitioner);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], practitionerClient: spyPractitioner);
 
         var cut = Render<SecuritySettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
@@ -257,7 +258,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void BlankDisplayName_ShowsInlineError_NeverCallsTheClient()
     {
         var spyPractitioner = new SpyPractitionerClient();
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), [], practitionerClient: spyPractitioner);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], practitionerClient: spyPractitioner);
 
         var cut = Render<SecuritySettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
@@ -271,7 +272,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ChangingPhoneNumber_CommitsInline_ThroughUserManager()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         var store = new PhoneCapableUserStore();
         WireUp(user, [], userStore: store);
 
@@ -294,7 +295,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ChangingPhoneNumber_DropsTheVerifiedState_AndOffersVerificationAgain()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.PhoneNumber = "+380501110000";
         user.PhoneNumberConfirmed = true;
         var store = new PhoneCapableUserStore();
@@ -330,7 +331,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void SocialMediaLinkRow_IsAbsent_WhenTheHostPageDoesNotAskForIt()
     {
-        WireUp(FlowOSUser.CreatePlatformUser("someone@studio.test"), []);
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
         var cut = Render<SecuritySettingsBody>();
 
@@ -343,7 +344,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void SocialMediaLinkRow_RendersTheStoredValue_WhenTheHostPageAsksForIt()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
         WireUp(user, [], userStore: new PhoneCapableUserStore());
 
@@ -357,7 +358,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ChangingSocialMediaLink_CommitsInline_ThroughUserManager()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         WireUp(user, [], userStore: new PhoneCapableUserStore());
 
         var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
@@ -378,7 +379,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void BlankSocialMediaLink_ClearsIt_AndReportsSuccess()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
         WireUp(user, [], userStore: new PhoneCapableUserStore());
 
@@ -398,7 +399,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     [Fact]
     public void MalformedSocialMediaLink_ShowsInlineError_AndLeavesTheStoredValueUntouched()
     {
-        var user = FlowOSUser.CreatePlatformUser("someone@studio.test");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
         WireUp(user, [], userStore: new PhoneCapableUserStore());
 

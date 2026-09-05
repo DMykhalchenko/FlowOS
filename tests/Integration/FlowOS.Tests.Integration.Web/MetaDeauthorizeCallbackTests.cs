@@ -1,11 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net.Http.Headers;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -238,7 +239,9 @@ public sealed class MetaDeauthorizeCallbackTests
         using var scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser($"meta-deauth-{Guid.NewGuid():N}@flowos.local");
+        var email = $"meta-deauth-{Guid.NewGuid():N}@flowos.local";
+
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
 
         var created = withPassword

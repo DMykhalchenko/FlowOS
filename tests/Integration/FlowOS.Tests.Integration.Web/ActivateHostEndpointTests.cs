@@ -1,10 +1,8 @@
-using System.Net;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -16,6 +14,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -112,7 +113,7 @@ public sealed class ActivateHostEndpointTests : IDisposable
                 await roleManager.CreateAsync(new FlowOSRole(role));
         }
 
-        var user = FlowOSUser.CreatePlatformUser("teacher@flowos.local");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("teacher@flowos.local"), "teacher@flowos.local");
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
@@ -136,7 +137,7 @@ public sealed class ActivateHostEndpointTests : IDisposable
         }
 
         var tenantId = TenantId.New();
-        var user = FlowOSUser.CreatePlatformUser("provisioned-teacher@flowos.local");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("provisioned-teacher@flowos.local"), "provisioned-teacher@flowos.local");
         user.EmailConfirmed = true;
         user.AssignTenant(tenantId);
         var created = await userManager.CreateAsync(user);
@@ -159,7 +160,7 @@ public sealed class ActivateHostEndpointTests : IDisposable
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
 
-        var user = FlowOSUser.CreatePlatformUser("student-only@flowos.local");
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("student-only@flowos.local"), "student-only@flowos.local");
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));

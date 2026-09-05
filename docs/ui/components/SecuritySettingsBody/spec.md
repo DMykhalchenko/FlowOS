@@ -143,11 +143,15 @@ note below.
 
   Three things then happen on one successful write, and none of them is optional:
 
-  - **`UserName` moves with `Email`.** `HandleLogin` calls `SignInManager.PasswordSignInAsync(request.Email, …)`,
-    which resolves the account by **user name** (`FindByNameAsync`), and `FlowOSUser.CreatePlatformUser`
-    sets `UserName = email` at registration. Writing `Email` alone would leave the person signing in with
-    the address they just replaced — a defect with no visible symptom until the next sign-in, on a screen
-    that has already said «збережено». `SetUserNameAsync` and `SetEmailAsync` are therefore one act.
+  - **`UserName` does NOT move with `Email` (FlowOS#5135 — reversed).** It used to, and had to, while
+    `FlowOSUser.CreatePlatformUser` set `UserName = email` at registration. Since DEC-116/DEC-117 the
+    **account key is the phone**, and `UserName` carries it — so moving the address into it would destroy
+    the key and leave the person unable to sign in by either, which is the very failure the old rule
+    existed to prevent, produced by the old rule. `HandleLogin` is unchanged and needed no change:
+    `PasswordSignInAsync` resolves by user name (`FindByNameAsync`), and now resolves a phone.
+
+    The re-authentication above stays regardless. The address no longer moves the login identifier, but
+    it still receives password-reset mail, so taking it over is still worth a password.
   - **`EmailConfirmed` clears**, because `UserManager.SetEmailAsync` clears it — the same clear-on-edit
     the phone row inherits from `SetPhoneNumberAsync` (#4788), and for the same reason: an address the
     person merely typed has not been proven. Per #4787 this drops them back behind the booking/enrollment
@@ -158,12 +162,17 @@ note below.
     fail the change (the address is already written and the account is real), mirroring
     `HandleRegister` — it logs at Error, exactly as `EmailConfirmationMailer` already does.
 
-  **Duplicate addresses are Identity's own refusal, not an invented check.** `RequireUniqueEmail = true`
-  (`PlatformInfrastructureExtensions.AddIdentity`) makes the user validator reject a second account on the
-  same address with `DuplicateEmail`, and the `UserName` half adds `DuplicateUserName`. Both are netted to
-  the `email_taken` code below rather than surfaced as Identity's raw English string — this row is the one
-  place a person can collide with an account that is not theirs, and «Ця пошта вже зайнята» is the only
-  part of that they can act on.
+  **Duplicate addresses ARE an explicit check now (FlowOS#5135 — reversed).** They used to be Identity's
+  own refusal, via `RequireUniqueEmail = true`. That flag is off, and not as a relaxation: with it on,
+  Identity's `UserValidator` validates the email whenever the flag is set and rejects an empty one, so an
+  **optional** email — which DEC-116/DEC-117 requires, the phone being the key — could not exist while it
+  was true.
+
+  So Identity no longer raises `DuplicateEmail` at all. Uniqueness moved to a **filtered unique index** on
+  `NormalizedEmail` (`PlatformDbContext`), which two accounts without an address do not collide in, and
+  `HandleChangeEmail` asks `FindByEmailAsync` before writing. Without that ask the write would reach the
+  index and surface as a `DbUpdateException` — a 500 where the person should read «Ця пошта вже зайнята».
+  `ClassifyEmailFailure` still nets `DuplicateUserName` to `email_taken` as a backstop.
 
 - **Resend confirmation** (FlowOS#5015) — a line directly UNDER the email row, the same shape as the
   phone's verification note above it (#4823) and for the same reason: it is a fact about that row.
