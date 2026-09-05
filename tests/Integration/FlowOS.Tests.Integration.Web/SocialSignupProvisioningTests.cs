@@ -284,6 +284,143 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 
     /// <summary>
+    /// #5191, caught in review by QA — <c>HandleCompleteFacebookSignup</c>'s own existing-account branch,
+    /// which I had guarded but not tested, and which is reachable TODAY.
+    /// </summary>
+    /// <remarks>
+    /// I had written that "the Facebook branches are unreachable today (#5168)". That is true of
+    /// <c>facebook-callback</c>'s branch and FALSE of this one, and the two were conflated under one
+    /// sentence. The email here is TYPED BY THE PERSON on the manual-email interstitial, not read from a
+    /// provider claim — so it does not inherit the callback's unreachability. It is stronger than that:
+    /// because #5168 means Facebook never returns an address, the interstitial is the ONLY Facebook path
+    /// that fires today, which makes this the branch most in need of the test it did not have.
+    /// </remarks>
+    [Fact]
+    public async Task CompleteFacebookSignup_WithATypedUnconfirmedAddress_IsRefused_AndAttachesNoLogin()
+    {
+        const string email = "typed-unconfirmed@flowos.local";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var victim = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110055"), email);
+            var created = await userManager.CreateAsync(victim);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+            Assert.False(victim.EmailConfirmed);
+        }
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/complete-facebook-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("Email", email),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-typed-stranger");
+        request.Headers.Add(FakeExternalAuthHandler.NameHeader, "Somebody Else Entirely");
+
+        var response = await client.SendAsync(request);
+
+        var location = response.Headers.Location?.OriginalString ?? "";
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/account/sign-in", location, StringComparison.Ordinal);
+        Assert.Contains("error=email_not_confirmed", location, StringComparison.Ordinal);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var victim = await userManager.FindByEmailAsync(email);
+            Assert.NotNull(victim);
+            Assert.Empty(await userManager.GetLoginsAsync(victim!));
+        }
+    }
+
+    /// <summary>
+    /// #5191, also caught in review by QA — phase TWO of the phone signup. My commit message claimed both
+    /// phases were tested; only phase one was.
+    /// </summary>
+    /// <remarks>
+    /// This branch exists for the race where the account appears BETWEEN phase one and phase two, so the
+    /// test has to reproduce that ordering rather than seed up front: seed nothing, run phase one (which
+    /// sends the code because no account exists yet), create the unconfirmed account, then submit the
+    /// real code. Seeding first would make phase one refuse and phase two never run — the test would pass
+    /// while proving nothing about the line it is named for.
+    /// </remarks>
+    [Fact]
+    public async Task CompletePhoneSignupConfirm_WhenTheAccountAppearsMidFlow_Unconfirmed_IsRefused()
+    {
+        const string email = "mid-flow-unconfirmed@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-mid-flow");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Mid Flow User");
+        await client.SendAsync(phoneRequest);
+
+        var issuedText = _factory.FakeSender.LastSentText;
+        Assert.NotNull(issuedText);
+        var issuedCode = System.Text.RegularExpressions.Regex.Match(issuedText!, @"\d{6}").Value;
+        Assert.NotEmpty(issuedCode);
+
+        // The race: the other tab finishes now, leaving an account whose address is unproven.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var appeared = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110066"), email);
+            var created = await userManager.CreateAsync(appeared);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+            Assert.False(appeared.EmailConfirmed);
+        }
+
+        var confirmRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup/confirm")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Code", issuedCode),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-mid-flow");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "Mid Flow User");
+
+        var confirmResponse = await client.SendAsync(confirmRequest);
+
+        var location = confirmResponse.Headers.Location?.OriginalString ?? "";
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        Assert.StartsWith("/account/sign-in", location, StringComparison.Ordinal);
+        Assert.Contains("error=email_not_confirmed", location, StringComparison.Ordinal);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var appeared = await userManager.FindByEmailAsync(email);
+            Assert.NotNull(appeared);
+            Assert.Empty(await userManager.GetLoginsAsync(appeared!));
+        }
+    }
+
+    /// <summary>
     /// #5191 — the SAME double-submit door, with the one thing changed that the rule is about: the
     /// existing account never proved its address. The race short-circuit must not become a second way in.
     /// </summary>
