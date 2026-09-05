@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* RentChargeDetail's own scoped shell (#5176) — same fix and same reason as DebtDetail.razor.css,
    which carries the full note. This component defined only the field trio below and borrowed
-   .pd-shell/.pd-hero*/.pd-row* from PaymentDetail, so its hero and info rows had no rules either.
+   the .pd-shell, .pd-hero and .pd-row families from PaymentDetail, so its hero and info rows had no
+   rules either.
    The FOCUS here is the charge's amount, exactly as in the sibling sheets. */
 .rc-shell {
     max-width: 560px;
