@@ -152,15 +152,21 @@ reconcile logic"**, which is a claim about the domain and is testable; the class
 - `PlatformBillingOptions` keeps its LiqPay-named keys (`LiqPayPublicKey`/`LiqPayPrivateKey`) — they are
   deployed secrets in every stand's compose and SOPS store, and renaming them is a deployment change, not a
   code one. A second acquirer adds its own keys alongside.
-- **The setting is not forwarded by either compose file yet.** `staging/compose.yaml` and
-  `prod/compose.yaml` pass `PlatformBilling__LiqPayPublicKey/__LiqPayPrivateKey/__ServerCallbackUrl/
-  __AllowSandboxSuccess` and nothing else, so a `PlatformBilling__Provider` set in a host `.env` never
-  reaches the container: it binds empty, the fail-fast never fires, and billing continues through LiqPay.
-  That is flowos-ops#1123's shape again; tracked as flowos-ops#1658 and to be closed before the selector is
-  real in any deployed environment. **It cost nothing while LiqPay was both the default and the only name.
-  Since #5162 it is the whole deployment**: a stand configured for `monobank` still bills through the LiqPay
-  merchant that is blocked, and the symptom is a checkout that fails rather than anything naming the
-  variable. flowos-ops#1658 is now a precondition of this ADR being true anywhere, not a tidy-up.
+- **This ADR is a claim about a DEPLOYED stand, and the code is only half of it.** The selection reads
+  `PlatformBilling:Provider`, which reaches a container only if the compose forwards it AND the stand's
+  secrets store declares it. Both halves have failed silently, in the same direction, with the same
+  symptom — the key binds empty, the fail-fast never fires, and billing continues through the default:
+  - the composes forwarded four `PlatformBilling__` variables and not this one (flowos-ops#1123's shape
+    again — tracked and fixed as flowos-ops#1658, documented in #5193);
+  - and forwarding is necessary, not sufficient: a forwarded key that no store declares still arrives as
+    an empty string (flowos-ops#1806, which found `PlatformBilling__Provider` among 42 such variables on
+    staging, with the prod count NOT measured rather than zero).
+
+  **While LiqPay was both the default and the only registered name, neither gap cost anything.** Since
+  #5162 they are the whole deployment: a stand configured for `monobank` still bills through the blocked
+  LiqPay merchant, and the symptom is a failing checkout rather than anything naming the variable. So
+  before trusting this ADR on any stand, verify the value **arrived in the container** — not that it is in
+  a `.env`. That is a different measurement, and no test in either repository can make it for you.
 - **The landing footer's acquirer mark does not read the setting** — it is literal markup in `Home.razor`
   (#5021, a LiqPay merchant requirement), so a second acquirer is five changes, not four. #5162 fixed the
   same defect on the PLANS page, where it decided where the buyer's browser went; the footer's copy is a
