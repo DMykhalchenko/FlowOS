@@ -15,18 +15,25 @@ namespace FlowOS.BuildingBlocks.Domain.Platform;
 ///    it — the typed value is the only source there is, so a typed-and-confirmed number becomes
 ///    exactly the key (DEC-117 corrects DEC-116's original "a typed number never becomes the key").
 /// A value with an explicit '+' is trusted as already fully international (any country). A value with
-/// none is completed to a key ONLY when it is recognizably a Ukrainian mobile number — the same
+/// none is completed to a key ONLY when it MATCHES THE SHAPE of a Ukrainian mobile number — the same
 /// default-country completion `phone-format.js` performs live in the browser, kept identical here so
-/// browser and server can never disagree about which nine-digit strings are genuinely Ukrainian
-/// (operator codes 39, 5x, 6x, 7x, 9x). Anything else with no '+' is refused, not guessed at.
-/// This is a narrow, NAMED residual gap, not a closed one: a foreign national number that happens to
-/// start with one of those same digits (a Polish mobile, for one) still completes as if Ukrainian.
-/// Closing that fully needs real per-country validation, which hard rule #6 forbids.
+/// browser and server can never disagree about which nine-digit strings get completed. This is a
+/// pattern match, not verification: nothing here can tell a genuine Ukrainian number from a foreign
+/// one that happens to share the same shape (operator codes 39, 5x, 6x, 7x, 9x), so a foreign national
+/// number in that shape (a Polish mobile, for one) still completes as if Ukrainian. That is a narrow,
+/// NAMED residual gap, not a closed one — closing it fully needs real per-country validation, which
+/// hard rule #6 forbids. Anything that does NOT match the shape, with no '+', is refused outright
+/// rather than guessed at.
 /// </summary>
 public readonly record struct AccountPhoneKey
 {
     private const string UkraineCountryCode = "+380";
     private const int UkraineNationalLength = 9;
+
+    // Separators a person may type or paste; anything else makes the input something other than a
+    // phone number and is refused rather than filtered away (#5142) — silently reading
+    // "user-380501234567" as a key would let unrelated input resolve to somebody's account.
+    private const string Separators = " -()./\u00a0";
 
     public string Value { get; }
 
@@ -39,9 +46,15 @@ public readonly record struct AccountPhoneKey
             return false;
 
         var trimmed = value.Trim();
-        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+        var hasPlus = trimmed.StartsWith('+');
+        var body = hasPlus ? trimmed[1..] : trimmed;
 
-        if (trimmed.StartsWith('+'))
+        if (body.Any(c => !char.IsDigit(c) && !Separators.Contains(c)))
+            return false;
+
+        var digits = new string(body.Where(char.IsDigit).ToArray());
+
+        if (hasPlus)
         {
             // No E.164 country code starts with '0' — a leading zero here means the country is
             // missing, not that it is Ukraine, and is refused rather than guessed at.
@@ -83,6 +96,8 @@ public readonly record struct AccountPhoneKey
         return national.Length == UkraineNationalLength && IsUkrainianMobilePrefix(national);
     }
 
+    // A shape check, not a verification: this cannot and does not tell a real Ukrainian mobile number
+    // from a foreign one that happens to start with the same digits (#5144's named residual gap).
     private static bool IsUkrainianMobilePrefix(string national) =>
         national.StartsWith("39", StringComparison.Ordinal) || national[0] is '5' or '6' or '7' or '9';
 }

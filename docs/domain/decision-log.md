@@ -5417,9 +5417,12 @@ broken one (#4788).
   that cannot change the number, the still-open #5138 question — is unaffected.
 - Related: #5132 (parent Feature), #5144 (this task), #5143 (`CompletePhoneSignupPage`, held for
   rewrite pending this entry — its premise assumed ruling 3), #5142 (`AccountPhoneKey` garbage-input
-  refusal, orthogonal to this change and unaffected by it), #5134/#5141 (introduced `AccountPhoneKey`
-  under the now-superseded invariant), DEC-116 (the entry this corrects), Zenbook (flagged the
-  contradiction live, 2026-09-05, before any code was written against the stale premise)
+  refusal — its own `TryCreate` rewrite lands on the same branch #5144 touches, so #5144 carries
+  #5142's separator/garbage check forward directly rather than leaving the two rewrites of one method
+  to be reconciled by whichever merges second — caught in review, Zenbook, before that reconciliation
+  could drop it silently), #5134/#5141 (introduced `AccountPhoneKey` under the now-superseded
+  invariant), DEC-116 (the entry this corrects), Zenbook (flagged both the stale premise, 2026-09-05,
+  and this #5142 overlap, live, before either could ship as written)
 - Context: DEC-116 rejected every paid fallback channel it measured and left "Telegram for now" as
   ruling 3, deliberately a seam rather than a welded door. The owner picked an SMS provider as that
   reserve channel the same day, after DEC-116 had already merged (09:29:19Z) — so the merged record and
@@ -5454,21 +5457,24 @@ broken one (#4788).
     rule #6 (no third-party country-parsing library) is untouched, and no general country logic is
     added. The only completion `AccountPhoneKey` performs on a number with no explicit `+` is
     Ukraine-specific and mirrors the browser's own `phone-format.js` default-country assumption
-    exactly, so the two can never disagree about which nine-digit strings are genuinely Ukrainian
-    (operator codes `39`, `5x`, `6x`, `7x`, `9x`) — anything else must arrive with its own `+`, never
-    guessed at. This is a **narrow, named residual gap, not a closed one**: a foreign national number
-    that happens to start with one of those same digits (a Polish mobile, for one) still completes as
-    if Ukrainian. Closing that fully would require actual per-country validation, which hard rule #6
-    forbids — so it is accepted, not hidden.
+    exactly, so the two can never disagree about which nine-digit strings get completed (operator
+    codes `39`, `5x`, `6x`, `7x`, `9x`) — anything else must arrive with its own `+`, never guessed at.
+    **This is a shape match, not verification** (worded carefully after review — "genuinely Ukrainian"
+    reads as confirmed, which it is not): nothing here can tell a real Ukrainian number from a foreign
+    one sharing the same shape, so a foreign national number in that shape (a Polish mobile, for one)
+    still completes as if Ukrainian. This is a **narrow, named residual gap, not a closed one** —
+    closing it fully would require actual per-country validation, which hard rule #6 forbids, so it is
+    accepted, not hidden.
   - **`AccountPhoneKey`'s blanket rejection of any leading zero is reconsidered, not removed wholesale.**
     DEC-116-era reasoning ("no E.164 country code starts with 0, so a leading zero means the country is
     missing") is correct for a value that already carries a `+` — that check stays. For a value with no
     `+`, a leading zero is the Ukrainian national trunk prefix (`0671234567`), not evidence of a missing
     country, and rejecting it wholesale is exactly the "leading zero means the country is missing" guess
     the pre-SMS invariant could afford and the SMS model cannot: it would refuse the single most common
-    way a person types their own Ukrainian number. #5142's separate rejection of non-digit garbage
-    (`"user-380501234567"` read as a number) is untouched by this entry — that defect is orthogonal and
-    remains correct under either model.
+    way a person types their own Ukrainian number. #5142's rejection of non-digit garbage
+    (`"user-380501234567"` read as a number) is correct under either model and is carried forward into
+    this same `TryCreate` rewrite rather than left for a later merge to reconcile — the two changes land
+    on the same method, so "orthogonal" would have meant "not verified together," not "not conflicting."
   - **Canonicalization must exist twice, deliberately.** `phone-format.js` reformats the field live in
     the browser, but it is a `document`-level delegated listener: absent with JS disabled, absent on a
     direct POST, absent for any non-browser client. While the typed value was only ever a contact field,
