@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -32,11 +33,21 @@ public sealed class ClientRepository : IClientRepository
     public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Email == email, cancellationToken);
 
-    public async Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string normalizedPhone, CancellationToken cancellationToken)
-        => await _db.Clients
-            .Where(c => c.TenantId == tenantId && !c.IsErased && c.Phone == normalizedPhone)
+    // #5119 — matches every STORED FORM that denotes this number, not the one string the caller happened
+    // to hold. `Client.Phone` is a contact value, so the same phone lives in the table as `0671234567`,
+    // `380671234567` or `+380671234567` depending on when and how it was written, and an exact-match
+    // query silently returned zero for a person who is plainly there. Translates to `phone IN (…)`.
+    public async Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string rawPhone, CancellationToken cancellationToken)
+    {
+        var forms = PhoneMatchForms.For(rawPhone);
+        if (forms.Count == 0)
+            return [];
+
+        return await _db.Clients
+            .Where(c => c.TenantId == tenantId && !c.IsErased && c.Phone != null && forms.Contains(c.Phone))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
 
     // #2540 — the axis the roster never had. `RelationshipStartedAt` (#2542) is what makes this query
     // possible at all: before it, a client carried no time of any kind, so there was nothing to window by
