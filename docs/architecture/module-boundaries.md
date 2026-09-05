@@ -116,7 +116,7 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 ## DeveloperPlatform
 - Owns: developer accounts, app registrations, tenant app installations, webhook deliveries (the four
   aggregates — see `docs/architecture/domain/developer-platform-blueprint.md` for the full model;
-  epic child #3, authored on #5037/PR #5177, not yet merged as of this writing).
+  epic child #3, #5037/PR #5177).
 - Publishes: DeveloperAccountRegistered/Suspended, AppRegistrationSubmitted/Published,
   TenantAppInstalled/Uninstalled/ForceRevoked, WebhookDeliveryDelivered/Failed.
 - Consumes: the v1 in-scope domain events from Scheduling, Booking, Memberships, Attendance, CRM, and
@@ -133,9 +133,8 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
   edge to the module-dependency graph: registering an `IOutboxEventHandler` is a BuildingBlocks-level
   contract, not a project reference to the event's owning module.
 - See: `docs/architecture/domain/developer-platform-blueprint.md` (epic child #3, #5037/PR #5177),
-  `docs/adr/0021-third-party-apps-via-public-api-and-webhooks.md` (epic child #2, #5035/PR #5173) — both
-  authored alongside this task, not yet merged as of this writing — and DEC-114 (tenancy scoping of the
-  four aggregates, already merged).
+  `docs/adr/0021-third-party-apps-via-public-api-and-webhooks.md` (epic child #2, #5035/PR #5173),
+  DEC-114 (tenancy scoping of the four aggregates).
 
 > **Automation and analytics are not modules today.** No `Automation` (workflow) or `Analytics` module exists under `src/Modules`; there is no `WorkflowTriggered` event owner. Read-side KPI/reporting is a cross-cutting projection concern, not a bounded context. Reintroduce as modules only if a genuine bounded context emerges.
 
