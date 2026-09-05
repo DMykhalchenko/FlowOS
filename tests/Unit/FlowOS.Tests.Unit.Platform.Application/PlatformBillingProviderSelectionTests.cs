@@ -105,18 +105,76 @@ public sealed class PlatformBillingProviderSelectionTests
         Assert.IsType<LiqPayBillingProvider>(sp.GetRequiredService<IBillingProvider>());
     }
 
-    // The whole point of #5031: a second acquirer that is named but not registered must refuse to boot. If
-    // this test ever passes by resolving LiqPay, the selection has become decoration.
+    // The whole point of #5031: an acquirer that is named but not registered must refuse to boot. If this
+    // test ever passes by resolving LiqPay, the selection has become decoration.
+    //
+    // The name here was "monobank" until #5162 registered it — a test whose subject can be implemented out
+    // from under it. "privatbank" is the next acquirer anyone would plausibly add (#2843), so this will
+    // need the same care again; what must never happen is fixing a red here by DELETING the case.
     [Fact]
     public void UnregisteredName_RefusesToBoot_RatherThanFallingBackToTheDefault()
     {
         var error = Assert.Throws<InvalidOperationException>(() => Resolve(new()
         {
-            ["PlatformBilling:Provider"] = "monobank",
+            ["PlatformBilling:Provider"] = "privatbank",
             ["PlatformBilling:LiqPayPublicKey"] = "public",
             ["PlatformBilling:LiqPayPrivateKey"] = "private",
         }));
 
         Assert.Equal("platform.billing.provider_not_supported", error.Message);
+    }
+
+    // #5162 — the second acquirer, and the reason the selection exists at all: on 2026-09-03 the LiqPay
+    // merchant was refused activation, so the ONE registered name could take no money.
+    [Fact]
+    public void Monobank_IsRegistered_AsAWholeAcquirer()
+    {
+        using var sp = Resolve(new() { ["PlatformBilling:Provider"] = "monobank" });
+
+        Assert.IsType<MonobankBillingProvider>(sp.GetRequiredService<IBillingProvider>());
+        Assert.IsType<MonobankBillingSignatureVerifier>(sp.GetRequiredService<IBillingSignatureVerifier>());
+        Assert.IsType<MonobankBillingHttpTransport>(sp.GetRequiredService<IBillingHttpTransport>());
+        Assert.IsType<MonobankBillingCallbackTranslator>(sp.GetRequiredService<IBillingCallbackTranslator>());
+    }
+
+    // ADR-0020's rule 1, asserted over EVERY registered name rather than one at a time — a half-assembled
+    // acquirer signs with one and reads the other's callbacks, which fails as an unexplained rejection of
+    // every real payment rather than as a refusal to boot.
+    //
+    // Driven by the registered names, so an acquirer added later is covered the day it is added and not the
+    // day someone remembers to copy a test. The four seams are matched to the acquirer by TYPE NAME, which
+    // is the only mechanical link between a registration and the name it was registered under; a class that
+    // does not carry its acquirer's name will fail here, and renaming it to pass is the correct fix.
+    [Theory]
+    [InlineData("liqpay", "LiqPay")]
+    [InlineData("monobank", "Monobank")]
+    public void EveryRegisteredAcquirer_CarriesAllFourSeams_AndAllFourAreItsOwn(string name, string prefix)
+    {
+        using var sp = Resolve(new() { ["PlatformBilling:Provider"] = name });
+
+        var seams = new object[]
+        {
+            sp.GetRequiredService<IBillingProvider>(),
+            sp.GetRequiredService<IBillingSignatureVerifier>(),
+            sp.GetRequiredService<IBillingHttpTransport>(),
+            sp.GetRequiredService<IBillingCallbackTranslator>(),
+        };
+
+        Assert.All(seams, seam => Assert.StartsWith(prefix, seam.GetType().Name, StringComparison.Ordinal));
+    }
+
+    // The name written back into the options must be the acquirer that was actually registered — the same
+    // property TheRegisteredAcquirerIsWrittenBackToTheOptions_Canonically asserts for the default, now that
+    // "which acquirer is active" can answer more than one thing.
+    [Theory]
+    [InlineData("MONOBANK")]
+    [InlineData(" monobank ")]
+    public void MonobanksName_IsMatchedCaseInsensitively_AndWrittenBackCanonically(string configured)
+    {
+        using var sp = Resolve(new() { ["PlatformBilling:Provider"] = configured });
+
+        Assert.Equal(
+            PlatformBillingProviders.Monobank,
+            sp.GetRequiredService<IOptions<PlatformBillingOptions>>().Value.Provider);
     }
 }

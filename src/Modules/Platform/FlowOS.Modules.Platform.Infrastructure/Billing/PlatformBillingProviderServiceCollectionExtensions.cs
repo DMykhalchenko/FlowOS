@@ -2,13 +2,14 @@
 using FlowOS.Modules.Platform.Application.Billing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 
 /// <summary>
 /// The acquirer platform billing runs through (#5031), selected by <c>PlatformBilling:Provider</c> —
-/// <c>liqpay</c> by default, and nothing else registered yet.
+/// <c>liqpay</c> by default, <c>monobank</c> since #5162.
 /// </summary>
 /// <remarks>
 /// One acquirer is a single point of failure for every hryvnia FlowOS collects, and on 2026-09-03 it stopped
@@ -39,6 +40,7 @@ public static class PlatformBillingProviderServiceCollectionExtensions
     private static readonly (string Name, Action<IServiceCollection> Register)[] Acquirers =
     [
         (PlatformBillingProviders.LiqPay, AddLiqPay),
+        (PlatformBillingProviders.Monobank, AddMonobank),
     ];
 
     public static IServiceCollection AddPlatformBillingProvider(
@@ -98,5 +100,46 @@ public static class PlatformBillingProviderServiceCollectionExtensions
             client.BaseAddress = new Uri(baseUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+    }
+
+    // #5162 — the acquirer the owner ruled on 2026-09-05 that platform billing runs through. The same four
+    // seams as LiqPay, and registered by the same all-or-nothing rule; what differs is that three of the
+    // four need HTTP of their own, because this acquirer mints its checkout page and publishes its
+    // verification key rather than answering both from a shared secret.
+    private static void AddMonobank(IServiceCollection services)
+    {
+        // The hosted capture is a live API call on this acquirer (it mints one invoice page per purchase),
+        // so the provider itself is a typed HttpClient — not a stateless singleton like LiqPay's signer.
+        services.AddHttpClient<IBillingProvider, MonobankBillingProvider>(ConfigureMonobankClient);
+
+        // The callback verification key is the ACQUIRER'S, fetched over HTTP and cached across callbacks —
+        // so this one holds state and must be a SINGLETON. Not AddHttpClient<TInterface, TImpl>, which
+        // registers the implementation TRANSIENT: every callback would then get its own empty cache, fetch
+        // the key again, and the rotation-refetch rule would never fire because nothing was ever old.
+        services.AddHttpClient(MonobankBillingPublicKeyCache.HttpClientName, ConfigureMonobankClient);
+        services.AddSingleton<IMonobankBillingPublicKeyCache>(sp => new MonobankBillingPublicKeyCache(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            // TimeProvider is not registered in every host that composes this module (the selection is
+            // testable on its own — that is why it is its own extension), and the cache only needs it to
+            // age an entry. Falling back to the system clock keeps the registration self-sufficient.
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.AddSingleton<IBillingSignatureVerifier>(sp => new MonobankBillingSignatureVerifier(
+            sp.GetRequiredService<IMonobankBillingPublicKeyCache>(),
+            sp.GetRequiredService<ILogger<MonobankBillingSignatureVerifier>>()));
+
+        // #5041 — the callback translator: Monobank's field names and status words. Stateless; it does not
+        // read the sandbox-gating policy because this acquirer has no sandbox status word to gate.
+        services.AddSingleton<IBillingCallbackTranslator, MonobankBillingCallbackTranslator>();
+
+        // #3180f — the outbound server-side renewal charge.
+        services.AddHttpClient<IBillingHttpTransport, MonobankBillingHttpTransport>(ConfigureMonobankClient);
+    }
+
+    private static void ConfigureMonobankClient(IServiceProvider sp, HttpClient client)
+    {
+        var o = sp.GetRequiredService<IOptions<PlatformBillingOptions>>().Value;
+        var baseUrl = string.IsNullOrWhiteSpace(o.MonobankApiBaseUrl) ? "https://api.monobank.ua/" : o.MonobankApiBaseUrl;
+        client.BaseAddress = new Uri(baseUrl);
+        client.Timeout = TimeSpan.FromSeconds(30);
     }
 }

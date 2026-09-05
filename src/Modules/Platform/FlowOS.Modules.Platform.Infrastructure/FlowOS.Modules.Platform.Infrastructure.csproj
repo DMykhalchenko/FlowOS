@@ -23,6 +23,14 @@
     <PackageReference Include="OpenIddict.EntityFrameworkCore" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- #5162 — the Monobank public-key cache is an internal detail of one acquirer's registration, and it
+         must stay one: nothing outside this assembly has any business resolving it. Its behaviour is still
+         worth a test (a key that rotates, and a re-fetch that must not be free to an attacker), so the test
+         assembly sees internals rather than the seam being widened to public for the test's benefit. -->
+    <InternalsVisibleTo Include="FlowOS.Tests.Unit.Platform.Application" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

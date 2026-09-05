@@ -1,7 +1,7 @@
 # ADR-0020: Platform Billing Selects Its Acquirer by Configuration
 
 Trace ID: TRC-ADR-0020
-Status: Accepted (#5031)
+Status: Accepted (#5031), amended by #5162 — see *Amendment: what the second acquirer cost*
 Related: DEC-067 (FlowOS owns the charge schedule, never `action:subscribe`), DEC-093 (price is
 per-`BillingPeriod`), ADR-0009 (Ukrainian bank integration), ADR-0019 (a payment connection belongs to a
 subject) — the client→studio Payments context, which this ADR does **not** touch
@@ -27,7 +27,8 @@ because the composition root named one implementation.
 ## Decision
 
 **The acquirer is selected by configuration — `PlatformBilling:Provider` — and an unrecognised name refuses
-to boot.** `liqpay` is the default and the only name registered today; its behaviour is unchanged.
+to boot.** `liqpay` is the default; `monobank` was registered by #5162 and is what platform billing actually
+runs through after the owner's 2026-09-05 ruling. LiqPay's behaviour is unchanged.
 
 Three rules carry the decision:
 
@@ -45,7 +46,8 @@ Three rules carry the decision:
 3. **Adding an acquirer touches no command.** It is four classes plus one `case` (three when this ADR was
    accepted; #5041 added the callback translator, which is what made the claim true of the reconcile
    handler too). The commands, the `Subscription` aggregate and the reconcile handler depend on the ports
-   only, and continue to.
+   only, and continue to. **The second acquirer held this rule and broke the count** — no command changed,
+   and three things outside the commands did; see the amendment below.
 
 `PlatformBillingProviderSelectionTests` pins all four, including the refusal — if that test ever passes by
 resolving LiqPay, the selection has become decoration.
@@ -56,9 +58,9 @@ resolving LiqPay, the selection has become decoration.
 
 | Method | What the acquirer must support |
 |---|---|
-| `BuildHostedCaptureRequest` | A hosted (browser) flow that both charges and returns a **reusable off-session token** for later renewals. FlowOS drives the renewal schedule itself, so a provider-managed subscription/recurring product is **not** an acceptable substitute (DEC-067). |
+| `CreateHostedCaptureAsync` (was `BuildHostedCaptureRequest` until #5162) | A hosted (browser) flow that both charges and returns a **reusable off-session token** for later renewals. FlowOS drives the renewal schedule itself, so a provider-managed subscription/recurring product is **not** an acceptable substitute (DEC-067). |
 | `BuildTokenChargeRequest` | A server-side off-session charge against that stored token, with no browser present. |
-| `BuildStatusRequest` | A **read-only** re-query of one order by its id, which can never move money — this is how a charge whose callback was lost is settled instead of re-charged (#3216). An acquirer with no such query cannot be adopted without replacing that recovery path. |
+| `BuildStatusRequest` | A **read-only** re-query of one order by its id, which can never move money — this is how a charge whose callback was lost is settled instead of re-charged (#3216). An acquirer with no such query cannot be adopted without replacing that recovery path. **Monobank is exactly that acquirer** and was adopted anyway: it looks an invoice up by ITS invoice id, not by our merchant reference, and platform billing persists no invoice id. `MonobankBillingProvider.BuildStatusRequest` throws `platform.billing.status_query_not_supported` rather than answering "inconclusive" forever. The recovery path is therefore ABSENT on that acquirer, not degraded — a known, named hole, tracked separately, closed by persisting the invoice id at capture. |
 
 **`IBillingSignatureVerifier`** — verifies the callback over the raw payload, before anything is decoded.
 An acquirer whose webhook carries no verifiable signature (or a bearer/IP-allowlist scheme instead) needs
@@ -100,6 +102,41 @@ acquirer's adapter feeds it:
   late original callback and a status re-query for the same charge apply exactly once between them.
 - **The card token, mask and brand ride the capture callback**, which is what makes a card-on-file storable.
 
+## Amendment: what the second acquirer cost (#5162)
+
+Monobank was adopted on 2026-09-05. It held rule 3's substance — **no command, no aggregate and no reconcile
+logic changed** — and falsified its arithmetic. The count was measured against an acquirer shaped like
+LiqPay, and the shape is what did not survive.
+
+Three things outside the four classes had to move, and each was invisible from the ADR's own vantage point:
+
+1. **The hosted-capture seam was synchronous and returned a signed blob.** LiqPay signs a payload locally
+   and the browser POSTs it to a fixed checkout URL; Monobank has no such URL — its API mints one invoice
+   page per purchase and answers with that page's address, over the network. `BuildHostedCaptureRequest`
+   became `CreateHostedCaptureAsync`, returning a `HostedCheckout` (a destination plus the fields, if any,
+   to carry there). "Form or redirect" is the difference, and no signature could express both.
+2. **The signature-verification seam was synchronous for the same reason.** LiqPay verifies with a shared
+   secret already in options — a pure computation. Monobank verifies with the ACQUIRER'S public key, fetched
+   over HTTP, cached, and re-fetched when a signature stops validating, because the provider rotates it and
+   instructs callers to re-request. A synchronous seam leaves only blocking on that I/O inside a request
+   path, trading a rejected forgery for a starved thread pool. `Verify` became `VerifyAsync`.
+3. **The acquirer was named in the UI, where no seam could reach it.** `PlanComparisonPage.razor` carried
+   `action="https://www.liqpay.ua/api/3/checkout"` in its markup. So this ADR's central claim — the acquirer
+   is a configuration change — was **formally true and practically false**: the selection switched, and the
+   buyer's browser was still sent to LiqPay, with nothing reporting it. This is the failure the ADR is most
+   worth remembering for. A seam is only as wide as its furthest caller, and the furthest caller was a
+   string in a template.
+
+And a fourth, at the door rather than in the seams: **the callback carries its signature differently per
+acquirer** — LiqPay as a form field, Monobank in an `X-Sign` header over the raw body. `PlatformBillingEndpoints`
+reads both rather than gaining a fifth port; a third shape needs a change in that method, which is stated
+there so the next author does not find it out by having their callbacks rejected.
+
+**What this does NOT change:** rules 1 and 2 held exactly as written, and rule 3's promise about the domain
+held. The lesson is not that the seams were wrong — it is that *"four classes and one case"* described one
+acquirer's shape and was read as a general law. The honest form of rule 3 is **"no command, no aggregate, no
+reconcile logic"**, which is a claim about the domain and is testable; the class count is not.
+
 ## Consequences
 
 - The single point of failure is now a one-line configuration change plus an adapter, instead of a change to
@@ -120,9 +157,15 @@ acquirer's adapter feeds it:
   __AllowSandboxSuccess` and nothing else, so a `PlatformBilling__Provider` set in a host `.env` never
   reaches the container: it binds empty, the fail-fast never fires, and billing continues through LiqPay.
   That is flowos-ops#1123's shape again; tracked as flowos-ops#1658 and to be closed before the selector is
-  real in any deployed environment. It costs nothing today, because LiqPay is also the default.
+  real in any deployed environment. **It cost nothing while LiqPay was both the default and the only name.
+  Since #5162 it is the whole deployment**: a stand configured for `monobank` still bills through the LiqPay
+  merchant that is blocked, and the symptom is a checkout that fails rather than anything naming the
+  variable. flowos-ops#1658 is now a precondition of this ADR being true anywhere, not a tidy-up.
 - **The landing footer's acquirer mark does not read the setting** — it is literal markup in `Home.razor`
-  (#5021, a LiqPay merchant requirement), so a second acquirer is five changes, not four.
+  (#5021, a LiqPay merchant requirement), so a second acquirer is five changes, not four. #5162 fixed the
+  same defect on the PLANS page, where it decided where the buyer's browser went; the footer's copy is a
+  claim to the reader rather than a destination, so it is left as a separate correction and named here so it
+  is not mistaken for having been swept up.
 - One callback route is shared by all acquirers. Since only the selected one is registered, there is no
   ambiguity about which verifier a payload is checked against.
 - **Not decided here:** runtime failover between two live acquirers, or per-subject routing. The selection
