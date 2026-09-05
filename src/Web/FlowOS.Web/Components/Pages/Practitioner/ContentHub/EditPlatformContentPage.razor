@@ -299,7 +299,8 @@ else
         var keys = new List<DockKey>
         {
             new(Localizer["PlatformContentEditor.Close"].Value, "close", () => { GoBack(); return Task.CompletedTask; }),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default,
+                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
             new(saveLabel, publishing ? "publish" : "save", SaveOrPublishAsync, DockKeyKind.Primary,
                 Enabled: !_isMutating && CanSave),
         };

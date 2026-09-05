@@ -81,7 +81,7 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         }
     }
 
-    // #5117 — the ch-dock's own Guide key (`Localizer["PlatformContentEditor.Guide"]`, AdminResource,
+    // #5117 — the Guide key (`Localizer["PlatformContentEditor.Guide"]`, AdminResource,
     // distinct from FlowDock's shared `Common.Guide`) had its uk.resx entry left as the literal English
     // word "Guide" while every sibling key on the same dock (Close, DockAria, ...) was translated. Asserts
     // the resolved uk WORD, not merely that the key resolves to something — a check that only proved the
@@ -95,10 +95,19 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
             CultureInfo.CurrentUICulture = new CultureInfo("uk");
             var cut = RenderPage();
 
-            cut.WaitForAssertion(() => Assert.Contains("Закрити", cut.Markup));
-            var guideButton = cut.Find(".ch-dock button.ch-dk[disabled]");
-            Assert.Equal("Довідка", guideButton.QuerySelector("span")!.TextContent);
-            Assert.Equal("Довідка — скоро", guideButton.GetAttribute("title"));
+            // The dock is entered from OnAfterRender, so wait for it rather than reading it immediately —
+            // and wait on the DOCK, not on cut.Markup: «Закрити» left this component's markup with the
+            // key itself.
+            cut.WaitForAssertion(() => Assert.Contains("Закрити", DockKeyLabels()));
+
+            // #5122 moved this key from the page's own dock to the shell's, so it is no longer in this
+            // component's markup at all — the assertion follows it to the dock CONTRACT rather than
+            // chasing a new selector. The tooltip travels with it: DockKey gained a Title for exactly
+            // this case, because a permanently disabled key with no explanation is worse than no key,
+            // and the move would otherwise have silently deleted the string #5117 had just translated.
+            var guide = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => !k.Enabled);
+            Assert.Equal("Довідка", guide.Label);
+            Assert.Equal("Довідка — скоро", guide.Title);
         }
         finally
         {
