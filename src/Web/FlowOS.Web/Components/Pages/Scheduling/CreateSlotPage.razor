@@ -286,6 +286,20 @@
                     </p>
                 }
 
+                @* #5010 — the trial policy's own blind spot, same idiom as #2981 above. A trial is a
+                   discount on a PRICED class, never a price-setter for a free one
+                   (TrialEligibilityLookup.ResolveAsync returns TrialEligibility.None whenever the slot
+                   itself is unpriced). A host who enabled trials but left this class free gets no trial
+                   discount and, without this note, no explanation why. A NOTE, not an error — it never
+                   disables save and never fills a price in. *@
+                @if (ShowTrialNoPriceNote)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Localizer["CreateSlot.TrialNoPriceNote"]
+                    </p>
+                }
+
                 @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
                    Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
                    the first occurrence; the series client generates the rest sharing one group id. *@
@@ -619,6 +633,11 @@
     private bool _payProviderConnected;
     private bool _payContextLoaded;
 
+    // #5010 — whether the tenant's trial-class policy is enabled, read on the same after-first-render
+    // pass as the payment context above. Absent a policy row this reads Disabled, which is the honest
+    // default: nothing is wrong to tell the host about.
+    private bool _trialPolicyEnabled;
+
     // The price as the resolver sees it: a class is "priced" only if a positive amount is actually typed.
     // Empty and 0 both mean free — 0 deliberately so, because "0" is how an owner writes "this one is on
     // the house", and it must produce the same note as leaving it blank.
@@ -632,6 +651,12 @@
     private bool ShowFreeClassPrepayNote =>
         _payContextLoaded
         && BookingPaymentFlowResolver.Describe(_payPolicy, IsPriced, _payProviderConnected).OwnerShouldBeTold;
+
+    // #5010 — the trial policy's own blind spot: it only ever discounts a price that already exists, so
+    // an enabled policy against an unpriced class silently applies to nothing. Told only once the tenant
+    // context has loaded and only when there is actually something to say.
+    private bool ShowTrialNoPriceNote => _payContextLoaded && _trialPolicyEnabled && !IsPriced;
+
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
 
     private string MessageClass => _isSuccess
@@ -784,12 +809,17 @@
             // checkout, both must move together.
             _payProviderConnected = connections.Any(c =>
                 c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+
+            // #5010 — same after-first-render read, same reasoning: needed only to add a sentence, never
+            // to draw the form.
+            var trialPolicy = await Payments.GetTrialClassPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
+            _trialPolicyEnabled = trialPolicy.Enabled;
         }
         catch (Exception ex)
         {
             // Deliberately not surfaced: the owner came here to create a class, and an unavailable
             // payments read is not their problem to solve on this screen.
-            Logger.LogWarning(ex, "Could not load the payment context for the free-class prepay note");
+            Logger.LogWarning(ex, "Could not load the payment context for the free-class prepay / trial-no-price notes");
             return;
         }
 
