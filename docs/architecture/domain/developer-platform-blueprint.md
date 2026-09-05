@@ -6,8 +6,7 @@ Issue: #5037
 Related:
 - ADR-0021 (`docs/adr/0021-third-party-apps-via-public-api-and-webhooks.md`) — Model A ratified: apps
   run entirely outside the FlowOS process; this blueprint is the domain model that decision implies.
-  Epic child #2, authored on #5035/PR #5173 — not yet merged to `main` as of this writing, so the file
-  may not exist on a branch cut before that PR lands.
+  Epic child #2, #5035/PR #5173.
 - DEC-114 (`docs/domain/decision-log.md`) — `DeveloperAccount`/`AppRegistration` ratified `IPlatformOwned`;
   `TenantAppInstallation`/`WebhookDelivery` stay `ITenantOwned`.
 - DEC-093 — merchant-of-record posture; why no payment scope reaches a third-party app.
@@ -16,16 +15,16 @@ Related:
   ADR-0021 preserves rather than amends.
 - `docs/architecture/domain/open-core-boundary-blueprint.md` — structural template this blueprint follows.
 - `docs/architecture/module-boundaries.md` — module map this blueprint's `DeveloperPlatform` section
-  (epic child #4, not yet filed) will extend.
+  (epic child #4, #5038/PR #5184) extends.
 - `docs/architecture/authorization-model.md` — `AppScopeSet` permission-surface extension (epic child
-  #5, not yet filed) is a sibling doc to this one, not restated here.
+  #5, #5039) is a sibling doc to this one, not restated here.
 - `docs/product/trust-economy.md` — the real Trust ledger `AppMisconductReport` (epic child #6, not yet
   filed) deliberately does not touch; named here only as an out-of-scope boundary (§2).
 
 Status: **Authored.** Domain model for a module that does not exist in `src/` yet — this blueprint runs
 ahead of the code, matching DEC-114's own stated pattern (the cheap moment to decide shape is before the
-file exists). Two sibling docs (authorization-model extension, AppMisconductReport design) are epic
-children #5/#6, not yet filed, and are cross-referenced rather than restated here.
+file exists). Two sibling docs are cross-referenced rather than restated here: the authorization-model
+extension (epic child #5, #5039) and the AppMisconductReport design (epic child #6, not yet filed).
 
 ---
 
