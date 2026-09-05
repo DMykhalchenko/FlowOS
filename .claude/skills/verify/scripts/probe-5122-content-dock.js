@@ -82,6 +82,23 @@ const DOCKS = `JSON.stringify((() => {
   check('a direct load of the editor also carries the editor keys', direct.shellKeys.length === 3 && !direct.shellKeys.includes('Стрічка'), true);
   console.log(`direct-load dock keys: ${JSON.stringify(direct.shellKeys)}`);
 
+  // The key must not just EXIST — it must produce a visible result. A dock key fires outside the page's
+  // event context (FlowDock owns the event), so a publish can succeed against the database while nothing
+  // on screen moves: no message, a badge still reading Draft, and a primary key still offering to
+  // publish, which invites a second press that fails as a domain error. That failure is invisible to any
+  // assertion about the dock's SHAPE, which is why this one reads the page instead.
+  const before = await evaluate(send, `document.querySelector('.ch-status')?.textContent.trim()`);
+  check('precondition — the page is a draft', before, 'Draft');
+  await evaluate(send, `Array.from(document.querySelectorAll('.dock-wrap button.dk-act')).find(b => /Опублікувати/.test(b.textContent)).click()`);
+  await sleep(4000);
+  const after = await evaluate(send, `document.querySelector('.ch-status')?.textContent.trim()`);
+  check('publishing from the dock key re-renders the page', after, 'Published');
+  const relabelled = await evaluate(send,
+    `Array.from(document.querySelectorAll('.dock-wrap button.dk-act')).map(b => b.textContent.trim())`);
+  console.log(`dock keys after publish: ${JSON.stringify(relabelled)}`);
+  check('and the primary key stops offering to publish again',
+    relabelled.some(k => /Опублікувати/.test(k)), false);
+
   // Control, and the one this fix could plausibly break: leaving the editor must give the nav keys
   // back. Dock.Exit() on dispose is what does it, and a leaked dock (#2654/#2822) looks identical to a
   // working one until you navigate away.

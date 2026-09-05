@@ -46,6 +46,11 @@ else
                            Name="page-slug"
                            @bind-Value="_model.Slug"
                            @bind-Value:after="OnSlugEdited" />
+            @* #5122 — implicit submission needs a submit button IN the form. The dock key that replaced
+               the old `type="submit" form="ch-meta"` one is a click handler outside the form, so without
+               this, pressing Enter in a field stopped doing anything for keyboard users. Hidden, not
+               removed: it is the form's submit semantics, not a second visible action (§6b). *@
+            <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">submit</button>
         </EditForm>
 
         @* ── Block drum ───────────────────────────────────────────────── *@
@@ -101,6 +106,16 @@ else
 
     private void RefreshDock()
     {
+        // No actor, no form: the page renders the "access unavailable" panel, and a live «Створити» key
+        // over it is an action that visibly does nothing (CreateAsync returns on the same check). The
+        // markup this replaced could not have this problem — its dock lived inside the `else` branch.
+        if (_actorId is null)
+        {
+            Dock.Exit();
+            _dockSaving = null;
+            return;
+        }
+
         if (_dockSaving == _saving && Dock.ContextActive)
             return;
 
@@ -125,17 +140,50 @@ else
             Keys: keys));
     }
 
-    // The dock key replaces a `type="submit" form="ch-meta"` button, so the EditForm's DataAnnotations
-    // have to be asked for explicitly — a click handler gets none of that for free.
+    // Same two gaps as the edit page's SaveOrPublishAsync — see the note there. Here the rendering one
+    // is worse: CreateAsync's failure path only sets _error, so without StateHasChanged a taken slug
+    // produces no message, no relabel and no navigation, which is indistinguishable from a dead key.
     private async Task SubmitAsync()
     {
-        if (_editContext is null || !_editContext.Validate())
+        if (_saving || _editContext is null)
             return;
 
-        await CreateAsync();
+        if (!_editContext.Validate())
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _saving = true;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await CreateAsync();
+        }
+        finally
+        {
+            _saving = false;
+
+            // CreateAsync navigates away on success. Touching the dock or the render tree afterwards
+            // would re-Enter THIS page's dock over the destination's — the leak #2822 is about — so the
+            // post-work refresh only runs when we are still the surface on screen.
+            if (!_disposed)
+            {
+                RefreshDock();
+                StateHasChanged();
+            }
+        }
     }
 
-    public void Dispose() => Dock.Exit();
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Dock.Exit();
+    }
 
     protected override async Task OnInitializedAsync()
     {
