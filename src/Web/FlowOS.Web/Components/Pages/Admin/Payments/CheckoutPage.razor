@@ -3,9 +3,11 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Payments.Application.Commands
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Payments
 @inject IPaymentAdminClient PaymentClient
+@inject IPaymentProviderConnectionsClient PaymentConnections
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CheckoutPage> Logger
@@ -25,6 +27,19 @@
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["Checkout.ForbiddenBody"]</p>
+        </section>
+    }
+    else if (_noOnlineRail)
+    {
+        @* #5175/#5180 — the tenant resolves fine but has no Connected LiqPay rail (NOT the broader
+           IsOnline() check — see the reasoning at _noOnlineRail's assignment, below): name what's
+           missing and where to fix it, rather than rendering a form that can only fail after
+           «Згенерувати». A direct URL visit is exactly what this guards — /me/feed's «Оплати» cell
+           already hides the trigger that leads here (FeedPage.razor). *@
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Localizer["Checkout.NoRailTitle"]</h2>
+            <p>@Localizer["Checkout.NoRailBody"]</p>
+            <a class="flow-btn-publish" href="/admin/settings?active=payments">@Localizer["Checkout.NoRailAction"]</a>
         </section>
     }
     else
@@ -88,6 +103,9 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
+    // #5175 — distinct from _forbidden: the tenant resolves fine, but has no Connected LiqPay rail
+    // (see the reasoning at the assignment site, #5180).
+    private bool _noOnlineRail;
     private LiqPayCheckoutResult? _checkoutResult;
     private TenantId? _tenantId;
 
@@ -104,6 +122,22 @@
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
+
+        // #5175/#5180 — deliberately NOT the same "any IsOnline() rail" check BookingPage.razor gates its
+        // client-facing online-pay option with (#5014): THAT check is correct there because BookingPage
+        // submits through the provider-agnostic GenerateOnlineCheckoutCommand. This page still submits
+        // through PaymentClient.GenerateCheckoutAsync → GenerateLiqPayCheckoutHandler, hardcoded to
+        // LiqPay — a Monobank-only studio would pass an IsOnline() check, fill the form, and still fail
+        // on submit, reproducing #5175 one click later instead of fixing it. #5180 (filed, deliberately
+        // not fixed here) is what rewires this submit path; only then should this gate widen to match
+        // FeedPage's/BookingPage's generic check.
+        // `_tenantId is { } tid` already implies `!_forbidden` (defined one line above as `_tenantId is
+        // null`), so no separate conjunct is needed.
+        _noOnlineRail = _tenantId is { } tid &&
+            !(await PaymentConnections.GetConnectionsAsync(PaymentsSubject.Studio(tid.Value), CancellationToken.None))
+                .Any(c => c.Status == "Connected" &&
+                    Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
+                    provider == PaymentProvider.LiqPay);
     }
 
     private async Task SubmitAsync()

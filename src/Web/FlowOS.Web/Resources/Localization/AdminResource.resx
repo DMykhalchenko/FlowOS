@@ -1270,6 +1270,15 @@
   <data name="Checkout.ForbiddenBody" xml:space="preserve">
     <value>Payment management requires a selected studio context.</value>
   </data>
+  <data name="Checkout.NoRailTitle" xml:space="preserve">
+    <value>No online payment provider connected</value>
+  </data>
+  <data name="Checkout.NoRailBody" xml:space="preserve">
+    <value>Connect LiqPay before creating an online checkout link — otherwise there is nothing for the client to pay through.</value>
+  </data>
+  <data name="Checkout.NoRailAction" xml:space="preserve">
+    <value>Go to payment settings</value>
+  </data>
   <data name="Checkout.FormAria" xml:space="preserve">
     <value>Checkout form</value>
   </data>
