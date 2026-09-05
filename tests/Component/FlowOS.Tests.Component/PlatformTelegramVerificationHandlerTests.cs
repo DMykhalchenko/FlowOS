@@ -35,8 +35,17 @@ public sealed class PlatformTelegramVerificationHandlerTests
         bindings.ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([]));
 
+        // #5136 — a shared contact can also COMPLETE a sign-in registration, and one handler owns that
+        // update type because the distinction needs a database read (see the handler). Returning false
+        // here is the ordinary case these tests are about: nothing claimed a sign-in code, so the
+        // contact is a plain verification and every assertion below means what it always meant.
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(false));
+
         var handler = new PlatformTelegramVerificationHandler(
-            bindings, phones, sender, new FakeTimeProvider(Now),
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
             NullLogger<PlatformTelegramVerificationHandler>.Instance);
 
         return (handler, bindings, phones, sender);

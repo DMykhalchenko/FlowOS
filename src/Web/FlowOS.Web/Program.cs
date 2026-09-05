@@ -153,6 +153,7 @@ builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegram
 // on this order would break invisibly, answering «посилання більше не діє» to a perfectly good code.
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
     FlowOS.Web.Telegram.TelegramSignInHandler>();
+builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramSignInRegistration, FlowOS.Web.Telegram.TelegramSignInRegistration>();
 builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient,
     FlowOS.Web.Telegram.PlatformTelegramVerificationClient>();
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();

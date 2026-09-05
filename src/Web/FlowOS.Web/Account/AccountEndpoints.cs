@@ -450,7 +450,10 @@ public static class AccountEndpoints
     // StudentProfile — and the student disciplines onboarding gate then threw student.profile_not_found,
     // stranding the account. ActivateStudentFacet is idempotent (returns the existing profile), so calling
     // this for an account that already has one is safe.
-    private static async Task ProvisionStudentForNewUserAsync(
+    // #5136 — internal rather than private so the Telegram sign-in door can provision the same way every
+    // other door does, instead of growing a second copy of "what a new account gets". The same reason
+    // RenameFacetsAsync is internal: one helper, called from wherever an account is born.
+    internal static async Task ProvisionStudentForNewUserAsync(
         FlowOSUser user,
         string displayName,
         UserManager<FlowOSUser> userManager,

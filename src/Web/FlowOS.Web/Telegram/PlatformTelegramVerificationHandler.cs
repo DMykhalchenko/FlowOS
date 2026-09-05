@@ -26,6 +26,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
 
     private readonly IPlatformTelegramBindingRepository _bindings;
     private readonly IActorPhoneVerification _phoneVerification;
+    private readonly ITelegramSignInRegistration _signInRegistration;
     private readonly IPlatformTelegramBotSender _sender;
     private readonly TimeProvider _clock;
     private readonly ILogger<PlatformTelegramVerificationHandler> _logger;
@@ -33,12 +34,14 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
     public PlatformTelegramVerificationHandler(
         IPlatformTelegramBindingRepository bindings,
         IActorPhoneVerification phoneVerification,
+        ITelegramSignInRegistration signInRegistration,
         IPlatformTelegramBotSender sender,
         TimeProvider clock,
         ILogger<PlatformTelegramVerificationHandler> logger)
     {
         _bindings = bindings;
         _phoneVerification = phoneVerification;
+        _signInRegistration = signInRegistration;
         _sender = sender;
         _clock = clock;
         _logger = logger;
@@ -126,6 +129,24 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
         if (IsBareStart(update))
         {
             await GreetAsync(update, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // #5136 — a shared contact is now TWO things, and only a database read tells them apart: it
+        // completes a REGISTRATION when this Telegram account claimed a sign-in code at /start, and it
+        // verifies a phone for an already-signed-in person otherwise. That distinction cannot live in
+        // the dispatcher — CanHandle is synchronous and the processor takes the first claimant — so one
+        // handler owns the update type and asks the question here.
+        //
+        // Registration is checked FIRST because it is the narrower claim: it requires a code that was
+        // claimed, unresolved and unspent, so it cannot fire for anyone merely verifying. The reverse
+        // order would need verification to know about sign-in codes in order to decline them.
+        if (await _signInRegistration
+                .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, update.ContactPhoneNumber!, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            await _sender.SendAsync(update.ChatId!.Value, PlatformTelegramReplies.SignedIn, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
