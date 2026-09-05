@@ -261,6 +261,27 @@
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Перевірте вхідні: знайдіть лист для підтвердження та натисніть посилання всередині.</value>
   </data>
+  <data name="SecureAccount.PageTitle" xml:space="preserve">
+    <value>Захистіть акаунт</value>
+  </data>
+  <data name="SecureAccount.Title" xml:space="preserve">
+    <value>Захистіть акаунт</value>
+  </data>
+  <data name="SecureAccount.Risk" xml:space="preserve">
+    <value>Ви зареєструвалися через Telegram. Якщо колись втратите доступ до цього Telegram-акаунту — ваш акаунт FlowOS буде втрачено разом із ним, іншого доказу поки немає. Додайте ще один спосіб входу нижче або пропустіть і зробіть це пізніше в налаштуваннях безпеки.</value>
+  </data>
+  <data name="SecureAccount.SetPassword" xml:space="preserve">
+    <value>Встановити пароль</value>
+  </data>
+  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
+    <value>Продовжити через Google</value>
+  </data>
+  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
+    <value>Продовжити через Meta</value>
+  </data>
+  <data name="SecureAccount.Skip" xml:space="preserve">
+    <value>Поки пропустити</value>
+  </data>
   <data name="SecuritySettings.PageTitle" xml:space="preserve">
     <value>Налаштування безпеки</value>
   </data>

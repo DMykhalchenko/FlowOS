@@ -88,6 +88,27 @@ public sealed class TelegramSignInCode : IPlatformGlobal
     public bool IsRedeemable(DateTimeOffset now) =>
         IsResolved && ConsumedAtUtc is null && now <= ExpiresAtUtc;
 
+    /// <summary>#5138 — whether resolving this code also CREATED the account it signs into, as opposed
+    /// to an ordinary sign-in for someone already registered. Not derivable from anything else on this
+    /// row: a registration and a sign-in resolve through two different call sites
+    /// (<see cref="TelegramSignInHandler"/>'s SIGN-IN branch vs. the registration flow that completes on
+    /// the shared contact), and nothing about the row itself — same fields, same shape — tells them
+    /// apart afterward. The browser's completion endpoint reads this to decide whether to route a fresh
+    /// account into the backup-authenticator nudge instead of straight into the feed.</summary>
+    public bool IsNewAccountRegistration { get; private set; }
+
+    /// <summary>Records that this resolution was a registration. Separate from <see cref="Resolve"/>
+    /// rather than a parameter on it: every existing caller of <c>Resolve</c> is an ordinary sign-in, and
+    /// changing that signature would force each of them to state a fact that isn't theirs. Only the one
+    /// caller that actually created an account calls this, right after resolving.</summary>
+    public void MarkAsNewAccountRegistration()
+    {
+        if (ResolvedAtUtc is null)
+            throw new InvalidOperationException("telegram.signin_code.not_resolved");
+
+        IsNewAccountRegistration = true;
+    }
+
     private TelegramSignInCode() { }
 
     public static TelegramSignInCode Issue(string code, string sessionSecretHash, DateTimeOffset now)

@@ -250,6 +250,16 @@
             <FlowLineField Label="@Localizer["SecuritySettings.CurrentPassword"]"
                            Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
         }
+        else
+        {
+            @* #5138 — ChangePasswordRequest is a positional record with no default; ASP.NET Core's
+               Blazor form-data mapper requires the KEY present in the POST body regardless of C#-level
+               nullability or defaults (verified: a default value alone does not satisfy it). Omitting
+               this field entirely — which is what rendered here before — made AddPasswordAsync 400 on
+               every submit for exactly the account this branch exists for: one with no password to type
+               a CurrentPassword into. *@
+            <input type="hidden" name="CurrentPassword" value="" />
+        }
 
         <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
                        Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" />
