@@ -1071,6 +1071,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+app.MapTelegramSignIn();
 app.MapMetaDataDeletionEndpoints();
 app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();

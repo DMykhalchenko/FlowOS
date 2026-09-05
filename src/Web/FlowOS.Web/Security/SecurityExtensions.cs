@@ -125,6 +125,13 @@ internal static class SecurityExtensions
         var loginPermitLimit = loginSection.GetValue("PermitLimit", 20);
         var loginWindowMinutes = loginSection.GetValue("WindowMinutes", 5);
 
+        // #5136 — minting a Telegram sign-in nonce. Its OWN counter, and #5139 left this seam open on
+        // purpose rather than inventing an endpoint to hang a policy on before the door existed.
+        var tgSection = configuration.GetSection("RateLimiting:TelegramSignIn");
+        var tgEnabled = tgSection.GetValue("Enabled", true);
+        var tgPermitLimit = tgSection.GetValue("PermitLimit", 15);
+        var tgWindowMinutes = tgSection.GetValue("WindowMinutes", 10);
+
         var registerSection = configuration.GetSection("RateLimiting:AccountRegister");
         var registerEnabled = registerSection.GetValue("Enabled", true);
         var registerPermitLimit = registerSection.GetValue("PermitLimit", 10);
@@ -266,6 +273,29 @@ internal static class SecurityExtensions
             //
             // 10 per hour: a person registers once, twice after a field error. A studio onboarding
             // several students from one wifi still fits; a script does not.
+            // #5136 — three doors, three jobs, three counters. Login caps GUESSING an existing account,
+            // register caps CREATING new ones, and this caps MINTING a nonce. Sharing any two would let a
+            // flood of one lock out another, which is the #5063 lesson these policies exist to not repeat.
+            //
+            // Minting is cheap for us and useless to an attacker on its own — a nonce is worthless
+            // without the session cookie that came with it — so the ceiling is set to stop a machine
+            // filling the table, not to ration a person: 15 per 10 minutes covers someone retrying a
+            // flaky Telegram hand-off several times over.
+            options.AddPolicy("telegram-signin", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!tgEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = tgPermitLimit,
+                    Window = TimeSpan.FromMinutes(tgWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
             options.AddPolicy("account-register", context =>
             {
                 var ip = ResolveClientIp(context);
