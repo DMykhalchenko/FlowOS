@@ -72,12 +72,40 @@
    it and carries the muted tone of a detail rather than the weight of a section of its own.
    The action reuses .sec-edit, this component's own text-button rule, rather than a class borrowed
    from elsewhere — a borrowed class is an unstyled class, not an inherited one (#4663, #4736). ── */
+/* #5153 — the gate's own explanation, and the most prominent thing on this surface while it holds.
+   Deliberately NOT the muted 13px of .sec-phone-verify below: that styling is correct for a footnote
+   about a row, and was wrong the moment it became the only thing standing between a person and the
+   product. */
+.sec-gate {
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--take);
+    background: var(--paper-1);
+}
+
+.sec-gate-t {
+    display: block;
+    font-weight: 600;
+    color: var(--sumi);
+    margin-bottom: 4px;
+}
+
+.sec-gate-b {
+    margin: 0;
+    color: var(--sumi-2);
+    line-height: 1.5;
+}
+
+/* The negative top margin below pulls this line up under a FILLED phone row, which is what it was
+   written for (#4823). With no number stored the row above renders empty, so label, input, note and
+   button collapsed into one heap — reported from staging as «контролы сползлись в кучу» (#5153). The
+   pull-up is therefore conditional on there being something to pull up under. */
 .sec-phone-verify {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    margin: -4px 0 12px;
+    margin: 4px 0 18px;
     font-size: 13px;
     color: var(--sumi-2);
 }

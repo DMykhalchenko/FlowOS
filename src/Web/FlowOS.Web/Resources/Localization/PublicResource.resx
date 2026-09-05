@@ -3458,6 +3458,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Verify your phone number before booking — share your contact with the studio's Telegram bot.</value>
   </data>
+  <data name="SecuritySettings.KeyGateTitle" xml:space="preserve">
+    <value>Phone number required</value>
+  </data>
+  <data name="SecuritySettings.KeyGateBody" xml:space="preserve">
+    <value>The rest of FlowOS is locked until your phone number is confirmed — it is what identifies your account. Confirm it through Telegram below; the number comes from Telegram itself, you do not type it.</value>
+  </data>
   <data name="SecuritySettings.PhoneNotAdded" xml:space="preserve">
     <value>No number yet — it will come from Telegram.</value>
   </data>
