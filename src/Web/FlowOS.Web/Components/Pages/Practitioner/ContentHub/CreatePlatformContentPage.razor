@@ -11,6 +11,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreatePlatformContentPage> Logger
+@inject ShellDockState Dock
+@implements IDisposable
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] — FlowOS</PageTitle>
 
@@ -34,7 +36,7 @@ else
         </div>
 
         @* ── Title + Slug fields ──────────────────────────────────────── *@
-        <EditForm Model="@_model" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
+        <EditForm EditContext="@_editContext" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
             <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
                            Name="page-title"
@@ -56,23 +58,6 @@ else
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
         }
 
-        @* ── Contextual dock: Close · Guide · Create ─────────────────── *@
-        <div class="ch-dock-fade" aria-hidden="true"></div>
-        <div class="ch-dock" role="toolbar" aria-label="@Localizer["PlatformContentEditor.DockAria"]">
-            <button class="ch-dk" @onclick="GoBack">
-                <FlowIcon Name="close" Size="20" />
-                <span>@Localizer["PlatformContentEditor.Close"]</span>
-            </button>
-            <button class="ch-dk" disabled title="@Localizer["PlatformContentEditor.GuideComingSoon"]">
-                <FlowIcon Name="guide" Size="20" />
-                <span>@Localizer["PlatformContentEditor.Guide"]</span>
-            </button>
-            <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@_saving">
-                <FlowIcon Name="add" Size="20" />
-                <span>@(_saving ? Localizer["CreateContent.Creating"] : Localizer["CreateContent.CreatePage"])</span>
-            </button>
-        </div>
-
     </div>
 }
 
@@ -90,6 +75,8 @@ else
         new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
     ];
     private bool _slugManuallyEdited;
+    private EditContext? _editContext;
+    private bool? _dockSaving;
     private Guid? _createdPageId;
 
     private void DeriveSlug()
@@ -108,8 +95,51 @@ else
 
     private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
+    // #5122 — same as the edit page: the shell dock carries these keys, instead of this page drawing a
+    // second dock over the three nav keys the shell was still rendering underneath it.
+    protected override void OnAfterRender(bool firstRender) => RefreshDock();
+
+    private void RefreshDock()
+    {
+        if (_dockSaving == _saving && Dock.ContextActive)
+            return;
+
+        _dockSaving = _saving;
+
+        var label = _saving
+            ? Localizer["CreateContent.Creating"].Value
+            : Localizer["CreateContent.CreatePage"].Value;
+
+        // The guide key stays present and disabled, exactly as this page's own dock had it (#5117 owns
+        // its label).
+        var keys = new List<DockKey>
+        {
+            new(Localizer["PlatformContentEditor.Close"].Value, "close", () => { GoBack(); return Task.CompletedTask; }),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false),
+            new(label, "add", SubmitAsync, DockKeyKind.Primary, Enabled: !_saving),
+        };
+
+        Dock.Enter(new DockContext(
+            OnSave: SubmitAsync, SaveLabel: label,
+            OnClose: GoBack, CloseLabel: Localizer["PlatformContentEditor.Close"].Value,
+            Keys: keys));
+    }
+
+    // The dock key replaces a `type="submit" form="ch-meta"` button, so the EditForm's DataAnnotations
+    // have to be asked for explicitly — a click handler gets none of that for free.
+    private async Task SubmitAsync()
+    {
+        if (_editContext is null || !_editContext.Validate())
+            return;
+
+        await CreateAsync();
+    }
+
+    public void Dispose() => Dock.Exit();
+
     protected override async Task OnInitializedAsync()
     {
+        _editContext = new EditContext(_model);
         _actorId = await ResolveActorIdAsync();
     }
 
