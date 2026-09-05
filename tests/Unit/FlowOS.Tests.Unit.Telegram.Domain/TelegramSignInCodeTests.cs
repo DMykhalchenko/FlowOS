@@ -76,15 +76,42 @@ public sealed class TelegramSignInCodeTests
         Assert.Equal("telegram.signin_code.already_used", ex.Message);
     }
 
-    // Telegram redelivers webhooks and a person can tap a link twice, so the aggregate refuses rather
-    // than the caller — the same rule TelegramBindingAdoptionCode states for itself.
+    // A REDELIVERED WEBHOOK IS NOT A SECOND TAP. Telegram redelivers whenever our acknowledgement did
+    // not reach it, so the same tap arrives twice — and refusing it produced a contradiction the person
+    // could read: «Готово», then «це посилання більше не діє», for one action taken once.
     [Fact]
-    public void Resolve_ASecondTime_IsRefused()
+    public void Resolve_RedeliveredForTheSameTelegramAccount_IsIdempotent()
     {
         var code = Resolved();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => code.Resolve(TelegramUser, Now));
-        Assert.Equal("telegram.signin_code.already_resolved", ex.Message);
+        code.Resolve(TelegramUser, Now);
+
+        Assert.True(code.IsResolved);
+        Assert.Equal(TelegramUser, code.Consume(Secret, Now));
+    }
+
+    // The other half, and the reason idempotence is scoped to WHO rather than granted outright: two
+    // Telegram accounts answering one browser's code is a real collision, and silently overwriting who
+    // is about to be signed in would be the worst possible reading of "be forgiving about repeats".
+    [Fact]
+    public void Resolve_ByADifferentTelegramAccount_IsRefused()
+    {
+        var code = Resolved();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => code.Resolve(TelegramUser + 1, Now));
+        Assert.Equal("telegram.signin_code.resolved_by_another", ex.Message);
+    }
+
+    // And the collision must not move the answer either — a refusal that had already overwritten the
+    // account would be a refusal in message only.
+    [Fact]
+    public void Resolve_ByADifferentTelegramAccount_LeavesTheFirstAnswerStanding()
+    {
+        var code = Resolved();
+
+        Assert.Throws<InvalidOperationException>(() => code.Resolve(TelegramUser + 1, Now));
+
+        Assert.Equal(TelegramUser, code.Consume(Secret, Now));
     }
 
     [Fact]

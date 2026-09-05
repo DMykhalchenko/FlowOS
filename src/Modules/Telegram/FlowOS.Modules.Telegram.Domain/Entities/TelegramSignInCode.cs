@@ -103,16 +103,38 @@ public sealed class TelegramSignInCode : IPlatformGlobal
         };
     }
 
-    /// <summary>The deep link was followed. Refused by the AGGREGATE rather than by the caller, for the
-    /// reason <see cref="TelegramBindingAdoptionCode.Consume"/> gives: Telegram redelivers webhooks, and
-    /// a person can tap a link twice.</summary>
+    /// <summary>The deep link was followed. IDEMPOTENT for the Telegram account that already followed
+    /// it, and refused for any other.</summary>
+    /// <remarks>
+    /// A REDELIVERED WEBHOOK IS NOT A SECOND TAP — it is the same tap arriving twice, which Telegram
+    /// does as a matter of course whenever our own acknowledgement did not get back to it. Treating it
+    /// as a conflict was this method's first shape and it produced a contradiction the person could
+    /// read: «Готово» from the first delivery, then «це посилання більше не діє» from the second, for
+    /// one action they took once. The second message was simply false (caught in review by Tesseract).
+    ///
+    /// The mistake underneath it was carrying <see cref="TelegramBindingAdoptionCode.Consume"/>'s
+    /// argument here. Spending is one-shot BY NATURE — that is what spending means — so refusing a
+    /// repeat is right there. Resolving is not: it records which Telegram account answered, and the
+    /// same account answering again records the same fact. The repository's own convention names this
+    /// (`MarkPresent_IsIdempotentOnRepeat`).
+    ///
+    /// WHO is what separates the two cases, and only one of them is an event: the same
+    /// <paramref name="telegramUserId"/> is a redelivery and must be quiet; a DIFFERENT one on an
+    /// already-resolved code is a real collision — two Telegram accounts answering one browser's
+    /// code — and must refuse loudly rather than silently overwrite who is about to be signed in.
+    /// </remarks>
     public void Resolve(long telegramUserId, DateTimeOffset now)
     {
         if (ConsumedAtUtc is not null)
             throw new InvalidOperationException("telegram.signin_code.already_used");
 
-        if (ResolvedAtUtc is not null)
-            throw new InvalidOperationException("telegram.signin_code.already_resolved");
+        if (ResolvedTelegramUserId is { } already)
+        {
+            if (already == telegramUserId)
+                return;
+
+            throw new InvalidOperationException("telegram.signin_code.resolved_by_another");
+        }
 
         if (now > ExpiresAtUtc)
             throw new InvalidOperationException("telegram.signin_code.expired");
