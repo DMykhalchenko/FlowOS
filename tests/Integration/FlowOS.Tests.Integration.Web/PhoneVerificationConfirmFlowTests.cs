@@ -82,6 +82,49 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         var after = await users.FindByNameAsync(key.Value);
         Assert.False(after!.PhoneNumberConfirmed);
     }
+
+    /// <summary>
+    /// #5147 — caught in review (Zenbook) before merge: <c>Verify</c> throws SYNCHRONOUSLY on a wrong
+    /// code, and the handler used to call <c>SaveChangesAsync</c> only AFTER that call — so the
+    /// <c>AttemptCount</c> increment <c>Verify</c> makes in memory was discarded the instant it threw,
+    /// and the ceiling that exists specifically because a 6-digit code is brute-forceable never actually
+    /// engaged. A unit test using <c>FakePhoneVerificationCodeRepository</c> could not have caught this —
+    /// its <c>List</c> holds the SAME tracked reference regardless of whether <c>SaveChangesAsync</c> was
+    /// called, so a mutation "persists" whether or not persistence code runs at all. This test uses a
+    /// FRESH scope — a fresh <c>PlatformDbContext</c>, no shared identity map — for the read-back, which
+    /// is the one thing that actually distinguishes "changed in memory" from "changed in storage".
+    /// </summary>
+    [Fact]
+    public async Task AWrongGuess_StillCountsAgainstTheAttemptCeiling_WhenReadBackFromAFreshScope()
+    {
+        const string rawPhone = "+380671110044";
+        var key = AccountPhoneKey.Create(rawPhone);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            await users.CreateAsync(FlowOSUser.CreatePlatformUser(key));
+
+            var send = scope.ServiceProvider.GetRequiredService<SendPhoneVerificationCodeHandler>();
+            await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone), CancellationToken.None);
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var verify = scope.ServiceProvider.GetRequiredService<VerifyPhoneVerificationCodeHandler>();
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                verify.HandleAsync(new VerifyPhoneVerificationCodeCommand(rawPhone, "000000"), CancellationToken.None));
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IPhoneVerificationCodeRepository>();
+            var stored = await repository.FindLatestAsync(key, CancellationToken.None);
+
+            Assert.NotNull(stored);
+            Assert.Equal(1, stored!.AttemptCount);
+        }
+    }
 }
 
 public sealed class PhoneOtpWebFactory : WebApplicationFactory<Program>
