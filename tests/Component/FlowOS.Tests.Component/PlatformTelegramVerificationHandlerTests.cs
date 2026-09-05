@@ -262,6 +262,57 @@ public sealed class PlatformTelegramVerificationHandlerTests
         await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.StartFirst, Arg.Any<CancellationToken>());
     }
 
+    // #5149 — Telegram hands contact.phone_number back with a leading '+' and WITHOUT one, on the same
+    // stand, and a foreign number arriving without one used to reach AccountPhoneKey as a national
+    // number: refused outright, so registration simply did not complete for anyone outside Ukraine. The
+    // '+' is now put on at this ingress, where the self-share has already been established, rather than
+    // in the key type — which must keep refusing a foreign number a PERSON typed (DEC-117).
+    //
+    // Asserted on BOTH branches the shared contact can take, because one value now feeds both: the
+    // registration attempt below and the verification that follows it.
+    [Theory]
+    [InlineData("48501234567", "+48501234567")]
+    [InlineData("12025550123", "+12025550123")]
+    [InlineData("447700900123", "+447700900123")]
+    [InlineData("+48501234567", "+48501234567")]  // the form that already carries it — unchanged
+    public async Task ContactShare_FromAForeignNumberWithoutAPlus_IsVerifiedAsInternational(
+        string vouched, string expected)
+    {
+        var (handler, bindings, phones, _) = Build();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var binding = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        binding.Activate(TgUser, ChatId, Now);
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(binding));
+
+        await handler.HandleAsync(AContactShare(phone: vouched), CancellationToken.None);
+
+        await phones.Received(1).ConfirmAsync(actorId.Value, expected, Arg.Any<CancellationToken>());
+    }
+
+    // The same value reaches the registration branch, which is where the defect actually cost an
+    // account: AccountPhoneKey.TryCreate refused it and the claimed sign-in code stayed unresolved.
+    [Fact]
+    public async Task ContactShare_HandsTheRegistrationBranchTheInternationalForm()
+    {
+        var bindings = Substitute.For<IPlatformTelegramBindingRepository>();
+        var phones = Substitute.For<IActorPhoneVerification>();
+        var sender = Substitute.For<IPlatformTelegramBotSender>();
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
+
+        var handler = new PlatformTelegramVerificationHandler(
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
+            NullLogger<PlatformTelegramVerificationHandler>.Instance);
+
+        await handler.HandleAsync(AContactShare(phone: "48501234567"), CancellationToken.None);
+
+        await signInRegistration.Received(1)
+            .TryCompleteAsync(TgUser, ChatId, "+48501234567", Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task ContactShare_WhenConfirmationFails_SaysSo_RatherThanNothing()
     {
