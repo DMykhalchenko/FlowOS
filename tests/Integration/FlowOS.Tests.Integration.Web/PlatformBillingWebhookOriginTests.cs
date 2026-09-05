@@ -67,6 +67,42 @@ public sealed class PlatformBillingWebhookOriginTests : IDisposable
         }
     }
 
+    // #5162 — the endpoint is the one place that knows HOW an acquirer carries its payload and signature,
+    // and the two we have disagree: LiqPay puts both in form fields, Monobank posts a JSON body and rides
+    // its signature in the X-Sign header. Both must arrive at the handler as the same pair, or a whole
+    // acquirer's callbacks are rejected for a reason no signature test would ever show.
+    [Fact]
+    public async Task Callback_ReadsLiqPaysShape_FromFormFields()
+    {
+        var data = LiqPayData("order-form-shape");
+
+        await PostAsync(data, signature: "forged");
+
+        Assert.Equal(data, _factory.Verifier.LastData);
+        Assert.Equal("forged", _factory.Verifier.LastSignature);
+    }
+
+    // The body must arrive RAW, byte for byte. A signature is over bytes, so any round trip through a JSON
+    // parser — key order, whitespace, escaping — would break verification in a way indistinguishable from
+    // a forgery, and would do it only in production, against real callbacks.
+    [Fact]
+    public async Task Callback_ReadsMonobanksShape_RawBodyPlusXSignHeader()
+    {
+        const string body = """{"invoiceId":"i-1",  "status":"success",   "reference":"order-json-shape"}""";
+
+        using var client = _factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/platform/billing/callback")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        request.Headers.TryAddWithoutValidation("X-Sign", "MEUCIQ-forged");
+
+        await client.SendAsync(request);
+
+        Assert.Equal(body, _factory.Verifier.LastData);
+        Assert.Equal("MEUCIQ-forged", _factory.Verifier.LastSignature);
+    }
+
     // Each test posts exactly once against a fresh factory instance (xUnit gives each [Fact] its own
     // class instance), so a single match also proves the line was emitted exactly once, not zero times.
     private string SingleCallbackLogLine() =>
@@ -112,6 +148,10 @@ internal sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
     // #3971 — every log line the app writes through ILogger, captured for assertion.
     public CapturedLogSink Logs { get; } = new();
 
+    // #5162 — what the ENDPOINT handed the verifier, which is the only way to see the shape it read. Always
+    // refuses, so every test here keeps the forged-signature behaviour it was written against.
+    public RecordingSignatureVerifier Verifier { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
@@ -143,6 +183,9 @@ internal sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
             // outright is the one swap that actually intercepts what the endpoint's ILogger<T> emits.
             services.RemoveAll<ILoggerFactory>();
             services.AddSingleton<ILoggerFactory>(new LoggerFactory([new CapturingLoggerProvider(Logs)]));
+
+            services.RemoveAll<FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier>();
+            services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier>(Verifier);
 
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
@@ -178,5 +221,18 @@ internal sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
+    }
+}
+
+internal sealed class RecordingSignatureVerifier : FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier
+{
+    public string? LastData { get; private set; }
+    public string? LastSignature { get; private set; }
+
+    public Task<bool> VerifyAsync(string data, string signature, CancellationToken cancellationToken)
+    {
+        LastData = data;
+        LastSignature = signature;
+        return Task.FromResult(false);
     }
 }

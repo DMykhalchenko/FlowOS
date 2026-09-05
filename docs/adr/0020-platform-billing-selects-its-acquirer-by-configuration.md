@@ -164,8 +164,11 @@ reconcile logic"**, which is a claim about the domain and is testable; the class
 - **The landing footer's acquirer mark does not read the setting** — it is literal markup in `Home.razor`
   (#5021, a LiqPay merchant requirement), so a second acquirer is five changes, not four. #5162 fixed the
   same defect on the PLANS page, where it decided where the buyer's browser went; the footer's copy is a
-  claim to the reader rather than a destination, so it is left as a separate correction and named here so it
-  is not mistaken for having been swept up.
+  claim to the reader rather than a destination, so it is left as a separate correction — **tracked as
+  #5194**, because a correction named only in prose is one nobody is accountable for. What the footer should
+  say once the acquirer is Monobank is the owner's and legal's call, not a code change: the mark was added
+  to satisfy a LiqPay merchant requirement (#5021), so removing it and replacing it carry different
+  obligations.
 - One callback route is shared by all acquirers. Since only the selected one is registered, there is no
   ambiguity about which verifier a payload is checked against.
 - **Not decided here:** runtime failover between two live acquirers, or per-subject routing. The selection
