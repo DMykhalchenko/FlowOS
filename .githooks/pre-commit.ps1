@@ -6,6 +6,27 @@ $devScript = Join-Path $repoRoot "dev.ps1"
 
 $flowosCmd = Get-Command "flowos" -ErrorAction SilentlyContinue
 
+# flowos-ops#1563: WHICH python, decided by asking one rather than by trusting a name on PATH.
+#
+# On Windows 11 the App Execution Aliases are on by default, so `python3` resolves to a Microsoft
+# Store STUB — `%LOCALAPPDATA%\Microsoft\WindowsApps\python3.exe`, which prints "Python was not
+# found" and exits 9009. `Get-Command python3` finds it, so the `python` fallback was never reached
+# even though the real interpreter was on PATH the whole time. Every commit on that host was blocked,
+# and blocked as a LEAK FINDING with no findings printed (measured on DESKTOP-1B0B89L, 2026-09-01).
+#
+# `py` is last rather than absent: on Windows it is the launcher that is actually reliable when the
+# aliases have made a mess of the other two, and on a POSIX host it simply is not found.
+function Resolve-PythonInterpreter {
+    foreach ($name in @("python3", "python", "py")) {
+        $candidate = Get-Command $name -ErrorAction SilentlyContinue
+        if (-not $candidate) { continue }
+        # The probe IS the check — a name that resolves is not an interpreter that runs.
+        try { & $candidate.Source "--version" *> $null } catch { continue }
+        if ($LASTEXITCODE -eq 0) { return $candidate }
+    }
+    return $null
+}
+
 function Invoke-FlowOSTool {
     param(
         [Parameter(Mandatory = $true)]
@@ -77,10 +98,9 @@ function Invoke-InternalIdentifierScan {
     # here went with it: which paths exist on disk is not a question about what is committed.
     if (@(& git diff --cached --name-only --diff-filter=ACMR).Count -eq 0) { return }
 
-    $python = Get-Command "python3" -ErrorAction SilentlyContinue
-    if (-not $python) { $python = Get-Command "python" -ErrorAction SilentlyContinue }
+    $python = Resolve-PythonInterpreter
     if (-not $python) {
-        Write-Host "FlowOS pre-commit: internal-identifier scan skipped (no python3)." -ForegroundColor DarkGray
+        Write-Host "FlowOS pre-commit: internal-identifier scan skipped (no working python)." -ForegroundColor DarkGray
         return
     }
 
@@ -96,7 +116,19 @@ function Invoke-InternalIdentifierScan {
     # committed. Same input `gitleaks protect --staged` above reads.
     Write-Host "FlowOS pre-commit: scanning the staged diff for internal ops identifiers"
     & $python.Source $guard "--scan-staged"
-    if ($LASTEXITCODE -ne 0) {
+    $guardExit = $LASTEXITCODE
+
+    # flowos-ops#1563: 2 is the guard's own "found something" (flowos-edit-guard.py's scan_staged);
+    # 0 is clean. Anything else means the scan DID NOT HAPPEN, and saying "see the findings above"
+    # about an empty output sends the author hunting through their own diff for an identifier that is
+    # not there — measured at ~15 minutes on the host that reported this. Both still block, because a
+    # scan that could not run is not evidence of a clean tree; only the sentence differs, and the
+    # sentence is the whole point. AGENTS.md -> Evidence: "cannot tell" answered as a verdict is the
+    # defect, in either direction.
+    if ($guardExit -ne 0 -and $guardExit -ne 2) {
+        throw "FlowOS pre-commit: the internal-identifier scan DID NOT RUN — ``$($python.Source)`` exited $guardExit, and nothing was scanned. This is not a finding in your diff. Check that the interpreter works (``$($python.Source) --version``) and that .claude/hooks/flowos-edit-guard.py is intact. Do not bypass with --no-verify."
+    }
+    if ($guardExit -eq 2) {
         throw @'
 FlowOS pre-commit: internal-identifier scan BLOCKED this commit (see the file:line findings above).
 
@@ -348,11 +380,12 @@ if ($stagedWebFiles -and $flowosCmd) {
 # Scoped to staged .claude/hooks changes, and NON-BLOCKING by default like the gates above;
 # hard block with FLOWOS_HOOK_HOOKTESTS=1. Skips silently without python3.
 $stagedHookFiles = $allStagedFiles | Where-Object { $_ -like ".claude/hooks/*" }
-if ($stagedHookFiles -and (Get-Command python3 -ErrorAction SilentlyContinue)) {
+$hookTestPython = if ($stagedHookFiles) { Resolve-PythonInterpreter } else { $null }
+if ($stagedHookFiles -and $hookTestPython) {
     Write-Host "FlowOS pre-commit: running hook test suites (staged .claude/hooks changes)"
     $hookTestFailures = @()
     foreach ($suite in (Get-ChildItem ".claude/hooks/*.test.py" | Sort-Object Name)) {
-        & python3 $suite.FullName *> $null
+        & $hookTestPython.Source $suite.FullName *> $null
         if ($LASTEXITCODE -ne 0) { $hookTestFailures += $suite.Name }
     }
     if ($hookTestFailures) {
