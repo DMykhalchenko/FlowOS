@@ -111,6 +111,13 @@ public sealed class CheckoutPageTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
         Assert.Contains("No online payment provider connected", cut.Markup);
+
+        // #5180 (review, Tesseract) — the panel BODY must not name a rail either. It said "Connect
+        // LiqPay", which was true while the gate was LiqPay-only and became false the moment this PR
+        // widened it to IsOnline(): connecting Monobank now satisfies the very gate whose text sends the
+        // studio to configure the acquirer that refused their activation on 2026-09-03.
+        var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+        Assert.DoesNotContain("LiqPay", visible, StringComparison.OrdinalIgnoreCase);
     }
 
     // #5180 — INVERTED, deliberately. Until this issue, a Monobank-only studio saw the no-rail panel:

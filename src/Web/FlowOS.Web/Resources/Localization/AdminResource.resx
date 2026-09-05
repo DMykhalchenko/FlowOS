@@ -1274,7 +1274,7 @@
     <value>No online payment provider connected</value>
   </data>
   <data name="Checkout.NoRailBody" xml:space="preserve">
-    <value>Connect LiqPay before creating an online checkout link — otherwise there is nothing for the client to pay through.</value>
+    <value>Connect an online payment provider before creating a checkout link — otherwise there is nothing for the client to pay through.</value>
   </data>
   <data name="Checkout.NoRailAction" xml:space="preserve">
     <value>Go to payment settings</value>

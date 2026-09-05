@@ -1274,7 +1274,7 @@
     <value>Немає підключеного онлайн-провайдера</value>
   </data>
   <data name="Checkout.NoRailBody" xml:space="preserve">
-    <value>Підключіть LiqPay, перш ніж створювати посилання на онлайн-оплату — інакше клієнту нічим буде платити.</value>
+    <value>Підключіть онлайн-еквайер, перш ніж створювати посилання на оплату — інакше клієнту нічим буде платити.</value>
   </data>
   <data name="Checkout.NoRailAction" xml:space="preserve">
     <value>Перейти до налаштувань оплат</value>
