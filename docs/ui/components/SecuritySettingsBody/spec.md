@@ -224,6 +224,16 @@ canon violation hide for as long as it did. They are **not** actually the same c
   anti-capture, a client's studio-facing name/phone is never set unilaterally by the platform identity —
   it stays the studio's own editable copy.
 
+**The password row's `AddPasswordAsync` branch 400'd unconditionally until #5138** — found verifying
+that task's own, separate "secure your account" screen, which posts to this same endpoint. The row
+correctly omits the `CurrentPassword` `FlowLineField` when `_hasPassword` is false (there is nothing to
+type into it — see the split above), but `ChangePasswordRequest`'s Blazor form-data binder requires
+that key present in the POST body regardless of C#-level nullability or a default value; omitting the
+field entirely threw `BadHttpRequestException: Missing required value for constructor parameter
+'CurrentPassword'` before `HandleChangePassword` ever ran. Fixed by rendering a hidden, always-empty
+`CurrentPassword` field in that branch instead of nothing — the row's visible behaviour is unchanged,
+only the request the browser was actually sending.
+
 | param | code | meaning |
 |---|---|---|
 | `ok` | `display_name` | display name changed |
