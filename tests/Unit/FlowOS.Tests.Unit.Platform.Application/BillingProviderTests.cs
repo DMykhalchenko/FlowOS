@@ -51,10 +51,31 @@ public sealed class BillingProviderTests
 
     // --- hosted capture (add a card-on-file) ---
 
-    [Fact]
-    public void HostedCapture_RequestsAReusableToken_NeverActionSubscribe_AndSignsWithThePlatformKey()
+    // The hosted capture is a HostedCheckout now (#5162), not a signed blob the caller knows what to do
+    // with. LiqPay's is a form POST carrying (data, signature), so the payload assertions below read the
+    // posted field rather than a return value — the same bytes, reached the way the browser reaches them.
+    private static async Task<BillingProviderRequest> CaptureAsync(BillingChargeContext context)
     {
-        var request = Provider().BuildHostedCaptureRequest(Context());
+        var checkout = await Provider().CreateHostedCaptureAsync(context, CancellationToken.None);
+        return new BillingProviderRequest(checkout.FormFields["data"], checkout.FormFields["signature"]);
+    }
+
+    // The acquirer names its OWN address, and it is the one the browser is sent to. Until #5162 this URL
+    // was written in PlanComparisonPage.razor's markup, where the acquirer selection could not reach it.
+    [Fact]
+    public async Task HostedCapture_IsAFormPost_ToLiqPaysOwnCheckoutAddress()
+    {
+        var checkout = await Provider().CreateHostedCaptureAsync(Context(), CancellationToken.None);
+
+        Assert.False(checkout.IsRedirect);
+        Assert.Equal("https://www.liqpay.ua/api/3/checkout", checkout.Url);
+        Assert.Equal(["data", "signature"], checkout.FormFields.Keys.OrderBy(k => k, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task HostedCapture_RequestsAReusableToken_NeverActionSubscribe_AndSignsWithThePlatformKey()
+    {
+        var request = await CaptureAsync(Context());
         var payload = Decode(request.Data);
 
         Assert.Equal(3, payload.GetProperty("version").GetInt32());
@@ -73,9 +94,9 @@ public sealed class BillingProviderTests
     // require rro_info to produce a receipt at all, so its absence is not a degraded receipt, it is none.
 
     [Fact]
-    public void HostedCapture_EmitsRroInfo_OneLine_QuantityOne_PriceAndCostEqualTheCharge()
+    public async Task HostedCapture_EmitsRroInfo_OneLine_QuantityOne_PriceAndCostEqualTheCharge()
     {
-        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: "owner@studio.example"));
+        var request = await CaptureAsync(Context(receiptEmail: "owner@studio.example"));
         var rroInfo = Decode(request.Data).GetProperty("rro_info");
         var item = rroInfo.GetProperty("items")[0];
 
@@ -89,9 +110,9 @@ public sealed class BillingProviderTests
     }
 
     [Fact]
-    public void HostedCapture_WithNoReceiptEmail_StillEmitsRroInfo_WithEmptyDeliveryEmails()
+    public async Task HostedCapture_WithNoReceiptEmail_StillEmitsRroInfo_WithEmptyDeliveryEmails()
     {
-        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: null));
+        var request = await CaptureAsync(Context(receiptEmail: null));
         var rroInfo = Decode(request.Data).GetProperty("rro_info");
 
         // Absent rro_info produces NO receipt at all (measured) — so items must always be sent, even
@@ -101,9 +122,9 @@ public sealed class BillingProviderTests
     }
 
     [Fact]
-    public void HostedCapture_RroInfo_IsPartOfTheSignedData_TamperingBreaksVerification()
+    public async Task HostedCapture_RroInfo_IsPartOfTheSignedData_TamperingBreaksVerification()
     {
-        var request = Provider().BuildHostedCaptureRequest(Context(receiptEmail: "owner@studio.example"));
+        var request = await CaptureAsync(Context(receiptEmail: "owner@studio.example"));
 
         // Flip one digit inside rro_info's item cost (decode -> edit the JSON text -> re-encode, since
         // request.Data is base64 and "500.00" does not appear literally in it). If rro_info were not

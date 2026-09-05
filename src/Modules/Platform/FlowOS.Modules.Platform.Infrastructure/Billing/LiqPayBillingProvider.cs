@@ -15,11 +15,30 @@ public sealed class LiqPayBillingProvider : IBillingProvider
     private const int Version = 3;
     private const string Currency = "UAH";
 
+    // LiqPay's hosted checkout page. Not PlatformBillingOptions.ApiBaseUrl — that is the SERVER API root a
+    // token charge is POSTed to, a different endpoint with a different contract; pointing a non-prod stand
+    // at a stub server must not also move where a live buyer's browser is sent.
+    private const string CheckoutUrl = "https://www.liqpay.ua/api/3/checkout";
+
     private readonly PlatformBillingOptions _options;
 
     public LiqPayBillingProvider(IOptions<PlatformBillingOptions> options) => _options = options.Value;
 
-    public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context)
+    // LiqPay's hosted checkout is a FIXED endpoint the browser POSTs a signed payload to — there is no call
+    // to make and nothing to await, so this completes synchronously behind the async seam (#5162). The URL
+    // lives here, in the acquirer's own class, because that is the only place a second acquirer's URL can
+    // also live without either of them reaching the page.
+    public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+    {
+        var request = BuildHostedCaptureRequest(context);
+        return Task.FromResult(HostedCheckout.FormPost(CheckoutUrl, new Dictionary<string, string>
+        {
+            ["data"] = request.Data,
+            ["signature"] = request.Signature,
+        }));
+    }
+
+    private BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context)
     {
         var payload = new
         {

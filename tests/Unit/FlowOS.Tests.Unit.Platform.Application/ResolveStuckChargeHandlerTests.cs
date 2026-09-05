@@ -130,7 +130,8 @@ public sealed class ResolveStuckChargeHandlerTests
     private sealed class StatusRecordingProvider : IBillingProvider
     {
         public bool StatusRequested { get; private set; }
-        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("d", "s");
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("d", "s");
         public BillingProviderRequest BuildStatusRequest(string orderId)
         {

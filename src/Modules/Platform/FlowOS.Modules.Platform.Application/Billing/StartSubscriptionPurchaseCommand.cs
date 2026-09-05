@@ -5,8 +5,9 @@ using FlowOS.Modules.Platform.Domain.Subscriptions;
 namespace FlowOS.Modules.Platform.Application.Billing;
 
 // #4477/#4531 (DEC-093) — the purchase path for the one paid tier, priced by BillingPeriod. Creates the
-// subject's Subscription row at the chosen period and returns the signed hosted-capture request the browser
-// posts to LiqPay. No new domain transition: Subscription.StartTrial creates the row, and
+// subject's Subscription row at the chosen period and returns where the browser must go to enter its card
+// (#5162 — the acquirer is not named here, and the destination is its answer, not this handler's). No new
+// domain transition: Subscription.StartTrial creates the row, and
 // ReconcileBillingWebhookHandler's existing Capture-purpose branch (untouched by this task) attaches the
 // card and Activates it — exactly the same path a card-replacement capture already takes.
 //
@@ -49,7 +50,7 @@ public sealed class StartSubscriptionPurchaseHandler
         _options = options;
     }
 
-    public async Task<BillingProviderRequest> HandleAsync(
+    public async Task<HostedCheckout> HandleAsync(
         StartSubscriptionPurchaseCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false) is not null)
@@ -89,7 +90,7 @@ public sealed class StartSubscriptionPurchaseHandler
             ResultUrl: command.ResultUrl,
             ReceiptEmail: receiptEmail);
 
-        return _provider.BuildHostedCaptureRequest(context);
+        return await _provider.CreateHostedCaptureAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     // Set equality on (kind, version) — order is a rendering concern, membership and edition are not.

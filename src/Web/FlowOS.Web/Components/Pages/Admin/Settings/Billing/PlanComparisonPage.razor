@@ -95,8 +95,9 @@
                         <span class="pc-plan-price">@FormatPrice(option.Period)</span>
                     </div>
                     <p class="pc-plan-detail">@Localizer[option.DetailKey]</p>
-                    @* #4506 — recurringbytoken is always 1 for this purchase path (LiqPayBillingProvider.BuildHostedCaptureRequest),
-                       so the disclosure is unconditional. Wording reuses the app's existing approved phrases (Subscription.Active.MetaNoDate,
+                    @* #4506 — the capture on this path always saves the card (LiqPay recurringbytoken, Monobank saveCard),
+                       so the disclosure is unconditional. #5162 makes that a REQUIREMENT ON THE ACQUIRER rather than a
+                       description of one: an acquirer that cannot save the card must not be offered on this path. Wording reuses the app's existing approved phrases (Subscription.Active.MetaNoDate,
                        Pricing.Disclosure.RefundValue), not new legal copy — the settled text is the owner/legal's call under #1411. *@
                     <p class="pc-plan-disclosure flow-muted">@Localizer["Plans.RecurringDisclosure"]</p>
                     <button type="button" class="flow-btn-publish" disabled="@(_pendingPeriod is not null)" @onclick="() => PurchaseAsync(option.Period)">
@@ -130,13 +131,25 @@
         {
             <div class="flow-panel flow-state-panel" aria-label="@Localizer["Plans.CheckoutResultAria"]">
                 <p class="flow-muted">@Localizer["Plans.CheckoutHint"]</p>
-                @* Same pattern as CheckoutPage.razor (#2869) — a plain form POST to LiqPay's hosted page, new
-                   tab so the Blazor Server circuit survives the navigation; no script, form-action unset. *@
-                <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
-                    <input type="hidden" name="data" value="@_checkout.CheckoutData" />
-                    <input type="hidden" name="signature" value="@_checkout.CheckoutSignature" />
-                    <button type="submit" class="flow-btn-publish">@Localizer["Plans.Pay"]</button>
-                </form>
+                @* #5162 — the acquirer's handoff, in whichever of its two shapes the CONFIGURED acquirer uses
+                   (spec §upgrade action): a signed form POST (LiqPay) or a redirect to a minted invoice page
+                   (Monobank). Neither address is written here — the page renders where it is handed. New tab
+                   in both shapes, same reason as CheckoutPage.razor (#2869): the Blazor Server circuit
+                   survives the navigation. No script, form-action unset. *@
+                @if (_checkout.Checkout is { IsRedirect: true } redirect)
+                {
+                    <a class="flow-btn-publish" href="@redirect.Url" target="_blank" rel="noopener">@Localizer["Plans.Pay"]</a>
+                }
+                else if (_checkout.Checkout is { } post)
+                {
+                    <form method="post" action="@post.Url" accept-charset="utf-8" target="_blank" rel="noopener">
+                        @foreach (var field in post.FormFields)
+                        {
+                            <input type="hidden" name="@field.Key" value="@field.Value" />
+                        }
+                        <button type="submit" class="flow-btn-publish">@Localizer["Plans.Pay"]</button>
+                    </form>
+                }
             </div>
         }
     }

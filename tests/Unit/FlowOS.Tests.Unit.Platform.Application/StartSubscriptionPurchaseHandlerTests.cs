@@ -46,11 +46,12 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
         var handler = Handler(subs, provider);
 
-        var request = await handler.HandleAsync(
+        var checkout = await handler.HandleAsync(
             new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return", Shown), Now, CancellationToken.None);
 
-        Assert.Equal("data", request.Data);
-        Assert.Equal("sig", request.Signature);
+        Assert.Equal("https://acquirer.example/checkout", checkout.Url);
+        Assert.Equal("data", checkout.FormFields["data"]);
+        Assert.Equal("sig", checkout.FormFields["signature"]);
         Assert.NotNull(provider.CapturedContext);
         Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
         Assert.Equal("https://flowos/return", provider.CapturedContext.ResultUrl);
@@ -284,10 +285,12 @@ public sealed class StartSubscriptionPurchaseHandlerTests
     {
         public BillingChargeContext? CapturedContext { get; private set; }
 
-        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context)
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
         {
             CapturedContext = context;
-            return new BillingProviderRequest("data", "sig");
+            return Task.FromResult(HostedCheckout.FormPost(
+                "https://acquirer.example/checkout",
+                new Dictionary<string, string> { ["data"] = "data", ["signature"] = "sig" }));
         }
 
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
