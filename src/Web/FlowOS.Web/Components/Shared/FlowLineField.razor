@@ -86,8 +86,7 @@
     // #4844 — optional caption below the field (e.g. what an SEO meta value is for).
     // Rendered as a sibling <p>, never the native placeholder attribute: placeholder=" " (below) already
     // drives the floating-label :not(:placeholder-shown) trick and must stay a single space, so any real
-    // hint text has to live outside the input. Same muted-caption idiom SignInPage already hand-rolls for
-    // the phone format hint (Common.PhoneFormatHint) — folded into the component so callers stop repeating it.
+    // hint text has to live outside the input.
     [Parameter] public string? Hint { get; set; }
 
     // #4847 — hard cap matching the persisted column width, so a value that would fail SaveChanges as a
@@ -144,6 +143,12 @@
         // Phone fields normalize on commit (blur/change), never per-keystroke — see the class-level
         // comment on why this component binds on @onchange rather than @oninput. Mutate e.Value itself
         // (not just CurrentValueAsString) so OnValueChange call sites see the normalized value too.
+        //
+        // #5116 — the international-format SUBSTITUTION (a nationally-typed number gaining its country
+        // code) happens client-side in wwwroot/js/phone-format.js, per keystroke, because it makes no
+        // Blazor round-trip and so is not what the onchange-only rule guards against. This stays the
+        // commit-time backstop: it runs whatever the browser sends, including a value pasted with the
+        // script blocked, and it is what keeps the committed value in PhoneNumber.Normalize's shape.
         if (Type == "tel")
         {
             e.Value = NormalizePhoneInput(e.Value?.ToString());
@@ -159,9 +164,21 @@
     // so it carries none of the reset risk @onchange-only binding exists to avoid.
     private void OnInput(ChangeEventArgs e) => _typedLength = e.Value?.ToString()?.Length ?? 0;
 
+    // The country code wwwroot/js/phone-format.js offers on focus. Named here because this method has to
+    // recognise it: it is the one value in the box the person did not put there.
+    private const string DefaultCountryCode = "+380";
+
     // Mirrors PhoneNumber.Normalize (FlowOS.BuildingBlocks.Domain.Contact) so a value that will fail
     // server-side is already visibly wrong before submit: strip everything but digits, restoring a
     // single leading '+' when the input had one.
+    //
+    // #5116 — a bare country code commits as EMPTY. The script clears a prefix-only box on blur, but
+    // `change` fires first, so without this the circuit would keep "+380" from a box the person is
+    // looking at as empty: PhoneNumber.TryCreate then rejects it and the error points at a field with
+    // nothing visibly wrong in it — or the re-render that follows the commit paints "+380" back into the
+    // box the script had just cleared. Deliberately narrow: only the two values the script itself can
+    // leave behind ("+380", "+") mean "nothing was entered". Any other short value is a real typo and
+    // must keep reaching validation as one.
     private static string? NormalizePhoneInput(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -169,7 +186,9 @@
 
         var trimmed = value.Trim();
         var digits = new string(trimmed.Where(char.IsDigit).ToArray());
-        return trimmed.StartsWith('+') ? "+" + digits : digits;
+        var normalized = trimmed.StartsWith('+') ? "+" + digits : digits;
+
+        return normalized is DefaultCountryCode or "+" ? string.Empty : normalized;
     }
 
     private void TogglePassword() => _showPassword = !_showPassword;
