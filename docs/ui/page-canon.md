@@ -51,6 +51,35 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 
 ## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
 
+**There are TWO hard gates now, and the onboarding one is the SECOND (#5137).** DEC-116 made the phone
+the account **identifier**, confirmed by a Telegram binding alone, so an account whose phone is
+unconfirmed is held first — on **«Безпека»**, where the binding control lives — by this same §5
+mechanism: forced category, every other category `Locked`, nav-dock locked. Only once it holds a valid
+identifier does the disciplines gate below become the thing standing in the way. The order is not a
+preference: the phone is what the account IS, disciplines are what it prefers, and an account with no
+valid key must not be doing anything else.
+
+Three things about the key gate that the disciplines gate does not need, and that a reader would
+otherwise get wrong:
+
+- **Which category satisfies it is now DECLARED, not assumed.** `ShellGateState.HardGateCategory`
+  carries it; `disciplines` remains the fallback because that gate predates the field and says nothing.
+  A surface reading only `HardGateActive` sends someone held for an unconfirmed phone to «Дисципліни»,
+  where nothing they can do releases them.
+- **It is active ONLY where a platform bot is configured.** With none, the binding control renders
+  nothing, so gating anyway would lock the dock, lock every category and draw no way out — an
+  unsatisfiable trap. Requiring what cannot be done is not strictness.
+- **Holding and releasing use different instruments, deliberately.** A claim answers "hold?"; only a
+  real read of the database answers "release?" — the confirmation arrives on a Telegram webhook, a
+  different request that cannot re-issue this person's cookie, so a gate that trusted the claim to
+  release would hold someone who had already satisfied it. See
+  [`pages/me/settings/spec.md`](pages/me/settings/spec.md).
+
+**A hard gate is not a redirect** (learned in review of #5137): a redirect fires once, and ordinary
+in-app navigation walks straight out of it — the header wordmark alone was an escape. The gate
+re-asserts on every navigation AND withholds the page body, which is what
+`PractitionerGateLayout`/`AdminDisciplineGateLayout` have always done with `@if (_allowed)`.
+
 Onboarding is **not a separate wizard flow**. The "wizard" is just **filling the fields mandatory to activate a role**, done **on the settings surface** (the category-drum + contextual-dock surface — component-canon §4a). Canonical render: `pages/onboarding/mockup.html`; enforced in code by `DisciplinePicker` + `PractitionerGateLayout` / `AdminDisciplineGateLayout`.
 
 - **First-run (hard gate).** After registration the user has an account and lands in **settings** with the **«Дисципліни»** category active. Until disciplines are **saved**, every other category **and the nav-dock are locked** (shown, not hidden — lock glyph in the drum, dimmed dock). Saving activates access and **the feed forms by the chosen disciplines**.

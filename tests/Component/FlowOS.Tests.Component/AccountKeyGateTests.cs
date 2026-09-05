@@ -77,6 +77,33 @@ public sealed class AccountKeyGateTests : FlowOSTestContext
         Assert.DoesNotContain("active=security", Nav.Uri, StringComparison.Ordinal);
     }
 
+    // The escape QA found in review of #5148, and the reason a mount-time check was not enough: the
+    // header wordmark links to /calendar, so one click walked a held person straight out. The gate has
+    // to re-assert on every navigation, not once per circuit.
+    [Fact]
+    public void InCircuitNavigation_DoesNotWalkOutOfTheGate()
+    {
+        UseBot(true);
+        RenderShell(phoneConfirmed: false);
+
+        Nav.NavigateTo("/calendar");
+
+        Assert.EndsWith(SettingsWithSecurity, Nav.Uri, StringComparison.Ordinal);
+    }
+
+    // Its control. Without it the test above passes for a gate that pins EVERY account to settings
+    // forever — which would look like the product being broken and has no workaround.
+    [Fact]
+    public void InCircuitNavigation_IsFreeForAConfirmedAccount()
+    {
+        UseBot(true);
+        RenderShell(phoneConfirmed: true);
+
+        Nav.NavigateTo("/calendar");
+
+        Assert.EndsWith("/calendar", Nav.Uri, StringComparison.Ordinal);
+    }
+
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     // Registered before ANY service is resolved — bUnit seals its provider on the first

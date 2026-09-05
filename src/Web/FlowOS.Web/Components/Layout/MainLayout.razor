@@ -60,7 +60,15 @@
         <main class="flow-content">
             <ErrorBoundary>
                 <ChildContent>
-                    @Body
+                    @* #5137 — the body is withheld while the account-key gate holds this circuit on a
+                       DIFFERENT route, matching PractitionerGateLayout/AdminDisciplineGateLayout, which
+                       hold `@if (_allowed)` rather than trusting a redirect (#2687). A redirect alone
+                       still renders the page it is leaving, so the surface a person is being moved off
+                       flashes — and if the navigation is ever missed, it simply stays. *@
+                    @if (_keyGateRoute is null || IsOnKeyGateRoute(Nav.Uri))
+                    {
+                        @Body
+                    }
                 </ChildContent>
                 <ErrorContent>
                     <section class="flow-page-empty" role="alert">
@@ -88,6 +96,9 @@
     private List<FacetOption> _facets = [];
     private List<FacetActivation> _activatable = [];
     private AppFacet _activeFacet;
+
+    // #5137 — the settings route this circuit is held on, or null when no key gate is active.
+    private string? _keyGateRoute;
 
     protected override async Task OnInitializedAsync()
     {
@@ -154,6 +165,10 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        // FIRST, before anything else this handler does: a person held by the account-key gate must not
+        // be able to walk out of it by ordinary in-app navigation.
+        HoldToKeyGate(e.Location);
+
         // #2654 — A DOCK BELONGS TO THE SURFACE THAT OPENED IT, SO LEAVING THE SURFACE LEAVES THE DOCK.
         //
         // It did not. A practitioner sheet opened from «Досліджуй» left «Закрити | Стежити» sitting at the
@@ -288,12 +303,39 @@
 
         ShellGate.SetHardGate(true, "security");
 
-        // Already standing on the surface that can satisfy it — hold, but do not navigate. Redirecting
-        // to where they already are would loop this layout against itself on every render.
-        var settings = SettingsRouteFor(_activeFacet);
-        var here = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
-        if (string.Equals(here, settings, StringComparison.OrdinalIgnoreCase))
+        // Remembered for the circuit, because OnInitializedAsync runs ONCE and in-app navigation never
+        // re-enters it — caught in review by QA, with a concrete escape: the header wordmark links to
+        // /calendar, so one click walked out of the gate. A one-time redirect is not what #5137 asked
+        // for and not what its own DoD said.
+        //
+        // Safe to cache for the circuit's whole life: the claim is fixed for this cookie, and the only
+        // way to satisfy the gate is /account/refresh-claims, which is a full page load and therefore a
+        // NEW circuit. A stale value here cannot outlive the thing it describes.
+        _keyGateRoute = SettingsRouteFor(_activeFacet);
+
+        HoldToKeyGate(Nav.Uri);
+    }
+
+    // Re-asserted on EVERY navigation, not once at mount. Standing on the surface itself is
+    // held-but-not-moved: redirecting to where they already are would loop this layout against itself.
+    private bool IsOnKeyGateRoute(string location)
+    {
+        if (_keyGateRoute is not { } settings)
+            return true;
+
+        var here = "/" + Nav.ToBaseRelativePath(location).Split('?')[0].TrimEnd('/');
+        return string.Equals(here, settings, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void HoldToKeyGate(string location)
+    {
+        if (_keyGateRoute is null)
             return;
+
+        if (IsOnKeyGateRoute(location))
+            return;
+
+        var settings = _keyGateRoute;
 
         Nav.NavigateTo($"{settings}?active=security", replace: true);
     }
