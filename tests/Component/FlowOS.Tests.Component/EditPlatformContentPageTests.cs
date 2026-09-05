@@ -69,6 +69,31 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         }
     }
 
+    // #5117 — the ch-dock's own Guide key (`Localizer["PlatformContentEditor.Guide"]`, AdminResource,
+    // distinct from FlowDock's shared `Common.Guide`) had its uk.resx entry left as the literal English
+    // word "Guide" while every sibling key on the same dock (Close, DockAria, ...) was translated. Asserts
+    // the resolved uk WORD, not merely that the key resolves to something — a check that only proved the
+    // key exists would pass against the very defect this guards (the key existed; its uk value was wrong).
+    [Fact]
+    public void DockGuideKey_ResolvesToTheUkrainianWord_NotTheEnglishLiteral()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Закрити", cut.Markup));
+            var guideButton = cut.Find(".ch-dock button.ch-dk[disabled]");
+            Assert.Equal("Довідка", guideButton.QuerySelector("span")!.TextContent);
+            Assert.Equal("Довідка — скоро", guideButton.GetAttribute("title"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     [Fact]
     public void ChangingSlug_ShowsWarning_AndBlocksSaveUntilAcknowledged()
     {
