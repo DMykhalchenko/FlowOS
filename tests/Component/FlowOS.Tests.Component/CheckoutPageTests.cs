@@ -7,6 +7,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Admin.Payments;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
@@ -40,6 +41,10 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Services.AddRadzenComponents();
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
         Services.AddSingleton<IPaymentAdminClient>(_paymentClient);
+        // #5175 — every existing test here is about the FORM, which now needs a Connected online rail
+        // to render at all; the base FlowOSTestContext fake returns none. Registered here so every test
+        // in this class keeps its prior premise unless it overrides this explicitly (see NoOnlineRail_*).
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail());
     }
 
     [Fact]
@@ -78,6 +83,74 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.EndsWith("/admin/payments", _paymentClient.LastReturnUrl);
     }
 
+    // #5175 — a direct URL visit bypasses /me/feed's own hiding of the «Новий чек» trigger, so this page
+    // needs its own gate: no Connected online rail must show a dedicated explanation, never the form
+    // that could only fail after «Згенерувати».
+    [Fact]
+    public void NoOnlineRail_ShowsDedicatedPanel_NotTheForm()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new NoRailConnections());
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
+        Assert.Contains("No online payment provider connected", cut.Markup);
+        Assert.Contains("/admin/settings?active=payments", cut.Markup);
+        // Distinct from the "no tenant at all" forbidden panel — a different message for a different cause.
+        Assert.DoesNotContain("Payment management requires a selected studio context.", cut.Markup);
+    }
+
+    // The exact reported shape (#5175, live on prod): PrivatBankTerminal is Connected, but
+    // PaymentProviderRail.IsOnline() is false for it — this must read the same as no rail at all.
+    [Fact]
+    public void NoOnlineRail_ShowsDedicatedPanel_WhenOnlyAnInPersonTerminalIsConnected()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.PrivatBankTerminal));
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
+        Assert.Contains("No online payment provider connected", cut.Markup);
+    }
+
+    // #5180 — this page still submits through GenerateLiqPayCheckoutHandler, hardcoded to LiqPay, so a
+    // Monobank-only studio must ALSO see the no-rail panel today, unlike BookingPage's client-facing
+    // online-pay option (#5014), which genuinely supports Monobank via GenerateOnlineCheckoutCommand.
+    // Revisit once #5180 rewires this page's submit path onto that same provider-agnostic command.
+    [Fact]
+    public void NoOnlineRail_ShowsDedicatedPanel_WhenOnlyMonobankIsConnected()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.Monobank));
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
+        Assert.Contains("No online payment provider connected", cut.Markup);
+    }
+
+    private sealed class NoRailConnections : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([]);
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Off);
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -91,6 +164,37 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<CheckoutPage>());
+    }
+
+    // #5175 — a studio with one live Connected rail. Mirrors BookingPageTests.ConnectedOptionalPayments.
+    private sealed class ConnectedOnlineRail(PaymentProvider connected = PaymentProvider.LiqPay) : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([
+                new PaymentProviderConnectionDto(
+                    Guid.NewGuid(), connected.ToString(), "Connected", 1,
+                    null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
+            ]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Optional);
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static ClientDto SeedClient(Guid id, string firstName, string lastName) =>
