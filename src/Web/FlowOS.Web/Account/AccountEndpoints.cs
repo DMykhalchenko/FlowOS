@@ -223,19 +223,33 @@ public static class AccountEndpoints
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
     }
 
+    // #5214 — UserName carries the canonical phone since #5135 (FlowOSUser.CreatePlatformUser /
+    // CreateTenantUser), but this door's own field is labelled Email and registration still asks
+    // for one. PasswordSignInAsync(string, …) resolves by NormalizedUserName with no email
+    // fallback, so every account created since #5135 could register but never sign back in.
+    // Resolve by email first — what the field promises — falling back to the phone key so a
+    // person who instead types their phone number still gets in.
     private static async Task<IResult> HandleLogin(
         HttpContext ctx,
         SignInManager<FlowOSUser> signInManager,
+        UserManager<FlowOSUser> userManager,
         [Microsoft.AspNetCore.Mvc.FromForm] LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "missing"));
 
-        var result = await signInManager.PasswordSignInAsync(
-            request.Email.Trim(),
-            request.Password,
-            isPersistent: false,
-            lockoutOnFailure: true);
+        var identifier = request.Email.Trim();
+        var user = await userManager.FindByEmailAsync(identifier);
+        if (user is null && AccountPhoneKey.TryCreate(identifier, out var phoneKey))
+            user = await userManager.FindByNameAsync(phoneKey.Value);
+
+        var result = user is null
+            ? SignInResult.Failed
+            : await signInManager.PasswordSignInAsync(
+                user,
+                request.Password,
+                isPersistent: false,
+                lockoutOnFailure: true);
 
         if (result.Succeeded)
         {

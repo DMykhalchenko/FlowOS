@@ -142,9 +142,6 @@ public sealed class OrphanedHandlerGuardTests
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
             + "the master-detail view this singular by-id handler would serve",
-        ["GetPaymentProviderConnectionQueryHandler"] = "#5130 — redundant with the plural "
-            + "GetPaymentProviderConnectionsQuery, which IS wired into PaymentsSettingsBody.razor via "
-            + "list-then-filter; no caller legitimately wants a single-provider read instead",
         // #5163 shipped the domain+application layer for the no-acquirer, bank-transfer subscription
         // settlement path (ADR-0020) deliberately with no UI — a Domain Engineer task, not domain:ui, and
         // the DoD's own named open question ("who confirms, on what screen") is an owner decision, not

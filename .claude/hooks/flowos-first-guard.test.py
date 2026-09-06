@@ -148,6 +148,16 @@ CASES = [
     ("gh pr view 320", False),
     ("gh issue list --repo DMykhalchenko/FlowOS", False),
     # #2354: the merge rule must not swallow neighbouring verbs or quoted data
+    # flowos-ops#1830 — `--auto` ARMS GitHub's native auto-merge and `--disable-auto` cancels it.
+    # Neither lands a merge, and blocking them made the owner's standing instruction (2026-09-06,
+    # "на обеих репах нужно создавать пр с автомерджем") impossible through the sanctioned path.
+    ("gh pr merge 5218 --auto --merge", False),
+    ("gh pr merge 5218 --repo DMykhalchenko/FlowOS --auto --merge", False),
+    ("gh pr merge 5223 --disable-auto", False),
+    # The bare form still lands a merge here and now with nothing consulted — still blocked, and
+    # pinned next to the exemption so a future widening cannot quietly take it too.
+    ("gh pr merge 5218", True),
+    ("gh pr merge 5218 --merge", True),
     ("FLOWOS_GUARD_OFF=1 gh pr merge 2351 --squash", False),  # documented override
     ("flowos pr merge 472", False),  # the sanctioned path
     ('git commit -m "revert the gh pr merge that broke main"', False),  # quoted as data
