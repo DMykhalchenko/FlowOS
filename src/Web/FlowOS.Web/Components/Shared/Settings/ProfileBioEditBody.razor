@@ -122,7 +122,10 @@ else
 
     // Shown under the field so the practitioner reads the address they are building, not just its last
     // segment. Nav.BaseUri is the host they are actually on — never a hardcoded domain.
-    private string SlugHint => Localizer["ProfileBioEdit.SlugHint", PublicUrlFor(_slug)];
+    //
+    // The hint shows the NORMALIZED form, which is the address that will actually exist: the write
+    // lowercases, so a hint echoing «HANNA» would promise a URL nobody can reach (#5129 review, QA).
+    private string SlugHint => Localizer["ProfileBioEdit.SlugHint", PublicUrlFor(NormalizedSlug)];
 
     private string OldProfileUrl => PublicUrlFor(_originalSlug);
 

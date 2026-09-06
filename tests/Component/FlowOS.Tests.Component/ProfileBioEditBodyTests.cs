@@ -204,6 +204,21 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         await Task.CompletedTask;
     }
 
+    [Fact]
+    public void HandleHint_ShowsTheNormalizedUrl_NotWhatWasTyped()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("HANNA-Kyiv");
+
+        // The write lowercases, so a hint echoing the typed casing would promise an address nobody can
+        // reach. Positive half of the assertion first: the hint line exists and names the host.
+        var hint = body.FindAll(".lf-hint").Select(e => e.TextContent).First(t => t.Contains("/p/"));
+        Assert.Contains("/p/hanna-kyiv", hint);
+        Assert.DoesNotContain("HANNA", hint);
+    }
+
     private Func<Task>? _saveInvoker;
 
     private IRenderedComponent<ProfileBioEditBody> Render(PlaceSuggestField.ResolvedPlace? resolved = null)
