@@ -543,22 +543,6 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 
     /// <summary>
-    /// #5143/DEC-117 — the two remaining steps every door above shares once it reaches the phone
-    /// interstitial: send the number, read the code the fake SMS sender captured, confirm it. Asserts
-    /// the two intermediate redirects along the way (phone step → code step → ReturnUrl) so a
-    /// regression in either phase's redirect target fails here, not only in a phone-signup-specific test.
-    /// </summary>
-    /// <param name="headerEmail">
-    /// The external login's own claim (<see cref="FakeExternalAuthHandler.EmailHeader"/>) — present on
-    /// every door, since <see cref="FakeExternalAuthHandler"/> always carries it once a caller sets it.
-    /// </param>
-    /// <param name="formEmail">
-    /// What the door itself puts in the form's hidden <c>Email</c> field: empty when the door already
-    /// has it from the provider claim (Google, Facebook-with-email — the server re-derives it from
-    /// <paramref name="headerEmail"/>'s claim instead), the typed value when Facebook withheld it and
-    /// <c>HandleCompleteFacebookSignup</c> carried it through as a hidden field instead.
-    /// </param>
-    /// <summary>
     /// #5205. A provider that sends no name claim (Facebook today, Google depending on scopes) used to
     /// leave the endpoint falling back to <c>?? email</c>, and since <c>StudentProfile.Provision</c>
     /// refuses an empty display name that fallback was the only way the flow could finish — so the
@@ -751,6 +735,22 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         return await client.SendAsync(confirmRequest);
     }
 
+    /// <summary>
+    /// #5143/DEC-117 — the two remaining steps every door above shares once it reaches the phone
+    /// interstitial: send the number, read the code the fake SMS sender captured, confirm it. Asserts
+    /// the two intermediate redirects along the way (phone step → code step → ReturnUrl) so a
+    /// regression in either phase's redirect target fails here, not only in a phone-signup-specific test.
+    /// </summary>
+    /// <param name="headerEmail">
+    /// The external login's own claim (<see cref="FakeExternalAuthHandler.EmailHeader"/>) — present on
+    /// every door, since <see cref="FakeExternalAuthHandler"/> always carries it once a caller sets it.
+    /// </param>
+    /// <param name="formEmail">
+    /// What the door itself puts in the form's hidden <c>Email</c> field: empty when the door already
+    /// has it from the provider claim (Google, Facebook-with-email — the server re-derives it from
+    /// <paramref name="headerEmail"/>'s claim instead), the typed value when Facebook withheld it and
+    /// <c>HandleCompleteFacebookSignup</c> carried it through as a hidden field instead.
+    /// </param>
     private async Task CompletePhoneStepsAsync(
         HttpClient client, string provider, string providerKey, string headerEmail, string name, string formEmail,
         string? typedName = null)
