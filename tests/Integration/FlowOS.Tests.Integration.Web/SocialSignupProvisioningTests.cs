@@ -616,6 +616,49 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 
     /// <summary>
+    /// #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`, and nothing
+    /// between this public form and that column checked the length: a longer name passed the required
+    /// check, reached `StudentProfile.Provision`, and died as a `DbUpdateException` — a 500 on an
+    /// unauthenticated door. The field's `MaxLength` is a courtesy to a browser; this is the constraint.
+    /// </summary>
+    [Fact]
+    public async Task Confirm_WithANameLongerThanTheColumn_RefusesInsteadOfFailingOnInsert()
+    {
+        const string email = "over-long-name@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var code = await ReachCodeStepWithoutANameClaimAsync(client, "google-key-5205-long", email);
+
+        var refused = await PostConfirmAsync(client, "google-key-5205-long", email, code, new string('%', 201));
+
+        Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+        Assert.Contains("error=display_name_too_long", refused.Headers.Location?.OriginalString);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            Assert.Null(await users.FindByEmailAsync(email));
+        }
+
+        // The boundary, and the control: exactly 200 is accepted, so the refusal above is the LENGTH and
+        // not the shape of the value, and the same unspent code still creates the account.
+        var accepted = await PostConfirmAsync(client, "google-key-5205-long", email, code, new string('%', 200));
+
+        Assert.Equal("/feed", accepted.Headers.Location?.OriginalString);
+
+        using var after = _factory.Services.CreateScope();
+        var userManager = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.NotNull(user);
+
+        var profiles = after.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
+        var profile = await profiles.FindByActorAsync(PlatformActorId.From(user!.Id), CancellationToken.None);
+        Assert.Equal(200, profile!.DisplayName.Length);
+    }
+
+    /// <summary>
     /// #5205 — the provider's name is a PREFILL, not the stored value: what the person leaves in the
     /// field is what the account is named. Guards the field being decorative.
     /// </summary>

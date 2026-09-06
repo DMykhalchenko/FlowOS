@@ -36,6 +36,7 @@
                            Type="text"
                            Autocomplete="name"
                            Required="true"
+                           MaxLength="200"
                            autofocus="@(string.IsNullOrWhiteSpace(FullName) ? "autofocus" : null)"
                            Value="@FullName" />
 
@@ -145,6 +146,7 @@
         // #5205 — the name is required here because it is the account's real name from this point on,
         // and the alternative this replaced was naming the person after their email address.
         "display_name_required" => Localizer["CompletePhoneSignup.Error.NameRequired"],
+        "display_name_too_long" => Localizer["CompletePhoneSignup.Error.NameTooLong"],
         _ => null
     };
 }

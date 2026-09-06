@@ -1496,6 +1496,11 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(displayName))
             return Results.Redirect(CompletePhoneSignupCodeStepUrl(
                 phoneKey.Value, request.Email, request.ReturnUrl, "display_name_required"));
+        // Server-side as well as the field's maxlength: an attribute is a courtesy to a browser, never a
+        // constraint on a POST.
+        if (displayName.Length > DisplayNameMaxLength)
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
+                phoneKey.Value, request.Email, request.ReturnUrl, "display_name_too_long", displayName));
 
         AccountPhoneKey confirmedPhone;
         try
@@ -1563,6 +1568,15 @@ public static class AccountEndpoints
 
     private static string CompletePhoneSignupRedirect(string? email, string? returnUrl, string error) =>
         CompletePhoneSignupFormUrl(returnUrl, email, error);
+
+    // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`
+    // (20260616140142_InitRelationshipsSchema), and nothing between a public form and that column checked
+    // it: a longer name passed every validation and died as a DbUpdateException, i.e. a 500 on an
+    // unauthenticated door. The neighbouring Code field declares MaxLength="6", which is what made the
+    // omission visible. The register door has the SAME gap and is fixed in #5206, which already owns that
+    // handler's error shape — split that way to keep two open PRs off one method, not because half a fix
+    // is enough.
+    private const int DisplayNameMaxLength = 200;
 
     private static string CompletePhoneSignupCodeStepUrl(
         string? phone, string? email, string? returnUrl, string? error = null, string? fullName = null) =>

@@ -30,6 +30,17 @@ public sealed class CompletePhoneSignupNameFieldTests : FlowOSTestContext
         Assert.NotNull(name.GetAttribute("required"));
     }
 
+    // The column is character varying(200); the attribute is what stops a browser from sending more, and
+    // the endpoint is what stops everything else. Pinned because the neighbouring Code field declares its
+    // own MaxLength, so an unbounded name reads as intentional rather than as an omission.
+    [Fact]
+    public void CodeStep_BoundsTheNameToTheColumnWidth()
+    {
+        var cut = RenderCodeStep();
+
+        Assert.Equal("200", cut.Find("input[name=FullName]").GetAttribute("maxlength"));
+    }
+
     [Fact]
     public void CodeStep_PrefillsTheNameFromTheProvidersClaim()
     {
