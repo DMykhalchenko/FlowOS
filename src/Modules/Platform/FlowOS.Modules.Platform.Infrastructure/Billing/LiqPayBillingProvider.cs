@@ -83,23 +83,28 @@ public sealed class LiqPayBillingProvider : IBillingProvider
         return Sign(payload);
     }
 
-    public BillingProviderRequest BuildStatusRequest(string orderId)
+    public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query)
     {
-        if (string.IsNullOrWhiteSpace(orderId))
+        if (string.IsNullOrWhiteSpace(query.OrderId))
             throw new InvalidOperationException("platform.billing.status_order_required");
 
         // action:status is a read-only query — it returns the order's authoritative result and can never
-        // move money, so a lost-callback recovery re-queries rather than re-charges.
+        // move money, so a lost-callback recovery re-queries rather than re-charges. LiqPay looks the order
+        // up by OUR OWN order_id; AcquirerReference is Monobank's concept and is ignored here.
         var payload = new
         {
             version = Version,
             public_key = _options.LiqPayPublicKey,
             action = "status",
-            order_id = orderId,
+            order_id = query.OrderId,
         };
 
         return Sign(payload);
     }
+
+    // LiqPay discloses no acquirer-own id on this path — it re-queries by OUR order_id, so there is nothing
+    // for a later status query to key on beyond what BuildStatusRequest already sends.
+    public string? ExtractAcquirerReference(string? syncResponseBody) => null;
 
     private static string Amount(BillingChargeContext context)
         => context.Amount.Uah.ToString("F2", CultureInfo.InvariantCulture);

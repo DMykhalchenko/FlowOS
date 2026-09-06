@@ -56,6 +56,45 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         Assert.NotNull(env.Transport.MarkerAtPost);       // and the marker was set
     }
 
+    // #5192 — the token-charge half of "persist the acquirer's own reference at capture AND at token-charge
+    // time": a SECOND write, after the POST returns, onto the marker BeginCharge already armed and persisted.
+    [Fact]
+    public async Task DeliveredCharge_RecordsTheAcquirerReference_WhenTheProviderDisclosesOne()
+    {
+        var (sub, method) = ActiveWithCard();
+        var subs = new FakeSubscriptionRepository(sub);
+        var transport = new RecordingTransport(BillingTransportOutcome.Delivered, subs, sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), new AcquirerReferenceDisclosingProvider("inv-42"), transport,
+            new StubReceiptEmailResolver(), Options);
+
+        await handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal("inv-42", sub.PendingChargeAcquirerReference);
+    }
+
+    // The race the WHERE-guarded write exists to close (#5192, caught in review): a webhook reconciling
+    // this SAME charge on a different scope, between the POST returning and this handler's write, would
+    // otherwise have its cleared marker resurrected with a now-stale reference. Simulated here by having
+    // the transport itself settle the charge (Renew, which clears PendingChargeOrderId) before the handler
+    // gets to record the reference — RecordingTransport already runs inside the same PostAsync call the
+    // handler awaits, so this is the earliest point such a race could land.
+    [Fact]
+    public async Task DeliveredCharge_SkipsRecordingTheReference_IfTheChargeWasAlreadyReconciledByThen()
+    {
+        var (sub, method) = ActiveWithCard();
+        var subs = new FakeSubscriptionRepository(sub);
+        var settlesDuringPost = new SettlesDuringPostTransport(sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), new AcquirerReferenceDisclosingProvider("inv-42"), settlesDuringPost,
+            new StubReceiptEmailResolver(), Options);
+
+        await handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Null(sub.PendingChargeAcquirerReference); // the guard's WHERE no longer matched — no write
+        Assert.Null(sub.PendingChargeOrderId);            // the webhook's own clear is untouched either way
+    }
+
     [Fact]
     public async Task TransportError_LeavesTheChargeInFlight_AndDoesNotDun()
     {
@@ -222,7 +261,8 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
             => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
-        public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query) => new("data", "sig");
+        public string? ExtractAcquirerReference(string? syncResponseBody) => null;
     }
 
     // Captures the charge context a renewal builds — RecordingProvider (not StubProvider) is what lets a
@@ -240,7 +280,31 @@ public sealed class InitiateSubscriptionChargeHandlerTests
             return new BillingProviderRequest("data", "sig");
         }
 
-        public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query) => new("data", "sig");
+        public string? ExtractAcquirerReference(string? syncResponseBody) => null;
+    }
+
+    // Stands in for Monobank's ExtractAcquirerReference always finding an invoiceId — isolates the handler's
+    // OWN persist-after-POST behaviour from the real parsing logic, which MonobankBillingProviderTests covers.
+    private sealed class AcquirerReferenceDisclosingProvider(string reference) : IBillingProvider
+    {
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => Task.FromResult(HostedCheckout.Redirect("https://acquirer.example/pay"));
+        public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query) => new("data", "sig");
+        public string? ExtractAcquirerReference(string? syncResponseBody) => reference;
+    }
+
+    // Reconciles the SAME charge (Renew, clearing PendingChargeOrderId) from inside PostAsync, standing in
+    // for a webhook landing on a different DbContext scope between the outbound POST returning and the
+    // handler's own follow-up write — the earliest point that race could actually occur.
+    private sealed class SettlesDuringPostTransport(Subscription sub) : IBillingHttpTransport
+    {
+        public Task<BillingTransportResult> PostAsync(BillingProviderRequest request, CancellationToken cancellationToken)
+        {
+            sub.Renew(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(30));
+            return Task.FromResult(new BillingTransportResult(BillingTransportOutcome.Delivered, "{}"));
+        }
     }
 
     private sealed class StubReceiptEmailResolver : IBillingReceiptEmailResolver

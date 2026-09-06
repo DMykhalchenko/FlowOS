@@ -423,6 +423,43 @@ public sealed class SubscriptionTests
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
     }
 
+    // #5192 — the acquirer's own reference is a SECOND write onto the marker BeginCharge already armed,
+    // never a BeginCharge parameter: it does not exist until the acquirer answers.
+    [Fact]
+    public void RecordAcquirerReference_SetsIt_OnAnAlreadyInFlightCharge()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        sub.RecordAcquirerReference("inv-42");
+
+        Assert.Equal("inv-42", sub.PendingChargeAcquirerReference);
+    }
+
+    [Fact]
+    public void RecordAcquirerReference_WithNoChargeInFlight_Throws()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30)); // Active, but no charge armed
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordAcquirerReference("inv-42"));
+        Assert.Equal("platform.subscription.no_charge_in_flight", ex.Message);
+    }
+
+    [Fact]
+    public void RecordAcquirerReference_WithNoReference_Throws()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordAcquirerReference("  "));
+        Assert.Equal("platform.subscription.charge_acquirer_reference_required", ex.Message);
+    }
+
     [Fact]
     public void Renew_ClearsTheInFlightMarker_SoTheRowIsSweptAgain()
     {
@@ -430,11 +467,13 @@ public sealed class SubscriptionTests
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
         sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+        sub.RecordAcquirerReference("inv-42");
 
         sub.Renew(at, at + TimeSpan.FromDays(30), at + TimeSpan.FromDays(30));
 
         Assert.Null(sub.ChargeInitiatedAt);
         Assert.Null(sub.PendingChargeOrderId);
+        Assert.Null(sub.PendingChargeAcquirerReference);
     }
 
     [Fact]
