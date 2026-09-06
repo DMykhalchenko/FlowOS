@@ -21,14 +21,29 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : IClassFixture<ConversionWebFactory>
 {
-    private readonly ConversionWebFactory _factory = factory;
+    private readonly ConversionWebFactory _factory = factory.ResetPlatformStore();
+
+    // The rate-limit policies here partition per CLIENT IP (CF-Connecting-IP, see SecurityExtensions),
+    // and the limiter lives in the host — which is now shared by the whole class (#5256). Giving each
+    // test its own source address is what keeps "a burst from ONE source is throttled" a statement about
+    // one source rather than about whatever the previous [Fact] already spent.
+    private readonly string _sourceIp = $"198.51.100.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";
+
+    private static int _sourceIpCounter;
+
+    private HttpClient NewClient()
+    {
+        var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        return client;
+    }
 
 
     [Fact]
     public async Task Post_CapturesLead_AndRedirectsToDoneState()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
         [
@@ -53,8 +68,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     [Fact]
     public async Task Post_WithMissingCity_RedirectsToError_AndPersistsNothing()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
         [
@@ -77,8 +91,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     [Fact]
     public async Task Post_WithOverLongName_RedirectsToError_AndPersistsNothing()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
         [
@@ -109,8 +122,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     public async Task Post_BurstFromOneSource_IsThrottled_WithoutPersistingBeyondTheLimit()
     {
         const int permitLimit = 5;   // matches the "conversion" policy default
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var locations = new List<string>();
         for (var i = 0; i < permitLimit + 1; i++)
@@ -137,8 +149,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     [Fact]
     public async Task Post_TwiceForSameEmailAndCity_IsIdempotent()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         FormUrlEncodedContent Body() => new(
         [

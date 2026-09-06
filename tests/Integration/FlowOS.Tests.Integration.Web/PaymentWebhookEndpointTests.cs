@@ -594,6 +594,14 @@ public sealed class CapturedLogSink
             _lines.Add(line);
     }
 
+    // A shared host (#5256) keeps its logger for the whole class, so what it captured outlives the
+    // [Fact] that logged it. Cleared per test by whoever asserts on a count.
+    internal void Clear()
+    {
+        lock (_lines)
+            _lines.Clear();
+    }
+
     internal IReadOnlyList<string> Snapshot()
     {
         lock (_lines)

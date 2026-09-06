@@ -21,7 +21,15 @@ namespace FlowOS.Tests.Integration.Web;
 // PaymentWebhookEndpointTests.cs (internal, same assembly).
 public sealed class PlatformBillingWebhookOriginTests(PlatformBillingWebFactory factory) : IClassFixture<PlatformBillingWebFactory>
 {
-    private readonly PlatformBillingWebFactory _factory = factory;
+    private readonly PlatformBillingWebFactory _factory = Fresh(factory);
+
+    // The log sink and the signature verifier are singletons in the host, and the host is one per class
+    // now (#5256) — so both still hold what the previous [Fact] put there. Cleared per test.
+    private static PlatformBillingWebFactory Fresh(PlatformBillingWebFactory factory)
+    {
+        factory.Logs.Clear();
+        return factory;
+    }
 
 
     [Fact]

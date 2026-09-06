@@ -32,7 +32,17 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : IClassFixture<ShopGatingWebFactory>
 {
-    private readonly ShopGatingWebFactory _factory = factory;
+    private readonly ShopGatingWebFactory _factory = Fresh(factory);
+
+    // The gate knobs are singletons in the host, and the host is now one per class (#5256) — so a test
+    // that sets only IsPro would otherwise inherit whatever the previous [Fact] left in CanGrant. Back
+    // to the declared defaults before each test, which is what a fresh host used to give for free.
+    private static ShopGatingWebFactory Fresh(ShopGatingWebFactory factory)
+    {
+        factory.Entitlement.IsPro = MutableProEntitlementQuery.Default;
+        factory.TrialGrant.CanGrant = MutableProTrialGrantService.Default;
+        return factory;
+    }
 
 
     private static readonly Guid Tenant = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -151,7 +161,9 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
 
 public sealed class MutableProEntitlementQuery : IProEntitlementQuery
 {
-    public bool IsPro { get; set; } = true;
+    public const bool Default = true;
+
+    public bool IsPro { get; set; } = Default;
     public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
@@ -163,7 +175,9 @@ public sealed class MutableProEntitlementQuery : IProEntitlementQuery
 // refusal) and "first act grants a trial" (the gate now passes) without a real Platform DB.
 public sealed class MutableProTrialGrantService : IProTrialGrantService
 {
-    public bool CanGrant { get; set; }
+    public const bool Default = false;
+
+    public bool CanGrant { get; set; } = Default;
     public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
     public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
 }

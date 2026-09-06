@@ -28,7 +28,16 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
     private const string Email = "newcomer@flowos.local";
     private const string Phone = "+380501234567";
 
-    private readonly RegisterFacetWebFactory _factory = factory;
+    private readonly RegisterFacetWebFactory _factory = Fresh(factory);
+
+    // One host per class (#5256) means the recording mailer is a singleton across the whole class, so
+    // what a previous [Fact] made it record is still there. Cleared per test, where isolation belongs.
+    private static RegisterFacetWebFactory Fresh(RegisterFacetWebFactory factory)
+    {
+        ((RecordingEmailConfirmationMailer)factory.Services.GetRequiredService<IEmailConfirmationMailer>())
+            .Calls.Clear();
+        return factory.ResetPlatformStore();
+    }
 
 
     [Fact]

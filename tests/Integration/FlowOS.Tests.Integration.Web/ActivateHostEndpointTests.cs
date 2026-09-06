@@ -29,7 +29,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : IClassFixture<ActivateHostWebFactory>
 {
-    private readonly ActivateHostWebFactory _factory = factory;
+    private readonly ActivateHostWebFactory _factory = factory.ResetPlatformStore();
 
 
     [Fact]

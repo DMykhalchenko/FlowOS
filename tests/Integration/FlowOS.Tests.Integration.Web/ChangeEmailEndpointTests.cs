@@ -28,7 +28,21 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
 {
     private const string Pw = "Correct!Horse#2026";
 
-    private readonly ChangeEmailWebFactory _factory = factory;
+    private readonly ChangeEmailWebFactory _factory = Fresh(factory);
+
+    // The account-email limiter partitions on the user-id claim and falls back to the CLIENT IP when the
+    // request carries none (SecurityExtensions, "account-email") — and with one host per class that
+    // fallback is one allowance for every test in the file. Its own source address per test keeps each
+    // [Fact] spending only what it spends itself.
+    private readonly string _sourceIp = $"198.51.100.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";
+
+    private static int _sourceIpCounter;
+
+    private static ChangeEmailWebFactory Fresh(ChangeEmailWebFactory factory)
+    {
+        factory.Mailer.Reset();
+        return factory.ResetPlatformStore();
+    }
 
 
     // THE test of this file, and #5135 REVERSED its answer. It used to assert that the user name moves
@@ -236,6 +250,7 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
     {
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
 
         var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
@@ -274,6 +289,15 @@ public sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
     public string? LastRecipient { get; private set; }
     public int SendCount { get; private set; }
     public bool Succeeds { get; set; } = true;
+
+    // The spy is a singleton in the host, and the host is now shared by the whole class (#5256), so
+    // what it recorded outlives the [Fact] that caused it. Cleared per test, where the isolation is.
+    public void Reset()
+    {
+        LastRecipient = null;
+        SendCount = 0;
+        Succeeds = true;
+    }
 
     public Task<bool> SendAsync(string email, string userId, string token, string baseUrl, CancellationToken cancellationToken)
     {

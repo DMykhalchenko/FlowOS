@@ -344,6 +344,10 @@ public sealed class IcalFeedWebFactory : WebApplicationFactory<Program>
     // render a session (404/malformed-token paths). false leaves it on the unreachable fake connection
     // string, for the 503 path. schedulingConnectionString: a real Postgres database — for tests that
     // DO render a session (see IcalFeedContainerTests' remarks on why InMemory cannot do this).
+    // xUnit builds a class fixture through a PUBLIC parameterless constructor and refuses a type that
+    // has any other public one — hence the default case is public and the switches stay internal (#5256).
+    public IcalFeedWebFactory() : this(swapScheduling: true, schedulingConnectionString: null) { }
+
     internal IcalFeedWebFactory(bool swapScheduling = true, string? schedulingConnectionString = null)
     {
         _swapScheduling = swapScheduling;

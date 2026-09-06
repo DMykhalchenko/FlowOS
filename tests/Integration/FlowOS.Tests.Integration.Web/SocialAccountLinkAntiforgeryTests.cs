@@ -26,7 +26,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class SocialAccountLinkAntiforgeryTests(SocialLinkWebFactory factory) : IClassFixture<SocialLinkWebFactory>
 {
-    private readonly SocialLinkWebFactory _factory = factory;
+    private readonly SocialLinkWebFactory _factory = factory.ResetPlatformStore();
 
 
     [Theory]

@@ -16,7 +16,28 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class SocialSignupEmailValidationTests(SocialSignupWebFactory factory) : IClassFixture<SocialSignupWebFactory>
 {
-    private readonly SocialSignupWebFactory _factory = factory;
+    private readonly SocialSignupWebFactory _factory = Fresh(factory);
+
+    // The OTP door partitions its rate limit per SOURCE, and the fake SMS sender is a host singleton —
+    // both outlive a [Fact] now that the host is one per class (#5256). Its own source address and a
+    // cleared sender per test restore exactly what a fresh host used to provide.
+    private readonly string _sourceIp = $"198.51.100.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";
+
+    private static int _sourceIpCounter;
+
+    private HttpClient NewClient()
+    {
+        var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        return client;
+    }
+
+    private static SocialSignupWebFactory Fresh(SocialSignupWebFactory factory)
+    {
+        factory.FakeSender.Reset();
+        return factory.ResetPlatformStore();
+    }
 
 
     [Theory]
@@ -25,8 +46,7 @@ public sealed class SocialSignupEmailValidationTests(SocialSignupWebFactory fact
     public async Task CompleteFacebookSignup_MalformedEmail_RedirectsWithInvalidEmailError_NoAccountCreated(
         string typedEmail)
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/complete-facebook-signup")
         {
@@ -54,8 +74,7 @@ public sealed class SocialSignupEmailValidationTests(SocialSignupWebFactory fact
     [Fact]
     public async Task GoogleCallback_MalformedEmailClaim_RedirectsToSignInError_NoAccountCreated()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var request = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
         request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
@@ -76,8 +95,7 @@ public sealed class SocialSignupEmailValidationTests(SocialSignupWebFactory fact
     [Fact]
     public async Task FacebookCallback_MalformedEmailClaim_RoutesToCompletionForm_NoAccountCreated()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var request = new HttpRequestMessage(HttpMethod.Get, "/account/facebook-callback?returnUrl=%2Ffeed");
         request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");

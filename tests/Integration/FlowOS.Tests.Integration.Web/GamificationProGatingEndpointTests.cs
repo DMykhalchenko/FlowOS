@@ -32,7 +32,17 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFactory factory) : IClassFixture<GamificationGatingWebFactory>
 {
-    private readonly GamificationGatingWebFactory _factory = factory;
+    private readonly GamificationGatingWebFactory _factory = Fresh(factory);
+
+    // The gate knobs are singletons in the host, and the host is now one per class (#5256) — so a test
+    // that sets only IsPro would otherwise inherit whatever the previous [Fact] left in CanGrant. Back
+    // to the declared defaults before each test, which is what a fresh host used to give for free.
+    private static GamificationGatingWebFactory Fresh(GamificationGatingWebFactory factory)
+    {
+        factory.Entitlement.IsPro = MutableProEntitlementQuery.Default;
+        factory.TrialGrant.CanGrant = MutableProTrialGrantService.Default;
+        return factory;
+    }
 
 
     private static readonly Guid Tenant = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");

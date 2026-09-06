@@ -39,7 +39,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory factory) : IClassFixture<ActivateTeacherWebFactory>
 {
-    private readonly ActivateTeacherWebFactory _factory = factory;
+    private readonly ActivateTeacherWebFactory _factory = factory.ResetPlatformStore();
 
 
     [Fact]

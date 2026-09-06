@@ -44,7 +44,13 @@ public sealed class TenantIntegrationAdminEndpointTests(IntegrationsAdminWebFact
     private static readonly TenantId Tenant = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     private static readonly Guid HostUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-    private readonly IntegrationsAdminWebFactory _factory = factory;
+    private readonly IntegrationsAdminWebFactory _factory = Fresh(factory);
+
+    // Both stores this host swaps to in-memory, not just Platform: the connection row lives in
+    // Integrations, and a class-shared host (#5256) would otherwise hand the next [Fact] the row a
+    // revoke test already revoked — which reads as "the seed did not connect it".
+    private static IntegrationsAdminWebFactory Fresh(IntegrationsAdminWebFactory factory)
+        => factory.ResetPlatformStore().ResetStore<IntegrationsAdminWebFactory, IntegrationsDbContext>();
 
 
     [Fact]

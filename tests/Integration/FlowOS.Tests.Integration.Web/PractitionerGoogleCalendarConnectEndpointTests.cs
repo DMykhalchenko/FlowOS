@@ -197,7 +197,12 @@ public class PractitionerOAuthWebFactory : WebApplicationFactory<Program>
     private readonly string _practitionerDbName = "practitioner-oauth-" + Guid.NewGuid().ToString("N");
     private readonly string _root = Path.Combine(Path.GetTempPath(), "flowos-practitioner-gcal-tests", Guid.NewGuid().ToString("N"));
 
-    public PractitionerOAuthWebFactory(bool configureGoogleOAuth = true) => _configureGoogleOAuth = configureGoogleOAuth;
+    // xUnit builds a class fixture through a PARAMETERLESS constructor — an optional parameter does not
+    // satisfy that — and refuses a type with more than one public one, so the configured host is the
+    // public constructor and the switch is internal (#5256).
+    public PractitionerOAuthWebFactory() : this(configureGoogleOAuth: true) { }
+
+    internal PractitionerOAuthWebFactory(bool configureGoogleOAuth) => _configureGoogleOAuth = configureGoogleOAuth;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
