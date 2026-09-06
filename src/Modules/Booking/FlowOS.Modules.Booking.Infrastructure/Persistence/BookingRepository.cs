@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -73,6 +74,16 @@ public sealed class BookingRepository : IBookingRepository
             b => b.TenantIdOrNull == tenantId
               && b.SlotId == slotId
               && b.Status == Domain.Entities.BookingStatus.Confirmed,
+            cancellationToken);
+
+    // #5159 — no tenant filter, same reasoning as GetByClientAcrossTenantsAsync above: a venue-less
+    // booking has none, so SubjectKind is what narrows the match instead.
+    public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, SlotId slotId, CancellationToken cancellationToken)
+        => _db.Bookings.AnyAsync(
+            b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor
+              && b.SubjectId == actorId.Value
+              && b.SlotId == slotId
+              && b.Status != Domain.Entities.BookingStatus.Cancelled,
             cancellationToken);
 
     public async Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(
