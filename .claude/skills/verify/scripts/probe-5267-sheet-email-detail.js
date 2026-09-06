@@ -54,13 +54,15 @@ const hitTest = (selector) => `(() => {
   await setup(send, {});
 
   let failures = 0;
-  const fail = (msg) => { failures++; console.log(`FAIL ${msg}`); };
+  let failedHere = 0;
+  const fail = (msg) => { failures++; failedHere++; console.log(`FAIL ${msg}`); };
 
   for (const theme of THEMES) {
     await setTheme(send, baseUrl, theme);
     for (const vp of VIEWPORTS) {
       await setDeviceMetrics(send, vp.width, vp.height, { mobile: vp.mobile });
       const tag = `${vp.label}/${theme}`;
+      failedHere = 0;
 
       await nav(send, `${baseUrl}/account/sign-in`, 2200);
 
@@ -130,7 +132,9 @@ const hitTest = (selector) => `(() => {
       const focused = await evaluate(send, `document.activeElement?.name || document.activeElement?.tagName`);
       if (focused !== 'Email') fail(`${tag} the click did not focus the email field — focus is on ${focused}`);
 
-      console.log(`${failures ? '' : 'ok  '}${tag} — email detail inside the sheet, fields and confirm reachable`);
+      console.log(failedHere
+        ? `    ${tag} — ${failedHere} claim(s) above failed`
+        : `ok  ${tag} — email detail inside the sheet, fields and confirm reachable`);
 
       const shot = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(outDir, `5267-email-detail-${vp.label}-${theme}.png`),
