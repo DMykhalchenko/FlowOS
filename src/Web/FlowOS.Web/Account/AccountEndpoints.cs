@@ -74,6 +74,15 @@ public static class AccountEndpoints
            .DisableAntiforgery()
            .RequireRateLimiting("phone-otp-verify");
 
+        // #5236 — the way OUT of the code step. Without it the only exit from a code that never arrived
+        // is to navigate away by hand and retype name, email, password and number, because nothing
+        // carries them back. GET rather than POST deliberately: it CANCELS a registration in flight —
+        // it creates nothing, spends nothing, and the worst a prefetch of it can do is end an attempt
+        // the person had already abandoned.
+        app.MapGet("/account/register/restart", HandleRegisterRestart)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-register");
+
         app.MapPost("/account/forgot-password", HandleForgotPassword)
            .AllowAnonymous()
            .DisableAntiforgery();
@@ -284,16 +293,14 @@ public static class AccountEndpoints
         return Results.Redirect(BuildSignInUrl(request.ReturnUrl, error));
     }
 
+    // #5236 — phase one no longer creates anything, so the six services that provisioning needed
+    // (roles, sign-in, the student facet, the invitation, the confirmation mailer, configuration) moved
+    // with it to HandleRegisterConfirm. Left declared here they would still be resolved from DI on
+    // every phase-one POST, for a body that never touches them.
     private static async Task<IResult> HandleRegister(
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
-        SignInManager<FlowOSUser> signInManager,
-        ActivateStudentFacetHandler activateStudent,
-        AcceptClientInvitationHandler acceptInvitation,
-        IEmailConfirmationMailer confirmationMailer,
         SendPhoneVerificationCodeHandler sendHandler,
         IDataProtectionProvider dataProtection,
-        IConfiguration configuration,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
@@ -363,6 +370,22 @@ public static class AccountEndpoints
                 "phone_already_registered", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
+        // #5236 — the password is validated HERE, before the send, for the same reason the two checks
+        // above are: Identity's own validators otherwise run inside CreateAsync in phase two, so a weak
+        // password — one of the commonest registration outcomes — cost an SMS, was discovered only after
+        // the person had read it and spent the code, and sent them back to phase one needing a fresh one.
+        // The same validators that will run at CreateAsync, so the two phases cannot disagree.
+        var probe = FlowOSUser.CreatePlatformUser(phoneKey, request.Email.Trim());
+        foreach (var validator in userManager.PasswordValidators)
+        {
+            var verdict = await validator.ValidateAsync(userManager, probe, request.Password);
+            if (!verdict.Succeeded)
+            {
+                return Results.Redirect(RegisterErrorRedirect(
+                    ClassifyRegistrationFailure(verdict), request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            }
+        }
+
         try
         {
             await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
@@ -409,12 +432,17 @@ public static class AccountEndpoints
         if (pending is null)
         {
             // Tampered, or sealed by a key this server no longer holds. There is nothing here a
-            // partially-trusted value could safely fill, so the door starts over rather than guessing.
+            // partially-trusted value could safely fill, so the door starts over rather than guessing —
+            // and the unreadable blob goes with it rather than sitting out its 15 minutes.
+            ClearPendingRegistration(ctx);
             return Results.Redirect(RegisterErrorRedirect("register_session_expired", null, null, null, null));
         }
 
         if (!AccountPhoneKey.TryCreate(pending.PhoneKey, out var phoneKey))
+        {
+            ClearPendingRegistration(ctx);
             return Results.Redirect(RegisterErrorRedirect("register_session_expired", null, null, null, null));
+        }
 
         if (string.IsNullOrWhiteSpace(request.Code))
             return Results.Redirect(RegisterCodeStepUrl(phoneKey.Value, "otp_code_required"));
@@ -423,11 +451,21 @@ public static class AccountEndpoints
         // person took to read an SMS, and another registration can land on the same email or the same
         // number in between. Verified BEFORE the code is spent, so a loser of that race does not also
         // lose their code.
+        // Both refusals are TERMINAL for this attempt — the person is sent back to phase one, not to the
+        // code step — so the sealed password goes with them. Anything else leaves a blob nothing can
+        // spend alive for the rest of its 15 minutes, which is the one outcome StorePendingRegistration
+        // exists to avoid.
         if (await userManager.FindByEmailAsync(pending.Email) is not null)
+        {
+            ClearPendingRegistration(ctx);
             return Results.Redirect(RegisterErrorRedirect("email_taken", pending.FullName, pending.Email, pending.PhoneKey, pending.InviteToken));
+        }
 
         if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+        {
+            ClearPendingRegistration(ctx);
             return Results.Redirect(RegisterErrorRedirect("phone_already_registered", pending.FullName, pending.Email, pending.PhoneKey, pending.InviteToken));
+        }
 
         try
         {
@@ -518,6 +556,20 @@ public static class AccountEndpoints
         // reads it, then strips it from the URL so a refresh can't re-fire). This redirect is reached ONLY
         // by a genuine new registration, so it can't over-count returning users who hit the disciplines gate.
         return Results.Redirect("/me/settings/disciplines?fos_evt=signup_complete");
+    }
+
+    /// #5236 — abandon the attempt in flight and go back to phase one with what phase one collected,
+    /// minus the password. The sealed blob is deleted here rather than left to expire: the person has
+    /// said they are starting over, and a password sealed in a cookie must not outlive the attempt that
+    /// put it there. An unreadable or absent cookie is not an error — the destination is the same empty
+    /// register form either way.
+    private static IResult HandleRegisterRestart(HttpContext ctx, IDataProtectionProvider dataProtection)
+    {
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        ClearPendingRegistration(ctx);
+
+        return Results.Redirect(RegisterErrorRedirect(
+            null, pending?.FullName, pending?.Email, pending?.PhoneKey, pending?.InviteToken));
     }
 
     /// The sealed payload is deliberately NOT in this URL. Encrypted or not, a URL is written to
@@ -2211,16 +2263,34 @@ public static class AccountEndpoints
     // link. Removing that arm without moving these producers to codes would have left a rejected
     // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
     // product, and every code below is now resolved through PublicResource like the rest of the banner.
+    /// `code` is nullable since #5236: the restart link comes back to the same prefilled form with
+    /// nothing to complain about, and an `error=` arm that renders no banner would leave the code in the
+    /// URL saying something went wrong when nothing did.
     private static string RegisterErrorRedirect(
-        string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
+        string? code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {
-        var url = $"/account/register?error={Uri.EscapeDataString(code)}";
+        var url = "/account/register";
+        var sep = '?';
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            url += $"?error={Uri.EscapeDataString(code)}";
+            sep = '&';
+        }
         if (!string.IsNullOrWhiteSpace(fullName))
-            url += $"&fullname={Uri.EscapeDataString(fullName)}";
+        {
+            url += $"{sep}fullname={Uri.EscapeDataString(fullName)}";
+            sep = '&';
+        }
         if (!string.IsNullOrWhiteSpace(email))
-            url += $"&email={Uri.EscapeDataString(email)}";
+        {
+            url += $"{sep}email={Uri.EscapeDataString(email)}";
+            sep = '&';
+        }
         if (!string.IsNullOrWhiteSpace(phoneNumber))
-            url += $"&phone={Uri.EscapeDataString(phoneNumber)}";
+        {
+            url += $"{sep}phone={Uri.EscapeDataString(phoneNumber)}";
+            sep = '&';
+        }
         // #4788 — the invitation must survive a rejected submit. It is spent the moment the account
         // exists (#2168), so a registration that fails validation has NOT spent it — but the token lived
         // only in the form's hidden field, and the redirect dropped it. Someone arriving from a studio's
@@ -2228,7 +2298,7 @@ public static class AccountEndpoints
         // NOBODY, still holding a token that looks unused. Harmless while the only rejections were a
         // duplicate email or a weak password; this issue adds an easy one, so the leak had to close.
         if (!string.IsNullOrWhiteSpace(invite))
-            url += $"&invite={Uri.EscapeDataString(invite)}";
+            url += $"{sep}invite={Uri.EscapeDataString(invite)}";
         return url;
     }
 

@@ -121,6 +121,80 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == key.Value);
     }
 
+    // No SMS is bought for a password Identity is going to reject either. Its validators used to run
+    // only inside CreateAsync in phase two — so a weak password cost a message, was discovered after the
+    // person had read it and SPENT the code, and sent them back needing a fresh one.
+    [Fact]
+    public async Task AWeakPassword_IsRefusedBeforeAnySmsIsSent()
+    {
+        var key = AccountPhoneKey.Create("+380681110006");
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("FullName", "Registration Probe"),
+            new("Email", "weak-password@example.com"),
+            new("Password", "abc"),
+            new("ConfirmPassword", "abc"),
+            new("PhoneNumber", key.Value),
+        ]));
+
+        Assert.Contains("password_too_weak", response.Headers.Location!.OriginalString);
+        Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == key.Value);
+        Assert.Null(await FindByPhoneAsync(key));
+    }
+
+    // A refusal in phase two that sends the person back to phase one is TERMINAL for the attempt, so the
+    // sealed password must go with it. Proved by what happens NEXT: a second confirm on the same client
+    // finds no payload at all, rather than one that simply cannot be spent.
+    [Fact]
+    public async Task ATerminalRefusalInPhaseTwo_DropsTheSealedPayload()
+    {
+        var key = AccountPhoneKey.Create("+380681110007");
+        using var client = NewClient();
+        await Register(client, "raced@example.com", key.Value);
+        var code = SoleCodeSentTo(key);
+
+        // The race the re-check exists for: the email is taken between the two phases.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var other = AccountPhoneKey.Create("+380681110008");
+            var created = await users.CreateAsync(FlowOSUser.CreatePlatformUser(other, "raced@example.com"), Password);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        }
+
+        var refused = await Confirm(client, code);
+        Assert.Contains("email_taken", refused.Headers.Location!.OriginalString);
+
+        var again = await Confirm(client, code);
+        Assert.Contains("register_session_expired", again.Headers.Location!.OriginalString);
+        Assert.Null(await FindByPhoneAsync(key));
+    }
+
+    // The way out of the code step: cancels the attempt, drops the payload, and comes back to phase one
+    // with the fields still filled — the point of it existing at all, since the dock keys are gone there.
+    [Fact]
+    public async Task Restart_DropsThePayload_AndReturnsToPhaseOneWithTheFieldsFilled()
+    {
+        var key = AccountPhoneKey.Create("+380681110009");
+        using var client = NewClient();
+        await Register(client, "restarted@example.com", key.Value);
+
+        var restart = await client.GetAsync("/account/register/restart");
+        var location = restart.Headers.Location!.OriginalString;
+
+        Assert.StartsWith("/account/register", location);
+        Assert.DoesNotContain("error=", location);
+        Assert.Contains("email=restarted%40example.com", location);
+        Assert.Contains(Uri.EscapeDataString(key.Value), location);
+
+        // The payload is gone, so the code that was already sent can no longer finish this registration.
+        var confirm = await Confirm(client, SoleCodeSentTo(key));
+        Assert.Contains("register_session_expired", confirm.Headers.Location!.OriginalString);
+        Assert.Null(await FindByPhoneAsync(key));
+    }
+
     private async Task<FlowOSUser?> FindByPhoneAsync(AccountPhoneKey key)
     {
         using var scope = _factory.Services.CreateScope();

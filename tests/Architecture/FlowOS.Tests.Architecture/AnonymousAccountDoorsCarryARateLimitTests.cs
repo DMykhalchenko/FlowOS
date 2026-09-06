@@ -23,6 +23,11 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
     [Theory]
     [InlineData("/account/login", "account-login")]
     [InlineData("/account/register", "account-register")]
+    // #5236 — registration became two-phase, and phase two is its own anonymous, antiforgery-disabled
+    // door. It carries "phone-otp-verify" rather than "account-register" because guessing a code and
+    // creating accounts are different abuse shapes; without this row, deleting its RequireRateLimiting
+    // left every test green — the exact wiring gap this guard exists for.
+    [InlineData("/account/register/confirm", "phone-otp-verify")]
     public void TheDoor_IsRegisteredWithItsOwnRateLimitPolicy(string route, string policy)
     {
         var registration = RegistrationOf(route);

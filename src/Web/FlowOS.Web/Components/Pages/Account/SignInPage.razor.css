@@ -25,6 +25,23 @@
     text-align: center;
 }
 
+/* The code step's escape hatch. Underlined rather than made to look like a key: it is a way OUT of
+   the step, and dressing it as a dock key would put a fourth control on a screen the step deliberately
+   reduced to one. */
+.auth-hint--action {
+    margin-top: 10px;
+}
+
+.auth-hint--action a {
+    color: var(--sumi-3, #897e6c);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.auth-hint--action a:hover {
+    color: var(--sumi-1, #3b352c);
+}
+
 .auth-error {
     padding: 10px 14px;
     border-radius: 8px;

@@ -39,7 +39,16 @@
        because a person needs to see which one the code went to — it is their own input, not a secret. *@
     @if (_codePhase)
     {
-        <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", PrefilledPhoneNumber ?? string.Empty]</p>
+        @if (_codeStepPhone is not null)
+        {
+            <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", _codeStepPhone]</p>
+        }
+        @* #5236 — the way out. The dock keys are gone on this step, so without this the only exit from
+           a code that never arrived is to navigate away and retype everything: the link cancels the
+           attempt, drops the sealed payload, and comes back with the fields still filled. *@
+        <p class="auth-hint auth-hint--action">
+            <a href="/account/register/restart">@Localizer["Register.ChangeNumber"]</a>
+        </p>
     }
 
     <form id="af" method="post" action="@FormAction" class="auth-fields">
@@ -240,6 +249,15 @@
     // the shape for exactly this.
     private bool _codePhase => _mode == AuthMode.Register
         && string.Equals(Phase, "code", StringComparison.OrdinalIgnoreCase);
+
+    // #5236 — the PARSED number, never the raw `?phone=` value. Whoever composes the link chooses that
+    // string, and echoing it made this screen assert "we sent a code to <anything>" in the product's own
+    // voice with nothing sent — the same echo class the #5201 comment below says was removed from the
+    // error banner for exactly this reason. Null when it does not parse, and then the line is not
+    // rendered at all: a hint that cannot be truthful is worse than no hint.
+    private string? _codeStepPhone => AccountPhoneKey.TryCreate(PrefilledPhoneNumber ?? string.Empty, out var key)
+        ? key.Value
+        : null;
     private bool _sheetOpen;
     private bool _googleConfigured;
     private bool _facebookConfigured;
@@ -347,6 +365,18 @@
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.
         "register_session_expired" => Localizer["SignIn.Error.RegisterSessionExpired"].Value,
+        // #5236 — the registration code step's own refusals. Reusing the CompletePhoneSignup.* strings
+        // rather than minting a second set: they are the same seven OTP outcomes, in the same resource,
+        // and a duplicate would be one more copy to keep in step with the Ukrainian one. Without these
+        // arms every OTP failure fell to the `_ => null` below and the code step came back with an empty
+        // box and NO message — indistinguishable from the submit having done nothing.
+        "otp_code_required"        => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"].Value,
+        "otp_incorrect"            => Localizer["CompletePhoneSignup.Error.OtpIncorrect"].Value,
+        "otp_expired"              => Localizer["CompletePhoneSignup.Error.OtpExpired"].Value,
+        "otp_already_used"         => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"].Value,
+        "otp_attempts_exceeded"    => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"].Value,
+        "otp_not_found"            => Localizer["CompletePhoneSignup.Error.OtpNotFound"].Value,
+        "otp_send_failed"          => Localizer["CompletePhoneSignup.Error.OtpSendFailed"].Value,
         "register_fields_required" => Localizer["SignIn.Error.RegisterFieldsRequired"].Value,
         "display_name_too_long"    => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
         "password_mismatch"        => Localizer["SignIn.Error.PasswordMismatch"].Value,

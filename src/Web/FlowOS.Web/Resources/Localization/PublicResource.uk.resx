@@ -243,6 +243,9 @@
   <data name="Register.Code" xml:space="preserve">
     <value>Код із повідомлення</value>
   </data>
+  <data name="Register.ChangeNumber" xml:space="preserve">
+    <value>Змінити номер або почати спочатку</value>
+  </data>
   <data name="Register.CodeSentTo" xml:space="preserve">
     <value>Ми надіслали код на {0}. Введіть його, щоб завершити реєстрацію.</value>
   </data>
