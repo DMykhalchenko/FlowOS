@@ -20,7 +20,14 @@
     font-size: 0.8rem;
 }
 
-.pbe-slug-taken {
+/* Two rejections, one treatment, TWO hooks — deliberately. They look the same because both say the
+   handle cannot be saved; they are named apart because they are different facts asking for different
+   corrections (the handle is someone else's / the handle is not a handle), and a single class made
+   that distinction unassertable: `MalformedHandle_IsReportedAsAShapeError_NotAsTaken` asserted
+   `.pbe-slug-taken` and so could not have failed if the shape error HAD been reported as taken
+   (found in review by Tesseract, #5129). */
+.pbe-slug-taken,
+.pbe-slug-invalid {
     margin-top: 0.25rem;
     color: var(--rose-ink);
     font-size: 0.8rem;

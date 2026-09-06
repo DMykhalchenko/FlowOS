@@ -56,7 +56,7 @@ else
         @* Shape rejected (too short, spaces, edge hyphen) or the field emptied. Said here on commit
            rather than only at Save: the domain codes exist, and a handle that cannot be saved should
            not look identical to one nobody has checked yet. *@
-        <p class="pbe-slug-taken" aria-live="polite">@(_slugInvalidMessage ?? string.Empty)</p>
+        <p class="pbe-slug-invalid" aria-live="polite">@_slugInvalidMessage</p>
     }
 
     @if (SlugChanged)

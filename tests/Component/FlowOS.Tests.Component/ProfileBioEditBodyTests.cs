@@ -138,6 +138,7 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
         Assert.Equal("taken-handle", _client.LastCheckedSlug);
+        Assert.Empty(body.FindAll(".pbe-slug-invalid"));
         Assert.Empty(body.FindAll(".pbe-slug-free"));
         Assert.False(_client.SetSlugCalled);
     }
@@ -180,7 +181,10 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 
         body.Find("input[name=practitioner-slug]").Change("");
         // Said on commit, not only at Save — practitioner.slug_required is otherwise unreachable.
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-invalid")));
+        // An empty handle is not SOMEONE ELSE'S handle. Asserting the absence is what makes the
+        // presence above mean the state it names.
+        Assert.Empty(body.FindAll(".pbe-slug-taken"));
 
         await body.InvokeAsync(() => _saveInvoker!());
 
@@ -199,7 +203,11 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 
         body.Find("input[name=practitioner-slug]").Change("not a slug");
 
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-invalid")));
+        // The whole point of this test's NAME, and until #5129's review it was unassertable: both
+        // states rendered the same class, so this could not have failed had the shape error been
+        // reported as taken.
+        Assert.Empty(body.FindAll(".pbe-slug-taken"));
         Assert.Empty(body.FindAll(".pbe-slug-free"));
         await Task.CompletedTask;
     }
