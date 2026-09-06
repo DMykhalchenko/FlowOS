@@ -1088,6 +1088,7 @@ app.MapNearbyStudiosEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
+app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();
 app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
