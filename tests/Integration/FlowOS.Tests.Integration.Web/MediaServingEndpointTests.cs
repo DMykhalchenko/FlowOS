@@ -25,11 +25,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// owner-scoped reads succeed; cross-tenant and tenant↔platform mismatches return 404 (never
 /// bytes); unauthenticated callers are challenged.
 /// </summary>
-public sealed class MediaServingEndpointTests : IDisposable
+public sealed class MediaServingEndpointTests(MediaServingWebFactory factory) : IClassFixture<MediaServingWebFactory>
 {
-    private readonly MediaServingWebFactory _factory = new();
+    private readonly MediaServingWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     private async Task<MediaRef> SeedAsync(MediaScope scope)
     {
@@ -165,7 +164,7 @@ public sealed class MediaServingEndpointTests : IDisposable
     }
 }
 
-internal sealed class MediaServingWebFactory : WebApplicationFactory<Program>
+public sealed class MediaServingWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _mediaRoot =
         Path.Combine(Path.GetTempPath(), "flowos-media-serving-tests", Guid.NewGuid().ToString("N"));

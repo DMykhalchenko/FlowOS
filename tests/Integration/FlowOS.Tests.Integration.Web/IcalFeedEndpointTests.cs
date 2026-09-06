@@ -33,11 +33,10 @@ namespace FlowOS.Tests.Integration.Web;
 // 503, and truncation. The token-not-found paths below never reach Scheduling, so they run on plain EF
 // InMemory (Platform/Integrations/Practitioner); the paths that render a session (IcalFeedContainerTests)
 // need real Postgres for Scheduling — see that class's own remarks.
-public sealed class IcalFeedEndpointTests : IDisposable
+public sealed class IcalFeedEndpointTests(IcalFeedWebFactory factory) : IClassFixture<IcalFeedWebFactory>
 {
-    private readonly IcalFeedWebFactory _factory = new();
+    private readonly IcalFeedWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task UnknownToken_Returns404()
@@ -332,7 +331,7 @@ internal sealed class FakeTenantRepository : ITenantRepository
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
-internal sealed class IcalFeedWebFactory : WebApplicationFactory<Program>
+public sealed class IcalFeedWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-ical-feed-tests", Guid.NewGuid().ToString("N"));
@@ -345,6 +344,10 @@ internal sealed class IcalFeedWebFactory : WebApplicationFactory<Program>
     // render a session (404/malformed-token paths). false leaves it on the unreachable fake connection
     // string, for the 503 path. schedulingConnectionString: a real Postgres database — for tests that
     // DO render a session (see IcalFeedContainerTests' remarks on why InMemory cannot do this).
+    // xUnit builds a class fixture through a PUBLIC parameterless constructor and refuses a type that
+    // has any other public one — hence the default case is public and the switches stay internal (#5256).
+    public IcalFeedWebFactory() : this(swapScheduling: true, schedulingConnectionString: null) { }
+
     internal IcalFeedWebFactory(bool swapScheduling = true, string? schedulingConnectionString = null)
     {
         _swapScheduling = swapScheduling;
