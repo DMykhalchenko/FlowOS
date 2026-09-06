@@ -127,6 +127,9 @@
   <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
     <value>Sign-in session expired. Please try again.</value>
   </data>
+  <data name="SignIn.Error.EmailNotConfirmed" xml:space="preserve">
+    <value>This address has not been confirmed yet. We have sent a confirmation link to it — open the link, then sign in again.</value>
+  </data>
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Could not complete sign-up: no email address was found for this account.</value>
   </data>
