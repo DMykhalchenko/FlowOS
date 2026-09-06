@@ -22,7 +22,12 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
 
     [Theory]
     [InlineData("/account/login", "account-login")]
-    [InlineData("/account/register", "account-register")]
+    // #5236 / DEC-121 — /account/register is gone as a POST: the door is the phone number now, in two
+    // steps. Step two carries "phone-otp-verify" rather than "account-register" because guessing a code
+    // and asking for one are different abuse shapes; without this row, deleting its RequireRateLimiting
+    // left every test green — the exact wiring gap this guard exists for.
+    [InlineData("/account/sign-in/phone", "account-register")]
+    [InlineData("/account/sign-in/phone/confirm", "phone-otp-verify")]
     public void TheDoor_IsRegisteredWithItsOwnRateLimitPolicy(string route, string policy)
     {
         var registration = RegistrationOf(route);
@@ -39,7 +44,7 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
     public void TheTwoDoors_DoNotShareOneCounter()
     {
         var login = PolicyNameIn(RegistrationOf("/account/login"));
-        var register = PolicyNameIn(RegistrationOf("/account/register"));
+        var register = PolicyNameIn(RegistrationOf("/account/sign-in/phone"));
 
         Assert.NotEqual(login, register);
     }
@@ -55,7 +60,7 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
 
         Assert.Contains("HandleLogin", registration, StringComparison.Ordinal);
         Assert.Contains("DisableAntiforgery()", registration, StringComparison.Ordinal);
-        Assert.DoesNotContain("/account/register", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("/account/sign-in/phone", registration, StringComparison.Ordinal);
     }
 
     // One registration runs from its own MapPost line to the `;` that ends the chained call.

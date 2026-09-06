@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using System.Security.Claims;
@@ -60,9 +61,32 @@ public static class AccountEndpoints
 
         // #5139 — its own counter, not the login one: two doors, two jobs (see the policy, and #5063
         // for the counter that was allowed to serve two).
-        app.MapPost("/account/register", HandleRegister)
+        // #5236 / DEC-121 — THE door. One field (the phone number), two steps, and the second one
+        // decides whether this was a sign-in or a registration. `/account/register` still redirects to
+        // the same screen; there is no register MODE any more for it to arrive in.
+        app.MapPost("/account/sign-in/phone", HandlePhoneDoorSend)
            .AllowAnonymous()
-           .RequireRateLimiting("account-register")
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-register");
+
+        // Its own limiter, not the one above: guessing a code and asking for one are different abuse
+        // shapes, exactly as #5143 argued for its own split.
+        app.MapPost("/account/sign-in/phone/confirm", HandlePhoneDoorConfirm)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-verify");
+
+        // The way OUT of the code step. GET on purpose: it CANCELS an attempt in flight — creates
+        // nothing, spends nothing — so the worst a prefetch can do is end an attempt already abandoned.
+        app.MapGet("/account/sign-in/phone/restart", HandlePhoneDoorRestart)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-register");
+
+        // #5236 / DEC-121 — the gate the door stopped asking for. A phone-registered account has a
+        // number and nothing else, so the name (required) and a recovery email (optional) are collected
+        // here, once, before the disciplines gate.
+        app.MapPost("/account/complete-profile", HandleCompleteProfile)
+           .RequireAuthorization()
            .DisableAntiforgery();
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
@@ -275,100 +299,127 @@ public static class AccountEndpoints
         return Results.Redirect(BuildSignInUrl(request.ReturnUrl, error));
     }
 
-    private static async Task<IResult> HandleRegister(
+    /// <summary>
+    /// #5236 / DEC-121 — step one of the ONE door: take a phone number, send a code, and say nothing
+    /// about whether that number is already an account.
+    /// </summary>
+    /// <remarks>
+    /// The silence is the design, not caution. Answering "you already have an account" / "you don't"
+    /// here would make this door an oracle for account existence, which is the enumeration class #5249
+    /// is open about — and it would answer it to anyone, before any code is proved. So both cases send
+    /// a code and land on the same screen, and step two is where the difference finally shows.
+    ///
+    /// This replaces the email+password+name+phone registration door entirely. Under DEC-116 phone is
+    /// the account IDENTIFIER and email/Google/Meta are reserve AUTHENTICATORS; a door that asked for
+    /// four things to establish an identity that is one thing was the model unimplemented, not a second
+    /// registration path.
+    /// </remarks>
+    private static async Task<IResult> HandlePhoneDoorSend(
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
+        HttpContext ctx,
+        [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorRequest request,
+        CancellationToken ct)
+    {
+        var inviteToken = string.IsNullOrWhiteSpace(request.Invite) ? null : request.Invite.Trim();
+        var returnUrl = SanitizeReturnUrl(request.ReturnUrl);
+
+        if (string.IsNullOrWhiteSpace(request.PhoneNumber))
+            return Results.Redirect(PhoneDoorUrl(error: "phone_number_required", invite: inviteToken, returnUrl: returnUrl));
+
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber, out var phoneKey))
+        {
+            return Results.Redirect(PhoneDoorUrl(
+                error: "phone_number_invalid", phone: request.PhoneNumber, invite: inviteToken, returnUrl: returnUrl));
+        }
+
+        try
+        {
+            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(PhoneDoorUrl(
+                error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+        }
+
+        // The number rides a sealed HttpOnly cookie as well as the query string, and step two reads the
+        // COOKIE. The query copy exists only so the screen can say which number the code went to; if
+        // step two trusted it, anyone could post a code against any number they liked and the cookie
+        // would be decoration.
+        StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
+            new PendingRegistration(phoneKey.Value, inviteToken, returnUrl)));
+
+        return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
+    }
+
+    /// <summary>
+    /// #5236 / DEC-121 — step two: verify the code, then either sign the person in or create the
+    /// account that number now proves. This is the only place in the product where a phone-keyed
+    /// account is created, and it cannot run without a verified code — so DEC-117's invariant holds by
+    /// construction here rather than by a check that could be forgotten.
+    /// </summary>
+    private static async Task<IResult> HandlePhoneDoorConfirm(
+        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
-        IEmailConfirmationMailer confirmationMailer,
-        IConfiguration configuration,
-        HttpContext ctx,
-        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
+        VerifyPhoneVerificationCodeHandler verifyHandler,
+        IDataProtectionProvider dataProtection,
+        [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorConfirmRequest request,
         CancellationToken ct)
     {
-        // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168) — the
-        // form mapper does not honour a C# optional-parameter default, and adding one made the field
-        // mandatory for every ordinary registration. Read here, before the gates below, so a rejected
-        // submit can carry it back.
-        var inviteToken = ctx.Request.HasFormContentType ? ctx.Request.Form["Invite"].ToString() : string.Empty;
-
-        if (string.IsNullOrWhiteSpace(request.FullName) ||
-            string.IsNullOrWhiteSpace(request.Email) ||
-            string.IsNullOrWhiteSpace(request.Password) ||
-            string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
-            string.IsNullOrWhiteSpace(request.PhoneNumber))
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        if (pending is null || !AccountPhoneKey.TryCreate(pending.PhoneKey, out var phoneKey))
         {
-            return Results.Redirect(RegisterErrorRedirect("register_fields_required", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            // Tampered, expired, or sealed by a key this server no longer holds. Nothing here can be
+            // partially trusted, so the door starts over — and the unreadable blob goes with it.
+            ClearPendingRegistration(ctx);
+            return Results.Redirect(PhoneDoorUrl(error: "phone_session_expired"));
         }
 
-        // #5205 review (Tesseract), the same gap one door over: `display_name` is
-        // `character varying(200) NOT NULL` (20260616140142_InitRelationshipsSchema) and nothing between
-        // this public form and that column checked it, so a longer name passed every validation and died
-        // as a DbUpdateException — a 500 on an unauthenticated door. Fixed HERE rather than in #5211
-        // because this PR already owns this handler's error codes; #5211 fixes the phone-interstitial
-        // door it adds. Both introduced `DisplayNameMaxLength`; neither dropped the duplicate on merge and
-        // `main` stopped compiling (#5221) — there is one declaration now, next to the interstitial door.
-        if (request.FullName.Trim().Length > DisplayNameMaxLength)
-            return Results.Redirect(RegisterErrorRedirect("display_name_too_long", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, error: "otp_code_required", returnUrl: pending.ReturnUrl));
 
-        if (request.Password != request.ConfirmPassword)
-            return Results.Redirect(RegisterErrorRedirect("password_mismatch", request.FullName, request.Email, request.PhoneNumber, inviteToken));
-
-        // #4788 — the phone is MANDATORY at registration and parsed by the same value object the
-        // settings-page editor uses, so the two doors cannot disagree about what a phone number is.
-        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(request.PhoneNumber.Trim(), out var phoneNumber))
+        try
         {
-            return Results.Redirect(RegisterErrorRedirect("phone_number_invalid", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            await verifyHandler.HandleAsync(new VerifyPhoneVerificationCodeCommand(phoneKey.Value, request.Code), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(PhoneDoorUrl(
+                phase: "code", phone: phoneKey.Value, error: MapOtpErrorCode(ex.Message), returnUrl: pending.ReturnUrl));
         }
 
-        // #5135 — the KEY is parsed by AccountPhoneKey, not by the contact type above: the contact type
-        // keeps a leading '+' only when the input had one, so two spellings of one number would become
-        // two accounts. Canonical form is what the unique index on NormalizedUserName then enforces.
-        if (!AccountPhoneKey.TryCreate(request.PhoneNumber.Trim(), out var phoneKey))
+        // The code is spent; the pending payload has done its job and must not outlive it.
+        ClearPendingRegistration(ctx);
+
+        var existing = await userManager.FindByNameAsync(phoneKey.Value);
+        if (existing is not null)
         {
-            return Results.Redirect(RegisterErrorRedirect("phone_number_invalid", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            // The number resolves to an account — so this was a SIGN-IN, and the person never had to
+            // declare which of the two they were doing.
+            await signInManager.SignInAsync(existing, isPersistent: false);
+            return Results.Redirect(string.IsNullOrWhiteSpace(pending.ReturnUrl) ? "/me/feed" : pending.ReturnUrl);
         }
 
-        var user = FlowOSUser.CreatePlatformUser(phoneKey, request.Email.Trim(), AttributionCookie.Resolve(ctx));
+        var user = FlowOSUser.CreatePlatformUser(phoneKey, email: null, AttributionCookie.Resolve(ctx));
 
-        // Set before CreateAsync, so an account created through THIS door never exists without one.
-        // PhoneNumberConfirmed stays false — its own default — and only the Telegram contact-share path
-        // may set it true (#4513's webhook, extended by this issue): a number the person TYPED is a
-        // claim, not evidence.
-        //
-        // NOT an invariant of the product, and deliberately not claimed as one: the Google and Facebook
-        // sign-up paths below (`CreatePlatformUser` at the OAuth callbacks) create a fully provisioned
-        // Student with no phone at all, because they have no form to ask on. Closing that needs a
-        // post-OAuth completion step of the kind HandleCompleteFacebookSignup already is for a missing
-        // email — its own piece of work, tracked as #4821, rather than a claim made here and contradicted 500
-        // lines down.
-        var result = await userManager.CreateAsync(user, request.Password);
+        // TRUE, and the whole point: the code above proved this number, so the account is created with
+        // it ALREADY confirmed. There is no other way to reach this line.
+        user.PhoneNumberConfirmed = true;
 
+        // No password and no email — both are RESERVE authenticators under DEC-116, added later from
+        // settings, and neither is a thing to ask for at a door whose subject is the number.
+        var result = await userManager.CreateAsync(user);
         if (!result.Succeeded)
         {
-            return Results.Redirect(RegisterErrorRedirect(
-                ClassifyRegistrationFailure(result), request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(PhoneDoorUrl(
+                error: ClassifyRegistrationFailure(result), phone: phoneKey.Value, returnUrl: pending.ReturnUrl));
         }
 
-        // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
-        // receiver (/account/confirm-email) existed and worked, but no sender ever generated a token or
-        // called it, so the address stayed unverified forever. A failed/unconfigured send must not fail
-        // registration — the account is real and about to be signed in regardless.
-        //
-        // Account CREATION itself is still NOT gated on confirmation — that stays exactly as #3665 left
-        // it, unconfigured/failed SMTP included, and this line is where the reversal below does not
-        // reach. #4787 (owner authorization 2026-08-30) reverses only the DOWNSTREAM act: booking or
-        // enrolling now REFUSES an account whose email is unconfirmed, enforced server-side in
-        // Booking.Create/WaitlistEntry.Join ("booking.email_not_confirmed"), resolved by the self-service
-        // callers (PublicBookingEndpoints, EventDetailClient) reading FlowOSUser.EmailConfirmed fresh.
-        var confirmationToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        await confirmationMailer.SendAsync(
-            user.Email!, user.Id.ToString(), confirmationToken, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
-
-        // Every account starts as a Student; Host/Teacher facets are deliberate later
-        // activations from profile settings, never a registration default (facet identity model,
-        // TRC-HUMAN-FIRST-SPEC-001). Registration provisions no Studio tenant.
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
         await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
@@ -376,30 +427,163 @@ public static class AccountEndpoints
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var actorId = PlatformActorId.From(user.Id);
-        var displayName = request.FullName.Trim();
-        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
 
-        // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
-        // person who registered from an invite link and then closed the tab at the disciplines gate would
-        // otherwise be a student of nobody, holding a token they have already visibly "used".
-        if (!string.IsNullOrWhiteSpace(inviteToken))
+        // The number stands in as the display name for exactly as long as it takes to reach the profile
+        // gate, which is the next screen and is not optional. Naming a person after their phone number
+        // is the defect #5205 fixed for the email address, so this is a placeholder with a gate behind
+        // it, not a default anyone is left holding: the gate asks for the real name before anything else
+        // in the product renders it.
+        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, phoneKey.Value), ct);
+
+        if (!string.IsNullOrWhiteSpace(pending.InviteToken))
         {
             try
             {
-                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(inviteToken, actorId), ct);
+                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(pending.InviteToken!, actorId), ct);
             }
             catch (InvalidOperationException)
             {
-                // The account is real and the person is signed in; an invitation that expired between the
-                // click and the submit must not undo that. They are a student — just not yet this studio's.
+                // The account is real and the person is signed in; an invitation that expired between
+                // the click and the code must not undo that.
             }
         }
 
-        // #2636 — fos_evt fires the signup_complete conversion event once on the landing page (gtm-loader.js
-        // reads it, then strips it from the URL so a refresh can't re-fire). This redirect is reached ONLY
-        // by a genuine new registration, so it can't over-count returning users who hit the disciplines gate.
-        return Results.Redirect("/me/settings/disciplines?fos_evt=signup_complete");
+        // #2636 — fos_evt fires the signup_complete conversion event once on the landing page. Reached
+        // ONLY by a genuine new registration, so it cannot over-count a returning person.
+        //
+        // DEC-121 — the profile gate, THEN disciplines. What the door stopped asking for is asked here:
+        // the name, and optionally an email for recovery.
+        return Results.Redirect("/me/settings/profile?gate=new-account&fos_evt=signup_complete");
     }
+
+    /// <summary>
+    /// #5236 / DEC-121 — the new-account gate: the name, and optionally an email for recovery.
+    /// </summary>
+    /// <remarks>
+    /// The name is REQUIRED and the email is not, which is the ruling exactly: a person who registered
+    /// by phone is currently named after their phone number (the placeholder
+    /// <c>HandlePhoneDoorConfirm</c> sets), and being named after a machine-readable key is the defect
+    /// #5205 fixed for the email address. A recovery address is a reserve authenticator under DEC-116 —
+    /// worth offering at the first moment it is cheap to give, never worth blocking on.
+    ///
+    /// Email is set WITHOUT a confirmation here on purpose: an unconfirmed address cannot sign anyone
+    /// in (`HandleLogin` and #5191's external-login refusal both check `EmailConfirmed`), so an address
+    /// typed here is a claim about where a letter should go, not a credential. The confirmation letter
+    /// is the existing `/account/resend-confirmation` path from settings.
+    /// </remarks>
+    private static async Task<IResult> HandleCompleteProfile(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
+        FlowOS.Web.Student.IStudentClient studentClient,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompleteProfileRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Gate = "/me/settings/profile?gate=new-account";
+
+        if (string.IsNullOrWhiteSpace(request.DisplayName))
+            return Results.Redirect($"{Gate}&error=display_name_required");
+
+        if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
+            return Results.Redirect($"{Gate}&error=display_name_too_long");
+
+        var email = request.Email?.Trim();
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            // Refused before the rename, not after: a half-applied gate that renamed the person and
+            // then rejected their address would send them back to a form that no longer says why.
+            if (await userManager.FindByEmailAsync(email) is { } other && other.Id != user.Id)
+                return Results.Redirect($"{Gate}&error=email_taken");
+
+            var emailResult = await userManager.SetEmailAsync(user, email);
+            if (!emailResult.Succeeded)
+                return Results.Redirect($"{Gate}&error={ClassifyRegistrationFailure(emailResult)}");
+
+            // #3665's loop, applied to the door that now collects the address. An address nobody ever
+            // sends a token to can never be confirmed, and an UNCONFIRMED address signs nobody in
+            // (HandleLogin, and #5191's external-login refusal) — so without this the recovery email
+            // offered here would be recovery that does not work. A failed or unconfigured send must not
+            // fail the gate: the account is real and the name is what this screen is actually for.
+            var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+            await confirmationMailer.SendAsync(
+                email, user.Id.ToString(), token, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
+        }
+
+        var actorId = PlatformActorId.From(user.Id);
+        var updatedAny = await RenameFacetsAsync(
+            () => practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct),
+            () => studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct)).ConfigureAwait(false);
+
+        if (!updatedAny)
+            return Results.Redirect($"{Gate}&error=no_profile");
+
+        return Results.Redirect("/me/settings/disciplines");
+    }
+
+    /// Abandon the attempt in flight and go back to the number step with the number still filled. The
+    /// sealed payload is deleted rather than left to expire: the person has said they are starting over.
+    /// An unreadable or absent cookie is not an error — the destination is the same either way.
+    private static IResult HandlePhoneDoorRestart(HttpContext ctx, IDataProtectionProvider dataProtection)
+    {
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        ClearPendingRegistration(ctx);
+
+        return Results.Redirect(PhoneDoorUrl(phone: pending?.PhoneKey, returnUrl: pending?.ReturnUrl));
+    }
+
+    /// One builder for every redirect back onto the door, so the number step and the code step cannot
+    /// drift into two different URL shapes. `phone` is echoed for prefill only — the page renders it
+    /// only after it parses, and step two never trusts it.
+    private static string PhoneDoorUrl(
+        string? phase = null, string? phone = null, string? error = null,
+        string? invite = null, string? returnUrl = null)
+    {
+        var url = "/account/sign-in";
+        var sep = '?';
+        void Add(string name, string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+            url += $"{sep}{name}={Uri.EscapeDataString(value)}";
+            sep = '&';
+        }
+
+        Add("phase", phase);
+        Add("phone", phone);
+        Add("error", error);
+        Add("invite", invite);
+        Add("ReturnUrl", returnUrl);
+        return url;
+    }
+
+    /// The sealed payload is deliberately NOT in this URL. Encrypted or not, a URL is written to
+    /// browser history, to the Referer of anything the page loads, and to any proxy or access log that
+    /// records a request line — none of which should hold a registration in flight. It rides an
+    /// HttpOnly cookie instead, which is also why the code step needs no hidden field for it: the
+    /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
+    private const string PendingRegistrationCookie = "flowos_pending_registration";
+
+    private static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
+        ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            IsEssential = true,
+            // Long enough to read an SMS and type six digits, short enough that an abandoned attempt
+            // does not leave a password sealed in a browser overnight.
+            MaxAge = TimeSpan.FromMinutes(15),
+            Path = "/account",
+        });
+
+    private static void ClearPendingRegistration(HttpContext ctx) =>
+        ctx.Response.Cookies.Delete(PendingRegistrationCookie, new CookieOptions { Path = "/account" });
 
     private static async Task<IResult> HandleCreateStudio(
         HttpContext ctx,
@@ -2056,32 +2240,6 @@ public static class AccountEndpoints
         return Results.Redirect("/account/sign-in?signedOut=1");
     }
 
-    // #5201 — a CODE, never a sentence. These redirects used to carry the message text itself, which the
-    // sign-in banner rendered verbatim through an arm that also rendered any value a stranger put in the
-    // link. Removing that arm without moving these producers to codes would have left a rejected
-    // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
-    // product, and every code below is now resolved through PublicResource like the rest of the banner.
-    private static string RegisterErrorRedirect(
-        string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
-    {
-        var url = $"/account/register?error={Uri.EscapeDataString(code)}";
-        if (!string.IsNullOrWhiteSpace(fullName))
-            url += $"&fullname={Uri.EscapeDataString(fullName)}";
-        if (!string.IsNullOrWhiteSpace(email))
-            url += $"&email={Uri.EscapeDataString(email)}";
-        if (!string.IsNullOrWhiteSpace(phoneNumber))
-            url += $"&phone={Uri.EscapeDataString(phoneNumber)}";
-        // #4788 — the invitation must survive a rejected submit. It is spent the moment the account
-        // exists (#2168), so a registration that fails validation has NOT spent it — but the token lived
-        // only in the form's hidden field, and the redirect dropped it. Someone arriving from a studio's
-        // invite link who mistyped their phone would resubmit successfully and become a student of
-        // NOBODY, still holding a token that looks unused. Harmless while the only rejections were a
-        // duplicate email or a weak password; this issue adds an easy one, so the leak had to close.
-        if (!string.IsNullOrWhiteSpace(invite))
-            url += $"&invite={Uri.EscapeDataString(invite)}";
-        return url;
-    }
-
     // Identity's own failures carry a stable `Code` (its Description is localized prose we would then be
     // echoing again). Collapsed to the small set the banner can name: a duplicate UserName is a duplicate
     // PHONE since #5135 made the phone the key, and everything unrecognised gets one honest generic
@@ -2129,9 +2287,26 @@ internal sealed record ChangeEmailRequest(string? Email);
 internal sealed record UpdateDisplayNameRequest(string? DisplayName);
 internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 
-internal sealed record RegisterRequest(
-    string? FullName, string? Email, string? Password, string? ConfirmPassword, string? PhoneNumber);
+// Properties, NOT a positional record: the minimal-API form mapper treats every CONSTRUCTOR parameter
+// as required and answers a missing one with a 400 (`Missing required value for constructor parameter`)
+// — nullability does not exempt it. The door's own form always posts all three, so this only shows up
+// where a caller legitimately omits one, which is every caller that has no invite.
+internal sealed class PhoneDoorRequest
+{
+    public string? PhoneNumber { get; set; }
+    public string? Invite { get; set; }
+    public string? ReturnUrl { get; set; }
+}
 internal sealed record ForgotPasswordRequest(string? Email);
+internal sealed class PhoneDoorConfirmRequest
+{
+    public string? Code { get; set; }
+}
+internal sealed class CompleteProfileRequest
+{
+    public string? DisplayName { get; set; }
+    public string? Email { get; set; }
+}
 internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
 internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
