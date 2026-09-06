@@ -54,6 +54,7 @@
                            Type="text"
                            Autocomplete="name"
                            Required="true"
+                           MaxLength="200"
                            Value="@_fullName" />
 
             @* #4788 — mandatory, and `type=tel` so a phone keypad opens rather than a full keyboard.
@@ -303,6 +304,7 @@
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.
         "register_fields_required" => Localizer["SignIn.Error.RegisterFieldsRequired"].Value,
+        "display_name_too_long"    => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
         "password_mismatch"        => Localizer["SignIn.Error.PasswordMismatch"].Value,
         "phone_number_invalid"     => Localizer["SignIn.Error.PhoneNumberInvalid"].Value,
         "email_taken"              => Localizer["SignIn.Error.EmailTaken"].Value,

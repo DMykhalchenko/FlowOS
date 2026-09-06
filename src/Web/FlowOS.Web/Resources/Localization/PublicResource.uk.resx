@@ -133,6 +133,9 @@
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
   </data>
+  <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
   <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
     <value>Заповніть усі поля.</value>
   </data>

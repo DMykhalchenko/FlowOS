@@ -274,10 +274,18 @@ public static class AccountEndpoints
             return Results.Redirect(RegisterErrorRedirect("register_fields_required", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
+        // #5205 review (Tesseract), the same gap one door over: `display_name` is
+        // `character varying(200) NOT NULL` (20260616140142_InitRelationshipsSchema) and nothing between
+        // this public form and that column checked it, so a longer name passed every validation and died
+        // as a DbUpdateException — a 500 on an unauthenticated door. Fixed HERE rather than in #5211
+        // because this PR already owns this handler's error codes; #5211 fixes the phone-interstitial
+        // door it adds. Both introduce `DisplayNameMaxLength`, so whichever merges second drops the
+        // duplicate line.
+        if (request.FullName.Trim().Length > DisplayNameMaxLength)
+            return Results.Redirect(RegisterErrorRedirect("display_name_too_long", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+
         if (request.Password != request.ConfirmPassword)
-        {
             return Results.Redirect(RegisterErrorRedirect("password_mismatch", request.FullName, request.Email, request.PhoneNumber, inviteToken));
-        }
 
         // #4788 — the phone is MANDATORY at registration and parsed by the same value object the
         // settings-page editor uses, so the two doors cannot disagree about what a phone number is.
@@ -1823,6 +1831,8 @@ public static class AccountEndpoints
     // link. Removing that arm without moving these producers to codes would have left a rejected
     // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
     // product, and every code below is now resolved through PublicResource like the rest of the banner.
+    private const int DisplayNameMaxLength = 200;
+
     private static string RegisterErrorRedirect(
         string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {

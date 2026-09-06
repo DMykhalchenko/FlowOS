@@ -133,6 +133,9 @@
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Could not complete sign-up: no email address was found for this account.</value>
   </data>
+  <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
   <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
     <value>All fields are required.</value>
   </data>

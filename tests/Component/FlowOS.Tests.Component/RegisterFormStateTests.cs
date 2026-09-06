@@ -33,6 +33,29 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
         Assert.NotNull(cut.Find("input[name=Email]"));
     }
 
+    // #5205 review — display_name is character varying(200) NOT NULL, and nothing between this public
+    // form and that column checked it: a longer name died as a DbUpdateException, i.e. a 500 on an
+    // unauthenticated door. The attribute stops a browser; AccountEndpoints stops everything else.
+    [Fact]
+    public void RegisterMode_BoundsTheNameToTheColumnWidth()
+    {
+        Navigate("/account/sign-in?mode=register");
+        var cut = Render<SignInPage>();
+
+        Assert.Equal("200", cut.Find("input[name=FullName]").GetAttribute("maxlength"));
+    }
+
+    [Fact]
+    public void RegisterMode_RendersTheTooLongRefusal_AsThePagesOwnSentence()
+    {
+        Navigate("/account/sign-in?mode=register&error=display_name_too_long");
+        var cut = Render<SignInPage>();
+
+        var error = cut.Find(".auth-error");
+        Assert.Contains("too long", error.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("display_name_too_long", error.TextContent);
+    }
+
     [Fact]
     public void RegisterMode_WithoutError_RendersFormWithNoError()
     {
