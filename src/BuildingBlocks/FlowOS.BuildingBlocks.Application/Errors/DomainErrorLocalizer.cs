@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using System.Globalization;
 
 namespace FlowOS.BuildingBlocks.Application.Errors;
@@ -133,6 +134,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.ConcurrentModification] = "Цей платіж щойно змінився. Оновіть сторінку і перевірте його поточний стан.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
+        [DomainErrorCodes.Practitioner.DisplayNameTooLong] = $"Ім'я задовге — щонайбільше {ProfileDisplayName.MaxLength} символів.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
         [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Профіль практика не перебуває у стані чернетки.",
         [DomainErrorCodes.Practitioner.ProfileNotActive] = "Профіль практика не активний.",
@@ -144,6 +146,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "Ця дисципліна вже додана до профілю.",
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Дисципліну не знайдено в профілі.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Неможливо видалити останню дисципліну з активного профілю.",
+
+        [DomainErrorCodes.Student.DisplayNameRequired] = "Ім'я є обов'язковим.",
+        [DomainErrorCodes.Student.DisplayNameTooLong] = $"Ім'я задовге — щонайбільше {ProfileDisplayName.MaxLength} символів.",
+        [DomainErrorCodes.Student.ProfileNotFound] = "Профіль не знайдено.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Книга довіри вже відкрита.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Книгу довіри не знайдено.",
@@ -307,6 +313,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.ConcurrentModification] = "This payment just changed. Refresh the page and check its current status.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
+        [DomainErrorCodes.Practitioner.DisplayNameTooLong] = $"That name is too long — {ProfileDisplayName.MaxLength} characters at most.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
         [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Practitioner profile is not in draft state.",
         [DomainErrorCodes.Practitioner.ProfileNotActive] = "Practitioner profile is not active.",
@@ -318,6 +325,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "This discipline has already been added to the profile.",
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Discipline not found in profile.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Cannot remove the last discipline from an active profile.",
+
+        [DomainErrorCodes.Student.DisplayNameRequired] = "A name is required.",
+        [DomainErrorCodes.Student.DisplayNameTooLong] = $"That name is too long — {ProfileDisplayName.MaxLength} characters at most.",
+        [DomainErrorCodes.Student.ProfileNotFound] = "Profile not found.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Trust ledger is already open.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Trust ledger not found.",

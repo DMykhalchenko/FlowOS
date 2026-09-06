@@ -1,4 +1,6 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components.Pages.Account;
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,7 +44,9 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
         Navigate("/account/sign-in?mode=register");
         var cut = Render<SignInPage>();
 
-        Assert.Equal("200", cut.Find("input[name=FullName]").GetAttribute("maxlength"));
+        Assert.Equal(
+            ProfileDisplayName.MaxLength.ToString(CultureInfo.InvariantCulture),
+            cut.Find("input[name=FullName]").GetAttribute("maxlength"));
     }
 
     [Fact]

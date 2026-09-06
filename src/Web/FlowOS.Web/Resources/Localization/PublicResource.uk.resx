@@ -2705,6 +2705,9 @@
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Номер телефону оновлено.</value>
   </data>
+  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Введіть ім'я.</value>
   </data>

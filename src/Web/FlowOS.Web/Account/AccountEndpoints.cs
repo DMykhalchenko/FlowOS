@@ -880,6 +880,12 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             return Results.Redirect($"{Back}&error=display_name_required");
 
+        // #5217 — same shape as the register door: without this the aggregate's refusal arrives as an
+        // unhandled InvalidOperationException on a native POST, and the person sees a 500 rather than
+        // the field they can shorten.
+        if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
+            return Results.Redirect($"{Back}&error=display_name_too_long");
+
         var actorId = PlatformActorId.From(user.Id);
 
         var updatedAny = await RenameFacetsAsync(
@@ -926,10 +932,10 @@ public static class AccountEndpoints
             or DomainErrorCodes.Practitioner.ProfileDeleted;
 
     // StudentProfile has no deleted state and its SetDisplayName carries no status guard, so a missing
-    // profile is the only absent case today. Literal, not a constant: the Relationships module has no
-    // section in DomainErrorCodes yet.
+    // profile is the only absent case today. A too-long name is deliberately NOT here: it is a real
+    // refusal the person can act on, not an absent facet, and must surface (#5217).
     internal static bool StudentHasNothingToRename(string messageKey)
-        => messageKey is "student.profile_not_found";
+        => messageKey is DomainErrorCodes.Student.ProfileNotFound;
 
     // No re-verification step (#3887's DoD leaves that open). SetPhoneNumberAsync also clears
     // PhoneNumberConfirmed, which is correct: a new number has not been confirmed.
@@ -1601,7 +1607,14 @@ public static class AccountEndpoints
     // `strict: false`, so GitHub never asks a stale branch to rebuild against the base it will land on.
     // The build that would have caught this is the one nobody requires (measured by Tesseract, #5221).
     // So if a third door needs this bound, it uses this constant; it does not declare a second.
-    private const int DisplayNameMaxLength = 200;
+    //
+    // #5217 — and the NUMBER is not this file's to own either. The bound belongs to the column, the
+    // column to the aggregate, and the aggregate now guards it (`ProfileDisplayName.MaxLength`, which
+    // `StudentProfile`/`PractitionerProfile` enforce). This constant stays because a door that can say
+    // «too long» before the round trip gives a better answer than an exception does — but it now
+    // DERIVES the bound instead of restating it, so the two can no longer drift apart silently. A
+    // literal here would be a second source of truth for a number that already has one.
+    private const int DisplayNameMaxLength = ProfileDisplayName.MaxLength;
 
     private static string CompletePhoneSignupCodeStepUrl(
         string? phone, string? email, string? returnUrl, string? error = null, string? fullName = null) =>
