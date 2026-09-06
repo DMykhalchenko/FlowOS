@@ -59,4 +59,60 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".auth-error"));
     }
+
+    // #5236 — the registration code step's own refusals. They reached this switch with no arm at all, so
+    // every one of them fell to `_ => null` and the code step came back with an empty box and NO message:
+    // a mistyped code was indistinguishable from the submit having done nothing. The bogus-code test
+    // above is the control that this is not simply "the banner always renders".
+    [Theory]
+    [InlineData("otp_incorrect", "code is incorrect")]
+    [InlineData("otp_expired", "has expired")]
+    [InlineData("otp_attempts_exceeded", "Too many incorrect attempts")]
+    [InlineData("otp_not_found", "couldn't find a pending code")]
+    [InlineData("otp_already_used", "already been used")]
+    [InlineData("otp_code_required", "enter the code")]
+    [InlineData("otp_send_failed", "Could not send a verification code")]
+    public void ARegistrationOtpFailure_RendersAMessage(string code, string expected)
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115236&error={code}");
+
+        var cut = Render<SignInPage>();
+
+        var banner = cut.Find(".auth-error");
+        Assert.Contains(expected, banner.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(code, banner.TextContent, StringComparison.Ordinal);
+    }
+
+    // #5236 — the code step's hint renders the PARSED number, never the raw `?phone=`. Whoever composes
+    // the link chooses that string, and echoing it made this screen assert "we sent a code to <anything>"
+    // in the product's own voice with nothing sent — the same echo class the banner arm above was
+    // removed for. The parsing case is the control: it proves the hint can still render.
+    [Fact]
+    public void TheCodeStepHint_DoesNotEchoAnUnparseablePhone()
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("http://localhost/account/sign-in?mode=register&phase=code&phone=call%20this%20number%20now");
+
+        var cut = Render<SignInPage>();
+
+        Assert.DoesNotContain("call this number now", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".auth-hint[role=status]"));
+        // Still the code step, so the absence above is not the whole page having failed to render.
+        Assert.Single(cut.FindAll("input[name=Code]"));
+    }
+
+    [Fact]
+    public void TheCodeStepHint_RendersTheParsedNumber()
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115236");
+
+        var cut = Render<SignInPage>();
+
+        Assert.Contains("+380681115236", cut.Find(".auth-hint[role=status]").TextContent, StringComparison.Ordinal);
+    }
 }

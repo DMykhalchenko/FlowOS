@@ -5761,3 +5761,50 @@ broken one (#4788).
   with a test that exercises the case the issue is actually about — an account holding no password, no
   email and no social login recovers access without Telegram. The reminder's placement is a separate UI
   issue. The `HandleRegister` defect above is filed on its own and is not folded into this task.
+
+## DEC-121
+- Title: The auth surface is ONE door and one field — the phone number. Email/password, Google and Meta
+  move behind the "other ways" sheet, and everything a new account still lacks is collected by a
+  settings gate after the code, not by the door
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-06, stated three times before it was acted on — see Context),
+  recorded by Zenbook while implementing #5236
+- Supersedes: nothing in DEC-116, which it APPLIES. DEC-116 ruling 1 ("the account key is the phone
+  number") and rulings 4-5 ("email is a reserve", "Google and Meta are also reserve") describe exactly
+  this surface; the door had simply never been rebuilt to match them.
+- Related: #5236 (the task this landed in), DEC-116 (the model), DEC-117 (SMS is a channel that proves
+  a number — the pull half), DEC-120 (SMS to the account's own number is recovery), #5143
+  (`CompletePhoneSignupPage`, the two-phase shape reused), #5205 (a person named after their email
+  address is what forcing a name at the door was avoiding — the gate answers it instead),
+  `docs/ui/pages/account/sign-in/spec.md` (canon rewritten in the same change)
+- Context: #5236 was filed as an invariant bug — the email registration door made a TYPED number the
+  account key with nothing behind it — and was first implemented as a two-phase version of that same
+  door: name, email, password, phone, then a code. That is a correct fix to the invariant and still the
+  wrong surface, because it keeps asking for four things to establish an identity that DEC-116 says is
+  one thing. The owner had said "on the registration or login form there is ONLY a phone field" three
+  times before it was built the other way; that is recorded here rather than in a session note because
+  a ruling repeated three times and still not visible in the code is a documentation failure, not a
+  listening one.
+- Decision:
+  1. **One door, one field.** `/account/sign-in` asks for a phone number and nothing else. The number is
+     known → this is a sign-in; the number is new → this is a registration. The person does not have to
+     know which they are doing, so the `Вхід / Реєстрація` dock key is REMOVED — there is nothing left
+     for it to switch between.
+  2. **The code is what authenticates and what registers.** One SMS one-time code, the channel DEC-117
+     ratified and DEC-120 already spends on recovery. An account created this way exists only after the
+     code, with `PhoneNumberConfirmed = true` — which is #5236's invariant satisfied by construction
+     rather than by a check.
+  3. **Email+password moves into the "other ways" sheet**, beside Google and Meta — a master-detail
+     list of reserve authenticators, which is what DEC-116 rulings 4-5 already called them. It is a way
+     to sign IN to an account that exists; it is no longer a way to create the key.
+  4. **What a new account still lacks is collected AFTER the code, by a settings gate**: the name
+     (required — otherwise a person is named after their phone number, the same defect #5205 fixed for
+     the address) and an email for recovery (optional). Then the disciplines gate, as today.
+- Consequences: the sign-in surface loses three of its five fields and one dock key; `HandleRegister`'s
+  email/password/name path stops being a registration door and its two-phase form (built earlier in
+  #5236) is superseded before it ever shipped. Existing accounts are unaffected — their email+password
+  still signs them in, from the sheet.
+- Risks if Delayed: every day the door asks for four things, the product contradicts its own identity
+  model in the one place every user meets it first.
+
