@@ -259,8 +259,6 @@ public static class AccountEndpoints
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
     {
-        var errors = new List<string>();
-
         // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168) — the
         // form mapper does not honour a C# optional-parameter default, and adding one made the field
         // mandatory for every ordinary registration. Read here, before the gates below, so a rejected
@@ -273,22 +271,19 @@ public static class AccountEndpoints
             string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
             string.IsNullOrWhiteSpace(request.PhoneNumber))
         {
-            errors.Add("All fields are required.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(RegisterErrorRedirect("register_fields_required", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         if (request.Password != request.ConfirmPassword)
         {
-            errors.Add("Passwords do not match.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(RegisterErrorRedirect("password_mismatch", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         // #4788 — the phone is MANDATORY at registration and parsed by the same value object the
         // settings-page editor uses, so the two doors cannot disagree about what a phone number is.
         if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(request.PhoneNumber.Trim(), out var phoneNumber))
         {
-            errors.Add("Phone number is not valid.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(RegisterErrorRedirect("phone_number_invalid", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         // #5135 — the KEY is parsed by AccountPhoneKey, not by the contact type above: the contact type
@@ -296,8 +291,7 @@ public static class AccountEndpoints
         // two accounts. Canonical form is what the unique index on NormalizedUserName then enforces.
         if (!AccountPhoneKey.TryCreate(request.PhoneNumber.Trim(), out var phoneKey))
         {
-            errors.Add("Phone number is not valid.");
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(RegisterErrorRedirect("phone_number_invalid", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         var user = FlowOSUser.CreatePlatformUser(phoneKey, request.Email.Trim(), AttributionCookie.Resolve(ctx));
@@ -317,8 +311,8 @@ public static class AccountEndpoints
 
         if (!result.Succeeded)
         {
-            errors.AddRange(result.Errors.Select(e => e.Description));
-            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email, request.PhoneNumber, inviteToken));
+            return Results.Redirect(RegisterErrorRedirect(
+                ClassifyRegistrationFailure(result), request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
         // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
@@ -1824,10 +1818,15 @@ public static class AccountEndpoints
         return Results.Redirect("/account/sign-in?signedOut=1");
     }
 
+    // #5201 — a CODE, never a sentence. These redirects used to carry the message text itself, which the
+    // sign-in banner rendered verbatim through an arm that also rendered any value a stranger put in the
+    // link. Removing that arm without moving these producers to codes would have left a rejected
+    // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
+    // product, and every code below is now resolved through PublicResource like the rest of the banner.
     private static string RegisterErrorRedirect(
-        List<string> errors, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
+        string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {
-        var url = $"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}";
+        var url = $"/account/register?error={Uri.EscapeDataString(code)}";
         if (!string.IsNullOrWhiteSpace(fullName))
             url += $"&fullname={Uri.EscapeDataString(fullName)}";
         if (!string.IsNullOrWhiteSpace(email))
@@ -1843,6 +1842,22 @@ public static class AccountEndpoints
         if (!string.IsNullOrWhiteSpace(invite))
             url += $"&invite={Uri.EscapeDataString(invite)}";
         return url;
+    }
+
+    // Identity's own failures carry a stable `Code` (its Description is localized prose we would then be
+    // echoing again). Collapsed to the small set the banner can name: a duplicate UserName is a duplicate
+    // PHONE since #5135 made the phone the key, and everything unrecognised gets one honest generic
+    // sentence rather than nothing at all.
+    private static string ClassifyRegistrationFailure(IdentityResult result)
+    {
+        var codes = result.Errors.Select(e => e.Code).ToArray();
+
+        if (codes.Any(c => c == "DuplicateUserName")) return "phone_already_registered";
+        if (codes.Any(c => c is "DuplicateEmail")) return "email_taken";
+        if (codes.Any(c => c == "InvalidEmail")) return "email_invalid";
+        if (codes.Any(c => c.StartsWith("Password", StringComparison.Ordinal))) return "password_too_weak";
+
+        return "register_failed";
     }
 
     private static string BuildSignInUrl(string? returnUrl, string error)

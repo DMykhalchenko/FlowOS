@@ -8,6 +8,11 @@ namespace FlowOS.Tests.Component;
 // Regression guards for #1330, retargeted to the unified auth screen (#1518): a validation error must
 // surface without hiding or clearing the register form fields. The old <details.auth-email> disclosure
 // was removed — the email/password form is always rendered directly; the error shows in .auth-error.
+//
+// #5201 retargeted the fixture from the message TEXT to its code: the register POST used to send the
+// sentence itself in `?error=`, which only rendered because the banner echoed any unrecognised value.
+// The motive of these tests is unchanged and is the reason they were adapted rather than deleted — an
+// error must still SURFACE, and must not hide or clear the form.
 public sealed class RegisterFormStateTests : FlowOSTestContext
 {
     public RegisterFormStateTests()
@@ -18,11 +23,11 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
     [Fact]
     public void RegisterMode_WithError_ShowsErrorAndKeepsFormVisible()
     {
-        Navigate("/account/sign-in?mode=register&error=Passwords+do+not+match.");
+        Navigate("/account/sign-in?mode=register&error=password_mismatch");
         var cut = Render<SignInPage>();
 
         var error = cut.Find(".auth-error");
-        Assert.Contains("Passwords do not match.", error.TextContent);
+        Assert.Contains("The two passwords do not match.", error.TextContent);
 
         Assert.NotNull(cut.Find("input[name=FullName]"));
         Assert.NotNull(cut.Find("input[name=Email]"));
@@ -42,7 +47,7 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
     [Fact]
     public void RegisterMode_WithPrefilledFields_SetsInputValues()
     {
-        Navigate("/account/sign-in?mode=register&error=Passwords+do+not+match.&fullname=Daria+Koval&email=daria%40example.com");
+        Navigate("/account/sign-in?mode=register&error=password_mismatch&fullname=Daria+Koval&email=daria%40example.com");
         var cut = Render<SignInPage>();
 
         Assert.Equal("Daria Koval", cut.Find("input[name=FullName]").GetAttribute("value"));
