@@ -40,6 +40,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ParseScheduleImportHandler>();
         services.AddScoped<ConfirmScheduleImportHandler>();
         services.AddScoped<GetSlotForEditHandler>();
+        services.AddScoped<GetSlotHostDetailHandler>();
         services.AddScoped<GetStudioInstructorsHandler>();
         services.AddScoped<CreateStudioInstructorHandler>();
         services.AddScoped<DeleteStudioInstructorHandler>();

@@ -1777,6 +1777,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+        public Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<SlotHostDetailDto?>(null);
     }
 
     // #3416 — records what the host's settlement choice actually wrote. Every other member throws: this

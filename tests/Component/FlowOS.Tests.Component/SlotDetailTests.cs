@@ -32,7 +32,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
             .Add(p => p.TenantId, Guid.NewGuid())
             .Add(p => p.StatusLabel, "Open"));
 
-        cut.WaitForAssertion(() => Assert.Contains("spd-badge--unavailable", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("sld-badge--unavailable", cut.Markup));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         // A negative assertion needs a positive control in the same render — WaitForAssertion alone would
         // pass on a component that never finished loading at all (#3546/AGENTS.md → absence needs a control).
         cut.WaitForAssertion(() => Assert.Contains(slot.Title, cut.Markup));
-        Assert.DoesNotContain("spd-badge--unavailable", cut.Markup);
+        Assert.DoesNotContain("sld-badge--unavailable", cut.Markup);
     }
 
     // The dock's own «Скасувати»/«Відкрити запис» keys are unaffected by the badge — it is a pure add,
@@ -184,10 +184,89 @@ public sealed class SlotDetailTests : FlowOSTestContext
         Assert.Equal(0, changed);
     }
 
-    private sealed class FakeScheduleAdminClient(bool unavailable) : IScheduleAdminClient
+    // ── #5233 — content parity with EventDetail: hero photo, teacher, hall, price ──────────────────────
+
+    private IRenderedComponent<SlotDetail> RenderWithHostDetail(SlotHostDetailDto? hostDetail, string status = "BookingOpen")
+    {
+        Services.AddScoped<IScheduleAdminClient>(_ => new FakeScheduleAdminClient(unavailable: false, hostDetail));
+        return RenderSlot(Slot(status, includeInPublicFeed: true));
+    }
+
+    [Fact]
+    public void FullHostDetail_RendersPhotoTeacherHallAndPrice()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), "Olena", "Зал «Сакура»", HallPhotoUrl: null, CoverImageUrl: "/media/cover.jpg", PriceKopecks: 25000);
+        var cut = RenderWithHostDetail(detail);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("/media/cover.jpg", cut.Markup);
+            Assert.Contains("Olena", cut.Markup);
+            Assert.Contains("Зал «Сакура»", cut.Markup);
+            Assert.Contains("250.00 UAH", cut.Markup);
+        });
+        Assert.DoesNotContain("sld-hero-photo--empty", cut.Markup);
+    }
+
+    [Fact]
+    public void NoHostDetail_RendersOnlyBaseRows_NoBrokenImageOrEmptyTeacherHallRows()
+    {
+        var cut = RenderWithHostDetail(hostDetail: null);
+
+        // Positive control: the base rows (time + capacity) render regardless.
+        cut.WaitForAssertion(() => Assert.Contains("sld-row", cut.Markup));
+        // The empty-state tile renders instead of a broken <img>, and no teacher/hall/price rows appear.
+        Assert.Contains("sld-hero-photo--empty", cut.Markup);
+        Assert.DoesNotContain("<img", cut.Markup);
+    }
+
+    [Fact]
+    public void ZeroPrice_RendersFreeLabel_NotAnAmount()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), InstructorDisplayName: null, HallName: null, HallPhotoUrl: null, CoverImageUrl: null, PriceKopecks: 0);
+        var cut = RenderWithHostDetail(detail);
+
+        cut.WaitForAssertion(() => Assert.Contains("Free", cut.Markup));
+    }
+
+    [Fact]
+    public void NullPrice_RendersNoPriceRowAtAll()
+    {
+        var slot = Slot("BookingOpen", includeInPublicFeed: true);
+        Services.AddScoped<IScheduleAdminClient>(_ => new FakeScheduleAdminClient(unavailable: false,
+            new SlotHostDetailDto(Guid.NewGuid(), InstructorDisplayName: null, HallName: null, HallPhotoUrl: null, CoverImageUrl: null, PriceKopecks: null)));
+        var cut = RenderSlot(slot);
+
+        // Positive control in the same render: the sheet DID finish loading (title present).
+        cut.WaitForAssertion(() => Assert.Contains(slot.Title, cut.Markup));
+        Assert.DoesNotContain("Free", cut.Markup);
+        Assert.DoesNotContain("UAH", cut.Markup);
+    }
+
+    // The whole reason GetSlotHostDetailQuery had to be its own query rather than reusing an existing
+    // one: a host managing a Draft class must still see its content, same as any other status.
+    [Fact]
+    public void DraftSlot_StillRendersHostDetailContent()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), "Danylo", "Студія А", HallPhotoUrl: null, CoverImageUrl: null, PriceKopecks: null);
+        var cut = RenderWithHostDetail(detail, status: "Draft");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Danylo", cut.Markup);
+            Assert.Contains("Студія А", cut.Markup);
+        });
+    }
+
+    private sealed class FakeScheduleAdminClient(bool unavailable, SlotHostDetailDto? hostDetail = null) : IScheduleAdminClient
     {
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
             => Task.FromResult(unavailable);
+
+        // #5233 — null is a legitimate answer (no extra content resolved); SlotDetail's markup tolerates
+        // it throughout. Tests that need actual hero/teacher/hall/price content pass one in.
+        public Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
+            => Task.FromResult(hostDetail);
 
         // #5025 — records what the toggle actually sent. A dock key that reports success while the command
         // never fires is the failure mode SlotDetail's own #4471 note warns about, so the assertion is on

@@ -42,7 +42,6 @@ public sealed class ScopedCssBorrowGuardTests
         ["MembershipDetail"] = "borrows .spd-* from SpaceDetail",
         ["OrderDetail"] = "borrows .spd-* from SpaceDetail",
         ["PlatformContentPublicPage"] = "borrows from PublicContentPage",
-        ["SlotDetail"] = "borrows .spd-* from SpaceDetail",
         ["WaitlistDetail"] = "borrows .spd-* from SpaceDetail",
     };
 
