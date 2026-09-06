@@ -196,6 +196,29 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5138, caught in review by Zenbook — asserted by RENDER, not by the handler: ASP.NET Core's Blazor
+    // form-data mapper requires the CurrentPassword key present in the POST body regardless of C#-level
+    // nullability or defaults on ChangePasswordRequest, so the fact that must hold is about the markup
+    // this component emits, not about AccountEndpoints.HandleAddPassword's own binding. Before this, the
+    // branch existed only as an inline comment a future reader could delete as dead-looking markup —
+    // omitting the field entirely (what rendered before #5138) 400'd AddPasswordAsync on every submit for
+    // exactly the account this branch exists for.
+    [Fact]
+    public void PasswordForm_CarriesAHiddenCurrentPasswordField_WhenTheAccountHasNone()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("social@studio.test"), "social@studio.test"), [],
+            userStore: new NoPasswordUserStore());
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
+            Assert.Equal("hidden", input.GetAttribute("type"));
+            Assert.Equal("", input.GetAttribute("value"));
+        });
+    }
+
     // The resend is the only way back through the #4787 booking gate once EmailConfirmed is false, so its
     // presence is the load-bearing half — a row that reports the state and offers no remedy is what the
     // verify-email page already had, and what this issue was filed to fix.
@@ -593,6 +616,27 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
         public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>("hash");
         public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(true);
+
+        public void Dispose() { }
+        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #5138 — the other side of NullUserStore's HasPasswordAsync=true: a social-signup account with no
+    // password to change, the branch SecuritySettingsBody.razor's hidden CurrentPassword input exists for.
+    private sealed class NoPasswordUserStore : IUserStore<FlowOSUser>, IUserPasswordStore<FlowOSUser>
+    {
+        public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
+        public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(false);
 
         public void Dispose() { }
         public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
