@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -59,6 +60,11 @@ file sealed class FakeBookingRepository : IBookingRepository
                   .Select(b => b.SlotId).Distinct().ToList());
     public Task<bool> HasActiveBookingForSlotAsync(TenantId t, BkgClientId c, BkgSlotId s, CancellationToken ct)
         => Task.FromResult(_store.Any(b => b.TenantId == t && b.ClientId == c && b.SlotId == s && b.Status != BookingStatus.Cancelled));
+    // #5159 — the venue-less counterpart. This suite is about memberships and never books on the
+    // PlatformActor axis, so it throws rather than answering `false`: a fabricated "no existing
+    // booking" would let a future wiring change reach here and pass.
+    public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BkgSlotId slotId, CancellationToken ct)
+        => throw new NotSupportedException();
     public Task<IReadOnlyDictionary<BkgSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BkgSlotId> slotIds, CancellationToken ct)
         => Task.FromResult<IReadOnlyDictionary<BkgSlotId, int>>(new Dictionary<BkgSlotId, int>());
     public Task<int> CountConfirmedForSlotAsync(TenantId t, BkgSlotId s, CancellationToken ct)
