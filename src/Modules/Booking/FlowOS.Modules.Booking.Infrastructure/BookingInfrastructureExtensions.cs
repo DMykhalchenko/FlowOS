@@ -26,6 +26,13 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
+        // #5200 review: missing from this list entirely. VenuelessBookingEndpoints resolves this from
+        // DI, and every existing test constructed it directly (`new CreateVenuelessBookingHandler(...)`),
+        // bypassing registration — so nothing caught it. Minimal API's parameter-binding inference then
+        // treats an unregistered complex-type parameter as the JSON request body instead of a service,
+        // which is what surfaced this: an endpoint test exercising the real DI container failed
+        // deserializing the handler itself as the body, not with a clean "not registered" error.
+        services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
