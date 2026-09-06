@@ -41,11 +41,26 @@ to ask on. Both now route a genuinely new account through
 post-OAuth-interstitial shape the Facebook flow already used for a missing email — before the account is
 created, mirroring `HandleCompleteFacebookSignup`'s own missing-email step.
 
-**The account is created with the number UNVERIFIED, and nothing on this screen can change that.** A
-number a person typed is a claim, not proof — verification is a separate Telegram-deep-link flow (DEC-101,
-DEC-116; `docs/architecture/telegram-identity-binding.md`), reached from `CompletePhoneSignupPage` rather
-than typed here. This page's phone field never becomes the account key by itself: only a number Telegram
-itself vouches for does (DEC-116).
+**The account is created with the number UNVERIFIED, and nothing on this screen can change that — and
+since DEC-117 that is a DEFECT, not the design.** This passage read "only a number Telegram itself
+vouches for does (DEC-116)" until 2026-09-06, and DEC-117 (2026-09-05, the same day, later than DEC-116)
+had already replaced that invariant: **a number becomes the key only after SOME channel has proved
+ownership of it** — Telegram proves it by push (it hands back a number it already vouches for), an SMS
+one-time code proves it by pull (it confirms receipt at a number the person supplied). Both are proof.
+The defect DEC-117 names is neither typing nor Telegram's absence: it is a typed number **stored as if it
+were proof with no channel behind it at all**, which is exactly what this door still does
+(`HandleRegister` → `AccountPhoneKey` → `UserName`, `PhoneNumberConfirmed = false`).
+
+The channel exists and is wired elsewhere: `TurboSmsSender`/`SendPhoneVerificationCodeCommand` (#5147)
+feed the two-phase form at [`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md),
+which creates its account with the number ALREADY verified. This door was never connected to it —
+`PhoneOtpEndpoints`' own comment says so out loud ("a future `HandleRegister` task's job"), and that task
+was never filed until **#5236**. **DEC-120 (2026-09-06) makes it heavier:** an SMS code to the account's
+number is now the *recovery* path, so a number that became a key without proof hands over both the key
+and its recovery — and, measured, it also blocks the real owner of that number from registering through
+the Telegram door at all (`TelegramSignInRegistration.cs:73` refuses when the key already resolves).
+Fixing it is #5236's scope, not this spec's; what changes here is that the behaviour is recorded as a
+defect against a live invariant rather than as this page's settled design.
 
 **A platform-scoped Telegram bot exists and predates this page's next revision.** DEC-101 (2026-08-31)
 ratified `PlatformTelegramBinding` as `IPlatformOwned` — carrying a `PlatformActorId`, not a `TenantId` —

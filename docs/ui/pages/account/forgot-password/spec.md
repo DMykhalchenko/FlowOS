@@ -9,15 +9,35 @@
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-AUTH-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | washi-done — widened from "forgot password" to "cannot get in" (DEC-120, #5225) |
 
 ## Purpose
 
-Entry point of the password-reset flow: collect an email, request a reset link, hand off to [`../reset-password/spec.md`](../reset-password/spec.md) once the user follows the emailed link.
+**The one door for "I cannot get in", holding two paths** (owner ruling 2026-09-06, DEC-120 ruling 3).
+The route name is unchanged; the concept is not "forgot password" any more.
+
+- **Reset link by email** — the original flow, untouched: collect an email, send a reset link, hand off
+  to [`../reset-password/spec.md`](../reset-password/spec.md).
+- **SMS code to the account's number** — new. DEC-116 made the phone the account **identifier**, and an
+  account created through the Telegram door (#5136) holds exactly one authenticator at creation: losing
+  that Telegram account used to lose the FlowOS account outright, with nothing to reset, because such a
+  person has neither a password nor an email for the path above. DEC-120 answers it: they prove the
+  number again through the SMS reserve channel DEC-117 ratified and #5147 shipped, and are let back into
+  the account that number already keys.
+
+**Why one door and not two** (the alternative that was rejected): a person who has neither a password
+nor an email cannot be expected to know which of two recovery pages is theirs. The door is named after
+the situation — *I cannot get in* — and the two paths sit inside it.
+
+**Recovery unlocks the account; it never moves the key.** Signing in this way permits binding a NEW
+Telegram account (DEC-101's revoke-on-rebind), and it must never become a way to *change* the account's
+phone number — that still requires proving ownership of the *new* number (DEC-116, unchanged).
 
 ## Component inventory
 
-**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`) — the `FlowLanguageSwitcher` (`Separated="true"`) with the **theme toggle stacked under it**.
+**`FlowLineField`** (email · phone · code — one field per state, never two at once) · **`AuthDock`** (back · method-toggle · confirm/send; two keys on the code step) · **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** (`.auth-util`) — the `FlowLanguageSwitcher` (`Separated="true"`) with the **theme toggle stacked under it**.
+
+The phone and code fields are the same `FlowLineField` the email field already is, differing only in `Type`/`Autocomplete`/`Inputmode` — deliberately not a bespoke OTP control with per-digit boxes, which would be a second field pattern in a funnel that has exactly one (`component-canon.md` §4a). [`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md) makes the same choice for its own code step.
 
 The theme toggle moved here in **#3850**. It used to sit top-right of the card, rendered by `AccountLayout` — so navigating `/account/sign-in` → here made it jump from the bottom of the card to the corner, since sign-in had stacked it since #2656. The stack is now the norm for the whole funnel and `AccountLayout` renders no toggle at all.
 
@@ -38,11 +58,53 @@ The full reasoning and the control measurement live in [`../reset-password/spec.
 
 ## Behaviour
 
-- Two-state page keyed on the `Sent` query flag:
-  - **Not sent** (`?Sent` absent/false): hint copy + email field + `AuthDock` (Back to sign-in · Send reset link). Submits `POST /account/forgot-password`.
-  - **Sent** (`?Sent=true`): the form is replaced by a confirmation message and a single "Back to sign-in" link — the email field is not shown again.
-- The language switcher sits below both branches and does not change with them (see *Component inventory*).
-- No client-side validation beyond native `required`/`type=email`; the page never reveals whether the address exists (standard reset-flow privacy — server always "succeeds" into the Sent state).
+**Four states, on two axes** — `Method` (`email` default · `phone`) and, on the phone path, `Phase`
+(`code`). Both are query-driven `[SupplyParameterFromQuery]` state, the same pattern
+[`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md) already uses for its own
+two phases on one route. No new mechanism, and no navigation between paths — switching method is a link.
+
+| State | Renders | Submits to |
+|---|---|---|
+| `Method=email`, not sent *(default)* | hint + email field | `POST /account/forgot-password` |
+| `Method=email`, `?Sent=true` | confirmation + "Back to sign-in"; the email field is not shown again | — |
+| `Method=phone`, no phase | hint + phone field (`type=tel`, `autocomplete=tel`) | `POST /account/forgot-password/phone` |
+| `Method=phone`, `Phase=code` | the number the code went to + code field (`inputmode=numeric`, `autocomplete=one-time-code`) | `POST /account/forgot-password/phone/confirm` |
+
+- **The method toggle is the `AuthDock`'s middle key**, exactly as the mode toggle is on
+  [`../sign-in/spec.md`](../sign-in/spec.md) (`Sign-in ↔ Register` in place). The dock is three keys on
+  both entry states — back · method-toggle · confirm — and two on the code step (back to the phone step ·
+  confirm), which is the shape this page already shipped. No new component, no new pattern.
+- The language switcher sits below every branch and does not change with them (see *Component inventory*).
+
+### Anti-enumeration — inherited, not re-argued
+
+This page has answered identically whether or not an address exists since it was written
+(`AccountEndpoints.cs:315`, "always redirect to the same 'sent' state"). **The phone path inherits that
+rule rather than making its own**, and it is what shapes both halves:
+
+- **Send:** the phone step **always** advances to the code step — whether or not any account carries that
+  number, and whether or not the SMS actually left. When no account carries it, **nothing is sent**, so
+  no message is ever bought for a number nobody registered. A send failure is logged, never rendered:
+  identical to the email path, where a mail-provider failure is already invisible by ratified design.
+- **Verify: every failure collapses to ONE user-facing code** (`recovery_code_invalid`), unlike
+  [`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md), which maps each OTP
+  domain error to its own copy (`otp_not_found`/`otp_expired`/`otp_attempts_exceeded`/…). **That door can
+  afford the detail and this one cannot**, and the difference is not stylistic: the signup door has
+  already told the visitor whether the number is registered (`phone_already_registered`), so its detail
+  reveals nothing new. Here, `auth.phone_otp_not_found` means *no code was ever sent*, which means *no
+  account carries this number* — so rendering it distinctly would make the form an oracle for which
+  numbers are registered. `attempts_exceeded` leaks the same fact one step later: an unregistered number
+  can never reach it. The collapse therefore covers **all** verify outcomes, not only `not_found`.
+- **The cost, stated rather than hidden:** a person whose code genuinely expired is told "the code is
+  wrong or expired — request a new one" instead of precisely which. The copy names both possibilities and
+  the remedy is the same either way, so the vaguer message costs the honest user a re-request and costs
+  the prober the signal entirely.
+- No client-side validation beyond native `required`/`type=email`/`type=tel`.
+
+### After a successful code
+
+The person is signed in to the account that number keys and lands on `ReturnUrl` (sanitized) or the
+default post-sign-in destination. Nothing about the account's phone number changes — see *Purpose*.
 
 ## Required states (page-canon §8)
 
@@ -52,7 +114,8 @@ The full reasoning and the control measurement live in [`../reset-password/spec.
 | validation failure | Native HTML5 email validation only; no inline per-field error copy from the server is rendered (see Discrepancies). |
 | mutation pending | Not implemented — no disabled/spinner state on the Send key during the POST. |
 | mutation success | The `Sent` state itself *is* the success state. |
-| mutation failure | Not distinguished from success — a failed send (e.g. mail provider error) is invisible to the user; the page always reaches the generic reset-flow "check your email" framing server-side. |
+| mutation failure | Not distinguished from success — a failed send (e.g. mail provider error, or an SMS the provider refused) is invisible to the user; the page always reaches the generic "check your email" / code-step framing server-side. See *Anti-enumeration*: this is the ratified behaviour of this door, now applied to both paths. |
+| **code rejected (phone path)** | `?error=recovery_code_invalid` → the same inline `role="alert"` banner the rest of the funnel uses, rendered on the code step with the field preserved. One code for every verify failure, deliberately — see *Anti-enumeration*. |
 
 ## Discrepancies / backlog
 
