@@ -23,9 +23,23 @@ FlowOS quality-tool chain roles:
 - .NET SDK analyzers
   - baseline static analysis from SDK defaults.
   - enables low-noise quality feedback without heavy package rollout.
-- `dotnet format --verify-no-changes`
+- `dotnet format whitespace --verify-no-changes`
   - formatting enforcement gate in CI.
   - catches drift before merge.
+  - **whitespace only, since FlowOS#5256.** The full `dotnet format` also runs a `style` and an
+    `analyzers` pass, and the `analyzers` pass was the entire cost of the step (measured on an
+    8-core host, warm, `FlowOS.sln`: full 2m12s / whitespace 0m32s / style 1m22s / analyzers 2m11s).
+    It was a SECOND compilation of the solution to gate on diagnostics the build had already
+    computed and discarded — `EnableNETAnalyzers` + `AnalysisLevel=latest` produce them in every
+    build; Debug simply did not fail on them. `ci` now builds with `-p:FlowOsStrictWarnings=true`
+    instead, so the same diagnostics gate at the same threshold, counted once.
+  - `style` went with it because nothing reaches its threshold: `dotnet format style` gates at
+    `warn`, and `.editorconfig` puts IDE rules at `suggestion` with no individual `IDE####` raised.
+    Raise one and this gate no longer sees it — add `-p:EnforceCodeStyleInBuild=true` to the `ci`
+    build rather than restoring the pass.
+  - the trade, stated because it is real: a rule can be visible to `dotnet format analyzers` and not
+    to the build. `build-warning-audit.md` measured exactly one — RCS1139 — and it is
+    `severity = none`, so nothing active is lost. Re-read that row before raising a format-only rule.
 - optional StyleCop/Roslyn analyzer packages
   - not mandatory in M0 by default.
   - must be introduced in dedicated task/PR with noise/risk rationale.

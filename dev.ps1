@@ -138,17 +138,32 @@ function Invoke-Restore {
     }
 }
 
+# FlowOS#5256 — -StrictWarnings promotes this build's warnings to errors via FlowOsStrictWarnings,
+# the lever Directory.Build.props already declares for exactly this. `ci` passes it; nothing else
+# does, and it is deliberately NOT the default in Directory.Build.props: a local Debug build must
+# keep compiling half-finished code (AGENTS.md → Development Rules).
+#
+# Why it belongs here at all: EnableNETAnalyzers + AnalysisLevel=latest mean the analyzer diagnostics
+# ARE computed by this build already — measured 2026-09-06 with a deliberately unused private field,
+# which produced CS0414 + RCS1213 + CA1823 from a plain `dotnet build` with no extra flag. Debug just
+# did not GATE on them, so `dotnet format analyzers` compiled the solution a second time to gate on
+# the same numbers. One compilation, same threshold, same diagnostics.
 function Invoke-Build {
     param(
-        [switch]$NoRestore
+        [switch]$NoRestore,
+        [switch]$StrictWarnings
     )
 
     $dotnetArgs = @("build", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
     if ($NoRestore) {
         $dotnetArgs += "--no-restore"
     }
+    if ($StrictWarnings) {
+        $dotnetArgs += "-p:FlowOsStrictWarnings=true"
+    }
 
-    Invoke-Step -Name "Build ($Configuration)" -Action {
+    $buildStepName = if ($StrictWarnings) { "Build ($Configuration, warnings are errors)" } else { "Build ($Configuration)" }
+    Invoke-Step -Name $buildStepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
     }
 }
@@ -192,17 +207,44 @@ function Invoke-ReleasePublishCheck {
     }
 }
 
+# FlowOS#5256 — -WhitespaceOnly runs the `whitespace` subcommand instead of the full `dotnet format`.
+# Measured for #5256 on an 8-core host (FlowOS.sln, warm): full 2m12s / whitespace 0m32s / style 1m22s
+# / analyzers 2m11s — i.e. the whole step IS the analyzers pass, and that pass is a second compilation
+# of the solution for diagnostics the build already computed (see Invoke-Build above).
+#
+# `style` is dropped with it, and that costs nothing MEASURABLE rather than nothing in principle:
+# `dotnet format style` gates at severity `warn`, and .editorconfig puts every IDE rule below it
+# (`dotnet_analyzer_diagnostic.category-Style.severity = suggestion`, and no IDE#### code is raised
+# individually). Every warn-or-above declaration there is a CS/CA/RCS code, which is the build's.
+# If an IDE rule is ever raised to `warning`, this step no longer covers it — add
+# `-p:EnforceCodeStyleInBuild=true` to the `ci` build at that point rather than restoring the pass.
+#
+# Whitespace stays because it is the one thing the build genuinely does not see: it is a text pass,
+# not a diagnostic, and .editorconfig's charset/EOL rules are what it enforces.
+#
+# The honest limit on "same diagnostics": a rule CAN be visible to `dotnet format analyzers` and not
+# to the build — docs/process/build-warning-audit.md measured exactly one, RCS1139 (88 violations
+# across 55 files under the format pass, NOTHING at build time). It is `severity = none` in
+# .editorconfig and has been since flowos-ops#797/#803, so no such rule gates anything today; but
+# raising a format-only rule to `warning` would now be silently inert instead of red. That is the
+# trade this step makes, and it is the thing to re-check before raising one.
 function Invoke-Format {
     param(
-        [switch]$VerifyOnly
+        [switch]$VerifyOnly,
+        [switch]$WhitespaceOnly
     )
 
-    $dotnetArgs = @("format", $solutionPath, "--verbosity", "minimal")
+    $dotnetArgs = @("format")
+    if ($WhitespaceOnly) {
+        $dotnetArgs += "whitespace"
+    }
+    $dotnetArgs += @($solutionPath, "--verbosity", "minimal")
     if ($VerifyOnly) {
         $dotnetArgs += "--verify-no-changes"
     }
 
-    $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
+    $formatScope = if ($WhitespaceOnly) { " (whitespace)" } else { "" }
+    $stepName = if ($VerifyOnly) { "Format Check$formatScope (verify-no-changes)" } else { "Format$formatScope" }
     Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
     }
@@ -1646,12 +1688,18 @@ switch ($Stage) {
         # stage, which stays non-blocking per repo convention — is what keeps a local green and a CI
         # green meaning the same thing. Costs ~12s.
         Invoke-Security -Enforce
-        Invoke-Build -NoRestore
+        # FlowOS#5256: -StrictWarnings, so this ONE compilation is the analyzer gate. It replaces the
+        # gating half of the `Format Check` step below, which used to compile the solution a second
+        # time to fail on diagnostics this build had already computed and then discarded.
+        Invoke-Build -NoRestore -StrictWarnings
         # Coverage collection temporarily disabled in `ci` (owner request, 2026-09-02) — re-enable
         # by restoring -CollectCoverage once the cause of red `ci` checks on new PRs is confirmed
         # and coverage is cleared as a contributor. Track: FlowOS#4942.
         Invoke-Test -NoBuild
-        Invoke-Format -VerifyOnly
+        # FlowOS#5256: whitespace only. The `analyzers` pass (2m11s of the step's 2m12s here) is now
+        # the strict build above; `style` gates at a severity no rule in .editorconfig reaches. Both
+        # halves of that claim, and what would make them stop holding, are on Invoke-Format.
+        Invoke-Format -VerifyOnly -WhitespaceOnly
         # FlowOS#4918: the twelfth pipeline step. `ci` claims to be the local mirror of the pipeline,
         # and it mirrored eleven of twelve — Invoke-Security is the `audit` step (vulnerable NuGet
         # packages), NOT `secrets`; gitleaks existed here only as an installer and was never called.
