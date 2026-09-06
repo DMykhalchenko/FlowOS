@@ -119,6 +119,52 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         Assert.Null(await userManager.FindByEmailAsync(Email));
     }
 
+    // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`
+    // (20260616140142_InitRelationshipsSchema) and nothing between this public form and that column
+    // checked the length: a longer name passed every validation, reached StudentProfile.Provision, and
+    // died as a DbUpdateException — a 500 on an unauthenticated door. Exactly 200 is the control, so the
+    // refusal is the LENGTH and not the shape of the value.
+    [Fact]
+    public async Task Register_WithANameLongerThanTheColumn_IsRefused_AndCreatesNoAccount()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", new string('%', 201)),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", Phone),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("error=display_name_too_long", response.Headers.Location?.OriginalString);
+
+        using (var refused = _factory.Services.CreateScope())
+        {
+            var users = refused.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            Assert.Null(await users.FindByEmailAsync(Email));
+        }
+
+        var accepted = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", new string('%', 200)),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", Phone),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        Assert.DoesNotContain("error=", accepted.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.NotNull(await userManager.FindByEmailAsync(Email));
+    }
+
     // #4788 — a rejected submit must not eat the invitation. The token is spent only when the account
     // exists (#2168), so a validation failure has not spent it — but it lived only in the form's hidden
     // field and the redirect dropped it, leaving someone who arrived from a studio's invite link and
