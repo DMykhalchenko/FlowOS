@@ -38,8 +38,13 @@
     text-underline-offset: 3px;
 }
 
-.auth-hint--action a:hover {
-    color: var(--sumi-1, #3b352c);
+/* Wrapped, per component-canon §1a: on touch an unguarded :hover latches on the tapped element and
+   never clears. `--sumi` is the existing washi ink token — `--sumi-1` is defined nowhere, which the
+   token-allowlist and ink-contrast guards both caught. */
+@media (hover: hover) {
+    .auth-hint--action a:hover {
+        color: var(--sumi);
+    }
 }
 
 .auth-error {

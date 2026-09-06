@@ -1,0 +1,67 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/settings/profile"
+@layout MainLayout
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #5236 / DEC-121 — the gate the door stopped asking for. A phone-registered account arrives here with
+   a verified number and nothing else, so this asks for the two things worth asking once: the name
+   (required — until it is given the person is named after their own phone number) and an email for
+   recovery (optional — a reserve authenticator is worth offering at the one moment it is cheap to give
+   and never worth blocking on). Then the disciplines gate, as before. *@
+
+<PageTitle>@Localizer["NewAccount.PageTitle"] — FlowOS</PageTitle>
+
+<div class="gate-view">
+    <h1 class="gate-title">@Localizer["NewAccount.Title"]</h1>
+    <p class="gate-lede">@Localizer["NewAccount.Lede"]</p>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="gate-error" role="alert">@ErrorMessage</div>
+    }
+
+    <form id="np" method="post" action="/account/complete-profile" class="gate-fields">
+        <FlowLineField Label="@Localizer["Register.FullName"]"
+                       Name="DisplayName"
+                       Type="text"
+                       Autocomplete="name"
+                       Required="true"
+                       autofocus="autofocus"
+                       MaxLength="@ProfileDisplayName.MaxLength" />
+
+        <FlowLineField Label="@Localizer["NewAccount.RecoveryEmail"]"
+                       Name="Email"
+                       Type="email"
+                       Autocomplete="email" />
+
+        <p class="gate-hint">@Localizer["NewAccount.RecoveryEmailHint"]</p>
+    </form>
+
+    <div class="gate-dock">
+        <button type="submit" form="np" class="adk adk-confirm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Shared["Common.Next"]</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+
+    // Only the codes this gate's own endpoint can produce. No echo arm — the same rule the sign-in
+    // banner follows since #5201: this surface renders only strings the product authored.
+    private string? ErrorMessage => Error switch
+    {
+        "display_name_required" => Localizer["NewAccount.Error.NameRequired"].Value,
+        "display_name_too_long" => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
+        "email_taken"           => Localizer["SignIn.Error.EmailTaken"].Value,
+        "email_invalid"         => Localizer["SignIn.Error.EmailInvalid"].Value,
+        "no_profile"            => Localizer["NewAccount.Error.NoProfile"].Value,
+        _                       => null,
+    };
+}

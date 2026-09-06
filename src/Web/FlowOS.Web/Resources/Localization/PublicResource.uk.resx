@@ -246,6 +246,27 @@
   <data name="Register.ChangeNumber" xml:space="preserve">
     <value>Змінити номер або почати спочатку</value>
   </data>
+  <data name="NewAccount.PageTitle" xml:space="preserve">
+    <value>Завершіть налаштування</value>
+  </data>
+  <data name="NewAccount.Title" xml:space="preserve">
+    <value>Майже готово</value>
+  </data>
+  <data name="NewAccount.Lede" xml:space="preserve">
+    <value>Скажіть, як до вас звертатися.</value>
+  </data>
+  <data name="NewAccount.RecoveryEmail" xml:space="preserve">
+    <value>Email для відновлення (необов'язково)</value>
+  </data>
+  <data name="NewAccount.RecoveryEmailHint" xml:space="preserve">
+    <value>Якщо ви колись втратите доступ до цього номера, адреса буде шляхом назад.</value>
+  </data>
+  <data name="NewAccount.Error.NameRequired" xml:space="preserve">
+    <value>Будь ласка, введіть ім'я.</value>
+  </data>
+  <data name="NewAccount.Error.NoProfile" xml:space="preserve">
+    <value>Не вдалося оновити профіль. Спробуйте ще раз.</value>
+  </data>
   <data name="Register.CodeSentTo" xml:space="preserve">
     <value>Ми надіслали код на {0}. Введіть його, щоб завершити реєстрацію.</value>
   </data>

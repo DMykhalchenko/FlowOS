@@ -37,7 +37,7 @@ public sealed class TelegramSignInDoorCarriesItsOwnRateLimitTests
     {
         var mint = PolicyNameIn(RegistrationOf(Endpoints, "/account/telegram-signin/start"));
         var login = PolicyNameIn(RegistrationOf(AccountEndpoints, "/account/login"));
-        var register = PolicyNameIn(RegistrationOf(AccountEndpoints, "/account/register"));
+        var register = PolicyNameIn(RegistrationOf(AccountEndpoints, "/account/sign-in/phone"));
 
         Assert.NotEqual(mint, login);
         Assert.NotEqual(mint, register);
