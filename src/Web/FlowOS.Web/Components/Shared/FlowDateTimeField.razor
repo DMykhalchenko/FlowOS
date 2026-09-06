@@ -8,6 +8,7 @@
    layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
    popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @{
     var messages = HasEditContext ? EditContext!.GetValidationMessages(FieldIdentifier).ToList() : [];
@@ -167,16 +168,23 @@
     private string EffectiveNextMonthLabel => NextMonthLabel ?? Localizer["DateTimeField.NextMonth"];
 
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+    // #5260 — STUDIO today, not the server process's today (same defect class as #5253). `DateTime.Now`
+    // is the container's clock, which has no TZ set and so is UTC while the studio is Kyiv: from 21:00
+    // Kyiv until UTC midnight this picked the wrong default month/day.
+    private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
 
     // Field validation only renders inside an <EditForm> (EditContext cascaded); outside one there is no
     // context and no message line — matches FlowLineField's standalone contract.
     private bool HasEditContext => EditContext is not null;
 
     private bool _open;
-    private DateOnly _view = Today;      // month currently shown in the popup
+    // No initialiser: OnInitialized sets this to Today after injection runs, and Today needs the
+    // injected StudioTime, which a field initialiser does not have (#5260, same shape as #5253).
+    private DateOnly _view; // month currently shown in the popup
     private DateOnly? _date;             // selected date (null until picked)
     private string _time = "09:00";      // selected time, "HH:mm"
+
+    protected override void OnInitialized() => _view = Today;
 
     protected override void OnParametersSet() => SyncFromValue();
 

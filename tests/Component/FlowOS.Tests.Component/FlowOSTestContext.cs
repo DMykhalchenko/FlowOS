@@ -46,6 +46,15 @@ public abstract class FlowOSTestContext : BunitContext
     // Now, on the studio's wall clock — the frame every calendar fixture must seed in.
     protected static DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
 
+    // A studio-clock regression (#3058, #5253, #5260) is invisible on any real host except for a few
+    // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
+    // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per
+    // test file (StudioClassesPageTests, FlowCardTests, FlowDateTimeFieldTests each needed one).
+    protected sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     /// <summary>
     /// #3002 — every render in this suite is checked for dead scoped CSS and CSP-stripped inline styles
     /// (<see cref="ScopedCssRenderGuard"/>). It shadows bUnit's <c>Render</c> on purpose: all 340 call
