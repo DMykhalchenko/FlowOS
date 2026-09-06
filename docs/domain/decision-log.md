@@ -5668,3 +5668,77 @@ broken one (#4788).
   interface reference (verified against its source), so this needs no interceptor change. Net effect:
   zero edits to the ~90-file existing consumer set; only `Booking.cs`, its four domain events, and
   `BookingDbContext`'s mapping change in #5158.
+
+## DEC-120
+- Title: Recovery for a Telegram-only account is an SMS one-time code to the account's own number —
+  a reserve authenticator stays optional, and the product may remind rather than require
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-06, answering #5225 directly), recorded by Zenbook
+- Supersedes: nothing. Closes the question DEC-116 left open and named as open ("whether and when a
+  Telegram-only account is offered or required to add one is genuinely undecided"), which #5138 did not
+  answer — #5138 shipped the proactive skippable offer and closed, leaving "what happens when access is
+  ALREADY lost" without an owner.
+- Related: #5225 (this task), #5132 (parent Feature), DEC-116 (phone is the identifier; the risk this
+  entry closes is the one DEC-116 explicitly did not close), DEC-117 (SMS as a reserve verification
+  channel — the channel this ruling spends), #5147 (`TurboSmsSender` / `SendPhoneVerificationCodeCommand`,
+  shipped), #5143 (`CompletePhoneSignupPage`, the one place that channel is wired today), #5138
+  (`secure-your-account`, the proactive offer this ruling leaves optional), #5154 (the adjacent boundary
+  question, still open)
+- Context: #5225 offered the decider three options — (а) require a second authenticator at Telegram-only
+  registration, (б) support-assisted recovery, (в) one-time backup codes. All three were framed as new
+  mechanisms. Measured before the ruling (Zenbook, 2026-09-06) and put to the owner as a fourth option
+  the issue had not listed: **the channel that can prove ownership of a phone number already exists in
+  this codebase and is already paid for.** `TurboSmsSender` and `SendPhoneVerificationCodeCommand` are
+  live (`src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/TurboSmsSender.cs`), and
+  DEC-117 already ratified the invariant that makes them sufficient: *a number becomes the key only
+  after some channel has proved ownership of it* — Telegram by push, SMS by pull, both proof. What is
+  missing is not a channel but a **door**: the OTP is wired only into the signup path
+  (`HandleCompletePhoneSignup`, `AccountEndpoints.cs:1415`) and into nothing on the sign-in side.
+  So recovery is a new door onto an existing channel, not a new mechanism — cheaper than (б) or (в),
+  and, unlike (а), it costs nothing at registration.
+- Decision:
+  - **Two owner rulings:**
+    1. **Recovery is an SMS one-time code to the account's own number.** A person who has lost the bound
+       Telegram account proves the number again through the reserve channel and is let back into the
+       account that number already keys.
+    2. **A reserve authenticator (email+password, Google, Meta) stays OPTIONAL.** The product **may
+       remind** that adding one is what recovery depends on; it may not require one. Option (а) is
+       rejected — the friction lands on the simplest door in the whole feature, and rejecting it is what
+       keeps that door simple.
+  - **This is option (г), not one of the three #5225 listed**, and it changes what the optional reserve
+    is FOR. Under DEC-116 a reserve authenticator was the only way back in, which is why its optionality
+    was uncomfortable. Under this ruling the number itself is the way back in, and a reserve
+    authenticator is what covers the case the number cannot: see the limit below.
+  - **The limit, stated rather than glossed:** SMS recovery returns the person who still controls the
+    SIM. It does **not** cover someone who lost the number itself (SIM gone, number recycled by the
+    carrier, travelling without it). For exactly that person the optional reserve authenticator is still
+    the only way back, which is why ruling 2 says *remind* rather than *never mention* — the reminder is
+    honest about a real residual gap, not a growth nag.
+  - **What the reminder is, and what it is not** — derived from ruling 2, not separately ruled: the
+    existing `secure-your-account` screen (#5138) already is the proactive offer and stays exactly as it
+    is (skippable, shown once, holds nothing). "Remind" permits repeating that offer somewhere a person
+    already is; it does not permit a gate, and `page-canon.md` §5's hard-gate mechanism remains
+    explicitly NOT the pattern here. **Where and how often the reminder appears is not ruled and is not
+    invented here** — it is a UI question for its own issue with its own canon.
+  - **The invariant SMS recovery must respect, inherited unchanged from DEC-116:** signing in through
+    the recovery door proves the number, so it may restore access and permit binding a NEW Telegram
+    account (DEC-101's revoke-on-rebind is the mechanism). It must never become a path to *change* the
+    account's number — that still requires proving ownership of the *new* number. Recovery unlocks the
+    account; it does not move the key.
+- Impacted Docs: this entry; `docs/ui/pages/account/secure-your-account/spec.md` (its "genuinely
+  undecided" passage no longer describes the current state — corrected in this same change); DEC-116 and
+  #5138's spec are left as originally recorded, matching this file's convention for a prior merged entry.
+- Risks if Delayed: none remaining for the ruling itself. **One risk this entry does NOT close and which
+  it makes SHARPER** (measured by Zenbook while grounding this ruling, filed separately): the
+  email-registration door (`HandleRegister`, `AccountEndpoints.cs`) takes a typed phone number, makes it
+  the account key (`UserName` via `AccountPhoneKey`), and leaves `PhoneNumberConfirmed = false` — no
+  channel proves it, which is exactly the shape DEC-117 named as the defect. Under DEC-116 that was
+  already wrong; under THIS ruling it is worse, because the number is now also the recovery path, so an
+  account keyed on an unproven number hands both the key and its recovery to whoever typed it. It also
+  blocks the real owner: `TelegramSignInRegistration.cs:73` refuses registration when
+  `FindByNameAsync(phoneKey)` already resolves.
+- Next Action: #5225 implements the recovery door (SMS OTP → sign in to the account that number keys),
+  with a test that exercises the case the issue is actually about — an account holding no password, no
+  email and no social login recovers access without Telegram. The reminder's placement is a separate UI
+  issue. The `HandleRegister` defect above is filed on its own and is not folded into this task.
