@@ -538,6 +538,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Discipli
 // DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
 // TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.OccurrenceSealedTeacherClientActHandler>();
+// #5160 / DEC-118 / INV-REL-002 — a second, independent subscriber on BookingConfirmed (alongside
+// Payments' OrderOnBookingConfirmedHandler): the no-studio ClientBase write for a venue-less booking.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.AddEventParticipantOnVenuelessBookingConfirmedHandler>();
 // #4377 — DEC-031/DEC-032: accepting a StudioCollaboration must create/link the StudioInstructor roster
 // row the practitioner just consented to. CollaborationActivated had zero subscribers before this.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CollaborationActivatedInstructorRosterHandler>();

@@ -92,21 +92,10 @@ public sealed class OrphanedHandlerGuardTests
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler
         // came off too (#2570) — «Відключити» in notification settings reaches it, and that is a privacy
         // control, not a convenience. The list shrinking with each fix is the only thing keeping it honest.
-        // #5022 (2026-09-05): re-read #4952's shipped implementation (PR #4959) rather than trusting
-        // DEC-107 point 3's premise that the remaining gap was "a caller/surface design, not a domain
-        // gap". It is not: Booking.Create and ActOccurrence.Open/OpenOnSchedule both still require a
-        // non-nullable TenantId, and #4952's own ClassLifecycleSweeper change explicitly skips a
-        // tenantless slot rather than guess at a tenantless attendance model — so there is still no
-        // event anywhere that fires "a person participated in a venue-less event". Redirected to #5126,
-        // which names that gap precisely instead of repeating DEC-107's now-corrected premise (see the
-        // correction note under DEC-107 in docs/domain/decision-log.md).
-        ["AddEventParticipantToClientBaseHandler"] =
-            "#5126 — INV-REL-002/DEC-032's no-studio ClientBase path. DEC-107 point 3 assumed #4952 left only "
-            + "a caller/surface design; #4952's own ClassLifecycleSweeper change shows attendance occurrence "
-            + "anchoring, like Booking.Create, is still tenant-required end to end, so no tenantless "
-            + "booking/attendance signal exists yet for this handler to react to. Not the same scope as the "
-            + "trio below: DEC-107 point 4 split those into #4953, and DEC-097 ruling 5 forbids an automatic "
-            + "edge on participation on CONSENT grounds, which dropping the tenant does not supply",
+        // #5160 (2026-09-06): AddEventParticipantOnVenuelessBookingConfirmedHandler now calls
+        // AddEventParticipantToClientBaseHandler from an IOutboxEventHandler on BookingConfirmed,
+        // filtered to the venue-less (TenantId-null) case #5158/#5159 made reachable. Entry removed —
+        // the handler has a caller.
         // #4902: #2559 CLOSED. Successor #4900 (open Epic, M5) was filed specifically for this gap — its
         // own body names 5 of these 6 handlers (missing GetPublishedLearningPathQueryHandler), but its
         // planned-children scope is "remove LearningPaths from KnownOrphans" wholesale, so all six point
