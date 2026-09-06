@@ -465,7 +465,11 @@ not a second copy of the findings: the alert is the authority on what is current
 paragraph only says that a Critical verdict must not be scrolled past. An agent that starts on a
 Tuesday never sees Monday's alert, which is exactly why the obligation is written here as well.
 
-**Restart the watch after `flowos update`.** A long-running watch keeps the subscription its own binary was built with: one started before flowos-ops#393/#429 shows no alerts at all, silently. This has happened — a watch from a two-day-old CLI showed neither deploy failures nor successes while the operator polled `flowos daemon health` in a loop instead. Rather than polling for a deploy: read the watch, or read the `Update available: daemon <v> CLI <v>` line the CLI prints on every command.
+**REINSTALL the CLI, don't just restart the watch — and know which half a restart can fix.** A long-running watch keeps the subscription its own binary was built with: one started before flowos-ops#393/#429 shows no alerts at all, silently. This has happened — a watch from a two-day-old CLI showed neither deploy failures nor successes while the operator polled `flowos daemon health` in a loop instead. Rather than polling for a deploy: read the watch, or read the `Update available: daemon <v> CLI <v>` line the CLI prints on every command.
+
+This paragraph said *restart* for months, and **a restart never fixed the stated cause**: the new process is the same binary and subscribes to the same compiled list. Only reinstalling the CLI ever did — which is a different action, and the one nobody performs on a schedule (flowos-ops#1846, measured on `pr.auto_merge_disarmed`: the daemon dispatched it, a ten-hour-old watch never carried it, and neither end could see the gap from its own side).
+
+**Since flowos-ops#1846 the event-type half is the DAEMON's.** The watch now asks for the chat plus "everything watchable" and the daemon expands the second half from its own list, so a CLI built after that change cannot go blind to a newer event type at all. **Both ends must be past it** — an older daemon ignores the request and honours the client's list exactly as before. And a CLI older than it is still blind, unfixably so from the server: it does not send the flag, and its render chain silently drops what it cannot classify, so delivery alone would change nothing a reader could see. For those binaries the remedy is still a reinstall.
 
 Then:
 
