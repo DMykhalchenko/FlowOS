@@ -453,6 +453,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>We couldn't find a pending code for this number. Please request a new one.</value>
   </data>
+  <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
+    <value>Enter your name — it becomes the name on your profile.</value>
+  </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Could not create account. Please try again.</value>
   </data>
