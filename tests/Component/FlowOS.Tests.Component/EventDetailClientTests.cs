@@ -849,6 +849,8 @@ public sealed class EventDetailClientTests
         public int ConfirmedCountForSlot { get; set; }
 
         public Task<Booking?> FindAsync(BookingId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        // #5159 — the venue-less counterpart, unexercised in this suite.
+        public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetByClientAsync(TenantId tenantId, BookingClientId clientId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetByClientAcrossTenantsAsync(BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
