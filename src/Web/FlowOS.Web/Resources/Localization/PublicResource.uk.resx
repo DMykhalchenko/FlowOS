@@ -127,8 +127,35 @@
   <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
     <value>Сесія входу завершилася. Спробуйте ще раз.</value>
   </data>
+  <data name="SignIn.Error.EmailNotConfirmed" xml:space="preserve">
+    <value>Цю адресу ще не підтверджено. Ми надіслали на неї лист із посиланням — відкрийте його й увійдіть ще раз.</value>
+  </data>
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
+  </data>
+  <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
+    <value>Заповніть усі поля.</value>
+  </data>
+  <data name="SignIn.Error.PasswordMismatch" xml:space="preserve">
+    <value>Паролі не збігаються.</value>
+  </data>
+  <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
+    <value>Цей номер телефону некоректний. Перевірте цифри і спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.EmailTaken" xml:space="preserve">
+    <value>Цю адресу email уже використовує інший обліковий запис.</value>
+  </data>
+  <data name="SignIn.Error.EmailInvalid" xml:space="preserve">
+    <value>Ця адреса email некоректна.</value>
+  </data>
+  <data name="SignIn.Error.PasswordTooWeak" xml:space="preserve">
+    <value>Цей пароль не відповідає вимогам. Виберіть довший, із літерами та цифрами.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Перевірте дані і спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>Цей номер телефону вже прив'язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
@@ -260,6 +287,27 @@
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Перевірте вхідні: знайдіть лист для підтвердження та натисніть посилання всередині.</value>
+  </data>
+  <data name="SecureAccount.PageTitle" xml:space="preserve">
+    <value>Захистіть акаунт</value>
+  </data>
+  <data name="SecureAccount.Title" xml:space="preserve">
+    <value>Захистіть акаунт</value>
+  </data>
+  <data name="SecureAccount.Risk" xml:space="preserve">
+    <value>Ви зареєструвалися через Telegram. Якщо колись втратите доступ до цього Telegram-акаунту — ваш акаунт FlowOS буде втрачено разом із ним, іншого доказу поки немає. Додайте ще один спосіб входу нижче або пропустіть і зробіть це пізніше в налаштуваннях безпеки.</value>
+  </data>
+  <data name="SecureAccount.SetPassword" xml:space="preserve">
+    <value>Встановити пароль</value>
+  </data>
+  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
+    <value>Продовжити через Google</value>
+  </data>
+  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
+    <value>Продовжити через Meta</value>
+  </data>
+  <data name="SecureAccount.Skip" xml:space="preserve">
+    <value>Поки пропустити</value>
   </data>
   <data name="SecuritySettings.PageTitle" xml:space="preserve">
     <value>Налаштування безпеки</value>
@@ -404,6 +452,12 @@
   </data>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
+    <value>Введіть своє ім'я — воно стане іменем у вашому профілі.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
@@ -2651,6 +2705,9 @@
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Номер телефону оновлено.</value>
   </data>
+  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Введіть ім'я.</value>
   </data>
@@ -3512,6 +3569,9 @@
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Номер підтверджено.</value>
   </data>
+  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
+    <value>Цей номер можна змінити лише підтвердженням нового через Telegram.</value>
+  </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Будь-яка практика</value>
   </data>
@@ -3538,5 +3598,20 @@
   </data>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Контакти</value>
+  </data>
+  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
+    <value>Посилання на профіль</value>
+  </data>
+  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
+    <value>Ваша сторінка: {0}</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
+    <value>Перевіряємо доступність…</value>
+  </data>
+  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
+    <value>Це посилання вільне.</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
+    <value>Стара адреса {0} перестане працювати — закладки, QR-коди та вже надіслані посилання на неї не відкриються. Переадресації немає.</value>
   </data>
 </root>

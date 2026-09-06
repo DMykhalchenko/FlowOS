@@ -630,6 +630,9 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at_utc");
 
+                    b.Property<bool>("IsNewAccountRegistration")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("ResolvedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("resolved_at_utc");

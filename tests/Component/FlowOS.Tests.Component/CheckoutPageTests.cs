@@ -111,21 +111,108 @@ public sealed class CheckoutPageTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
         Assert.Contains("No online payment provider connected", cut.Markup);
+
+        // #5180 (review, Tesseract) — the panel BODY must not name a rail either. It said "Connect
+        // LiqPay", which was true while the gate was LiqPay-only and became false the moment this PR
+        // widened it to IsOnline(): connecting Monobank now satisfies the very gate whose text sends the
+        // studio to configure the acquirer that refused their activation on 2026-09-03.
+        var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+        Assert.DoesNotContain("LiqPay", visible, StringComparison.OrdinalIgnoreCase);
     }
 
-    // #5180 — this page still submits through GenerateLiqPayCheckoutHandler, hardcoded to LiqPay, so a
-    // Monobank-only studio must ALSO see the no-rail panel today, unlike BookingPage's client-facing
-    // online-pay option (#5014), which genuinely supports Monobank via GenerateOnlineCheckoutCommand.
-    // Revisit once #5180 rewires this page's submit path onto that same provider-agnostic command.
+    // #5180 — INVERTED, deliberately. Until this issue, a Monobank-only studio saw the no-rail panel:
+    // the page submitted through GenerateLiqPayCheckoutHandler, so the narrow gate was the honest answer
+    // to a submit path that could only fail. Now the submit path is provider-agnostic, so the same studio
+    // must get the form. The test was not deleted and rewritten — the assertion was turned over, because
+    // the OLD expectation is exactly what regressing this change would restore.
     [Fact]
-    public void NoOnlineRail_ShowsDedicatedPanel_WhenOnlyMonobankIsConnected()
+    public void AMonobankOnlyStudio_GetsTheForm_NotTheNoRailPanel()
     {
         Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.Monobank));
 
         var cut = RenderPage();
 
-        Assert.Empty(cut.FindAll("input[name=checkout-order-id]"));
-        Assert.Contains("No online payment provider connected", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("input[name=checkout-order-id]"));
+        Assert.DoesNotContain("No online payment provider connected", cut.Markup);
+    }
+
+    // The handoff must be the one the RESULT names. A Monobank checkout has no fields to post — its
+    // hosted page is a minted invoice URL — so posting a form to LiqPay's address with empty hidden
+    // inputs would take a studio's payer to the wrong acquirer's error page.
+    [Fact]
+    public async Task AMonobankCheckout_RendersTheMintedInvoiceLink_NotALiqPayForm()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.Monobank));
+        _paymentClient.Provider = PaymentProvider.Monobank;
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        cut.Find("input[name=checkout-order-id]").Change("ORDER-M");
+        cut.Find("input[name=checkout-amount]").Change("10000");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave!());
+
+        // See the note in ALiqPayCheckout_StillRendersTheHostedForm.
+        cut.FindComponent<CheckoutPage>().Render();
+
+        Assert.NotEmpty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
+        Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
+
+        // #5180 (review, Tesseract) — the COPY, which an href assertion cannot see. Before this the CTA
+        // read "Pay via LiqPay" and the hint promised LiqPay's Apple Pay / Google Pay, both rendered
+        // above a monobank link: the one studio this whole change exists for would have been told the
+        // wrong acquirer's name on the button that takes their payer somewhere else.
+        // VISIBLE TEXT, not cut.Markup. The markup carries the acquirer's URL in an href/action, so a
+        // markup-wide search for "LiqPay" answers about the address rather than about the copy — an
+        // instrument that cannot tell the two apart cannot say no about either. (Measured: the positive
+        // control below passed with the hint neutralised, because the URL kept matching.)
+        var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+        Assert.DoesNotContain("LiqPay", visible, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Apple Pay", visible, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Google Pay", visible, StringComparison.OrdinalIgnoreCase);
+
+        // #5047 — monobank's callback route is its own, and the page must supply it; the handler cannot
+        // derive it from LiqPay's, which carries a ?tenantId= the monobank route does not need.
+        Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastMonobankWebHookUrl));
+        Assert.Contains("/payments/mono/callback", _paymentClient.LastMonobankWebHookUrl);
+    }
+
+    // The control for the pair: a LiqPay result must still render the form, so the switch above is a
+    // switch and not a page that has simply stopped rendering forms.
+    [Fact]
+    public async Task ALiqPayCheckout_StillRendersTheHostedForm()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        cut.Find("input[name=checkout-order-id]").Change("ORDER-L");
+        cut.Find("input[name=checkout-amount]").Change("10000");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave!());
+
+        // FlowCreatePanel hands OnSave to a DockKey rendered by FlowDock, OUTSIDE this page's markup, so
+        // in production the re-render comes from FlowDock's event dispatch. Invoking the delegate here is
+        // a plain call, not an event-handler dispatch, so nothing re-renders on its own — the result is in
+        // state and not yet in markup. Re-render the PAGE, not the cascading wrapper: re-rendering the
+        // wrapper drops its Value parameter and throws.
+        cut.FindComponent<CheckoutPage>().Render();
+
+        Assert.NotEmpty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
+        Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
+
+        // #5180 (review, Tesseract) — the POSITIVE half, and it is what holds the negative half up. On
+        // the LiqPay rail the page SHOULD name LiqPay and SHOULD promise the wallet methods, because
+        // there they are true. Without this, the three DoesNotContain assertions in the monobank test are
+        // satisfied by copy that names nothing anywhere: neutralise Checkout.RedirectHint some day — a
+        // plausible tidy-up once the CTA went neutral — and the suite stays green while a LiqPay payer
+        // stops being told which acquirer they are going to.
+        Assert.Contains("LiqPay", string.Concat(cut.Nodes.Select(n => n.TextContent)), StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class NoRailConnections : IPaymentProviderConnectionsClient
@@ -242,20 +329,29 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         public string? LastOrderId { get; private set; }
         public string? LastDescription { get; private set; }
         public string? LastCallbackUrl { get; private set; }
+        public string? LastMonobankWebHookUrl { get; private set; }
         public string? LastReturnUrl { get; private set; }
+
+        // #5180 — which rail this fake answers as. The page must render the handoff the RESULT names, so
+        // a test that could only ever get a LiqPay result could not tell a working switch from a page
+        // that still assumes one rail.
+        public PaymentProvider Provider { get; set; } = PaymentProvider.LiqPay;
 
         public Task<PagedResult<PaymentDto>> GetPaymentsAsync(TenantId tenantId, PaymentStatus? status, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<PaymentDto>([], 0, page, pageSize));
 
-        public Task<LiqPayCheckoutResult> GenerateCheckoutAsync(
+        public Task<OnlineCheckoutResult> GenerateCheckoutAsync(
             TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description,
-            string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+            string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
         {
             LastOrderId = orderId;
             LastDescription = description;
-            LastCallbackUrl = callbackUrl;
+            LastCallbackUrl = liqPayCallbackUrl;
+            LastMonobankWebHookUrl = monobankWebHookUrl;
             LastReturnUrl = returnUrl;
-            return Task.FromResult(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid()));
+            return Task.FromResult(Provider == PaymentProvider.Monobank
+                ? OnlineCheckoutResult.FromMonobank(new MonobankInvoiceResult("https://pay.mbnk.biz/inv-1", Guid.NewGuid(), "inv-1"))
+                : OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));
         }
     }
 }

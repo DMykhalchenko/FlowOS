@@ -212,6 +212,7 @@ public static class DomainErrorCodes
     public static class Practitioner
     {
         public const string DisplayNameRequired = "practitioner.display_name_required";
+        public const string DisplayNameTooLong = "practitioner.display_name_too_long";
         public const string ProfileNotFound = "practitioner.profile_not_found";
         public const string ProfileNotInDraft = "practitioner.profile_not_in_draft";
         public const string ProfileNotActive = "practitioner.profile_not_active";
@@ -224,12 +225,33 @@ public static class DomainErrorCodes
         public const string DisciplineNotFound = "practitioner.discipline_not_found";
         public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
 
+        // #5129 — the owner-editable public handle behind /p/{slug}. Thrown by PractitionerSlug.From
+        // (shape) and SetSlugHandler (uniqueness). The VO itself still spells the literals out: the
+        // Domain layer cannot reference these constants, which live in Application.
+        public const string SlugRequired = "practitioner.slug_required";
+        public const string SlugLengthInvalid = "practitioner.slug_length_invalid";
+        public const string SlugFormatInvalid = "practitioner.slug_format_invalid";
+        public const string SlugAlreadyTaken = "practitioner.slug_already_taken";
+
         // #2818 — the owner-declared practice-start year.
         public const string PracticeSinceInFuture = "practitioner.practice_since_in_future";
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";
         public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
     }
 
+    // #5217 — the Relationships module's SECOND section here, not its first: `Relationships` below
+    // already holds that module's follow-facet codes. The split is by code PREFIX, which is what a
+    // reader matches an exception message against — `student.*` here, `follow.*` there — so a new
+    // student-facet code belongs in this class even though it comes from the same module.
+    public static class Student
+    {
+        public const string DisplayNameRequired = "student.display_name_required";
+        public const string DisplayNameTooLong = "student.display_name_too_long";
+        public const string ProfileNotFound = "student.profile_not_found";
+    }
+
+    // The same module's student-facet codes live in `Student` above (`student.*`); this class carries
+    // the `follow.*` prefix only.
     public static class Relationships
     {
         // #4907 — the followed actor's own block. Thrown by FollowActorHandler when the would-be

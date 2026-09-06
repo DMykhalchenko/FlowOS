@@ -3,7 +3,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
 
-// DEC-095/ADR-0019 (#4545) — see GetPaymentProviderConnectionQuery.
+// DEC-095/ADR-0019 (#4545) — asks by OWNER. A caller that means the studio says so
+// (ConnectionOwner.Studio(tenantId)) rather than having it assumed for them.
 public sealed record GetPaymentProviderConnectionsQuery(ConnectionOwner Owner);
 
 public sealed class GetPaymentProviderConnectionsQueryHandler

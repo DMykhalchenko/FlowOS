@@ -149,7 +149,7 @@ Primary chain:
 ### TRC-014
 - Workflow: Payment Provider Connection Lifecycle
 - Invariants: INV-PAY-009, INV-PAY-010, INV-PAY-011, INV-PAY-012, INV-PAY-013, INV-PAY-014, INV-PAY-015
-- Commands / Queries: ConnectPaymentProviderCommand, RotatePaymentProviderCredentialCommand, UpdatePayoutDestinationCommand, DisconnectPaymentProviderCommand, GetPaymentProviderConnectionsQuery, GetPaymentProviderConnectionQuery
+- Commands / Queries: ConnectPaymentProviderCommand, RotatePaymentProviderCredentialCommand, UpdatePayoutDestinationCommand, DisconnectPaymentProviderCommand, GetPaymentProviderConnectionsQuery
 - Events: PaymentProviderConnected, PaymentProviderCredentialRotated, PayoutDestinationUpdated, PaymentProviderDisconnected
 - Test Focus: one-Connected-per-provider, credential never exposed in plaintext, idempotent disconnect, tenant isolation, disconnect/rotate blocked while a Pending Payment exists
 - Milestone: M5 - Practitioner Platform

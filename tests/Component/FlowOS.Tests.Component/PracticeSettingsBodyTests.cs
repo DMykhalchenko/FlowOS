@@ -66,6 +66,14 @@ public sealed class PracticeSettingsBodyTests : FlowOSTestContext
 
     private sealed class FakePractitionerClient(PlatformActorId actorId) : IPractitionerClient
     {
+
+        // #5129 — the owner-editable public handle. Not exercised here; the body only calls SetSlugAsync
+        // when the value actually changed, so an untouched slug never reaches this.
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
         public PracticeQualitiesDto? Qualities { get; set; }
 
         private readonly PractitionerProfileDto _profile = new(

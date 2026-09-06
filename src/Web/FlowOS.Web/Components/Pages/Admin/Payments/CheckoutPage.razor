@@ -72,17 +72,40 @@
             {
                 <div class="flow-panel flow-state-panel" aria-label="@Localizer["Checkout.ResultAria"]">
                     <p class="flow-inline-message flow-inline-message-success">@Localizer["Checkout.Generated", _checkoutResult.PaymentId]</p>
-                    <p class="flow-muted">@Localizer["Checkout.RedirectHint"]</p>
-                    @* #2869 — the real LiqPay checkout: a native form POST to LiqPay's hosted page, which
-                       renders card + Apple Pay + Google Pay (paytypes) on the payer's supported device.
-                       Opens in a new tab so the Blazor Server circuit survives the navigation; LiqPay
-                       returns the payer to result_url. A plain browser form submit — no script, so
-                       script-src 'self' is unaffected, and form-action is unset (POST allowed). *@
-                    <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
-                        <input type="hidden" name="data" value="@_checkoutResult.Data" />
-                        <input type="hidden" name="signature" value="@_checkoutResult.Signature" />
-                        <button type="submit" class="flow-btn-publish">@Localizer["Checkout.Pay"]</button>
-                    </form>
+                    @* #5180 (review) — the hint is rail-specific and must follow the rail that actually
+                       generated this checkout. The Apple Pay / Google Pay promise is LiqPay's hosted page,
+                       not a property of paying online, so it cannot be rendered above a monobank handoff.
+                       The CTA label beside it is neutral for the same reason — BookingPage's precedent on
+                       the same pair (Booking.PayNow) names no rail at all. *@
+                    <p class="flow-muted">
+                        @(_checkoutResult.Provider == PaymentProvider.Monobank
+                            ? Localizer["Checkout.RedirectHintMonobank"]
+                            : Localizer["Checkout.RedirectHint"])
+                    </p>
+                    @* #5180 — the handoff for whichever rail GENERATED this checkout, in the shape that
+                       rail uses. Which one is OnlineCheckoutResult.Provider's answer, so this switches on
+                       it rather than null-checking the two payload halves. Same pair, same treatment, as
+                       BookingPage (#5047). *@
+                    @if (_checkoutResult.Provider == PaymentProvider.Monobank)
+                    {
+                        @* Monobank mints one invoice page per checkout and answers with its address, so
+                           there are no fields to post. A link is the scriptless equivalent of the form
+                           below: one user gesture, no auto-navigate. *@
+                        <a class="flow-btn-publish" href="@_checkoutResult.MonobankRedirectUrl" target="_blank" rel="noopener">@Localizer["Checkout.Pay"]</a>
+                    }
+                    else
+                    {
+                        @* #2869 — the real LiqPay checkout: a native form POST to LiqPay's hosted page, which
+                           renders card + Apple Pay + Google Pay (paytypes) on the payer's supported device.
+                           Opens in a new tab so the Blazor Server circuit survives the navigation; LiqPay
+                           returns the payer to result_url. A plain browser form submit — no script, so
+                           script-src 'self' is unaffected, and form-action is unset (POST allowed). *@
+                        <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
+                            <input type="hidden" name="data" value="@_checkoutResult.LiqPayData" />
+                            <input type="hidden" name="signature" value="@_checkoutResult.LiqPaySignature" />
+                            <button type="submit" class="flow-btn-publish">@Localizer["Checkout.Pay"]</button>
+                        </form>
+                    }
                 </div>
             }
 
@@ -103,10 +126,10 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
-    // #5175 — distinct from _forbidden: the tenant resolves fine, but has no Connected LiqPay rail
-    // (see the reasoning at the assignment site, #5180).
+    // #5175/#5180 — distinct from _forbidden: the tenant resolves fine, but has no Connected ONLINE rail
+    // at all (see the reasoning at the assignment site).
     private bool _noOnlineRail;
-    private LiqPayCheckoutResult? _checkoutResult;
+    private OnlineCheckoutResult? _checkoutResult;
     private TenantId? _tenantId;
 
     private string MessageClass => _isSuccess
@@ -123,21 +146,20 @@
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
 
-        // #5175/#5180 — deliberately NOT the same "any IsOnline() rail" check BookingPage.razor gates its
-        // client-facing online-pay option with (#5014): THAT check is correct there because BookingPage
-        // submits through the provider-agnostic GenerateOnlineCheckoutCommand. This page still submits
-        // through PaymentClient.GenerateCheckoutAsync → GenerateLiqPayCheckoutHandler, hardcoded to
-        // LiqPay — a Monobank-only studio would pass an IsOnline() check, fill the form, and still fail
-        // on submit, reproducing #5175 one click later instead of fixing it. #5180 (filed, deliberately
-        // not fixed here) is what rewires this submit path; only then should this gate widen to match
-        // FeedPage's/BookingPage's generic check.
+        // #5180 — now the SAME generic IsOnline() check BookingPage.razor gates its client-facing
+        // online-pay option with (#5014), and it is only correct because the submit path below now goes
+        // through the provider-agnostic GenerateOnlineCheckoutCommand. Between #5175 and #5180 this was
+        // deliberately narrower (LiqPay only): widening the gate while the submit path still hardcoded
+        // LiqPay would have let a Monobank-only studio fill the whole form and fail on submit, which is
+        // #5175 reproduced one click later rather than fixed. The gate and the submit path move together
+        // or not at all.
         // `_tenantId is { } tid` already implies `!_forbidden` (defined one line above as `_tenantId is
         // null`), so no separate conjunct is needed.
         _noOnlineRail = _tenantId is { } tid &&
             !(await PaymentConnections.GetConnectionsAsync(PaymentsSubject.Studio(tid.Value), CancellationToken.None))
                 .Any(c => c.Status == "Connected" &&
                     Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
-                    provider == PaymentProvider.LiqPay);
+                    provider.IsOnline());
     }
 
     private async Task SubmitAsync()
@@ -154,11 +176,14 @@
         {
             var description = Localizer["Checkout.OrderDescription", _orderId].Value;
             var baseUrl = Nav.BaseUri.TrimEnd('/');
-            var callbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId.Value.Value}";
+            // Both routes, not one derived from the other: LiqPay's carries `?tenantId=`, monobank's needs
+            // none (ProcessMonobankCallbackHandler resolves the payment by invoiceId alone). #5047.
+            var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId.Value.Value}";
+            var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
             var returnUrl = $"{baseUrl}/admin/payments";
             _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
                 _tenantId.Value, _selectedClient.Id, _orderId, amountKopecks,
-                description, callbackUrl, returnUrl,
+                description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
                 CancellationToken.None);
 
             _isSuccess = true;

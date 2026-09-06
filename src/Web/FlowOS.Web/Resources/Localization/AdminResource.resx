@@ -1274,7 +1274,7 @@
     <value>No online payment provider connected</value>
   </data>
   <data name="Checkout.NoRailBody" xml:space="preserve">
-    <value>Connect LiqPay before creating an online checkout link — otherwise there is nothing for the client to pay through.</value>
+    <value>Connect an online payment provider before creating a checkout link — otherwise there is nothing for the client to pay through.</value>
   </data>
   <data name="Checkout.NoRailAction" xml:space="preserve">
     <value>Go to payment settings</value>
@@ -1312,8 +1312,11 @@
   <data name="Checkout.RedirectHint" xml:space="preserve">
     <value>Opens LiqPay in a new tab — card, Apple Pay and Google Pay on supported devices.</value>
   </data>
+  <data name="Checkout.RedirectHintMonobank" xml:space="preserve">
+    <value>Opens the monobank payment page in a new tab.</value>
+  </data>
   <data name="Checkout.Pay" xml:space="preserve">
-    <value>Pay via LiqPay</value>
+    <value>Pay</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Data</value>

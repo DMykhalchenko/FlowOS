@@ -73,6 +73,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | `page` | anon |
+| `/account/secure-your-account` | `Account/SecureYourAccountPage.razor` | `page` | auth — the only step in this table reached from a NEW-registration branch of the Telegram sign-in door rather than typed/clicked to (#5138) |
 | `/account/sign-out` | `Account/SignOutPage.razor` | `page` | auth |
 | `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | `page` | anon (middleware redirect) |

@@ -127,8 +127,35 @@
   <data name="SignIn.Error.PhoneSessionExpired" xml:space="preserve">
     <value>Sign-in session expired. Please try again.</value>
   </data>
+  <data name="SignIn.Error.EmailNotConfirmed" xml:space="preserve">
+    <value>This address has not been confirmed yet. We have sent a confirmation link to it — open the link, then sign in again.</value>
+  </data>
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Could not complete sign-up: no email address was found for this account.</value>
+  </data>
+  <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
+    <value>All fields are required.</value>
+  </data>
+  <data name="SignIn.Error.PasswordMismatch" xml:space="preserve">
+    <value>The two passwords do not match.</value>
+  </data>
+  <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
+    <value>That phone number is not valid. Check the digits and try again.</value>
+  </data>
+  <data name="SignIn.Error.EmailTaken" xml:space="preserve">
+    <value>This email address is already used by another account.</value>
+  </data>
+  <data name="SignIn.Error.EmailInvalid" xml:space="preserve">
+    <value>That email address is not valid.</value>
+  </data>
+  <data name="SignIn.Error.PasswordTooWeak" xml:space="preserve">
+    <value>That password does not meet the requirements. Choose a longer one, with a mix of letters and digits.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFailed" xml:space="preserve">
+    <value>Could not create the account. Check the details and try again.</value>
   </data>
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>This phone number is already linked to another account. Try signing in with that account instead.</value>
@@ -260,6 +287,27 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Check your inbox for a verification email and click the link inside.</value>
+  </data>
+  <data name="SecureAccount.PageTitle" xml:space="preserve">
+    <value>Secure your account</value>
+  </data>
+  <data name="SecureAccount.Title" xml:space="preserve">
+    <value>Secure your account</value>
+  </data>
+  <data name="SecureAccount.Risk" xml:space="preserve">
+    <value>You signed up with Telegram. If you ever lose access to that Telegram account, your FlowOS account is lost with it — there is no other proof of who you are yet. Add one more way in below, or skip and do it later from Security settings.</value>
+  </data>
+  <data name="SecureAccount.SetPassword" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
+    <value>Continue with Google</value>
+  </data>
+  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
+    <value>Continue with Meta</value>
+  </data>
+  <data name="SecureAccount.Skip" xml:space="preserve">
+    <value>Skip for now</value>
   </data>
   <data name="SecuritySettings.PageTitle" xml:space="preserve">
     <value>Security Settings</value>
@@ -404,6 +452,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>We couldn't find a pending code for this number. Please request a new one.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
+    <value>Enter your name — it becomes the name on your profile.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Could not create account. Please try again.</value>
@@ -2651,6 +2705,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Phone number updated.</value>
   </data>
+  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Enter a name.</value>
   </data>
@@ -3512,6 +3569,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Number verified.</value>
   </data>
+  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
+    <value>This number can only be changed by proving a new one through Telegram.</value>
+  </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Any kind of practice</value>
   </data>
@@ -3538,5 +3598,20 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Contact</value>
+  </data>
+  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
+    <value>Profile link</value>
+  </data>
+  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
+    <value>Your page: {0}</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
+    <value>Checking availability…</value>
+  </data>
+  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
+    <value>This link is free.</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
+    <value>The old address {0} will stop working — bookmarks, QR codes and links you have already shared will not open it. There is no redirect.</value>
   </data>
 </root>

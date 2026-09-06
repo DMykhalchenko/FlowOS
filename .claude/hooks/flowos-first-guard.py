@@ -183,11 +183,25 @@ def _is_raw_merge(name, rest):
 
     The API form must carry PUT. `gh api …/pulls/<n>/merge` with no method is a GET — the read-only
     "is it merged?" probe — and blocking a read would be a false positive.
+
+    `--auto` and `--disable-auto` are NOT merges and are allowed (flowos-ops#1830). They share the
+    verb and nothing else: `--disable-auto` cancels a pending auto-merge, and `--auto` ARMS GitHub's
+    native auto-merge, which lands the merge later and only once branch protection is satisfied.
+    Blocking them was this guard matching the command instead of its effect — and it blocked the
+    owner's standing instruction (2026-09-06): "на обеих репах нужно создавать пр с автомерджем".
+    A guard that makes the mandated workflow impossible is routed around, and then it guards nothing.
+
+    What this deliberately does NOT claim: that `--auto` is as safe as `flowos pr merge`. It is not —
+    it delegates to branch protection, which does not consult the daemon's CI run table, the
+    `@flowos hold` marker, or the head-sha pin. That gap is real and is flowos-ops#1830's subject; it
+    is a policy question about which gate applies, not something this hook can settle by refusing.
+    A BARE `gh pr merge` still lands a merge here and now with nothing consulted at all, and stays
+    blocked.
     """
     if name != "gh":
         return False
     if rest[:2] == ["pr", "merge"]:
-        return True
+        return not any(tok in ("--auto", "--disable-auto") for tok in rest)
     if rest[:1] == ["api"] and _has_put_method(rest):
         return any(
             "/pulls/" in tok and tok.rstrip("/").endswith("/merge") for tok in rest

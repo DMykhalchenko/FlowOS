@@ -1,0 +1,84 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/account/secure-your-account"
+@layout AccountLayout
+@using Microsoft.AspNetCore.Authentication
+@using FlowOS.Web.Account
+@using FlowOS.Web.Localization
+@inject IAuthenticationSchemeProvider SchemeProvider
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["SecureAccount.PageTitle"] — FlowOS</PageTitle>
+
+<div class="secure-form">
+    <h1 class="secure-title">@Localizer["SecureAccount.Title"]</h1>
+    <p class="secure-risk">@Localizer["SecureAccount.Risk"]</p>
+
+    @* #5138 — DEC-116's invariant, restated where it matters: every action on this page ADDS a way in,
+       none of them can ever change the phone. Google/Meta link to the SAME authenticated endpoints
+       Security settings uses (AddLoginAsync against the signed-in user); the password form posts to the
+       same /account/change-password AddPasswordAsync branch. Nothing here is a parallel mechanism. *@
+    <form method="post" action="/account/change-password" class="secure-pw">
+        @* #5138 — always empty, never rendered as a visible field: an account reaching this page was
+           just created and has no password to type here. ChangePasswordRequest's form-data mapper
+           requires the KEY present in the POST body regardless of nullability, so omitting this
+           entirely (as this page did before the gap was found) 400s on every submit — the same defect
+           just fixed on SecuritySettingsBody's own equivalent row. *@
+        <input type="hidden" name="CurrentPassword" value="" />
+        <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
+                       Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" />
+        <FlowLineField Label="@Localizer["SecuritySettings.ConfirmPassword"]"
+                       Name="ConfirmPassword" Type="password" Autocomplete="new-password" Required="true" />
+        <button type="submit" class="flow-button flow-button-primary flow-button-md">
+            @Localizer["SecureAccount.SetPassword"]
+        </button>
+    </form>
+
+    @if (_googleConfigured || _facebookConfigured)
+    {
+        <div class="secure-social">
+            @if (_googleConfigured)
+            {
+                <form method="post" action="/account/link-google">
+                    <button type="submit" class="flow-button flow-button-secondary flow-button-md">
+                        @Localizer["SecureAccount.ContinueWithGoogle"]
+                    </button>
+                </form>
+            }
+            @if (_facebookConfigured)
+            {
+                <form method="post" action="/account/link-facebook">
+                    <button type="submit" class="flow-button flow-button-secondary flow-button-md">
+                        @Localizer["SecureAccount.ContinueWithFacebook"]
+                    </button>
+                </form>
+            }
+        </div>
+    }
+
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+
+    <AuthDock AriaLabel="@Localizer["SecureAccount.Title"]">
+        <a href="/me/feed" class="adk adk-confirm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Localizer["SecureAccount.Skip"]</span>
+        </a>
+    </AuthDock>
+</div>
+
+@code {
+    // #3842 — the same question every other provider row in this funnel asks before rendering a live
+    // button: a row for a scheme AddSocialProviders never registered posts into a Results.Challenge that
+    // throws, which the browser sees as a blank 500.
+    private bool _googleConfigured;
+    private bool _facebookConfigured;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var schemes = await SchemeProvider.GetAllSchemesAsync();
+        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
+    }
+}

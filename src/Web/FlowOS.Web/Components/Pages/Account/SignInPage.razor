@@ -9,6 +9,7 @@
 @attribute [AllowAnonymous]
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Authentication
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Account
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -54,6 +55,7 @@
                            Type="text"
                            Autocomplete="name"
                            Required="true"
+                           MaxLength="@ProfileDisplayName.MaxLength"
                            Value="@_fullName" />
 
             @* #4788 — mandatory, and `type=tel` so a phone keypad opens rather than a full keyboard.
@@ -289,10 +291,27 @@
         "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"].Value,
         "phone_session_expired"    => Localizer["SignIn.Error.PhoneSessionExpired"].Value,
         "phone_no_email"           => Localizer["SignIn.Error.PhoneNoEmail"].Value,
+        // #5191 — an external login matched an account by an address that account never PROVED, so it was
+        // refused rather than let in, and a confirmation letter was sent to the address. Deliberately says
+        // "confirm the address and try again" and NOT which account or provider matched: this door is
+        // reachable by anyone with any Google account, so naming what was found would make it an oracle
+        // for which addresses are registered.
+        "email_not_confirmed"      => Localizer["SignIn.Error.EmailNotConfirmed"].Value,
         // #5143/DEC-117 — the typed number is already someone else's account key (UserName is the
         // canonical phone, unique). Sent to sign-in rather than back to the phone form: retyping a
         // different number is not the fix, since this genuinely IS the person's own number.
         "phone_already_registered" => Localizer["SignIn.Error.PhoneAlreadyRegistered"].Value,
+        // #5201 — the register POST's own rejections. They used to travel as English SENTENCES and reach
+        // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
+        // finally gets these five messages in Ukrainian.
+        "register_fields_required" => Localizer["SignIn.Error.RegisterFieldsRequired"].Value,
+        "display_name_too_long"    => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
+        "password_mismatch"        => Localizer["SignIn.Error.PasswordMismatch"].Value,
+        "phone_number_invalid"     => Localizer["SignIn.Error.PhoneNumberInvalid"].Value,
+        "email_taken"              => Localizer["SignIn.Error.EmailTaken"].Value,
+        "email_invalid"            => Localizer["SignIn.Error.EmailInvalid"].Value,
+        "password_too_weak"        => Localizer["SignIn.Error.PasswordTooWeak"].Value,
+        "register_failed"          => Localizer["SignIn.Error.RegisterFailed"].Value,
         // #2168 — an invite link that no longer works must say WHICH way it failed. "This link doesn't work"
         // sends the person to ask the practitioner a question the practitioner also cannot answer.
         "invite_unknown"                 => Localizer["Auth.Invite.Unknown"].Value,
@@ -300,7 +319,11 @@
         "crm.invitation_already_accepted"=> Localizer["Auth.Invite.AlreadyAccepted"].Value,
         "crm.invitation_revoked"         => Localizer["Auth.Invite.Revoked"].Value,
         "crm.client_already_linked_to_different_actor" => Localizer["Auth.Invite.LinkedElsewhere"].Value,
-        not null                   => Error,
+        // #5201 — there is deliberately NO arm echoing an unrecognised value. The banner renders only
+        // strings this product authored: the value is chosen entirely by whoever composes the link, and
+        // an echoed one appeared as our own message, in our own error styling, on the authentication
+        // surface (measured live on staging AND production 2026-09-06). `/account/register?error=` is
+        // forwarded here, so this switch is the single sink for both doors.
         _                          => null,
     };
 }

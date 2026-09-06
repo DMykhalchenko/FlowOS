@@ -45,6 +45,17 @@
     text-transform: uppercase;
 }
 
+/* #5171 — the Telegram code-entry reveal, now a sibling of the AssistRow instead of living in its
+   Trailing slot (Trailing's `flex: 0 0 auto` refused to shrink the Connect link + input + Confirm
+   button, so the slot outgrew the row and printed over the title). Same shape as `.ns-qh-window`
+   below: the row's own 16px inset, no box. */
+.ns-telegram-code {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px 8px;
+}
+
 /* #2677 — `.ns-note` was used in the markup and DEFINED NOWHERE, so the sentence rendered as raw
    full-bleed body text: no gutter, no muted colour, sitting hard against both edges while every row above it
    kept a 16px inset. A class that does not exist fails silently — the browser drops the selector and renders
