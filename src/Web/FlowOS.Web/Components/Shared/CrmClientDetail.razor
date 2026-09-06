@@ -127,10 +127,13 @@
         }
     </div>
 
-    @* Контакт section — #4789: a channel becomes a clickable contact action only when the platform holds
-       affirmative proof of it (verified email/phone, connected Telegram). An unverified/unconnected
-       channel stays plain text, no action at all — never disabled, never an invite (owner ruling,
-       docs/ui/components/CrmClientDetail/spec.md). *@
+    @* Контакт section — #4789: email stays gated on verification (mailto: only when IsEmailConfirmed) and
+       Telegram stays gated on a connected binding, each still "no action at all, never disabled, never
+       an invite" per the 2026-08-30 owner ruling (docs/ui/components/CrmClientDetail/spec.md).
+       Phone is different since #5232 (owner ruling, 2026-09-06): a client's phone number is captured on
+       Client regardless of any linked platform account, so most walk-in clients — no FlowOSUser, no
+       verification possible at all — were showing plain text where a call button belongs. tel: now
+       renders whenever a phone exists, independent of IsPhoneVerified. *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
         <div class="cc-row">
@@ -148,14 +151,8 @@
         {
             <div class="cc-row">
                 <FlowIcon Name="phone" Size="16" />
-                @if (Card.IsPhoneVerified == true)
-                {
-                    <a class="cc-row-val cc-row-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
-                }
-                else
-                {
-                    <span class="cc-row-val">@Card.Phone</span>
-                }
+                @* #5232 — no longer gated on IsPhoneVerified; see the comment above this section. *@
+                <a class="cc-row-val cc-row-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
             </div>
         }
         @if (Card.IsTelegramConnected && OnMessageClick.HasDelegate)
