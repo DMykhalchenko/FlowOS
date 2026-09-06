@@ -40,21 +40,35 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
 
 - **Email** — the email text becomes a `mailto:` link when `ClientCardModel.IsEmailConfirmed` is true
   (the client's `FlowOSUser.EmailConfirmed`, ASP.NET Identity's own field); otherwise plain text, unchanged.
-- **Phone** — the phone text becomes a `tel:` link when `ClientCardModel.IsPhoneVerified` is true;
-  otherwise plain text, unchanged. `IsPhoneVerified` is `null` when the client has no phone at all
-  (nothing to verify), distinct from `false` (has a phone, not yet confirmed) — the row itself already
-  only renders when `!string.IsNullOrWhiteSpace(Card.Phone)`.
-- **Telegram** — a new row renders, with a message action, only when `ClientCardModel.IsTelegramConnected`
-  is true (an Active `TelegramIdentityBinding` for the client's linked actor). No row at all otherwise.
-- **A channel that is not yet verified/connected renders NO action and (Telegram) no row at all —
-  owner ruling, 2026-08-30.** Explicitly rejected: a disabled/greyed button (conflicts with this
-  component's own "never a dead button" convention, #2067) and an "invite to connect" affordance (new
-  product behavior beyond this task's additive-only framing). Connecting Telegram happens elsewhere
-  (the client's own `/me/settings` → Сповіщення, already shipped, #2570) — this card only ever *reads*
-  connection state, never mints an invite from here.
-- **All three flags require `Client.LinkedActorId`** — an unlinked (walk-in/staff-entered) client has no
-  `FlowOSUser` and no `PlatformActorId` to check, so all three flags are `false`/`null` and the card shows
-  exactly what it shows today (plain text, no actions).
+- **Phone — `tel:` renders whenever a phone number exists, verified or not (owner ruling, 2026-09-06,
+  #5232).** This **narrows** the 2026-08-30 ruling below; it does not overturn it — see the dated note
+  right after this list for what changed and why. `ClientCardModel.IsPhoneVerified` is no longer read by
+  this row's rendering; the field is kept (still resolved, still correct) because deleting it moves the
+  UserManager composition in `CrmAdminClient.GetClientCardAsync`, which is out of this additive change's
+  scope, not because it drives anything today. The row itself still only renders when
+  `!string.IsNullOrWhiteSpace(Card.Phone)`.
+- **Telegram — unchanged, deliberately out of #5232's scope.** A row renders, with a message action,
+  only when `ClientCardModel.IsTelegramConnected` is true (an Active `TelegramIdentityBinding` for the
+  client's linked actor) **and** `OnMessageClick.HasDelegate`. **The second half of that gate is never
+  satisfied today** — `OnMessageClick` is declared on this component but no caller in the codebase wires
+  it (`FeedPage.razor`'s `<ClientDetail>` passes `OnBookClick`/`OnPaymentClick` only), so the Telegram row
+  — and the FlowPlate's «Написати» button, which shares the same callback — render nothing for *any*
+  client, connected or not. That is a real, separate defect (a "message this client" feature that does
+  not exist yet, not a verification-gate question), tracked as #5239 rather than folded into #5232's
+  additive, phone-only scope.
+- **Email is unchanged.** `IsEmailConfirmed` still gates the `mailto:` link exactly as the 2026-08-30
+  ruling describes — #5232's owner request named phone and Telegram only.
+- **The 2026-08-30 ruling still stands for Telegram and email: an unverified/unconnected channel there
+  renders NO action, never a disabled button, never an "invite to connect" affordance.** #5232 changed
+  only the *predicate* phone's `tel:` link is gated on (existence, not verification) — the ruling's own
+  reasoning (no dead button, no new "connect" product surface invented here) is untouched, and still
+  governs Telegram and email exactly as written.
+- **`Client.LinkedActorId` no longer gates the phone action.** It still gates `IsEmailConfirmed` and
+  `IsTelegramConnected` — an unlinked (walk-in/staff-entered) client has no `FlowOSUser`/`PlatformActorId`
+  to check either against, so those two stay `false`. Phone is different: the number itself is captured
+  directly on `Client` regardless of any linked account, which is exactly why gating its *display* on an
+  unrelated account-linking fact was the reported defect — most of a studio's clients are exactly this
+  case (walk-in, no platform account, a phone number on file).
 - The Telegram action reuses the existing `OnMessageClick` callback (declared on this component since
   #1631, previously unwired) rather than a new parameter — both are "message this client"; the row itself
   still only renders when `OnMessageClick.HasDelegate` (never a dead button, #2067).
