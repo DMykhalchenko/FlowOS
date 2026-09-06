@@ -67,7 +67,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -992,6 +992,7 @@
                    /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
                 <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                               OnChanged="ClientChanged" OnClose="ClearSelection"
+                              OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))" />
             }
@@ -1032,7 +1033,7 @@
             }
             else if (_sendOpen && _tenantId is { } sendTenant)
             {
-                <SendNotificationSheet TenantId="@sendTenant.Value"
+                <SendNotificationSheet TenantId="@sendTenant.Value" PresetClient="@_sendPresetClient"
                                        OnSent="SheetActionDone" OnClose="ClearSelection" />
             }
             else if (_wlJoinOpen && _tenantId is { } wlTenant)
@@ -1902,6 +1903,9 @@
 
     // ── «Надіслати» — the notification send form (#2514), moved into SendNotificationSheet (#2964) ──
     private bool _sendOpen;
+    // #5239 — the client, when opened from CrmClientDetail's «Написати» action. Null for the
+    // Notifications cell's own generic trigger, same split as _recordPresetClient above.
+    private ClientDto? _sendPresetClient;
 
     private void OpenSendSheet()
     {
@@ -1909,6 +1913,18 @@
         ClearSelection();
         _sendOpen = true;
     }
+
+    // #5239 — opened from a client's own detail («Написати» in its FlowPlate, or the Контакт section's
+    // Telegram row): that client already answered "who to message", so it goes in locked rather than
+    // through the sheet's own FlowClientPicker. Same reasoning as OpenRecordFromClient below.
+    private void OpenSendFromClient(ClientDto client)
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _sendPresetClient = client;
+        _sendOpen = true;
+    }
+
     private void ClearSelection()
     {
         _selectedBooking = null;
@@ -1932,6 +1948,7 @@
         _recordOpen = false;
         _recordPresetClient = null;
         _sendOpen = false;
+        _sendPresetClient = null;
         _wlJoinOpen = false;
     }
 

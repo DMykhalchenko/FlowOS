@@ -1,10 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* SlotDetail — the «Заняття» detail sheet (#2532). Actions live on the contextual dock (family law,
    #2416), never on the row.
-   Deliberately NOT EventDetail: that sheet is the CLASS as a student sees it, and it cannot even resolve a
-   Draft slot (GetEventDetail returns nothing for one — verified live: «Подію не знайдено»). Making it
-   resolve drafts would change what a class detail MEANS for every viewer; that is a decision of its own,
-   not a fold PR's.
+   Deliberately NOT EventDetail: that sheet is the CLASS as a student sees it, opened from a booking/
+   feed row, with its own booking dock keys and cross-module composition (CRM/Payments/Booking) this
+   admin sheet has no use for. (This comment used to claim GetEventDetail "cannot even resolve a Draft
+   slot" — verified live in #5233 to be false: a Draft renders fully on /me/event/{id}. The real reason
+   to stay separate is content/composition, not resolution — see DetailSheet/spec.md → "Body content
+   parity".) Making SlotDetail fold into EventDetail would change what a class detail MEANS for every
+   viewer; that is a decision of its own, not a fold PR's.
      · «Відкрити запис» — Draft only. The domain refuses re-opening an open slot, and a key that cannot
        succeed is the same lie as a chevron that opens nothing (#2506).
      · «Скасувати» — a DANGER key with a reason code, and never on an already-cancelled class. Reason
@@ -13,6 +16,7 @@
        not a body switch: it mutates THIS sheet's own aggregate, and component-canon §6b's «a row control
        that mutates FlowOS state ... belongs on the dock» has no exception for a toggle. *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Scheduling.Domain.Entities
@@ -26,23 +30,64 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="spd-shell">
-    <header class="spd-hero">
-        <div class="spd-hero-ctx">@StatusLabel</div>
-        <h1 class="spd-hero-title">@Slot.Title</h1>
-        <div class="spd-hero-sub">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</div>
+<div class="sld-shell">
+    @* #5233 — hero photo band, same CoverImageUrl ?? HallPhotoUrl fallback EventDetail's hero uses
+       (#3304): a class with no cover of its own happens in a room, and the room has a photo. Always
+       rendered (empty-state tile as the last resort) so the band is a stable landmark either way,
+       mirroring EventDetail's own reasoning for its hero. See DetailSheet/spec.md → "Body content
+       parity" for why this is a content addition, not a fold into EventDetail. *@
+    @if (!string.IsNullOrEmpty(_hostDetail?.HeroImageUrl))
+    {
+        <div class="sld-hero-photo">
+            <img src="@_hostDetail!.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
+        </div>
+    }
+    else
+    {
+        <div class="sld-hero-photo sld-hero-photo--empty" aria-hidden="true">
+            <FlowIcon Name="image" Size="28" />
+        </div>
+    }
+    <header class="sld-hero">
+        <div class="sld-hero-ctx">@StatusLabel</div>
+        <h1 class="sld-hero-title">@Slot.Title</h1>
+        <div class="sld-hero-sub">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</div>
     </header>
 
-    <div class="spd-rows">
-        <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-            <span class="spd-row-tx">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
+    <div class="sld-rows">
+        <div class="sld-row">
+            <span class="sld-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+            <span class="sld-row-tx">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
         </div>
-        <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="person" Size="18" /></span>
-            <span class="spd-row-tx">@Localizer["Slot.Capacity"]</span>
-            <span class="spd-row-rt">@Slot.Capacity</span>
+        @* #5233 — teacher/hall, aligned with EventDetail's own rows; omitted when unassigned, same as
+           EventDetail omits its hall row for a slot with no HallId. *@
+        @if (!string.IsNullOrEmpty(_hostDetail?.InstructorDisplayName))
+        {
+            <div class="sld-row">
+                <span class="sld-row-ic"><FlowIcon Name="person" Size="18" /></span>
+                <span class="sld-row-tx">@_hostDetail!.InstructorDisplayName</span>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(_hostDetail?.HallName))
+        {
+            <div class="sld-row">
+                <span class="sld-row-ic"><FlowIcon Name="room" Size="18" /></span>
+                <span class="sld-row-tx">@_hostDetail!.HallName</span>
+            </div>
+        }
+        <div class="sld-row">
+            <span class="sld-row-ic"><FlowIcon Name="person" Size="18" /></span>
+            <span class="sld-row-tx">@Localizer["Slot.Capacity"]</span>
+            <span class="sld-row-rt">@Slot.Capacity</span>
         </div>
+        @* #5233 — price, same null/zero/priced rendering as EventDetail's price row (#2245). *@
+        @if (_hostDetail?.PriceKopecks is { } priceKopecks)
+        {
+            <div class="sld-row">
+                <span class="sld-row-ic"><FlowIcon Name="payment" Size="18" /></span>
+                <span class="sld-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
+            </div>
+        }
     </div>
 
     @* #4471 — the studio-admin unavailable indicator (Feature #4401): the assigned instructor has a
@@ -53,14 +98,14 @@
        Title/reason/personal-event content ever reaches this component (DoD, #4435). *@
     @if (_isUnavailable)
     {
-        <div class="spd-rows">
-            <span class="spd-badge spd-badge--unavailable">@Localizer["Slot.Unavailable"]</span>
+        <div class="sld-rows">
+            <span class="sld-badge sld-badge--unavailable">@Localizer["Slot.Unavailable"]</span>
         </div>
     }
 
     @if (_askingReason)
     {
-        <div class="spd-rows">
+        <div class="sld-rows">
             <input class="pay-input" type="text" maxlength="120"
                    placeholder="@Shared["Common.ReasonCode"]"
                    value="@_reasonCode"
@@ -93,6 +138,11 @@
     // (Feature #4401, studio-admin half). Loaded async in OnParametersSetAsync below.
     private bool _isUnavailable;
 
+    // #5233 — the host's own descriptive view of this class (hero photo, teacher, hall, price), fetched
+    // alongside _isUnavailable below. Null while loading or when the slot resolves nothing extra (the
+    // markup above tolerates null throughout — every field it reads is nullable on the DTO too).
+    private SlotHostDetailDto? _hostDetail;
+
     // #5025 — held locally rather than read off Slot on every render: the toggle's own success is what
     // flips the key's label, and the host's reload that refreshes the DTO arrives afterwards (or, for a
     // host that reuses the instance without re-fetching, not at all). Seeded on selection-change below.
@@ -118,6 +168,7 @@
         _askingReason = false;
         _reasonCode = string.Empty;
         _isUnavailable = false;
+        _hostDetail = null;
         _includeInPublicFeed = Slot.IncludeInPublicFeed;
         RefreshDock();
 
@@ -130,11 +181,16 @@
         // directly, the same way EventDetail.LoadAsync's outer awaits do. Losing it threw "the current
         // thread is not associated with the Dispatcher" live (#4471 self-review) — caught only by an
         // actual click, exactly the class of bug a screenshot cannot catch.
-        var unavailable = await ScheduleClient
-            .HasPractitionerUnavailableConflictAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None);
+        var tenantId = new TenantId(TenantId);
+        var unavailableTask = ScheduleClient.HasPractitionerUnavailableConflictAsync(tenantId, Slot.Id, CancellationToken.None);
+        // #5233 — fetched alongside the conflict check under the same generation guard: both are
+        // per-selection loads on the one SlotDetail instance FeedPage reuses across rows.
+        var hostDetailTask = ScheduleClient.GetSlotHostDetailAsync(tenantId, Slot.Id, CancellationToken.None);
+        await Task.WhenAll(unavailableTask, hostDetailTask);
         if (gen != _gen) return;
 
-        _isUnavailable = unavailable;
+        _isUnavailable = unavailableTask.Result;
+        _hostDetail = hostDetailTask.Result;
         StateHasChanged();
     }
 

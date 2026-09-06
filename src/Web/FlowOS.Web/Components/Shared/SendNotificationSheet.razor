@@ -34,10 +34,23 @@
                 Placeholder="@AdminLocalizer["Notifications.ChooseTemplate"]"
                 Options="NotificationTemplateOptions" Disabled="@_busy" />
 
-    <FlowClientPicker TenantId="TenantVo"
-                      Selected="@_client"
-                      SelectedChanged="@((ClientDto? c) => { _client = c; RefreshDock(); })"
-                      Label="@AdminLocalizer["Notifications.Recipient"]" />
+    @* #5239 — opened from a known client (CrmClientDetail's «Написати» action / Telegram contact row),
+       PresetClient answers "who" and renders read-only, the same hand-off RecordPaymentSheet's
+       PresetClient already established for «Оплата» (#4797). Otherwise the FlowClientPicker below asks. *@
+    @if (PresetClient is { } locked)
+    {
+        <div class="sns-client-locked" aria-label="@AdminLocalizer["Notifications.Recipient"]">
+            <span class="sns-client-locked-label">@AdminLocalizer["Notifications.Recipient"]</span>
+            <span class="sns-client-locked-name">@locked.FirstName @locked.LastName</span>
+        </div>
+    }
+    else
+    {
+        <FlowClientPicker TenantId="TenantVo"
+                          Selected="@_client"
+                          SelectedChanged="@((ClientDto? c) => { _client = c; RefreshDock(); })"
+                          Label="@AdminLocalizer["Notifications.Recipient"]" />
+    }
 
     @if (SelectedTemplate?.RequiresCorrelationKey == true)
     {
@@ -61,6 +74,9 @@
     // Raised after a notification is queued — the feed reloads the active group.
     [Parameter] public EventCallback OnSent { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    // #5239 — set when opened from a known client (CrmClientDetail's «Написати»); locks the recipient
+    // the same way RecordPaymentSheet's PresetClient already does for «Оплата» (#4797).
+    [Parameter] public ClientDto? PresetClient { get; set; }
 
     private string _channel = NotificationChannel.Telegram.ToString();
     private string? _templateKey;
@@ -84,7 +100,7 @@
     // retired form enforced. Submitting without it produced a domain ArgumentException, not a message.
     private bool CanSend =>
         !_busy
-        && _client is not null
+        && (PresetClient ?? _client) is not null
         && !string.IsNullOrWhiteSpace(_templateKey)
         && (SelectedTemplate?.RequiresCorrelationKey != true || !string.IsNullOrWhiteSpace(_correlationKey));
 
@@ -114,8 +130,11 @@
 
     private async Task ConfirmAsync()
     {
-        if (!CanSend || _client is null)
+        if (!CanSend)
             return;
+
+        // CanSend is what guarantees this non-null (same as RecordPaymentSheet's own PresetClient use).
+        var client = PresetClient ?? _client!;
 
         _busy = true;
         _notice = null;
@@ -128,7 +147,7 @@
                 Enum.Parse<NotificationChannel>(_channel),
                 _templateKey!,
                 // The typed recipient ref the module stores; the cell reads it back and resolves the name.
-                $"client:{_client.Id}",
+                $"client:{client.Id}",
                 // Not string.Empty: ux_notification_requests_inapp_correlation dedups InApp on
                 // (tenant, recipient, correlation_key, template_key) with NO status filter — "" is an
                 // ordinary value to that unique index, so a blank key would collapse every future send of

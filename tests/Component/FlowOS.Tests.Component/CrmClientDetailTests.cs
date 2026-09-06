@@ -172,6 +172,10 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Contains("maria@example.com", cut.Markup);
     }
 
+    // #5232 — owner ruling, 2026-09-06: tel: renders whenever a phone number exists, regardless of
+    // IsPhoneVerified. Most of a studio's clients are walk-ins with no linked platform account at all
+    // (no FlowOSUser ⇒ IsPhoneVerified permanently null/false), so gating the call button on an
+    // unrelated account-linking fact hid it from exactly the clients a studio actually has.
     [Fact]
     public void PhoneRendersAsTelLink_WhenVerified()
     {
@@ -183,15 +187,38 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PhoneRendersAsPlainText_WhenUnverifiedOrAbsent()
+    public void PhoneRendersAsTelLink_WhenUnverified()
     {
-        var unverified = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card,
             MakeCard("Active", isErased: false, phone: "+380501234567", isPhoneVerified: false)));
-        Assert.Empty(unverified.FindAll("a.cc-row-link"));
 
-        var noPhone = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+        var link = cut.Find("a.cc-row-link");
+        Assert.Equal("tel:+380501234567", link.GetAttribute("href"));
+    }
+
+    // The unlinked/walk-in case the owner's report was actually about: no FlowOSUser at all, so
+    // IsPhoneVerified is never true — the exact state that used to hide the call button.
+    [Fact]
+    public void PhoneRendersAsTelLink_WhenUnlinked_NoPlatformAccountToVerifyAgainst()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card,
+            MakeCard("Active", isErased: false, phone: "+380501234567", isPhoneVerified: null)));
+
+        var link = cut.Find("a.cc-row-link");
+        Assert.Equal("tel:+380501234567", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void PhoneRowDoesNotRender_WhenAbsent()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card,
             MakeCard("Active", isErased: false, phone: null, isPhoneVerified: null)));
-        Assert.Empty(noPhone.FindAll("a.cc-row-link"));
+
+        // Positive control in the same render: the client's own name DID render, so the missing phone
+        // link is the phone row's own absence, not the component failing to load at all.
+        Assert.Contains("Марія", cut.Markup);
+        Assert.Empty(cut.FindAll("a.cc-row-link"));
+        Assert.DoesNotContain("tel:", cut.Markup);
     }
 
     [Fact]

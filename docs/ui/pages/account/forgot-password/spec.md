@@ -95,6 +95,22 @@ rule rather than making its own**, and it is what shapes both halves:
   account carries this number* — so rendering it distinctly would make the form an oracle for which
   numbers are registered. `attempts_exceeded` leaks the same fact one step later: an unregistered number
   can never reach it. The collapse therefore covers **all** verify outcomes, not only `not_found`.
+- **The residual the collapse does NOT close: response TIME.** The response *content* is identical, but a
+  registered number costs a `FindByNameAsync` plus a TurboSMS round-trip while an unregistered one returns
+  after the lookup alone. That is still a registration oracle, measurable by anyone who times the two.
+  It is knowingly left open: closing it means either never sending at all (which defeats the door) or a
+  constant-time façade, and both are larger changes than the one that introduced this page. Written down
+  because the section above otherwise reads as though the door is non-oracular outright, and the next
+  person should inherit the limit rather than re-derive it. (Raised in review of #5237.)
+- **What the code step renders is parsed, never echoed.** `?phone=` is a query parameter like any other,
+  so the code step's "we sent a code to …" line goes through `AccountPhoneKey.TryCreate` and the step is
+  not rendered at all for a value that does not parse — the visitor lands back on the phone step. This is
+  the same rule `ErrorMessage` already follows (#5201): only strings the product itself authored reach
+  the page. Without it a crafted link puts arbitrary prose on an auth surface, in the product's own
+  styling, over the real domain — which is worth more to a phisher than a lookalike domain is. Blazor
+  escapes the value, so this was never XSS; the harm is authorship, not injection. The hidden
+  `PhoneNumber` posts the parsed key for the same reason, so the page can no longer name a number the
+  server is about to reject.
 - **The cost, stated rather than hidden:** a person whose code genuinely expired is told "the code is
   wrong or expired — request a new one" instead of precisely which. The copy names both possibilities and
   the remedy is the same either way, so the vaguer message costs the honest user a re-request and costs

@@ -1,10 +1,116 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
+/* #5233 — the shell/hero/row base rules below were MISSING entirely: this file's markup used the
+   "spd-" prefix, which SpaceDetail.razor.css already owns (Space-Detail and Slot-Detail both abbreviate
+   to "spd") — a #5176-class collision (component-canon §6b), found while adding this task's own new
+   rows. Blazor's CSS isolation scopes each .razor.css's rules to only the component that owns the
+   file, so SlotDetail's "spd-shell"/"spd-hero"/"spd-row*" markup matched none of SpaceDetail's scoped
+   rules and rendered as raw browser defaults — silently, since the build is clean and grepping the
+   class name finds it (in the WRONG component's file). Renamed to "sld-" (free, checked against every
+   other family member's prefix) and given its own copy of the shared shell/hero/row values, mirroring
+   EventDetail.razor.css / SpaceDetail.razor.css rather than pointing at either. */
+.sld-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.sld-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.sld-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.sld-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sld-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.sld-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sld-rows { display: flex; flex-direction: column; }
+
+.sld-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+}
+
+.sld-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.sld-row:last-child::after { display: none; }
+
+.sld-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+.sld-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
+.sld-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+
+/* #5233 — hero photo band, content parity with EventDetail's own .ev-hero-photo (component-canon §6b,
+   #5176: a member's rules live in ITS OWN scoped stylesheet — borrowing EventDetail's class name here
+   would render unstyled, since Blazor rewrites selectors to match only the component that owns the
+   file). Written from scratch, same visual result as .ev-hero-photo. */
+.sld-hero-photo {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-lg, 14px);
+    overflow: hidden;
+}
+
+.sld-hero-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.sld-hero-photo--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    color: var(--sumi-3);
+}
+
 /* #4471 — the studio-admin unavailable indicator. Outlined, same family as EventDetail's roster
    record-state badges (ev-roster-badge--unlinked/--walkin): it reports a state of the RECORD (an
    external calendar conflict), never an action or a fulfilment outcome, so it never competes with a
    filled/actionable badge. */
-.spd-badge {
+.sld-badge {
     display: inline-flex;
     font-size: 12px;
     font-weight: 600;
@@ -12,7 +118,7 @@
     border-radius: 999px;
 }
 
-.spd-badge--unavailable {
+.sld-badge--unavailable {
     color: var(--ouchre-ink);
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-1);
