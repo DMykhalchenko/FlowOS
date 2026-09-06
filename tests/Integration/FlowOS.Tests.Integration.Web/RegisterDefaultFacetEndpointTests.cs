@@ -32,12 +32,20 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
 
     private readonly RegisterFacetWebFactory _factory = Fresh(factory);
 
-    // One host per class (#5256) means the recording mailer is a singleton across the whole class, so
-    // what a previous [Fact] made it record is still there. Cleared per test, where isolation belongs.
+    // One host per class (#5256) means every recording double is a singleton across the whole class, so
+    // what a previous [Fact] made one record is still there. Cleared per test, where isolation belongs.
+    //
+    // The SMS sink belongs here for the same reason the mailer does, and it was the half that got left
+    // out: WalkTheDoorAsync clears it mid-walk, but only on the path where step one actually issued a
+    // code, so every refusal case and every test that posts step one directly left its message behind.
+    // The next test's `Assert.Single(_factory.Sms.Sent)` then read a collection of 2, then 3, then 4 —
+    // five failures on a fully green tree, in tests that had not been touched (measured on run
+    // 34067012476, and the accumulation is visible in the assertion messages themselves).
     private static RegisterFacetWebFactory Fresh(RegisterFacetWebFactory factory)
     {
         ((RecordingEmailConfirmationMailer)factory.Services.GetRequiredService<IEmailConfirmationMailer>())
             .Calls.Clear();
+        factory.Sms.Sent.Clear();
         return factory.ResetPlatformStore();
     }
 
