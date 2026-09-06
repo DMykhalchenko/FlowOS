@@ -4,7 +4,7 @@
 // (see SKILL.md's cdpshot.js/shot-all.js for those); kept as evidence for this task's PR.
 const fs = require('fs');
 const path = require('path');
-const { connect, setup, setTheme, nav, sleep, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp');
+const { connect, setup, setTheme, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp');
 
 const PORT = Number(process.argv[2] || 9222);
 const BASE = process.argv[3] || 'http://host.containers.internal:5000';
