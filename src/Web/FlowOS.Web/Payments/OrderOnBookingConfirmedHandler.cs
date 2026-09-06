@@ -55,6 +55,21 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<BookingConfirmedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_confirmed_unreadable");
 
+        // DEC-119/#5158 — a venue-less (platform-actor-subject) booking carries no TenantId at all.
+        // OrderProvisioner.EnsureAsync has no tenant-less order to provision into, and DEC-118 keeps this
+        // module's Order/CRM rails deliberately silent for a no-studio event — the practitioner's portable
+        // ClientBase (Relationships, #5160) is the only authoritative record for it. Billing a venue-less
+        // booking is its own, not-yet-built slice of #4542 (SlotOwner.ToPayee already anticipates a
+        // practitioner payee); this consumer simply has nothing to do until then. Found and filed as #5255:
+        // before this guard, TenantId/ClientId deserialized to null and `.Value` null-reference-crashed,
+        // which also blocked every OTHER subscriber of this same event (OutboxDrainer wraps every
+        // subscriber of one message in a single try/catch), so a venue-less booking silently poisoned its
+        // own message and starved #5160's handler of ever running.
+        if (payload.TenantId is null)
+        {
+            return;
+        }
+
         var tenantId = new TenantId(payload.TenantId.Value);
 
         // #3656 — a membership visit, a trial, an unpriced class and a deleted slot all owe ZERO, not
@@ -112,7 +127,12 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             }
         }
 
-        var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
+        // Tenant-scoped (Subject.Kind == Client) and ClientId are the same axis as TenantId (DEC-119) —
+        // having passed the TenantId-null guard above, a missing ClientId here is corrupt data, not a
+        // legitimate venue-less shape.
+        var clientId = payload.ClientId?.Value
+            ?? throw new InvalidOperationException("outbox.booking_confirmed_client_id_missing");
+        var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
@@ -133,9 +153,10 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     }
 
     private sealed record BookingConfirmedPayload(
-        GuidValue TenantId,
+        // Both null for a venue-less (platform-actor-subject) booking — see the TenantId guard above.
+        GuidValue? TenantId,
         GuidValue BookingId,
-        GuidValue ClientId,
+        GuidValue? ClientId,
         GuidValue SlotId,
         Guid? MembershipId,
         bool IsTrial,
