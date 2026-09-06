@@ -35,6 +35,51 @@ That is precisely how it kept being re-broken. Writing eleven leaf specs would h
 | `PractitionerDetail` | «Discover» / «Викладачі» | Стежити / Не стежити | follow edge |
 | `CreditDetail` | «Оплати» (credit rows, #4904) | *(none — read-only)* | `SettleRefundCommand` only fires on a `Payment` already `RefundOwed`, not on an arbitrary over-settled `Order` — no refund key is offered until a command that applies to the `Order` exists (see `CreditDetail` spec → *Open*) |
 
+## Body content parity — SlotDetail vs EventDetail (#5233)
+
+`SlotDetail` and `EventDetail` render the **same underlying class** through two different lenses —
+a host managing it from «Заняття» versus a student looking at it from the feed/calendar — and #5233
+found they had drifted past the point the lens difference justifies: `SlotDetail`'s body carried only
+status, day/date, time and capacity, while `EventDetail` already showed the same class's cover photo
+(falling back to the hall's), teacher, hall, and price. A host looking at their own class saw less
+about it than a student looking at the booking page for it. That is a content gap, not a canon
+violation — the two sheets legitimately differ in dock keys, guards and entry point (`EventDetail`
+opens from a booking/feed row for a student; `SlotDetail` opens from the admin «Заняття» row, including
+a **Draft** slot no student-facing surface shows at all) — so the fix is **content alignment, not a
+merge**. §6b's "one detail per feed-item kind" is about the *kind*, not about identical bodies;
+`PaymentDetail` and `DebtDetail` show different amounts of the same underlying order for the same
+reason.
+
+**Correction to #5233's own triage:** its header comment (and `SlotDetail.razor`'s own #2532 comment)
+claims `GetEventDetailQuery` "cannot even resolve a Draft slot". Verified live (2026-09-06, this task):
+false as the code stands today — a Draft slot renders fully on `/me/event/{id}`, and neither
+`GetEventDetailHandler` nor `IScheduleSlotRepository.FindAsync`'s own EF query filters by status
+anywhere. The real reason `SlotDetail` needs its own query is narrower and still holds: `EventDetail`'s
+data comes through `EventDetailClient`, which composes CRM/Payments/Booking/Practitioner for booking
+state, trial eligibility and payment status — none of which a read-only admin content view needs, and
+none of which belong in a query this surface would have to construct fake inputs for.
+
+**What `SlotDetail` now also renders**, sourced from `GetSlotHostDetailQuery` (Scheduling-owned,
+tenant-scoped like `GetSlotForEditQuery`, no status filter):
+
+- **Hero photo band**, same `CoverImageUrl ?? HallPhotoUrl` fallback as `EventDetail` (#3304) — a class
+  with no cover of its own shows the room it happens in; the empty-state tile is the last resort.
+- **Teacher** — the assigned `StudioInstructor.DisplayName`, when an instructor is assigned.
+- **Hall** — the assigned `Hall.Name`, when a hall is assigned.
+- **Price** — `PriceKopecks`: no row when null, «Безкоштовно» at 0, the UAH amount otherwise — same
+  rendering `EventDetail`'s price row uses.
+
+**Discipline is deliberately NOT added as a row.** #5233's own triage suggested it belongs on this
+list, reasoning from the DTO fields `EventDetail` happens to carry — but `EventDetail` itself never
+renders `Discipline` anywhere in its markup; the field exists there only to drive trial-eligibility
+logic, invisibly to the viewer. There is nothing to align *to*, so adding a discipline row to
+`SlotDetail` would not be parity, it would be inventing a new element neither sheet shows today. If a
+discipline row is ever wanted, that is a fresh design decision for both sheets, not a borrow.
+
+All four fields resolve within the Scheduling module alone — `Hall` and `StudioInstructor` are both
+Scheduling-owned entities, so no cross-module composition (of the kind `EventDetailClient` needs for
+CRM/Payments/Booking) is required here.
+
 ## Create-form members (#2964)
 
 Three surfaces are **create forms**, not item-open details: a feed cell's `AssistRow` "+" opens them (§6b — *a nested menu uses the same `FlowMasterDetail`*), and there is no existing item to render — the sheet **is** the form. They still obey the law above: they render in the detail pane (never a nested `.pay-*`/bespoke sheet), and the create action lives on the dock, never an inline `.pay-sheet-acts` row.
@@ -63,4 +108,11 @@ Gating for all four is inherited, not re-checked: the «Клієнти» cell th
 
 - **Three sheets still wore the dismissal's glyph on a destructive key** — `BookingDetail`, `SlotDetail`, `MembershipDetail` all used `"close"` for a `Danger` action, the exact defect #2491 fixed in `EventDetail`. **Fixed in #2621** (they now carry `cancel`), and the law is written here so the next sheet inherits it instead of rediscovering it. The reason it recurred is the reason this spec exists: **a law that lives in one PR's prose is not a law, it is a memory.**
 - **The icon set has no distinct *suspend* / *archive* glyph.** `MembershipDetail`'s «Призупинити» and `ClientDetail`'s «Деактивувати» both fall back to `cancel`, which reads as *void/undo* rather than *pause*. `ClientDetail` shipped with `"archive"` (#2613) — a name FlowIcon does **not** know, so it rendered **nothing at all**. That is now a failing test rather than an invisible key, but the underlying gap is real: **the vocabulary is missing a glyph, and two different acts are sharing one.** A canon decision (draw it), not a component bug.
+- **`SlotDetail` shipped with the same class-name prefix as `SpaceDetail` — "spd" for both Slot-Detail
+  and Space-Detail — and every one of its rules therefore rendered as raw browser defaults from the
+  start** (found in #5233, while adding this task's own content). `SpaceDetail.razor.css` legitimately
+  owns `.spd-shell`/`.spd-hero`/`.spd-row*`; `SlotDetail.razor`'s markup used the identical names but
+  its OWN `.razor.css` defined none of them, so Blazor's per-component CSS scoping matched nothing —
+  the exact #5176 shape (a build that stays clean, and a grep for the class that finds it, in the wrong
+  component's file). Renamed to `.sld-` and given its own copy of the shell/hero/row rules.
 - **`WaitlistDetail`'s «Покинути чергу» is `Primary`, not `Danger`.** Leaving a queue forfeits a position that a cancellation may never offer again (#2602). Whether that is destructive enough for a Danger key is a product judgement, recorded rather than decided here.

@@ -53,6 +53,12 @@ public interface IScheduleAdminClient
     // False for an unassigned instructor or one with no linked platform identity: there is no personal
     // calendar to conflict with.
     Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // #5233 — the host's own descriptive view of one class (hero photo, teacher, hall, price), sourced
+    // entirely from Scheduling-owned data (Hall, StudioInstructor) rather than EventDetailClient's
+    // heavier cross-module composition. No status filter anywhere in the read path, so it resolves a
+    // Draft slot exactly as it resolves any other. Null only when the slot does not exist in the tenant.
+    Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -223,5 +229,12 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
                 tenantId, cancellationToken)
             .ConfigureAwait(false);
         return conflicts.Any(c => c.SessionId == slotId);
+    }
+
+    public async Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetSlotHostDetailHandler>();
+        return await handler.HandleAsync(new GetSlotHostDetailQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
     }
 }
