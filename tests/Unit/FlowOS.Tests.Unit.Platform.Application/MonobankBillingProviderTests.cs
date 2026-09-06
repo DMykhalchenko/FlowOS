@@ -37,6 +37,20 @@ public sealed class MonobankBillingProviderTests
         Assert.Empty(checkout.FormFields);
     }
 
+    // #5192 — the id CreateHostedCaptureAsync already parses off the response and used to drop is now
+    // surfaced, not silently lost. It has nowhere on Subscription to be PERSISTED yet (Capture never arms
+    // BeginCharge — see the caller-side comment), but this seam not dropping it is what makes closing that
+    // gap later cost a wire-up rather than a re-derivation.
+    [Fact]
+    public async Task HostedCapture_SurfacesTheAcquirersInvoiceId_RatherThanDroppingIt()
+    {
+        var provider = Provider(out _, responseBody: """{"invoiceId":"inv-77","pageUrl":"https://pay.mbnk.biz/invoice-1"}""");
+
+        var checkout = await provider.CreateHostedCaptureAsync(Context(), CancellationToken.None);
+
+        Assert.Equal("inv-77", checkout.AcquirerReference);
+    }
+
     [Fact]
     public async Task HostedCapture_SavesTheCard_BecauseThePageAlreadyPromisedAutomaticRenewal()
     {
@@ -130,17 +144,51 @@ public sealed class MonobankBillingProviderTests
         Assert.Equal("platform.billing.capture_not_created", error.Message);
     }
 
-    // #3212's lost-callback recovery has no Monobank path: the acquirer looks an invoice up by ITS invoice
-    // id, which platform billing does not persist. The refusal is deliberate and is the whole reason this
-    // test exists — a silent "inconclusive" would leave stuck charges unresolvable with nothing saying why.
+    // #5192 — the refusal survives, narrowed to exactly the row it is still honest for: nothing was ever
+    // recorded to query by. Inverted in place from the pre-#5192 test of the same intent (it used to fire
+    // unconditionally): a silent "inconclusive" would leave a stuck charge unresolvable with nothing saying
+    // why, so this still refuses loudly rather than guessing at an id nobody captured.
     [Fact]
-    public void StatusRequest_RefusesLoudly_BecauseThereIsNoQueryByOurOwnReference()
+    public void StatusRequest_RefusesLoudly_WhenNoAcquirerReferenceWasRecorded()
     {
         var provider = Provider(out _);
 
-        var error = Assert.Throws<InvalidOperationException>(() => provider.BuildStatusRequest("plat:renewal:studio:x:n"));
+        var error = Assert.Throws<InvalidOperationException>(
+            () => provider.BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:x:n", AcquirerReference: null)));
 
         Assert.Equal("platform.billing.status_query_not_supported", error.Message);
+    }
+
+    // The other half of the same narrowing: once an acquirer reference IS known, the refusal lifts and a
+    // real query is built — by the acquirer's OWN id, never by our order_id, which means nothing to Monobank.
+    [Fact]
+    public void StatusRequest_QueriesByTheAcquirersOwnReference_WhenOneWasRecorded()
+    {
+        var provider = Provider(out _);
+
+        var request = provider.BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:x:n", "inv-42"));
+        var payload = JsonDocument.Parse(request.Data).RootElement;
+
+        Assert.Equal("inv-42", payload.GetProperty("invoiceId").GetString());
+        Assert.Equal(string.Empty, request.Signature); // the header authenticates, exactly as every other call
+    }
+
+    [Fact]
+    public void ExtractAcquirerReference_ReadsTheInvoiceId_FromASyncResponseBody()
+    {
+        var provider = Provider(out _);
+
+        Assert.Equal("inv-99", provider.ExtractAcquirerReference("""{"invoiceId":"inv-99","status":"success"}"""));
+    }
+
+    [Fact]
+    public void ExtractAcquirerReference_IsNull_WhenTheBodyDisclosesNoInvoiceId()
+    {
+        var provider = Provider(out _);
+
+        Assert.Null(provider.ExtractAcquirerReference("""{"status":"success"}"""));
+        Assert.Null(provider.ExtractAcquirerReference(null));
+        Assert.Null(provider.ExtractAcquirerReference("not json at all"));
     }
 
     // The renewal charge is authenticated by the X-Token HEADER, so there is nothing to sign — the empty

@@ -399,6 +399,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
             b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");
             b.Property(s => s.PendingChargeOrderId).HasColumnName("pending_charge_order_id").HasMaxLength(200);
+            // #5192 — the acquirer's OWN reference for the same in-flight charge (Monobank's invoiceId).
+            // Null on LiqPay and on any Monobank charge armed before this column existed.
+            b.Property(s => s.PendingChargeAcquirerReference).HasColumnName("pending_charge_acquirer_reference").HasMaxLength(200);
             // #3180b — the attached card-on-file. A plain id column, NOT an FK: BillingPaymentMethod is a
             // separate aggregate (independent lifecycle), referenced by id like Booking.MembershipId.
             b.Property(s => s.PaymentMethodId).HasColumnName("payment_method_id")

@@ -706,6 +706,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
 
+                    b.Property<string>("PendingChargeAcquirerReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("pending_charge_acquirer_reference");
+
                     b.Property<string>("PendingChargeOrderId")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")

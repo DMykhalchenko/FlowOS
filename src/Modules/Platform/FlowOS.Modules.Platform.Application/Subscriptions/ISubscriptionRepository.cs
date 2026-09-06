@@ -43,4 +43,14 @@ public interface ISubscriptionRepository
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // A raw, CONDITIONAL write for the acquirer reference recorded after a token-charge POST returns
+    // (#5192) — deliberately NOT a load-mutate-SaveChangesAsync round trip on the aggregate the caller
+    // already holds. That instance was loaded BEFORE the POST and is never reloaded, so it cannot see a
+    // webhook that reconciled (and cleared) this SAME charge on a different DbContext scope in the
+    // meantime; a plain save would then write a now-stale reference back over a row the marker no longer
+    // exists on. Scoping the write to "only if PendingChargeOrderId still equals orderId" as ONE atomic
+    // statement closes that race — losing it is a silent, correct no-op, not a corruption.
+    Task RecordAcquirerReferenceIfStillInFlightAsync(
+        SubscriptionSubject subject, string orderId, string acquirerReference, CancellationToken cancellationToken);
 }

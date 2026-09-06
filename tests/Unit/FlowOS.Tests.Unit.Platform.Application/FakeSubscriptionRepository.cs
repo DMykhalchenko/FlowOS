@@ -60,4 +60,15 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
         SaveCount++;
         return Task.CompletedTask;
     }
+
+    // Mirrors the real repository's WHERE-guarded UPDATE (#5192): only the row still carrying THIS exact
+    // order_id in flight gets the write, so a test can arm the race (clear the marker first, e.g. via
+    // Renew/RecordChargeFailure) and assert the write is silently skipped.
+    public Task RecordAcquirerReferenceIfStillInFlightAsync(
+        SubscriptionSubject subject, string orderId, string acquirerReference, CancellationToken cancellationToken)
+    {
+        var match = _stored.FirstOrDefault(s => s.Subject == subject && s.PendingChargeOrderId == orderId);
+        match?.RecordAcquirerReference(acquirerReference);
+        return Task.CompletedTask;
+    }
 }

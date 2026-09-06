@@ -40,7 +40,7 @@ public sealed class ResolveStuckChargeHandler
         if (subscription?.PendingChargeOrderId is not { } orderId)
             return; // already resolved between the snapshot and now — the marker is gone.
 
-        var request = _provider.BuildStatusRequest(orderId);
+        var request = _provider.BuildStatusRequest(new BillingStatusQuery(orderId, subscription.PendingChargeAcquirerReference));
         var result = await _transport.PostAsync(request, cancellationToken).ConfigureAwait(false);
 
         // A transport error (or an empty body) on the STATUS query is itself inconclusive — leave the charge
