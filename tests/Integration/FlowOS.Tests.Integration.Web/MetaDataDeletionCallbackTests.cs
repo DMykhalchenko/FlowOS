@@ -53,7 +53,7 @@ public sealed class MetaDataDeletionCallbackTests(MetaDeletionWebFactory factory
         // The confirmation code must name a request that actually exists — otherwise the endpoint is
         // answering "accepted" while nothing was recorded, which is the failure the caller cannot see.
         Assert.True(Guid.TryParse(code, out var requestId));
-        Assert.True(await HasOpenDeletionRequestAsync(factory, userId, requestId));
+        Assert.True(await HasOpenDeletionRequestAsync(_factory, userId, requestId));
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ public sealed class MetaDataDeletionCallbackTests(MetaDeletionWebFactory factory
             SignedRequestFor(providerKey, secret: "an-attacker-does-not-have-the-app-secret"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.False(await HasAnyDeletionRequestAsync(factory, userId));
+        Assert.False(await HasAnyDeletionRequestAsync(_factory, userId));
     }
 
     /// <summary>
