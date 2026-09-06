@@ -9,3 +9,26 @@
     color: var(--sumi-3);
     font-size: 0.8rem;
 }
+
+/* #5129 — the handle field's three advisory lines. Text tone only, no boxes: component-canon §2's
+   line-field law governs the field above them, and a bordered status card under a line-field is the
+   very shape it forbids. The *-ink twins, not the raw hues: --take/--rose/--ouchre are fill colours
+   and fail WCAG AA as normal text (#3393/#3590). */
+.pbe-slug-free {
+    margin-top: 0.25rem;
+    color: var(--take-ink);
+    font-size: 0.8rem;
+}
+
+.pbe-slug-taken {
+    margin-top: 0.25rem;
+    color: var(--rose-ink);
+    font-size: 0.8rem;
+}
+
+.pbe-slug-warning {
+    margin-top: 0.5rem;
+    color: var(--ouchre-ink);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}

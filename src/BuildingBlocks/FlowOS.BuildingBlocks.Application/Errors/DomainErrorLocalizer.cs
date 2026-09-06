@@ -145,6 +145,11 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Дисципліну не знайдено в профілі.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Неможливо видалити останню дисципліну з активного профілю.",
 
+        [DomainErrorCodes.Practitioner.SlugRequired] = "Вкажіть посилання на профіль.",
+        [DomainErrorCodes.Practitioner.SlugLengthInvalid] = "Посилання має містити від 3 до 60 символів.",
+        [DomainErrorCodes.Practitioner.SlugFormatInvalid] = "Посилання може містити лише малі латинські літери, цифри та дефіс, і не може починатися чи закінчуватися дефісом.",
+        [DomainErrorCodes.Practitioner.SlugAlreadyTaken] = "Це посилання вже зайняте. Оберіть інше.",
+
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Книга довіри вже відкрита.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Книгу довіри не знайдено.",
         [DomainErrorCodes.Trust.SignallerMustBeParticipant] = "Підписант повинен бути учасником акту.",
@@ -318,6 +323,11 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "This discipline has already been added to the profile.",
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Discipline not found in profile.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Cannot remove the last discipline from an active profile.",
+
+        [DomainErrorCodes.Practitioner.SlugRequired] = "Enter a profile link.",
+        [DomainErrorCodes.Practitioner.SlugLengthInvalid] = "The link must be between 3 and 60 characters.",
+        [DomainErrorCodes.Practitioner.SlugFormatInvalid] = "The link can only contain lowercase Latin letters, digits and hyphens, and cannot start or end with a hyphen.",
+        [DomainErrorCodes.Practitioner.SlugAlreadyTaken] = "That link is already taken. Choose another one.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Trust ledger is already open.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Trust ledger not found.",

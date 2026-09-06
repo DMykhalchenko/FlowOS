@@ -142,9 +142,6 @@ public sealed class OrphanedHandlerGuardTests
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
             + "the master-detail view this singular by-id handler would serve",
-        ["SetSlugHandler"] = "#5129 — needs real UX design before wiring, not trivial: the practitioner's "
-            + "public profile route is keyed by slug (docs/ui/pages/p/[slug]/spec.md), so a slug-change "
-            + "control needs uniqueness feedback and an explicit broken-link warning; no canon exists yet",
         ["GetPaymentProviderConnectionQueryHandler"] = "#5130 — redundant with the plural "
             + "GetPaymentProviderConnectionsQuery, which IS wired into PaymentsSettingsBody.razor via "
             + "list-then-filter; no caller legitimately wants a single-provider read instead",
