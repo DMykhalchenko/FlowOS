@@ -20,6 +20,7 @@ public sealed class Subscription : IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
     private readonly List<AcceptedLegalDocument> _acceptedTerms = [];
+    private readonly List<SubscriptionInvoice> _invoices = [];
 
     public SubscriptionId Id { get; private set; }
     public SubscriptionSubject Subject { get; private set; }
@@ -87,6 +88,11 @@ public sealed class Subscription : IHasDomainEvents
     // Carried as text, matching PendingChargeOrderId, and NOT cleared when the charge resolves: the pending
     // marker is lifecycle state, this is evidence.
     public string? TermsAcceptanceOrderId { get; private set; }
+
+    // #5163 — invoices issued for the no-acquirer, bank-transfer settlement path (ADR-0020). Distinct from
+    // the acquirer's ChargeInitiatedAt/PendingChargeOrderId markers: an invoice has no signature and no
+    // callback, only a later human-attested ConfirmInvoiceSettlement.
+    public IReadOnlyList<SubscriptionInvoice> Invoices => _invoices.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -328,6 +334,36 @@ public sealed class Subscription : IHasDomainEvents
         TermsAcceptedAt = now;
         TermsAcceptanceOrderId = orderId;
         _domainEvents.Add(new SubscriptionTermsAccepted(Id, Subject, AcceptedTerms, orderId, now));
+    }
+
+    // #5163 — records that an invoice was sent for bank-transfer settlement, outside any acquirer
+    // (ADR-0020: no signature, no callback, no synchronous response — the money moves outside any API
+    // this platform touches). Refuses a second open invoice: one must be confirmed before another is
+    // issued, so there is never more than one pending settlement fact to resolve.
+    public SubscriptionInvoiceId IssueInvoice(string reference, long amountKopecks, DateTimeOffset now)
+    {
+        if (_invoices.Any(i => i.Status == SubscriptionInvoiceStatus.Issued))
+            throw new InvalidOperationException("platform.subscription.invoice_already_open");
+
+        var invoice = SubscriptionInvoice.Issue(reference, amountKopecks, Period, now);
+        _invoices.Add(invoice);
+        _domainEvents.Add(new SubscriptionInvoiceIssued(Id, Subject, invoice.Id, reference, amountKopecks, Period, now));
+        return invoice.Id;
+    }
+
+    // #5163 — the settlement fact: a human attests the invoice's money arrived. This ONLY marks the
+    // invoice itself confirmed (refusing a repeat confirmation via SubscriptionInvoice.Confirm's own
+    // guard) — the caller is responsible for then driving Activate/Renew through the SAME door the
+    // acquirer's ReconcileBillingWebhookHandler uses, so this path can never grant Pro through a second
+    // mechanism. Kept as two calls (like ReconcileBillingWebhookHandler's AttachPaymentMethod+Activate)
+    // rather than one, so the period-end computation stays the caller's, not duplicated here.
+    public void ConfirmInvoiceSettlement(SubscriptionInvoiceId invoiceId, string confirmedBy, DateTimeOffset now)
+    {
+        var invoice = _invoices.FirstOrDefault(i => i.Id == invoiceId)
+            ?? throw new InvalidOperationException("platform.subscription.invoice_not_found");
+
+        invoice.Confirm(confirmedBy, now);
+        _domainEvents.Add(new SubscriptionInvoiceSettlementConfirmed(Id, Subject, invoiceId, confirmedBy, now));
     }
 
     // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end

@@ -224,6 +224,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.RemoveSubscriptionDiscountHandler>();
         // #4571 — the ledger the comp surface reads: every subscription and the discount on it.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ListSubscriptionsQueryHandler>();
+        // #5163 — the no-acquirer, bank-transfer settlement path (ADR-0020): issues an invoice, then a
+        // separate human confirmation drives Activate/Renew through the same door the acquirer uses.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IssueSubscriptionInvoiceHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ConfirmSubscriptionInvoiceSettlementHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",
             FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);
