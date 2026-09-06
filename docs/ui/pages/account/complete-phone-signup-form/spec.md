@@ -100,6 +100,16 @@ by the HTML parser.
   throws (`auth.phone_otp_incorrect`, `auth.phone_otp_expired`, etc.).
 - A session that has gone stale (external login cookie expired between the OAuth callback and either
   submit) redirects to sign-in with `?error=phone_session_expired`, mirroring `facebook_session_expired`.
+- **Phase 2 asks for the person's name, and it is REQUIRED (#5205).** The field is prefilled with the
+  provider's `ClaimTypes.Name` when the provider sent one, and empty when it did not (Facebook today;
+  Google depending on scopes) — so the person confirms a name they can see instead of discovering one
+  later. Until #5205 the endpoint fell back to `?? email` and the account was permanently named with its
+  own **email address**: `StudentProfile.Provision` refuses an empty display name, so a fabricated value
+  was the only way the flow could proceed, and the address is what it fabricated. Owner ruling
+  2026-09-06 approved fixing the class. The name is carried through a failed submit in `?fullname=`,
+  like `email` and `phone` already are, and an empty one comes back as
+  `?phase=code&error=display_name_required` **before the OTP is consumed** — a missing name must not
+  burn a code the person then has to re-request.
 
 ## Required states (page-canon §8)
 
@@ -107,6 +117,7 @@ by the HTML parser.
 |---|---|
 | initial loading | N/A — static form, both phases. |
 | validation failure | Native `required`/`type=tel` (phase 1), `required`/`MaxLength` (phase 2) only; server-side failures via `?error=<code>` round-trip. |
+| **name missing on phase 2 (#5205)** | `?phase=code&error=display_name_required`, rendered through the same inline `role="alert"` banner, with the typed code and the phone preserved. Checked BEFORE `VerifyPhoneVerificationCodeCommand` runs, so the code survives the round-trip. No name is ever derived from the email address, and none is invented: the person is asked. |
 | mutation pending | Not implemented — the Continue/Confirm button has no disabled/loading state during submit, same as the Facebook sibling. |
 | mutation failure | `?error=<code>` banner, form re-rendered on the same phase so the user can retry. |
 

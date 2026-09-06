@@ -97,3 +97,16 @@ public sealed record SubscriptionRenewedWithoutCharge(
 public sealed record SubscriptionTermsAccepted(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject,
     IReadOnlyList<AcceptedLegalDocument> Documents, string OrderId, DateTimeOffset AcceptedAt);
+
+// #5163 — an invoice ("счёт-фактура") was issued for bank-transfer settlement, outside any acquirer
+// (ADR-0020). No money has moved yet; SubscriptionInvoiceSettlementConfirmed is the fact that it did.
+public sealed record SubscriptionInvoiceIssued(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId,
+    string Reference, long AmountKopecks, BillingPeriod Period, DateTimeOffset IssuedAt);
+
+// #5163 — a human attested that an invoice's money arrived. Raised IN ADDITION to whatever the resulting
+// Activate/Renew call raises (SubscriptionActivated/SubscriptionRenewed), so a receipt/reporting consumer
+// can tell an invoice-funded activation apart from an acquirer one and knows who confirmed it.
+public sealed record SubscriptionInvoiceSettlementConfirmed(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId,
+    string ConfirmedBy, DateTimeOffset ConfirmedAt);

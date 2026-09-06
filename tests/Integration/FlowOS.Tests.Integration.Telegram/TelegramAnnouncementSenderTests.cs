@@ -10,6 +10,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Telegram.Bot;
+using Telegram.Bot.Requests.Abstractions;
+using Telegram.Bot.Types;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Telegram;
@@ -70,15 +73,25 @@ public sealed class TelegramAnnouncementSenderTests(SharedPostgresContainer post
 
         var interceptor = new RecordingCommandInterceptor();
         await using var ctx = new TelegramDbContext(Options(interceptor));
-        var sender = new TelegramAnnouncementSender(
-            ctx, NullLogger<TelegramAnnouncementSender>.Instance, new NoopAnnouncementTemplateResolver());
 
-        // The DB queries this test cares about all happen before the outbound Telegram API call, which
-        // this sandbox cannot reach — a short deadline turns that into a fast, deterministic cancellation
-        // (caught internally by SendAsync's own try/catch) instead of waiting out a real network timeout.
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        // #5197: the outbound call is STUBBED, not raced. This used to run against a 2-second deadline,
+        // on the reasoning that the sandbox cannot reach Telegram so the token would cancel the network
+        // call quickly and deterministically. It does not cancel only the network call — measured, the
+        // cancellation lands inside Npgsql.NpgsqlCommand.ExecuteReader, i.e. on the EF queries this test
+        // exists to inspect, and those run OUTSIDE SendAsync's try/catch. So on a machine slow enough
+        // (a loaded CI runner) the test errored with OperationCanceledException instead of asserting
+        // anything, and the red landed on whichever PR was in flight. There is now no clock in this
+        // test at all.
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<Message>(Arg.Any<IRequest<Message>>(), Arg.Any<CancellationToken>())
+            .Returns(new Message());
+
+        var sender = new TelegramAnnouncementSender(
+            ctx, NullLogger<TelegramAnnouncementSender>.Instance, new NoopAnnouncementTemplateResolver(),
+            _ => botClient);
+
         await sender.SendAsync(
-            tenant, 424242L, TelegramAnnouncementTemplateKey.ClassScheduled, null, cts.Token);
+            tenant, 424242L, TelegramAnnouncementTemplateKey.ClassScheduled, null, CancellationToken.None);
 
         Assert.DoesNotContain(interceptor.CommandTexts, sql =>
             sql.Contains("telegram_identity_bindings", StringComparison.OrdinalIgnoreCase));

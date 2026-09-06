@@ -133,6 +133,30 @@
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
   </data>
+  <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
+    <value>Заповніть усі поля.</value>
+  </data>
+  <data name="SignIn.Error.PasswordMismatch" xml:space="preserve">
+    <value>Паролі не збігаються.</value>
+  </data>
+  <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
+    <value>Цей номер телефону некоректний. Перевірте цифри і спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.EmailTaken" xml:space="preserve">
+    <value>Цю адресу email уже використовує інший обліковий запис.</value>
+  </data>
+  <data name="SignIn.Error.EmailInvalid" xml:space="preserve">
+    <value>Ця адреса email некоректна.</value>
+  </data>
+  <data name="SignIn.Error.PasswordTooWeak" xml:space="preserve">
+    <value>Цей пароль не відповідає вимогам. Виберіть довший, із літерами та цифрами.</value>
+  </data>
+  <data name="SignIn.Error.RegisterFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Перевірте дані і спробуйте ще раз.</value>
+  </data>
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>Цей номер телефону вже прив'язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
   </data>
@@ -428,6 +452,12 @@
   </data>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
+    <value>Це імʼя задовге — щонайбільше 200 символів.</value>
+  </data>
+  <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
+    <value>Введіть своє ім'я — воно стане іменем у вашому профілі.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>

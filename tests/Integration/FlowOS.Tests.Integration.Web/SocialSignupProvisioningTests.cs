@@ -207,6 +207,11 @@ public sealed class SocialSignupProvisioningTests : IDisposable
                 new KeyValuePair<string, string>("Code", wrongCode),
                 new KeyValuePair<string, string>("Email", string.Empty),
                 new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+                // #5205 — a real form always posts this, and the name is checked BEFORE the OTP is
+                // spent, so omitting it here would make this test measure the name refusal instead of
+                // the wrong-code refusal it exists for. Its subject is unchanged; only the form is
+                // complete now.
+                new KeyValuePair<string, string>("FullName", "Wrong Code User"),
             ]),
         };
         confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
@@ -538,6 +543,199 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 
     /// <summary>
+    /// #5205. A provider that sends no name claim (Facebook today, Google depending on scopes) used to
+    /// leave the endpoint falling back to <c>?? email</c>, and since <c>StudentProfile.Provision</c>
+    /// refuses an empty display name that fallback was the only way the flow could finish — so the
+    /// account ended up permanently named by its own EMAIL ADDRESS, which a studio roster renders.
+    /// The name is asked for instead. Owner ruling 2026-09-06.
+    /// </summary>
+    [Fact]
+    public async Task Confirm_WithNoNameFromTheProviderAndNoneTyped_RefusesAndDoesNotCreateTheAccount()
+    {
+        const string email = "no-name-claim-user@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var code = await ReachCodeStepWithoutANameClaimAsync(client, "google-key-5205-refuse", email);
+
+        var refused = await PostConfirmAsync(client, "google-key-5205-refuse", email, code, fullName: string.Empty);
+
+        Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+        var location = refused.Headers.Location?.OriginalString;
+        Assert.NotNull(location);
+        Assert.StartsWith("/account/complete-phone-signup-form?phase=code", location);
+        Assert.Contains("error=display_name_required", location);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            Assert.Null(await userManager.FindByEmailAsync(email));
+        }
+
+        // The refusal must not have SPENT the code: a missing name is the person's to fix on the spot,
+        // and making them request a fresh SMS for it would be a worse door than the one being fixed.
+        // This is also the control for the assertion above — it proves the account did not fail to exist
+        // for some unrelated reason, because the same code creates it as soon as a name is supplied.
+        var accepted = await PostConfirmAsync(client, "google-key-5205-refuse", email, code, fullName: "Оксана Литвин");
+
+        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        Assert.Equal("/feed", accepted.Headers.Location?.OriginalString);
+
+        using var after = _factory.Services.CreateScope();
+        var users = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await users.FindByEmailAsync(email);
+        Assert.NotNull(user);
+
+        var profiles = after.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
+        var profile = await profiles.FindByActorAsync(PlatformActorId.From(user!.Id), CancellationToken.None);
+        Assert.NotNull(profile);
+
+        // The whole defect, stated as an assertion: the name is what the person typed, and is not the
+        // address in any form — neither the whole address (this site) nor its local part (#4375's).
+        Assert.Equal("Оксана Литвин", profile!.DisplayName);
+        Assert.NotEqual(email, profile.DisplayName);
+        Assert.DoesNotContain("@", profile.DisplayName);
+        Assert.NotEqual(email[..email.IndexOf('@')], profile.DisplayName);
+    }
+
+    /// <summary>
+    /// #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`, and nothing
+    /// between this public form and that column checked the length: a longer name passed the required
+    /// check, reached `StudentProfile.Provision`, and died as a `DbUpdateException` — a 500 on an
+    /// unauthenticated door. The field's `MaxLength` is a courtesy to a browser; this is the constraint.
+    /// </summary>
+    [Fact]
+    public async Task Confirm_WithANameLongerThanTheColumn_RefusesInsteadOfFailingOnInsert()
+    {
+        const string email = "over-long-name@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var code = await ReachCodeStepWithoutANameClaimAsync(client, "google-key-5205-long", email);
+
+        var refused = await PostConfirmAsync(client, "google-key-5205-long", email, code, new string('%', 201));
+
+        Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+        Assert.Contains("error=display_name_too_long", refused.Headers.Location?.OriginalString);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            Assert.Null(await users.FindByEmailAsync(email));
+        }
+
+        // The boundary, and the control: exactly 200 is accepted, so the refusal above is the LENGTH and
+        // not the shape of the value, and the same unspent code still creates the account.
+        var accepted = await PostConfirmAsync(client, "google-key-5205-long", email, code, new string('%', 200));
+
+        Assert.Equal("/feed", accepted.Headers.Location?.OriginalString);
+
+        using var after = _factory.Services.CreateScope();
+        var userManager = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.NotNull(user);
+
+        var profiles = after.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
+        var profile = await profiles.FindByActorAsync(PlatformActorId.From(user!.Id), CancellationToken.None);
+        Assert.Equal(200, profile!.DisplayName.Length);
+    }
+
+    /// <summary>
+    /// #5205 — the provider's name is a PREFILL, not the stored value: what the person leaves in the
+    /// field is what the account is named. Guards the field being decorative.
+    /// </summary>
+    [Fact]
+    public async Task Confirm_TypedNameWins_OverTheProvidersOwnNameClaim()
+    {
+        const string email = "typed-name-wins@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-5205-typed");
+        callback.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        callback.Headers.Add(FakeExternalAuthHandler.NameHeader, "Provider Supplied Name");
+        await client.SendAsync(callback);
+
+        await CompletePhoneStepsAsync(
+            client, "Google", "google-key-5205-typed", email, "Provider Supplied Name",
+            formEmail: string.Empty, typedName: "Марія Ковальчук");
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await users.FindByEmailAsync(email);
+        Assert.NotNull(user);
+
+        var profiles = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
+        var profile = await profiles.FindByActorAsync(PlatformActorId.From(user!.Id), CancellationToken.None);
+        Assert.NotNull(profile);
+        Assert.Equal("Марія Ковальчук", profile!.DisplayName);
+    }
+
+    // Reaches the code step through a provider that sends NO name header, and returns the issued code.
+    private async Task<string> ReachCodeStepWithoutANameClaimAsync(
+        HttpClient client, string providerKey, string email)
+    {
+        var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        callback.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
+        callback.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        await client.SendAsync(callback);
+
+        var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
+        phoneRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+
+        var phoneResponse = await client.SendAsync(phoneRequest);
+        Assert.Equal(HttpStatusCode.Redirect, phoneResponse.StatusCode);
+
+        // No name claim, so nothing to prefill — and the redirect must not smuggle one in.
+        var codeStep = phoneResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(codeStep);
+        Assert.DoesNotContain("fullname=", codeStep);
+
+        var issuedText = _factory.FakeSender.LastSentText;
+        Assert.NotNull(issuedText);
+        var code = System.Text.RegularExpressions.Regex.Match(issuedText!, @"\d{6}").Value;
+        Assert.NotEmpty(code);
+        return code;
+    }
+
+    private async Task<HttpResponseMessage> PostConfirmAsync(
+        HttpClient client, string providerKey, string email, string code, string fullName)
+    {
+        var confirmRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup/confirm")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Code", code),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+                new KeyValuePair<string, string>("FullName", fullName),
+            ]),
+        };
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+
+        return await client.SendAsync(confirmRequest);
+    }
+
+    /// <summary>
     /// #5143/DEC-117 — the two remaining steps every door above shares once it reaches the phone
     /// interstitial: send the number, read the code the fake SMS sender captured, confirm it. Asserts
     /// the two intermediate redirects along the way (phone step → code step → ReturnUrl) so a
@@ -554,7 +752,8 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     /// <c>HandleCompleteFacebookSignup</c> carried it through as a hidden field instead.
     /// </param>
     private async Task CompletePhoneStepsAsync(
-        HttpClient client, string provider, string providerKey, string headerEmail, string name, string formEmail)
+        HttpClient client, string provider, string providerKey, string headerEmail, string name, string formEmail,
+        string? typedName = null)
     {
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
@@ -592,6 +791,9 @@ public sealed class SocialSignupProvisioningTests : IDisposable
                 new KeyValuePair<string, string>("Code", code),
                 new KeyValuePair<string, string>("Email", formEmail),
                 new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+                // #5205 — the code step asks for the name now, so the door posts one. Defaults to the
+                // provider's own name because that is what the field is prefilled with.
+                new KeyValuePair<string, string>("FullName", typedName ?? name),
             ]),
         };
         confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, provider);
