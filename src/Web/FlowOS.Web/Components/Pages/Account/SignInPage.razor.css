@@ -13,6 +13,40 @@
     gap: 16px;
 }
 
+/* #5236 — the code step's one line of copy. Its own rule rather than borrowing ForgotPasswordPage's
+   `.forgot-hint`: Blazor scopes component CSS, so a class taken from another component carries no
+   rules here and would render as unstyled body text. Same treatment as that rule, so the funnel reads
+   as one surface. */
+.auth-hint {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-align: center;
+}
+
+/* The code step's escape hatch. Underlined rather than made to look like a key: it is a way OUT of
+   the step, and dressing it as a dock key would put a fourth control on a screen the step deliberately
+   reduced to one. */
+.auth-hint--action {
+    margin-top: 10px;
+}
+
+.auth-hint--action a {
+    color: var(--sumi-3, #897e6c);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Wrapped, per component-canon §1a: on touch an unguarded :hover latches on the tapped element and
+   never clears. `--sumi` is the existing washi ink token — `--sumi-1` is defined nowhere, which the
+   token-allowlist and ink-contrast guards both caught. */
+@media (hover: hover) {
+    .auth-hint--action a:hover {
+        color: var(--sumi);
+    }
+}
+
 .auth-error {
     padding: 10px 14px;
     border-radius: 8px;

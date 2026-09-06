@@ -1,6 +1,8 @@
 using System.Net;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.DataProtection;
@@ -17,11 +19,11 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// End-to-end coverage for #1205: registration is the Student-first onboarding entry point.
-/// A new account is granted only the Student role (no Host, no Studio tenant) and lands on
-/// the discipline gate (/me/settings/disciplines) — onboarding is the settings gate (#1746,
-/// supersedes the separate /onboarding/student wizard). Platform + Relationships
-/// DbContexts run on EF in-memory so the test needs no container.
+/// End-to-end coverage for #1205, rewritten for DEC-121: registration is the Student-first onboarding
+/// entry point, and since #5236 it happens at the ONE door — a phone number and a code, nothing else.
+/// A new account is granted only the Student role (no Host, no Studio tenant) and lands on the
+/// new-account profile gate, then the discipline gate (#1746, superseding the /onboarding/student
+/// wizard). Platform + Relationships DbContexts run on EF in-memory so the test needs no container.
 /// </summary>
 public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory factory) : IClassFixture<RegisterFacetWebFactory>
 {
@@ -40,29 +42,71 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
     }
 
 
-    [Fact]
-    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToDisciplineGate()
+    /// Both steps of the door. Step one on its own is asserted separately
+    /// (<see cref="StepOne_SendsTheCode_AndCreatesNoAccountYet"/>) rather than folded in, because "no
+    /// account yet" is the claim this whole change exists to make.
+    private async Task<HttpResponseMessage> WalkTheDoorAsync(HttpClient client, string phone, string? invite = null)
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var fields = new List<KeyValuePair<string, string>> { new("PhoneNumber", phone) };
+        if (invite is not null)
+            fields.Add(new KeyValuePair<string, string>("Invite", invite));
 
-        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", "New Comer"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
-        ]));
+        var stepOne = await client.PostAsync("/account/sign-in/phone", new FormUrlEncodedContent(fields));
+
+        if (stepOne.Headers.Location?.OriginalString.Contains("phase=code") != true)
+            return stepOne; // a refusal — the caller is asserting it
+
+        var message = Assert.Single(_factory.Sms.Sent);
+        var code = System.Text.RegularExpressions.Regex.Match(message.Text, @"\d{4,8}").Value;
+        Assert.False(string.IsNullOrEmpty(code), $"no code in: {message.Text}");
+        _factory.Sms.Sent.Clear();
+
+        return await client.PostAsync("/account/sign-in/phone/confirm", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("Code", code)]));
+    }
+
+    private HttpClient NewClient() => _factory.CreateClient(
+        new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    private async Task<FlowOSUser?> FindByPhoneAsync(string phone)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByNameAsync(phone);
+    }
+
+    // The claim #5236 is about, stated on its own so it cannot be lost inside a helper: after step one
+    // the code has gone out and NO account exists yet.
+    [Fact]
+    public async Task StepOne_SendsTheCode_AndCreatesNoAccountYet()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/account/sign-in/phone", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("PhoneNumber", Phone)]));
+
+        Assert.Contains("phase=code", response.Headers.Location?.OriginalString);
+        Assert.NotEmpty(_factory.Sms.Sent);
+        Assert.Null(await FindByPhoneAsync(Phone));
+    }
+
+    [Fact]
+    public async Task TheDoor_GrantsStudentOnly_NoStudio_AndLandsOnTheProfileGate()
+    {
+        using var client = NewClient();
+
+        var response = await WalkTheDoorAsync(client, Phone);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        // #2636 — the redirect carries a one-shot ?fos_evt=signup_complete that gtm-loader.js fires and
-        // then strips from the URL. It lands on the same disciplines gate.
-        Assert.Equal("/me/settings/disciplines?fos_evt=signup_complete", response.Headers.Location?.OriginalString);
+        // DEC-121 — the profile gate collects what the door stopped asking for (the name, and
+        // optionally a recovery email), and #2636's one-shot ?fos_evt=signup_complete still rides along
+        // for the conversion event. Disciplines come after it.
+        Assert.Equal(
+            "/me/settings/profile?gate=new-account&fos_evt=signup_complete",
+            response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = await userManager.FindByEmailAsync(Email);
+        var user = await userManager.FindByNameAsync(Phone);
         Assert.NotNull(user);
         Assert.Null(user!.TenantId);
         Assert.True(await userManager.IsInRoleAsync(user, FlowOSRoles.Student));
@@ -72,155 +116,87 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         Assert.Equal(0, await db.Tenants.CountAsync());
     }
 
-    // #4788 — the phone is mandatory at registration and the account is created UNVERIFIED. Both halves
-    // matter: without the first, the gate has nothing to gate; without the second, a number the person
-    // merely typed would count as proof of itself.
+    // #4788 made the phone mandatory and this test asserted it was stored UNVERIFIED — its own comment
+    // said why that mattered: "a number the person merely typed would count as proof of itself". #5236
+    // is that sentence taken seriously, and DEC-121 removed every other way in: the number cannot be
+    // merely typed here, because the account does not exist until a code proves it.
     [Fact]
-    public async Task Register_StoresThePhone_Unverified()
+    public async Task TheDoor_StoresThePhone_Confirmed_AndNormalized()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
-        await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", "New Comer"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", "+38 (050) 123-45-67"),
-        ]));
+        await WalkTheDoorAsync(client, "+38 (050) 123-45-67");
 
-        using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = await userManager.FindByEmailAsync(Email);
-
+        var user = await FindByPhoneAsync(Phone);
         Assert.NotNull(user);
-        // Normalized by the same PhoneNumber value object the settings editor uses, so the two doors
-        // cannot store the same number in two shapes.
-        Assert.Equal("+380501234567", user!.PhoneNumber);
-        Assert.False(user.PhoneNumberConfirmed);
+        // Normalized by the same AccountPhoneKey every other door uses, so two doors cannot store the
+        // same number in two shapes.
+        Assert.Equal(Phone, user!.PhoneNumber);
+        Assert.True(user.PhoneNumberConfirmed);
+        // Neither is collected at the door any more — both are reserve authenticators (DEC-116),
+        // offered by the gate this redirect lands on.
+        Assert.Null(user.Email);
+        Assert.Null(user.PasswordHash);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("not-a-phone")]
-    public async Task Register_WithoutAUsablePhone_IsRefused_AndCreatesNoAccount(string phone)
+    public async Task WithoutAUsablePhone_TheDoorRefuses_AndSendsNoCode(string phone)
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
-        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", "New Comer"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", phone),
-        ]));
+        var response = await client.PostAsync("/account/sign-in/phone", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("PhoneNumber", phone)]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("/account/register?error=", response.Headers.Location?.OriginalString);
-
-        using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        Assert.Null(await userManager.FindByEmailAsync(Email));
-    }
-
-    // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`
-    // (20260616140142_InitRelationshipsSchema) and nothing between this public form and that column
-    // checked the length: a longer name passed every validation, reached StudentProfile.Provision, and
-    // died as a DbUpdateException — a 500 on an unauthenticated door. Exactly 200 is the control, so the
-    // refusal is the LENGTH and not the shape of the value.
-    [Fact]
-    public async Task Register_WithANameLongerThanTheColumn_IsRefused_AndCreatesNoAccount()
-    {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-
-        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", new string('%', 201)),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
-        ]));
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("error=display_name_too_long", response.Headers.Location?.OriginalString);
-
-        using (var refused = _factory.Services.CreateScope())
-        {
-            var users = refused.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-            Assert.Null(await users.FindByEmailAsync(Email));
-        }
-
-        var accepted = await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", new string('%', 200)),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
-        ]));
-
-        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
-        Assert.DoesNotContain("error=", accepted.Headers.Location?.OriginalString);
-
-        using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        Assert.NotNull(await userManager.FindByEmailAsync(Email));
+        Assert.StartsWith("/account/sign-in?", response.Headers.Location?.OriginalString);
+        Assert.Contains("error=phone_number_", response.Headers.Location?.OriginalString);
+        // No SMS is bought for a number that cannot be dialled.
+        Assert.Empty(_factory.Sms.Sent);
     }
 
     // #4788 — a rejected submit must not eat the invitation. The token is spent only when the account
-    // exists (#2168), so a validation failure has not spent it — but it lived only in the form's hidden
-    // field and the redirect dropped it, leaving someone who arrived from a studio's invite link and
-    // mistyped their phone to resubmit successfully as a student of NOBODY, still holding a token that
-    // looks unused. Harmless while the only rejections were a duplicate email or a weak password; this
-    // issue adds an easy one.
+    // exists (#2168), so a refusal has not spent it — but it lived only in the form's hidden field and
+    // the redirect dropped it, leaving someone who arrived from a studio's invite link and mistyped
+    // their number to resubmit successfully as a student of NOBODY.
     [Fact]
-    public async Task Register_RejectedForBadPhone_CarriesTheInvitationBack()
+    public async Task RejectedForABadPhone_TheDoorCarriesTheInvitationBack()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
-        var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        var response = await client.PostAsync("/account/sign-in/phone", new FormUrlEncodedContent(
         [
-            new("FullName", "Invited Person"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", "not-a-phone"),
+            new KeyValuePair<string, string>("PhoneNumber", "not-a-phone"),
             new("Invite", "invite-token-abc123"),
         ]));
 
         var location = response.Headers.Location?.OriginalString;
         Assert.Contains("invite=invite-token-abc123", location);
-        // The control: the other prefills come back too, so this asserts the invite specifically rather
-        // than that the redirect carries any query at all.
+        // The control: the number comes back too, so this asserts the invite specifically rather than
+        // that the redirect carries any query at all.
         Assert.Contains("phone=not-a-phone", location);
     }
 
-    // #3665 — the account used to be created with EmailConfirmed = false and nothing ever tried to change
-    // that: no token was ever generated, so the receiver (/account/confirm-email) was permanently
-    // unreachable from registration. This proves the whole loop end to end — a token IS generated on
-    // register, IS handed to the mailer, and following the link the mailer would have sent (via the real
-    // ConfirmEmailAsync/HandleVerifyEmail path) actually flips EmailConfirmed.
+    // #3665's loop, moved to the door that now collects the address. DEC-121 took email off the door,
+    // so the recovery address is typed at the profile gate — and an address nobody ever sends a token
+    // to can never be confirmed, which would make the recovery it is offered for not work. This proves
+    // the whole loop: a token IS generated at the gate, IS handed to the mailer, and following the link
+    // the mailer would have sent actually flips EmailConfirmed.
     [Fact]
-    public async Task Register_GeneratesAConfirmationToken_AndTheLinkItWouldMailActuallyConfirms()
+    public async Task TheProfileGate_GeneratesAConfirmationToken_AndTheLinkItWouldMailActuallyConfirms()
     {
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
+        await WalkTheDoorAsync(client, Phone);
 
-        await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        var gate = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
         [
-            new("FullName", "New Comer"),
+            new KeyValuePair<string, string>("DisplayName", "New Comer"),
             new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
         ]));
+
+        Assert.Equal("/me/settings/disciplines", gate.Headers.Location?.OriginalString);
 
         var mailer = (RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>();
         var call = Assert.Single(mailer.Calls);
@@ -228,14 +204,50 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = await userManager.FindByEmailAsync(Email);
+        var user = await userManager.FindByNameAsync(Phone);
         Assert.NotNull(user);
-        Assert.False(user!.EmailConfirmed);
+        Assert.Equal(Email, user!.Email);
+        Assert.False(user.EmailConfirmed);
         Assert.Equal(user.Id.ToString(), call.UserId);
 
         var confirmed = await userManager.ConfirmEmailAsync(user, call.Token);
         Assert.True(confirmed.Succeeded);
-        Assert.True((await userManager.FindByEmailAsync(Email))!.EmailConfirmed);
+        Assert.True((await userManager.FindByNameAsync(Phone))!.EmailConfirmed);
+    }
+
+    // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL` and nothing
+    // between the form and that column checked the length: a longer name passed every validation and
+    // died as a DbUpdateException. The check moved with the field: the door no longer asks for a name,
+    // the gate does. Exactly 200 is the control, so the refusal is the LENGTH and not the shape.
+    [Fact]
+    public async Task TheProfileGate_RefusesANameLongerThanTheColumn()
+    {
+        using var client = NewClient();
+        await WalkTheDoorAsync(client, Phone);
+
+        var refused = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("DisplayName", new string('%', 201))]));
+
+        Assert.Contains("error=display_name_too_long", refused.Headers.Location?.OriginalString);
+
+        var accepted = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("DisplayName", new string('%', 200))]));
+
+        Assert.Equal("/me/settings/disciplines", accepted.Headers.Location?.OriginalString);
+    }
+
+    // The name is the one thing the gate will not let past — until it is given, the person is named
+    // after their own phone number, which is the defect #5205 fixed for the email address.
+    [Fact]
+    public async Task TheProfileGate_RefusesAnEmptyName()
+    {
+        using var client = NewClient();
+        await WalkTheDoorAsync(client, Phone);
+
+        var response = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("DisplayName", "   ")]));
+
+        Assert.Contains("error=display_name_required", response.Headers.Location?.OriginalString);
     }
 }
 
@@ -257,7 +269,14 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-register-facet-tests", Guid.NewGuid().ToString("N"));
 
+    /// #5236 — registration now sends an SMS code in phase one. Captured rather than sent: the real
+    /// TurboSMS sender reports IsConfigured = false in a test host, which makes the handler throw and
+    /// the door refuse before it ever reaches the code step — so without this every test here would be
+    /// measuring an unconfigured provider instead of registration.
+    public CapturingSmsSender Sms { get; } = new();
+
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+    private readonly string _practitionerDbName = "practitioner-register-" + Guid.NewGuid().ToString("N");
     private readonly string _relationshipsDbName = "relationships-" + Guid.NewGuid().ToString("N");
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
@@ -285,6 +304,9 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<ISmsSender>();
+            services.AddSingleton<ISmsSender>(Sms);
+
             // See MediaServingEndpointTests: error renders need a writable DataProtection key path.
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
@@ -303,6 +325,11 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
                 .BuildServiceProvider();
             SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
             SwapToInMemory<RelationshipsDbContext>(services, inMemoryProvider, _relationshipsDbName);
+            // #5236 — the profile gate renames BOTH facets (AccountEndpoints.RenameFacetsAsync), so the
+            // practitioner side is reached even for an account that has no practitioner profile. Left on
+            // Npgsql it does not answer "no such profile" — it throws `ConnectionString property has not
+            // been initialized`, which is not a domain error and so is not caught, and the gate 500s.
+            SwapToInMemory<PractitionerDbContext>(services, inMemoryProvider, _practitionerDbName);
 
             // #3665 — a singleton recording fake in place of the real (unconfigured, in this test host)
             // SMTP-backed mailer, so the confirmation-email assertion doesn't depend on Email:Host.

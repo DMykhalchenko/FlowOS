@@ -449,3 +449,14 @@ window.flowosRequestPushPermission = function () {
 window.flowosSetIndeterminate = function (el, value) {
     if (el) el.indeterminate = value;
 };
+
+// #5236 — the new-account gate's confirm key lives in the SHELL dock (ShellDockState), which renders
+// its own <button> and knows nothing about this page's form. The key therefore submits the form the
+// only way a detached control can: by asking the form itself. `requestSubmit` rather than `submit` so
+// the browser still runs constraint validation — a required field must still refuse.
+//
+// A named window function rather than an inline eval string, per CSP `script-src 'self'` (#602).
+window.flowosSubmitForm = function (id) {
+    var form = document.getElementById(id);
+    if (form) form.requestSubmit();
+};
