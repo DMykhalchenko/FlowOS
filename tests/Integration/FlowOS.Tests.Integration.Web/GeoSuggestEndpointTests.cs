@@ -29,14 +29,13 @@ namespace FlowOS.Tests.Integration.Web;
 /// never meant to measure.
 /// </para>
 /// </summary>
-public sealed class GeoSuggestEndpointTests : IDisposable
+public sealed class GeoSuggestEndpointTests(IntegrationsAdminWebFactory factory) : IClassFixture<IntegrationsAdminWebFactory>
 {
     private static readonly Guid UserId = Guid.Parse("44444444-4444-4444-4444-444444444444");
     private static readonly Guid Tenant = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-    private readonly IntegrationsAdminWebFactory _factory = new();
+    private readonly IntegrationsAdminWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     // The regression itself: a signed-in student carries no tenant claim, and must still be served.
     [Fact]
