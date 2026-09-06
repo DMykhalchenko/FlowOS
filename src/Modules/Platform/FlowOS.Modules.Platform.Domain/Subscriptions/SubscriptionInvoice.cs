@@ -11,7 +11,16 @@ namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 public sealed class SubscriptionInvoice
 {
     public SubscriptionInvoiceId Id { get; }
-    public string Reference { get; }
+
+    // `= null!` for the EF materialization constructor below, which assigns nothing: without it the
+    // compiler is right that this non-nullable property can leave a constructor null (CS8618), and
+    // that is an ERROR in Release and only a warning in Debug (Directory.Build.props escalates
+    // warnings when Configuration == Release). The whole solution therefore built green in Debug
+    // while the container's `dotnet publish -c Release` failed, which is #5215. The invariant the
+    // annotation gives up is enforced where it can be: `Issue` refuses a blank reference, and every
+    // other way to obtain an instance goes through it. Matches StudentProfile.DisplayName /
+    // PractitionerProfile.DisplayName, the repo's existing shape for this exact situation.
+    public string Reference { get; } = null!;
     public long AmountKopecks { get; }
     public BillingPeriod Period { get; }
     public DateTimeOffset IssuedAt { get; }
