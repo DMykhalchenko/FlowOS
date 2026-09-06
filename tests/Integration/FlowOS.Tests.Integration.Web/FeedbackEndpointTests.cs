@@ -18,11 +18,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// ConversionFormEndpointTests, there is no dedupe key — every valid submission is its own row.
 /// PlatformDbContext runs on EF in-memory, so the test needs no Postgres container.
 /// </summary>
-public sealed class FeedbackEndpointTests : IDisposable
+public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFixture<FeedbackWebFactory>
 {
-    private readonly FeedbackWebFactory _factory = new();
+    private readonly FeedbackWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task Post_CapturesSubmission_AndRedirectsToDoneState()
@@ -201,7 +200,7 @@ public sealed class FeedbackEndpointTests : IDisposable
     }
 }
 
-internal sealed class FeedbackWebFactory : WebApplicationFactory<Program>
+public sealed class FeedbackWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-feedback-tests", Guid.NewGuid().ToString("N"));

@@ -49,13 +49,12 @@ namespace FlowOS.Tests.Integration.Web;
 /// social-signup doors route new accounts through ProvisionStudentForNewUserAsync exactly once, at the
 /// confirm step. The Facebook with-email branch was the third door #3225 missed; #3263 closed it.
 /// </summary>
-public sealed class SocialSignupProvisioningTests : IDisposable
+public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory) : IClassFixture<SocialSignupWebFactory>
 {
     private const string ValidPhone = "+380501234567";
 
-    private readonly SocialSignupWebFactory _factory = new();
+    private readonly SocialSignupWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task GoogleCallback_NewAccount_RoutesToPhoneStep_ThenProvisionsStudent_NotStudio()
@@ -835,7 +834,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 }
 
-internal sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
+public sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-social-signup-tests", Guid.NewGuid().ToString("N"));

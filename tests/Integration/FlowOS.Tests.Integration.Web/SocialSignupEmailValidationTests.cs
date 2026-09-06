@@ -14,11 +14,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// malformed value on any of the three doors must be rejected before an account is created under it,
 /// never silently accepted as a new (and, for the person who already had an account, duplicate) identity.
 /// </summary>
-public sealed class SocialSignupEmailValidationTests : IDisposable
+public sealed class SocialSignupEmailValidationTests(SocialSignupWebFactory factory) : IClassFixture<SocialSignupWebFactory>
 {
-    private readonly SocialSignupWebFactory _factory = new();
+    private readonly SocialSignupWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Theory]
     [InlineData("not-an-email")]

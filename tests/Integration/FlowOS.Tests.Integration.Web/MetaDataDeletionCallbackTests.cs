@@ -258,11 +258,21 @@ public sealed class MetaDataDeletionCallbackTests
 /// secret, which is what the callback verifies against. <paramref name="configureSecret"/> exists so the
 /// unconfigured case is a real boot of the app, not a mocked branch.
 /// </summary>
-internal sealed class MetaDeletionWebFactory(bool configureSecret = true) : SocialLinkWebFactory
+public sealed class MetaDeletionWebFactory : SocialLinkWebFactory
 {
+    private readonly bool _configureSecret;
+
+    // xUnit builds a class fixture through a parameterless constructor and refuses a type that has
+    // more than one PUBLIC one, so the configured host — the case every test but one wants — is the
+    // public constructor and the switch is internal. The fixture is the point: this host boots once
+    // per class instead of once per [Fact] (#5256).
+    public MetaDeletionWebFactory() : this(configureSecret: true) { }
+
+    internal MetaDeletionWebFactory(bool configureSecret) => _configureSecret = configureSecret;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        if (configureSecret)
+        if (_configureSecret)
         {
             builder.UseSetting("Auth:Social:Facebook:AppId", "test-app-id");
             builder.UseSetting("Auth:Social:Facebook:AppSecret", "test-app-secret");

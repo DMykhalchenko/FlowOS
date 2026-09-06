@@ -39,14 +39,13 @@ namespace FlowOS.Tests.Integration.Web;
 /// them.
 /// </para>
 /// </summary>
-public sealed class TenantIntegrationAdminEndpointTests : IDisposable
+public sealed class TenantIntegrationAdminEndpointTests(IntegrationsAdminWebFactory factory) : IClassFixture<IntegrationsAdminWebFactory>
 {
     private static readonly TenantId Tenant = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     private static readonly Guid HostUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-    private readonly IntegrationsAdminWebFactory _factory = new();
+    private readonly IntegrationsAdminWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task Revoke_ClearsTheCredentials_AndStampsRevokedAt()
@@ -174,7 +173,7 @@ public sealed class TenantIntegrationAdminEndpointTests : IDisposable
 
 // Not sealed: MessengerPageConnectDoorTests derives from it to add Meta:AppId, so that the configured and
 // unconfigured cases differ in that value and in nothing else.
-internal class IntegrationsAdminWebFactory : WebApplicationFactory<Program>
+public class IntegrationsAdminWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-integrations-admin-tests", Guid.NewGuid().ToString("N"));

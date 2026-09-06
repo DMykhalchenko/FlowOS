@@ -24,13 +24,12 @@ namespace FlowOS.Tests.Integration.Web;
 /// anyone correct the address or ask for the letter again. These tests cover the two doors that closed
 /// that gap, and in particular the one claim whose failure would be silent.
 /// </summary>
-public sealed class ChangeEmailEndpointTests : IDisposable
+public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IClassFixture<ChangeEmailWebFactory>
 {
     private const string Pw = "Correct!Horse#2026";
 
-    private readonly ChangeEmailWebFactory _factory = new();
+    private readonly ChangeEmailWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     // THE test of this file, and #5135 REVERSED its answer. It used to assert that the user name moves
     // with the address, because the user name WAS the address and sign-in resolves by it. The account key
@@ -270,7 +269,7 @@ public sealed class ChangeEmailEndpointTests : IDisposable
     }
 }
 
-internal sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
+public sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
 {
     public string? LastRecipient { get; private set; }
     public int SendCount { get; private set; }
@@ -284,7 +283,7 @@ internal sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
     }
 }
 
-internal sealed class ChangeEmailWebFactory : WebApplicationFactory<Program>
+public sealed class ChangeEmailWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-change-email-tests", Guid.NewGuid().ToString("N"));

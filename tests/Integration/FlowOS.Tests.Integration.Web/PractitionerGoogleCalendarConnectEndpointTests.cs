@@ -27,11 +27,10 @@ namespace FlowOS.Tests.Integration.Web;
 // FakeGoogleOAuthClient, never a live Google request. PractitionerDbContext runs on EF in-memory, so no
 // container is needed — reuses ActorTestAuthHandler already defined for PractitionerAvatarEndpointTests
 // in this same assembly (internal, same namespace).
-public sealed class PractitionerGoogleCalendarConnectEndpointTests : IDisposable
+public sealed class PractitionerGoogleCalendarConnectEndpointTests(PractitionerOAuthWebFactory factory) : IClassFixture<PractitionerOAuthWebFactory>
 {
-    private readonly PractitionerOAuthWebFactory _factory = new();
+    private readonly PractitionerOAuthWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task Start_WithNoGoogleClientId_RedirectsBackToSettings_InsteadOfSendingAnEmptyClientIdToGoogle()
@@ -190,7 +189,7 @@ internal sealed class FakeGoogleOAuthClient : IGoogleOAuthClient
     public Task RevokeAsync(string token, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
-internal class PractitionerOAuthWebFactory : WebApplicationFactory<Program>
+public class PractitionerOAuthWebFactory : WebApplicationFactory<Program>
 {
     public const string ClientId = "test-google-client-id";
 

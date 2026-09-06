@@ -24,11 +24,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// registered to reach Results.Challenge — covered here only for the deterministic unlink path,
 /// which needs no external provider config.
 /// </summary>
-public sealed class SocialAccountLinkAntiforgeryTests : IDisposable
+public sealed class SocialAccountLinkAntiforgeryTests(SocialLinkWebFactory factory) : IClassFixture<SocialLinkWebFactory>
 {
-    private readonly SocialLinkWebFactory _factory = new();
+    private readonly SocialLinkWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Theory]
     [InlineData("/account/unlink-google", "info=not_linked")]
@@ -88,7 +87,9 @@ public sealed class SocialAccountLinkAntiforgeryTests : IDisposable
     }
 }
 
-internal class SocialLinkWebFactory : WebApplicationFactory<Program>
+// public, not internal: it is the base of the factories xUnit builds as class fixtures (#5256), and a
+// public fixture type cannot derive from an internal base.
+public class SocialLinkWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-social-link-tests", Guid.NewGuid().ToString("N"));

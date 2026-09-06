@@ -30,11 +30,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// <para>Red-proofed: the same request that returns non-403 for a Pro subject returns 403 for a non-Pro one,
 /// differing only in the entitlement answer — not a test that can pass while the gate is open.</para>
 /// </summary>
-public sealed class GamificationProGatingEndpointTests : IDisposable
+public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFactory factory) : IClassFixture<GamificationGatingWebFactory>
 {
-    private readonly GamificationGatingWebFactory _factory = new();
+    private readonly GamificationGatingWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     private static readonly Guid Tenant = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
@@ -152,7 +151,7 @@ public sealed class GamificationProGatingEndpointTests : IDisposable
     }
 }
 
-internal sealed class GamificationGatingWebFactory : WebApplicationFactory<Program>
+public sealed class GamificationGatingWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-gami-pro-gating-tests", Guid.NewGuid().ToString("N"));

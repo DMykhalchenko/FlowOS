@@ -30,11 +30,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// unchanged control below is what keeps the inversion honest — it proves the fix refuses the unproven
 /// case specifically, rather than refusing everything.</para>
 /// </remarks>
-public sealed class SocialLinkByUnverifiedEmailTests : IDisposable
+public sealed class SocialLinkByUnverifiedEmailTests(SocialSignupWebFactory factory) : IClassFixture<SocialSignupWebFactory>
 {
-    private readonly SocialSignupWebFactory _factory = new();
+    private readonly SocialSignupWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     // The defect, now the guard. Seeds an account whose email is UNCONFIRMED — which is what
     // CreatePlatformUser leaves it as, and what HandleChangeEmail deliberately resets it to — then walks

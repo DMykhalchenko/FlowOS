@@ -19,11 +19,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// the test needs no Postgres container. (The DB-level unique index backstop is only exercisable against
 /// real Postgres — the in-memory idempotency here is the handler's own dedupe check.)
 /// </summary>
-public sealed class ConversionFormEndpointTests : IDisposable
+public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : IClassFixture<ConversionWebFactory>
 {
-    private readonly ConversionWebFactory _factory = new();
+    private readonly ConversionWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task Post_CapturesLead_AndRedirectsToDoneState()
@@ -161,7 +160,7 @@ public sealed class ConversionFormEndpointTests : IDisposable
     }
 }
 
-internal sealed class ConversionWebFactory : WebApplicationFactory<Program>
+public sealed class ConversionWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-conversion-tests", Guid.NewGuid().ToString("N"));

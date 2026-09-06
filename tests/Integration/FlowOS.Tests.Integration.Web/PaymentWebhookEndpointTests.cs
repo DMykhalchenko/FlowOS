@@ -584,7 +584,7 @@ internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
 
 // #3967 — the app writes concurrently (the test host serves each request on its own thread), so the
 // list is guarded and read back as a snapshot rather than enumerated live.
-internal sealed class CapturedLogSink
+public sealed class CapturedLogSink
 {
     private readonly List<string> _lines = [];
 

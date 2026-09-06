@@ -14,11 +14,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// entitlement fake) and asserts the cell's presence tracks entitlement — the show-but-gate contract the
 /// owner ruled on. GetGroupsAsync only binds loaders, so no DB is queried.
 /// </summary>
-public sealed class ProUpgradeCellTests : IDisposable
+public sealed class ProUpgradeCellTests(ShopGatingWebFactory factory) : IClassFixture<ShopGatingWebFactory>
 {
-    private readonly ShopGatingWebFactory _factory = new();
+    private readonly ShopGatingWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     private static readonly Guid Tenant = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
 

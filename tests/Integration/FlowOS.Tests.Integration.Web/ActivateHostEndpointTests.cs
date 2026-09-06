@@ -27,11 +27,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// created there — role plays no part in it (#2562). A user who already has a TenantId is
 /// short-circuited to /admin/crm. PlatformDbContext runs on EF in-memory; no container required.
 /// </summary>
-public sealed class ActivateHostEndpointTests : IDisposable
+public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : IClassFixture<ActivateHostWebFactory>
 {
-    private readonly ActivateHostWebFactory _factory = new();
+    private readonly ActivateHostWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task ActivateHost_WithTeacherRole_RedirectsToWizard_NoTenantCreated()
@@ -170,7 +169,7 @@ public sealed class ActivateHostEndpointTests : IDisposable
     }
 }
 
-internal sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
+public sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-activate-host-tests", Guid.NewGuid().ToString("N"));

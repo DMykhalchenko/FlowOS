@@ -23,14 +23,13 @@ namespace FlowOS.Tests.Integration.Web;
 /// supersedes the separate /onboarding/student wizard). Platform + Relationships
 /// DbContexts run on EF in-memory so the test needs no container.
 /// </summary>
-public sealed class RegisterDefaultFacetEndpointTests : IDisposable
+public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory factory) : IClassFixture<RegisterFacetWebFactory>
 {
     private const string Email = "newcomer@flowos.local";
     private const string Phone = "+380501234567";
 
-    private readonly RegisterFacetWebFactory _factory = new();
+    private readonly RegisterFacetWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToDisciplineGate()
@@ -244,7 +243,7 @@ internal sealed class RecordingEmailConfirmationMailer : IEmailConfirmationMaile
     }
 }
 
-internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
+public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-register-facet-tests", Guid.NewGuid().ToString("N"));
