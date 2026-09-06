@@ -240,6 +240,15 @@
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
   </data>
+  <data name="Register.Code" xml:space="preserve">
+    <value>Код із повідомлення</value>
+  </data>
+  <data name="Register.CodeSentTo" xml:space="preserve">
+    <value>Ми надіслали код на {0}. Введіть його, щоб завершити реєстрацію.</value>
+  </data>
+  <data name="SignIn.Error.RegisterSessionExpired" xml:space="preserve">
+    <value>Ця спроба реєстрації застаріла. Почніть спочатку — введені дані не збережено.</value>
+  </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
     <value>Надіслати посилання</value>
   </data>

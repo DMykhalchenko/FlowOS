@@ -240,6 +240,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Enter your email and we'll send you a reset link.</value>
   </data>
+  <data name="Register.Code" xml:space="preserve">
+    <value>Code from the message</value>
+  </data>
+  <data name="Register.CodeSentTo" xml:space="preserve">
+    <value>We sent a code to {0}. Enter it to finish registering.</value>
+  </data>
+  <data name="SignIn.Error.RegisterSessionExpired" xml:space="preserve">
+    <value>That registration attempt expired. Start again — your details were not saved.</value>
+  </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
     <value>Send link</value>
   </data>

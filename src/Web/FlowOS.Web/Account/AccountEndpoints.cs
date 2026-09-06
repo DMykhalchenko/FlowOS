@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using System.Security.Claims;
@@ -64,6 +65,14 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .RequireRateLimiting("account-register")
            .DisableAntiforgery();
+
+        // #5236 — phase two of registration. Its own route so it can carry "phone-otp-verify" rather
+        // than the "account-register" limiter phase one uses: creating accounts and guessing codes are
+        // different abuse shapes, exactly as #5143 argued for its own split.
+        app.MapPost("/account/register/confirm", HandleRegisterConfirm)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-verify");
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
            .AllowAnonymous()
@@ -268,6 +277,8 @@ public static class AccountEndpoints
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
         IEmailConfirmationMailer confirmationMailer,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
         IConfiguration configuration,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
@@ -316,12 +327,120 @@ public static class AccountEndpoints
             return Results.Redirect(RegisterErrorRedirect("phone_number_invalid", request.FullName, request.Email, request.PhoneNumber, inviteToken));
         }
 
-        var user = FlowOSUser.CreatePlatformUser(phoneKey, request.Email.Trim(), AttributionCookie.Resolve(ctx));
+        // #5236 — the account is NOT created here any more. A typed number used to become the account
+        // KEY (UserName) with PhoneNumberConfirmed = false and no channel behind it — exactly the shape
+        // DEC-117 names as the defect, and DEC-120 made it heavier still by making that same number the
+        // recovery path. So this door now proves the number first, like every other door that mints a
+        // key, and creates the account in phase two.
 
-        // Set before CreateAsync, so an account created through THIS door never exists without one.
-        // PhoneNumberConfirmed stays false — its own default — and only the Telegram contact-share path
-        // may set it true (#4513's webhook, extended by this issue): a number the person TYPED is a
-        // claim, not evidence.
+        // Both refusals happen BEFORE a message is sent, for the reason HandleCompletePhoneSignup gives
+        // for its own: an SMS for a registration that cannot succeed is money spent on a doomed flow,
+        // and letting it through only reaches the same uniqueness violation one phase later, reported
+        // as a generic failure instead of as the thing that is actually wrong.
+        if (await userManager.FindByEmailAsync(request.Email.Trim()) is not null)
+        {
+            return Results.Redirect(RegisterErrorRedirect(
+                "email_taken", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        }
+
+        if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+        {
+            return Results.Redirect(RegisterErrorRedirect(
+                "phone_already_registered", request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        }
+
+        try
+        {
+            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Surfaced, unlike on the recovery door: nothing about this door is reticent — it has just
+            // told the visitor whether the email and the number are taken — so hiding a send failure
+            // here would only leave someone waiting for a code that is never coming.
+            return Results.Redirect(RegisterErrorRedirect(
+                MapOtpErrorCode(ex.Message), request.FullName, request.Email, request.PhoneNumber, inviteToken));
+        }
+
+        // Everything phase one collected travels SEALED (see PendingRegistration): a query string would
+        // put the password in the URL and in browser history, and a plain hidden field would put it in
+        // the page source. The browser carries an opaque blob instead.
+        StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection, new PendingRegistration(
+            request.FullName.Trim(), request.Email.Trim(), request.Password, phoneKey.Value, inviteToken)));
+
+        return Results.Redirect(RegisterCodeStepUrl(phoneKey.Value));
+    }
+
+
+    /// <summary>
+    /// #5236 — phase two of the email registration door: verify the code, and only then create the
+    /// account. Everything below this point is what <c>HandleRegister</c> used to do inline; the change
+    /// is not what it does but WHEN, and that the number it mints as the key has now been proved.
+    /// </summary>
+    private static async Task<IResult> HandleRegisterConfirm(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ActivateStudentFacetHandler activateStudent,
+        AcceptClientInvitationHandler acceptInvitation,
+        IEmailConfirmationMailer confirmationMailer,
+        VerifyPhoneVerificationCodeHandler verifyHandler,
+        IDataProtectionProvider dataProtection,
+        IConfiguration configuration,
+        [Microsoft.AspNetCore.Mvc.FromForm] RegisterConfirmRequest request,
+        CancellationToken ct)
+    {
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        if (pending is null)
+        {
+            // Tampered, or sealed by a key this server no longer holds. There is nothing here a
+            // partially-trusted value could safely fill, so the door starts over rather than guessing.
+            return Results.Redirect(RegisterErrorRedirect("register_session_expired", null, null, null, null));
+        }
+
+        if (!AccountPhoneKey.TryCreate(pending.PhoneKey, out var phoneKey))
+            return Results.Redirect(RegisterErrorRedirect("register_session_expired", null, null, null, null));
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect(RegisterCodeStepUrl(phoneKey.Value, "otp_code_required"));
+
+        // Re-checked here, not only in phase one: the two phases are separated by however long the
+        // person took to read an SMS, and another registration can land on the same email or the same
+        // number in between. Verified BEFORE the code is spent, so a loser of that race does not also
+        // lose their code.
+        if (await userManager.FindByEmailAsync(pending.Email) is not null)
+            return Results.Redirect(RegisterErrorRedirect("email_taken", pending.FullName, pending.Email, pending.PhoneKey, pending.InviteToken));
+
+        if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+            return Results.Redirect(RegisterErrorRedirect("phone_already_registered", pending.FullName, pending.Email, pending.PhoneKey, pending.InviteToken));
+
+        try
+        {
+            await verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(phoneKey.Value, request.Code), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Each OTP failure keeps its own copy here, unlike the recovery door which collapses them
+            // all. This door is not reticent — it has already said whether the email and the number are
+            // taken — so naming the actual reason reveals nothing and saves a person from retyping a
+            // code that expired.
+            return Results.Redirect(RegisterCodeStepUrl(phoneKey.Value, MapOtpErrorCode(ex.Message)));
+        }
+
+        // The code is spent and the account is about to exist — the sealed payload has done its job and
+        // must not outlive it. Deleted BEFORE CreateAsync rather than after: if creation throws, the
+        // person restarts the door with a fresh code, and a password left sealed in a cookie is the one
+        // outcome no failure path should be able to produce.
+        ClearPendingRegistration(ctx);
+
+        var user = FlowOSUser.CreatePlatformUser(phoneKey, pending.Email, AttributionCookie.Resolve(ctx));
+
+        // #5236 — TRUE here, and that is the whole point of the second phase: the code above proved
+        // this number, so the account is created with it ALREADY confirmed. It used to be created with
+        // PhoneNumberConfirmed = false and nothing behind the number at all.
+        user.PhoneNumberConfirmed = true;
         //
         // NOT an invariant of the product, and deliberately not claimed as one: the Google and Facebook
         // sign-up paths below (`CreatePlatformUser` at the OAuth callbacks) create a fully provisioned
@@ -329,12 +448,12 @@ public static class AccountEndpoints
         // post-OAuth completion step of the kind HandleCompleteFacebookSignup already is for a missing
         // email — its own piece of work, tracked as #4821, rather than a claim made here and contradicted 500
         // lines down.
-        var result = await userManager.CreateAsync(user, request.Password);
+        var result = await userManager.CreateAsync(user, pending.Password);
 
         if (!result.Succeeded)
         {
             return Results.Redirect(RegisterErrorRedirect(
-                ClassifyRegistrationFailure(result), request.FullName, request.Email, request.PhoneNumber, inviteToken));
+                ClassifyRegistrationFailure(result), pending.FullName, pending.Email, pending.PhoneKey, pending.InviteToken));
         }
 
         // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
@@ -362,17 +481,17 @@ public static class AccountEndpoints
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var actorId = PlatformActorId.From(user.Id);
-        var displayName = request.FullName.Trim();
+        var displayName = pending.FullName;
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
 
         // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
         // person who registered from an invite link and then closed the tab at the disciplines gate would
         // otherwise be a student of nobody, holding a token they have already visibly "used".
-        if (!string.IsNullOrWhiteSpace(inviteToken))
+        if (!string.IsNullOrWhiteSpace(pending.InviteToken))
         {
             try
             {
-                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(inviteToken, actorId), ct);
+                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(pending.InviteToken!, actorId), ct);
             }
             catch (InvalidOperationException)
             {
@@ -386,6 +505,37 @@ public static class AccountEndpoints
         // by a genuine new registration, so it can't over-count returning users who hit the disciplines gate.
         return Results.Redirect("/me/settings/disciplines?fos_evt=signup_complete");
     }
+
+    /// The sealed payload is deliberately NOT in this URL. Encrypted or not, a URL is written to
+    /// browser history, to the Referer of anything the page loads, and to any proxy or access log that
+    /// records a request line — none of which should hold a registration in flight. It rides an
+    /// HttpOnly cookie instead, which is also why the code step needs no hidden field for it: the
+    /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
+    private const string PendingRegistrationCookie = "flowos_pending_registration";
+
+    private static string RegisterCodeStepUrl(string phone, string? error = null)
+    {
+        var url = $"/account/sign-in?mode=register&phase=code&phone={Uri.EscapeDataString(phone)}";
+        if (!string.IsNullOrWhiteSpace(error))
+            url += $"&error={Uri.EscapeDataString(error)}";
+        return url;
+    }
+
+    private static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
+        ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            IsEssential = true,
+            // Long enough to read an SMS and type six digits, short enough that an abandoned attempt
+            // does not leave a password sealed in a browser overnight.
+            MaxAge = TimeSpan.FromMinutes(15),
+            Path = "/account",
+        });
+
+    private static void ClearPendingRegistration(HttpContext ctx) =>
+        ctx.Response.Cookies.Delete(PendingRegistrationCookie, new CookieOptions { Path = "/account" });
 
     private static async Task<IResult> HandleCreateStudio(
         HttpContext ctx,
@@ -1982,6 +2132,7 @@ internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 internal sealed record RegisterRequest(
     string? FullName, string? Email, string? Password, string? ConfirmPassword, string? PhoneNumber);
 internal sealed record ForgotPasswordRequest(string? Email);
+internal sealed record RegisterConfirmRequest(string? Code);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);

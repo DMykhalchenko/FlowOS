@@ -33,12 +33,35 @@
         </p>
     }
 
+    @* #5236 — the registration code step. Everything phase one collected is sealed in an HttpOnly
+       cookie, so this form carries NO hidden copy of it: there is nothing here for a page-source read
+       or a script to find, and the browser could not read it even if there were. The number is shown
+       because a person needs to see which one the code went to — it is their own input, not a secret. *@
+    @if (_codePhase)
+    {
+        <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", PrefilledPhoneNumber ?? string.Empty]</p>
+    }
+
     <form id="af" method="post" action="@FormAction" class="auth-fields">
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
         @if (_mode == AuthMode.Register && !string.IsNullOrWhiteSpace(Invite))
         {
             <input type="hidden" name="Invite" value="@Invite" />
         }
+
+        @if (_codePhase)
+        {
+            <FlowLineField Label="@Localizer["Register.Code"]"
+                           Name="Code"
+                           Type="text"
+                           Autocomplete="one-time-code"
+                           MaxLength="6"
+                           Required="true"
+                           autofocus="autofocus"
+                           inputmode="numeric" />
+        }
+        else
+        {
 
         <FlowLineField Label="@Shared["Common.Email"]"
                        Name="Email"
@@ -89,6 +112,7 @@
                            Autocomplete="new-password"
                            Required="true" />
         }
+        }
     </form>
 
     @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
@@ -102,6 +126,12 @@
     </div>
 
     <AuthDock>
+        @* #5236 — neither key is offered on the code step. A code has been sent and a registration is
+           sealed in a cookie; flipping to sign-in or opening the socials sheet from here abandons both
+           silently, which reads as the form losing what you typed. Back out by navigating, not by a key
+           that looks like part of this step. *@
+        @if (!_codePhase)
+        {
         <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
             @if (_mode == AuthMode.SignIn)
             {
@@ -118,6 +148,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
             <span>@Localizer["Auth.Social"]</span>
         </button>
+        }
 
         <button type="submit" form="af" class="adk adk-confirm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -199,7 +230,16 @@
     [SupplyParameterFromQuery(Name = "studio")]
     public string? Studio { get; set; }
 
+    [SupplyParameterFromQuery(Name = "phase")]
+    public string? Phase { get; set; }
+
     private AuthMode _mode = AuthMode.SignIn;
+
+    // #5236 — the second phase of registration. Not a separate route: registration lives on this
+    // surface, and CompletePhoneSignupPage already established a query-driven phase on one route as
+    // the shape for exactly this.
+    private bool _codePhase => _mode == AuthMode.Register
+        && string.Equals(Phase, "code", StringComparison.OrdinalIgnoreCase);
     private bool _sheetOpen;
     private bool _googleConfigured;
     private bool _facebookConfigured;
@@ -212,13 +252,15 @@
         ? Localizer["Register.PageTitle"].Value
         : Localizer["SignIn.PageTitle"].Value;
 
-    private string FormAction => _mode == AuthMode.Register ? "/account/register" : "/account/login";
+    private string FormAction => _codePhase
+        ? "/account/register/confirm"
+        : _mode == AuthMode.Register ? "/account/register" : "/account/login";
     private string ModeToggleLabel => _mode == AuthMode.Register
         ? Localizer["Auth.ModeToggleSignIn"].Value
         : Localizer["Auth.ModeToggleRegister"].Value;
-    private string ConfirmLabel => _mode == AuthMode.Register
+    private string ConfirmLabel => _codePhase
         ? Shared["Common.Register"].Value
-        : Shared["Common.SignIn"].Value;
+        : _mode == AuthMode.Register ? Shared["Common.Register"].Value : Shared["Common.SignIn"].Value;
 
     // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
     // nowhere in the product and that it did not even link to. A single resx string cannot carry an
@@ -304,6 +346,7 @@
         // #5201 — the register POST's own rejections. They used to travel as English SENTENCES and reach
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.
+        "register_session_expired" => Localizer["SignIn.Error.RegisterSessionExpired"].Value,
         "register_fields_required" => Localizer["SignIn.Error.RegisterFieldsRequired"].Value,
         "display_name_too_long"    => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
         "password_mismatch"        => Localizer["SignIn.Error.PasswordMismatch"].Value,

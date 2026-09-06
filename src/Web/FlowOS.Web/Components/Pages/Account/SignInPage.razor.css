@@ -13,6 +13,18 @@
     gap: 16px;
 }
 
+/* #5236 — the code step's one line of copy. Its own rule rather than borrowing ForgotPasswordPage's
+   `.forgot-hint`: Blazor scopes component CSS, so a class taken from another component carries no
+   rules here and would render as unstyled body text. Same treatment as that rule, so the funnel reads
+   as one surface. */
+.auth-hint {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-align: center;
+}
+
 .auth-error {
     padding: 10px 14px;
     border-radius: 8px;
