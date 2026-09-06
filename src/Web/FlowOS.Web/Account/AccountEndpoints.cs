@@ -2282,12 +2282,9 @@ internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 internal sealed record RegisterRequest(
     string? FullName, string? Email, string? Password, string? ConfirmPassword, string? PhoneNumber);
 internal sealed record ForgotPasswordRequest(string? Email);
-<<<<<<< HEAD
 internal sealed record RegisterConfirmRequest(string? Code);
-=======
 internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
 internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
->>>>>>> task/task-telegram-5225
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
