@@ -26,13 +26,26 @@
             <input type="hidden" name="Email" value="@Email" />
             <input type="hidden" name="PhoneNumber" value="@Phone" />
 
+            @* #5205 — asked, never derived. The endpoint used to fall back to the email address when the
+               provider sent no name claim, and StudentProfile.Provision refuses an empty one, so that
+               fallback was the only way the flow could finish: the account ended up permanently named by
+               its own email. Prefilled from the provider's claim when there is one, so the usual case is
+               a glance rather than typing. *@
+            <FlowLineField Label="@Localizer["Register.FullName"]"
+                           Name="FullName"
+                           Type="text"
+                           Autocomplete="name"
+                           Required="true"
+                           autofocus="@(string.IsNullOrWhiteSpace(FullName) ? "autofocus" : null)"
+                           Value="@FullName" />
+
             <FlowLineField Label="@Localizer["CompletePhoneSignup.Code"]"
                            Name="Code"
                            Type="text"
                            Autocomplete="one-time-code"
                            MaxLength="6"
                            Required="true"
-                           autofocus="autofocus"
+                           autofocus="@(string.IsNullOrWhiteSpace(FullName) ? null : "autofocus")"
                            inputmode="numeric"
                            Value="@Code" />
         </form>
@@ -91,6 +104,9 @@
     [SupplyParameterFromQuery]
     public string? Phone { get; set; }
 
+    [SupplyParameterFromQuery(Name = "fullname")]
+    public string? FullName { get; set; }
+
     [SupplyParameterFromQuery(Name = "phase")]
     public string? Phase { get; set; }
 
@@ -126,6 +142,9 @@
         "otp_attempts_exceeded" => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"],
         "otp_not_found"         => Localizer["CompletePhoneSignup.Error.OtpNotFound"],
         "create_failed"         => Localizer["CompletePhoneSignup.Error.CreateFailed"],
+        // #5205 — the name is required here because it is the account's real name from this point on,
+        // and the alternative this replaced was naming the person after their email address.
+        "display_name_required" => Localizer["CompletePhoneSignup.Error.NameRequired"],
         _ => null
     };
 }

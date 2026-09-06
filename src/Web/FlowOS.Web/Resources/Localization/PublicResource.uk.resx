@@ -429,6 +429,9 @@
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
   </data>
+  <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
+    <value>Введіть своє ім'я — воно стане іменем у вашому профілі.</value>
+  </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
   </data>
