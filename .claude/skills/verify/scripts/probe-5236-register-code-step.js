@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// #5236 / DEC-117 — the email registration door is two-phase now: two states × two widths × two themes.
+// #5236 / DEC-121 — the ONE door: two states × two widths × two themes.
 //
 // Anonymous throughout, like the door itself. Each shot carries its own POSITIVE assertion of the
 // state it claims to be — and, for the code step, the negative one that actually matters: the fields
@@ -13,17 +13,19 @@ const { connect, setup, setTheme, nav, evaluate, setDeviceMetrics } = require('.
 
 const STATES = [
   {
-    label: 'fields',
-    query: '?mode=register',
-    mustHave: 'input[name="Email"]',
-    mustNotHave: 'input[name="Code"]',
+    label: 'number',
+    query: '',
+    mustHave: 'input[name="PhoneNumber"]',
+    // DEC-121 — the door asks for the number and NOTHING else. Email, password and name are reserve
+    // authenticators behind the sheet, and asserting their absence is the visible half of that ruling.
+    mustNotHave: 'input[name="Code"], input[name="Email"], input[name="Password"], input[name="FullName"]',
   },
   {
     label: 'code',
-    query: '?mode=register&phase=code&phone=%2B380681115236',
+    query: '?phase=code&phone=%2B380681115236',
     mustHave: 'input[name="Code"]',
-    // Phase one's payload rides a sealed HttpOnly cookie. Nothing it collected — least of all the
-    // password — may appear on this page in any shape, hidden fields included.
+    // Step one's payload rides a sealed HttpOnly cookie, and step two reads THAT — so nothing from it
+    // may appear on this page in any shape, hidden fields included.
     mustNotHave: 'input[name="Email"], input[name="Password"], input[name="FullName"], input[name="PhoneNumber"]',
   },
 ];

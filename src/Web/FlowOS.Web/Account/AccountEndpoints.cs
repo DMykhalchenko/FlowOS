@@ -569,14 +569,6 @@ public static class AccountEndpoints
     /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
     private const string PendingRegistrationCookie = "flowos_pending_registration";
 
-    private static string RegisterCodeStepUrl(string phone, string? error = null)
-    {
-        var url = $"/account/sign-in?mode=register&phase=code&phone={Uri.EscapeDataString(phone)}";
-        if (!string.IsNullOrWhiteSpace(error))
-            url += $"&error={Uri.EscapeDataString(error)}";
-        return url;
-    }
-
     private static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
         ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
         {
@@ -2246,50 +2238,6 @@ public static class AccountEndpoints
         // signedOut=1 — sw-register.js (#3839) reads it once to purge the app-shell service worker's
         // caches (defense-in-depth; the worker never caches tenant data — see service-worker.js).
         return Results.Redirect("/account/sign-in?signedOut=1");
-    }
-
-    // #5201 — a CODE, never a sentence. These redirects used to carry the message text itself, which the
-    // sign-in banner rendered verbatim through an arm that also rendered any value a stranger put in the
-    // link. Removing that arm without moving these producers to codes would have left a rejected
-    // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
-    // product, and every code below is now resolved through PublicResource like the rest of the banner.
-    /// `code` is nullable since #5236: the restart link comes back to the same prefilled form with
-    /// nothing to complain about, and an `error=` arm that renders no banner would leave the code in the
-    /// URL saying something went wrong when nothing did.
-    private static string RegisterErrorRedirect(
-        string? code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
-    {
-        var url = "/account/register";
-        var sep = '?';
-        if (!string.IsNullOrWhiteSpace(code))
-        {
-            url += $"?error={Uri.EscapeDataString(code)}";
-            sep = '&';
-        }
-        if (!string.IsNullOrWhiteSpace(fullName))
-        {
-            url += $"{sep}fullname={Uri.EscapeDataString(fullName)}";
-            sep = '&';
-        }
-        if (!string.IsNullOrWhiteSpace(email))
-        {
-            url += $"{sep}email={Uri.EscapeDataString(email)}";
-            sep = '&';
-        }
-        if (!string.IsNullOrWhiteSpace(phoneNumber))
-        {
-            url += $"{sep}phone={Uri.EscapeDataString(phoneNumber)}";
-            sep = '&';
-        }
-        // #4788 — the invitation must survive a rejected submit. It is spent the moment the account
-        // exists (#2168), so a registration that fails validation has NOT spent it — but the token lived
-        // only in the form's hidden field, and the redirect dropped it. Someone arriving from a studio's
-        // invite link who mistyped their phone would resubmit successfully and become a student of
-        // NOBODY, still holding a token that looks unused. Harmless while the only rejections were a
-        // duplicate email or a weak password; this issue adds an easy one, so the leak had to close.
-        if (!string.IsNullOrWhiteSpace(invite))
-            url += $"{sep}invite={Uri.EscapeDataString(invite)}";
-        return url;
     }
 
     // Identity's own failures carry a stable `Code` (its Description is localized prose we would then be
