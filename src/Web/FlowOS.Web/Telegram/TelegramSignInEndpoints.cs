@@ -121,7 +121,10 @@ internal static class TelegramSignInEndpoints
         ctx.Response.Cookies.Delete(SessionCookie);
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
-        return Results.Redirect("/me/feed");
+        // #5138 — a freshly registered account has no way to prove itself if this Telegram account is
+        // ever lost: no password, no linked Google/Meta. An ordinary returning sign-in already has (or
+        // has already been offered and skipped) a way and goes straight to the feed as before.
+        return Results.Redirect(row.IsNewAccountRegistration ? "/account/secure-your-account" : "/me/feed");
     }
 
     private static string Base64Url(byte[] bytes) =>

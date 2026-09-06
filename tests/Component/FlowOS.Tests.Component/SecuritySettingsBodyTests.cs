@@ -196,6 +196,29 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5138, caught in review by Zenbook — asserted by RENDER, not by the handler: ASP.NET Core's Blazor
+    // form-data mapper requires the CurrentPassword key present in the POST body regardless of C#-level
+    // nullability or defaults on ChangePasswordRequest, so the fact that must hold is about the markup
+    // this component emits, not about AccountEndpoints.HandleAddPassword's own binding. Before this, the
+    // branch existed only as an inline comment a future reader could delete as dead-looking markup —
+    // omitting the field entirely (what rendered before #5138) 400'd AddPasswordAsync on every submit for
+    // exactly the account this branch exists for.
+    [Fact]
+    public void PasswordForm_CarriesAHiddenCurrentPasswordField_WhenTheAccountHasNone()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("social@studio.test"), "social@studio.test"), [],
+            userStore: new NoPasswordUserStore());
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
+            Assert.Equal("hidden", input.GetAttribute("type"));
+            Assert.Equal("", input.GetAttribute("value"));
+        });
+    }
+
     // The resend is the only way back through the #4787 booking gate once EmailConfirmed is false, so its
     // presence is the load-bearing half — a row that reports the state and offers no remedy is what the
     // verify-email page already had, and what this issue was filed to fix.
@@ -269,8 +292,13 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Assert.Null(spyPractitioner.LastDisplayName);
     }
 
+    // #5138 (DEC-116/DEC-117, reversed) — the row used to commit `Change` straight through
+    // UserManager.SetPhoneNumberAsync; this is the control that proves the write path is actually gone,
+    // not merely that a button is missing. A disabled input's own `disabled` attribute stops a real
+    // browser from ever firing this event, but bUnit dispatches it directly against the component, which
+    // is exactly why this is the test that would catch a write path silently left wired underneath.
     [Fact]
-    public void ChangingPhoneNumber_CommitsInline_ThroughUserManager()
+    public void PhoneNumberField_IsDisabled_AndCannotBeChangedThroughUserManager()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         var store = new PhoneCapableUserStore();
@@ -279,41 +307,50 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = Render<SecuritySettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
 
-        cut.Find("input[name='PhoneNumber']").Change("+380501234567");
+        var input = cut.Find("input[name='PhoneNumber']");
+        Assert.True(input.HasAttribute("disabled"));
 
+        input.Change("+380501234567");
+
+        // Nothing happened: no write reached the store, and the row shows no success/error banner at all
+        // — the control for "no write happened" rather than "a write happened and failed silently."
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("+380501234567", store.SavedPhoneNumber);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
+            Assert.Null(store.SavedPhoneNumber);
+            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
         });
     }
 
-    // #4823 — found in review, and the worse half is the one that removes the remedy. SetPhoneNumberAsync
-    // clears PhoneNumberConfirmed in the database, but the component's own copy of that flag was never
-    // reset: it went on rendering «Номер підтверджено.» for a number nobody had proven, AND hid the
-    // «Підтвердити через Telegram» button, which is the only in-page way to prove it.
+    // #5138 — the case the read-only field would otherwise leave silent: no verification bot configured
+    // (the WireUp default — see FlowOSTestContext's NullPlatformTelegramVerificationClient), so neither
+    // the "verify via Telegram" line nor the "verified" line renders, and a disabled field with no stated
+    // reason next to it is a hidden door (#3842), not a closed one.
     [Fact]
-    public void ChangingPhoneNumber_DropsTheVerifiedState_AndOffersVerificationAgain()
+    public void PhoneNumberField_ShowsReadOnlyReason_WhenNoVerificationBotIsConfigured()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sec-phone-verify")));
+        Assert.DoesNotContain("sec-edit", cut.Find(".sec-phone-verify").InnerHtml);
+    }
+
+    // The verified state still renders correctly once the field can no longer be edited away from it —
+    // there is no longer a "change drops verification" path to test, only that the state persists.
+    [Fact]
+    public void PhoneNumberField_StaysVerified_WhenAlreadyConfirmed()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.PhoneNumber = "+380501110000";
         user.PhoneNumberConfirmed = true;
-        var store = new PhoneCapableUserStore();
-        WireUp(user, [], userStore: store);
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
         var cut = Render<SecuritySettingsBody>();
+
         cut.WaitForAssertion(() => Assert.Contains("sec-phone-verified", cut.Markup));
-
-        cut.Find("input[name='PhoneNumber']").Change("+380509998877");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("sec-phone-verified", cut.Markup);
-            // The remedy is back, which is the half a "does it still say verified" assertion would miss.
-            Assert.Single(cut.FindAll(".sec-phone-verify button"));
-        });
     }
 
     private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
@@ -450,6 +487,14 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     // row actually reached the client rather than only checking the input's own value.
     private sealed class SpyPractitionerClient : IPractitionerClient
     {
+
+        // #5129 — the owner-editable public handle. Not exercised here; the body only calls SetSlugAsync
+        // when the value actually changed, so an untouched slug never reaches this.
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
         public string? LastDisplayName { get; private set; }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -517,6 +562,13 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
     private sealed class NullPractitionerClient : IPractitionerClient
     {
+
+        // #5129 — the owner-editable public handle; not exercised by this component.
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<PractitionerProfileDto?>(null);
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -579,6 +631,27 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
         public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>("hash");
         public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(true);
+
+        public void Dispose() { }
+        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #5138 — the other side of NullUserStore's HasPasswordAsync=true: a social-signup account with no
+    // password to change, the branch SecuritySettingsBody.razor's hidden CurrentPassword input exists for.
+    private sealed class NoPasswordUserStore : IUserStore<FlowOSUser>, IUserPasswordStore<FlowOSUser>
+    {
+        public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
+        public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(false);
 
         public void Dispose() { }
         public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();

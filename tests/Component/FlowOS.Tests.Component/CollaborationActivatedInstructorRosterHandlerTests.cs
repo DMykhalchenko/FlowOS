@@ -91,8 +91,8 @@ public sealed class CollaborationActivatedInstructorRosterHandlerTests
     [Fact]
     public async Task HandleAsync_DisplayNameLongerThan120Chars_IsTruncatedRatherThanThrowing()
     {
-        // PractitionerProfile.DisplayName has no domain cap (only a 200-char DB column limit);
-        // StudioInstructor.Create throws over 120. A legal 121-200 char name must not poison the
+        // PractitionerProfile.DisplayName is capped at ProfileDisplayName.MaxLength (#5217, the column
+        // width); StudioInstructor.Create throws over 120. A legal 121-200 char name must not poison the
         // message and get the outbox drainer to abandon it after MaxAttempts.
         var actor = PlatformActorId.New();
         var longName = new string('М', 150);

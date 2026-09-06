@@ -16,8 +16,11 @@ namespace FlowOS.Tests.Integration.Web;
 /// Facebook rejects the login outright ("flowos isn't using a secure connection"). The scheme is not
 /// observable in a screenshot or a log line — only in the Location header of the challenge redirect.
 /// </summary>
-public sealed class ForwardedProtoOAuthRedirectTests
+public sealed class ForwardedProtoOAuthRedirectTests(SocialAuthWebFactory factory) : IClassFixture<SocialAuthWebFactory>
 {
+    // One host for the class rather than one per [Fact] (#5256) — the assertions are on the redirect a request produces, not on anything the host retains.
+    private readonly SocialAuthWebFactory _factory = factory;
+
     [Fact]
     public async Task FacebookChallenge_WithForwardedProtoHttps_BuildsHttpsRedirectUri()
     {
@@ -39,10 +42,9 @@ public sealed class ForwardedProtoOAuthRedirectTests
         Assert.StartsWith("http://", redirectUri, StringComparison.Ordinal);
     }
 
-    private static async Task<string> ChallengeRedirectUriAsync(string? forwardedProto)
+    private async Task<string> ChallengeRedirectUriAsync(string? forwardedProto)
     {
-        await using var factory = new SocialAuthWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
@@ -65,7 +67,7 @@ public sealed class ForwardedProtoOAuthRedirectTests
     }
 }
 
-internal class SocialAuthWebFactory : WebApplicationFactory<Program>
+public class SocialAuthWebFactory : WebApplicationFactory<Program>
 {
     /// <summary>Whether Auth:Social credentials are supplied, i.e. whether the schemes get registered.</summary>
     protected virtual bool RegisterSocialProviders => true;

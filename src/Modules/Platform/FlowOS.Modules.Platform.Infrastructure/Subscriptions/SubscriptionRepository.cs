@@ -65,4 +65,15 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
+
+    // ExecuteUpdateAsync compiles to ONE SQL UPDATE with the WHERE clause below — the guard and the write
+    // are atomic, unlike load-mutate-SaveChangesAsync on a tracked instance loaded before the caller's POST
+    // (#5192). A concurrent webhook that cleared PendingChargeOrderId between the POST and this call makes
+    // the WHERE match zero rows, so this silently does nothing rather than resurrecting a stale reference.
+    public Task RecordAcquirerReferenceIfStillInFlightAsync(
+        SubscriptionSubject subject, string orderId, string acquirerReference, CancellationToken cancellationToken)
+        => _db.Subscriptions
+            .Where(s => s.Subject.Kind == subject.Kind && s.Subject.Id == subject.Id && s.PendingChargeOrderId == orderId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(x => x.PendingChargeAcquirerReference, acquirerReference), cancellationToken);
 }

@@ -70,6 +70,163 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         Assert.Equal("Львів", _client.LastLocation);
     }
 
+    // #5129 — the handle field. The four behaviours the canon spec commits to: the field carries the
+    // loaded slug, an UNCHANGED handle writes nothing, a changed one writes exactly once with the
+    // normalized value, and a taken one is said so before Save is ever pressed.
+    [Fact]
+    public void HandleField_RendersTheLoadedSlug()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        Assert.Equal("hanna-yoga", body.Find("input[name=practitioner-slug]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task UnchangedHandle_IsNotWrittenOnSave()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("textarea[name=practitioner-bio]").Change("Про мене");
+        // Awaited: a negative assertion after a fire-and-forget save passes vacuously when the save has
+        // simply not run yet.
+        await body.InvokeAsync(() => _saveInvoker!());
+
+        // The uniqueness guard would reject the profile's own slug as a collision with itself if this
+        // fired — and re-saving an unrelated field must not be able to fail on the handle.
+        Assert.False(_client.SetSlugCalled);
+    }
+
+    [Fact]
+    public async Task ChangedHandle_IsNormalizedAndWrittenOnSave()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("  Hanna-Yoga-Kyiv  ");
+        await body.InvokeAsync(() => _saveInvoker!());
+
+        Assert.True(_client.SetSlugCalled);
+        Assert.Equal("hanna-yoga-kyiv", _client.LastSlug);
+    }
+
+    [Fact]
+    public void ChangedHandle_WarnsThatTheOldAddressBreaks_BeforeSave()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        Assert.Empty(body.FindAll(".pbe-slug-warning"));
+
+        body.Find("input[name=practitioner-slug]").Change("hanna-yoga-kyiv");
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-warning")));
+        // The warning names the OLD url — the one about to stop resolving, not the new one.
+        Assert.Contains("hanna-yoga", body.Find(".pbe-slug-warning").TextContent);
+        Assert.False(_client.SetSlugCalled);
+    }
+
+    [Fact]
+    public void TakenHandle_IsReportedOnCommit_WithoutWriting()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        _client.SlugAvailable = false;
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("taken-handle");
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
+        Assert.Equal("taken-handle", _client.LastCheckedSlug);
+        Assert.Empty(body.FindAll(".pbe-slug-invalid"));
+        Assert.Empty(body.FindAll(".pbe-slug-free"));
+        Assert.False(_client.SetSlugCalled);
+    }
+
+    [Fact]
+    public void FreeHandle_IsReportedOnCommit()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("hanna-yoga-kyiv");
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-free")));
+        Assert.Empty(body.FindAll(".pbe-slug-taken"));
+    }
+
+    [Fact]
+    public async Task RejectedHandle_SurfacesTheDomainMessageAndLeavesTheHandleWhereItWas()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        _client.SetSlugThrows = new InvalidOperationException("practitioner.slug_already_taken");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("taken-handle");
+        await body.InvokeAsync(() => _saveInvoker!());
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".flow-inline-message-error")));
+        // The handle is written LAST, so the benign fields did persist — what must NOT have happened is
+        // the handle moving. The warning still standing is the visible half of the same fact.
+        Assert.True(_client.SetBioCalled);
+        Assert.Null(_client.LastSlug);
+        Assert.NotEmpty(body.FindAll(".pbe-slug-warning"));
+    }
+
+    [Fact]
+    public async Task ClearedHandle_IsRefusedBeforeAnythingIsWritten()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("");
+        // Said on commit, not only at Save — practitioner.slug_required is otherwise unreachable.
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-invalid")));
+        // An empty handle is not SOMEONE ELSE'S handle. Asserting the absence is what makes the
+        // presence above mean the state it names.
+        Assert.Empty(body.FindAll(".pbe-slug-taken"));
+
+        await body.InvokeAsync(() => _saveInvoker!());
+
+        Assert.NotEmpty(body.FindAll(".flow-inline-message-error"));
+        Assert.False(_client.SetBioCalled);
+        Assert.False(_client.SetSlugCalled);
+    }
+
+    [Fact]
+    public async Task MalformedHandle_IsReportedAsAShapeError_NotAsTaken()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        // What the real repository does: PractitionerSlug.From runs inside the query predicate.
+        _client.AvailabilityThrows = new InvalidOperationException("practitioner.slug_format_invalid");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("not a slug");
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-invalid")));
+        // The whole point of this test's NAME, and until #5129's review it was unassertable: both
+        // states rendered the same class, so this could not have failed had the shape error been
+        // reported as taken.
+        Assert.Empty(body.FindAll(".pbe-slug-taken"));
+        Assert.Empty(body.FindAll(".pbe-slug-free"));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void HandleHint_ShowsTheNormalizedUrl_NotWhatWasTyped()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("HANNA-Kyiv");
+
+        // The write lowercases, so a hint echoing the typed casing would promise an address nobody can
+        // reach. Positive half of the assertion first: the hint line exists and names the host.
+        var hint = body.FindAll(".lf-hint").Select(e => e.TextContent).First(t => t.Contains("/p/"));
+        Assert.Contains("/p/hanna-kyiv", hint);
+        Assert.DoesNotContain("HANNA", hint);
+    }
+
     private Func<Task>? _saveInvoker;
 
     private IRenderedComponent<ProfileBioEditBody> Render(PlaceSuggestField.ResolvedPlace? resolved = null)
@@ -101,8 +258,8 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         return body;
     }
 
-    private static PractitionerProfileDto MakeProfile(string? location) => new(
-        Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner-slug", "Active",
+    private static PractitionerProfileDto MakeProfile(string? location, string slug = "practitioner-slug") => new(
+        Guid.NewGuid(), Guid.NewGuid(), "Practitioner", slug, "Active",
         [], [], location, null, DateTimeOffset.UtcNow);
 
     private sealed class FakePractitionerClient : IPractitionerClient
@@ -110,6 +267,30 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         public PractitionerProfileDto? Profile { get; set; }
         public bool SetLocationCalled { get; private set; }
         public string? LastLocation { get; private set; }
+        // #5129
+        public bool SlugAvailable { get; set; } = true;
+        public bool SetSlugCalled { get; private set; }
+        public string? LastSlug { get; private set; }
+        public string? LastCheckedSlug { get; private set; }
+        public Exception? SetSlugThrows { get; set; }
+        public Exception? AvailabilityThrows { get; set; }
+
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+        {
+            if (SetSlugThrows is not null)
+                throw SetSlugThrows;
+            SetSlugCalled = true;
+            LastSlug = slug;
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+        {
+            LastCheckedSlug = slug;
+            if (AvailabilityThrows is not null)
+                throw AvailabilityThrows;
+            return Task.FromResult(SlugAvailable);
+        }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Profile);
@@ -144,8 +325,13 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public bool SetBioCalled { get; private set; }
+
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
-            => Task.FromResult(Profile!);
+        {
+            SetBioCalled = true;
+            return Task.FromResult(Profile!);
+        }
 
         public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)
             => Task.FromResult(Profile!);

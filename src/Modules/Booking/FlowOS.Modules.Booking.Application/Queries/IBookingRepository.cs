@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -29,6 +30,13 @@ public interface IBookingRepository
     Task<IReadOnlyList<SlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
     Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
+
+    // #5159 — the venue-less (PlatformActor-subject) counterpart to HasActiveBookingForSlotAsync. No
+    // TenantId parameter: a venue-less booking has none, and Subject.Kind == PlatformActor already
+    // narrows the match to this axis (mirrors GetByClientAcrossTenantsAsync's own reasoning). The DB-level
+    // backstop (ux_bookings_active_actor_slot, BookingRepository.SaveChangesAsync) still owns the race;
+    // this is the same check-first half CreateBookingHandler already runs for the Client-subject path.
+    Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, SlotId slotId, CancellationToken cancellationToken);
 
     // Batch of CountConfirmedForSlotAsync for the feed's booked-count enrichment (#3191), keyed by slot.
     // Cross-tenant BY DESIGN, exactly like GetByClientAcrossTenantsAsync above (#2017): a student's

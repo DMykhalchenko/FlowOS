@@ -235,11 +235,26 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
+
+            // #5248 — ask the same reachability question the Telegram/Messenger dispatch workers ask,
+            // BEFORE writing a row that can only fail three retries deep, invisibly, on the tenant-wide
+            // «Сповіщення» feed rather than in front of the operator who just sent it.
+            var tenant = new TenantId(tenantId);
+            var reachable = await IsReachableAsync(
+                tenant,
+                input.RecipientRef.Trim(),
+                input.Channel,
+                scope.ServiceProvider.GetRequiredService<IClientRepository>(),
+                scope.ServiceProvider.GetRequiredService<HostChannelReachability>(),
+                cancellationToken).ConfigureAwait(false);
+            if (!reachable)
+                throw new InvalidOperationException(DomainErrorCodes.Notification.RecipientNotResolved);
+
             var notification = await scope.ServiceProvider
                 .GetRequiredService<RequestNotificationHandler>()
                 .HandleAsync(
                 new RequestNotificationCommand(
-                    new TenantId(tenantId),
+                    tenant,
                     input.Channel,
                     input.TemplateKey.Trim(),
                     input.RecipientRef.Trim(),
@@ -275,6 +290,44 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                         : "This action was refused.");
             }
         }
+    }
+
+    // #5248 — the request-side twin of TelegramNotificationDispatchWorker/MessengerNotificationDispatchWorker's
+    // own precheck (#3893): ask whether the named recipient can actually be reached on THIS channel before
+    // writing a row that would otherwise only fail, three retries deep, on a screen the sender has no reason
+    // to check. Scoped to the channels HostChannelReachability actually gates (Telegram, Messenger) — Email
+    // needs no binding and InApp is read in the product rather than delivered out of it, so both stay
+    // reachable here exactly as they do for the host-addressed path; this gate only ever narrows what that
+    // class already decides, never re-asks a weaker question of its own.
+    //
+    // Static and parameterized rather than reading services off `this` — exercises the branching directly
+    // with substituted repositories, the same reason ProcessOneAsync on the dispatch workers is.
+    internal static async Task<bool> IsReachableAsync(
+        TenantId tenantId,
+        string recipientRef,
+        NotificationChannel channel,
+        IClientRepository clients,
+        HostChannelReachability reachability,
+        CancellationToken cancellationToken)
+    {
+        if (channel is not (NotificationChannel.Telegram or NotificationChannel.Messenger))
+            return true;
+
+        // An unparsable ref is not this gate's job — RequestNotificationHandler's own guard rejects it with
+        // the more specific notification.invalid_recipient_ref.
+        if (!RecipientRef.TryParse(recipientRef, out var recipient))
+            return true;
+
+        var actorId = await NotificationRecipientReach
+            .ResolveActorAsync(tenantId, recipient, clients, cancellationToken)
+            .ConfigureAwait(false);
+        if (actorId is null)
+            return false;
+
+        var reachableChannels = await reachability
+            .FilterAsync([channel], tenantId, actorId.Value, cancellationToken)
+            .ConfigureAwait(false);
+        return reachableChannels.Count > 0;
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(

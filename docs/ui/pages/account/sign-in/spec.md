@@ -41,11 +41,26 @@ to ask on. Both now route a genuinely new account through
 post-OAuth-interstitial shape the Facebook flow already used for a missing email — before the account is
 created, mirroring `HandleCompleteFacebookSignup`'s own missing-email step.
 
-**The account is created with the number UNVERIFIED, and nothing on this screen can change that.** A
-number a person typed is a claim, not proof — verification is a separate Telegram-deep-link flow (DEC-101,
-DEC-116; `docs/architecture/telegram-identity-binding.md`), reached from `CompletePhoneSignupPage` rather
-than typed here. This page's phone field never becomes the account key by itself: only a number Telegram
-itself vouches for does (DEC-116).
+**The account is created with the number UNVERIFIED, and nothing on this screen can change that — and
+since DEC-117 that is a DEFECT, not the design.** This passage read "only a number Telegram itself
+vouches for does (DEC-116)" until 2026-09-06, and DEC-117 (2026-09-05, the same day, later than DEC-116)
+had already replaced that invariant: **a number becomes the key only after SOME channel has proved
+ownership of it** — Telegram proves it by push (it hands back a number it already vouches for), an SMS
+one-time code proves it by pull (it confirms receipt at a number the person supplied). Both are proof.
+The defect DEC-117 names is neither typing nor Telegram's absence: it is a typed number **stored as if it
+were proof with no channel behind it at all**, which is exactly what this door still does
+(`HandleRegister` → `AccountPhoneKey` → `UserName`, `PhoneNumberConfirmed = false`).
+
+The channel exists and is wired elsewhere: `TurboSmsSender`/`SendPhoneVerificationCodeCommand` (#5147)
+feed the two-phase form at [`../complete-phone-signup-form/spec.md`](../complete-phone-signup-form/spec.md),
+which creates its account with the number ALREADY verified. This door was never connected to it —
+`PhoneOtpEndpoints`' own comment says so out loud ("a future `HandleRegister` task's job"), and that task
+was never filed until **#5236**. **DEC-120 (2026-09-06) makes it heavier:** an SMS code to the account's
+number is now the *recovery* path, so a number that became a key without proof hands over both the key
+and its recovery — and, measured, it also blocks the real owner of that number from registering through
+the Telegram door at all (`TelegramSignInRegistration.cs:73` refuses when the key already resolves).
+Fixing it is #5236's scope, not this spec's; what changes here is that the behaviour is recorded as a
+defect against a live invariant rather than as this page's settled design.
 
 **A platform-scoped Telegram bot exists and predates this page's next revision.** DEC-101 (2026-08-31)
 ratified `PlatformTelegramBinding` as `IPlatformOwned` — carrying a `PlatformActorId`, not a `TenantId` —
@@ -82,6 +97,8 @@ Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-pas
 | unauthorized (401) | N/A — this *is* the sign-in surface. |
 | mutation pending | Not implemented client-side — the confirm key has no disabled/spinner state while the POST is in flight (see Discrepancies). |
 | mutation failure | `?error=<code>` round-trip after redirect; prefilled email/full name preserved so the user doesn't retype. |
+| **external login refused — address not proven (#5191)** | `?error=email_not_confirmed`, rendered through the same inline `role="alert"` banner. Reached when an external login (Google/Facebook, and both phases of the phone-signup completion) matches an existing account **by an address that account never confirmed**. The door refuses instead of signing in, sends a confirmation letter to the address, and attaches **no** provider identity — owner ruling 2026-09-06, option 2 on #5191. The copy says "confirm the address and sign in again" and deliberately **does not say which account or provider matched**: this door is reachable by anyone holding any Google account, so naming what was found would turn it into an oracle for which addresses are registered. That reticence is the same rule the password-reset form already follows (`HandleForgotPassword` answers identically whether or not the address exists). |
+| **unrecognised `?error=` code (#5201)** | Renders **nothing** — no banner at all. The banner shows only strings the product itself authored, resolved from the known-code list through `IStringLocalizer`; a value that matches no code falls to the `_ => null` arm. Until #5201 an arm above it echoed the raw query value, so any text chosen by whoever composed the link appeared as the product’s own message, in the product’s own error styling, on the authentication surface — measured live on staging and on production 2026-09-06. Not XSS (Blazor escapes interpolated content); the exposure was attacker-chosen **prose**. `/account/register?error=<value>` forwards its query here, so this page is the single sink for both doors. Whether an unrecognised code is worth logging server-side is deliberately left open — owner ruling 2026-09-06 — because a log line is another place arbitrary text could be written. |
 
 Other required-states rows (background refresh, empty data, partial failure, forbidden, tenant missing, mutation success) do not apply — this is a stateless credential form, not a data surface.
 

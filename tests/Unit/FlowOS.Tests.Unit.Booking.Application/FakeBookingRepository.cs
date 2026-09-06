@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -45,6 +46,11 @@ internal sealed class FakeBookingRepository : IBookingRepository
     public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(b =>
             b.TenantId == tenantId && b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
+
+    public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, SlotId slotId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Any(b =>
+            b.Subject.Kind == BookingSubjectKind.PlatformActor && b.Subject.Id == actorId.Value
+            && b.SlotId == slotId && b.Status != BookingStatus.Cancelled));
 
     public Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(

@@ -30,11 +30,20 @@ namespace FlowOS.Tests.Integration.Web;
 /// <para>The refusal is red-proofed here: the same request that returns 200 for a Pro subject returns 403 for
 /// a non-Pro one, differing only in the entitlement answer — not a test that can pass while the gate is open.</para>
 /// </summary>
-public sealed class ShopProGatingEndpointTests : IDisposable
+public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : IClassFixture<ShopGatingWebFactory>
 {
-    private readonly ShopGatingWebFactory _factory = new();
+    private readonly ShopGatingWebFactory _factory = Fresh(factory);
 
-    public void Dispose() => _factory.Dispose();
+    // The gate knobs are singletons in the host, and the host is now one per class (#5256) — so a test
+    // that sets only IsPro would otherwise inherit whatever the previous [Fact] left in CanGrant. Back
+    // to the declared defaults before each test, which is what a fresh host used to give for free.
+    private static ShopGatingWebFactory Fresh(ShopGatingWebFactory factory)
+    {
+        factory.Entitlement.IsPro = MutableProEntitlementQuery.Default;
+        factory.TrialGrant.CanGrant = MutableProTrialGrantService.Default;
+        return factory;
+    }
+
 
     private static readonly Guid Tenant = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -150,9 +159,11 @@ public sealed class ShopProGatingEndpointTests : IDisposable
     }
 }
 
-internal sealed class MutableProEntitlementQuery : IProEntitlementQuery
+public sealed class MutableProEntitlementQuery : IProEntitlementQuery
 {
-    public bool IsPro { get; set; } = true;
+    public const bool Default = true;
+
+    public bool IsPro { get; set; } = Default;
     public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
@@ -162,14 +173,16 @@ internal sealed class MutableProEntitlementQuery : IProEntitlementQuery
 // #4901 — the endpoint filter consults this before refusing a non-Pro subject. A toggleable fake, mirroring
 // MutableProEntitlementQuery, so a gating test can exercise both "no trial available" (the existing
 // refusal) and "first act grants a trial" (the gate now passes) without a real Platform DB.
-internal sealed class MutableProTrialGrantService : IProTrialGrantService
+public sealed class MutableProTrialGrantService : IProTrialGrantService
 {
-    public bool CanGrant { get; set; }
+    public const bool Default = false;
+
+    public bool CanGrant { get; set; } = Default;
     public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
     public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(CanGrant);
 }
 
-internal sealed class ShopGatingWebFactory : WebApplicationFactory<Program>
+public sealed class ShopGatingWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-shop-pro-gating-tests", Guid.NewGuid().ToString("N"));

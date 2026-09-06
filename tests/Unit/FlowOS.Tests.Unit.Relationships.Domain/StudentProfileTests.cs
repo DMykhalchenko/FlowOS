@@ -150,4 +150,65 @@ public sealed class StudentProfileTests
         Assert.False(profile.OnboardingSkipped);
         Assert.False(profile.IsOnboardingComplete);
     }
+
+    // #5217 — display_name is character varying(200) and nothing between the Web doors and that column
+    // enforced it, so a longer name reached the insert and died as a DbUpdateException (a 500). The
+    // aggregate is the one place every door passes through, so the bound lives here.
+    [Fact]
+    public void Provision_NameAtTheColumnBound_IsAccepted()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), new string('a', ProfileDisplayName.MaxLength));
+
+        Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
+    }
+
+    [Fact]
+    public void Provision_NameOneCharacterOverTheBound_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => StudentProfile.Provision(PlatformActorId.New(), new string('a', ProfileDisplayName.MaxLength + 1)));
+
+        Assert.Equal("student.display_name_too_long", ex.Message);
+    }
+
+    // The bound is checked on the value that gets STORED, not on the input: padding is not length.
+    [Fact]
+    public void Provision_NameThatFitsOnlyAfterTrimming_IsAcceptedAndStoredTrimmed()
+    {
+        var padded = "  " + new string('a', ProfileDisplayName.MaxLength) + "  ";
+
+        var profile = StudentProfile.Provision(PlatformActorId.New(), padded);
+
+        Assert.Equal(new string('a', ProfileDisplayName.MaxLength), profile.DisplayName);
+    }
+
+    [Fact]
+    public void Provision_RaisedEventCarriesTheTrimmedName()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "  Alice  ");
+
+        var evt = Assert.Single(profile.DomainEvents.OfType<StudentProfileProvisioned>());
+        Assert.Equal("Alice", evt.DisplayName);
+    }
+
+    [Fact]
+    public void SetDisplayName_OneCharacterOverTheBound_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetDisplayName(new string('a', ProfileDisplayName.MaxLength + 1)));
+
+        Assert.Equal("student.display_name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisplayName_AtTheBound_IsAccepted()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        profile.SetDisplayName(new string('a', ProfileDisplayName.MaxLength));
+
+        Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
+    }
 }

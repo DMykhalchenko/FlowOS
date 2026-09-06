@@ -153,6 +153,45 @@ function Invoke-Build {
     }
 }
 
+# FlowOS#5215 — `ci` builds Debug and the container publishes Release, so an entire class of defect
+# passed the gate green and failed at `container-build`. The escalation is deliberate and lives in
+# Directory.Build.props: TreatWarningsAsErrors is true ONLY when Configuration is Release. On
+# 2026-09-06 that let a CS8618 in SubscriptionInvoice's EF constructor merge with a green `ci` and
+# leave `main` undeployable — `dotnet build FlowOS.sln` (Debug, whole solution) was green on the very
+# same commit, so no local gate could see it either.
+#
+# The guard is to run the container's own command rather than to flip $Configuration: the Containerfile
+# publishes the Web project's ProjectReference closure and then asserts blazor.web.js exists, and both
+# halves are what a deploy actually depends on. Flipping the stage to Release would build the test and
+# architecture projects that way too — slower, and warnings there cannot break a deploy.
+#
+# It is the LAST step of `ci` on purpose: it is the most expensive one, and the stage's own rule is
+# that a cheaper check should fail first (#4204).
+function Invoke-ReleasePublishCheck {
+    $publishDir = Join-Path ([System.IO.Path]::GetTempPath()) "flowos-ci-publish-$PID"
+
+    Invoke-Step -Name "Release publish (the container's own build of src/Web/FlowOS.Web)" -Action {
+        try {
+            Invoke-DotNet -Arguments @(
+                "publish", "./src/Web/FlowOS.Web/FlowOS.Web.csproj",
+                "-c", "Release", "-o", $publishDir, "--nologo", "-v", "minimal")
+
+            # The Containerfile's own `test -f` assert, kept verbatim in meaning: a publish that exits
+            # 0 without writing the Blazor bundle produces an image that serves no app, and the exit
+            # code alone does not say so.
+            $bundle = Join-Path $publishDir "wwwroot/_framework/blazor.web.js"
+            if (-not (Test-Path -LiteralPath $bundle)) {
+                throw "Release publish exited 0 but did not write wwwroot/_framework/blazor.web.js — the container build asserts this file and would fail."
+            }
+        }
+        finally {
+            if (Test-Path -LiteralPath $publishDir) {
+                Remove-Item -LiteralPath $publishDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+}
+
 function Invoke-Format {
     param(
         [switch]$VerifyOnly
@@ -1619,6 +1658,8 @@ switch ($Stage) {
         # A GitHub Actions workflow that runs this stage would therefore have been quieter than the
         # node pipeline by exactly the check that looks for leaked keys.
         Invoke-SecretScan
+        # FlowOS#5215: the gate must build what SHIPS. Last, because it is the most expensive step.
+        Invoke-ReleasePublishCheck
         Write-BuildStamp -Stage "ci"
     }
     "format" {

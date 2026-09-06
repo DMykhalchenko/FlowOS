@@ -1,0 +1,132 @@
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Platform;
+
+/// <summary>
+/// FlowOS#5138. DEC-116 made <c>FlowOSUser.UserName</c> (the phone number) the account's identifier,
+/// and the task's whole invariant is that a RESERVE authenticator — email/password, Google, Meta — can
+/// sign a person back into an existing account but can never become a second path to change the key.
+/// Changing the number is supposed to require proving a new Telegram binding (DEC-101's revoke-on-
+/// rebind); no such path exists in code yet, so today the invariant holds a simpler way: NOTHING outside
+/// account creation ever assigns <c>UserName</c> at all.
+///
+/// This is a source-level guard rather than a runtime one because there is no runtime behaviour to
+/// exercise — the "refusal" this locks in is the ABSENCE of a capability, not a check that runs and
+/// rejects an attempt. The guard exists so that whichever future change adds a phone-change path (the
+/// DEC-101/DEC-116 rebind mechanism) is forced to widen this allowlist deliberately, with a reason,
+/// rather than an incidental new `UserName = ...` assignment slipping in unnoticed the way a reserve-auth
+/// bypass of the account key would.
+/// </summary>
+public sealed class AccountKeyImmutableOutsideCreationGuardTests
+{
+    private static readonly Regex Assignment = new(
+        @"(?<!Normalized)\bUserName\s*=[^=]|\bSetUserNameAsync\s*\(",
+        RegexOptions.Compiled);
+
+    // Every assignment of FlowOSUser.UserName that is allowed to exist, addressed by the FILE and the
+    // assignment's own TEXT plus how many times it may occur — never by line number. Adding an entry
+    // here is a deliberate decision that a new caller may set the account's key; it is not a place to
+    // silence this test.
+    //
+    // #5207 — this list pinned (file, line) until an unrelated merge grew AccountEndpoints.cs by 41
+    // lines and reddened main: the assignment had not moved in any meaningful sense, only its line
+    // number had, and the guard reported it as an undeclared new caller. A line number is not a
+    // property of the code it points at. The count is what preserves the friction the line number was
+    // accidentally providing: a third `UserName = phone.Value` in FlowOSUser.cs still fails until
+    // someone raises the number on purpose.
+    private static readonly (string File, string Assignment, int Occurrences)[] DeclaredExceptions =
+    {
+        // FlowOSUser.CreatePlatformUser / CreateTenantUser — the key is set once, at birth, from an
+        // AccountPhoneKey the caller already validated. Account creation is the one moment a key may be
+        // assigned because there is no prior value to protect yet. Twice: one factory per user kind, and
+        // the two object initialisers are textually identical.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "UserName = phone.Value,", 2),
+    };
+
+    [Fact]
+    public void NothingOutsideAccountCreation_AssignsTheAccountKey()
+    {
+        var repoRoot = FindRepoRoot();
+        var srcRoot = Path.Combine(repoRoot, "src");
+        var violations = new List<string>();
+
+        foreach (var path in Directory.EnumerateFiles(srcRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            // Migrations declare the UserName COLUMN, not an assignment to the aggregate's property.
+            if (path.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                continue;
+
+            var relative = Path.GetRelativePath(repoRoot, path).Replace('\\', '/');
+            var lines = File.ReadAllLines(path);
+
+            for (var i = 0; i < lines.Length; i++)
+            {
+                // A whole-line comment describing an assignment elsewhere is not itself one — this
+                // guard scans code, not prose about code.
+                if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    continue;
+
+                if (!Assignment.IsMatch(lines[i]))
+                    continue;
+
+                var text = lines[i].Trim();
+                var declared = DeclaredExceptions.Any(e => e.File == relative && e.Assignment == text);
+                if (!declared)
+                    violations.Add($"{relative}:{i + 1}: {text}");
+            }
+        }
+
+        Assert.True(violations.Count == 0,
+            "A new caller assigns FlowOSUser.UserName (the account's phone-number key) outside the " +
+            "declared account-creation call sites. If this is a deliberate new phone-change path, it " +
+            "must be reviewed against DEC-101/DEC-116 (does a reserve authenticator gain the power to " +
+            "change the key?) and added to DeclaredExceptions with that reasoning — not silenced. " +
+            "Found:\n" + string.Join('\n', violations));
+    }
+
+    // The allowlist itself must stay honest: an entry whose assignment no longer appears in that file, or
+    // appears a different number of times, would let this test pass for the wrong reason — the same
+    // failure mode the old line-pinned form had, minus the false alarm on unrelated edits.
+    [Fact]
+    public void EveryDeclaredException_StillAppearsExactlyAsDeclared()
+    {
+        var repoRoot = FindRepoRoot();
+
+        foreach (var (file, assignment, occurrences) in DeclaredExceptions)
+        {
+            var fullPath = Path.Combine(repoRoot, file);
+            Assert.True(File.Exists(fullPath), $"Declared exception file no longer exists: {file}");
+
+            var found = File.ReadAllLines(fullPath)
+                .Count(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal) && l.Trim() == assignment);
+
+            Assert.True(found == occurrences,
+                $"{file} contains {found} occurrence(s) of \"{assignment}\", not the {occurrences} declared. " +
+                "If a creation site was added or removed, change the count deliberately; if the assignment was " +
+                "reworded, re-read whether it is still an account-creation site before re-declaring it.");
+
+            Assert.True(Assignment.IsMatch(assignment),
+                $"Declared exception \"{assignment}\" in {file} is not an assignment this guard would flag — " +
+                "a stale entry that protects nothing.");
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

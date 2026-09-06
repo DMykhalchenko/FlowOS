@@ -131,6 +131,31 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<ClientDetail>()));
     }
 
+    // #5239 — `OnMessageClick` was declared on `CrmClientDetail` since #1631 but never forwarded past
+    // `ClientDetail`, so the FlowPlate «Написати» button rendered nothing for any client (HasDelegate
+    // permanently false). This is the regression: the button must now exist and open SendNotificationSheet
+    // with THIS client locked in, the same hand-off «Оплата» already gets via RecordPaymentSheet (#4797).
+    [Fact]
+    public void TappingWriteAction_OpensSendNotificationSheet_WithClientPreset()
+    {
+        var client = Client("Дарія", "Коваль");
+        var cut = RenderFeed(client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-ak-prim")));
+        cut.Find(".cc-ak-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SendNotificationSheet>()));
+        var sheet = cut.FindComponent<SendNotificationSheet>();
+        Assert.Equal(client, sheet.Instance.PresetClient);
+        Assert.Contains($"{client.FirstName} {client.LastName}", cut.Markup, StringComparison.Ordinal);
+        // The locked recipient replaces the picker entirely — never both on screen at once.
+        Assert.Empty(cut.FindComponents<FlowClientPicker>());
+    }
+
     private static ClientFeedItem Item(ClientDto client) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний");
 

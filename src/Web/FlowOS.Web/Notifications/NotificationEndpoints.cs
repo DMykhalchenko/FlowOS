@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -30,6 +32,8 @@ internal static class NotificationEndpoints
             [FromBody] RequestNotificationRequest request,
             ClaimsPrincipal user,
             RequestNotificationHandler handler,
+            IClientRepository clients,
+            HostChannelReachability reachability,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -42,6 +46,14 @@ internal static class NotificationEndpoints
             // throw for every caller (previously surfaced as an unhandled 500 here).
             if (string.IsNullOrWhiteSpace(request.CorrelationKey))
                 return Results.BadRequest(new { error = "notification.correlation_key_required" });
+
+            // #5248 — this endpoint is a SECOND writer of NotificationRequest rows (the admin sheet, via
+            // NotificationsAdminClient.RequestAsync, is the first) — same precheck, or an authenticated
+            // caller gets 201 Created for a Telegram/Messenger recipient nothing can actually reach, a
+            // stronger false success than the panel's own (a green HTTP response, not just a closed sheet).
+            if (!await NotificationsAdminClient.IsReachableAsync(
+                    tenantId, request.RecipientRef, request.Channel, clients, reachability, ct))
+                return Results.BadRequest(new { error = DomainErrorCodes.Notification.RecipientNotResolved });
 
             var notification = await handler.HandleAsync(
                 new RequestNotificationCommand(

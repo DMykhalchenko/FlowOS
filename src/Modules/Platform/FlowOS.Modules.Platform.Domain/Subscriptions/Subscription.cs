@@ -20,6 +20,7 @@ public sealed class Subscription : IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
     private readonly List<AcceptedLegalDocument> _acceptedTerms = [];
+    private readonly List<SubscriptionInvoice> _invoices = [];
 
     public SubscriptionId Id { get; private set; }
     public SubscriptionSubject Subject { get; private set; }
@@ -69,6 +70,15 @@ public sealed class Subscription : IHasDomainEvents
     public DateTimeOffset? ChargeInitiatedAt { get; private set; }
     public string? PendingChargeOrderId { get; private set; }
 
+    // The acquirer's OWN reference for the in-flight charge above (#5192) — Monobank's invoiceId, which does
+    // not exist until the acquirer answers and so cannot be part of BeginCharge (that mints and persists
+    // PendingChargeOrderId BEFORE the POST, for the crash-retry rule). A SECOND, later write onto the same
+    // marker, recorded by RecordAcquirerReference once the acquirer's response is in hand, and cleared with
+    // the rest of the marker. Null on every LiqPay charge (LiqPay re-queries by OUR order id, not its own)
+    // and on any Monobank charge armed before this shipped — that row's stuck-charge recovery still refuses,
+    // deliberately, rather than guessing an id nobody recorded.
+    public string? PendingChargeAcquirerReference { get; private set; }
+
     // #4537 — a percentage reduction off SubscriptionPlanPricing's list price; a 100% discount is a comp
     // (entitled, never charged). Null means "no discount, pay list price". See SubscriptionDiscount for why
     // this is Platform-only vocabulary, distinct from Booking/Payments' client-facing Discount concept.
@@ -87,6 +97,11 @@ public sealed class Subscription : IHasDomainEvents
     // Carried as text, matching PendingChargeOrderId, and NOT cleared when the charge resolves: the pending
     // marker is lifecycle state, this is evidence.
     public string? TermsAcceptanceOrderId { get; private set; }
+
+    // #5163 — invoices issued for the no-acquirer, bank-transfer settlement path (ADR-0020). Distinct from
+    // the acquirer's ChargeInitiatedAt/PendingChargeOrderId markers: an invoice has no signature and no
+    // callback, only a later human-attested ConfirmInvoiceSettlement.
+    public IReadOnlyList<SubscriptionInvoice> Invoices => _invoices.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -330,6 +345,36 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionTermsAccepted(Id, Subject, AcceptedTerms, orderId, now));
     }
 
+    // #5163 — records that an invoice was sent for bank-transfer settlement, outside any acquirer
+    // (ADR-0020: no signature, no callback, no synchronous response — the money moves outside any API
+    // this platform touches). Refuses a second open invoice: one must be confirmed before another is
+    // issued, so there is never more than one pending settlement fact to resolve.
+    public SubscriptionInvoiceId IssueInvoice(string reference, long amountKopecks, DateTimeOffset now)
+    {
+        if (_invoices.Any(i => i.Status == SubscriptionInvoiceStatus.Issued))
+            throw new InvalidOperationException("platform.subscription.invoice_already_open");
+
+        var invoice = SubscriptionInvoice.Issue(reference, amountKopecks, Period, now);
+        _invoices.Add(invoice);
+        _domainEvents.Add(new SubscriptionInvoiceIssued(Id, Subject, invoice.Id, reference, amountKopecks, Period, now));
+        return invoice.Id;
+    }
+
+    // #5163 — the settlement fact: a human attests the invoice's money arrived. This ONLY marks the
+    // invoice itself confirmed (refusing a repeat confirmation via SubscriptionInvoice.Confirm's own
+    // guard) — the caller is responsible for then driving Activate/Renew through the SAME door the
+    // acquirer's ReconcileBillingWebhookHandler uses, so this path can never grant Pro through a second
+    // mechanism. Kept as two calls (like ReconcileBillingWebhookHandler's AttachPaymentMethod+Activate)
+    // rather than one, so the period-end computation stays the caller's, not duplicated here.
+    public void ConfirmInvoiceSettlement(SubscriptionInvoiceId invoiceId, string confirmedBy, DateTimeOffset now)
+    {
+        var invoice = _invoices.FirstOrDefault(i => i.Id == invoiceId)
+            ?? throw new InvalidOperationException("platform.subscription.invoice_not_found");
+
+        invoice.Confirm(confirmedBy, now);
+        _domainEvents.Add(new SubscriptionInvoiceSettlementConfirmed(Id, Subject, invoiceId, confirmedBy, now));
+    }
+
     // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end
     // of a no-card trial, and it can be replaced later. A link, not a lifecycle transition: it does not by
     // itself move the subscription to Active (that is Activate, once the first charge succeeds). Refused on
@@ -369,6 +414,19 @@ public sealed class Subscription : IHasDomainEvents
         ChargeInitiatedAt = now;
         PendingChargeOrderId = orderId;
         _domainEvents.Add(new SubscriptionChargeInitiated(Id, Subject, orderId, purpose, now));
+    }
+
+    // Records the acquirer's OWN reference for the charge BeginCharge already armed (#5192). Refused with no
+    // charge in flight — the reference would have nothing to attach to — so a caller can only reach this
+    // after BeginCharge, never instead of it.
+    public void RecordAcquirerReference(string reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+            throw new InvalidOperationException("platform.subscription.charge_acquirer_reference_required");
+        if (ChargeInitiatedAt is null)
+            throw new InvalidOperationException("platform.subscription.no_charge_in_flight");
+
+        PendingChargeAcquirerReference = reference;
     }
 
     // The single source of truth the entitlement gate (#3179) reads: does this subscription grant Pro
@@ -440,6 +498,7 @@ public sealed class Subscription : IHasDomainEvents
     {
         ChargeInitiatedAt = null;
         PendingChargeOrderId = null;
+        PendingChargeAcquirerReference = null;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

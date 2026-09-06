@@ -294,7 +294,8 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         }
 
         public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
-        public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query) => new("data", "sig");
+        public string? ExtractAcquirerReference(string? syncResponseBody) => null;
     }
 
     private sealed class StubReceiptEmailResolver : IBillingReceiptEmailResolver

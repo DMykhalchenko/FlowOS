@@ -190,6 +190,8 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+        public Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<SlotHostDetailDto?>(null);
     }
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient

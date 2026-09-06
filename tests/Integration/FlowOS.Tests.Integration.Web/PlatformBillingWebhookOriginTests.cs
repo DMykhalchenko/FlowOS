@@ -19,11 +19,18 @@ namespace FlowOS.Tests.Integration.Web;
 // Subscription/PlatformDbContext — still leaves the line on the record; the 500 the forgery produces
 // afterward is not what these assert. CapturedLogSink/CapturingLoggerProvider are reused from
 // PaymentWebhookEndpointTests.cs (internal, same assembly).
-public sealed class PlatformBillingWebhookOriginTests : IDisposable
+public sealed class PlatformBillingWebhookOriginTests(PlatformBillingWebFactory factory) : IClassFixture<PlatformBillingWebFactory>
 {
-    private readonly PlatformBillingWebFactory _factory = new();
+    private readonly PlatformBillingWebFactory _factory = Fresh(factory);
 
-    public void Dispose() => _factory.Dispose();
+    // The log sink and the signature verifier are singletons in the host, and the host is one per class
+    // now (#5256) — so both still hold what the previous [Fact] put there. Cleared per test.
+    private static PlatformBillingWebFactory Fresh(PlatformBillingWebFactory factory)
+    {
+        factory.Logs.Clear();
+        return factory;
+    }
+
 
     [Fact]
     public async Task Callback_LogsCloudflareConnectingIp_WhenHeaderIsPresent()
@@ -136,7 +143,7 @@ public sealed class PlatformBillingWebhookOriginTests : IDisposable
 // never-connected placeholder (the callback path, given a forged signature, touches none of them) and
 // PlatformDbContext swapped to EF in-memory so no Postgres container is needed at all — mirrors
 // ConversionFormEndpointTests' factory.
-internal sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
+public sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-platform-billing-tests", Guid.NewGuid().ToString("N"));
@@ -224,7 +231,7 @@ internal sealed class PlatformBillingWebFactory : WebApplicationFactory<Program>
     }
 }
 
-internal sealed class RecordingSignatureVerifier : FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier
+public sealed class RecordingSignatureVerifier : FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier
 {
     public string? LastData { get; private set; }
     public string? LastSignature { get; private set; }

@@ -185,4 +185,8 @@ public sealed class FakeSmsSender : ISmsSender
         LastSentText = message.Text;
         return Task.FromResult(true);
     }
+
+    // The sender is a singleton in the host, and a host is now shared by a whole test class (#5256),
+    // so "nothing was sent" has to mean "nothing was sent BY THIS TEST".
+    public void Reset() => LastSentText = null;
 }

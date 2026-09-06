@@ -399,6 +399,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
             b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");
             b.Property(s => s.PendingChargeOrderId).HasColumnName("pending_charge_order_id").HasMaxLength(200);
+            // #5192 — the acquirer's OWN reference for the same in-flight charge (Monobank's invoiceId).
+            // Null on LiqPay and on any Monobank charge armed before this column existed.
+            b.Property(s => s.PendingChargeAcquirerReference).HasColumnName("pending_charge_acquirer_reference").HasMaxLength(200);
             // #3180b — the attached card-on-file. A plain id column, NOT an FK: BillingPaymentMethod is a
             // separate aggregate (independent lifecycle), referenced by id like Booking.MembershipId.
             b.Property(s => s.PaymentMethodId).HasColumnName("payment_method_id")
@@ -436,6 +439,26 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                 ab.HasIndex("subscription_id", nameof(AcceptedLegalDocument.Kind)).IsUnique();
             });
             b.Navigation(s => s.AcceptedTerms).HasField("_acceptedTerms").UsePropertyAccessMode(PropertyAccessMode.Field);
+            // #5163 — invoices issued for the no-acquirer, bank-transfer settlement path (ADR-0020). Its
+            // own explicit Id (not a shadow int like AcceptedLegalDocument's) because a later confirmation
+            // must be able to name WHICH invoice it resolves.
+            b.OwnsMany(s => s.Invoices, ib =>
+            {
+                ib.ToTable("subscription_invoices", "platform");
+                ib.WithOwner().HasForeignKey("subscription_id");
+                ib.HasKey(x => x.Id);
+                ib.Property(x => x.Id)
+                  .HasConversion(id => id.Value, raw => new SubscriptionInvoiceId(raw))
+                  .HasColumnName("id");
+                ib.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(200);
+                ib.Property(x => x.AmountKopecks).HasColumnName("amount_kopecks");
+                ib.Property(x => x.Period).HasColumnName("period");
+                ib.Property(x => x.IssuedAt).HasColumnName("issued_at");
+                ib.Property(x => x.Status).HasColumnName("status");
+                ib.Property(x => x.ConfirmedBy).HasColumnName("confirmed_by").HasMaxLength(200);
+                ib.Property(x => x.ConfirmedAt).HasColumnName("confirmed_at");
+            });
+            b.Navigation(s => s.Invoices).HasField("_invoices").UsePropertyAccessMode(PropertyAccessMode.Field);
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created

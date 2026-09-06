@@ -36,11 +36,34 @@ public interface IBillingProvider
     // A read-only status re-query for an order (#3212) — LiqPay action:status. Used to resolve an in-flight
     // charge whose callback was lost: it returns the authoritative result WITHOUT any possibility of a second
     // charge, so a stuck attempt is settled through the same reconcile path rather than re-posted.
-    BillingProviderRequest BuildStatusRequest(string orderId);
+    //
+    // Takes a BillingStatusQuery, not a bare order id (#5192) — LiqPay looks an order up by OUR OWN
+    // reference, but Monobank has no such lookup: it answers only by ITS OWN invoiceId, minted when the
+    // acquirer responds to the original charge. AcquirerReference carries that; LiqPay ignores it.
+    BillingProviderRequest BuildStatusRequest(BillingStatusQuery query);
+
+    // Reads the acquirer's OWN reference for the request just posted, out of its synchronous response body
+    // (#5192) — Monobank's invoiceId, present on both the hosted-capture response and (this method's actual
+    // caller) a token-charge response. Null when the acquirer discloses no such id on this path (LiqPay,
+    // which needs none — it re-queries by our own order id) or when the body does not carry one.
+    //
+    // This is a CORRELATOR, never an outcome: unlike the synchronous body itself (logging-only, per
+    // IBillingHttpTransport's contract), reading an id out of it does not decide Success/Failure/Pending and
+    // so cannot race the authoritative webhook — it only makes a LATER status re-query possible if this
+    // charge's callback is lost.
+    string? ExtractAcquirerReference(string? syncResponseBody);
 }
 
 // The signed payload a caller posts to the provider: opaque base64 data + its signature.
 public readonly record struct BillingProviderRequest(string Data, string Signature);
+
+// What BuildStatusRequest needs to ask about an order (#5192). OrderId is OURS, always present — it is how
+// LiqPay looks the order up, and it is the value ReconcileResultAsync correlates on regardless of acquirer.
+// AcquirerReference is the acquirer's OWN id for the same charge, present only where BOTH the acquirer keys
+// its own lookup by it (Monobank) AND platform billing has actually recorded one (Subscription.
+// RecordAcquirerReference) — a charge armed before this shipped, or on an acquirer that never returned one,
+// has no AcquirerReference, and Monobank's own BuildStatusRequest keeps refusing loudly for exactly that row.
+public readonly record struct BillingStatusQuery(string OrderId, string? AcquirerReference);
 
 // Where the buyer's browser must arrive to enter card details, and what it must carry to get in.
 //
@@ -54,10 +77,13 @@ public readonly record struct BillingProviderRequest(string Data, string Signatu
 // written into markup is an acquirer named where no seam can reach it — PlanComparisonPage carried
 // liqpay.ua in an action= attribute, so the selection ADR-0020 built could be switched in configuration
 // and the browser would still be sent to LiqPay (#5162).
-public sealed record HostedCheckout(string Url, IReadOnlyDictionary<string, string> FormFields)
+public sealed record HostedCheckout(string Url, IReadOnlyDictionary<string, string> FormFields, string? AcquirerReference = null)
 {
     // A capture the browser reaches by navigating — the acquirer already carries the purchase in the URL.
-    public static HostedCheckout Redirect(string url) => new(url, ReadOnlyDictionary<string, string>.Empty);
+    // AcquirerReference (#5192) is the acquirer's OWN id for this purchase where it discloses one at capture
+    // time (Monobank's invoiceId) — null for an acquirer with no such concept (LiqPay).
+    public static HostedCheckout Redirect(string url, string? acquirerReference = null)
+        => new(url, ReadOnlyDictionary<string, string>.Empty, acquirerReference);
 
     // A capture the browser reaches by POSTing the given fields to a fixed endpoint.
     public static HostedCheckout FormPost(string url, IReadOnlyDictionary<string, string> fields) => new(url, fields);

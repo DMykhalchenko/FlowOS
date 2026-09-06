@@ -108,6 +108,11 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // sign in to something that does not exist.
         code.Resolve(now);
 
+        // #5138 — this resolution CREATED the account, unlike every other caller of Resolve. The
+        // browser's completion endpoint reads this to route a fresh, backup-less account into the
+        // "secure your account" nudge instead of straight into the feed.
+        code.MarkAsNewAccountRegistration();
+
         await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;

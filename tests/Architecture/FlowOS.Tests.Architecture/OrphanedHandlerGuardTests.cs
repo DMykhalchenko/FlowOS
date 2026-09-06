@@ -131,12 +131,17 @@ public sealed class OrphanedHandlerGuardTests
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
             + "the master-detail view this singular by-id handler would serve",
-        ["SetSlugHandler"] = "#5129 — needs real UX design before wiring, not trivial: the practitioner's "
-            + "public profile route is keyed by slug (docs/ui/pages/p/[slug]/spec.md), so a slug-change "
-            + "control needs uniqueness feedback and an explicit broken-link warning; no canon exists yet",
-        ["GetPaymentProviderConnectionQueryHandler"] = "#5130 — redundant with the plural "
-            + "GetPaymentProviderConnectionsQuery, which IS wired into PaymentsSettingsBody.razor via "
-            + "list-then-filter; no caller legitimately wants a single-provider read instead",
+        // #5163 shipped the domain+application layer for the no-acquirer, bank-transfer subscription
+        // settlement path (ADR-0020) deliberately with no UI — a Domain Engineer task, not domain:ui, and
+        // the DoD's own named open question ("who confirms, on what screen") is an owner decision, not
+        // something to guess at here. #5202 is that follow-up: wire a checkout entry point for a
+        // first-purchase invoice and an admin confirm action (canon-first, since /platform/subscriptions'
+        // own spec currently states "No charge, refund, or status action").
+        ["IssueSubscriptionInvoiceHandler"] = "#5202 — no checkout entry point exists yet for a first-purchase "
+            + "or renewal invoice; #5163 shipped the domain+application layer only",
+        ["ConfirmSubscriptionInvoiceSettlementHandler"] = "#5202 — no admin confirm action exists yet; #5163's "
+            + "own open question (who confirms, on what screen) is an owner/canon decision for #5202 to resolve, "
+            + "not this handler's own task to guess at",
 
         // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
         // of UI/OAuth wiring (owner decision, #3680's decomposition). ConnectMessengerPageHandler and

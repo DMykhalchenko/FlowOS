@@ -178,7 +178,7 @@ public sealed class BillingProviderTests
     [Fact]
     public void StatusRequest_IsAReadOnlyQuery_OnTheOrder_AndSigned()
     {
-        var request = Provider().BuildStatusRequest("plat:renewal:studio:abc:nonce");
+        var request = Provider().BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:abc:nonce", AcquirerReference: null));
         var payload = Decode(request.Data);
 
         Assert.Equal("status", payload.GetProperty("action").GetString()); // read-only — can never charge
@@ -190,7 +190,26 @@ public sealed class BillingProviderTests
     [Fact]
     public void StatusRequest_WithNoOrderId_Throws()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Provider().BuildStatusRequest("  "));
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Provider().BuildStatusRequest(new BillingStatusQuery("  ", AcquirerReference: null)));
         Assert.Equal("platform.billing.status_order_required", ex.Message);
+    }
+
+    // LiqPay looks an order up by OUR OWN order_id (#5192) — an acquirer reference is Monobank's concept and
+    // is ignored here, not merely unused; the order_id above is built with none supplied at all.
+    [Fact]
+    public void StatusRequest_IgnoresAnAcquirerReference_BecauseLiqPayNeedsNone()
+    {
+        var withReference = Provider().BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:abc:nonce", "some-acquirer-id"));
+        var withoutReference = Provider().BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:abc:nonce", AcquirerReference: null));
+
+        Assert.Equal(Decode(withoutReference.Data).GetRawText(), Decode(withReference.Data).GetRawText());
+    }
+
+    [Fact]
+    public void ExtractAcquirerReference_IsAlwaysNull_BecauseLiqPayDisclosesNoSuchId()
+    {
+        Assert.Null(Provider().ExtractAcquirerReference("""{"status":"success","invoiceId":"not-a-liqpay-concept"}"""));
+        Assert.Null(Provider().ExtractAcquirerReference(null));
     }
 }

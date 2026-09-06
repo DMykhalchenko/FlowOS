@@ -706,6 +706,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
 
+                    b.Property<string>("PendingChargeAcquirerReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("pending_charge_acquirer_reference");
+
                     b.Property<string>("PendingChargeOrderId")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -1290,7 +1295,59 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("subscription_id");
                         });
 
+                    b.OwnsMany("FlowOS.Modules.Platform.Domain.Subscriptions.SubscriptionInvoice", "Invoices", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<long>("AmountKopecks")
+                                .HasColumnType("bigint")
+                                .HasColumnName("amount_kopecks");
+
+                            b1.Property<DateTimeOffset?>("ConfirmedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("confirmed_at");
+
+                            b1.Property<string>("ConfirmedBy")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("confirmed_by");
+
+                            b1.Property<DateTimeOffset>("IssuedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("issued_at");
+
+                            b1.Property<int>("Period")
+                                .HasColumnType("integer")
+                                .HasColumnName("period");
+
+                            b1.Property<string>("Reference")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("reference");
+
+                            b1.Property<int>("Status")
+                                .HasColumnType("integer")
+                                .HasColumnName("status");
+
+                            b1.Property<Guid>("subscription_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("subscription_id");
+
+                            b1.ToTable("subscription_invoices", "platform");
+
+                            b1.WithOwner()
+                                .HasForeignKey("subscription_id");
+                        });
+
                     b.Navigation("AcceptedTerms");
+
+                    b.Navigation("Invoices");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

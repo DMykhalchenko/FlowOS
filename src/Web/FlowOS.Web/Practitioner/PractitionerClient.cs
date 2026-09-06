@@ -26,6 +26,14 @@ public interface IPractitionerClient
     // #3887 — account-settings identity edit. Does not touch Slug (SetSlug is the deliberate, separate path).
     Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
 
+    // #5129 — that separate path, now wired: the owner-editable public handle behind /p/{slug}.
+    // Keyed by ProfileId (not actorId) because SetSlugCommand is, like SetDisciplines/Activate.
+    // Returns nothing — SetSlugHandler has no DTO to give; the caller re-reads the profile if it
+    // needs one. IsSlugAvailableAsync is the editor's advisory pre-flight; the guard that decides
+    // is inside SetSlugAsync.
+    Task SetSlugAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken);
+    Task<bool> IsSlugAvailableAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken);
+
     Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken);
     // #2818 — null year clears the practice-start declaration.
     Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken);
@@ -116,6 +124,20 @@ public sealed class PractitionerClient : IPractitionerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisplayNameHandler>();
         return await handler.HandleAsync(new SetPractitionerDisplayNameCommand(actorId, displayName), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetSlugAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetSlugHandler>();
+        await handler.HandleAsync(new SetSlugCommand(profileId, slug), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> IsSlugAvailableAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<IsSlugAvailableHandler>();
+        return await handler.HandleAsync(new IsSlugAvailableQuery(slug, profileId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
