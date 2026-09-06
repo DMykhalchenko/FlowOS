@@ -322,7 +322,10 @@ else
 
     private PublicCalendarView _view = PublicCalendarView.Agenda;
     private int _viewIndex = 2; // Список (agenda) — the default, and the only reachable state on mobile.
-    private DateOnly _anchor = DateOnly.FromDateTime(DateTime.Today);
+    // No initialiser: OnParametersSetAsync sets this to Today before the first render, and Today needs
+    // the injected StudioTime, which a field initialiser does not have. The old `DateTime.Today` here
+    // was the studio/server clock mix this page was fixed for (#5253).
+    private DateOnly _anchor;
     private DateOnly? _selectedDay;
     private string[] _viewLabels = [];
 
@@ -333,7 +336,13 @@ else
     // (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
     private const int FillingUpThreshold = 2;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    // #5253 — STUDIO today, not the server process's today. This page places every slot on its studio
+    // day (SlotDay below, #3058) but used to anchor the week/month grid and the «сьогодні/завтра»
+    // labels on DateTime.Today, which is the container's clock — and the container has no TZ set, so it
+    // is UTC while the studio is Kyiv. From 21:00 Kyiv until UTC midnight the two are different DATES,
+    // and on the Sunday-to-Monday roll they are different WEEKS: the grid opened on a week the slots
+    // were not in, so the week view rendered no columns at all. One page, one clock.
+    private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
 
     // The loaded window grouped by STUDIO-local day (#3058 — a wrong frame moves a row to another day, not
     // merely an hour), ascending.
