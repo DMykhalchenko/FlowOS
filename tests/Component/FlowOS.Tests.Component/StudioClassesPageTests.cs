@@ -451,10 +451,50 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         // at which point a fixed 09:00 anchor itself goes stale for every run after 09:00 UTC. Anchor at
         // 09:00 when that is still ahead of "now" (i.e. the vast majority of runs, unaffected), otherwise an
         // hour past "now" — later than any run time, so the slot stays bookable either way.
-        var nineUtc = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
-        var now = DateTimeOffset.UtcNow;
-        var start = nineUtc > now ? nineUtc : now.AddHours(1);
+        // #5253 — BOTH halves on the studio wall clock. The previous version compared a 09:00 UTC anchor
+        // against UtcNow and fell back to `now.AddHours(1)`, which after 20:00 UTC is past midnight in
+        // Kyiv: the slot was seeded on TOMORROW's studio day, and on a Sunday that is the next WEEK.
+        // Staying inside the studio day is the property this fixture needs, so it is the one computed —
+        // a UTC hour that happens to be inside it most of the time is not the same statement.
+        var studioNow = StudioNow;
+        var nine = studioNow.Date.AddHours(9);
+        var startStudio = nine > studioNow ? nine : studioNow.AddMinutes(2);
+        var start = StudioClock.FromWallClock(startStudio);
         return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
+    }
+
+    // #5253 — the regression, and it is deliberately NOT written as "run it at an evening hour". The page
+    // used to anchor its grid on DateTime.Today (the PROCESS clock) while placing every slot on its
+    // studio day, so the two agreed on a developer machine in Kyiv and disagreed in a container, where
+    // TZ is unset and the process runs in UTC. A test that depends on the host's zone or on the hour is
+    // exactly the kind that was green all afternoon while the defect shipped.
+    //
+    // So the studio clock is FIXED at an instant where the two answers differ by a day and by a WEEK:
+    // 22:30 UTC on Thursday is 00:30 Kyiv on FRIDAY. A slot on that studio Friday renders only if the
+    // grid is anchored in studio time; anchored on the process day it falls outside the rendered week.
+    [Fact]
+    public void WeekGrid_AnchorsOnTheStudioDay_NotOnTheProcessDay()
+    {
+        var studioMidnightPassed = new DateTimeOffset(2027, 1, 14, 22, 30, 0, TimeSpan.Zero);
+        var studioClock = new FlowOS.Web.Scheduling.StudioTime(
+            new ConfigurationBuilder().Build(), new FixedClock(studioMidnightPassed));
+
+        // Last registration wins, so this replaces the suite-wide StudioTime for this test only.
+        Services.AddSingleton(studioClock);
+
+        var startUtc = studioClock.FromWallClock(new DateTime(2027, 1, 15, 10, 0, 0));
+        var cut = RenderPage(new PublicClassSlot(
+            OpenId, "Class", startUtc, startUtc.AddHours(1), 10, 3, PublicClassStatus.Open, 50_000));
+
+        SwitchTo(cut, 0); // Week
+
+        cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".cls-week-col").Count));
+        Assert.Single(cut.FindAll(".cls-week-row"));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
