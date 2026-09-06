@@ -130,8 +130,28 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
         Assert.Equal("booking-42", input.CorrelationKey);
     }
 
-    private IRenderedComponent<SendNotificationSheet> RenderSheet()
-        => Render<SendNotificationSheet>(parameters => parameters.Add(p => p.TenantId, Tenant));
+    // #5239 — opened from CrmClientDetail's «Написати» action: PresetClient locks the recipient the same
+    // way RecordPaymentSheet's own PresetClient already does for «Оплата» (#4797), so the send goes
+    // through with no picker interaction at all.
+    [Fact]
+    public async Task PresetClient_LocksTheRecipient_AndSendsWithoutAPicker()
+    {
+        var cut = RenderSheet(Client);
+        SelectTemplate(cut, NoKeyTemplate);
+
+        Assert.Empty(cut.FindComponents<FlowClientPicker>());
+        Assert.Contains($"{Client.FirstName} {Client.LastName}", cut.Markup, StringComparison.Ordinal);
+
+        await SendAsync(cut);
+
+        var input = Assert.Single(_requested);
+        Assert.Equal($"client:{Client.Id}", input.RecipientRef);
+    }
+
+    private IRenderedComponent<SendNotificationSheet> RenderSheet(ClientDto? presetClient = null)
+        => Render<SendNotificationSheet>(parameters => parameters
+            .Add(p => p.TenantId, Tenant)
+            .Add(p => p.PresetClient, presetClient));
 
     private static void SelectTemplate(IRenderedComponent<SendNotificationSheet> cut, string templateKey)
         => cut.Find("select[name=feed-notification-template]").Change(templateKey);

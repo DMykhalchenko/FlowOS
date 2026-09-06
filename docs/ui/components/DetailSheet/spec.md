@@ -100,7 +100,15 @@ Each quick action is wired only when the host supplies its handler (`HasDelegate
 
 - **«Оплата»** → `RecordPaymentSheet`, rendered in the feed's own detail pane, with `PresetClient` set to this client (read-only, no picker — #4797).
 - **«Записати»** → navigates to `/admin/bookings/new?clientId={ClientId}` (§6b's `?type=`/`?date=` preselect precedent, #3304), where the form renders the client **locked** (no picker) rather than merely preselected — the stricter of the two existing precedents, matching «Оплата»'s own bar ("client pre-filled and not editable", #4805). This is a **navigation**, not a nested sheet: booking creation has no cell-level «+» trigger of its own today (unlike Payments), so it stays the standalone form rather than gaining a second, divergent implementation as a sheet.
-- **«Написати»** / **«Абонемент»** — unchanged, existing wiring.
+- **«Написати»** → `SendNotificationSheet`, rendered in the feed's own detail pane, with `PresetClient` set to
+  this client (read-only, no picker — same hand-off `RecordPaymentSheet` established for «Оплата», #4797).
+  This closes #5239: `OnMessageClick` had been declared on `CrmClientDetail` since #1631 but never forwarded
+  through `ClientDetail`, so the FlowPlate action and the Контакт section's Telegram row (#4789) rendered
+  nothing for every client, connected or not — this line previously read "unchanged, existing wiring",
+  which was the stale premise. Channel and template stay open on the form (Telegram is the default, not a
+  lock): the FlowPlate action is a general "message this client" hand-off, not a Telegram-only one — only
+  the Контакт section's own Telegram row is gated on `IsTelegramConnected`.
+- **«Абонемент»** — unchanged, existing wiring.
 
 Gating for all four is inherited, not re-checked: the «Клієнти» cell that is this sheet's only entry point is itself a host-facet surface (`AppFacet.Host` + `FlowOSRoles.Host`), and «Записати»'s target route carries its own existing `AdminDisciplineGateLayout` gate unchanged. Neither action introduces a new permission check.
 

@@ -992,6 +992,7 @@
                    /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
                 <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                               OnChanged="ClientChanged" OnClose="ClearSelection"
+                              OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))" />
             }
@@ -1032,7 +1033,7 @@
             }
             else if (_sendOpen && _tenantId is { } sendTenant)
             {
-                <SendNotificationSheet TenantId="@sendTenant.Value"
+                <SendNotificationSheet TenantId="@sendTenant.Value" PresetClient="@_sendPresetClient"
                                        OnSent="SheetActionDone" OnClose="ClearSelection" />
             }
             else if (_wlJoinOpen && _tenantId is { } wlTenant)
@@ -1902,6 +1903,9 @@
 
     // ── «Надіслати» — the notification send form (#2514), moved into SendNotificationSheet (#2964) ──
     private bool _sendOpen;
+    // #5239 — the client, when opened from CrmClientDetail's «Написати» action. Null for the
+    // Notifications cell's own generic trigger, same split as _recordPresetClient above.
+    private ClientDto? _sendPresetClient;
 
     private void OpenSendSheet()
     {
@@ -1909,6 +1913,18 @@
         ClearSelection();
         _sendOpen = true;
     }
+
+    // #5239 — opened from a client's own detail («Написати» in its FlowPlate, or the Контакт section's
+    // Telegram row): that client already answered "who to message", so it goes in locked rather than
+    // through the sheet's own FlowClientPicker. Same reasoning as OpenRecordFromClient below.
+    private void OpenSendFromClient(ClientDto client)
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _sendPresetClient = client;
+        _sendOpen = true;
+    }
+
     private void ClearSelection()
     {
         _selectedBooking = null;
@@ -1932,6 +1948,7 @@
         _recordOpen = false;
         _recordPresetClient = null;
         _sendOpen = false;
+        _sendPresetClient = null;
         _wlJoinOpen = false;
     }
 

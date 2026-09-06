@@ -36,6 +36,7 @@
         }
 
         <CrmClientDetail Card="@_card"
+                         OnMessageClick="@OnMessageClick"
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
                          OnBookClick="@OnBookClick"
                          OnPaymentClick="@OnPaymentClick"
@@ -86,6 +87,10 @@
     [Parameter] public EventCallback OnPaymentClick { get; set; }
     // #4805 — forwarded to CrmClientDetail's «Записати» action, same reasoning as OnPaymentClick above.
     [Parameter] public EventCallback OnBookClick { get; set; }
+    // #5239 — forwarded to CrmClientDetail's «Написати» action (and its Контакт-section Telegram row,
+    // #4789), same reasoning as OnPaymentClick above. Declared on CrmClientDetail since #1631 but never
+    // forwarded past this component, so the button and the Telegram row rendered nothing for any client.
+    [Parameter] public EventCallback OnMessageClick { get; set; }
 
     private ClientCardModel? _card;
     private bool _loading = true;
