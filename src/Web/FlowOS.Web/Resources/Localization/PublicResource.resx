@@ -2705,6 +2705,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Phone number updated.</value>
   </data>
+  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
+    <value>That name is too long — 200 characters at most.</value>
+  </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Enter a name.</value>
   </data>

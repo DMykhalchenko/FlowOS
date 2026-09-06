@@ -9,6 +9,7 @@
 @attribute [AllowAnonymous]
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Authentication
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Account
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -54,7 +55,7 @@
                            Type="text"
                            Autocomplete="name"
                            Required="true"
-                           MaxLength="200"
+                           MaxLength="@ProfileDisplayName.MaxLength"
                            Value="@_fullName" />
 
             @* #4788 — mandatory, and `type=tel` so a phone keypad opens rather than a full keyboard.

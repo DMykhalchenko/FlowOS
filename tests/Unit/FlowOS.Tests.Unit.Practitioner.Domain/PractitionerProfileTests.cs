@@ -419,4 +419,56 @@ public sealed class PractitionerProfileTests
         profile.Activate();
         return profile;
     }
+
+    // #5217 — display_name is character varying(200) and neither aggregate enforced it, so a longer name
+    // reached the insert and died as a DbUpdateException (a 500). The bound lives in the aggregate, the
+    // one place every Web door passes through.
+    [Fact]
+    public void Create_NameAtTheColumnBound_IsAccepted()
+    {
+        var profile = PractitionerProfile.Create(ActorId, new string('a', ProfileDisplayName.MaxLength));
+
+        Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
+    }
+
+    [Fact]
+    public void Create_NameOneCharacterOverTheBound_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => PractitionerProfile.Create(ActorId, new string('a', ProfileDisplayName.MaxLength + 1)));
+
+        Assert.Equal("practitioner.display_name_too_long", ex.Message);
+    }
+
+    // The bound is checked on the value that gets STORED, not on the input: padding is not length.
+    [Fact]
+    public void Create_NameThatFitsOnlyAfterTrimming_IsAcceptedAndStoredTrimmed()
+    {
+        var padded = "  " + new string('a', ProfileDisplayName.MaxLength) + "  ";
+
+        var profile = PractitionerProfile.Create(ActorId, padded);
+
+        Assert.Equal(new string('a', ProfileDisplayName.MaxLength), profile.DisplayName);
+    }
+
+    [Fact]
+    public void SetDisplayName_OneCharacterOverTheBound_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetDisplayName(new string('a', ProfileDisplayName.MaxLength + 1)));
+
+        Assert.Equal("practitioner.display_name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisplayName_AtTheBound_IsAccepted()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        profile.SetDisplayName(new string('a', ProfileDisplayName.MaxLength));
+
+        Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
+    }
 }
