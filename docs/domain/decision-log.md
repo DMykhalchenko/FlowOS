@@ -5721,6 +5721,25 @@ broken one (#4788).
     already is; it does not permit a gate, and `page-canon.md` §5's hard-gate mechanism remains
     explicitly NOT the pattern here. **Where and how often the reminder appears is not ruled and is not
     invented here** — it is a UI question for its own issue with its own canon.
+  - **Two further owner rulings, 2026-09-06, same conversation** (asked as a fork with three options,
+    answered as options 2 + a scope addition):
+    3. **The recovery door is the EXISTING `/account/forgot-password`, widened** — not a new route and
+       not a third sign-in method. One door named "I cannot get in" holding two paths: a reset link by
+       email (unchanged) and an SMS code to the account's number (new). Rejected alongside it: a separate
+       recovery page (a person who has neither password nor email would have to know which of two doors
+       is theirs) and promoting SMS to a general sign-in method (wider than the ruling in 1, and it would
+       make every ordinary sign-in cost money).
+    4. **The pre-gate registration form stops asking for what the gate collects behind it.** Registration
+       is: phone → confirm → gate. The gate is where Имя and Дисциплини are required and where email and
+       password may be added; asking for them again in front of the gate is duplication. **This is
+       #5236's scope, not #5225's** — #5236 already had to make that door two-phase (phone → code →
+       account), and dropping the redundant fields is the same rewrite, not a second one.
+  - **What ruling 3 costs, and why it is still the cheaper door:** `/account/forgot-password` stops being
+    "forgot password" and becomes "cannot get in", which is a rename of the concept but not of the route.
+    Its ratified anti-enumeration behaviour (`AccountEndpoints.cs:315`, "always redirect to the same
+    'sent' state") is **inherited by the SMS path rather than argued again** — the phone path likewise
+    always advances to the code step whether or not an account exists for that number, and simply sends
+    no SMS when there is none. That also means no SMS is ever bought for a number nobody registered.
   - **The invariant SMS recovery must respect, inherited unchanged from DEC-116:** signing in through
     the recovery door proves the number, so it may restore access and permit binding a NEW Telegram
     account (DEC-101's revoke-on-rebind is the mechanism). It must never become a path to *change* the
