@@ -18,7 +18,7 @@
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
-<div class="auth-view">
+<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="auth-error" role="alert">@ErrorMessage</div>
@@ -83,28 +83,6 @@
         }
     </form>
 
-    @* The reserve authenticators' own form, outside the door's form because it posts somewhere else.
-       Rendered only when the sheet's email detail is open — a second set of credential fields sitting
-       in the page while the door is showing would be exactly the surface DEC-121 removed. *@
-    @if (_sheetOpen && _sheetDetail == SheetDetail.Email)
-    {
-        <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
-            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-            <FlowLineField Label="@Shared["Common.Email"]"
-                           Name="Email"
-                           Type="email"
-                           Autocomplete="email"
-                           Required="true"
-                           Value="@_email" />
-            <FlowLineField Label="@Shared["Common.Password"]"
-                           Name="Password"
-                           Type="password"
-                           Autocomplete="current-password"
-                           Required="true" />
-            <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
-        </form>
-    }
-
     @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
        (#2816, owner ruling 2026-07-15). The Forgot link is NOT here — it lives at the password
        level (.pw-forgot above), on mobile as well as desktop.
@@ -143,8 +121,30 @@
             <p class="auth-sheet-title">@Localizer["Auth.SocialSheetTitle"]</p>
 
             @* DEC-121 — email+password is a RESERVE authenticator, listed here beside Google and Meta
-               rather than occupying the door. Picking it swaps these rows for its own fields (the form
-               above), which is what makes this a master-detail rather than a third dock key. *@
+               rather than occupying the door. Picking it SWAPS THESE ROWS for its own fields, which is
+               what makes this a master-detail rather than a third dock key (spec.md line 90). #5267 —
+               the fields used to render at page level instead, so they appeared under the phone field
+               rather than in place of these rows, and the scrim swallowed every click aimed at them. *@
+            @if (_sheetDetail == SheetDetail.Email)
+            {
+                <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
+                    <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+                    <FlowLineField Label="@Shared["Common.Email"]"
+                                   Name="Email"
+                                   Type="email"
+                                   Autocomplete="email"
+                                   Required="true"
+                                   Value="@_email" />
+                    <FlowLineField Label="@Shared["Common.Password"]"
+                                   Name="Password"
+                                   Type="password"
+                                   Autocomplete="current-password"
+                                   Required="true" />
+                    <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
+                </form>
+            }
+            else
+            {
             <button type="button" class="auth-prov" @onclick="ShowEmailDetail">
                 <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
                 <span>@Localizer["SignIn.ContinueWithEmail"]</span>
@@ -178,6 +178,7 @@
             else
             {
                 <p class="auth-no-providers">@Localizer["Auth.SocialNoProviders"]</p>
+            }
             }
         </div>
     }

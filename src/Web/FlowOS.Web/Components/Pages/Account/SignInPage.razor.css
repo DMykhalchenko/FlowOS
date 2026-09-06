@@ -154,6 +154,27 @@
     z-index: 40;
 }
 
+/* #5267 — while the sheet is open the dock becomes the SHEET's action bar, because spec.md line 92
+   makes its confirm key the submit for the email detail. Two things stood in the way of that, and the
+   second is the one a mobile-only check misses:
+     - the shared .auth-dock is z-index 30 (app.css) against the scrim's 40, so both keys sat under the
+       scrim — including the only control that can post the email form;
+     - at >=768px app.css switches the dock to `position: static` inside the card, so it is mid-page
+       flow, not bottom chrome. Raising only its z-index there punched it THROUGH the sheet: measured
+       at 1440x900, the confirm key rendered over the password field and won its hit test (probe
+       `probe-5267-sheet-email-detail.js`, caught before this file was committed, not after).
+   So the sheet state pins the dock to the viewport bottom at both widths — the same geometry app.css
+   already gives it below 768px, repeated here rather than referenced so this rule is self-contained
+   when it overrides the desktop one. Scoped to this page: every other <AuthDock> surface has no scrim
+   to lose to, and no sheet to belong to. */
+.auth-view--sheet ::deep .auth-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(calc(env(safe-area-inset-bottom) - 10px), 8px);
+    z-index: 42;
+}
+
 /* Sheet slides up from bottom */
 .auth-sheet {
     position: fixed;
@@ -162,7 +183,11 @@
     bottom: 0;
     background: var(--paper);
     border-radius: 22px 22px 0 0;
-    padding: 10px 16px max(env(safe-area-inset-bottom, 18px), 18px);
+    /* #5267 — the sheet has to END above the dock, not cover it. spec.md line 92 makes the dock's
+       confirm key the submit for this sheet's email detail, so a sheet drawn over the dock leaves that
+       detail with no reachable submit at all. The floor is the dock's own geometry: its bottom offset
+       (app.css) + 54px pill (44px key floor + 2x5px pill padding) + 12px of air. */
+    padding: 10px 16px calc(66px + max(env(safe-area-inset-bottom) - 10px, 8px));
     box-shadow: 0 -16px 40px rgba(0,0,0,.18);
     z-index: 41;
     animation: sheet-up .22s ease forwards;
