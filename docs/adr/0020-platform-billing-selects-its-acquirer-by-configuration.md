@@ -100,7 +100,13 @@ acquirer's adapter feeds it:
   treated as pending: neither acted on nor deduped, so the eventual terminal notification still lands.
 - **`(order_id, status)` is the idempotency key**, backed by a unique index — a replay is a no-op, and a
   late original callback and a status re-query for the same charge apply exactly once between them.
-- **The card token, mask and brand ride the capture callback**, which is what makes a card-on-file storable.
+- **The card token, mask and brand ride the capture callback**, which is what makes a card-on-file storable
+  — and on the Capture branch this is now an enforced requirement, not a description: a capture callback
+  reporting `Success` with no card token throws `platform.billing.capture_token_missing` rather than
+  activating the subscription (#5204). The plans page promises automatic renewal before the buyer clicks
+  (#4506); an acquirer that cannot reliably return a reusable token on every capture must not be offered on
+  this path. Not hypothetical — Monobank's TEST-token path is explicitly undocumented on whether it returns
+  one at all.
 
 ## Amendment: what the second acquirer cost (#5162)
 

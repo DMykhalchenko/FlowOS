@@ -84,6 +84,27 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.True(env.Callbacks.IsRecorded(order.ToOrderId(), "failure")); // retries of this failure no-op
     }
 
+    // #5204 — the plans page promises automatic renewal before the buyer clicks; a hosted capture that
+    // reports Success but discloses no reusable card token cannot keep that promise, so it must fail rather
+    // than activate. CaptureSuccess_SavesTheCard_Attaches_AndConvertsTheTrial (above, token supplied) is the
+    // control that proves this refusal is specific to a missing token, not a door that refuses every capture.
+    [Fact]
+    public async Task CaptureSuccess_WithNoCardToken_ThrowsAndAppliesNoTransition()
+    {
+        var sub = TrialingSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None)); // no token: arg
+
+        Assert.Equal("platform.billing.capture_token_missing", ex.Message);
+        Assert.Equal(SubscriptionStatus.Trialing, sub.Status);   // not converted
+        Assert.Null(sub.PaymentMethodId);
+        Assert.Empty(env.Methods.Saved);
+        Assert.False(env.Callbacks.IsRecorded(order.ToOrderId(), "success")); // never deduped — throw precedes RecordAsync
+    }
+
     // --- renewal (recurring charge) ---
 
     [Fact]
