@@ -17,8 +17,11 @@ namespace FlowOS.Tests.Integration.Web;
 /// the callback could not read, and the link challenge sent the provider to a route that did not exist.
 /// These tests exercise the real challenge endpoints and the real route table instead.
 /// </summary>
-public sealed class SocialAuthDoorTests
+public sealed class SocialAuthDoorTests(SocialAuthWebFactory factory) : IClassFixture<SocialAuthWebFactory>
 {
+    // One host for the class rather than one per [Fact] (#5256): these tests read the door's redirect, and none of them writes state a sibling could see.
+    private readonly SocialAuthWebFactory _factory = factory;
+
     /// <summary>
     /// The challenge's AuthenticationProperties travel to the provider inside the <c>state</c> parameter and
     /// come back as what <c>GetExternalLoginInfoAsync()</c> reads. That call returns null — the single
@@ -32,8 +35,7 @@ public sealed class SocialAuthDoorTests
     public async Task SignInChallenge_TagsPropertiesWithTheLoginProvider(
         string provider, string challengePath, string expectedHost)
     {
-        await using var factory = new SocialAuthWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
@@ -48,7 +50,7 @@ public sealed class SocialAuthDoorTests
         var state = HttpUtility.ParseQueryString(location.Query)["state"];
         Assert.False(string.IsNullOrEmpty(state), "the challenge carried no state");
 
-        var properties = StateFormat(factory, provider).Unprotect(state);
+        var properties = StateFormat(_factory, provider).Unprotect(state);
         Assert.NotNull(properties);
         Assert.True(
             properties.Items.TryGetValue("LoginProvider", out var loginProvider),
@@ -67,8 +69,7 @@ public sealed class SocialAuthDoorTests
     [InlineData("/account/link-google-callback")]
     public async Task LinkCallbackRoute_IsMapped(string path)
     {
-        await using var factory = new SocialAuthWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
@@ -91,15 +92,14 @@ public sealed class SocialAuthDoorTests
     [Fact]
     public async Task SignInChallenge_CarriesNoXsrfUserId()
     {
-        await using var factory = new SocialAuthWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
 
         var response = await client.GetAsync("/account/facebook-challenge?returnUrl=%2F");
         var state = HttpUtility.ParseQueryString(response.Headers.Location!.Query)["state"];
-        var properties = StateFormat(factory, "Facebook").Unprotect(state);
+        var properties = StateFormat(_factory, "Facebook").Unprotect(state);
 
         Assert.NotNull(properties);
         Assert.False(properties.Items.ContainsKey("XsrfId"));

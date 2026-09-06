@@ -15,15 +15,27 @@ namespace FlowOS.Tests.Integration.Web;
 /// email fallback. Every account created after #5135 could register but never sign back in with the
 /// email address the login form asks for.
 ///
-/// The two HTTP-level tests below are the proof that matters: posting the real door with the real
-/// email succeeds end to end. The refusal cases (wrong password, unknown email) are asserted at the
-/// service level instead of through the door — an unrelated, pre-existing test-host defect makes
-/// `AccountKeyWebFactory` return 400 for ANY `/account/login` POST whose handler reaches the
-/// `BuildSignInUrl` error-redirect branch, even on code this issue never touched (confirmed by
-/// reproducing it against the untouched "missing fields" branch). Filed as flowos-ops#1829 rather than
-/// worked around silently. The service-level checks below exercise the exact same resolution the
-/// handler performs (`FindByEmailAsync` → `AccountPhoneKey.TryCreate` fallback → `PasswordSignInAsync`),
-/// so the refusal behaviour is still proven, just not through the broken transport.
+/// The HTTP-level tests below are the proof that matters: posting the real door with the real
+/// email succeeds end to end, and the refusal cases now go through the door too.
+///
+/// flowos-ops#1829 root cause, for the record: this was never a test-host defect. Minimal APIs'
+/// `[FromForm]` binding for a complex type (here, the positional record `LoginRequest`) requires a
+/// form VALUE for every constructor parameter — `string?` only makes the C# call site nullable, it
+/// does not make the parameter optional for this binder. A POST missing one of the record's fields
+/// (here, `ReturnUrl`, which `PostLoginAsync` originally never sent) never reaches `HandleLogin` at
+/// all: `RequestDelegateFactory`'s generated form-binding code sets `Response.StatusCode = 400`
+/// directly and returns, which is why no exception ever surfaced and the handler's own
+/// `Console.WriteLine` at entry never printed. Production is unaffected — the real sign-in form
+/// carries a hidden `ReturnUrl` input (`SignInPage.razor`), so every real submission supplies it.
+///
+/// A second, compounding finding: `UseStatusCodePagesWithRedirects` turns that 400 into a redirect to
+/// `/error/400`, and `SignInWithTheRegisteredEmail_Succeeds`/`SignInWithThePhoneKeyItself_StillSucceeds`
+/// asserted only `HttpStatusCode.Redirect` + `DoesNotContain("error=", location)` — which `/error/400`
+/// also satisfies (no `=` in that path). Both tests were passing without ever reaching `HandleLogin`'s
+/// success branch. Fixed to assert the exact landing page (`/me/feed`, `AuthenticatedHome`), which in
+/// turn required giving `AccountKeyWebFactory` its own writable DataProtection key path — the first
+/// real sign-in through this factory needs one to issue the auth cookie, and nothing before this fix
+/// ever got far enough to need it.
 /// </summary>
 public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebFactory>
 {
@@ -41,8 +53,12 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
 
         var response = await PostLoginAsync(email, Password);
 
+        // Exactly "/me/feed" (AccountEndpoints.AuthenticatedHome), not merely "doesn't say error=" —
+        // a converted-400 redirect to "/error/400" would ALSO have satisfied a "doesn't contain
+        // error=" check (there is no "=" in that path), which is exactly how flowos-ops#1829's
+        // [FromForm] defect went unnoticed here: this test was passing for the wrong reason.
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.DoesNotContain("error=", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
     // The phone is still a valid door — a person who happens to type it must not be locked out either.
@@ -55,7 +71,7 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
         var response = await PostLoginAsync(key.Value, Password);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.DoesNotContain("error=", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
     // Control: an email nobody registered must not resolve to an account, and the AccountPhoneKey
@@ -93,6 +109,31 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
         Assert.False(result.Succeeded);
     }
 
+    // flowos-ops#1829 — the HTTP-level negative-path coverage #5214 originally wanted, now that the
+    // door's own [FromForm] pitfall (see the class doc) is understood rather than worked around.
+    [Fact]
+    public async Task RegisteredEmail_WithTheWrongPassword_IsRefused_ThroughTheHttpDoor()
+    {
+        const string email = "door-wrong-password-http@example.com";
+        await CreateUserAsync(AccountPhoneKey.Create("+380674440044"), email);
+
+        var response = await PostLoginAsync(email, "NotTheRealPassword1!");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/account/sign-in", response.Headers.Location?.OriginalString);
+        Assert.Contains("error=invalid", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task UnknownEmail_IsRefused_ThroughTheHttpDoor()
+    {
+        var response = await PostLoginAsync("nobody-here-http@example.com", Password);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/account/sign-in", response.Headers.Location?.OriginalString);
+        Assert.Contains("error=invalid", response.Headers.Location?.OriginalString);
+    }
+
     private async Task CreateUserAsync(AccountPhoneKey key, string email)
     {
         using var scope = _factory.Services.CreateScope();
@@ -108,10 +149,15 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
+        // ReturnUrl must be present even though it's unused by these tests and LoginRequest declares
+        // it `string?` — see the class doc. Omitting it from the form entirely (not just leaving it
+        // empty) makes RequestDelegateFactory's [FromForm] binder short-circuit with a 400 before
+        // HandleLogin ever runs.
         return await client.PostAsync("/account/login", new FormUrlEncodedContent(
         [
             new("Email", identifier),
             new("Password", password),
+            new("ReturnUrl", ""),
         ]));
     }
 }
