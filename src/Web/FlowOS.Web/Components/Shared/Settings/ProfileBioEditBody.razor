@@ -249,8 +249,8 @@ else
             _message = DomainErrorLocalizer.Localize(ex.Message);
             // Save is invoked from FlowDock's OWN click handler, so Blazor re-renders FlowDock and not
             // this body — without this the message is set and never painted. Found by #5129's rejected-
-            // handle test; the same shape exists in every other dock-save body (see the issue filed with
-            // that PR), so do not read its absence elsewhere as evidence those paths are fine.
+            // handle test; the same shape exists in every other dock-save body (#5226), so do not read
+            // its absence elsewhere as evidence those paths are fine.
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
