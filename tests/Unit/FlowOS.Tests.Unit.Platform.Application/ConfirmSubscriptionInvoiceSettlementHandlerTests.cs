@@ -70,6 +70,28 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         Assert.Equal(1, subs.SaveCount); // the second, refused call never reached SaveChanges
     }
 
+    // Found in review (Tesseract, FlowOS#5203): Cancel -> IssueInvoice -> Confirm must not silently
+    // resurrect a Cancelled subscription — ReconcileBillingWebhookHandler's Capture branch excludes
+    // Cancelled from the same grant, and this path must match it rather than diverge under an out-of-date
+    // comment claiming they already did.
+    [Fact]
+    public async Task ConfirmingAnInvoice_OnACancelledSubscription_ThrowsAndDoesNotReactivate()
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
+        subscription.Cancel(Now);
+        var subs = new FakeSubscriptionRepository(subscription);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.cancelled_subscription_requires_resubscription", ex.Message);
+        Assert.Equal(SubscriptionStatus.Cancelled, subscription.Status);
+        Assert.Equal(SubscriptionInvoiceStatus.Issued, Assert.Single(subscription.Invoices).Status); // never confirmed either
+        Assert.Equal(0, subs.SaveCount);
+    }
+
     [Fact]
     public async Task ASubjectWithNoSubscription_Throws()
     {

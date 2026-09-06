@@ -27,12 +27,22 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         var subscription = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("platform.subscription.not_found");
 
+        // A Cancelled subject resubscribes through the ordinary path, not by settling an invoice issued
+        // before (or surviving) the cancellation — matching ReconcileBillingWebhookHandler's Capture branch,
+        // which excludes Cancelled from the same grant for the same reason. Refused here rather than
+        // silently acknowledged: unlike an unauthenticated acquirer webhook (which must never throw, or the
+        // provider retries the doomed callback forever — #3210), this is a synchronous admin action with
+        // nobody retrying it, so a clear typed refusal is the correct answer, not a silent no-op.
+        if (subscription.Status == SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("platform.subscription.cancelled_subscription_requires_resubscription");
+
         // Marks the invoice itself confirmed FIRST — its own guard (refuses a repeat confirmation) fires
         // before any period is advanced, so a double-submit can never activate or renew twice.
         subscription.ConfirmInvoiceSettlement(command.InvoiceId, command.ConfirmedBy, now);
 
         // The SAME door ReconcileBillingWebhookHandler.ApplyAsync uses for the acquirer path (its Capture
-        // and Renewal success branches) — no second way to grant Pro exists on this path.
+        // and Renewal success branches), guarded by the same Cancelled exclusion above — no second way to
+        // grant Pro exists on this path.
         var periodEnd = now.AddMonths(subscription.Period.Months());
         if (subscription.Status != SubscriptionStatus.Active)
             subscription.Activate(now, periodEnd);
