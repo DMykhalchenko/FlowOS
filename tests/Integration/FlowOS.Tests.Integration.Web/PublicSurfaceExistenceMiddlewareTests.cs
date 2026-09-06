@@ -39,7 +39,13 @@ namespace FlowOS.Tests.Integration.Web;
 [Trait("Category", "RequiresContainer")]
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
     Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
-public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
+// #5256 — the world is a CLASS fixture: seven module migrations, a seeded studio and a host, built ONCE
+// for this class rather than once per [Fact]. xUnit constructs a test class per test, so IAsyncLifetime
+// on the class itself meant sixteen of each — 101 seconds for sixteen read-only assertions.
+//
+// Nothing here writes: every test asks the front door whether a slug exists, so one seeded world answers
+// them all exactly as sixteen identical ones did.
+public sealed class PublicSurfaceWorld : IAsyncLifetime
 {
     // #4236 — was its own dedicated PostgreSqlContainer ("flowos_public404_test"), held as a private
     // field so xUnit re-created it for EACH of this class's [Fact]s. SharedPostgresContainer's
@@ -49,8 +55,9 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
     private readonly SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_public404_test_" + Guid.NewGuid().ToString("N");
 
-    private PublicSurfaceWebFactory _factory = default!;
-    private HttpClient _client = default!;
+    public PublicSurfaceWebFactory Factory { get; private set; } = default!;
+
+    public HttpClient Client { get; private set; } = default!;
 
     public async Task InitializeAsync()
     {
@@ -80,16 +87,101 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
 
         await SeedAsync(connectionString);
 
-        _factory = new PublicSurfaceWebFactory(connectionString);
-        _client = _factory.CreateClient();
+        Factory = new PublicSurfaceWebFactory(connectionString);
+        Client = Factory.CreateClient();
     }
 
     public async Task DisposeAsync()
     {
-        _client?.Dispose();
-        _factory?.Dispose();
+        Client?.Dispose();
+        Factory?.Dispose();
         await _postgres.DisposeAsync();
     }
+
+    private static async Task SeedAsync(string connectionString)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var realTenant = TenantId.New();
+
+        await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString)))
+        {
+            platform.Tenants.Add(Tenant.Create(realTenant, "Real Studio", "real-studio"));
+
+            // #3898 — the tenant the renamed-slug redirect points AT. Named for the real rename because
+            // the map in the middleware holds that one pair; a redirect to a slug no tenant holds would
+            // be a 301 into a 404, which is what the second assertion of the test below checks it is not.
+            platform.Tenants.Add(Tenant.Create(TenantId.New(), "Синтез", "syntez"));
+
+            var suspended = Tenant.Create(TenantId.New(), "Suspended Studio", "suspended-studio");
+            suspended.Suspend("test", "unpaid", now);
+            platform.Tenants.Add(suspended);
+
+            await platform.SaveChangesAsync();
+        }
+
+        var realPractitionerActor = PlatformActorId.New();
+
+        await using (var practitioner = new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)))
+        {
+            practitioner.PractitionerProfiles.Add(ActiveProfile(realPractitionerActor, "Real Practitioner", "real-practitioner"));
+
+            var draft = PractitionerProfile.Create(PlatformActorId.New(), "Draft Practitioner");
+            draft.SetSlug(PractitionerSlug.From("draft-practitioner"));
+            practitioner.PractitionerProfiles.Add(draft);
+
+            await practitioner.SaveChangesAsync();
+        }
+
+        await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString)))
+        {
+            var published = ContentPage.Create(realTenant, Slug.Create("about"), "Про нас", [Block()], now);
+            published.Publish(now);
+            contentHub.ContentPages.Add(published);
+
+            contentHub.ContentPages.Add(
+                ContentPage.Create(realTenant, Slug.Create("draft-page"), "Чернетка", [Block()], now));
+
+            await contentHub.SaveChangesAsync();
+        }
+
+        await using (var platformPages = new ContentHubPlatformDbContext(
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
+        {
+            var page = PlatformContentPage.Create(realPractitionerActor, Slug.Create("about-me"), "About Real Practitioner", now);
+            page.UpdateContent("About Real Practitioner", [Block()], null, now);
+            page.Publish(now);
+            platformPages.PlatformContentPages.Add(page);
+
+            await platformPages.SaveChangesAsync();
+        }
+    }
+
+    private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
+
+    private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug)
+    {
+        var profile = PractitionerProfile.Create(actorId, name);
+        profile.SetSlug(PractitionerSlug.From(slug));
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
+        profile.Activate();
+        return profile;
+    }
+
+    private static DbContextOptions<TContext> Options<TContext>(string connectionString) where TContext : DbContext
+        => new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString).Options;
+
+    private static async Task MigrateAsync(DbContext context)
+    {
+        await using (context)
+            await context.Database.MigrateAsync();
+    }
+}
+
+public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld world)
+    : IClassFixture<PublicSurfaceWorld>
+{
+    private readonly HttpClient _client = world.Client;
+    private readonly PublicSurfaceWebFactory _factory = world.Factory;
 
     [Fact]
     public async Task UnknownStudioSlug_AnswersHttp404_WhileTheRealOneAnswers200()
@@ -285,86 +377,9 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         Assert.Equal("/s/syntez", followed.RequestMessage?.RequestUri?.AbsolutePath);
     }
 
-    private async Task SeedAsync(string connectionString)
-    {
-        var now = DateTimeOffset.UtcNow;
-        var realTenant = TenantId.New();
-
-        await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString)))
-        {
-            platform.Tenants.Add(Tenant.Create(realTenant, "Real Studio", "real-studio"));
-
-            // #3898 — the tenant the renamed-slug redirect points AT. Named for the real rename because
-            // the map in the middleware holds that one pair; a redirect to a slug no tenant holds would
-            // be a 301 into a 404, which is what the second assertion of the test below checks it is not.
-            platform.Tenants.Add(Tenant.Create(TenantId.New(), "Синтез", "syntez"));
-
-            var suspended = Tenant.Create(TenantId.New(), "Suspended Studio", "suspended-studio");
-            suspended.Suspend("test", "unpaid", now);
-            platform.Tenants.Add(suspended);
-
-            await platform.SaveChangesAsync();
-        }
-
-        var realPractitionerActor = PlatformActorId.New();
-
-        await using (var practitioner = new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)))
-        {
-            practitioner.PractitionerProfiles.Add(ActiveProfile(realPractitionerActor, "Real Practitioner", "real-practitioner"));
-
-            var draft = PractitionerProfile.Create(PlatformActorId.New(), "Draft Practitioner");
-            draft.SetSlug(PractitionerSlug.From("draft-practitioner"));
-            practitioner.PractitionerProfiles.Add(draft);
-
-            await practitioner.SaveChangesAsync();
-        }
-
-        await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString)))
-        {
-            var published = ContentPage.Create(realTenant, Slug.Create("about"), "Про нас", [Block()], now);
-            published.Publish(now);
-            contentHub.ContentPages.Add(published);
-
-            contentHub.ContentPages.Add(
-                ContentPage.Create(realTenant, Slug.Create("draft-page"), "Чернетка", [Block()], now));
-
-            await contentHub.SaveChangesAsync();
-        }
-
-        await using (var platformPages = new ContentHubPlatformDbContext(
-            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
-        {
-            var page = PlatformContentPage.Create(realPractitionerActor, Slug.Create("about-me"), "About Real Practitioner", now);
-            page.UpdateContent("About Real Practitioner", [Block()], null, now);
-            page.Publish(now);
-            platformPages.PlatformContentPages.Add(page);
-
-            await platformPages.SaveChangesAsync();
-        }
-    }
-
-    private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
-
-    private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug)
-    {
-        var profile = PractitionerProfile.Create(actorId, name);
-        profile.SetSlug(PractitionerSlug.From(slug));
-        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
-        profile.Activate();
-        return profile;
-    }
-
-    private static DbContextOptions<TContext> Options<TContext>(string connectionString) where TContext : DbContext
-        => new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString).Options;
-
-    private static async Task MigrateAsync(DbContext context)
-    {
-        await using (context)
-            await context.Database.MigrateAsync();
-    }
 }
 
-internal sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
+public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString;
 

@@ -29,26 +29,30 @@ namespace FlowOS.Tests.Integration.Web;
 // mutating state and is idempotent on a redelivered webhook (no double completion, no duplicate stored
 // card). The monobank public-key cache (a live api.monobank.ua call in production) is the only stub —
 // swapped for a test ECDSA key we control, so the real MonobankSignatureService still runs.
-[Trait("Category", "RequiresContainer")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
-    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
-public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
+// #5256 — the world is a CLASS fixture, so the container database, its migrations and the host are
+// built ONCE for this class instead of once per [Fact]. xUnit constructs a test class per test, and
+// with IAsyncLifetime on the class itself that meant eighteen databases, eighteen migration runs and
+// eighteen hosts for eighteen facts — 231 seconds, the single most expensive class in the project.
+//
+// Sharing is safe here for the same reason the container already is: every test names its own tenant,
+// its own client and its own order/invoice id, so what isolates a fact is its DATA, not its database.
+public sealed class PaymentWebhookWorld : IAsyncLifetime
 {
-    private const string LiqPayPrivateKey = "test_liqpay_private_key";
+    public const string LiqPayPrivateKey = "test_liqpay_private_key";
 
     // #4236 — was its own dedicated PostgreSqlContainer ("flowos_pay_webhook_test"), held as a private
     // field so xUnit re-created it for EACH of this class's [Fact]s. SharedPostgresContainer's
     // .WithReuse(true) collapses this to the SAME physical container every other integration-test
-    // project asks for; a fresh GUID-suffixed database on it keeps every fact exactly as isolated as its
+    // project asks for; a fresh GUID-suffixed database on it keeps this world exactly as isolated as its
     // own dedicated container was.
     private readonly SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_pay_webhook_test_" + Guid.NewGuid().ToString("N");
 
     // The key the REAL MonobankSignatureService will verify against (via the stubbed cache). A valid
     // X-Sign is this key's signature; a forged one is signed with a throwaway key.
-    private readonly ECDsa _monoKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    public ECDsa MonoKey { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
-    private PaymentWebhookWebFactory _factory = default!;
+    public PaymentWebhookWebFactory Factory { get; private set; } = default!;
 
     public async Task InitializeAsync()
     {
@@ -71,15 +75,39 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         // included Platform, whose own migration then found the table already there.
         await OutboxSchema.EnsureCreatedAsync(connectionString);
 
-        _factory = new PaymentWebhookWebFactory(
-            connectionString, _monoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
+        Factory = new PaymentWebhookWebFactory(
+            connectionString, MonoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
     }
 
     public async Task DisposeAsync()
     {
-        _monoKey.Dispose();
-        await _factory.DisposeAsync();
+        MonoKey.Dispose();
+        await Factory.DisposeAsync();
         await _postgres.DisposeAsync();
+    }
+}
+
+// the signature service; these prove the whole endpoint path rejects a forged signature without
+// mutating state and is idempotent on a redelivered webhook (no double completion, no duplicate stored
+// card). The monobank public-key cache (a live api.monobank.ua call in production) is the only stub —
+// swapped for a test ECDSA key we control, so the real MonobankSignatureService still runs.
+[Trait("Category", "RequiresContainer")]
+public sealed class PaymentWebhookEndpointTests(PaymentWebhookWorld world)
+    : IClassFixture<PaymentWebhookWorld>
+{
+    private const string LiqPayPrivateKey = PaymentWebhookWorld.LiqPayPrivateKey;
+
+    private readonly ECDsa _monoKey = world.MonoKey;
+
+    // The log sink is a singleton in the host, and the host is now shared by the whole class — so a
+    // "the callback logged exactly one line" assertion has to mean THIS test's line. Cleared per test,
+    // which is where isolation lives now that the host is not rebuilt for each one (#5256).
+    private readonly PaymentWebhookWebFactory _factory = Fresh(world.Factory);
+
+    private static PaymentWebhookWebFactory Fresh(PaymentWebhookWebFactory factory)
+    {
+        factory.Logs.Clear();
+        return factory;
     }
 
     [Fact]
@@ -497,7 +525,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
 // container, stubs the monobank public-key cache with a test key, and supplies the LiqPay fallback
 // credential via config. Every other module gets a parseable (never-connected) connection string so
 // Program can construct their DbContexts at startup — the payment-webhook path touches none of them.
-internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
+public sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _paymentsConnectionString;
     private readonly string _monobankPublicKeyPem;
