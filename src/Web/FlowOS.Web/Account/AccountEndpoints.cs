@@ -279,8 +279,8 @@ public static class AccountEndpoints
         // this public form and that column checked it, so a longer name passed every validation and died
         // as a DbUpdateException — a 500 on an unauthenticated door. Fixed HERE rather than in #5211
         // because this PR already owns this handler's error codes; #5211 fixes the phone-interstitial
-        // door it adds. Both introduce `DisplayNameMaxLength`, so whichever merges second drops the
-        // duplicate line.
+        // door it adds. Both introduced `DisplayNameMaxLength`; neither dropped the duplicate on merge and
+        // `main` stopped compiling (#5221) — there is one declaration now, next to the interstitial door.
         if (request.FullName.Trim().Length > DisplayNameMaxLength)
             return Results.Redirect(RegisterErrorRedirect("display_name_too_long", request.FullName, request.Email, request.PhoneNumber, inviteToken));
 
@@ -1575,9 +1575,18 @@ public static class AccountEndpoints
     // (20260616140142_InitRelationshipsSchema), and nothing between a public form and that column checked
     // it: a longer name passed every validation and died as a DbUpdateException, i.e. a 500 on an
     // unauthenticated door. The neighbouring Code field declares MaxLength="6", which is what made the
-    // omission visible. The register door has the SAME gap and is fixed in #5206, which already owns that
-    // handler's error shape — split that way to keep two open PRs off one method, not because half a fix
-    // is enough.
+    // omission visible.
+    //
+    // #5221 — this is the ONE declaration, and it is shared by BOTH doors: the phone interstitial at
+    // HandleCompletePhoneSignupConfirm and the register form at HandleRegister. #5205 and #5201 each
+    // added their own, in different regions of this file, and #5206 said out loud that "whichever merges
+    // second drops the duplicate line" — nobody did, and `main` stopped compiling in Release (CS0102).
+    // Neither branch could see it *at the time it was built*: they built green separately and git found
+    // no text conflict, because the two lines never touched. But the green on the second branch was
+    // created 78 seconds BEFORE the first one merged and was still accepted 53 minutes AFTER — main is
+    // `strict: false`, so GitHub never asks a stale branch to rebuild against the base it will land on.
+    // The build that would have caught this is the one nobody requires (measured by Tesseract, #5221).
+    // So if a third door needs this bound, it uses this constant; it does not declare a second.
     private const int DisplayNameMaxLength = 200;
 
     private static string CompletePhoneSignupCodeStepUrl(
@@ -1875,8 +1884,6 @@ public static class AccountEndpoints
     // link. Removing that arm without moving these producers to codes would have left a rejected
     // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
     // product, and every code below is now resolved through PublicResource like the rest of the banner.
-    private const int DisplayNameMaxLength = 200;
-
     private static string RegisterErrorRedirect(
         string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {
