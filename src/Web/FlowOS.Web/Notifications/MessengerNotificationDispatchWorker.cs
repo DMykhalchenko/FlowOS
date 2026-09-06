@@ -3,7 +3,6 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
-using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Application.Registry;
@@ -229,14 +228,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (!RecipientRef.TryParse(notification.RecipientRef, out var recipient))
             return null;
 
-        if (recipient.IsActor)
-            return new PlatformActorId(recipient.Id);
-
-        var client = await clients
-            .FindAsync(new ClientId(recipient.Id), notification.TenantId, cancellationToken)
+        return await NotificationRecipientReach
+            .ResolveActorAsync(notification.TenantId, recipient, clients, cancellationToken)
             .ConfigureAwait(false);
-
-        // An erased client has no person to deliver to any more, and that is the point of erasing them (#2369).
-        return client is null || client.IsErased ? null : client.LinkedActorId;
     }
 }
