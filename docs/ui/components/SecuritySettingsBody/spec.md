@@ -37,6 +37,15 @@ note below.
   `/p/{slug}` link. Any other domain rejection is netted through `DomainAction.TryAsync` (an uncaught
   rejection here would tear down the whole circuit, not just fail one request the way the retired HTTP
   endpoint's failure did).
+  - **Bounded to the column, and the bound is the aggregate's (FlowOS#5217).** The field carries
+    `MaxLength="@ProfileDisplayName.MaxLength"` — the same courtesy the register field has — but the
+    attribute is not the guard: this row commits straight to the facet clients, so `SetDisplayName` on
+    each aggregate is the only thing between a pasted name and a `character varying(200)` insert. Over
+    the bound, the person reads the domain's own translated sentence («Ім'я задовге — щонайбільше 200
+    символів.»), inline in `.flow-inline-message-error`, through the same `DomainAction.TryAsync` net as
+    every other rejection. Before this, a longer name reached the insert and died as a
+    `DbUpdateException` — a torn-down circuit, which on this row looks like the save doing nothing.
+    The bound is checked on the **trimmed** value, the one that is stored, so padding is not length.
 - **Phone number — READ-ONLY (FlowOS#5138 — reversed).** It was an editable, instant-apply
   `<FlowLineField Name="PhoneNumber" Type="tel">` committing via `UserManager.SetPhoneNumberAsync`, and
   under DEC-116/DEC-117 it must not be. `FlowOSUser.PhoneNumber` is no longer a contact field: it mirrors
