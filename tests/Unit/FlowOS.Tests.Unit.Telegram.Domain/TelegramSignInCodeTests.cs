@@ -215,4 +215,49 @@ public sealed class TelegramSignInCodeTests
 
         Assert.Equal(TelegramUser, code.Consume(Secret, Now));
     }
+
+    // #5138 — the flag the browser's completion endpoint reads to route a fresh account into the
+    // backup-authenticator nudge instead of straight to the feed. Defaults false: an ordinary sign-in
+    // (the Resolved() helper, used by nearly every test above) must never look like a registration.
+    [Fact]
+    public void IsNewAccountRegistration_DefaultsFalse()
+    {
+        Assert.False(Resolved().IsNewAccountRegistration);
+    }
+
+    [Fact]
+    public void MarkAsNewAccountRegistration_SetsTheFlag()
+    {
+        var code = ClaimedOnly();
+        code.Resolve(Now);
+
+        code.MarkAsNewAccountRegistration();
+
+        Assert.True(code.IsNewAccountRegistration);
+    }
+
+    // Mirrors Resolve's own rule: marking a fact about a resolution before the resolution happened would
+    // be recording something that has not occurred yet.
+    [Fact]
+    public void MarkAsNewAccountRegistration_BeforeResolve_IsRefused()
+    {
+        var code = ClaimedOnly();
+
+        var ex = Assert.Throws<InvalidOperationException>(code.MarkAsNewAccountRegistration);
+        Assert.Equal("telegram.signin_code.not_resolved", ex.Message);
+    }
+
+    // The flag survives the spend that follows it — Consume only stamps ConsumedAtUtc, and the
+    // completion endpoint reads IsNewAccountRegistration on the same row right after consuming.
+    [Fact]
+    public void MarkAsNewAccountRegistration_SurvivesConsume()
+    {
+        var code = ClaimedOnly();
+        code.Resolve(Now);
+        code.MarkAsNewAccountRegistration();
+
+        code.Consume(Secret, Now);
+
+        Assert.True(code.IsNewAccountRegistration);
+    }
 }

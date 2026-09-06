@@ -37,16 +37,27 @@ note below.
   `/p/{slug}` link. Any other domain rejection is netted through `DomainAction.TryAsync` (an uncaught
   rejection here would tear down the whole circuit, not just fail one request the way the retired HTTP
   endpoint's failure did).
-- **Phone number** — `<FlowLineField Name="PhoneNumber" Type="tel">` commits via
-  `UserManager.SetPhoneNumberAsync` directly (already injected on this component). Lives on
-  `FlowOSUser.PhoneNumber` (ASP.NET Identity's own field) — a person-level value already, no split to fix.
-  No re-verification step **in the field itself**: `SetPhoneNumberAsync` clears `PhoneNumberConfirmed`,
-  which is correct — a number the person merely typed has not been proven. That clearing stopped being
-  incidental in #4788, when phones started being confirmed for real; it is now what keeps a typed number
-  from inheriting the verified status of the one it replaced, so **editing here drops the person back
-  behind the booking gate, by design**. `IdentityResult` failure is not an exception, so this write is
-  netted inline (its own `if (!result.Succeeded)` check) rather than through `DomainAction`, which only
-  catches `InvalidOperationException`.
+- **Phone number — READ-ONLY (FlowOS#5138 — reversed).** It was an editable, instant-apply
+  `<FlowLineField Name="PhoneNumber" Type="tel">` committing via `UserManager.SetPhoneNumberAsync`, and
+  under DEC-116/DEC-117 it must not be. `FlowOSUser.PhoneNumber` is no longer a contact field: it mirrors
+  the **account key** in `UserName`, and a typed value written into one but not the other leaves the
+  account lying about its own key — one number on screen, another one you sign in with.
+
+  **The number changes by proving the new one, not by typing it.** That path already exists and is
+  documented immediately below: the verification line mints a deep link and
+  `ActorPhoneVerification.ConfirmAsync` **replaces** whatever the account carried with the number the
+  channel vouched for. So this row loses nothing a person could do — it loses a way to make an unproven
+  claim, which under DEC-116 could never become the key anyway. A reserve authenticator (email, Google,
+  Meta) signs a person in but grants no right to move the key; that is the invariant #5138 exists for.
+
+  **The row still renders, and says why it cannot be edited.** A field that silently becomes read-only —
+  or vanishes — is a hidden door, not a closed one (#3842), and this is the case where that bites: when
+  the platform bot is unconfigured the verification line below renders nothing at all, so without a
+  stated reason here the person would face an uneditable number and no visible way to change it.
+
+  The old behaviour's own rationale is kept here because it explains why the field could not simply stay:
+  `SetPhoneNumberAsync` clears `PhoneNumberConfirmed` (#4788), which was correct for a typed claim and is
+  exactly what made an edit here able to un-prove a key.
 - **Key-gate banner** (#5153) — rendered ABOVE everything else in this body, and only while the
   account-key hard gate is holding this circuit here (`ShellGateState.HardGateActive` with
   `HardGateCategory == "security"`). It says three things in one breath: the rest of the product is
@@ -223,6 +234,16 @@ canon violation hide for as long as it did. They are **not** actually the same c
 - Deliberately **not** propagated to `CRM.Client` (the studio's own record of the person): per DEC-032
   anti-capture, a client's studio-facing name/phone is never set unilaterally by the platform identity —
   it stays the studio's own editable copy.
+
+**The password row's `AddPasswordAsync` branch 400'd unconditionally until #5138** — found verifying
+that task's own, separate "secure your account" screen, which posts to this same endpoint. The row
+correctly omits the `CurrentPassword` `FlowLineField` when `_hasPassword` is false (there is nothing to
+type into it — see the split above), but `ChangePasswordRequest`'s Blazor form-data binder requires
+that key present in the POST body regardless of C#-level nullability or a default value; omitting the
+field entirely threw `BadHttpRequestException: Missing required value for constructor parameter
+'CurrentPassword'` before `HandleChangePassword` ever ran. Fixed by rendering a hidden, always-empty
+`CurrentPassword` field in that branch instead of nothing — the row's visible behaviour is unchanged,
+only the request the browser was actually sending.
 
 | param | code | meaning |
 |---|---|---|

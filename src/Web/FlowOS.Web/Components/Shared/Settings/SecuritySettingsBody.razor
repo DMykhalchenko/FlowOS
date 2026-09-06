@@ -61,10 +61,15 @@
                    Value="@_displayName"
                    OnValueChange="OnDisplayNameChangedAsync" />
 
+    @* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
+       (UserName) now; a typed value here that differs from UserName would leave the account lying
+       about its own key. The number changes only by proving a new one through Telegram, immediately
+       below — never by typing it here. OnPhoneNumberChangedAsync/OnValueChange dropped along with the
+       write path: a disabled FlowLineField fires no change event, so wiring one would be dead code. *@
     <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
-                   Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true"
+                   Name="PhoneNumber" Type="tel" Autocomplete="tel"
                    Value="@_phoneNumber"
-                   OnValueChange="OnPhoneNumberChangedAsync" />
+                   Disabled="true" />
 
     @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
        number rather than in its own section: it is a fact about that row, and a person who has just
@@ -96,6 +101,14 @@
     else if (!string.IsNullOrWhiteSpace(_phoneNumber) && _phoneConfirmed)
     {
         <p class="sec-phone-verify sec-phone-verified" role="status">@Localizer["SecuritySettings.PhoneVerified"]</p>
+    }
+    else
+    {
+        @* #5138 — the case the field's own read-only-ness would otherwise leave unexplained: no bot
+           configured, so the verify-via-Telegram line above never renders and there is no other row
+           on this page to say why the number can't be typed. A disabled field with no reason next to
+           it is a hidden door (#3842), not a closed one. *@
+        <p class="sec-phone-verify" role="status">@Localizer["SecuritySettings.PhoneReadOnlyReason"]</p>
     }
 
     @* #5015 — a live support case: a host registered with a mistyped address and there was no way for her,
@@ -249,6 +262,16 @@
         {
             <FlowLineField Label="@Localizer["SecuritySettings.CurrentPassword"]"
                            Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+        }
+        else
+        {
+            @* #5138 — ChangePasswordRequest is a positional record with no default; ASP.NET Core's
+               Blazor form-data mapper requires the KEY present in the POST body regardless of C#-level
+               nullability or defaults (verified: a default value alone does not satisfy it). Omitting
+               this field entirely — which is what rendered here before — made AddPasswordAsync 400 on
+               every submit for exactly the account this branch exists for: one with no password to type
+               a CurrentPassword into. *@
+            <input type="hidden" name="CurrentPassword" value="" />
         }
 
         <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
@@ -470,54 +493,6 @@
             return;
 
         Nav.NavigateTo(invite.DeepLink, forceLoad: true);
-    }
-
-    // #4718 — PhoneNumber.TryCreate/UserManager.SetPhoneNumberAsync report failure via IdentityResult, not
-    // an exception, so this does not go through DomainAction (which only catches InvalidOperationException)
-    // — same reasoning-by-shape as AccountEndpoints.HandleUpdatePhoneNumber, just netted inline instead of
-    // via a redirect query string.
-    private async Task OnPhoneNumberChangedAsync(ChangeEventArgs e)
-    {
-        var raw = e.Value?.ToString()?.Trim();
-        _phoneNumber = raw;
-        _personalInfoMessage = null;
-
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        if (!PhoneNumber.TryCreate(raw, out var phone))
-        {
-            _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        var auth = await AuthState.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(auth.User);
-        if (user is null)
-            return;
-
-        var result = await UserManager.SetPhoneNumberAsync(user, phone.Value);
-        if (!result.Succeeded)
-        {
-            // Identity's own words, same as the native-POST endpoint this replaces — not an invented string.
-            _personalInfoMessage = string.Join(" ", result.Errors.Select(err => err.Description));
-            _personalInfoIsError = true;
-            return;
-        }
-
-        // #4823 — SetPhoneNumberAsync clears PhoneNumberConfirmed in the database, so the row must stop
-        // claiming the number is verified. Without this the component kept rendering «Номер підтверджено»
-        // for a number nobody had proven, AND hid the button that is the only way to prove it — the two
-        // halves of the same stale field, and the worse half is the one that removes the remedy.
-        _phoneConfirmed = false;
-
-        _personalInfoMessage = Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value;
-        _personalInfoIsError = false;
     }
 
     // #4789 — additive-only, unlike phone/display name above: a blank value CLEARS the field rather than

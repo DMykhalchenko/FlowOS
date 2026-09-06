@@ -264,6 +264,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Check your inbox for a verification email and click the link inside.</value>
   </data>
+  <data name="SecureAccount.PageTitle" xml:space="preserve">
+    <value>Secure your account</value>
+  </data>
+  <data name="SecureAccount.Title" xml:space="preserve">
+    <value>Secure your account</value>
+  </data>
+  <data name="SecureAccount.Risk" xml:space="preserve">
+    <value>You signed up with Telegram. If you ever lose access to that Telegram account, your FlowOS account is lost with it — there is no other proof of who you are yet. Add one more way in below, or skip and do it later from Security settings.</value>
+  </data>
+  <data name="SecureAccount.SetPassword" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
+    <value>Continue with Google</value>
+  </data>
+  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
+    <value>Continue with Meta</value>
+  </data>
+  <data name="SecureAccount.Skip" xml:space="preserve">
+    <value>Skip for now</value>
+  </data>
   <data name="SecuritySettings.PageTitle" xml:space="preserve">
     <value>Security Settings</value>
   </data>
@@ -3514,6 +3535,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Number verified.</value>
+  </data>
+  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
+    <value>This number can only be changed by proving a new one through Telegram.</value>
   </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Any kind of practice</value>
