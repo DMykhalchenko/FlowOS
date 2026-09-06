@@ -83,13 +83,15 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void UnchangedHandle_IsNotWrittenOnSave()
+    public async Task UnchangedHandle_IsNotWrittenOnSave()
     {
         _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
         var body = Render();
 
         body.Find("textarea[name=practitioner-bio]").Change("Про мене");
-        body.InvokeAsync(() => _saveInvoker!());
+        // Awaited: a negative assertion after a fire-and-forget save passes vacuously when the save has
+        // simply not run yet.
+        await body.InvokeAsync(() => _saveInvoker!());
 
         // The uniqueness guard would reject the profile's own slug as a collision with itself if this
         // fired — and re-saving an unrelated field must not be able to fail on the handle.
@@ -97,13 +99,13 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ChangedHandle_IsNormalizedAndWrittenOnSave()
+    public async Task ChangedHandle_IsNormalizedAndWrittenOnSave()
     {
         _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
         var body = Render();
 
         body.Find("input[name=practitioner-slug]").Change("  Hanna-Yoga-Kyiv  ");
-        body.InvokeAsync(() => _saveInvoker!());
+        await body.InvokeAsync(() => _saveInvoker!());
 
         Assert.True(_client.SetSlugCalled);
         Assert.Equal("hanna-yoga-kyiv", _client.LastSlug);
@@ -153,18 +155,53 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RejectedHandle_SurfacesTheDomainMessageAndStopsTheSave()
+    public async Task RejectedHandle_SurfacesTheDomainMessageAndLeavesTheHandleWhereItWas()
     {
         _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
         _client.SetSlugThrows = new InvalidOperationException("practitioner.slug_already_taken");
         var body = Render();
 
         body.Find("input[name=practitioner-slug]").Change("taken-handle");
-        body.InvokeAsync(() => _saveInvoker!());
+        await body.InvokeAsync(() => _saveInvoker!());
 
-        // Written FIRST, so a rejected handle leaves the other fields unpersisted rather than half-saved.
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".flow-inline-message-error")));
+        // The handle is written LAST, so the benign fields did persist — what must NOT have happened is
+        // the handle moving. The warning still standing is the visible half of the same fact.
+        Assert.True(_client.SetBioCalled);
+        Assert.Null(_client.LastSlug);
+        Assert.NotEmpty(body.FindAll(".pbe-slug-warning"));
+    }
+
+    [Fact]
+    public async Task ClearedHandle_IsRefusedBeforeAnythingIsWritten()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("");
+        // Said on commit, not only at Save — practitioner.slug_required is otherwise unreachable.
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
+
+        await body.InvokeAsync(() => _saveInvoker!());
+
+        Assert.NotEmpty(body.FindAll(".flow-inline-message-error"));
         Assert.False(_client.SetBioCalled);
+        Assert.False(_client.SetSlugCalled);
+    }
+
+    [Fact]
+    public async Task MalformedHandle_IsReportedAsAShapeError_NotAsTaken()
+    {
+        _client.Profile = MakeProfile(location: null, slug: "hanna-yoga");
+        // What the real repository does: PractitionerSlug.From runs inside the query predicate.
+        _client.AvailabilityThrows = new InvalidOperationException("practitioner.slug_format_invalid");
+        var body = Render();
+
+        body.Find("input[name=practitioner-slug]").Change("not a slug");
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".pbe-slug-taken")));
+        Assert.Empty(body.FindAll(".pbe-slug-free"));
+        await Task.CompletedTask;
     }
 
     private Func<Task>? _saveInvoker;
@@ -213,6 +250,7 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         public string? LastSlug { get; private set; }
         public string? LastCheckedSlug { get; private set; }
         public Exception? SetSlugThrows { get; set; }
+        public Exception? AvailabilityThrows { get; set; }
 
         public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
         {
@@ -226,6 +264,8 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
         public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
         {
             LastCheckedSlug = slug;
+            if (AvailabilityThrows is not null)
+                throw AvailabilityThrows;
             return Task.FromResult(SlugAvailable);
         }
 

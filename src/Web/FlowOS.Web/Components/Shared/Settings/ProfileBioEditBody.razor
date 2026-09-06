@@ -6,7 +6,6 @@
    profile hero into this drum); the handle is written only when it actually changed. *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Components
@@ -51,6 +50,13 @@ else
     else if (_slugState is SlugCheck.Taken)
     {
         <p class="pbe-slug-taken" aria-live="polite">@DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugAlreadyTaken)</p>
+    }
+    else if (_slugState is SlugCheck.Invalid)
+    {
+        @* Shape rejected (too short, spaces, edge hyphen) or the field emptied. Said here on commit
+           rather than only at Save: the domain codes exist, and a handle that cannot be saved should
+           not look identical to one nobody has checked yet. *@
+        <p class="pbe-slug-taken" aria-live="polite">@(_slugInvalidMessage ?? string.Empty)</p>
     }
 
     @if (SlugChanged)
@@ -99,11 +105,12 @@ else
     private string? _originalSlug;
     private PractitionerProfileId? _profileId;
     private SlugCheck _slugState = SlugCheck.Idle;
+    private string? _slugInvalidMessage;
     private bool _loading = true;
     private bool _isError;
     private string? _message;
 
-    private enum SlugCheck { Idle, Checking, Free, Taken }
+    private enum SlugCheck { Idle, Checking, Free, Taken, Invalid }
 
     // Compared in the NORMALIZED form the write would use, so re-typing the same handle in a different
     // case is not a change and raises neither the warning nor a pointless write.
@@ -173,11 +180,22 @@ else
     {
         _slug = value;
         _slugState = SlugCheck.Idle;
+        _slugInvalidMessage = null;
 
-        var candidate = value?.Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(candidate)
-            || _profileId is null
-            || string.Equals(candidate, _originalSlug, StringComparison.Ordinal))
+        var candidate = NormalizedSlug;
+        if (_profileId is null)
+            return;
+
+        // A cleared field is a change the practitioner made, not a no-op — the handle is required, and
+        // saying so here is what makes practitioner.slug_required reachable at all.
+        if (candidate.Length == 0)
+        {
+            _slugState = SlugCheck.Invalid;
+            _slugInvalidMessage = DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugRequired);
+            return;
+        }
+
+        if (string.Equals(candidate, _originalSlug, StringComparison.Ordinal))
             return;
 
         _slugState = SlugCheck.Checking;
@@ -186,12 +204,30 @@ else
             var free = await PractitionerClient.IsSlugAvailableAsync(_profileId.Value, candidate, CancellationToken.None);
             _slugState = free ? SlugCheck.Free : SlugCheck.Taken;
         }
+        catch (InvalidOperationException ex)
+        {
+            // A shape the VO refuses (too short, a space, an edge hyphen). Distinct from "taken": the
+            // handle is not someone else's, it is not a handle. Saying it now, on commit, is the whole
+            // point of a pre-flight — before this the user got no line at all and the log got an error.
+            _slugState = SlugCheck.Invalid;
+            _slugInvalidMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
         catch (Exception ex)
         {
             // A failed CHECK is not a failed save — say nothing rather than claim the handle is free.
             Logger.LogError(ex, "Slug availability check failed for {ProfileId}", _profileId);
             _slugState = SlugCheck.Idle;
         }
+    }
+
+    // Every failure exit from SaveAsync goes through here. Save runs from FlowDock's OWN click handler,
+    // so Blazor re-renders FlowDock and not this body: a message set without this is never painted, which
+    // is the whole of #5226. The early returns had it too, not only the catch blocks.
+    private async Task FailAsync(string message)
+    {
+        _isError = true;
+        _message = message;
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task SaveAsync()
@@ -202,8 +238,7 @@ else
         var actorId = await GetActorIdAsync();
         if (actorId is null)
         {
-            _isError = true;
-            _message = Localizer["ProfileBioEdit.SaveFailed"];
+            await FailAsync(Localizer["ProfileBioEdit.SaveFailed"]);
             return;
         }
 
@@ -214,25 +249,23 @@ else
         {
             if (!int.TryParse(_practiceSince.Trim(), out var parsedYear))
             {
-                _isError = true;
-                _message = DomainErrorLocalizer.Localize("practitioner.practice_since_invalid");
+                await FailAsync(DomainErrorLocalizer.Localize("practitioner.practice_since_invalid"));
                 return;
             }
             practiceSinceYear = parsedYear;
         }
 
+        // #5129 — a cleared handle is refused before ANY write. The domain would refuse it too, but only
+        // after bio/city/year had already been persisted, and the user would be told "required" about a
+        // field they cannot see failing.
+        if (_profileId is not null && NormalizedSlug.Length == 0)
+        {
+            await FailAsync(DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugRequired));
+            return;
+        }
+
         try
         {
-            // #5129 — written FIRST and only when it actually moved: an unchanged handle must not race
-            // the uniqueness guard against the profile's own slug, and a rejected one should surface
-            // before any other field has been persisted.
-            if (_profileId is not null && SlugChanged)
-            {
-                var newSlug = NormalizedSlug;
-                await PractitionerClient.SetSlugAsync(_profileId.Value, newSlug, CancellationToken.None);
-                _originalSlug = newSlug;
-            }
-
             await PractitionerClient.SetBioAsync(actorId.Value, _bio, CancellationToken.None);
             // #2823 — city set/updated when provided (the Location VO is non-empty; clearing is not a path
             // the retired inline add/edit editor offered either, so an empty field just leaves it unchanged).
@@ -240,25 +273,34 @@ else
             if (!string.IsNullOrEmpty(city))
                 await PractitionerClient.SetLocationAsync(actorId.Value, city, CancellationToken.None);
             await PractitionerClient.SetPracticeSinceAsync(actorId.Value, practiceSinceYear, CancellationToken.None);
+
+            // #5129 — the handle is written LAST, and only when it actually moved. The three writes above
+            // are benign and idempotent; this one has a consequence OUTSIDE the app — every existing link
+            // to the old /p/{slug} dies the moment it lands. So it happens only after everything that
+            // could still fail has succeeded. Written first (the shape this shipped as, until review), a
+            // later bio rejection left the user reading an error banner while their public address had
+            // already changed and the warning had vanished with _originalSlug. An unchanged handle is
+            // skipped so re-saving «Основне» cannot race the uniqueness guard against the profile's own
+            // slug.
+            if (_profileId is not null && SlugChanged)
+            {
+                var newSlug = NormalizedSlug;
+                await PractitionerClient.SetSlugAsync(_profileId.Value, newSlug, CancellationToken.None);
+                _originalSlug = newSlug;
+                _slugState = SlugCheck.Idle;
+            }
+
             Nav.NavigateTo("/practitioner/profile");
         }
         catch (InvalidOperationException ex)
         {
             // Domain rejection (e.g. bio too long, a taken handle) — actionable, shown in place.
-            _isError = true;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
-            // Save is invoked from FlowDock's OWN click handler, so Blazor re-renders FlowDock and not
-            // this body — without this the message is set and never painted. Found by #5129's rejected-
-            // handle test; the same shape exists in every other dock-save body (#5226), so do not read
-            // its absence elsewhere as evidence those paths are fine.
-            await InvokeAsync(StateHasChanged);
+            await FailAsync(DomainErrorLocalizer.Localize(ex.Message));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save practitioner bio for {ActorId}", actorId);
-            _isError = true;
-            _message = Localizer["ProfileBioEdit.SaveFailed"];
-            await InvokeAsync(StateHasChanged);
+            await FailAsync(Localizer["ProfileBioEdit.SaveFailed"]);
         }
     }
 

@@ -68,6 +68,11 @@ public sealed class SlugHandlerTests
 
         Assert.Equal("practitioner.slug_format_invalid", error.Message);
         Assert.Equal(before, profile.Slug.Value);
+        // The control that makes the assertion above mean what it says: the shape is parsed BEFORE the
+        // lookup. The real EF repository calls PractitionerSlug.From inside its query predicate, so a
+        // handler that looked up first would surface an EF-wrapped message instead of this code — and the
+        // fake, mirroring that throw, would report the same code for the wrong reason (#5129 review).
+        Assert.Equal(0, _repository.FindBySlugCalls);
     }
 
     [Fact]

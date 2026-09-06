@@ -47,7 +47,10 @@ hierarchy, not habit.
   value mid-typing and drop characters (the component's own class comment). So availability is
   checked when the field commits, and the issue's «live uniqueness feedback while typing» is
   answered as *live on commit*: a per-keystroke check here would have to bypass the canon binding
-  rule to exist at all. Three states, `aria-live="polite"`: **checking**, **free**, **taken**.
+  rule to exist at all. Four states, `aria-live="polite"`: **checking**, **free**, **taken**, and
+  **invalid** — a shape the value object refuses (too short, a space, an edge hyphen) or a field the
+  practitioner emptied. Invalid is deliberately NOT folded into «taken»: the handle is not someone
+  else's, it is not a handle, and the two ask for different corrections.
 - **Changing it breaks every existing link — stated, not implied.** Whenever the committed value
   differs from the one the page loaded, a warning line appears naming the **old** URL and saying it
   will stop working: bookmarks, QR codes, and anything already shared point at the old slug and
@@ -59,7 +62,14 @@ hierarchy, not habit.
   body's existing inline message line — the same path bio and practice-since errors already take.
 - **Unchanged handle writes nothing.** Save calls `SetSlugAsync` only when the value actually moved,
   so re-saving «Основне» for a bio edit cannot fail on a uniqueness race against the profile's own
-  slug.
+  slug. An **emptied** handle is a change, not a no-op, and is refused before any write at all.
+- **The handle is written LAST of the four fields, on purpose.** Bio, city and practice-since are
+  benign and idempotent; this one has a consequence *outside* the app — every existing link to the
+  old `/p/{slug}` dies the moment it lands. So it happens only after everything that could still
+  fail has succeeded. Written first (the shape this shipped as until review), a later bio rejection
+  left the practitioner reading an error banner while their public address had already changed and
+  the warning had vanished with it — an error message that is true about the save and false about
+  what the save did.
 
 ## Required states (page-canon §8)
 
@@ -67,10 +77,16 @@ Delegated entirely to the active category body — see `../media-library/spec.md
 
 `ProfileBioEditBody`'s own states: **loading** (the profile fetch, one `aria-busy` line), **error /
 success** (one inline message line, `role="alert"` / `role="status"`), and — added by #5129 — the
-handle's three availability states above (**checking · free · taken**, `aria-live="polite"`) plus the
-**changed-handle warning**. The availability states are advisory: the authority is the domain guard
-the Save path runs, so a slug taken between the check and the Save still fails loudly rather than
+handle's four availability states above (**checking · free · taken · invalid**, `aria-live="polite"`)
+plus the **changed-handle warning**. The availability states are advisory: the authority is the domain
+guard the Save path runs, so a slug taken between the check and the Save still fails loudly rather than
 silently overwriting.
+
+Both the pre-flight and the write **parse the shape before touching the repository**, because
+`FindBySlugAsync`'s EF implementation calls `PractitionerSlug.From` *inside its query predicate* — a
+lookup-first handler surfaces EF's own "exception while evaluating a LINQ query parameter" message,
+which the caller then localizes into `Error: <EF internal string>` rather than into the
+`slug_format_invalid` sentence this page exists to show.
 
 ## Discrepancies / backlog
 
