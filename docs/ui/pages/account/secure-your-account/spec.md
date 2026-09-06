@@ -25,6 +25,23 @@ the same "a hard surface owes the person an explanation" instinct as [`page-cano
 §5's hard-gate rule, deliberately **not** reusing that mechanism: this screen is skippable by design,
 never re-asserts on navigation, and holds nothing.
 
+**Owner ruling (2026-09-06, DEC-120) — what this screen is now FOR.** DEC-116 left one question open in
+its own words ("whether and when a Telegram-only account is offered or required to add one is genuinely
+undecided"), and #5138 — this screen — did not answer it: it shipped the proactive offer and closed,
+leaving "what happens when access is ALREADY lost" without an owner (#5225). DEC-120 answers it:
+**recovery for a Telegram-only account is an SMS one-time code to the account's own number**, using the
+reserve channel DEC-117 already ratified and #5147 already shipped. A reserve authenticator stays
+**optional** — the product may *remind* that adding one is what recovery depends on, and may not require
+one.
+
+So this screen keeps its shape exactly (skippable, shown once, holds nothing) and changes meaning: it is
+no longer the *only* way back into a Telegram-only account. It covers the residual case SMS cannot — a
+person who lost the **number itself** (SIM gone, number recycled, travelling without it), for whom the
+optional reserve is still the only door. That is a real gap rather than a growth nag, which is why
+DEC-120 permits a reminder at all. **Where and how often such a reminder appears is deliberately not
+ruled and is not invented here** — it is a UI question for its own issue with its own canon, and
+`page-canon.md` §5's hard-gate mechanism remains explicitly not the pattern.
+
 **The invariant this whole task exists for:** none of the three actions on this page can ever become a
 way to change the phone number. Google, Meta and a password are reserve **authenticators** — they let a
 person back into an *existing* account — never a second path to the account's *key*. See Behaviour.

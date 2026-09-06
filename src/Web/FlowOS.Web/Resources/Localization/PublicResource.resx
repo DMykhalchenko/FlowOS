@@ -209,10 +209,10 @@
     <value>By continuing, you accept the {0} and the {1}</value>
   </data>
   <data name="ForgotPassword.PageTitle" xml:space="preserve">
-    <value>Forgot password</value>
+    <value>I cannot get in</value>
   </data>
   <data name="ForgotPassword.Title" xml:space="preserve">
-    <value>Forgot password</value>
+    <value>I cannot get in</value>
   </data>
   <data name="ForgotPassword.Sent" xml:space="preserve">
     <value>If an account exists for that email, a reset link has been sent. Check your inbox.</value>
@@ -238,7 +238,37 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
 If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
-    <value>Enter your email and we'll send you a reset link.</value>
+    <value>Enter your email and we will send a password reset link.</value>
+  </data>
+  <data name="ForgotPassword.Hint.Phone" xml:space="preserve">
+    <value>Enter the phone number your account uses. We will text you a code.</value>
+  </data>
+  <data name="ForgotPassword.Hint.Code" xml:space="preserve">
+    <value>We sent a code to {0}. Enter it below.</value>
+  </data>
+  <data name="ForgotPassword.Method.Phone" xml:space="preserve">
+    <value>Use my phone</value>
+  </data>
+  <data name="ForgotPassword.Method.Email" xml:space="preserve">
+    <value>Use my email</value>
+  </data>
+  <data name="ForgotPassword.SendCode" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="ForgotPassword.ConfirmCode" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="ForgotPassword.Field.Phone" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="ForgotPassword.Field.Code" xml:space="preserve">
+    <value>Code from the message</value>
+  </data>
+  <data name="ForgotPassword.Error.recovery_code_invalid" xml:space="preserve">
+    <value>That code is wrong or has expired. Request a new one.</value>
+  </data>
+  <data name="ForgotPassword.Error.phone_number_invalid" xml:space="preserve">
+    <value>That does not look like a phone number. Check it and try again.</value>
   </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
     <value>Send link</value>

@@ -69,6 +69,20 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .DisableAntiforgery();
 
+        // #5225/DEC-120 ruling 3 — the SMS half of the same door. Two routes rather than one with a
+        // Method parameter, for the reason #5143 already split its own two phases: an SMS send and a
+        // code guess are different abuse shapes needing different rate-limit policies, and a single
+        // route can carry only one.
+        app.MapPost("/account/forgot-password/phone", HandleForgotPasswordPhone)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-send");
+
+        app.MapPost("/account/forgot-password/phone/confirm", HandleForgotPasswordPhoneConfirm)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("phone-otp-verify");
+
         app.MapPost("/account/reset-password", HandleResetPassword)
            .AllowAnonymous()
            .DisableAntiforgery();
@@ -583,6 +597,142 @@ public static class AccountEndpoints
         // for which addresses are registered. The failure is recorded in the log by the mailer, which is
         // where an operator can act on it, and is not surfaced here.
         return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    /// <summary>
+    /// #5225/DEC-120 — the SMS half of this door, phase one. An account created through the Telegram
+    /// door (#5136) has neither a password nor an email, so the reset-link half above has nothing to
+    /// offer it; proving the number again through the reserve channel (DEC-117, #5147) is what lets
+    /// such a person back in.
+    /// </summary>
+    private static async Task<IResult> HandleForgotPasswordPhone(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SendPhoneVerificationCodeHandler sendHandler,
+        ILoggerFactory loggerFactory,
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneRequest request,
+        CancellationToken cancellationToken)
+    {
+        // ReturnUrl is read from the form, never declared on the request record — the same trap #2168
+        // (`Invite`) and #5205 (`FullName`) each hit on their own door. The form mapper treats a
+        // declared property as MANDATORY, so a post omitting it is rejected as 400 before the handler
+        // runs and the person meets an error page instead of the door. Measured here too: these tests
+        // landed on /error/400 until it moved.
+        var returnUrl = ReadRecoveryReturnUrl(ctx);
+
+        // A malformed SHAPE is reported, unlike everything below it. It has to be: it says nothing
+        // about which numbers are registered (the string never reached a lookup), and silence would
+        // leave someone who mistyped waiting for a code that was never going to be sent. Reticence is
+        // owed to facts about accounts, not to typos.
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
+            return Results.Redirect(ForgotPasswordPhoneStepUrl(returnUrl, "phone_number_invalid"));
+
+        var user = await userManager.FindByNameAsync(phoneKey.Value);
+        if (user is not null)
+        {
+            try
+            {
+                await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Logged, never rendered — the treatment a failed reset-mail already gets on the other
+                // half of this door. Surfacing it would answer "does this number have an account",
+                // because a number with no account never reaches this call at all.
+                loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
+                    ex, "Recovery SMS could not be sent; the door answers as if it had been");
+            }
+        }
+
+        // One answer on every path: no account, refused send, or a code on its way. Nothing is sent
+        // when no account carries the number, so no message is ever bought for a number nobody
+        // registered — and the form still cannot be used to find out which numbers those are.
+        return Results.Redirect(ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl));
+    }
+
+    /// <summary>
+    /// #5225/DEC-120 — phase two: verify the code and sign in to the account that number keys. It does
+    /// not change the number and nothing here can: recovery unlocks an account, it never moves the key
+    /// (DEC-116, unchanged — a number changes only by proving ownership of the NEW number).
+    /// </summary>
+    private static async Task<IResult> HandleForgotPasswordPhoneConfirm(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        VerifyPhoneVerificationCodeHandler verifyHandler,
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneConfirmRequest request,
+        CancellationToken cancellationToken)
+    {
+        var returnUrl = ReadRecoveryReturnUrl(ctx);
+
+        // Shape first, and for a sharper reason than in phase one: the hidden phone field is
+        // server-generated, so a malformed value here is tampering rather than a typo. Start the door
+        // over rather than carry an unvalidated string into a page that would render it as "the number
+        // we texted".
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
+            return Results.Redirect(ForgotPasswordPhoneStepUrl(returnUrl, "phone_number_invalid"));
+
+        var codeStep = ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl, RecoveryCodeInvalid);
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect(codeStep);
+
+        // Looked up BEFORE the code is verified, for two independent reasons. (1) Verifying CONSUMES
+        // the one-time code, and with no account to sign in to it would be spent for nothing. (2)
+        // VerifyPhoneVerificationCodeHandler calls IAccountPhoneConfirmation.ConfirmAsync as a side
+        // effect of succeeding, flipping PhoneNumberConfirmed on whatever account carries this number —
+        // a write this door has no business making when it is about to refuse anyway.
+        var user = await userManager.FindByNameAsync(phoneKey.Value);
+        if (user is null)
+            return Results.Redirect(codeStep);
+
+        try
+        {
+            await verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(phoneKey.Value, request.Code), cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // EVERY verify failure collapses to the one code, unlike HandleCompletePhoneSignupConfirm,
+            // which maps each domain error to its own copy through MapOtpErrorCode. That door has
+            // already told the visitor whether the number is registered (`phone_already_registered`),
+            // so its detail gives nothing away; here it IS the secret. `auth.phone_otp_not_found` means
+            // no code was ever sent, which means no account carries this number, and
+            // `auth.phone_otp_attempts_exceeded` leaks the same fact one step later — an unregistered
+            // number can never reach it. So the collapse covers all of them, not only the obvious one.
+            return Results.Redirect(codeStep);
+        }
+
+        await signInManager.SignInAsync(user, isPersistent: false);
+        return Results.Redirect(SanitizeReturnUrl(returnUrl));
+    }
+
+    /// The single user-facing outcome of a refused recovery code. Named once so the collapse described
+    /// in <see cref="HandleForgotPasswordPhoneConfirm"/> cannot be half-undone later by someone adding a
+    /// second, more specific code to one branch.
+    private const string RecoveryCodeInvalid = "recovery_code_invalid";
+
+    private static string? ReadRecoveryReturnUrl(HttpContext ctx) =>
+        ctx.Request.HasFormContentType ? ctx.Request.Form["ReturnUrl"].ToString() : null;
+
+    private static string ForgotPasswordPhoneStepUrl(string? returnUrl, string? error = null)
+        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: null, phone: null);
+
+    private static string ForgotPasswordCodeStepUrl(string phone, string? returnUrl, string? error = null)
+        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: "code", phone: phone);
+
+    private static string ForgotPasswordRecoveryUrl(string? returnUrl, string? error, string? phase, string? phone)
+    {
+        var url = "/account/forgot-password?method=phone";
+        if (!string.IsNullOrWhiteSpace(phase))
+            url += $"&phase={Uri.EscapeDataString(phase)}";
+        if (!string.IsNullOrWhiteSpace(phone))
+            url += $"&phone={Uri.EscapeDataString(phone)}";
+        if (!string.IsNullOrWhiteSpace(error))
+            url += $"&error={Uri.EscapeDataString(error)}";
+        if (!string.IsNullOrWhiteSpace(returnUrl))
+            url += $"&returnUrl={Uri.EscapeDataString(returnUrl)}";
+        return url;
     }
 
     // #5191 — an UNCONFIRMED address is a claim, not a proof, and it must not be enough to be let into
@@ -1982,6 +2132,8 @@ internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 internal sealed record RegisterRequest(
     string? FullName, string? Email, string? Password, string? ConfirmPassword, string? PhoneNumber);
 internal sealed record ForgotPasswordRequest(string? Email);
+internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
+internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
