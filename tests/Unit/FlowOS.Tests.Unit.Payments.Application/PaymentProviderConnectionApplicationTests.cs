@@ -343,16 +343,6 @@ public sealed class PaymentProviderConnectionApplicationTests
         Assert.DoesNotContain("secret-token", dto.ToString());
     }
 
-    [Fact]
-    public async Task GetConnection_NotFound_ReturnsNull()
-    {
-        var repo = new FakePaymentProviderConnectionRepository();
-
-        var result = await new GetPaymentProviderConnectionQueryHandler(repo).HandleAsync(
-            new GetPaymentProviderConnectionQuery(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay), CancellationToken.None);
-
-        Assert.Null(result);
-    }
     // #4545 pinned this as a KNOWN HOLE and #4544 closed it — the test is kept, inverted, rather than
     // deleted, because the hole and its closing are the same fact read from two sides.
     //

@@ -71,32 +71,41 @@ else
                     <a class="ns-row-action" href="@link" target="_blank" rel="noopener">
                         @Shared["Notifications.Telegram.Connect"]
                     </a>
-                    @* #4514 — the second path into "connected": a bare /start already reached the bot and
-                       carries a code, so this reveals an input rather than opening a fresh deep link. *@
-                    @if (_enteringTelegramCode)
-                    {
-                        <FlowInput Name="telegram-adoption-code"
-                                   Class="ns-row-code-input"
-                                   Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
-                                   Disabled="@_adoptBusy"
-                                   Value="@_telegramCode"
-                                   ValueExpression="@(() => _telegramCode)"
-                                   ValueChanged="@(v => _telegramCode = v ?? string.Empty)" />
-                        <button class="ns-row-action"
-                                disabled="@(_adoptBusy || string.IsNullOrWhiteSpace(_telegramCode))"
-                                @onclick="AdoptTelegramAsync">
-                            @Shared["Notifications.Telegram.Confirm"]
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="ns-row-action" @onclick="() => _enteringTelegramCode = true">
-                            @Shared["Notifications.Telegram.EnterCode"]
-                        </button>
-                    }
                 }
             </Trailing>
         </AssistRow>
+        @* #5171 — the code-entry affordance used to share Trailing with the Connect link above: two
+           controls (three once revealed — link + input + confirm) printed into a slot §6a reserves for
+           one, and .asr-trailing's flex: 0 0 auto refuses to shrink, so the slot outgrew the row and
+           overlapped the title. It now reveals below the row instead, the same shape quiet-hours already
+           uses for a control that only appears sometimes (#2861's .ns-qh-window beneath its own AssistRow) —
+           leaving Trailing with exactly the one control canon asks for. *@
+        @if (_telegram is { IsConnected: false, DeepLink: not null })
+        {
+            <div class="ns-telegram-code">
+                @if (_enteringTelegramCode)
+                {
+                    <FlowInput Name="telegram-adoption-code"
+                               Class="ns-row-code-input"
+                               Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
+                               Disabled="@_adoptBusy"
+                               Value="@_telegramCode"
+                               ValueExpression="@(() => _telegramCode)"
+                               ValueChanged="@(v => _telegramCode = v ?? string.Empty)" />
+                    <button class="ns-row-action"
+                            disabled="@(_adoptBusy || string.IsNullOrWhiteSpace(_telegramCode))"
+                            @onclick="AdoptTelegramAsync">
+                        @Shared["Notifications.Telegram.Confirm"]
+                    </button>
+                }
+                else
+                {
+                    <button class="ns-row-action" @onclick="() => _enteringTelegramCode = true">
+                        @Shared["Notifications.Telegram.EnterCode"]
+                    </button>
+                }
+            </div>
+        }
 
         @* #3858 — three states again, same shape as the Telegram row above: the corrected link-code
            mechanism (docs/architecture/messenger-identity-binding.md) mints an m.me deep link instead

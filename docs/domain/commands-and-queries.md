@@ -259,7 +259,6 @@ Use this template when defining or refining any query:
 - GetPlatformBillingPayments
 - GetPendingPaymentsForHostQuery — returns all Pending payments for a tenant (paginated); used by host payments list UI
 - GetPaymentProviderConnectionsQuery(TenantId) → PaymentProviderConnectionDto[] — never projects CredentialRef/plaintext (INV-PAY-010)
-- GetPaymentProviderConnectionQuery(TenantId, PaymentProvider) → PaymentProviderConnectionDto? — same projection guarantee
 
 ### Queries / Commands — StoredPaymentMethod (target, not yet implemented — #2296, DEC-067)
 - HasStoredPaymentMethodsQuery(TenantId, PaymentClientId) → bool — will gate the student «Оплата» settings category once real. **Not implemented in #2272** — a Payments-module read with no caller was found to be dead code by review and removed; #2272 gates the settings category on its own local `false` constant instead (`Student/SettingsPage.razor`). Implement this query only alongside a real caller (#2296), not standalone.

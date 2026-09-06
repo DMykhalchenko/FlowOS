@@ -223,19 +223,33 @@ public static class AccountEndpoints
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
     }
 
+    // #5214 — UserName carries the canonical phone since #5135 (FlowOSUser.CreatePlatformUser /
+    // CreateTenantUser), but this door's own field is labelled Email and registration still asks
+    // for one. PasswordSignInAsync(string, …) resolves by NormalizedUserName with no email
+    // fallback, so every account created since #5135 could register but never sign back in.
+    // Resolve by email first — what the field promises — falling back to the phone key so a
+    // person who instead types their phone number still gets in.
     private static async Task<IResult> HandleLogin(
         HttpContext ctx,
         SignInManager<FlowOSUser> signInManager,
+        UserManager<FlowOSUser> userManager,
         [Microsoft.AspNetCore.Mvc.FromForm] LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "missing"));
 
-        var result = await signInManager.PasswordSignInAsync(
-            request.Email.Trim(),
-            request.Password,
-            isPersistent: false,
-            lockoutOnFailure: true);
+        var identifier = request.Email.Trim();
+        var user = await userManager.FindByEmailAsync(identifier);
+        if (user is null && AccountPhoneKey.TryCreate(identifier, out var phoneKey))
+            user = await userManager.FindByNameAsync(phoneKey.Value);
+
+        var result = user is null
+            ? SignInResult.Failed
+            : await signInManager.PasswordSignInAsync(
+                user,
+                request.Password,
+                isPersistent: false,
+                lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -279,8 +293,8 @@ public static class AccountEndpoints
         // this public form and that column checked it, so a longer name passed every validation and died
         // as a DbUpdateException — a 500 on an unauthenticated door. Fixed HERE rather than in #5211
         // because this PR already owns this handler's error codes; #5211 fixes the phone-interstitial
-        // door it adds. Both introduce `DisplayNameMaxLength`, so whichever merges second drops the
-        // duplicate line.
+        // door it adds. Both introduced `DisplayNameMaxLength`; neither dropped the duplicate on merge and
+        // `main` stopped compiling (#5221) — there is one declaration now, next to the interstitial door.
         if (request.FullName.Trim().Length > DisplayNameMaxLength)
             return Results.Redirect(RegisterErrorRedirect("display_name_too_long", request.FullName, request.Email, request.PhoneNumber, inviteToken));
 
@@ -1405,7 +1419,12 @@ public static class AccountEndpoints
             return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message)));
         }
 
-        return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl));
+        // #5205 — the provider's name claim, if it sent one, prefills the code step's name field. Facebook
+        // sends none today and Google's depends on scopes, so this is a prefill and never a guarantee;
+        // the field is what makes the absence visible instead of fabricated.
+        return Results.Redirect(CompletePhoneSignupCodeStepUrl(
+            phoneKey.Value, request.Email, request.ReturnUrl,
+            fullName: info.Principal.FindFirstValue(ClaimTypes.Name)));
     }
 
     /// <summary>
@@ -1486,6 +1505,25 @@ public static class AccountEndpoints
         if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_already_registered"));
 
+        // #5205 — read straight from the form, NOT as a parameter of CompletePhoneSignupConfirmRequest.
+        // The form mapper does not honour a C# optional-parameter default, so adding one there makes the
+        // field MANDATORY for every post: a request without it is rejected as 400 before this handler
+        // runs, and the person gets an error page instead of the banner below. Same trap and same
+        // workaround as `Invite` in HandleRegister (#2168) — measured here too, the wrong-code test
+        // started landing on /error/400.
+        //
+        // Checked BEFORE the OTP is consumed: VerifyPhoneVerificationCodeCommand spends the code, so
+        // checking the name after it would cost the person a fresh SMS for a field they can see and fix.
+        var displayName = (ctx.Request.HasFormContentType ? ctx.Request.Form["FullName"].ToString() : null)?.Trim();
+        if (string.IsNullOrWhiteSpace(displayName))
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
+                phoneKey.Value, request.Email, request.ReturnUrl, "display_name_required"));
+        // Server-side as well as the field's maxlength: an attribute is a courtesy to a browser, never a
+        // constraint on a POST.
+        if (displayName.Length > DisplayNameMaxLength)
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
+                phoneKey.Value, request.Email, request.ReturnUrl, "display_name_too_long", displayName));
+
         AccountPhoneKey confirmedPhone;
         try
         {
@@ -1494,10 +1532,14 @@ public static class AccountEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message)));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
+                phoneKey.Value, request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message), displayName));
         }
 
-        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
+        // #5205 — deliberately NOT `?? email`. StudentProfile.Provision refuses an empty display name, so
+        // a fallback was the only way this flow could proceed, and the address is what it fell back to:
+        // the account was then permanently named by its own email, which a studio roster and a public
+        // profile both render. Same class as #4375 one path over, which fabricated from the local part.
         var newUser = FlowOSUser.CreatePlatformUser(confirmedPhone, email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
         // The code just verified above IS the evidence DEC-117 requires — set before CreateAsync, so an
@@ -1522,7 +1564,8 @@ public static class AccountEndpoints
     // hand-rolled query builders that could drift on a future route/param rename). `phase`/`phone` are
     // the code-step's own params; the phone-1 redirect passes neither.
     private static string CompletePhoneSignupFormUrl(
-        string? returnUrl, string? email, string? error, string? phase = null, string? phone = null)
+        string? returnUrl, string? email, string? error, string? phase = null, string? phone = null,
+        string? fullName = null)
     {
         var url = "/account/complete-phone-signup-form?";
         // phase/phone lead when present — the code step's route is identified by `?phase=code` at the
@@ -1537,14 +1580,45 @@ public static class AccountEndpoints
             url += $"&email={Uri.EscapeDataString(email)}";
         if (!string.IsNullOrWhiteSpace(error))
             url += $"&error={error}";
+        // #5205 — the name travels with the round-trip for the same reason email and phone do: a rejected
+        // submit must not make the person retype what they already gave. It is also how the provider's
+        // own name claim reaches the field as a prefill, so the common case is a confirmation, not typing.
+        if (!string.IsNullOrWhiteSpace(fullName))
+            url += $"&fullname={Uri.EscapeDataString(fullName)}";
         return url;
     }
 
     private static string CompletePhoneSignupRedirect(string? email, string? returnUrl, string error) =>
         CompletePhoneSignupFormUrl(returnUrl, email, error);
 
-    private static string CompletePhoneSignupCodeStepUrl(string? phone, string? email, string? returnUrl, string? error = null) =>
-        CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", phone: phone);
+    // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL`
+    // (20260616140142_InitRelationshipsSchema), and nothing between a public form and that column checked
+    // it: a longer name passed every validation and died as a DbUpdateException, i.e. a 500 on an
+    // unauthenticated door. The neighbouring Code field declares MaxLength="6", which is what made the
+    // omission visible.
+    //
+    // #5221 — this is the ONE declaration, and it is shared by BOTH doors: the phone interstitial at
+    // HandleCompletePhoneSignupConfirm and the register form at HandleRegister. #5205 and #5201 each
+    // added their own, in different regions of this file, and #5206 said out loud that "whichever merges
+    // second drops the duplicate line" — nobody did, and `main` stopped compiling in Release (CS0102).
+    // Neither branch could see it *at the time it was built*: they built green separately and git found
+    // no text conflict, because the two lines never touched. But the green on the second branch was
+    // created 78 seconds BEFORE the first one merged and was still accepted 53 minutes AFTER — main is
+    // `strict: false`, so GitHub never asks a stale branch to rebuild against the base it will land on.
+    // The build that would have caught this is the one nobody requires (measured by Tesseract, #5221).
+    // So if a third door needs this bound, it uses this constant; it does not declare a second.
+    //
+    // #5217 — and the NUMBER is not this file's to own either. The bound belongs to the column, the
+    // column to the aggregate, and the aggregate now guards it (`ProfileDisplayName.MaxLength`, which
+    // `StudentProfile`/`PractitionerProfile` enforce). This constant stays because a door that can say
+    // «too long» before the round trip gives a better answer than an exception does — but it now
+    // DERIVES the bound instead of restating it, so the two can no longer drift apart silently. A
+    // literal here would be a second source of truth for a number that already has one.
+    private const int DisplayNameMaxLength = ProfileDisplayName.MaxLength;
+
+    private static string CompletePhoneSignupCodeStepUrl(
+        string? phone, string? email, string? returnUrl, string? error = null, string? fullName = null) =>
+        CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", phone: phone, fullName: fullName);
 
     // Maps the dot-namespaced domain errors SendPhoneVerificationCodeCommand/VerifyPhoneVerificationCodeCommand
     // throw (FlowOS.Modules.Platform.Application.Identity) onto this door's own `?error=` copy keys —
@@ -1837,10 +1911,6 @@ public static class AccountEndpoints
     // link. Removing that arm without moving these producers to codes would have left a rejected
     // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
     // product, and every code below is now resolved through PublicResource like the rest of the banner.
-    // #5217 — the number is the column's, and the column is the aggregate's; this is a courtesy check
-    // that saves a round trip, not the guard. ProfileDisplayName.MaxLength is the single source.
-    private const int DisplayNameMaxLength = ProfileDisplayName.MaxLength;
-
     private static string RegisterErrorRedirect(
         string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)
     {
