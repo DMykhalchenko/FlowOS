@@ -118,8 +118,27 @@ public sealed class InitiateSubscriptionChargeHandler
         var request = _provider.BuildTokenChargeRequest(method.Token, context);
 
         var result = await _transport.PostAsync(request, cancellationToken).ConfigureAwait(false);
-        return result.Outcome == BillingTransportOutcome.TransportError
-            ? ChargeInitiationOutcome.TransportError // leave in-flight; the stuck-recovery sweep settles it. NO dunning.
-            : ChargeInitiationOutcome.Delivered;
+        if (result.Outcome == BillingTransportOutcome.TransportError)
+            return ChargeInitiationOutcome.TransportError; // leave in-flight; the stuck-recovery sweep settles it. NO dunning.
+
+        // A SECOND write onto the same in-flight marker (#5192) — the acquirer's own reference cannot be
+        // known until it answers, so it cannot be part of BeginCharge's persist-before-POST step above. Null
+        // on LiqPay (no such concept) and whenever the acquirer's response discloses none; either way the
+        // charge stays exactly as recoverable as it was before this write existed.
+        //
+        // A conditional repository write, NOT subscription.RecordAcquirerReference + SaveChangesAsync on
+        // this handler's own tracked instance: that instance was loaded before the POST above and is never
+        // reloaded, so it cannot see the webhook for this SAME charge landing (on a different DbContext
+        // scope) in the gap between the POST returning and this line. RecordAcquirerReferenceIfStillInFlight
+        // Async's WHERE-guarded UPDATE makes the check and the write one atomic statement instead of two
+        // racing round trips, so a webhook that already reconciled and cleared this order loses the race
+        // silently rather than having a stale reference written back over it.
+        if (_provider.ExtractAcquirerReference(result.SyncResponseBody) is { Length: > 0 } acquirerReference)
+        {
+            await _subscriptions.RecordAcquirerReferenceIfStillInFlightAsync(
+                command.Subject, orderId, acquirerReference, cancellationToken).ConfigureAwait(false);
+        }
+
+        return ChargeInitiationOutcome.Delivered;
     }
 }

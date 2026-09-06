@@ -70,6 +70,15 @@ public sealed class Subscription : IHasDomainEvents
     public DateTimeOffset? ChargeInitiatedAt { get; private set; }
     public string? PendingChargeOrderId { get; private set; }
 
+    // The acquirer's OWN reference for the in-flight charge above (#5192) — Monobank's invoiceId, which does
+    // not exist until the acquirer answers and so cannot be part of BeginCharge (that mints and persists
+    // PendingChargeOrderId BEFORE the POST, for the crash-retry rule). A SECOND, later write onto the same
+    // marker, recorded by RecordAcquirerReference once the acquirer's response is in hand, and cleared with
+    // the rest of the marker. Null on every LiqPay charge (LiqPay re-queries by OUR order id, not its own)
+    // and on any Monobank charge armed before this shipped — that row's stuck-charge recovery still refuses,
+    // deliberately, rather than guessing an id nobody recorded.
+    public string? PendingChargeAcquirerReference { get; private set; }
+
     // #4537 — a percentage reduction off SubscriptionPlanPricing's list price; a 100% discount is a comp
     // (entitled, never charged). Null means "no discount, pay list price". See SubscriptionDiscount for why
     // this is Platform-only vocabulary, distinct from Booking/Payments' client-facing Discount concept.
@@ -407,6 +416,19 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionChargeInitiated(Id, Subject, orderId, purpose, now));
     }
 
+    // Records the acquirer's OWN reference for the charge BeginCharge already armed (#5192). Refused with no
+    // charge in flight — the reference would have nothing to attach to — so a caller can only reach this
+    // after BeginCharge, never instead of it.
+    public void RecordAcquirerReference(string reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+            throw new InvalidOperationException("platform.subscription.charge_acquirer_reference_required");
+        if (ChargeInitiatedAt is null)
+            throw new InvalidOperationException("platform.subscription.no_charge_in_flight");
+
+        PendingChargeAcquirerReference = reference;
+    }
+
     // The single source of truth the entitlement gate (#3179) reads: does this subscription grant Pro
     // RIGHT NOW? Active and PastDue (dunning grace keeps access, billing-ux) grant it; Trialing grants it
     // only until the trial ends; Suspended/Cancelled do not. A subject with no Subscription at all is not
@@ -476,6 +498,7 @@ public sealed class Subscription : IHasDomainEvents
     {
         ChargeInitiatedAt = null;
         PendingChargeOrderId = null;
+        PendingChargeAcquirerReference = null;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

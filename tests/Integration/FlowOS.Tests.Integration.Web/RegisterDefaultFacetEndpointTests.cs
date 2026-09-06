@@ -25,14 +25,22 @@ namespace FlowOS.Tests.Integration.Web;
 /// new-account profile gate, then the discipline gate (#1746, superseding the /onboarding/student
 /// wizard). Platform + Relationships DbContexts run on EF in-memory so the test needs no container.
 /// </summary>
-public sealed class RegisterDefaultFacetEndpointTests : IDisposable
+public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory factory) : IClassFixture<RegisterFacetWebFactory>
 {
     private const string Email = "newcomer@flowos.local";
     private const string Phone = "+380501234567";
 
-    private readonly RegisterFacetWebFactory _factory = new();
+    private readonly RegisterFacetWebFactory _factory = Fresh(factory);
 
-    public void Dispose() => _factory.Dispose();
+    // One host per class (#5256) means the recording mailer is a singleton across the whole class, so
+    // what a previous [Fact] made it record is still there. Cleared per test, where isolation belongs.
+    private static RegisterFacetWebFactory Fresh(RegisterFacetWebFactory factory)
+    {
+        ((RecordingEmailConfirmationMailer)factory.Services.GetRequiredService<IEmailConfirmationMailer>())
+            .Calls.Clear();
+        return factory.ResetPlatformStore();
+    }
+
 
     /// Both steps of the door. Step one on its own is asserted separately
     /// (<see cref="StepOne_SendsTheCode_AndCreatesNoAccountYet"/>) rather than folded in, because "no
@@ -256,7 +264,7 @@ internal sealed class RecordingEmailConfirmationMailer : IEmailConfirmationMaile
     }
 }
 
-internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
+public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-register-facet-tests", Guid.NewGuid().ToString("N"));

@@ -101,7 +101,13 @@ public sealed class MonobankBillingProvider : IBillingProvider
         if (string.IsNullOrWhiteSpace(created?.PageUrl))
             throw new InvalidOperationException("platform.billing.capture_not_created");
 
-        return HostedCheckout.Redirect(created.PageUrl);
+        // The acquirer's own invoiceId, surfaced rather than dropped (#5192) — the raw material a status
+        // re-query would need. Note it has nowhere to be PERSISTED for a Capture today: BeginCharge (the
+        // only door onto PendingChargeAcquirerReference) refuses without an existing PaymentMethodId, which
+        // a Capture is establishing for the FIRST time. Recovering a lost Capture webhook is a real, separate
+        // gap this issue's own scope (ResolveStuckChargeCommand) does not reach — surfacing the id here is
+        // what makes closing that gap later cost a wire-up, not a re-derivation.
+        return HostedCheckout.Redirect(created.PageUrl, created.InvoiceId);
     }
 
     // The renewal charge against the saved card. Built here, POSTed by MonobankBillingHttpTransport — the
@@ -131,16 +137,50 @@ public sealed class MonobankBillingProvider : IBillingProvider
         return new BillingProviderRequest(JsonSerializer.Serialize(payload, PayloadJson), string.Empty);
     }
 
-    // #3212's lost-callback recovery has NO Monobank path, and this refuses rather than pretending to one.
+    // #3212's lost-callback recovery, closed for Monobank by #5192: Monobank looks an invoice up by ITS OWN
+    // invoiceId, never by our merchant reference, so this refuses UNLESS the caller can supply one.
     //
-    // Monobank looks an invoice up by ITS invoiceId, minted at capture time; there is no query by our own
-    // merchant reference, and nothing in platform billing persists the invoiceId today (the transport keeps
-    // the synchronous body for logging only). So a stuck charge on a Monobank stand cannot be settled by
-    // re-query. Refusing with a typed error keeps ResolveStuckChargeHandler's contract — the charge stays
-    // in flight for the next sweep — instead of a silent path that answers "inconclusive" forever without
-    // ever saying why. Tracked separately; closing it means persisting the invoice id at capture.
-    public BillingProviderRequest BuildStatusRequest(string orderId)
-        => throw new InvalidOperationException("platform.billing.status_query_not_supported");
+    // The refusal survives, narrowed to exactly the case it is still correct for: a charge armed before this
+    // shipped, or on a row where the acquirer's response was never captured, has no
+    // PendingChargeAcquirerReference — and for that row, re-querying would need an id nobody recorded, so
+    // refusing (leaving it in flight for a human) is still the honest answer, not a regression.
+    //
+    // Data carries a small JSON envelope naming the invoiceId, read by MonobankBillingHttpTransport to route
+    // this to the invoice-status endpoint instead of the token-charge one — the two are different Monobank
+    // REST resources (GET .../invoice/status vs POST .../wallet/payment), which a single opaque
+    // BillingProviderRequest cannot express as a path/verb without leaking HTTP shape into a provider-
+    // agnostic contract LiqPay also implements. Signature is empty, as on every Monobank call: the header
+    // authenticates, not a payload signature.
+    public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query)
+    {
+        if (string.IsNullOrWhiteSpace(query.AcquirerReference))
+            throw new InvalidOperationException("platform.billing.status_query_not_supported");
+
+        var payload = new { invoiceId = query.AcquirerReference };
+        return new BillingProviderRequest(JsonSerializer.Serialize(payload, PayloadJson), string.Empty);
+    }
+
+    // Both the hosted-capture response (InvoiceCreateResponse) and a token-charge response share the same
+    // "invoiceId" field name on this acquirer, so one reader covers the token-charge half of #5192's DoD —
+    // the capture half is read directly off InvoiceCreateResponse above, where it already has a strongly
+    // typed shape.
+    public string? ExtractAcquirerReference(string? syncResponseBody)
+    {
+        if (string.IsNullOrWhiteSpace(syncResponseBody))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(syncResponseBody);
+            return doc.RootElement.TryGetProperty("invoiceId", out var value) && value.GetString() is { Length: > 0 } id
+                ? id
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     // Monobank's minor units ARE what Money already stores, so this reads the amount rather than converting
     // it — no rounding decision is made here, and none should be: going through the UAH major unit and back

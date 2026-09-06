@@ -18,10 +18,17 @@ namespace FlowOS.Tests.Integration.Web;
 /// sign-in. Every refusal case is therefore paired with the accepting control in the same class — a
 /// guard that rejects everything would otherwise look identical to a guard that works.
 /// </summary>
-public sealed class MetaDeauthorizeCallbackTests
+public sealed class MetaDeauthorizeCallbackTests(MetaDeletionWebFactory factory)
+    : IClassFixture<MetaDeletionWebFactory>
 {
     private const string AppSecret = "test-app-secret";
     private const string Route = "/account/facebook-deauthorize";
+
+    // One host for the whole class, not one per [Fact] (#5256): booting the app costs ~4s and every
+    // test here isolates itself by DATA — a fresh GUID email and a fresh Facebook provider key —
+    // never by having its own host. The one test that boots WITHOUT an app secret configured is a
+    // different host by definition and keeps its own.
+    private readonly MetaDeletionWebFactory _factory = factory;
 
     /// <summary>
     /// The control for every refusal below, and the point of the whole endpoint: a verified callback
@@ -30,14 +37,13 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task ValidSignature_UnlinksFacebook_WhenTheAccountKeepsAnotherWayIn()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory, withPassword: true);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory, withPassword: true);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsync(Route, SignedRequestFor(providerKey));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(await HasFacebookLoginAsync(factory, userId));
+        Assert.False(await HasFacebookLoginAsync(_factory, userId));
     }
 
     /// <summary>
@@ -50,14 +56,13 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task ValidSignature_KeepsTheLink_WhenFacebookIsTheOnlyCredential()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory, withPassword: false);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory, withPassword: false);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsync(Route, SignedRequestFor(providerKey));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.True(await HasFacebookLoginAsync(factory, userId));
+        Assert.True(await HasFacebookLoginAsync(_factory, userId));
     }
 
     /// <summary>
@@ -68,15 +73,14 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task WellFormedPayloadSignedWithTheWrongSecret_IsRefused_AndUnlinksNothing()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory, withPassword: true);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory, withPassword: true);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsync(
             Route, SignedRequestFor(providerKey, secret: "an-attacker-does-not-have-the-app-secret"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.True(await HasFacebookLoginAsync(factory, userId));
+        Assert.True(await HasFacebookLoginAsync(_factory, userId));
     }
 
     /// <summary>
@@ -104,8 +108,7 @@ public sealed class MetaDeauthorizeCallbackTests
     [InlineData("only-one-part")]
     public async Task MalformedSignedRequest_IsRefused(string signedRequest)
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.PostAsync(
             Route,
@@ -125,8 +128,7 @@ public sealed class MetaDeauthorizeCallbackTests
     [InlineData("multipart/form-data")]
     public async Task ARequestBodyThatIsNotAReadableForm_IsRefused_WithoutThrowing(string contentType)
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         using var content = new StringContent("signed_request=whatever");
         content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
@@ -143,10 +145,9 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task ARetryAfterTheLinkIsGone_StillAnswersOk()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (_, providerKey) = await SeedUserWithFacebookLoginAsync(factory, withPassword: true);
+        var (_, providerKey) = await SeedUserWithFacebookLoginAsync(_factory, withPassword: true);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var first = await client.PostAsync(Route, SignedRequestFor(providerKey));
         var second = await client.PostAsync(Route, SignedRequestFor(providerKey));
 
@@ -162,8 +163,7 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task ValidSignatureForAnUnknownUser_StillAnswersOk()
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.PostAsync(Route, SignedRequestFor("nobody-here-999"));
 
@@ -183,20 +183,19 @@ public sealed class MetaDeauthorizeCallbackTests
     [Fact]
     public async Task AfterDeauthorizeUnlinks_ADeletionRequestForTheSameIdStillOpens()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory, withPassword: true);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory, withPassword: true);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var deauthorize = await client.PostAsync(Route, SignedRequestFor(providerKey));
         Assert.Equal(HttpStatusCode.OK, deauthorize.StatusCode);
-        Assert.False(await HasFacebookLoginAsync(factory, userId));
+        Assert.False(await HasFacebookLoginAsync(_factory, userId));
 
         var deletion = await client.PostAsync("/account/facebook-data-deletion", SignedRequestFor(providerKey));
         Assert.Equal(HttpStatusCode.OK, deletion.StatusCode);
 
         Assert.True(
-            await HasAnyDeletionRequestAsync(factory, userId),
+            await HasAnyDeletionRequestAsync(_factory, userId),
             "the erasure request must be recorded against the real account, not silently dropped");
     }
 

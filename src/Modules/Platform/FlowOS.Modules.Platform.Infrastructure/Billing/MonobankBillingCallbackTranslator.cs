@@ -25,24 +25,46 @@ public sealed class MonobankBillingCallbackTranslator : IBillingCallbackTranslat
         // that somehow passed signature verification, not an unrecognized status.
         using var doc = JsonDocument.Parse(payload);
         var root = doc.RootElement;
-        var status = GetString(root, "status");
 
+        // OUR merchant reference, echoed back — not Monobank's invoiceId, which means nothing to the
+        // reconcile core and cannot be correlated to a subscription.
+        return BuildResult(GetString(root, "reference"), root);
+    }
+
+    // #5192 — the invoice-status response shares its status vocabulary and card-disclosure shape with the
+    // webhook payload Translate reads above (same acquirer, same fields) — BuildResult is the one place
+    // that shape is read, so the two can never drift on a field name or the Classify/DisclosedTail rules.
+    // OrderId is the CALLER'S (our own pending-charge marker), never read from the body — mirrors Translate's
+    // own rule that a provider echoing it differently must not redirect the transition onto another order. A
+    // body this cannot parse, or one with no recognizable status, comes back null — the port's "inconclusive,
+    // leave the charge in flight" — rather than throwing: unlike Translate's already-signature-verified
+    // webhook, this is our own outbound query's response and a malformed one is not evidence of forgery,
+    // just of nothing to report yet.
+    public BillingCallbackResult? TranslateStatusResponse(string orderId, string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var status = GetString(doc.RootElement, "status");
+            return string.IsNullOrEmpty(status) ? null : BuildResult(orderId, doc.RootElement);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static BillingCallbackResult BuildResult(string orderId, JsonElement root)
+    {
+        var status = GetString(root, "status");
         return new BillingCallbackResult(
-            // OUR merchant reference, echoed back — not Monobank's invoiceId, which means nothing to the
-            // reconcile core and cannot be correlated to a subscription.
-            OrderId: GetString(root, "reference"),
+            OrderId: orderId,
             StatusKey: status,
             Outcome: Classify(status),
             CardToken: GetOptional(root, "walletData", "cardToken"),
             CardLast: DisclosedTail(GetOptional(root, "paymentInfo", "maskedPan")),
             CardBrand: GetOptional(root, "paymentInfo", "paymentSystem"));
     }
-
-    // #5162 — there is no status re-query on this acquirer: Monobank looks an invoice up by ITS invoiceId,
-    // which platform billing does not persist, so MonobankBillingProvider.BuildStatusRequest refuses and
-    // nothing ever reaches here. Null is the port's "inconclusive — leave the charge in flight", which is
-    // also the honest answer for a query that was never made.
-    public BillingCallbackResult? TranslateStatusResponse(string orderId, string body) => null;
 
     private static BillingChargeOutcome Classify(string status)
     {
