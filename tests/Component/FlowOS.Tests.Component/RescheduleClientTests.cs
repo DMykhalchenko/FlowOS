@@ -382,6 +382,11 @@ public sealed class RescheduleClientTests
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct)
             => Task.FromResult(HasActiveOnNewSlot);
 
+        // #5159 — the venue-less counterpart. Reschedule is a Client-subject flow; this axis is not
+        // exercised here, so it throws rather than answering `false`.
+        public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BookingSlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task AddAsync(Booking booking, CancellationToken ct)
         {
             Added.Add(booking);
