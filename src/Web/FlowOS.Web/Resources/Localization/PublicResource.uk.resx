@@ -3599,4 +3599,19 @@
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Контакти</value>
   </data>
+  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
+    <value>Посилання на профіль</value>
+  </data>
+  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
+    <value>Ваша сторінка: {0}</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
+    <value>Перевіряємо доступність…</value>
+  </data>
+  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
+    <value>Це посилання вільне.</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
+    <value>Стара адреса {0} перестане працювати — закладки, QR-коди та вже надіслані посилання на неї не відкриються. Переадресації немає.</value>
+  </data>
 </root>

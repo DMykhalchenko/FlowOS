@@ -9,6 +9,8 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
 {
     private readonly Dictionary<PractitionerProfileId, PractitionerProfile> _store = [];
     public bool SaveChangesCalled { get; private set; }
+    // #5129 — lets a test distinguish "rejected the shape BEFORE the lookup" from "the lookup threw".
+    public int FindBySlugCalls { get; private set; }
 
     public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken)
     {
@@ -81,7 +83,13 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
 
     public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
     {
-        var profile = _store.Values.FirstOrDefault(p => p.Slug.Value == slug);
+        // Mirrors EfPractitionerProfileRepository, which calls PractitionerSlug.From INSIDE its query
+        // predicate and therefore throws on a malformed slug. Without this the double answers politely
+        // where production throws, and a test asserting the right error code passes for the wrong reason
+        // (#5129 review).
+        FindBySlugCalls++;
+        var parsed = PractitionerSlug.From(slug);
+        var profile = _store.Values.FirstOrDefault(p => p.Slug.Value == parsed.Value);
         return Task.FromResult(profile);
     }
 

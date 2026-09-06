@@ -72,6 +72,12 @@ From `practitioner-first-blueprint.md`:
 - The page is discoverable only once **Намір (Intention)** is declared
   (`ProfileStatus = Active`). Before that, `/p/{slug}` does not resolve publicly
   (see [States](#states) — *pre-Намір / not found*).
+- **The slug is owner-editable, and this route has no memory of the previous one (#5129).**
+  Since #5129 the practitioner can change their handle from «Основне» on
+  `../../practitioner/profile/edit/spec.md`; the old URL then 404s like any unknown slug —
+  there is no redirect and no reserved-handle history. That page warns the owner before the
+  change; nothing on THIS page can, because by the time a visitor arrives the old slug
+  resolves to nothing at all.
 - The query behind the page is `GetPractitionerPublicProfile` (public/student).
   Available sessions come from the Scheduling read model via the same projection —
   the page **never** joins Practitioner ↔ Scheduling at the database level.

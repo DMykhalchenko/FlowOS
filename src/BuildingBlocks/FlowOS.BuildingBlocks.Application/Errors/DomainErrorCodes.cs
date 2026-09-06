@@ -225,6 +225,14 @@ public static class DomainErrorCodes
         public const string DisciplineNotFound = "practitioner.discipline_not_found";
         public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
 
+        // #5129 — the owner-editable public handle behind /p/{slug}. Thrown by PractitionerSlug.From
+        // (shape) and SetSlugHandler (uniqueness). The VO itself still spells the literals out: the
+        // Domain layer cannot reference these constants, which live in Application.
+        public const string SlugRequired = "practitioner.slug_required";
+        public const string SlugLengthInvalid = "practitioner.slug_length_invalid";
+        public const string SlugFormatInvalid = "practitioner.slug_format_invalid";
+        public const string SlugAlreadyTaken = "practitioner.slug_already_taken";
+
         // #2818 — the owner-declared practice-start year.
         public const string PracticeSinceInFuture = "practitioner.practice_since_in_future";
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";

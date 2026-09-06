@@ -487,6 +487,14 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     // row actually reached the client rather than only checking the input's own value.
     private sealed class SpyPractitionerClient : IPractitionerClient
     {
+
+        // #5129 — the owner-editable public handle. Not exercised here; the body only calls SetSlugAsync
+        // when the value actually changed, so an untouched slug never reaches this.
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
         public string? LastDisplayName { get; private set; }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -554,6 +562,13 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
     private sealed class NullPractitionerClient : IPractitionerClient
     {
+
+        // #5129 — the owner-editable public handle; not exercised by this component.
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<PractitionerProfileDto?>(null);
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();

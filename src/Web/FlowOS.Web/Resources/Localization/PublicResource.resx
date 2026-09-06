@@ -3599,4 +3599,19 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Contact</value>
   </data>
+  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
+    <value>Profile link</value>
+  </data>
+  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
+    <value>Your page: {0}</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
+    <value>Checking availability…</value>
+  </data>
+  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
+    <value>This link is free.</value>
+  </data>
+  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
+    <value>The old address {0} will stop working — bookmarks, QR codes and links you have already shared will not open it. There is no redirect.</value>
+  </data>
 </root>
