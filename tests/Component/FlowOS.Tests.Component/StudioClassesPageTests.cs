@@ -492,11 +492,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-week-row"));
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
     // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
     private static void SwitchTo(IRenderedComponent<StudioClassesPage> cut, int index)
     {

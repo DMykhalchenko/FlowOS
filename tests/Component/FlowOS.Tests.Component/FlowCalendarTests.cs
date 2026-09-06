@@ -732,11 +732,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("fcal-cell--today", selected[0].ClassList);
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
     // #3546 — noon of the STUDIO's today, expressed in UTC. Fixtures anchored here stay inside the day
     // (and therefore inside the week) whatever the wall clock says when the suite runs.
     private static DateTimeOffset StudioNoonUtc() =>
