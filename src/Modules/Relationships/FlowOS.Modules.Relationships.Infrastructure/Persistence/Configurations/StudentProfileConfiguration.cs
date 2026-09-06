@@ -26,7 +26,7 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
          .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
          .HasColumnName("actor_id");
 
-        b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
+        b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(ProfileDisplayName.MaxLength);
         b.Property(x => x.Status).HasColumnName("status");
 
         b.Property(x => x.Location)

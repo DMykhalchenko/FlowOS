@@ -866,6 +866,12 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             return Results.Redirect($"{Back}&error=display_name_required");
 
+        // #5217 — same shape as the register door: without this the aggregate's refusal arrives as an
+        // unhandled InvalidOperationException on a native POST, and the person sees a 500 rather than
+        // the field they can shorten.
+        if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
+            return Results.Redirect($"{Back}&error=display_name_too_long");
+
         var actorId = PlatformActorId.From(user.Id);
 
         var updatedAny = await RenameFacetsAsync(
@@ -912,10 +918,10 @@ public static class AccountEndpoints
             or DomainErrorCodes.Practitioner.ProfileDeleted;
 
     // StudentProfile has no deleted state and its SetDisplayName carries no status guard, so a missing
-    // profile is the only absent case today. Literal, not a constant: the Relationships module has no
-    // section in DomainErrorCodes yet.
+    // profile is the only absent case today. A too-long name is deliberately NOT here: it is a real
+    // refusal the person can act on, not an absent facet, and must surface (#5217).
     internal static bool StudentHasNothingToRename(string messageKey)
-        => messageKey is "student.profile_not_found";
+        => messageKey is DomainErrorCodes.Student.ProfileNotFound;
 
     // No re-verification step (#3887's DoD leaves that open). SetPhoneNumberAsync also clears
     // PhoneNumberConfirmed, which is correct: a new number has not been confirmed.
@@ -1831,7 +1837,9 @@ public static class AccountEndpoints
     // link. Removing that arm without moving these producers to codes would have left a rejected
     // registration silent. Two things came free: the prose was hardcoded English on a Ukrainian-first
     // product, and every code below is now resolved through PublicResource like the rest of the banner.
-    private const int DisplayNameMaxLength = 200;
+    // #5217 — the number is the column's, and the column is the aggregate's; this is a courtesy check
+    // that saves a round trip, not the guard. ProfileDisplayName.MaxLength is the single source.
+    private const int DisplayNameMaxLength = ProfileDisplayName.MaxLength;
 
     private static string RegisterErrorRedirect(
         string code, string? fullName, string? email, string? phoneNumber = null, string? invite = null)

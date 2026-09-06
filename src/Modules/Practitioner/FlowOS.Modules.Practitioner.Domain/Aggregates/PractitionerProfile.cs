@@ -79,13 +79,12 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 
     public static PractitionerProfile Create(PlatformActorId actorId, string displayName)
     {
-        if (string.IsNullOrWhiteSpace(displayName))
-            throw new InvalidOperationException("practitioner.display_name_required");
+        var name = NormalizeDisplayName(displayName);
 
-        var slug = PractitionerSlug.Derive(displayName);
-        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, displayName, slug);
+        var slug = PractitionerSlug.Derive(name);
+        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, name, slug);
         profile.CreatedAtUtc = DateTimeOffset.UtcNow;
-        profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
+        profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, name, DateTimeOffset.UtcNow));
 
         return profile;
     }
@@ -104,11 +103,24 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     public void SetDisplayName(string displayName)
     {
         EnsureNotDeleted();
+        DisplayName = NormalizeDisplayName(displayName);
+        AddDomainEvent(new PractitionerDisplayNameSet(ActorId, Id, DisplayName, DateTimeOffset.UtcNow));
+    }
+
+    // #5217 — the aggregate is the only place every door passes through, so the column's bound is
+    // enforced here rather than at each Web handler. Checked on the TRIMMED value, the one that gets
+    // stored: a name that fits only because of its padding must not reach a varchar(200) insert, which
+    // fails as a DbUpdateException — a 500 — instead of a refusal anyone can act on.
+    private static string NormalizeDisplayName(string displayName)
+    {
         if (string.IsNullOrWhiteSpace(displayName))
             throw new InvalidOperationException("practitioner.display_name_required");
 
-        DisplayName = displayName.Trim();
-        AddDomainEvent(new PractitionerDisplayNameSet(ActorId, Id, DisplayName, DateTimeOffset.UtcNow));
+        var normalized = displayName.Trim();
+        if (normalized.Length > ProfileDisplayName.MaxLength)
+            throw new InvalidOperationException("practitioner.display_name_too_long");
+
+        return normalized;
     }
 
     public void Activate()
