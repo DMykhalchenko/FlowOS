@@ -23,22 +23,25 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         @"(?<!Normalized)\bUserName\s*=[^=]|\bSetUserNameAsync\s*\(",
         RegexOptions.Compiled);
 
-    // Every file, and the exact line, allowed to assign FlowOSUser.UserName. Adding a name here is a
-    // deliberate decision that a new caller may set the account's key — not a place to silence this test.
-    private static readonly HashSet<(string File, int Line)> DeclaredExceptions = new()
+    // Every assignment of FlowOSUser.UserName that is allowed to exist, addressed by the FILE and the
+    // assignment's own TEXT plus how many times it may occur — never by line number. Adding an entry
+    // here is a deliberate decision that a new caller may set the account's key; it is not a place to
+    // silence this test.
+    //
+    // #5207 — this list pinned (file, line) until an unrelated merge grew AccountEndpoints.cs by 41
+    // lines and reddened main: the assignment had not moved in any meaningful sense, only its line
+    // number had, and the guard reported it as an undeclared new caller. A line number is not a
+    // property of the code it points at. The count is what preserves the friction the line number was
+    // accidentally providing: a third `UserName = phone.Value` in FlowOSUser.cs still fails until
+    // someone raises the number on purpose.
+    private static readonly (string File, string Assignment, int Occurrences)[] DeclaredExceptions =
     {
         // FlowOSUser.CreatePlatformUser / CreateTenantUser — the key is set once, at birth, from an
         // AccountPhoneKey the caller already validated. Account creation is the one moment a key may be
-        // assigned because there is no prior value to protect yet.
-        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs", 102),
-        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs", 113),
-
-        // HandleChangeEmail's rollback: UpdateAsync failed after UserName was provisionally set to the
-        // new email pre-#5135 shape, so this line restores the PREVIOUS value — it never introduces a
-        // new one, and it is dead code on the post-#5135 phone-keyed path (email no longer touches
-        // UserName going forward). Kept here rather than removed because removing dead rollback code is
-        // its own change, not this one's.
-        ("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", 730),
+        // assigned because there is no prior value to protect yet. Twice: one factory per user kind, and
+        // the two object initialisers are textually identical.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "UserName = phone.Value,", 2),
     };
 
     [Fact]
@@ -67,9 +70,10 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
                 if (!Assignment.IsMatch(lines[i]))
                     continue;
 
-                var lineNumber = i + 1;
-                if (!DeclaredExceptions.Contains((relative, lineNumber)))
-                    violations.Add($"{relative}:{lineNumber}: {lines[i].Trim()}");
+                var text = lines[i].Trim();
+                var declared = DeclaredExceptions.Any(e => e.File == relative && e.Assignment == text);
+                if (!declared)
+                    violations.Add($"{relative}:{i + 1}: {text}");
             }
         }
 
@@ -81,24 +85,30 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
             "Found:\n" + string.Join('\n', violations));
     }
 
-    // The allowlist itself must stay honest: an entry naming a line that no longer says what it claims
-    // (moved, deleted, or the assignment removed) would let this test pass for the wrong reason.
+    // The allowlist itself must stay honest: an entry whose assignment no longer appears in that file, or
+    // appears a different number of times, would let this test pass for the wrong reason — the same
+    // failure mode the old line-pinned form had, minus the false alarm on unrelated edits.
     [Fact]
-    public void EveryDeclaredException_StillAssignsUserNameOnThatExactLine()
+    public void EveryDeclaredException_StillAppearsExactlyAsDeclared()
     {
         var repoRoot = FindRepoRoot();
 
-        foreach (var (file, line) in DeclaredExceptions)
+        foreach (var (file, assignment, occurrences) in DeclaredExceptions)
         {
             var fullPath = Path.Combine(repoRoot, file);
             Assert.True(File.Exists(fullPath), $"Declared exception file no longer exists: {file}");
 
-            var lines = File.ReadAllLines(fullPath);
-            Assert.True(line >= 1 && line <= lines.Length,
-                $"{file}:{line} is out of range ({lines.Length} lines) — the exception has drifted.");
+            var found = File.ReadAllLines(fullPath)
+                .Count(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal) && l.Trim() == assignment);
 
-            Assert.True(Assignment.IsMatch(lines[line - 1]),
-                $"{file}:{line} no longer assigns UserName — remove this stale exception: {lines[line - 1].Trim()}");
+            Assert.True(found == occurrences,
+                $"{file} contains {found} occurrence(s) of \"{assignment}\", not the {occurrences} declared. " +
+                "If a creation site was added or removed, change the count deliberately; if the assignment was " +
+                "reworded, re-read whether it is still an account-creation site before re-declaring it.");
+
+            Assert.True(Assignment.IsMatch(assignment),
+                $"Declared exception \"{assignment}\" in {file} is not an assignment this guard would flag — " +
+                "a stale entry that protects nothing.");
         }
     }
 
