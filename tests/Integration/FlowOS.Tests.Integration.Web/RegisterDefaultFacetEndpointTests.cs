@@ -1,4 +1,5 @@
 using System.Net;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
@@ -32,20 +33,66 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
+    // #5236 — registration is two phases now: the account is created only after an SMS code proves the
+    // number. Every test below that wants an ACCOUNT has to walk both, so the walk lives here once.
+    // Phase one on its own is asserted separately (PhaseOne_CreatesNoAccountYet) rather than folded in,
+    // because "no account yet" is the claim this whole change exists to make.
+    private async Task<HttpResponseMessage> CompleteRegistrationAsync(
+        HttpClient client, string fullName, string email, string phone)
+    {
+        var phaseOne = await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("FullName", fullName),
+            new("Email", email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+            new("PhoneNumber", phone),
+        ]));
+
+        if (phaseOne.Headers.Location?.OriginalString.Contains("phase=code") != true)
+            return phaseOne; // a refusal — the caller is asserting it
+
+        var message = Assert.Single(_factory.Sms.Sent);
+        var code = System.Text.RegularExpressions.Regex.Match(message.Text, @"\d{4,8}").Value;
+        Assert.False(string.IsNullOrEmpty(code), $"no code in: {message.Text}");
+        _factory.Sms.Sent.Clear();
+
+        return await client.PostAsync("/account/register/confirm", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("Code", code)]));
+    }
+
+    // The claim #5236 is about, stated on its own so it cannot be lost inside a helper: after phase one
+    // the code has gone out and NO account exists yet.
     [Fact]
-    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToDisciplineGate()
+    public async Task PhaseOne_SendsTheCode_AndCreatesNoAccountYet()
     {
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         var response = await client.PostAsync("/account/register", new FormUrlEncodedContent(
         [
-            new("FullName", "New Comer"),
+            new KeyValuePair<string, string>("FullName", "New Comer"),
             new("Email", Email),
             new("Password", "Str0ng!Passw0rd"),
             new("ConfirmPassword", "Str0ng!Passw0rd"),
             new("PhoneNumber", Phone),
         ]));
+
+        Assert.Contains("phase=code", response.Headers.Location?.OriginalString);
+        Assert.NotEmpty(_factory.Sms.Sent);
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Null(await users.FindByEmailAsync(Email));
+    }
+
+    [Fact]
+    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToDisciplineGate()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await CompleteRegistrationAsync(client, "New Comer", Email, Phone);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         // #2636 — the redirect carries a one-shot ?fos_evt=signup_complete that gtm-loader.js fires and
@@ -64,23 +111,21 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         Assert.Equal(0, await db.Tenants.CountAsync());
     }
 
-    // #4788 — the phone is mandatory at registration and the account is created UNVERIFIED. Both halves
-    // matter: without the first, the gate has nothing to gate; without the second, a number the person
-    // merely typed would count as proof of itself.
+    // #4788 made the phone mandatory here and this test asserted it was stored UNVERIFIED — its own
+    // comment said why that mattered: "a number the person merely typed would count as proof of
+    // itself". #5236 is that sentence taken seriously. The number is no longer merely typed: an SMS
+    // code proves it before the account exists, so the account is now created with it CONFIRMED.
+    //
+    // The test is inverted deliberately and named for what it now claims. It was not wrong when it was
+    // written — it pinned the behaviour of a door that had no channel behind it. It would be wrong to
+    // leave it green by weakening the door.
     [Fact]
-    public async Task Register_StoresThePhone_Unverified()
+    public async Task Register_StoresThePhone_Confirmed()
     {
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", "New Comer"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", "+38 (050) 123-45-67"),
-        ]));
+        await CompleteRegistrationAsync(client, "New Comer", Email, "+38 (050) 123-45-67");
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -90,7 +135,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         // Normalized by the same PhoneNumber value object the settings editor uses, so the two doors
         // cannot store the same number in two shapes.
         Assert.Equal("+380501234567", user!.PhoneNumber);
-        Assert.False(user.PhoneNumberConfirmed);
+        Assert.True(user.PhoneNumberConfirmed);
     }
 
     [Theory]
@@ -148,14 +193,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
             Assert.Null(await users.FindByEmailAsync(Email));
         }
 
-        var accepted = await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", new string('%', 200)),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
-        ]));
+        var accepted = await CompleteRegistrationAsync(client, new string('%', 200), Email, Phone);
 
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
         Assert.DoesNotContain("error=", accepted.Headers.Location?.OriginalString);
@@ -205,14 +243,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        await client.PostAsync("/account/register", new FormUrlEncodedContent(
-        [
-            new("FullName", "New Comer"),
-            new("Email", Email),
-            new("Password", "Str0ng!Passw0rd"),
-            new("ConfirmPassword", "Str0ng!Passw0rd"),
-            new("PhoneNumber", Phone),
-        ]));
+        await CompleteRegistrationAsync(client, "New Comer", Email, Phone);
 
         var mailer = (RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>();
         var call = Assert.Single(mailer.Calls);
@@ -249,6 +280,12 @@ internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-register-facet-tests", Guid.NewGuid().ToString("N"));
 
+    /// #5236 — registration now sends an SMS code in phase one. Captured rather than sent: the real
+    /// TurboSMS sender reports IsConfigured = false in a test host, which makes the handler throw and
+    /// the door refuse before it ever reaches the code step — so without this every test here would be
+    /// measuring an unconfigured provider instead of registration.
+    public CapturingSmsSender Sms { get; } = new();
+
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
     private readonly string _relationshipsDbName = "relationships-" + Guid.NewGuid().ToString("N");
 
@@ -277,6 +314,9 @@ internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<ISmsSender>();
+            services.AddSingleton<ISmsSender>(Sms);
+
             // See MediaServingEndpointTests: error renders need a writable DataProtection key path.
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
