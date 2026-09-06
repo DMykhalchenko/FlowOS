@@ -19,15 +19,28 @@ internal sealed class TelegramAnnouncementSender : ITelegramAnnouncementSender
     private readonly TelegramDbContext _db;
     private readonly ILogger<TelegramAnnouncementSender> _logger;
     private readonly ITelegramAnnouncementTemplateResolver _templates;
+    private readonly Func<string, ITelegramBotClient> _botClientFactory;
 
+    // #5197: the optional factory is the same seam TelegramWebhookHealthCheck already uses in this
+    // module, for the same reason and with the same default — production resolves the identical
+    // constructor and gets the real client, so nothing about the running system changes.
+    //
+    // Why it was needed: the test that proves this class never queries TelegramIdentityBinding had no
+    // way to stop the outbound call, so it RACED it with a 2-second deadline. That made a DB-only
+    // assertion depend on wall-clock timing — and the cancellation lands on the EF queries above, which
+    // are outside the try/catch, so a slow machine turns the test into an OperationCanceledException
+    // error rather than a failed assertion. It reddened once on CI against a PR that touched no
+    // Telegram code at all.
     public TelegramAnnouncementSender(
         TelegramDbContext db,
         ILogger<TelegramAnnouncementSender> logger,
-        ITelegramAnnouncementTemplateResolver templates)
+        ITelegramAnnouncementTemplateResolver templates,
+        Func<string, ITelegramBotClient>? botClientFactory = null)
     {
         _db = db;
         _logger = logger;
         _templates = templates;
+        _botClientFactory = botClientFactory ?? (token => new TelegramBotClient(token));
     }
 
     public async Task SendAsync(
@@ -69,7 +82,7 @@ internal sealed class TelegramAnnouncementSender : ITelegramAnnouncementSender
         }
 
         var text = _templates.Resolve(templateKey, config.DefaultLocale ?? "en", parameters);
-        var botClient = new TelegramBotClient(config.BotToken);
+        var botClient = _botClientFactory(config.BotToken);
 
         try
         {
