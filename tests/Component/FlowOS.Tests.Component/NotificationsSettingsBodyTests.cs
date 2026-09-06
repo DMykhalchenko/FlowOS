@@ -464,6 +464,49 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input.ns-row-code-input"));
     }
 
+    // #5171 — the STRUCTURAL half of that fix, asked for in review. The suite passed identically before
+    // and after it, so nothing here would have noticed the reveal moving back into `Trailing` — which is
+    // the regression that shipped once already. The static CSS harness proved the layout claim and does
+    // not outlive the branch; these two assertions do.
+    //
+    // Canon: `AssistRow` §6a reserves `Trailing` for ONE control, and `.asr-trailing` is `flex: 0 0 auto`,
+    // so a slot that gains a second control does not shrink — it outgrows the row and overlaps the title.
+    // The shape is therefore what is pinned, not the pixels.
+    [Fact]
+    public void TelegramConnectable_LeavesExactlyOneControlInTrailing()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        var telegramTrailing = cut.FindAll(".asr-trailing")
+            .Single(t => t.QuerySelectorAll("a.ns-row-action")
+                .Any(a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase)));
+
+        // One control, and it is the Connect link. Counting `.ns-row-action` rather than children keeps
+        // this about controls: the slot gaining a second BUTTON is the defect, whitespace is not.
+        Assert.Single(telegramTrailing.QuerySelectorAll(".ns-row-action"));
+    }
+
+    [Fact]
+    public void TelegramCodeEntry_LivesOutsideTrailing_BothBeforeAndAfterItIsRevealed()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        // Before the reveal: the affordance itself already sits outside the slot.
+        Assert.NotNull(cut.Find(".ns-telegram-code"));
+        Assert.Empty(cut.FindAll(".asr-trailing .ns-telegram-code"));
+
+        cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
+            .Click();
+
+        // The control the slot could not fit exists — without this, the two Empty assertions below would
+        // both pass on a component that renders nothing at all, which is the same defect wearing a tick.
+        Assert.Single(cut.FindAll("input.ns-row-code-input"));
+
+        Assert.Empty(cut.FindAll(".asr-trailing input.ns-row-code-input"));
+        Assert.Empty(cut.FindAll(".asr-trailing .ns-telegram-code"));
+    }
+
     [Fact]
     public void TelegramEnterCode_RevealsInputAndConfirmButton()
     {
