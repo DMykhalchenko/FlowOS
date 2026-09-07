@@ -35,7 +35,24 @@ internal static class TelegramSignInEndpoints
 
         app.MapGet("/account/telegram-signin/complete", CompleteAsync)
            .AllowAnonymous();
+
+        // #5304 — the waiting page's poll. No rate-limiting policy of its own, unlike the mint above:
+        // this spends nothing, creates nothing and answers only the browser holding the session
+        // secret, so a flood of it costs a row read and can lock nobody out of anything.
+        app.MapGet("/account/telegram-signin/status", StatusAsync)
+           .AllowAnonymous();
     }
+
+    /// <summary>Where the browser waits. Named here rather than inlined because the endpoint that
+    /// redirects to it and the page that must exist at it are two files apart, and #5304 was exactly
+    /// that gap: an endpoint nothing ever linked to.</summary>
+    internal const string WaitingPath = "/account/telegram-signin/waiting";
+
+    /// <summary>The one URL that finishes a sign-in. Public so the waiting page can put it on screen —
+    /// which is the whole of #5304's second cause: it was mapped, it worked, and nothing in the product
+    /// ever produced a link to it.</summary>
+    internal static string CompletePathFor(string code) =>
+        $"/account/telegram-signin/complete?code={Uri.EscapeDataString(code)}";
 
     private static async Task<IResult> StartAsync(
         HttpContext ctx,
@@ -69,7 +86,40 @@ internal static class TelegramSignInEndpoints
             MaxAge = TelegramLinkCode.Lifetime,
         });
 
-        return Results.Redirect($"https://t.me/{bot.BotUsername}?start={code}");
+        // #5304 — to OUR OWN waiting page, never to t.me. This used to be
+        // `Results.Redirect($"https://t.me/{bot.BotUsername}?start={code}")`, a top-level navigation
+        // that replaced the door with Telegram's start-bot page — and the session cookie just written
+        // above lives in THIS browser, so once the tab was gone there was nothing left that could spend
+        // the code. The deep link is still where the person goes next; the waiting page opens it in a
+        // new tab and keeps this one alive to finish in.
+        return Results.Redirect($"{WaitingPath}?code={Uri.EscapeDataString(code)}");
+    }
+
+    /// <summary>Has the bot half happened yet? Asked by the waiting page, every couple of seconds, and
+    /// answerable only by the browser that minted the code.</summary>
+    /// <remarks>
+    /// Deliberately NOT a "sign me in" endpoint: it writes nothing, spends nothing, and its Ready answer
+    /// only tells the page to navigate to <see cref="CompleteAsync"/>, which is still the one place a
+    /// cookie is issued. Keeping the poll read-only is what lets it be unauthenticated and un-throttled.
+    /// </remarks>
+    private static async Task<IResult> StatusAsync(
+        HttpContext ctx,
+        ITelegramSignInCodeRepository codes,
+        TimeProvider clock,
+        string? code,
+        CancellationToken cancellationToken)
+    {
+        var secret = ctx.Request.Cookies[SessionCookie];
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(secret))
+            return Results.Json(new TelegramSignInStatus(TelegramSignInProgress.Dead.ToString()));
+
+        var row = await codes.FindByCodeAsync(code, cancellationToken).ConfigureAwait(false);
+
+        // An unknown code answers exactly as a spent or hijacked one does — the collapse
+        // TelegramSignInProgress documents, and the same one CompleteAsync makes.
+        var progress = row?.ProgressFor(Hash(secret), clock.GetUtcNow()) ?? TelegramSignInProgress.Dead;
+
+        return Results.Json(new TelegramSignInStatus(progress.ToString()));
     }
 
     private static async Task<IResult> CompleteAsync(

@@ -1,0 +1,111 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #5304 — the half of the Telegram door that was missing. `StartAsync` mints a code and sets a cookie
+   in THIS browser, and only this browser can spend it, so the door cannot navigate itself away to
+   t.me — it lands here instead, and this page is what stays alive while the person is in Telegram.
+
+   Static SSR on purpose. A Blazor circuit could poll from C#, but this page's whole job is to survive
+   the tab being backgrounded while the person switches to the Telegram app and back, and a circuit
+   that drops in the meantime takes the poll with it. A plain page plus a same-origin fetch loop
+   (wwwroot/js/telegram-signin-waiting.js) has nothing to lose. *@
+
+@page "/account/telegram-signin/waiting"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Modules.Telegram.Application
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Telegram
+@using Microsoft.Extensions.Options
+@inject IOptions<PlatformTelegramBotOptions> BotOptions
+@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
+
+<PageTitle>@Localizer["TelegramWaiting.Title"] — FlowOS</PageTitle>
+
+<div class="auth-view">
+    <p class="auth-lede">@Localizer["TelegramWaiting.Lede"]</p>
+
+    @* The live half. `data-*` rather than an inline script: CSP is `script-src 'self'` with no
+       'unsafe-inline' (SecurityHeadersMiddleware), so the page hands the script its URLs through
+       attributes and the script finds this element by id.
+
+       BOTH outcomes are NAVIGATIONS, and that is measured rather than stylistic. `blazor.web.js`
+       patches this statically-rendered DOM back to the server's markup once it loads, so a script
+       that answered a dead code by rewriting this element's text had its rewrite silently undone —
+       the poll ran, the answer arrived, and the page still said «Чекаємо на Telegram…» (measured on
+       a live dev server, #5304). A navigation cannot be patched away, and the door already words the
+       failure it lands on. *@
+    <p id="tg-wait"
+       class="auth-hint"
+       role="status"
+       aria-live="polite"
+       data-status-url="@StatusUrl"
+       data-complete-url="@CompleteUrl"
+       data-dead-url="@DeadUrl">@Localizer["TelegramWaiting.Waiting"]</p>
+
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+
+    <AuthDock>
+        @* The way back, and it must exist: a person who opened Telegram, changed their mind, and came
+           back to this tab would otherwise have no exit but the browser's own Back. *@
+        <a class="adk" href="/account/sign-in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            <span>@Localizer["TelegramWaiting.Back"]</span>
+        </a>
+
+        @* TARGET=_BLANK, and that is the fix rather than a nicety: this tab holds the session cookie
+           and is the only one that can finish the sign-in, so sending it to t.me is what broke the
+           door. `rel=noopener` because the opened page is Telegram's, not ours. *@
+        <a class="adk adk-confirm" href="@DeepLink" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Localizer["TelegramWaiting.OpenTelegram"]</span>
+        </a>
+    </AuthDock>
+
+    @* The no-JS floor. The poll above is what makes this page feel automatic, but a person whose
+       browser blocks the fetch must still be able to finish — and before #5304 nothing anywhere
+       produced this link at all, which is the defect's second half. *@
+    <p class="auth-alt">
+        <a href="@CompleteUrl">@Localizer["TelegramWaiting.AlreadyConfirmed"]</a>
+    </p>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "code")]
+    public string? Code { get; set; }
+
+    private string DeepLink = string.Empty;
+    private string StatusUrl = string.Empty;
+    private string CompleteUrl = string.Empty;
+    private string DeadUrl = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        var bot = BotOptions.Value;
+
+        // Both refusals land on the door with the codes it already names (#5286). A page with no code
+        // is not a state worth its own copy: it is someone who arrived here by hand or came back to a
+        // stale bookmark, and starting again is the only thing either of them can do.
+        if (!bot.IsConfigured)
+        {
+            Nav.NavigateTo("/account/sign-in?error=telegram_unavailable");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Code))
+        {
+            Nav.NavigateTo("/account/sign-in?error=telegram_session_lost");
+            return;
+        }
+
+        DeepLink = $"https://t.me/{bot.BotUsername}?start={Uri.EscapeDataString(Code)}";
+        StatusUrl = $"/account/telegram-signin/status?code={Uri.EscapeDataString(Code)}";
+        CompleteUrl = TelegramSignInEndpoints.CompletePathFor(Code);
+
+        // Where a spent, expired, unknown or hijacked code sends the person: back to the door, with
+        // the code the completion endpoint has always used for exactly these four. It had no copy
+        // until #5304 — #5286 worded the door's other two Telegram refusals and missed this one.
+        DeadUrl = "/account/sign-in?error=telegram_link_expired";
+    }
+}

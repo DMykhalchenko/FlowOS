@@ -88,6 +88,22 @@ public sealed class TelegramSignInCode : IPlatformGlobal
     public bool IsRedeemable(DateTimeOffset now) =>
         IsResolved && ConsumedAtUtc is null && now <= ExpiresAtUtc;
 
+    /// <summary>#5304 — what the waiting browser is told, and the only read that may answer it.</summary>
+    /// <remarks>
+    /// The session hash is required here even though nothing is spent, because a poll that answered
+    /// without it would be a way to watch someone else's code resolve — the same claim
+    /// <see cref="Consume"/> refuses, asked in the present tense. A caller that does not hold the secret
+    /// gets <see cref="TelegramSignInProgress.Dead"/>, indistinguishable from an expired or unknown code:
+    /// see that enum for why the four failing states are one answer.
+    /// </remarks>
+    public TelegramSignInProgress ProgressFor(string sessionSecretHash, DateTimeOffset now)
+    {
+        if (!MatchesSession(sessionSecretHash) || ConsumedAtUtc is not null || now > ExpiresAtUtc)
+            return TelegramSignInProgress.Dead;
+
+        return ResolvedAtUtc is null ? TelegramSignInProgress.Waiting : TelegramSignInProgress.Ready;
+    }
+
     /// <summary>#5138 — whether resolving this code also CREATED the account it signs into, as opposed
     /// to an ordinary sign-in for someone already registered. Not derivable from anything else on this
     /// row: a registration and a sign-in resolve through two different call sites

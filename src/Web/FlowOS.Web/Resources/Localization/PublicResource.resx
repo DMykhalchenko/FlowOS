@@ -3686,4 +3686,28 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
     <value>The old address {0} will stop working — bookmarks, QR codes and links you have already shared will not open it. There is no redirect.</value>
   </data>
+  <data name="TelegramWaiting.Title" xml:space="preserve">
+    <value>Confirm in Telegram</value>
+  </data>
+  <data name="TelegramWaiting.Lede" xml:space="preserve">
+    <value>Open Telegram and press Start. Leave this page open — it finishes the sign-in for you.</value>
+  </data>
+  <data name="TelegramWaiting.Waiting" xml:space="preserve">
+    <value>Waiting for Telegram…</value>
+  </data>
+  <data name="TelegramWaiting.OpenTelegram" xml:space="preserve">
+    <value>Open Telegram</value>
+  </data>
+  <data name="TelegramWaiting.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="TelegramWaiting.AlreadyConfirmed" xml:space="preserve">
+    <value>I confirmed it in Telegram</value>
+  </data>
+  <data name="SignIn.Error.TelegramLinkExpired" xml:space="preserve">
+    <value>That Telegram link is no longer usable. Start again here.</value>
+  </data>
+  <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
+    <value>That Telegram account is not connected to a FlowOS account.</value>
+  </data>
 </root>
