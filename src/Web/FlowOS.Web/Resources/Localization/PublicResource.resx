@@ -97,6 +97,12 @@
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Google sign-in is not available on this installation.</value>
   </data>
+  <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
+    <value>Telegram sign-in is not available on this installation.</value>
+  </data>
+  <data name="SignIn.Error.TelegramSessionLost" xml:space="preserve">
+    <value>That Telegram sign-in expired, or it was finished in a different browser. Start it again here.</value>
+  </data>
   <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
     <value>Facebook sign-in is not available on this installation.</value>
   </data>
