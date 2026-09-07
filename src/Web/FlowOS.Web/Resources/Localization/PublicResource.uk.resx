@@ -3716,6 +3716,9 @@
   <data name="TelegramWaiting.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
+  <data name="TelegramWaiting.ConfirmLabel" xml:space="preserve">
+    <value>Надішліть боту цифри:</value>
+  </data>
   <data name="TelegramWaiting.Waiting" xml:space="preserve">
     <value>Чекаємо на Telegram…</value>
   </data>

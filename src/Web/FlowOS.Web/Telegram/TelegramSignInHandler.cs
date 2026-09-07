@@ -26,6 +26,9 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
 {
     private const string StartCommand = "/start";
 
+    /// How many digits the waiting page shows and this handler will claim as a confirmation.
+    private const int ConfirmationNumberLength = 2;
+
     private readonly ITelegramSignInCodeRepository _codes;
     private readonly IPlatformTelegramBindingRepository _bindings;
     private readonly IPlatformTelegramBotSender _sender;
@@ -47,11 +50,20 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
     }
 
     public bool CanHandle(TelegramUpdate update)
-        => TryReadSignInCode(update, out _);
+        => TryReadSignInCode(update, out _) || TryReadConfirmationNumber(update, out _);
 
     public async Task HandleAsync(TelegramUpdate update, CancellationToken cancellationToken)
     {
-        if (!TryReadSignInCode(update, out var code) || update.ChatId is not { } chatId || update.FromUserId is not { } telegramUserId)
+        if (update.ChatId is not { } chatId || update.FromUserId is not { } telegramUserId)
+            return;
+
+        if (TryReadConfirmationNumber(update, out var number))
+        {
+            await ConfirmAsync(chatId, telegramUserId, number, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (!TryReadSignInCode(update, out var code))
             return;
 
         var row = await _codes.FindByCodeAsync(code, cancellationToken).ConfigureAwait(false);
@@ -67,58 +79,132 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
             return;
         }
 
-        var binding = await _bindings.FindActiveByTelegramUserIdAsync(telegramUserId, cancellationToken).ConfigureAwait(false);
-        if (binding is null)
-        {
-            // REGISTERING. The code is CLAIMED here and deliberately not resolved: there is no account
-            // yet, and the number that will become its key arrives in a separate update — the shared
-            // contact. Resolving now would let a waiting browser be sent to sign in to nothing, and the
-            // contact may never arrive at all (a person presses Start and shares nothing), which time
-            // does not fix.
-            try
-            {
-                row.Claim(telegramUserId, _clock.GetUtcNow());
-            }
-            catch (InvalidOperationException ex)
-            {
-                _logger.LogInformation("Sign-in code {Code} was not claimable: {Reason}", code, ex.Message);
-                await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-            // The number is asked for, never typed: Telegram vouches for what it sends back, and a typed
-            // one is a claim (DEC-116). Completing the registration belongs to whoever handles that
-            // contact — see the note on this class about why that cannot be a second handler.
-            await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
-                .ConfigureAwait(false);
-            return;
-        }
-
-        // SIGN-IN. Resolving is all the webhook may do: it cannot write this person's auth cookie, being
-        // a different request entirely, and neither can the Blazor circuit — its response finished long
-        // before it became interactive. Only a real HTTP request from the browser can, which is what the
-        // sign-in endpoint is for, and it is the one that spends the code.
+        // ONE branch now, where there were two — #5326. Following the link used to mean different things
+        // to a bound person (claim and resolve, signed in at once) and to a new one (claim, then ask for
+        // a contact), so this asked the binding repository which of them had arrived. Both now do the
+        // same thing and stop in the same place: the link CLAIMS, and nothing else. Whether this account
+        // is bound decides what happens after the number matches, which is a question ConfirmAsync is
+        // already positioned to ask — so asking it here as well would be reading the same row twice to
+        // pick between two identical arms.
         try
         {
-            // SIGNING IN: both steps at once. The person is already bound, so the moment we know who
-            // followed the link we also know who to sign in — unlike the registration branch above,
-            // where the number that becomes the key has not arrived yet.
             row.Claim(telegramUserId, _clock.GetUtcNow());
-            row.Resolve(_clock.GetUtcNow());
         }
         catch (InvalidOperationException ex)
         {
             // Telegram redelivers webhooks and a person can tap a link twice. The aggregate refuses, and
             // the refusal is not an error worth alarming anyone with — the browser is already on its way.
-            _logger.LogInformation("Sign-in code {Code} was not resolvable: {Reason}", code, ex.Message);
+            _logger.LogInformation("Sign-in code {Code} was not claimable: {Reason}", code, ex.Message);
             await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #5326 — and the number is asked for BEFORE the contact on the registration branch, not after.
+        // The contact is the expensive half (it hands us a real phone number), so asking for it before
+        // knowing whose screen is waiting would spend a stranger's number on an account they never
+        // wanted.
+        await _sender.SendAsync(
+            chatId, PlatformTelegramReplies.AskForConfirmationNumber, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>#5326 — the second update on both branches: the number from the waiting page, typed here.
+    /// Only after it matches does anything become spendable.</summary>
+    /// <remarks>
+    /// It branches internally on whether this Telegram account is already bound, for the same reason the
+    /// class header gives about the shared contact: telling the two cases apart needs a database read,
+    /// and <c>CanHandle</c> is synchronous. A bound person is signed in; an unbound one is finally asked
+    /// for the contact that will become their account's key.
+    /// </remarks>
+    private async Task ConfirmAsync(
+        long chatId, long telegramUserId, string number, CancellationToken cancellationToken)
+    {
+        var row = await _codes.FindClaimedUnresolvedAsync(telegramUserId, cancellationToken).ConfigureAwait(false);
+
+        // No claim on this chat at all. Answered rather than ignored: a person who typed the number a
+        // moment too late — after the code expired — would otherwise be talking to a silent bot, which
+        // is the #4823 lesson about the bare `/start` in the other handler.
+        if (row is null)
+        {
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.NothingToConfirm, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            row.Confirm(telegramUserId, number, _clock.GetUtcNow());
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The attempt counter lives on the row, so a wrong number must be SAVED — otherwise the cap
+            // is a field that never increments and the throw is the only thing that ever happens.
+            await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            _logger.LogInformation("A sign-in confirmation number was refused: {Reason}", ex.Message);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.WrongConfirmationNumber, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var binding = await _bindings.FindActiveByTelegramUserIdAsync(telegramUserId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (binding is null)
+        {
+            // REGISTERING. Still not resolved — there is no account yet, and the number that will become
+            // its key arrives in the shared contact, handled where the class header says it must be.
+            await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // The number is asked for, never typed: Telegram vouches for what it sends back, and a typed
+            // one is a claim (DEC-116).
+            await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            row.Resolve(_clock.GetUtcNow());
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogInformation("A confirmed sign-in code was not resolvable: {Reason}", ex.Message);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.LinkNotUsable, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _sender.SendAsync(chatId, PlatformTelegramReplies.SignedIn, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A bare two-digit private message — the shape the waiting page shows and this bot asks
+    /// for. Claimed WITHOUT a database read, because <c>CanHandle</c> is synchronous; whether there is
+    /// actually a sign-in waiting on this chat is decided in <see cref="ConfirmAsync"/>.</summary>
+    /// <remarks>
+    /// Nothing else claims a plain message on the platform bot today — measured across both registered
+    /// handlers, this one and <c>PlatformTelegramVerificationHandler</c>, which claims only `/start`
+    /// shapes and self-shared contacts. So this takes an update that was previously answered by nobody
+    /// ("claimed by no handler", logged by the processor), rather than taking one from a peer.
+    /// </remarks>
+    private static bool TryReadConfirmationNumber(TelegramUpdate update, out string number)
+    {
+        number = string.Empty;
+
+        if (update.MessageText is not { } text
+            || update.FromUserId is null
+            || update.ChatId is null
+            || update.ChatType is not (null or "Private"))
+            return false;
+
+        var candidate = text.Trim();
+        if (candidate.Length != ConfirmationNumberLength || !candidate.All(char.IsAsciiDigit))
+            return false;
+
+        number = candidate;
+        return true;
     }
 
     // Private chats only, the same #4503 rule the verification handler enforces: pasted into a group this

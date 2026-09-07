@@ -74,3 +74,28 @@
     outline-offset: 2px;
     border-radius: 4px;
 }
+
+/* ── The confirmation number (#5326) ──
+   The two digits the person sends TO the bot. Sized to belong to the Telegram alternative it sits
+   with, NOT to outrank the code field that is this screen's primary since #5322: the screen carries
+   two numbers travelling in opposite directions, and giving them equal weight makes them a puzzle. */
+.tg-confirm {
+    /* Pulled up against «Відкрити Telegram»: the link and these digits are ONE path (open the bot,
+       send the number), and .auth-view's uniform 16px gap spaced them as though they were two
+       unrelated lines. Proximity, not decoration. */
+    margin: -10px 0 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-align: center;
+}
+
+/* Tabular figures: the pair must not shift the line's centre between one number and another. */
+.tg-confirm-digits {
+    margin-left: 6px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--sumi, #3f3a33);
+    font-variant-numeric: tabular-nums;
+}

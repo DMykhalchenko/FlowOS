@@ -12,12 +12,15 @@
 @layout AccountLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Telegram.Application
+@using FlowOS.Modules.Telegram.Application.Ports
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Telegram
 @using Microsoft.Extensions.Options
 @inject IOptions<PlatformTelegramBotOptions> BotOptions
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
+@inject IHttpContextAccessor Http
+@inject ITelegramSignInCodeRepository Codes
 
 <PageTitle>@Localizer["TelegramWaiting.Title"] — FlowOS</PageTitle>
 
@@ -93,6 +96,24 @@
         <a href="@DeepLink" target="_blank" rel="noopener">@Localizer["TelegramWaiting.OpenTelegram"]</a>
     </p>
 
+    @* #5326 — the two digits the person sends TO the bot, and the reason a followed link is no longer
+       enough on its own to finish a sign-in.
+
+       IT SITS WITH THE TELEGRAM PATH, not above the field, and that placement is the whole of what the
+       rebase onto #5322 had to decide. This screen now carries two numbers travelling in OPPOSITE
+       directions: a six-digit code that arrives IN the chat and is typed INTO this page, and these two
+       digits, which are read HERE and typed INTO the chat. Given equal weight they would be a puzzle.
+       So each one lives with the path that uses it — the code with the field it is typed into, these
+       with the link that leads to where they are typed — and the primary stays the field (#5322).
+
+       Rendered for every visitor, not only the half that needs it: whether these digits are useful
+       depends on whether the person has a chat with the bot already, which is exactly the fact this
+       door refuses to disclose (#5249, DEC-122 ruling 3). *@
+    <p class="tg-confirm">
+        @Localizer["TelegramWaiting.ConfirmLabel"]
+        <span class="tg-confirm-digits">@ConfirmationNumber</span>
+    </p>
+
     @* The no-JS floor. The poll above is what makes this page feel automatic, but a person whose
        browser blocks the fetch must still be able to finish — and before #5304 nothing anywhere
        produced this link at all, which is the defect's second half. *@
@@ -109,8 +130,9 @@
     private string StatusUrl = string.Empty;
     private string CompleteUrl = string.Empty;
     private string DeadUrl = string.Empty;
+    private string ConfirmationNumber = string.Empty;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         var bot = BotOptions.Value;
 
@@ -137,5 +159,35 @@
         // the code the completion endpoint has always used for exactly these four. It had no copy
         // until #5304 — #5286 worded the door's other two Telegram refusals and missed this one.
         DeadUrl = "/account/sign-in?error=telegram_link_expired";
+
+        // #5326 — the number is read from the ROW, and only for a browser that holds the session
+        // secret. Off the `?code=` alone it would be readable by whoever holds the link, which is the
+        // one person the confirmation step exists to stop: the code travels through Telegram in plain
+        // sight, while this cookie never leaves the browser that minted it.
+        //
+        // A missing or wrong cookie lands on the door with `telegram_session_lost` rather than
+        // rendering a page with the digits blank. A screen that shows everything except the one thing
+        // it asks the person to send would read as a bug, and the browser in that state genuinely
+        // cannot finish this sign-in — `…/complete` refuses it for exactly the same reason.
+        // This is the only page in the repository that injects a repository, and the alternatives were
+        // weighed rather than skipped. The status endpoint could carry the number to a script — but
+        // then a browser with no JS sees no digits, and since the bot will not resolve a code without
+        // them, the page's no-JS floor («Я підтвердив у Telegram») would stop being a floor. A cookie
+        // written by StartAsync avoids the read, at the cost of a second cookie that must also carry
+        // the code it belongs to, or a stale one shows last attempt's digits. So the row is read, and
+        // it is safe to read here for the reason this page states at the top: static SSR, no circuit,
+        // so the DbContext-per-circuit race ADR-0014 is about cannot arise on this request.
+        var secret = Http.HttpContext?.Request.Cookies[TelegramSignInEndpoints.SessionCookie];
+        var row = string.IsNullOrWhiteSpace(secret)
+            ? null
+            : await Codes.FindByCodeAsync(Code, CancellationToken.None);
+
+        ConfirmationNumber = row?.ConfirmationNumberFor(TelegramSignInEndpoints.HashSessionSecret(secret!)) ?? string.Empty;
+
+        if (ConfirmationNumber.Length == 0)
+        {
+            Nav.NavigateTo("/account/sign-in?error=telegram_session_lost");
+            return;
+        }
     }
 }

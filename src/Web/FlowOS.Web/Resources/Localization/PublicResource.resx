@@ -3716,6 +3716,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TelegramWaiting.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
+  <data name="TelegramWaiting.ConfirmLabel" xml:space="preserve">
+    <value>Send the bot these digits:</value>
+  </data>
   <data name="TelegramWaiting.Waiting" xml:space="preserve">
     <value>Waiting for Telegram…</value>
   </data>

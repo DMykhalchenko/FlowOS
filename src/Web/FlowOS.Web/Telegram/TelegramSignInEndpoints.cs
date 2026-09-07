@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -80,8 +81,15 @@ internal static class TelegramSignInEndpoints
         var code = TelegramSignInCode.DeepLinkPrefix + Base64Url(RandomNumberGenerator.GetBytes(12));
         var sessionSecret = Base64Url(RandomNumberGenerator.GetBytes(32));
 
+        // #5326 — and a THIRD thing, which is neither of the above: it is shown on the waiting page and
+        // asked for in the bot, so that following the link stops being enough on its own. Not a secret
+        // (see TelegramSignInCode.ConfirmationNumber), but minted from the CSPRNG anyway — a predictable
+        // number would let an attacker skip the one step this adds, which costs nothing to prevent here.
+        var confirmationNumber = RandomNumberGenerator.GetInt32(0, 100).ToString("D2", CultureInfo.InvariantCulture);
+
         await codes.AddAsync(
-            TelegramSignInCode.Issue(code, Hash(sessionSecret), clock.GetUtcNow()), cancellationToken)
+            TelegramSignInCode.Issue(code, Hash(sessionSecret), confirmationNumber, clock.GetUtcNow()),
+            cancellationToken)
             .ConfigureAwait(false);
         await codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -286,6 +294,12 @@ internal static class TelegramSignInEndpoints
 
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>How a session secret becomes the hash the row stores. Internal rather than private
+    /// since #5326: the waiting page renders the confirmation number and must ask the aggregate the
+    /// same question this file's endpoints ask, with the same hash — a second implementation of it
+    /// would be a second thing to keep in step.</summary>
+    internal static string HashSessionSecret(string value) => Hash(value);
 
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

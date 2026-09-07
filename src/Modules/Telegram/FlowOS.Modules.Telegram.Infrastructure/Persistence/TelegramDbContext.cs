@@ -316,6 +316,18 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
             b.Property(x => x.ClaimedTelegramUserId).HasColumnName("claimed_telegram_user_id");
             b.Property(x => x.ClaimedAtUtc).HasColumnName("claimed_at_utc");
+
+            // #5326. Required with an empty-string default rather than nullable: a row minted before this
+            // change has no number, and a NULL one would read as "this door does not need confirming"
+            // exactly where the gate must hold. Empty matches no input Confirm() will accept (it trims
+            // and compares ordinally, and the bot only ever forwards a two-digit message), so an old row
+            // fails closed and its owner starts again — the codes live minutes, so this is a window, not
+            // a migration problem.
+            b.Property(x => x.ConfirmationNumber).HasColumnName("confirmation_number").HasMaxLength(8)
+             .IsRequired().HasDefaultValue(string.Empty);
+            b.Property(x => x.ConfirmationAttempts).HasColumnName("confirmation_attempts").HasDefaultValue(0);
+            b.Property(x => x.ConfirmedAtUtc).HasColumnName("confirmed_at_utc");
+
             b.Property(x => x.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
 
