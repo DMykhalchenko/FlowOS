@@ -12,6 +12,13 @@ namespace FlowOS.Web.Telegram;
 /// (ADR-0005 — "FlowOS-operated, single instance").
 public interface IPlatformTelegramBotSender
 {
+    /// <summary>Whether the platform bot has a token at all — checkable BEFORE minting anything that
+    /// would need to be delivered, the same way <c>ISmsSender.IsConfigured</c> already lets
+    /// <c>SendPhoneVerificationCodeHandler</c> refuse before minting a code nobody can receive (#5297:
+    /// checking only after the fact, via <see cref="SendAsync"/>'s return value, meant a caller that then
+    /// falls back to a second channel had already persisted an orphaned first code).</summary>
+    bool IsConfigured { get; }
+
     /// <summary>Returns <see langword="false"/> when the bot is unconfigured or the send itself failed —
     /// never throws (a failed reply must not fail a webhook, see <see cref="SendCoreAsync"/> — Telegram
     /// retries anything not answered 200). #5290 is the first caller that acts on the result: everywhere
@@ -36,6 +43,8 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
         _options = options.Value;
         _logger = logger;
     }
+
+    public bool IsConfigured => _options.IsConfigured;
 
     public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
         => SendCoreAsync(chatId, text, replyMarkup: null, cancellationToken);
