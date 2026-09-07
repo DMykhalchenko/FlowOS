@@ -134,11 +134,23 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.BotToken).HasColumnName("bot_token").HasMaxLength(256);
             b.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(10);
             var enabledCommandsProp = b.Property(x => x.EnabledCommands)
-             .HasColumnName("enabled_commands")
-             .HasColumnType("text[]")
-             .HasConversion(
-                 v => v.ToArray(),
-                 v => (IReadOnlyList<string>)v.ToList());
+             .HasColumnName("enabled_commands");
+            // #1907 — EF's type-mapping source reasons about this property by its declared clr type
+            // (IReadOnlyList<string>, a collection). With no built-in converter for the
+            // IReadOnlyList<string> -> string[] pair, it falls back to its own primitive-collection-to-
+            // JSON-string mapping and then fails composing THAT with our converter (exact-type-match
+            // composition; 'string[]' isn't 'IEnumerable<string>') — on every provider but Npgsql, which
+            // has its own text[] handling that never reaches this path. Only Npgsql needs the conversion
+            // and the real array column type; InMemory stores the IReadOnlyList<string> natively once we
+            // stay out of its way.
+            if (Database.ProviderName != "Microsoft.EntityFrameworkCore.InMemory")
+            {
+                enabledCommandsProp
+                    .HasColumnType("text[]")
+                    .HasConversion(
+                        v => v.ToArray(),
+                        v => (IReadOnlyList<string>)v.ToList());
+            }
             enabledCommandsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
                 (a, b) => a != null && b != null && a.SequenceEqual(b),
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
