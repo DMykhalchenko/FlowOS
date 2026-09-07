@@ -19,7 +19,12 @@ public sealed class TurboSmsOptions
     /// domain authenticated with Brevo first: an unregistered value fails at the PROVIDER, not here).
     public string? Sender { get; set; }
 
-    public string BaseUrl { get; set; } = "https://api.turbosms.ua/";
+    public const string DefaultBaseUrl = "https://api.turbosms.ua/";
+
+    /// #5344 — blank means "use <see cref="DefaultBaseUrl"/>", and the registration resolves it that way
+    /// rather than trusting this initialiser. Every stand passes the key as `${TurboSms__BaseUrl:-}`, so
+    /// the variable is PRESENT and EMPTY, and an empty environment value overrides a default set here.
+    public string BaseUrl { get; set; } = DefaultBaseUrl;
 }
 
 // #5147 — DEC-117 ratifies TurboSMS as the SMS reserve channel's provider (owner ruling, 2026-09-05).
