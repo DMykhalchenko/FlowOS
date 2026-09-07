@@ -673,6 +673,128 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("billing_payment_methods", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.DocumentSigningRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DocumentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_version");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<DateTimeOffset?>("FinalizedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finalized_at");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Proof", "FlowOS.Modules.Platform.Domain.Subscriptions.DocumentSigningRequest.Proof#SignatureProof", b1 =>
+                        {
+                            b1.Property<string>("ArtifactStorageRef")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("proof_artifact_storage_ref");
+
+                            b1.Property<string>("CertificateSubject")
+                                .IsRequired()
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("proof_certificate_subject");
+
+                            b1.Property<string>("Provider")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("proof_provider");
+
+                            b1.Property<DateTimeOffset>("SignedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("proof_signed_at");
+
+                            b1.Property<DateTimeOffset>("VerifiedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("proof_verified_at");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Signer", "FlowOS.Modules.Platform.Domain.Subscriptions.DocumentSigningRequest.Signer#SigningIdentity", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("signer_full_name");
+
+                            b1.Property<string>("Role")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("signer_role");
+
+                            b1.Property<string>("TaxIdentifier")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("signer_tax_identifier");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "FlowOS.Modules.Platform.Domain.Subscriptions.DocumentSigningRequest.Subject#SubscriptionSubject", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("subject_id");
+
+                            b1.Property<int>("Kind")
+                                .HasColumnType("integer")
+                                .HasColumnName("subject_kind");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("ix_document_signing_requests_subscription_id");
+
+                    b.ToTable("document_signing_requests", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")

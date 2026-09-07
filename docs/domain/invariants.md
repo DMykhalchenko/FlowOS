@@ -81,6 +81,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `privacy.export_artifact_required`
 
+### INV-SIGN-001
+- Context: Platform / Subscriptions
+- Aggregate: DocumentSigningRequest
+- Rule: A subscription's paperwork state is never claimed as signed without a verifiable qualified signature. `RecordSignatureVerified` is reachable ONLY through `SubmitSignedArtifactHandler` calling `ISignatureVerificationService` first — no other code path may call it — and the resulting `SignatureProof` must carry the verifying certificate's subject and the stored artefact's reference, so the signature can be produced to either party later. `RecordSignatureVerified` further refuses if the submitted proof's `Provider` does not match the `Provider` the signer committed to in `BeginSigningSession`, closing a swap between the two in-scope instruments (DiiaSignature, FileKey) mid-flow.
+- Severity: Critical
+- Error Code: `platform.signing.invalid_transition`, `platform.signing.proof_provider_mismatch`
+
 ---
 
 ## Identity & Access

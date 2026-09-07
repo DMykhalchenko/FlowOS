@@ -264,6 +264,27 @@ public static class PlatformInfrastructureExtensions
         // separate human confirmation drives Activate/Renew through the same door the acquirer uses.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IssueSubscriptionInvoiceHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ConfirmSubscriptionInvoiceSettlementHandler>();
+
+        // #5356 — closes the verification gap #5354 deliberately left open on DocumentSigningRequest:
+        // ISignatureVerificationService dispatches by provider to whichever IQualifiedSignatureVerifier is
+        // registered. Only FileKeyVerifier is wired today — DiiaSignatureVerifier is blocked on the
+        // integration.diia.gov.ua third-party approval process and tracked separately, per #5356's own
+        // acceptance criteria.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.Subscriptions.FileKeyVerifierOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.Subscriptions.FileKeyVerifierOptions.SectionName));
+        services.AddSingleton<FlowOS.Modules.Platform.Infrastructure.Subscriptions.IQualifiedSignatureVerifier,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.FileKeyVerifier>();
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISignatureVerificationService,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.SignatureVerificationService>();
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.Subscriptions.FilesystemSignedArtifactStoreOptions>(
+            configuration.GetSection("Signing:Artifacts:Filesystem"));
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISignedArtifactStore,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.FilesystemSignedArtifactStore>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.IDocumentSigningRequestRepository,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.DocumentSigningRequestRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.StartSigningSessionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.SubmitSignedArtifactHandler>();
+
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",
             FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler.SweepInterval);

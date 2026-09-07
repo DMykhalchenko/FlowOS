@@ -131,6 +131,60 @@ Event rules:
 - Tenant Requirements: none — platform-scoped, no TenantId
 - Idempotency Considerations: none required — a cycle-outcome fact; `Reason` is a diagnostic string, never the personal event content it may reference (privacy invariant, google-calendar-blueprint.md)
 
+### DocumentSigningRequested
+- Classification: Platform Event
+- Description: A qualified-signature workflow was opened for one document — the one-time licence contract, or a recurring Акт приймання-передачі for a confirmed subscription invoice (#4507, #5354). Signing FOLLOWS payment and never gates it — access opens on payment; this event starts the paper-trail workflow afterward.
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate)
+- Consumer Contexts: none yet — the outbox-consumer wiring off `SubscriptionInvoiceSettlementConfirmed` that would open a request per confirmed invoice is a separate, not-yet-filed follow-up (#5356)
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, SubscriptionSubject, DocumentKind (Kind), DocumentVersion, SubscriptionInvoiceId (InvoiceId, nullable), RequestedAt
+- Tenant Requirements: none — marker-less, DEC-125; the subject may be a studio (TenantId) or a solo practitioner (PlatformActorId), so no bare TenantId is carried
+- Idempotency Considerations: none enforced by the aggregate itself — `Request()` always creates a new row; a caller that must not double-request for the same (SubscriptionId, Kind, InvoiceId) enforces that at the application layer
+
+### SigningSessionStarted
+- Classification: Platform Event
+- Description: A signer chose their qualified-signature instrument (Дія.Підпис or a file-based КЕП) and the request moved from `Pending` to `AwaitingSignature` (#5356).
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate, via `StartSigningSessionHandler`)
+- Consumer Contexts: none yet
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, SignatureProvider (Provider), At
+- Tenant Requirements: none — marker-less, DEC-125
+- Idempotency Considerations: `BeginSigningSession` refuses outside `Pending`, so this cannot fire twice for the same request
+
+### DocumentSigned
+- Classification: Platform Event
+- Description: A submitted artefact's qualified signature was verified against the chosen provider — DiiaSignature via integration.diia.gov.ua, or FileKey via CAdES/PAdES signature and certificate-chain validation — and the request is now `Signed` (#5356). This is the paper trail the feature exists to produce; nothing upstream of it (access, billing) depends on this event firing.
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate, via `SubmitSignedArtifactHandler` and `ISignatureVerificationService`)
+- Consumer Contexts: none yet — the studio subscription-screen UI visibility for signing status is a separate, not-yet-filed follow-up (#5356)
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, SubscriptionSubject, DocumentKind (Kind), SubscriptionInvoiceId (InvoiceId, nullable), SignatureProvider (Provider), CertificateSubject, SignedAt
+- Tenant Requirements: none — marker-less, DEC-125
+- Idempotency Considerations: `RecordSignatureVerified` refuses outside `AwaitingSignature`, so a resubmitted artefact for an already-`Signed` request cannot fire this twice; INV-SIGN-001 is the invariant this event evidences
+
+### SignatureVerificationFailed
+- Classification: Platform Event
+- Description: A submitted artefact failed signature or certificate-chain verification (#5356). The request moves to `VerificationFailed`, a terminal state — the signer must open a new request to retry, matching how `Cancel`/`Expire` are also terminal.
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate, via `SubmitSignedArtifactHandler`)
+- Consumer Contexts: none yet
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, Reason, At
+- Tenant Requirements: none — marker-less, DEC-125
+- Idempotency Considerations: `RecordVerificationFailed` refuses outside `AwaitingSignature`; `Reason` is a diagnostic string from the verification port, never the artefact's own content
+
+### SigningRequestExpired
+- Classification: Platform Event
+- Description: A `Pending` or `AwaitingSignature` request reached its expiry time without a verified signature (#5356).
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate)
+- Consumer Contexts: none yet — no sweep drives `Expire()` in this pass; the aggregate method exists ahead of its caller, matching `RecordSignatureVerified`/`RecordVerificationFailed`'s own history in #5354
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, At
+- Tenant Requirements: none — marker-less, DEC-125
+- Idempotency Considerations: `Expire` refuses before `ExpiresAt` and outside `Pending`/`AwaitingSignature`, so a retried sweep cannot fire this twice
+
+### SigningRequestCancelled
+- Classification: Platform Event
+- Description: A request was cancelled before it reached a terminal state (#5356).
+- Producer Context: Platform / Subscriptions (`DocumentSigningRequest` aggregate)
+- Consumer Contexts: none yet
+- Required Data: DocumentSigningRequestId (RequestId), SubscriptionId, Reason, At
+- Tenant Requirements: none — marker-less, DEC-125
+- Idempotency Considerations: `Cancel` refuses once `Signed`/`Expired`/already `Cancelled`, so this cannot fire twice for the same request
+
 ## CRM
 
 ### LeadCreated

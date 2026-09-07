@@ -222,6 +222,15 @@ public sealed class OrphanedHandlerGuardTests
         // them for a different reason than the one that put it here: DataExportPackageAssembler calls it
         // as part of a person's own dossier, which is the self-service surface DEC-089 asked for, while
         // the SIGNED portable export (#4361) is still unbuilt and unaffected by this.
+
+        // #5356 — StartSigningSessionHandler/SubmitSignedArtifactHandler are the qualified-signature
+        // workflow's only callers of BeginSigningSession/RecordSignatureVerified/RecordVerificationFailed,
+        // built and unit-tested end-to-end (including a real CAdES signature + certificate-chain
+        // verification path) as an Application layer deliberately ahead of its caller — the issue's own
+        // scope explicitly deferred the studio subscription-screen UI visibility for signing status and
+        // the outbox-consumer wiring off SubscriptionInvoiceSettlementConfirmed. #5363 tracks wiring both.
+        ["StartSigningSessionHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
+        ["SubmitSignedArtifactHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
     };
 
     [Fact]

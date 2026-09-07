@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Cryptography;
+using System.Security.Cryptography.Pkcs;
+using System.Security.Cryptography.X509Certificates;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Application;
+
+// #5356 — the acceptance criterion calls for "an integration test against a real or fixture CAdES/PAdES
+// signed artifact and a known qualified-CA chain". No real ЦСК test data is reachable from this repo, so
+// the fixture is generated here: a self-signed root (standing in for an accredited ЦСК) issues a leaf
+// certificate, which signs the artifact into a REAL CAdES-BES (CMS/PKCS#7 SignedData) container — the
+// exact format FileKeyVerifier reads. The signature, the chain build, and the tax-id correlation are all
+// exercised for real; only the root's real-world accreditation is out of reach in a test.
+public sealed class FileKeyVerifierTests : IDisposable
+{
+    private const string TaxId = "1234567890";
+    private static readonly byte[] Document = "Акт приймання-передачі №1"u8.ToArray();
+
+    private readonly X509Certificate2 _root;
+    private readonly X509Certificate2 _leaf;
+
+    public FileKeyVerifierTests()
+    {
+        (_root, _leaf) = BuildCertificateChain();
+    }
+
+    public void Dispose()
+    {
+        _leaf.Dispose();
+        _root.Dispose();
+    }
+
+    [Fact]
+    public async Task VerifyAsync_AValidCadesSignatureChainedToATrustedCa_ReturnsVerified()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.True(outcome.IsVerified);
+        Assert.Equal(_leaf.Subject, outcome.CertificateSubject);
+        Assert.False(string.IsNullOrWhiteSpace(outcome.ArtifactStorageRef));
+        Assert.NotNull(outcome.SignedAt);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ASignatureNotChainedToAnyConfiguredCa_Fails()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        using var otherRoot = BuildRoot("CN=Other Root ЦСК");
+        var verifier = BuildVerifier(otherRoot);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Contains("untrusted_chain", outcome.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ATamperedArtifact_FailsSignatureCheck()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        artifact[^1] ^= 0xFF; // corrupt the trailing byte of the encoded CMS container
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ATaxIdentifierNotMatchingTheCertificate_Fails()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Хтось Інший", SignerRole.AccountHolder, "0000000000");
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_signer_identity_mismatch", outcome.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_NoTrustedCertificatesConfigured_Fails()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        var verifier = new FileKeyVerifier(Options.Create(new FileKeyVerifierOptions()));
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_trust_store_not_configured", outcome.FailureReason);
+    }
+
+    [Fact]
+    public void Provider_IsFileKey()
+    {
+        var verifier = new FileKeyVerifier(Options.Create(new FileKeyVerifierOptions()));
+
+        Assert.Equal(SignatureProvider.FileKey, verifier.Provider);
+    }
+
+    private static FileKeyVerifier BuildVerifier(X509Certificate2 trustedRoot)
+    {
+        var pem = trustedRoot.ExportCertificatePem();
+        return new FileKeyVerifier(Options.Create(new FileKeyVerifierOptions { TrustedCertificatesPem = [pem] }));
+    }
+
+    private static (X509Certificate2 Root, X509Certificate2 Leaf) BuildCertificateChain()
+    {
+        var root = BuildRoot("CN=Test Qualified ЦСК Root");
+
+        using var leafKey = RSA.Create(2048);
+        var leafRequest = new CertificateRequest(
+            $"CN=Тестовий Підписант, SERIALNUMBER={TaxId}", leafKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        leafRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
+        leafRequest.CertificateExtensions.Add(new X509KeyUsageExtension(
+            X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation, false));
+
+        var serial = new byte[8];
+        RandomNumberGenerator.Fill(serial);
+        using var leafCertPublicOnly = leafRequest.Create(
+            root, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), serial);
+
+        var leaf = leafCertPublicOnly.CopyWithPrivateKey(leafKey);
+        return (root, leaf);
+    }
+
+    private static X509Certificate2 BuildRoot(string subjectName)
+    {
+        using var rootKey = RSA.Create(2048);
+        var rootRequest = new CertificateRequest(subjectName, rootKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(
+            X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+
+        return rootRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5));
+    }
+
+    private static byte[] SignEnvelopingCms(byte[] content, X509Certificate2 signerCertificate)
+    {
+        var contentInfo = new ContentInfo(content);
+        var cms = new SignedCms(contentInfo, detached: false);
+        var signer = new CmsSigner(signerCertificate) { IncludeOption = X509IncludeOption.EndCertOnly };
+        signer.SignedAttributes.Add(new Pkcs9SigningTime(DateTime.UtcNow));
+        cms.ComputeSignature(signer);
+        return cms.Encode();
+    }
+}
