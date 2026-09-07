@@ -1903,12 +1903,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
-  <data name="FeedAssist.Ctx.Collab" xml:space="preserve">
-    <value>Collaboration</value>
-  </data>
-  <data name="FeedAssist.Ctx.Action" xml:space="preserve">
-    <value>Action</value>
-  </data>
   <data name="FeedAssist.Ctx.Team" xml:space="preserve">
     <value>Team</value>
   </data>
