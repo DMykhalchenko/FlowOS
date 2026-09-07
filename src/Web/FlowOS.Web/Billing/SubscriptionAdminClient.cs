@@ -34,6 +34,26 @@ public interface ISubscriptionAdminClient
         SubscriptionSubjectKind subjectKind,
         Guid subjectId,
         CancellationToken cancellationToken);
+
+    // #5202 — issues a first-purchase or renewal invoice for the no-acquirer settlement path (ADR-0020,
+    // #5163). The accepted-terms editions are resolved from IN FORCE here, never taken from the caller:
+    // IssueSubscriptionInvoiceHandler's ShowsExactly rule requires an exact match, and the operator issuing
+    // this invoice did not show the subject anything — a bank-transfer conversation did.
+    Task<SubscriptionInvoiceResult> IssueInvoiceAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
+        BillingPeriod period,
+        string reference,
+        CancellationToken cancellationToken);
+
+    // ConfirmedBy is the caller's own identity, resolved by the page from AuthenticationState — never a
+    // parameter a page could pass through unauthenticated (#5163's own authorization-boundary comment).
+    Task<SubscriptionInvoiceResult> ConfirmInvoiceSettlementAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
+        SubscriptionInvoiceId invoiceId,
+        string confirmedBy,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -49,6 +69,14 @@ public sealed record SubscriptionDiscountResult(bool Success, string? ErrorCode)
     public static SubscriptionDiscountResult Ok() => new(true, null);
 
     public static SubscriptionDiscountResult Fail(string errorCode) => new(false, errorCode);
+}
+
+/// <summary>#5202 — either the issue/confirm landed, or the aggregate's own dot-namespaced key.</summary>
+public sealed record SubscriptionInvoiceResult(bool Success, string? ErrorCode)
+{
+    public static SubscriptionInvoiceResult Ok() => new(true, null);
+
+    public static SubscriptionInvoiceResult Fail(string errorCode) => new(false, errorCode);
 }
 
 /// <summary>
@@ -72,12 +100,18 @@ public sealed record SubscriptionLedgerRow(
     int? DiscountRemainingPeriods,
     IReadOnlyList<AcceptedLegalDocument> AcceptedTerms,
     DateTimeOffset? TermsAcceptedAt,
-    string? TermsAcceptanceOrderId)
+    string? TermsAcceptanceOrderId,
+    // #5202 — the one Issued-and-unconfirmed invoice, if any (IssueInvoice refuses a second open one).
+    SubscriptionInvoiceId? PendingInvoiceId,
+    string? PendingInvoiceReference,
+    long? PendingInvoiceAmountKopecks)
 {
     public bool HasDiscount => DiscountPercentOff is not null;
 
     // #4917 — empty (never null) on a historical row: no acceptance to show is honest, not a gap.
     public bool HasAcceptedTerms => AcceptedTerms.Count > 0;
+
+    public bool HasPendingInvoice => PendingInvoiceId is not null;
 }
 
 // ADR-0014: every operation resolves what it needs from a FRESH IServiceScopeFactory child scope rather
@@ -116,7 +150,10 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 item.DiscountRemainingPeriods,
                 item.AcceptedTerms,
                 item.TermsAcceptedAt,
-                item.TermsAcceptanceOrderId));
+                item.TermsAcceptanceOrderId,
+                item.PendingInvoiceId,
+                item.PendingInvoiceReference,
+                item.PendingInvoiceAmountKopecks));
         }
 
         return new SubscriptionLedgerView(rows, ledger.Truncated);
@@ -180,6 +217,76 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             // platform.subscription.{not_found,no_discount_to_remove} reach the page as codes it localizes.
             return SubscriptionDiscountResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionInvoiceResult> IssueInvoiceAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
+        BillingPeriod period,
+        string reference,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<IssueSubscriptionInvoiceHandler>();
+        var termsResolver = scope.ServiceProvider.GetRequiredService<IAcceptedTermsResolver>();
+
+        try
+        {
+            // Resolved here, not taken from a caller-supplied list: ShowsExactly requires an exact match
+            // to what is in force, and this operator did not show the subject anything — a bank-transfer
+            // conversation did. Mirrors SubscriptionBillingClient.GetTermsInForceAsync's own resolution.
+            // Resolved unconditionally, even on the renewal branch that never reads it (Issue
+            // SubscriptionInvoiceHandler only checks AcceptedTermsShown when the subject has no existing
+            // subscription) — this admin action is rare enough that the one extra read costs nothing, and
+            // branching on "does a subscription already exist" here would duplicate the handler's own
+            // lookup rather than save it.
+            var inForce = await termsResolver.ResolveInForceAsync(cancellationToken).ConfigureAwait(false);
+            var accepted = inForce.Select(d => new AcceptedTermsEdition(d.Kind, d.Version)).ToList();
+
+            await handler
+                .HandleAsync(
+                    new IssueSubscriptionInvoiceCommand(
+                        new SubscriptionSubject(subjectKind, subjectId), period, reference, accepted),
+                    DateTimeOffset.UtcNow,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionInvoiceResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{invoice_reference_required,invoice_amount_invalid,invoice_already_open,
+            // terms_not_published,terms_changed} reach the page as codes it localizes. Filtered the same
+            // way GrantDiscountAsync is (#2453): the type alone also matches a shared-DbContext fault.
+            return SubscriptionInvoiceResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionInvoiceResult> ConfirmInvoiceSettlementAsync(
+        SubscriptionSubjectKind subjectKind,
+        Guid subjectId,
+        SubscriptionInvoiceId invoiceId,
+        string confirmedBy,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ConfirmSubscriptionInvoiceSettlementHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new ConfirmSubscriptionInvoiceSettlementCommand(
+                        new SubscriptionSubject(subjectKind, subjectId), invoiceId, confirmedBy),
+                    DateTimeOffset.UtcNow,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionInvoiceResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invoice_not_found,invoice_already_confirmed,
+            // cancelled_subscription_requires_resubscription} reach the page as codes it localizes.
+            return SubscriptionInvoiceResult.Fail(ex.Message);
         }
     }
 

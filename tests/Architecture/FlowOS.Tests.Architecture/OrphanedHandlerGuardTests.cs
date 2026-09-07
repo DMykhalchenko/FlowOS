@@ -124,17 +124,10 @@ public sealed class OrphanedHandlerGuardTests
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
             + "the master-detail view this singular by-id handler would serve",
-        // #5163 shipped the domain+application layer for the no-acquirer, bank-transfer subscription
-        // settlement path (ADR-0020) deliberately with no UI — a Domain Engineer task, not domain:ui, and
-        // the DoD's own named open question ("who confirms, on what screen") is an owner decision, not
-        // something to guess at here. #5202 is that follow-up: wire a checkout entry point for a
-        // first-purchase invoice and an admin confirm action (canon-first, since /platform/subscriptions'
-        // own spec currently states "No charge, refund, or status action").
-        ["IssueSubscriptionInvoiceHandler"] = "#5202 — no checkout entry point exists yet for a first-purchase "
-            + "or renewal invoice; #5163 shipped the domain+application layer only",
-        ["ConfirmSubscriptionInvoiceSettlementHandler"] = "#5202 — no admin confirm action exists yet; #5163's "
-            + "own open question (who confirms, on what screen) is an owner/canon decision for #5202 to resolve, "
-            + "not this handler's own task to guess at",
+        // #5163's IssueSubscriptionInvoiceHandler / ConfirmSubscriptionInvoiceSettlementHandler came OFF
+        // this list in #5202: SubscriptionsPage.razor (docs/ui/pages/platform/subscriptions/spec.md,
+        // canon-updated spec-first) is now the caller of both, resolving #5163's own named open question
+        // (who confirms, on what screen) as an /platform/subscriptions admin action.
 
         // ── Messenger module foundation (#3706): domain+application scaffold, deliberately stopping short
         // of UI/OAuth wiring (owner decision, #3680's decomposition). ConnectMessengerPageHandler and

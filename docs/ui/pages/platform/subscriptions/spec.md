@@ -26,6 +26,17 @@ partner be comped twice with two different reasons and show neither. The reason 
 the row, not stored and hidden, for the same purpose the privacy queue shows its resolution note: it is
 what makes this an audit trail rather than a button.
 
+**#5202 — the no-acquirer invoice-settlement path (ADR-0020, #5163) is also caught by this page.** `Issue
+SubscriptionInvoiceHandler` and `ConfirmSubscriptionInvoiceSettlementHandler` shipped domain+application
+only, **callerless** for the same reason a comp used to be: the operator who confirms a bank transfer
+landed has no surface to do it from except a hand-written SQL statement. This is a **deliberate exception**
+to the *No charge, refund, or status action* line in *Discrepancies* below, named here rather than silently
+contradicting it: the acquirer path's status is driven by signed callbacks the platform must never
+second-guess by hand, but the no-acquirer path has **no callback at all** — a human confirming settlement
+*is* the mechanism (ADR-0020), not a bypass of one. So this page gains a second responsibility: issuing an
+invoice (first-purchase or renewal) and confirming one settled, both scoped to `SubscriptionSubject` exactly
+like the discount actions above.
+
 ## Why this is not a feed cell
 
 Same reasoning as both siblings: `PlatformAdmin` is authorization, not a facet, so there is no shell in the
@@ -37,7 +48,9 @@ Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)):
 rows · one plain action key per row · an inline **Form** under the acting row (§4a fields + a three-key
 dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, no Inspector, no table.
 
-- **Header** — «Підписки» + a muted count line: «N підписок · M зі знижкою».
+- **Header** — «Підписки» + a muted count line: «N підписок · M зі знижкою» + a page-level **«Виставити
+  рахунок»** ghost key (#5202) that opens the invoice-issuing form (below). It sits in the header, not on a
+  row, because issuing a first-purchase invoice has no existing row to attach to.
 - **Two sections.** «Зі знижкою» first, then «Решта» — an operator comes to this screen about the comped
   set far more often than about the paying one, and the comped set is the one that costs money silently.
 - **Flat divided rows**, hairline `--line` divider, no card border, no `flow-panel`.
@@ -48,6 +61,7 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 [ Сінтез              ● Активна · до 12 вересня   100% · партнерська угода · безстроково   Зняти  Знижка ]
 [ oksana@example.com  ● Пробний · до 3 вересня                                                    Знижка ]
 [ Тиша (скасована)    ● Скасована · 4 серпня      50% · промо · ще 2 періоди                Зняти         ]
+[ Готель Ромашка      ● Пробний · до 3 вересня    Рахунок №INV-2026-04 · 4800.00 UAH · очікує   Підтвердити Знижка ]
 ```
 
 - **Subject label is load-bearing** — a studio renders its **name**, a practitioner their **email**. A
@@ -60,6 +74,13 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 - **Status is dot + text**, never colour alone: Пробний · Активна · Прострочена · Призупинена · Скасована.
 - **Discount line** — «100% · <причина> · безстроково» or «… · ще N періодів». Absent, not empty, on a row
   without one.
+- **Invoice line** (#5202) — «Рахунок №<reference> · <amount> UAH · очікує підтвердження» (`Money.ToDisplay`,
+  the admin form — not the public `PublicPriceDisplay` «₴» shape, which this internal ledger has never
+  used), present only while
+  the subject carries an **Issued, unconfirmed** invoice. `Subscription.IssueInvoice` refuses a second open
+  invoice (`platform.subscription.invoice_already_open`), so there is never more than one to show — no list,
+  no history, just the one fact an operator needs: is there money in flight nobody has confirmed yet.
+  Renders alongside the discount line (independent facts about the same subject), never in place of it.
 - **«Договір» disclosure** (#4917) — a native `<details>` under the row, present only when the row's
   `AcceptedTerms` is non-empty. Collapsed by default: it is evidence an operator retrieves on demand
   («покажите договір з цим клієнтом»), not something every row needs open to be scanned. Expanded, it
@@ -68,8 +89,8 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
   subscription created before #4890 (or by the grandfather backfill) has no acceptance to show, and that
   is an honest gap, not a defect this surface flags (see the Task's «Что НЕ входит»). No new route, no
   identifier the operator doesn't already have: the ledger row IS the identifier.
-- **Two row actions, and each is gated on the guard of the method it calls** — the two guards are not the
-  same one, so the keys do not share a predicate:
+- **Up to three row actions, each gated on the guard of the method it calls** — the guards are not the same
+  one, so the keys do not share a predicate:
   - **«Знижка»** opens the inline form. A **Cancelled** row has no «Знижка» key at all: `GrantDiscount`
     refuses that status (`platform.subscription.invalid_transition`), and offering an action that can only
     fail is the #2520 defect.
@@ -78,8 +99,14 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
     (`platform.subscription.no_discount_to_remove`) and **not** on status — and a lingering comp on a
     subject that has already left is precisely the row an operator needs to be able to clear. A row with
     no discount has no «Зняти» key: same #2520 rule, read off the other guard.
-  - Order is **«Зняти» then «Знижка»**: the take-weighted key stays rightmost, at the end of the row's
-    reading flow, and the destructive one is not where the thumb lands by default.
+  - **«Підтвердити»** (#5202) appears only on a row carrying the invoice line above — gated on the invoice
+    being present, exactly the #2520 rule read off `ConfirmInvoiceSettlement`'s own guard
+    (`platform.subscription.invoice_not_found` is otherwise unreachable from this surface). It is the
+    **take-weighted key** — confirming settlement is the money-moving act this whole page exists to gate —
+    so it sits rightmost of all three, further right than «Знижка».
+  - Order is **«Зняти» · «Знижка» · «Підтвердити»**: the destructive key stays leftmost, away from the
+    thumb's default landing spot, and the take-weighted key stays rightmost, at the end of the row's
+    reading flow.
 
 ### Inline form (per row) — «Знижка»
 
@@ -119,12 +146,68 @@ takes nothing but the subject, so there is nothing to type.
 - **After removing**, the row re-renders without its discount line and moves out of «Зі знижкою» on the
   next load. No toast, same reason: the line *disappearing* is the feedback, where the operator is looking.
 
+### Inline confirm (per row) — «Підтвердити» (#5202)
+
+Same place as the two forms above, under its own row, never a dialog. A **confirm, not a form** —
+`ConfirmSubscriptionInvoiceSettlementCommand` takes the subject and the invoice id, both already known from
+the row; there is nothing to type. **`ConfirmedBy` is never a field on this confirm** — it is read from the
+signed-in operator's own identity (`AuthenticationState.User.Identity.Name`, the same source
+`PrivacyRequestsPage` resolves its `_operator` from) at the moment of submission, per #5163's own comment:
+the authorization boundary lives at the caller, and a text field the operator could edit would defeat the
+one property that makes this an attestation rather than a note.
+
+- **Copy names the resource, not a consequence** — «Підтвердити надходження оплати за рахунком
+  №<reference>, <amount> UAH?» There is no destructive consequence to warn about (unlike «Зняти»): confirming
+  activates or renews the subscription, which is the point of the whole ledger entry existing.
+- **Dock: «Скасувати» · «Підтвердити»** (primary, the take fill) — this key IS "the move you came for", the
+  mirror image of «Зняти»'s confirm.
+- Both keys disabled while the mutation is in flight; opening this closes any other row's open form/confirm
+  (same single-open-row rule as the other two actions).
+- **Failure** — the domain key, localized, inside the confirm, above its dock. `platform.subscription
+  .invoice_already_confirmed` is reachable in exactly one way here (two operators on the same invoice) and
+  `platform.subscription.cancelled_subscription_requires_resubscription` when the subject cancelled between
+  the invoice being issued and this confirm.
+- **After confirming**, the row re-renders without its invoice line, its status/date updated to reflect the
+  activation or renewal. No toast, same reason as the other two actions: the invoice line disappearing and
+  the status line changing together ARE the feedback.
+
+## Issuing an invoice — page-level «Виставити рахунок» (#5202)
+
+The header key opens an inline form **below the header**, not attached to any row — issuing a
+**first-purchase** invoice has no existing row to open under, and a **renewal** invoice's subject already
+appears in the ledger but the form is the same either way (`IssueSubscriptionInvoiceCommand` branches on
+whether the subject already has a subscription; the page does not need to know which case it is in).
+
+- **Суб'єкт** — a kind selector (Студія / Практик) plus a **subject id** field. This is the same trade-off
+  the *No subject search* backlog item below already accepts for the whole ledger: with no studio/practitioner
+  directory surfaced anywhere in the admin product yet, the operator supplies the id from the same
+  out-of-band channel (support ticket, sales conversation) that told them a bank transfer is coming. Not
+  solved here — naming it, not silently working around it, per this canon's own *No subject search* stance.
+- **Період** — a period selector (Місяць / Півроку / Рік), same vocabulary as pricing.
+- **Референс** — free text, the operator's own accounting-document number; required by the domain
+  (`platform.subscription.invoice_reference_required`).
+- **No terms-editions field.** The command requires the accepted-terms editions to match exactly what is
+  currently in force (`ShowsExactly`, #4890's disclosure-must-match-evidence rule) — the operator did not
+  show the subject anything, a bank-transfer conversation did, so this page resolves the in-force editions
+  itself (`ISubscriptionBillingClient`-style `GetTermsInForceAsync`) and sends exactly that set. A subject
+  buying its first Pro seat while no offer is published fails with
+  `platform.subscription.terms_not_published`, surfaced the same way as any other domain refusal here.
+- **Dock: «Скасувати» · «Виставити»** (primary). Both disabled while the mutation is in flight.
+- **After issuing**, the form closes and the ledger reloads: a renewal subject's row now carries the invoice
+  line above; a first-purchase subject appears as a new row (a bridge trial, per `IssueSubscriptionInvoice
+  Handler`'s own comment) carrying it. No toast, same reason as every other mutation here — the invoice line
+  appearing on the (possibly new) row is the feedback.
+- **Failure** — the domain key, localized, inside this form, above its dock — same placement rule as the
+  discount form, for the same off-screen reason.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
 
-- **empty** — no subscriptions exist at all (a fresh platform). «Ще немає жодної підписки», no call to
-  action: a subscription is created by a subject buying one, never by an operator here.
+- **empty** — no subscriptions exist at all (a fresh platform). «Ще немає жодної підписки». **No call to
+  action inside the empty state itself** — the header's «Виставити рахунок» key is already the operator's
+  way to create the first row (#5202), so the empty state does not repeat it as a second, redundant entry
+  point.
 - **mutation failure** — the domain's dot-namespaced key, localized, **inside the form**, above its dock;
   the form keeps what was typed so the operator can fix the percent rather than retype the reason. Not at
   the top of the page: a row opened far down a 200-row ledger would put the refusal off-screen, and the
@@ -164,6 +247,12 @@ takes nothing but the subject, so there is nothing to type.
 ## Discrepancies / backlog
 
 - **No subject search.** With the ledger bounded at 200 rows the browser's own find is enough; a search
-  field would be the first piece of a management console this surface should not become.
-- **No charge, refund, or status action.** Everything else about a subscription is the billing lifecycle's
-  own (scheduler, callbacks), and an operator key that mutated status by hand would compete with it.
+  field would be the first piece of a management console this surface should not become. The same gap is
+  why «Виставити рахунок» (#5202) takes a raw subject id rather than a name lookup — there is no directory
+  anywhere in the admin product yet to search against.
+- **No charge, refund, or status action for the acquirer path.** Everything about an acquirer-backed
+  subscription's status is the billing lifecycle's own (scheduler, signed callbacks), and an operator key
+  that mutated it by hand would compete with — and could contradict — that signed evidence. **The
+  no-acquirer invoice path (#5202) is the deliberate exception**, not a silent violation of this line: it has
+  no callback to compete with, so a human confirming settlement is the only mechanism ADR-0020 defines, and
+  this page is where that confirmation happens.

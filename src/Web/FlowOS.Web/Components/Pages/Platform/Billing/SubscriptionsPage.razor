@@ -2,6 +2,7 @@
 @page "/platform/subscriptions"
 @attribute [Authorize]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Security
@@ -27,12 +28,64 @@
 
 <section class="sb" aria-labelledby="sb-region-title">
     <header class="sb-head">
-        <h1 id="sb-region-title" class="sb-title">@Localizer["SubscriptionLedger.Heading"]</h1>
+        <div class="sb-head-row">
+            <h1 id="sb-region-title" class="sb-title">@Localizer["SubscriptionLedger.Heading"]</h1>
+            @if (_state == ListState.Ready)
+            {
+                @* Header, not a row (#5202): issuing a first-purchase invoice has no existing row to
+                   attach to, and a renewal invoice's form is identical either way. *@
+                <button type="button" class="sb-head-act" disabled="@_isMutating" @onclick="BeginIssue">
+                    @Localizer["SubscriptionLedger.IssueInvoice"]
+                </button>
+            }
+        </div>
         @if (_state == ListState.Ready)
         {
             <p class="sb-sub">@CountLine()</p>
         }
     </header>
+
+    @if (_issuingOpen)
+    {
+        @* Not attached to any row — see the header key's own comment above. *@
+        <div class="sb-form">
+            @if (!string.IsNullOrWhiteSpace(_issueMessage))
+            {
+                <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_issueMessage</p>
+            }
+            <label class="sb-fld">
+                <span class="sb-fld-label">@Localizer["SubscriptionLedger.SubjectKindLabel"]</span>
+                <select class="sb-fld-in" @bind="_issueSubjectKind" disabled="@_isMutating">
+                    <option value="@SubscriptionSubjectKind.Studio">@Localizer["SubscriptionLedger.SubjectKindStudio"]</option>
+                    <option value="@SubscriptionSubjectKind.Practitioner">@Localizer["SubscriptionLedger.SubjectKindPractitioner"]</option>
+                </select>
+            </label>
+            <label class="sb-fld">
+                <span class="sb-fld-label">@Localizer["SubscriptionLedger.SubjectIdLabel"]</span>
+                <input class="sb-fld-in" @bind="_issueSubjectId" @bind:event="oninput" disabled="@_isMutating" />
+            </label>
+            <label class="sb-fld">
+                <span class="sb-fld-label">@Localizer["SubscriptionLedger.PeriodLabel"]</span>
+                <select class="sb-fld-in" @bind="_issuePeriod" disabled="@_isMutating">
+                    <option value="@BillingPeriod.Month">@Localizer["SubscriptionLedger.PeriodMonth"]</option>
+                    <option value="@BillingPeriod.SixMonth">@Localizer["SubscriptionLedger.PeriodSixMonth"]</option>
+                    <option value="@BillingPeriod.Year">@Localizer["SubscriptionLedger.PeriodYear"]</option>
+                </select>
+            </label>
+            <label class="sb-fld">
+                <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReferenceLabel"]</span>
+                <input class="sb-fld-in" @bind="_issueReference" @bind:event="oninput" disabled="@_isMutating" maxlength="100" />
+            </label>
+            <div class="sb-dock">
+                <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelIssue">
+                    @Shared["Common.Cancel"]
+                </button>
+                <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating" @onclick="IssueAsync">
+                    @Localizer["SubscriptionLedger.IssueSubmit"]
+                </button>
+            </div>
+        </div>
+    }
 
     @if (_state == ListState.Denied)
     {
@@ -112,12 +165,24 @@
     private string? _loadMessage;
     private string? _grantMessage;
     private string? _removeMessage;
+    private string? _confirmMessage;
+    private string? _issueMessage;
     private bool _isMutating;
     private string? _grantingKey;
     private string? _removingKey;
+    private string? _confirmingKey;
+    private bool _issuingOpen;
     private string _percent = DefaultPercent;
     private string _reason = string.Empty;
     private string _periods = string.Empty;
+    private SubscriptionSubjectKind _issueSubjectKind = SubscriptionSubjectKind.Studio;
+    private string _issueSubjectId = string.Empty;
+    private BillingPeriod _issuePeriod = BillingPeriod.Month;
+    private string _issueReference = string.Empty;
+    // Sourced once at load from the signed-in operator's own identity, never a field on any confirm — the
+    // authorization boundary for ConfirmedBy lives at the caller (#5163's own comment), same source
+    // PrivacyRequestsPage resolves its own operator name from.
+    private string _operator = string.Empty;
 
     // The comp is the case this surface exists for; a partner rate is the rarer one (spec).
     private const string DefaultPercent = "100";
@@ -134,7 +199,20 @@
             return;
         }
 
+        _operator = await ResolveOperatorNameAsync();
+
         await LoadAsync();
+    }
+
+    // Mirrors PrivacyRequestsPage.ResolveOperatorNameAsync — the operator's own signed-in identity, read
+    // once and used for every ConfirmedBy on this page. Never a field a confirm exposes for editing.
+    private async Task<string> ResolveOperatorNameAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return string.Empty;
+
+        var state = await AuthenticationStateTask;
+        return state.User.Identity?.Name ?? string.Empty;
     }
 
     private RenderFragment RenderRow(SubscriptionLedgerRow row) => @<li class="sb-row-item">
@@ -156,6 +234,13 @@
                        rather than a button. *@
                     <span class="sb-disc">@DiscountText(row)</span>
                 }
+                @if (row.HasPendingInvoice)
+                {
+                    @* #5202 — an independent fact about the subject; renders alongside the discount line,
+                       never in its place. At most one Issued invoice can ever exist (IssueInvoice refuses
+                       a second open one), so there is never more than one to show. *@
+                    <span class="sb-inv">@InvoiceText(row)</span>
+                }
                 @if (row.HasAcceptedTerms)
                 {
                     @* #4917 — collapsed by default: evidence retrieved on demand («покажите договір з цим
@@ -173,10 +258,11 @@
                     </details>
                 }
             </span>
-            @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row)))
+            @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row) || row.HasPendingInvoice))
             {
-                @* «Зняти» left of «Знижка»: the take-weighted key stays at the end of the row's reading
-                   flow, and the destructive one is not where the thumb lands by default. *@
+                @* «Зняти» · «Знижка» · «Підтвердити» (#5202): the destructive key stays leftmost, the
+                   take-weighted key («Підтвердити», the money-moving act) stays rightmost of all three,
+                   at the end of the row's reading flow. *@
                 <span class="sb-acts">
                     @if (CanRemove(row))
                     {
@@ -190,6 +276,13 @@
                         <button type="button" class="sb-act" disabled="@_isMutating"
                                 @onclick="@(() => BeginGrant(row))">
                             @Localizer["SubscriptionLedger.Grant"]
+                        </button>
+                    }
+                    @if (row.HasPendingInvoice)
+                    {
+                        <button type="button" class="sb-act" disabled="@_isMutating"
+                                @onclick="@(() => BeginConfirm(row))">
+                            @Localizer["SubscriptionLedger.ConfirmInvoice"]
                         </button>
                     }
                 </span>
@@ -268,6 +361,33 @@
                 </div>
             </div>
         }
+
+        @if (_confirmingKey == KeyOf(row))
+        {
+            @* Same place as the other two, under its own row. A confirm, not a form: the command needs
+               only the subject and the invoice id, both already known from the row. ConfirmedBy is never
+               typed here — it is the signed-in operator's own identity, resolved once at page load. *@
+            <div class="sb-form">
+                @if (!string.IsNullOrWhiteSpace(_confirmMessage))
+                {
+                    <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_confirmMessage</p>
+                }
+                @* No consequence to warn about, unlike «Зняти»: confirming activates or renews the
+                   subscription, which is the point of this ledger entry existing. *@
+                <p class="sb-note"><b>@ConfirmInvoiceText(row)</b></p>
+                <div class="sb-dock">
+                    <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelConfirm">
+                        @Shared["Common.Cancel"]
+                    </button>
+                    @* The take fill: this key IS "the move you came for" — the mirror image of «Зняти»'s
+                       confirm, which uses the escape ink instead. *@
+                    <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating"
+                            @onclick="@(() => ConfirmInvoiceAsync(row))">
+                        @Localizer["SubscriptionLedger.ConfirmInvoiceSubmit"]
+                    </button>
+                </div>
+            </div>
+        }
     </li>;
 
     private async Task LoadAsync()
@@ -308,6 +428,8 @@
     private void BeginGrant(SubscriptionLedgerRow row)
     {
         CancelRemove();
+        CancelConfirm();
+        CancelIssue();
         _grantingKey = KeyOf(row);
         // Prefilled from the row when replacing: an operator amending a period count should not have to
         // retype a reason that is already on the record.
@@ -384,6 +506,8 @@
     private void BeginRemove(SubscriptionLedgerRow row)
     {
         CancelGrant();
+        CancelConfirm();
+        CancelIssue();
         _removingKey = KeyOf(row);
         _removeMessage = null;
     }
@@ -392,6 +516,120 @@
     {
         _removingKey = null;
         _removeMessage = null;
+    }
+
+    private void BeginConfirm(SubscriptionLedgerRow row)
+    {
+        CancelGrant();
+        CancelRemove();
+        CancelIssue();
+        _confirmingKey = KeyOf(row);
+        _confirmMessage = null;
+    }
+
+    private void CancelConfirm()
+    {
+        _confirmingKey = null;
+        _confirmMessage = null;
+    }
+
+    private async Task ConfirmInvoiceAsync(SubscriptionLedgerRow row)
+    {
+        if (_isMutating || row.PendingInvoiceId is not { } invoiceId) return;
+
+        _isMutating = true;
+        _confirmMessage = null;
+
+        try
+        {
+            var result = await Subscriptions.ConfirmInvoiceSettlementAsync(
+                row.SubjectKind, row.SubjectId, invoiceId, _operator, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelConfirm();
+                // The invoice line disappearing and the status/date updating together ARE the feedback.
+                await LoadAsync();
+            }
+            else
+            {
+                _confirmMessage = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Confirming a subscription invoice settlement failed");
+            _confirmMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void BeginIssue()
+    {
+        CancelGrant();
+        CancelRemove();
+        CancelConfirm();
+        _issuingOpen = true;
+        _issueMessage = null;
+        _issueSubjectKind = SubscriptionSubjectKind.Studio;
+        _issueSubjectId = string.Empty;
+        _issuePeriod = BillingPeriod.Month;
+        _issueReference = string.Empty;
+    }
+
+    private void CancelIssue()
+    {
+        _issuingOpen = false;
+        _issueMessage = null;
+    }
+
+    private async Task IssueAsync()
+    {
+        if (_isMutating) return;
+
+        // Parsed here, validated by the aggregate: a malformed id is not a domain refusal (the command
+        // takes a Guid), so the page must answer for itself.
+        if (!Guid.TryParse(_issueSubjectId, out var subjectId))
+        {
+            _issueMessage = Localizer["SubscriptionLedger.ErrSubjectIdInvalid"];
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_issueReference))
+        {
+            _issueMessage = Localizer["SubscriptionLedger.ErrReferenceRequired"];
+            return;
+        }
+
+        _isMutating = true;
+        _issueMessage = null;
+
+        try
+        {
+            var result = await Subscriptions.IssueInvoiceAsync(
+                _issueSubjectKind, subjectId, _issuePeriod, _issueReference, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelIssue();
+                // The invoice line appearing on the (possibly new) row IS the feedback.
+                await LoadAsync();
+            }
+            else
+            {
+                _issueMessage = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Issuing a subscription invoice failed");
+            _issueMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
     }
 
     private async Task RemoveAsync(SubscriptionLedgerRow row)
@@ -445,6 +683,22 @@
         "platform.subscription.discount_periods_invalid" => Localizer["SubscriptionLedger.ErrPeriodsInvalid"],
         "platform.subscription.invalid_transition" => Localizer["SubscriptionLedger.ErrCancelled"],
         "platform.subscription.not_found" => Localizer["SubscriptionLedger.ErrNotFound"],
+        // #5202 — IssueSubscriptionInvoiceHandler / ConfirmSubscriptionInvoiceSettlementHandler refusals.
+        // invoice_amount_invalid is not mapped: the amount is computed from SubscriptionPlanPricing, never
+        // typed by the operator, so it is not a refusal this form's own input can provoke — it falls
+        // through to the generic error like any other invariant this UI cannot cause.
+        "platform.subscription.invoice_reference_required" => Localizer["SubscriptionLedger.ErrReferenceRequired"],
+        "platform.subscription.invoice_already_open" => Localizer["SubscriptionLedger.ErrInvoiceAlreadyOpen"],
+        "platform.subscription.terms_not_published" => Localizer["SubscriptionLedger.ErrTermsNotPublished"],
+        "platform.subscription.terms_changed" => Localizer["SubscriptionLedger.ErrTermsChanged"],
+        "platform.subscription.invoice_not_found" => Localizer["SubscriptionLedger.ErrInvoiceNotFound"],
+        "platform.subscription.invoice_already_confirmed" => Localizer["SubscriptionLedger.ErrInvoiceAlreadyConfirmed"],
+        // Reachable only if ResolveOperatorNameAsync ever resolves an empty identity — SubscriptionInvoice
+        // .Confirm's own guard on ConfirmedBy. Named rather than left to fall through to the generic error,
+        // so a broken confirm reads as itself instead of masquerading as an unrelated failure.
+        "platform.subscription.invoice_confirmer_required" => Localizer["SubscriptionLedger.ErrConfirmerRequired"],
+        "platform.subscription.cancelled_subscription_requires_resubscription" =>
+            Localizer["SubscriptionLedger.ErrCancelledRequiresResubscription"],
         _ => Shared["Common.UnexpectedError"],
     };
 
@@ -457,13 +711,26 @@
     // carrying a comp keeps this key, which is exactly the row an operator needs to be able to clear.
     private static bool CanRemove(SubscriptionLedgerRow row) => row.HasDiscount;
 
-    private bool IsOpen(SubscriptionLedgerRow row) => _grantingKey == KeyOf(row) || _removingKey == KeyOf(row);
+    private bool IsOpen(SubscriptionLedgerRow row) =>
+        _grantingKey == KeyOf(row) || _removingKey == KeyOf(row) || _confirmingKey == KeyOf(row);
 
     private string RemoveConfirmText(SubscriptionLedgerRow row) => string.Format(
         CultureInfo.CurrentCulture,
         Localizer["SubscriptionLedger.RemoveConfirm"],
         row.DiscountPercentOff,
         row.DiscountReason);
+
+    private string InvoiceText(SubscriptionLedgerRow row) => string.Format(
+        CultureInfo.CurrentCulture,
+        Localizer["SubscriptionLedger.InvoicePending"],
+        row.PendingInvoiceReference,
+        Money.FromKopecks(row.PendingInvoiceAmountKopecks ?? 0).ToDisplay());
+
+    private string ConfirmInvoiceText(SubscriptionLedgerRow row) => string.Format(
+        CultureInfo.CurrentCulture,
+        Localizer["SubscriptionLedger.ConfirmInvoiceConfirm"],
+        row.PendingInvoiceReference,
+        Money.FromKopecks(row.PendingInvoiceAmountKopecks ?? 0).ToDisplay());
 
     private static string KeyOf(SubscriptionLedgerRow row) => $"{row.SubjectKind}:{row.SubjectId}";
 

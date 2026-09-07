@@ -80,6 +80,49 @@ public sealed class ListSubscriptionsQueryHandlerTests
         Assert.Null(grandfatheredRow.TermsAcceptanceOrderId);
     }
 
+    // #5202 — the operator's read of a pending bank-transfer invoice (#5163).
+    [Fact]
+    public async Task ASubscriptionWithAnOpenInvoice_CarriesIt_AndOneWithNoneCarriesNull()
+    {
+        var withInvoice = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro,
+            BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+        var invoiceId = withInvoice.IssueInvoice("INV-2026-04", 480000, Now);
+
+        var withoutInvoice = Subscription.StartTrial(
+            SubscriptionSubject.Practitioner(new PlatformActorId(Guid.NewGuid())), SubscriptionPlan.Pro,
+            BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+
+        var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(withInvoice, withoutInvoice));
+        var rows = (await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None)).Items;
+
+        var invoicedRow = rows.Single(r => r.SubjectKind == SubscriptionSubjectKind.Studio);
+        Assert.Equal(invoiceId, invoicedRow.PendingInvoiceId);
+        Assert.Equal("INV-2026-04", invoicedRow.PendingInvoiceReference);
+        Assert.Equal(480000, invoicedRow.PendingInvoiceAmountKopecks);
+
+        var plainRow = rows.Single(r => r.SubjectKind == SubscriptionSubjectKind.Practitioner);
+        Assert.Null(plainRow.PendingInvoiceId);
+        Assert.Null(plainRow.PendingInvoiceReference);
+        Assert.Null(plainRow.PendingInvoiceAmountKopecks);
+    }
+
+    // A CONFIRMED invoice is settled, not pending — it must not still read as "awaiting confirmation".
+    [Fact]
+    public async Task AConfirmedInvoice_IsNotReportedAsPending()
+    {
+        var subscription = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro,
+            BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+        var invoiceId = subscription.IssueInvoice("INV-2026-04", 480000, Now);
+        subscription.ConfirmInvoiceSettlement(invoiceId, "danylo@example.com", Now);
+
+        var handler = new ListSubscriptionsQueryHandler(new FakeSubscriptionRepository(subscription));
+        var row = Assert.Single((await handler.HandleAsync(new ListSubscriptionsQuery(), CancellationToken.None)).Items);
+
+        Assert.Null(row.PendingInvoiceId);
+    }
+
     [Fact]
     public async Task AnEmptyPlatform_ReturnsAnEmptyLedger_NotAFailure()
     {
