@@ -281,7 +281,16 @@ public static class PlatformInfrastructureExtensions
         {
             var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
                 FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions>>().Value;
-            client.BaseAddress = new Uri(o.BaseUrl);
+            // #5344 — the blank fallback is NOT defensive noise, it is what keeps a missing SMS setting
+            // from taking down the sign-in doors. This lambda runs when the typed client is CONSTRUCTED,
+            // so `new Uri("")` throws during the DI resolve of ISmsSender — before TurboSmsSender exists
+            // and long before its IsConfigured guard can refuse. SendPhoneVerificationCodeHandler is a
+            // parameter of both doors (#5147, #5322), so an unset key answered every sign-in with a 500.
+            // Mirrors the LiqPay and Monobank transports, which have resolved blank this way all along.
+            var baseUrl = string.IsNullOrWhiteSpace(o.BaseUrl)
+                ? FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions.DefaultBaseUrl
+                : o.BaseUrl;
+            client.BaseAddress = new Uri(baseUrl);
             client.Timeout = TimeSpan.FromSeconds(10);
         });
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IPhoneVerificationCodeRepository,
