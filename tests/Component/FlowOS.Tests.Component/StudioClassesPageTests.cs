@@ -492,6 +492,35 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-week-row"));
     }
 
+    // #5263 — #5253 fixed the grid's ANCHOR and GROUPING to run on the studio day, but left the fetch
+    // window's boundary at UTC midnight of the studio-local date. A slot in the 2-3 hour gap between
+    // studio midnight and UTC midnight is correctly grouped onto the window's first day but never
+    // fetched at all — it silently disappears. Fixed studio instant (00:30 Kyiv Friday, same as the
+    // anchor test) so the two boundaries provably differ rather than agreeing by coincidence of the
+    // run's wall-clock hour.
+    [Fact]
+    public void WeekFetch_UsesTheStudioDayBoundary_NotUtcMidnight()
+    {
+        var studioMidnightPassed = new DateTimeOffset(2027, 1, 14, 22, 30, 0, TimeSpan.Zero);
+        var studioClock = new FlowOS.Web.Scheduling.StudioTime(
+            new ConfigurationBuilder().Build(), new FixedClock(studioMidnightPassed));
+        Services.AddSingleton(studioClock);
+
+        DateTimeOffset capturedFrom = default, capturedTo = default;
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(
+            [], onFetch: (from, to) => (capturedFrom, capturedTo) = (from, to)));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+
+        SwitchTo(cut, 0); // Week
+
+        // Studio Friday 2027-01-15 → week Monday 2027-01-11. Its studio midnight is 2027-01-10T22:00Z
+        // (Kyiv +2 in winter) — two hours before the UTC-midnight boundary the bug used.
+        var studioMidnight = studioClock.StartOfDay(new DateTime(2027, 1, 11));
+        cut.WaitForAssertion(() => Assert.Equal(studioMidnight, capturedFrom));
+        Assert.NotEqual(new DateTimeOffset(2027, 1, 11, 0, 0, 0, TimeSpan.Zero), capturedFrom);
+        Assert.Equal(studioClock.StartOfDay(new DateTime(2027, 1, 18)), capturedTo);
+    }
+
     // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
     private static void SwitchTo(IRenderedComponent<StudioClassesPage> cut, int index)
     {
@@ -780,12 +809,16 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     private sealed class FakePublicScheduleClient(
-        PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null, TrialClassPolicyResult? trial = null) : IPublicScheduleClient
+        PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null, TrialClassPolicyResult? trial = null,
+        Action<DateTimeOffset, DateTimeOffset>? onFetch = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(
+        {
+            onFetch?.Invoke(from, to);
+            return Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(
                 resolves ? ("Demo Studio", slots, trial ?? TrialClassPolicyResult.Disabled) : (null, [], TrialClassPolicyResult.Disabled));
+        }
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)

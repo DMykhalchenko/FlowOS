@@ -455,8 +455,8 @@ else
     {
         var (from, to) = _view switch
         {
-            PublicCalendarView.Week => (ToUtc(WeekStart), ToUtc(WeekStart.AddDays(7))),
-            PublicCalendarView.Month => (ToUtc(MonthGridStart), ToUtc(MonthGridStart.AddDays(42))),
+            PublicCalendarView.Week => (StudioDayStart(WeekStart), StudioDayStart(WeekStart.AddDays(7))),
+            PublicCalendarView.Month => (StudioDayStart(MonthGridStart), StudioDayStart(MonthGridStart.AddDays(42))),
             _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
         };
         var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
@@ -465,7 +465,10 @@ else
         return name;
     }
 
-    private static DateTimeOffset ToUtc(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+    // #5253 fixed the grid's anchor and grouping to run on the studio day; the fetch boundary must use
+    // the same StudioTime.StartOfDay cutoff, or a class near studio midnight is grouped onto a day the
+    // query never fetched (#5263).
+    private DateTimeOffset StudioDayStart(DateOnly day) => StudioTime.StartOfDay(day.ToDateTime(TimeOnly.MinValue));
 
     private async Task OnViewChanged(int index)
     {
