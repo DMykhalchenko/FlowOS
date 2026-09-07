@@ -75,7 +75,9 @@ back to the manual scroll-and-shoot workaround by hand.
 
 ### The third shape, and the one an assertion does NOT save you from: reading a representation that transforms what you are measuring (#3543)
 
-Both traps above are about the **subject** being stale. This one is about the **observation**: the check
+The staleness traps above (stale server, stale browser) are about the **subject** being stale — the tall-page
+capture trap immediately before this one is a capture failure, not staleness. This one is about the
+**observation**: the check
 reads something that *looks like* the thing it is asserting on, but has already changed it. The verdict is
 then confident, precise, and about something else. The first three landed in a single session, the fourth
 months later, the fifth months after that — each found by accident, none by the check that was supposedly

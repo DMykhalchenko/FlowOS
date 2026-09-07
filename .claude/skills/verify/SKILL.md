@@ -85,7 +85,7 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
 
 | Read this | When |
 |---|---|
-| `references/measurement-traps.md` | Before trusting any screenshot or assertion — the four ways a run lies |
+| `references/measurement-traps.md` | Before trusting any screenshot or assertion — the ways a run lies |
 | `references/browser-containers.md` | Starting the pinned headless Chrome, or the second container that can hover (#4053) |
 | `references/sweeps-and-claims.md` | Running the claims DoD gate, or a full-page sweep |
 | `references/runtime-diagnosis.md` | A live bug: logs, traces, metrics — "empty cell", "nothing happened" |
