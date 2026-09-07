@@ -148,20 +148,27 @@ function buildLooseFiles() {
 // component into the reachability closure and silently defeating the self-test below. Class/id tokens
 // in this codebase use `-` freely (BEM-ish), so the real "is this a whole token" boundary is
 // "neither side is a word character OR a hyphen" — a negative lookaround, not `\b`.
-function classDefined(text, token) {
+//
+// `sigil` ('.' or '#') picks WHICH attribute/selector kind to look for — a class token is real if it
+// appears in a `class="..."` attribute or a `.token` CSS rule, an id token only if it appears in an
+// `id="..."` attribute or a `#token` CSS rule. Checking a class attribute for an id token (or vice
+// versa) would report every real `#id` selector as missing regardless of whether the id exists (#5282).
+function tokenDefined(text, sigil, token) {
   const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const boundary = '(?<![\\w-])';
   const boundaryEnd = '(?![\\w-])';
-  const cssSelectorRe = new RegExp(`\\.${boundary}${escaped}${boundaryEnd}`);
-  const classAttrRe = new RegExp(`class="[^"]*${boundary}${escaped}${boundaryEnd}[^"]*"`);
-  return cssSelectorRe.test(text) || classAttrRe.test(text);
+  const sigilEscaped = sigil === '.' ? '\\.' : '#';
+  const attrName = sigil === '#' ? 'id' : 'class';
+  const cssSelectorRe = new RegExp(`${sigilEscaped}${boundary}${escaped}${boundaryEnd}`);
+  const attrRe = new RegExp(`${attrName}="[^"]*${boundary}${escaped}${boundaryEnd}[^"]*"`);
+  return cssSelectorRe.test(text) || attrRe.test(text);
 }
 
 function tokensOf(selector) {
   const tokens = [];
   const re = /([.#])([\w-]+)/g;
   let m;
-  while ((m = re.exec(selector))) tokens.push(m[2]);
+  while ((m = re.exec(selector))) tokens.push({ sigil: m[1], name: m[2] });
   return tokens;
 }
 
@@ -183,12 +190,12 @@ function closureText(byComponent, anchorNames) {
   return combined;
 }
 
-function findAnchorComponents(byComponent, looseFiles, token) {
+function findAnchorComponents(byComponent, looseFiles, sigil, token) {
   const names = [];
   for (const [name, entry] of byComponent) {
-    if (classDefined(entry.razorText, token) || classDefined(entry.cssText, token)) names.push(name);
+    if (tokenDefined(entry.razorText, sigil, token) || tokenDefined(entry.cssText, sigil, token)) names.push(name);
   }
-  const looseHits = looseFiles.filter((f) => classDefined(f.text, token)).map((f) => path.relative(REPO_ROOT, f.path));
+  const looseHits = looseFiles.filter((f) => tokenDefined(f.text, sigil, token)).map((f) => path.relative(REPO_ROOT, f.path));
   return { names, looseHits };
 }
 
@@ -199,9 +206,10 @@ function checkSelectorScoped(selector, byComponent, looseFiles) {
   if (tokens.length === 0) return null; // no class/id token to check (e.g. a bare tag or attribute selector)
 
   const [anchor, ...rest] = tokens;
-  const { names: anchorComponents, looseHits: anchorLooseHits } = findAnchorComponents(byComponent, looseFiles, anchor);
+  const { names: anchorComponents, looseHits: anchorLooseHits } = findAnchorComponents(byComponent, looseFiles, anchor.sigil, anchor.name);
   if (anchorComponents.length === 0 && anchorLooseHits.length === 0) {
-    return { missingToken: anchor, detail: 'no component or stylesheet under src/Web renders/defines this class at all' };
+    const kind = anchor.sigil === '#' ? 'id' : 'class';
+    return { missingToken: anchor.name, detail: `no component or stylesheet under src/Web renders/defines this ${kind} at all` };
   }
   if (rest.length === 0) return null; // single-token selector — anchor existing anywhere is enough
 
@@ -213,14 +221,14 @@ function checkSelectorScoped(selector, byComponent, looseFiles) {
     : looseFiles.map((f) => f.text).join('\n');
 
   for (const token of rest) {
-    if (!classDefined(scopeText, token)) {
-      const globalHit = [...byComponent.values()].some((e) => classDefined(e.razorText, token) || classDefined(e.cssText, token))
-        || looseFiles.some((f) => classDefined(f.text, token));
+    if (!tokenDefined(scopeText, token.sigil, token.name)) {
+      const globalHit = [...byComponent.values()].some((e) => tokenDefined(e.razorText, token.sigil, token.name) || tokenDefined(e.cssText, token.sigil, token.name))
+        || looseFiles.some((f) => tokenDefined(f.text, token.sigil, token.name));
       return {
-        missingToken: token,
+        missingToken: token.name,
         detail: globalHit
-          ? `not reachable from "${anchor}" (component: ${anchorComponents.join(', ') || '—'}) within ${MAX_CLOSURE_DEPTH} hops — the token exists elsewhere in src/Web, which usually means the component that used to wire them together was swapped out (the FlowOS#4104 shape)`
-          : `not reachable from "${anchor}" and not found anywhere else under src/Web either`,
+          ? `not reachable from "${anchor.name}" (component: ${anchorComponents.join(', ') || '—'}) within ${MAX_CLOSURE_DEPTH} hops — the token exists elsewhere in src/Web, which usually means the component that used to wire them together was swapped out (the FlowOS#4104 shape)`
+          : `not reachable from "${anchor.name}" and not found anywhere else under src/Web either`,
       };
     }
   }
@@ -269,9 +277,26 @@ function selfTest() {
   const looseFiles = buildLooseFiles();
 
   const bogusSelector = '.definitely-does-not-exist-check-drift-selftest-4347';
+  const bogusIdSelector = '#definitely-does-not-exist-check-drift-selftest-5282';
   const bogusPath = '.claude/skills/verify/scripts/definitely-does-not-exist-4347.js';
   const knownGoodSelector = '.dms-row';
   const knownGoodPath = '.claude/skills/verify/scripts/_cdp.js';
+  // #5282: an #id selector's anchor token was resolved as a class regardless of sigil, so it was
+  // checked against `class="..."` attributes and `.token` CSS rules instead of `id="..."` and
+  // `#token` — a real id could never satisfy that check, and every #id selector reported stale
+  // permanently. This is the exact live selector cited in the bug report
+  // (probe-5267-sheet-email-detail.js, SignInPage.razor's `<form id="af-email" ...>`).
+  const knownGoodIdSelector = '#af-email input[name="Email"]';
+  // knownGoodIdSelector above is a single-token selector — the anchor path, not the "rest" loop
+  // (checkSelectorScoped's per-non-anchor-token check). No selector actually swept from
+  // .claude/skills/verify/scripts/*.js exercises an #id as a NON-anchor token today (the only other
+  // real #id usage, in _cdp.js, is passed through JSON.stringify(variable) and never extracted by
+  // SELECTOR_CALL_PATTERNS at all), so these two synthetic cases cover that branch directly: anchor
+  // `.auth-fields` is the real class on SignInPage.razor's `<form id="af-email" class="auth-fields …">`,
+  // so `#af-email` as the non-anchor token must resolve within that same component's reachability
+  // closure, and a bogus non-anchor id must still be reported missing.
+  const knownGoodCompoundIdSelector = '.auth-fields #af-email';
+  const knownBadCompoundIdSelector = '.auth-fields #definitely-does-not-exist-check-drift-selftest-5282-nested';
   // The exact historical regression #4347 was filed over: this selector's anchor (.disc-gate) is real
   // (DisciplineGate.razor), but FlowOS#4104 swapped its child from DisciplineChips to
   // DisciplineMultiSelect — DisciplineChips.razor(.css) still exists on disk, UNWIRED, so `.chip`/
@@ -283,8 +308,12 @@ function selfTest() {
 
   const results = [
     { name: 'bogus selector is reported missing', ok: checkSelectorScoped(bogusSelector, byComponent, looseFiles) !== null },
+    { name: 'bogus #id selector is reported missing', ok: checkSelectorScoped(bogusIdSelector, byComponent, looseFiles) !== null },
     { name: 'bogus path is reported missing', ok: checkPath(bogusPath) === false },
     { name: 'known-good selector is NOT reported missing', ok: checkSelectorScoped(knownGoodSelector, byComponent, looseFiles) === null },
+    { name: 'known-good #id selector is NOT reported missing (#5282)', ok: checkSelectorScoped(knownGoodIdSelector, byComponent, looseFiles) === null },
+    { name: 'compound selector, non-anchor #id token: known-good is NOT reported missing (#5282)', ok: checkSelectorScoped(knownGoodCompoundIdSelector, byComponent, looseFiles) === null },
+    { name: 'compound selector, non-anchor #id token: unknown id IS reported missing (#5282)', ok: checkSelectorScoped(knownBadCompoundIdSelector, byComponent, looseFiles) !== null },
     { name: 'known-good path is NOT reported missing', ok: checkPath(knownGoodPath) === true },
     { name: 'the actual #4346/#4347 stale selector IS reported missing (reachability, not global search)', ok: checkSelectorScoped(knownStaleSelector, byComponent, looseFiles) !== null },
     { name: 'the CURRENT wired selector is NOT reported missing', ok: checkSelectorScoped(knownWiredSelector, byComponent, looseFiles) === null },
