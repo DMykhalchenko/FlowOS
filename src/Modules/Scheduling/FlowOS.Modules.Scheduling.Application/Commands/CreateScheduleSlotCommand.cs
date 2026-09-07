@@ -137,33 +137,11 @@ public sealed class CreateScheduleSlotHandler
         return ScheduleSlotDto.From(slot);
     }
 
-    // DEC-094 rule 2 (#4626) — a practitioner holding a live HostLease for this venue and hall creates
-    // events that are THEIRS; everyone else creates the studio's. Read from Scheduling's own projection of
-    // Leasing's grants, never from Leasing itself: no module in this graph blocks a write on another module
-    // being reachable, which is why PractitionerAvailability is local too (DEC-098).
-    //
-    // Null, not SlotOwner.Studio(...), when there is no grant: ScheduleSlot.CreateCore is the one place
-    // ownership is decided, and letting it apply its own default keeps that true.
-    private async Task<SlotOwner?> ResolveOwnerAsync(
+    // DEC-094 rule 2 (#4626) — see HostLeaseOwnership for the shared rule; CreateSlotSeriesCommand
+    // resolves the same way, once, for the whole series.
+    private Task<SlotOwner?> ResolveOwnerAsync(
         CreateScheduleSlotCommand command, TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
-    {
-        if (command.CreatedByActorId is not { } actorId)
-            return null;
-
-        // The clock is read HERE rather than swept into the row: whether a grant authorises anything is
-        // Active plus the moment, and a job that writes that down can disagree with the clock (DEC-098).
-        // #4653 — read ONCE and passed to both the query and the decision, so the two cannot answer about
-        // different instants; the repository narrows to that window in SQL and AuthorisesAt still decides.
-        var now = DateTimeOffset.UtcNow;
-
-        var grants = await _grants
-            .ListForActorAsync(tenantId, actorId, now, cancellationToken)
-            .ConfigureAwait(false);
-
-        return grants.Any(g => g.AuthorisesAt(now, hallId))
-            ? SlotOwner.Practitioner(actorId)
-            : null;
-    }
+        => HostLeaseOwnership.ResolveAsync(_grants, tenantId, hallId, command.CreatedByActorId, cancellationToken);
 
     // The named space, or the studio's own. A studio always has at least one (created with it, #2534) —
     // if it somehow has none, say so plainly rather than silently creating a class that happens nowhere.

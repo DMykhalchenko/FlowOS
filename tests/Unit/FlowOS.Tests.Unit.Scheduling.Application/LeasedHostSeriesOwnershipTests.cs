@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+// #5357 — CreateSlotSeriesCommand had NO CreatedByActorId at all, so a practitioner's recurring class
+// under an accepted host-lease was unconditionally studio-owned even after the single-slot path (#4626)
+// learned to resolve it. Same rule as LeasedHostSlotOwnershipTests, applied to the series path: one
+// resolution, at creation time, shared by every generated occurrence.
+public sealed class LeasedHostSeriesOwnershipTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddMinutes(5);
+    private static readonly DateTimeOffset End = Start.AddHours(1);
+
+    private static async Task<(FakeScheduleSlotRepository Repo, FakeHallRepository Halls, HallId HallId)> SeedAsync()
+    {
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Default Studio Space", 100);
+        await halls.AddAsync(hall, CancellationToken.None);
+        return (new FakeScheduleSlotRepository(), halls, hall.Id);
+    }
+
+    private static LeasedHostGrant Grant(HallId? hallId, DateTimeOffset from, DateTimeOffset to) =>
+        LeasedHostGrant.Project(Guid.NewGuid(), Tenant, Teacher, hallId, rateKopecks: 50_000, from, to, DateTimeOffset.UtcNow);
+
+    private static async Task<IReadOnlyList<ScheduleSlot>> CreateSeriesAsync(
+        FakeScheduleSlotRepository repo,
+        FakeHallRepository halls,
+        FakeLeasedHostGrantRepository grants,
+        PlatformActorId? actorId,
+        int occurrenceCount = 3)
+    {
+        var handler = new CreateSlotSeriesHandler(repo, halls, new FakeDisciplineTaxonomyReader(), grants);
+        var dtos = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(
+                Tenant, "Morning Flow", Start, End, 10, RecurrenceFrequency.Weekly, "Hatha",
+                OccurrenceCount: occurrenceCount, CreatedByActorId: actorId),
+            CancellationToken.None);
+
+        var slots = new List<ScheduleSlot>();
+        foreach (var dto in dtos)
+            slots.Add(await repo.FindAsync(new ScheduleSlotId(dto.Id), Tenant, CancellationToken.None)
+                ?? throw new InvalidOperationException("slot not persisted"));
+        return slots;
+    }
+
+    [Fact]
+    public async Task APractitionerWithALiveGrant_OwnsEveryOccurrenceInTheSeries()
+    {
+        var (repo, halls, hallId) = await SeedAsync();
+        var grants = new FakeLeasedHostGrantRepository();
+        grants.Add(Grant(hallId, Start.AddDays(-1), Start.AddDays(60)));
+
+        var slots = await CreateSeriesAsync(repo, halls, grants, Teacher);
+
+        Assert.Equal(3, slots.Count);
+        Assert.All(slots, slot => Assert.Equal(SlotOwner.Practitioner(Teacher), slot.Owner));
+    }
+
+    [Fact]
+    public async Task AnActorWithNoGrant_LeavesTheWholeSeriesWithTheStudio()
+    {
+        var (repo, halls, _) = await SeedAsync();
+
+        var slots = await CreateSeriesAsync(repo, halls, new FakeLeasedHostGrantRepository(), Teacher);
+
+        Assert.All(slots, slot => Assert.Equal(SlotOwner.Studio(Tenant), slot.Owner));
+    }
+
+    [Fact]
+    public async Task NoActorAtAll_LeavesTheWholeSeriesWithTheStudio()
+    {
+        var (repo, halls, hallId) = await SeedAsync();
+        var grants = new FakeLeasedHostGrantRepository();
+        grants.Add(Grant(hallId, Start.AddDays(-1), Start.AddDays(60)));
+
+        var slots = await CreateSeriesAsync(repo, halls, grants, actorId: null);
+
+        Assert.All(slots, slot => Assert.Equal(SlotOwner.Studio(Tenant), slot.Owner));
+    }
+}
