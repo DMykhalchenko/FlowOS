@@ -110,9 +110,8 @@
         if (_openSectionId is not null && !Tabs.Any(t => t.Section?.Id == _openSectionId))
             _openSectionId = null;
 
-        // The PAGE can move the active feed out from under an open section — tapping «Стрічка» on the
-        // dock returns to the anchor (ShellDockState.RequestFeedHome → FeedPage.GoToAnchorAsync), and a
-        // facet switch resets to it too. Neither goes through this component, so without this the section
+        // The PAGE can move the active feed out from under an open section — a facet switch resets it
+        // to the anchor. That doesn't go through this component, so without this the section
         // stayed open around a feed that is not in it: the ring marked one of ITS cells aria-selected
         // while the drum showed «Актуальне», and «Актуальне» was not on the displayed ring at all
         // (#4800 review). The ring follows the feed; it never outranks it.

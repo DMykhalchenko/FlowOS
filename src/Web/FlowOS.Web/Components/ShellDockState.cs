@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 namespace FlowOS.Web.Components;
 
 // Contextual nav-dock (page-canon §shell, component-canon §contextual dock): while a settings/editor
-// surface is open, the three nav keys (Feed·Calendar·Profile) are replaced by Close·Guide·Save.
+// surface is open, the three nav keys (Workspace·Calendar·Profile) are replaced by Close·Guide·Save.
 // The page Enter()s the context on init and Exit()s on dispose; MainLayout consumes Changed to drive
 // FlowDock. Scoped per circuit, like ShellGateState.
 public sealed class ShellDockState
@@ -24,14 +24,6 @@ public sealed class ShellDockState
     public bool GuideOpen { get; private set; }
 
     public event Action? Changed;
-
-    // Dock return-to-anchor (#2904): the Стрічка dock key raises this when tapped while already on
-    // /me/feed (a same-page nav is a no-op), and FeedPage handles it by re-centring the ring on
-    // «Актуальне» and scrolling the drum to «зараз» — the «tap active tab = go home» convention. Distinct
-    // from Changed (the contextual-dock re-render signal); this is a one-shot action, carries no state.
-    public event Action? FeedHomeRequested;
-
-    public void RequestFeedHome() => FeedHomeRequested?.Invoke();
 
     public void Enter(DockContext context)
     {

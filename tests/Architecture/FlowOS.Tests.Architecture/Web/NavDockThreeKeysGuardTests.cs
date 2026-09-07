@@ -3,11 +3,12 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Стрічка · Календар ·
+/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Воркспейс · Календар ·
 /// Профіль (page-canon §shell, TRC-SHELL-OS-001). Role-specific surfaces (teacher Розклад,
 /// host Студія) are projections inside Feed/Calendar, never extra dock items. A fourth key —
 /// or a renamed destination — fails here. (The contextual dock that swaps the keys for
 /// Закрити/Guide/Save while an editor is open is a separate component and not in scope.)
+/// Воркспейс replaced Стрічка as the home key in #5335 — see docs/ui/pages/workspace/spec.md.
 /// </summary>
 public sealed class NavDockThreeKeysGuardTests
 {
@@ -17,10 +18,10 @@ public sealed class NavDockThreeKeysGuardTests
     private static readonly Regex DockKey =
         new(@"class=""dk-key\b", RegexOptions.Compiled);
 
-    // Feed and Calendar are fixed hrefs; the Профіль key resolves per role (page-canon §5a) to the
+    // Workspace and Calendar are fixed hrefs; the Профіль key resolves per role (page-canon §5a) to the
     // practitioner profile or the student profile, so both role destinations must be present.
     private static readonly string[] FixedDestinations =
-        { "/me/feed", "/calendar" };
+        { "/me/workspace", "/calendar" };
 
     private static readonly string[] RoleProfileDestinations =
         { "/practitioner/profile", "/me/profile" };
@@ -33,7 +34,7 @@ public sealed class NavDockThreeKeysGuardTests
 
         Assert.True(
             keyCount == 3,
-            $"The nav-dock must render exactly three keys (Стрічка · Календар · Профіль); "
+            $"The nav-dock must render exactly three keys (Воркспейс · Календар · Профіль); "
             + $"FlowDock.razor declares {keyCount}. Role surfaces are projections inside "
             + $"Feed/Calendar, never extra dock items (page-canon §shell).");
     }
@@ -52,7 +53,7 @@ public sealed class NavDockThreeKeysGuardTests
         Assert.True(
             missing.Count == 0,
             $"The nav-dock keys must point to the canonical destinations; missing: "
-            + $"{string.Join(", ", missing)} (Feed=/me/feed, Calendar=/calendar, "
+            + $"{string.Join(", ", missing)} (Workspace=/me/workspace, Calendar=/calendar, "
             + $"Profile=/practitioner/profile|/me/profile per role).");
     }
 

@@ -2,21 +2,21 @@
 
 | field | value |
 |---|---|
-| **Route** | `/me/workspace` *(proposed — not yet wired; no `.razor` exists)* |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WorkspacePage.razor` — not yet created (#5335) |
+| **Route** | `/me/workspace` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WorkspacePage.razor` |
 | **Layout** | StudentMeLayout (same shell family as `/me/feed`) |
 | **Auth** | auth |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | pending — spec + mockup done, `.razor` not started |
+| **Status** | shipped (#5335) |
 
 ## What this is
 
 A **role-aware app-launcher grid**: one squircle tile per destination the actor's active facet can
 reach, iOS-homescreen-style (4 tiles/row on mobile). Owner-requested (Danylo, 2026-09-07, iterated
 live as an Artifact preview before landing here) because the `/me/feed` ring's own scaling limit —
-Host resolves 19 cells, Teacher 16 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`) — doesn't
+Host resolves 19 cells, Teacher 17 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`) — doesn't
 page well by swipe alone. The grid shows every reachable destination **at once**, zero gestures,
 instead of one-at-a-time by ratchet.
 
@@ -67,18 +67,27 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Абонемент** (`/me/membership`) · **Мої записи** (`/me/bookings`) · **Моя історія** (`/me/history`) · **Дисципліни** (`/me/settings/disciplines`) | 7 | 2 |
-| Teacher | `TeacherRankOrder` (16) | — | 16 | 4 |
+| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Дисципліни** (`/me/settings/disciplines`) | 4 | 1 |
+| Teacher | `TeacherRankOrder` (17 — includes «Учні»/`NewStudentsId`, restored by #4953 after this table was first drafted) | — | 17 | 5 |
 | Host | `HostRankOrder` (19, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
-**The extra tiles are Student-only, and deliberately not a generic per-role filler.** The first
+**The extra tile is Student-only, and deliberately not a generic per-role filler.** The first
 attempt at fixing Student's sparse 3-tile screen added 4 *universal* app tiles (Calendar/Profile/
 Settings/Support) to every role. The owner rejected this on sight: Calendar and Profile are already
 **dock keys**, so repeating them in the grid is the exact "same button twice on one screen" problem
-being solved. The corrected fix adds only what's genuinely missing — four of the Student's **own
-existing pages** (`Components/Pages/Student/{MyMembershipPage,MyBookingsPage,MyHistoryPage,
-DisciplinesSettingsPage}.razor`) that are real, shipped routes today but have no entry point outside
-being buried under settings/profile. Teacher and Host get nothing added: they were never sparse, and
+being solved.
+
+**#5335 implementation review found the second attempt made the same mistake for a different
+reason.** The corrected fix as drafted here added four of the Student's "own existing pages"
+(`Components/Pages/Student/{MyMembershipPage,MyBookingsPage,MyHistoryPage,
+DisciplinesSettingsPage}.razor`), on the claim that they were real, shipped routes with no entry
+point outside settings/profile. Three of the four are not: `MyMembershipPage`/`MyBookingsPage`/
+`MyHistoryPage` are dead-end redirect stubs to `/me/profile` and `/me/feed` respectively, folded
+there by #2903/#2912 — well before this spec was drafted. Wiring tiles to them would have reproduced
+the exact duplicate-destination problem this section already rejected once, just via a stale
+premise instead of a universal-filler one. Only `DisciplinesSettingsPage` (`/me/settings/disciplines`)
+is a real, standalone, currently-unsurfaced page, so it is the Student's only extra tile — Student's
+grid is 4 tiles (1 row), not 7. Teacher and Host get nothing added: they were never sparse, and
 inventing filler for them would reproduce the same mistake in the other direction.
 
 ## Layout
@@ -98,32 +107,30 @@ inventing filler for them would reproduce the same mistake in the other directio
 ## States
 
 `ready` (grid) only, for this pass. `loading`/`empty`/`error` are open — an "empty" case barely
-exists (Student's 7-tile floor, feed + extras, is the minimum any facet resolves) but is not yet
-designed.
+exists (Student's 4-tile floor, feed + the Дисципліни extra, is the minimum any facet resolves) but
+is not yet designed.
 
 ## Discrepancies / backlog
 
-- **Not wired to a route yet.** No `.razor` should be written until the open questions below are
-  settled — this spec is mockup-first per the UI canon-change discipline.
+- **Wired (#5335).** `WorkspacePage.razor` implements `/me/workspace`; the dock's first key is now
+  literally labelled "Воркспейс" and routes there (below resolves the nav-entry-point question this
+  section used to leave open).
 - **`docs/ui/pages/me/feed/mockup.html`'s illustrative dock updated** (this task) to show
   `Воркспейс · Календар · Профіль`, so the two mockups agree.
-- **`page-canon.md` §1's dock law (line ~26) deliberately NOT touched by this task.** That paragraph
-  is the ratified, test-backed destination law — `FlowDock.razor`'s hardcoded `/calendar`/etc. hrefs,
-  `AccountRedirectTests` (guards `/` and post-login resolving to `/me/feed`), `PageTitleSuffixTests`
-  all key off it. Replacing "Стрічка = the home" with "Воркспейс = the home" there is a real
-  routing/redirect change with its own test blast radius (mirroring #2230's own scope when it made
-  the *opposite* change, calendar→feed) — it needs its own Feature, not a mockup task's sign-off.
-  This spec and the illustrative mockups above record the **intent**; `page-canon.md` and the actual
-  redirect/dock code are out of scope here, explicitly, until that Feature exists.
+- **`page-canon.md` §1's dock law (line ~26) updated for the dock key only (#5335); the post-login/`/`
+  redirect stays untouched.** The dock destination sentence now names Воркспейс as the dock's home
+  key. `AccountRedirectTests` (guards `/` and post-login resolving to `/me/feed`) was deliberately
+  **not** touched — replacing the actual landing route is the bigger, separately-scoped change this
+  section originally flagged (mirroring #2230's own scope when it made the *opposite* change,
+  calendar→feed), and #5335's acceptance criteria named only the dock key. Whether Workspace should
+  also become the post-login landing is still open, for a future Feature.
 - **Open questions for the owner:**
-  - Nav entry point to `/me/workspace` — is the dock's first key now literally labelled "Воркспейс",
-    or does "Стрічка" get renamed in place and point at the new route? (This spec assumes the former,
-    matching the artifact iteration, but the dock spec itself hasn't been touched to confirm it.)
   - Per-tile badge/count (unread, pending) — the ring shows counts today (`FlowFeedGroupBar`'s `cnt`);
     does a workspace tile need the same? The mockup includes an illustrative badge on 3 tiles
     (Клієнти/Черга/Сповіщення) as a sketch, not a ratified treatment.
   - Does `FlowFeedAssist`'s empty-state catalog interact with this page at all, or is it purely a
     ring concern now that the ring is one tap away instead of the landing surface? Not addressed here.
 - Related: `../me/feed/spec.md` (the ring this now sits in front of), #2902/#2904 (ring fan-out),
-  #2230 (feed-is-home — the decision this page's dock change most directly revises), #5330 (epic),
+  #2230 (feed-is-home — the decision this page's dock-key change touches without revising; the
+  post-login landing #2230 ratified is still `/me/feed`, see Discrepancies above), #5330 (epic),
   §0/§7 (`component-canon.md`).

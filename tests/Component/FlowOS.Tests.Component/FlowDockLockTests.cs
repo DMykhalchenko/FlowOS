@@ -13,7 +13,7 @@ public sealed class FlowDockLockTests : FlowOSTestContext
 
         Assert.DoesNotContain("is-locked", cut.Markup);
         Assert.DoesNotContain("dock-lock", cut.Markup);
-        Assert.Contains("href=\"/me/feed\"", cut.Markup);
+        Assert.Contains("href=\"/me/workspace\"", cut.Markup);
     }
 
     [Fact]

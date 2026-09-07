@@ -1,0 +1,113 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/workspace"
+@layout StudentMeLayout
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@inject IActiveFeedStore FeedStore
+@inject ActiveFacetRoles FacetRoles
+@inject ActiveFacetState Facets
+@implements IDisposable
+
+@* docs/ui/pages/workspace/spec.md — the app-launcher grid. One squircle tile per destination the
+   actor's active facet can reach (FeedGroupPolicy's own per-role rank order, the same source the
+   Стрічка ring resolves from — this is a second PROJECTION of that set, not a competing one), plus
+   Student's one genuinely-unsurfaced page (Дисципліни). The spec's original Абонемент/Мої
+   записи/Моя історія extras were dropped (#5335 review): those three routes are dead-end redirects
+   folded into /me/profile and /me/feed by #2903/#2912, not standalone pages — wiring tiles to them
+   would have duplicated destinations already reachable from the dock/grid, the exact problem this
+   page's design already rejected once for a role-agnostic filler set. *@
+
+<PageTitle>@Localizer["Workspace.PageTitle"]</PageTitle>
+
+<div class="ws-shell">
+    <p class="ws-eyebrow">@Localizer["Workspace.Eyebrow"]</p>
+    <h1 class="ws-title">@Localizer["Workspace.Title"]</h1>
+
+    @if (_tiles.Count > 0)
+    {
+        <div class="ws-grid" role="list">
+            @foreach (var tile in _tiles)
+            {
+                <a class="ws-tile" role="listitem" href="@tile.Href">
+                    <span class="ws-sq" aria-hidden="true">@WorkspaceTileIcons.For(tile.IconId)</span>
+                    <span class="ws-lbl">@tile.Label</span>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Inject]
+    private IStringLocalizer<PublicResource> Localizer { get; set; } = null!;
+
+    private sealed record Tile(string IconId, string Label, string Href);
+
+    private IReadOnlyList<Tile> _tiles = [];
+
+    protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (actor is null || !Guid.TryParse(actor, out var actorGuid))
+        {
+            _tiles = [];
+            return;
+        }
+        var actorId = new PlatformActorId(actorGuid);
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid)
+            ? new TenantId(tenantGuid)
+            : null;
+
+        var roles = await FacetRoles.EffectiveRolesAsync(user);
+        var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
+
+        var tiles = groups
+            .Select(g => new Tile(
+                g.Id,
+                Localizer[g.LabelKey].Value,
+                g.Id == FeedGroupPolicy.ActualId ? "/me/feed" : $"/me/feed?group={g.Id}"))
+            .ToList();
+
+        // Student is the only sparse role (3 feed cells) — its own genuinely-unsurfaced page
+        // (Дисципліни) is added. Teacher/Host get nothing extra: they were never sparse.
+        //
+        // `roles` always carries FlowOSRoles.Student (ActiveFacetRoles.EffectiveRolesAsync — everyone
+        // is a consumer, the facet is not activated, it is simply had), so testing `roles.Contains`
+        // here would add the extra tile to a Teacher/Host grid too. The question is which facet is
+        // ACTIVE right now, not which roles are held — Facets.Active null means unresolved, which
+        // reads as the consumer/Student view, same convention EffectiveRolesAsync itself uses.
+        if (Facets.Active is null or AppFacet.Student)
+        {
+            tiles.Add(new Tile(
+                "disciplines",
+                Localizer["Workspace.ExtraDisciplines"].Value,
+                "/me/settings/disciplines"));
+        }
+
+        _tiles = tiles;
+    }
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Facets.Changed -= OnFacetChanged;
+}
