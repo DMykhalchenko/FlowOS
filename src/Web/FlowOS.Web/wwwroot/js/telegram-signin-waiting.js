@@ -12,18 +12,25 @@
 
     var POLL_MS = 2000;
 
+    // Module-level, NOT a marker attribute on the element. `blazor.web.js` patches this page's DOM
+    // back to the server's markup after load, so an attribute this script writes does not survive —
+    // which made the first version's re-entrancy guard silently useless (#5304). The script is
+    // re-evaluated on a real navigation, which is the only case where re-arming is correct.
+    var armed = false;
+
     function start() {
         var el = document.getElementById('tg-wait');
         if (!el) return;
 
-        // One loop per element. `start` runs from DOMContentLoaded and again from `enhancedload`, and
-        // two loops against one code would double the request rate for no extra answer.
-        if (el.getAttribute('data-polling') === '1') return;
-        el.setAttribute('data-polling', '1');
+        // One loop per document. `start` runs from DOMContentLoaded and again from `enhancedload`,
+        // and two loops against one code would double the request rate for no extra answer.
+        if (armed) return;
+        armed = true;
 
         var statusUrl = el.getAttribute('data-status-url');
         var completeUrl = el.getAttribute('data-complete-url');
-        if (!statusUrl || !completeUrl) return;
+        var deadUrl = el.getAttribute('data-dead-url');
+        if (!statusUrl || !completeUrl || !deadUrl) return;
 
         var stopped = false;
 
@@ -47,12 +54,17 @@
                     }
 
                     // Dead is not a reason to keep asking — the code is spent, expired, or was never
-                    // this browser's. Say so: leaving «waiting» on screen for a code that will never
-                    // resolve is the same silence #5304 was filed about, one step further in.
+                    // this browser's. Leaving «waiting» on screen for a code that will never resolve
+                    // is the same silence #5304 was filed about, one step further in, so the person
+                    // goes back to the door and is told.
+                    //
+                    // A NAVIGATION rather than a copy swap, and that is measured: `blazor.web.js`
+                    // patches this statically-rendered DOM back to the server's markup after load, so
+                    // the first version's `el.textContent = …` was silently reverted — the poll ran,
+                    // the answer arrived, the page still said «Чекаємо на Telegram…».
                     if (status.progress === 'Dead') {
                         stopped = true;
-                        var dead = el.getAttribute('data-dead-text');
-                        if (dead) el.textContent = dead;
+                        window.location.href = deadUrl;
                         return;
                     }
 

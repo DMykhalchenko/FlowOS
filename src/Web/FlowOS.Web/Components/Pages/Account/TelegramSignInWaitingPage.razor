@@ -25,15 +25,22 @@
     <p class="auth-lede">@Localizer["TelegramWaiting.Lede"]</p>
 
     @* The live half. `data-*` rather than an inline script: CSP is `script-src 'self'` with no
-       'unsafe-inline' (SecurityHeadersMiddleware), so the page hands the script its two URLs through
-       attributes and the script finds this element by id. *@
+       'unsafe-inline' (SecurityHeadersMiddleware), so the page hands the script its URLs through
+       attributes and the script finds this element by id.
+
+       BOTH outcomes are NAVIGATIONS, and that is measured rather than stylistic. `blazor.web.js`
+       patches this statically-rendered DOM back to the server's markup once it loads, so a script
+       that answered a dead code by rewriting this element's text had its rewrite silently undone —
+       the poll ran, the answer arrived, and the page still said «Чекаємо на Telegram…» (measured on
+       a live dev server, #5304). A navigation cannot be patched away, and the door already words the
+       failure it lands on. *@
     <p id="tg-wait"
        class="auth-hint"
        role="status"
        aria-live="polite"
        data-status-url="@StatusUrl"
        data-complete-url="@CompleteUrl"
-       data-dead-text="@Localizer["TelegramWaiting.Dead"]">@Localizer["TelegramWaiting.Waiting"]</p>
+       data-dead-url="@DeadUrl">@Localizer["TelegramWaiting.Waiting"]</p>
 
     <div class="auth-util">
         <AuthLangTheme />
@@ -71,6 +78,7 @@
     private string DeepLink = string.Empty;
     private string StatusUrl = string.Empty;
     private string CompleteUrl = string.Empty;
+    private string DeadUrl = string.Empty;
 
     protected override void OnInitialized()
     {
@@ -94,5 +102,10 @@
         DeepLink = $"https://t.me/{bot.BotUsername}?start={Uri.EscapeDataString(Code)}";
         StatusUrl = $"/account/telegram-signin/status?code={Uri.EscapeDataString(Code)}";
         CompleteUrl = TelegramSignInEndpoints.CompletePathFor(Code);
+
+        // Where a spent, expired, unknown or hijacked code sends the person: back to the door, with
+        // the code the completion endpoint has always used for exactly these four. It had no copy
+        // until #5304 — #5286 worded the door's other two Telegram refusals and missed this one.
+        DeadUrl = "/account/sign-in?error=telegram_link_expired";
     }
 }

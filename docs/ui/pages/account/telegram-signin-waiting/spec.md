@@ -38,14 +38,31 @@ Copy → `.auth-util` → `AuthDock`, the canon order this funnel already uses. 
 
 No fields: there is nothing to type on this screen.
 
+`.auth-alt` follows the dock in DOM order, which reads two ways by width and both are right: the dock
+is `position: fixed` on mobile, so the quiet link floats above it; at ≥768px the dock is static inside
+the card and the link sits below it, exactly where the door puts its own `.auth-foot`.
+
 ## Behaviour
 
 | Element | Behaviour |
 |---|---|
 | «Відкрити Telegram» | `href="https://t.me/<bot>?start=<code>"` with **`target="_blank" rel="noopener"`**. The `_blank` is the fix, not a nicety — see Purpose. |
-| status line (`#tg-wait`) | `role="status" aria-live="polite"`. Polls `/account/telegram-signin/status?code=…` every 2s from `wwwroot/js/telegram-signin-waiting.js` and navigates the tab to the completion the moment the answer is `Ready`. |
+| status line (`#tg-wait`) | `role="status" aria-live="polite"`, and it has **one** wording. Polls `/account/telegram-signin/status?code=…` every 2s from `wwwroot/js/telegram-signin-waiting.js`; on `Ready` it navigates to the completion, on `Dead` it navigates back to the door with `?error=telegram_link_expired`. |
 | «Я підтвердив у Telegram» (`.auth-alt`) | A plain link to `/account/telegram-signin/complete?code=…`. The floor under the poll: a browser that blocks the fetch must still be able to finish. |
 | «Назад» | `/account/sign-in`. A person who opened Telegram and changed their mind would otherwise have no exit but browser Back. |
+
+**Both outcomes are NAVIGATIONS, and that is measured rather than stylistic.** The first
+implementation answered `Dead` by rewriting this element's text, and `blazor.web.js` patched the
+rewrite away once it loaded — the poll ran, the answer arrived, and the page still said «Чекаємо на
+Telegram…» (live dev server, #5304). **A static-SSR page's DOM is not the script's to keep**: Blazor
+patches it back to the server's markup, silently, so anything a script writes there — including a
+re-entrancy marker attribute, which is how the first version's guard became a no-op — is temporary.
+A navigation cannot be patched away, and the door already words the failure it lands on.
+
+**`telegram_link_expired` had no copy until this change.** `CompleteAsync` has redirected with it
+since #5136, and #5286 — which worded `telegram_unavailable` and `telegram_session_lost` — missed it
+and `telegram_no_account` both. Under the door's `_ => null` arm that meant **no banner at all**: the
+same silence #5286 was filed about, in the same door. Both are worded now.
 
 **Static SSR with a plain script, not a circuit.** The page's whole job is to survive being backgrounded
 while the person switches to the Telegram app and back; a Blazor circuit that drops in that interval
@@ -72,7 +89,7 @@ read "not resolved" as "over" would give up mid-registration.
 | empty | N/A. |
 | waiting on an external actor | **the page's whole subject** — the status line, polite-live. |
 | mutation success | leaves the page: a real navigation to `…/complete`, which issues the cookie and routes on to `/me/feed` or `/account/secure-your-account`. |
-| mutation failure | leaves the page: the completion redirects back to the door with `telegram_link_expired` / `telegram_session_lost`, which [`../sign-in/spec.md`](../sign-in/spec.md) already words. |
+| mutation failure | leaves the page: the poll's `Dead`, and the completion's own refusals, land on the door with `telegram_link_expired` / `telegram_session_lost` / `telegram_no_account`. |
 | unavailable | no `?code=` → the door with `telegram_session_lost`; bot not configured → `telegram_unavailable`. Neither gets copy of its own here: both are someone who arrived by hand or on a stale bookmark, and starting again is the only thing either can do. |
 
 ## Discrepancies / backlog

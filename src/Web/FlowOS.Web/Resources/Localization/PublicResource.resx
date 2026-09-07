@@ -3710,7 +3710,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TelegramWaiting.AlreadyConfirmed" xml:space="preserve">
     <value>I confirmed it in Telegram</value>
   </data>
-  <data name="TelegramWaiting.Dead" xml:space="preserve">
-    <value>That link is no longer usable. Go back and start again.</value>
+  <data name="SignIn.Error.TelegramLinkExpired" xml:space="preserve">
+    <value>That Telegram link is no longer usable. Start again here.</value>
+  </data>
+  <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
+    <value>That Telegram account is not connected to a FlowOS account.</value>
   </data>
 </root>

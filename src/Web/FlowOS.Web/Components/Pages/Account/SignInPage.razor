@@ -358,6 +358,11 @@
         // nothing retries it, «session lost» is recoverable by starting again in this browser.
         "telegram_unavailable"     => Localizer["SignIn.Error.TelegramUnavailable"].Value,
         "telegram_session_lost"    => Localizer["SignIn.Error.TelegramSessionLost"].Value,
+        // #5304 — the OTHER two the same endpoint has always emitted, and #5286 missed both: under
+        // that same `_ => null` arm they were silent too. The waiting page's poll now sends a dead
+        // code here deliberately rather than rewriting its own copy, so this arm is load-bearing.
+        "telegram_link_expired"    => Localizer["SignIn.Error.TelegramLinkExpired"].Value,
+        "telegram_no_account"      => Localizer["SignIn.Error.TelegramNoAccount"].Value,
         "google_no_email"          => Localizer["SignIn.Error.GoogleNoEmail"].Value,
         "google_link_failed"       => Localizer["SignIn.Error.GoogleLinkFailed"].Value,
         "google_create_failed"     => Localizer["SignIn.Error.GoogleCreateFailed"].Value,

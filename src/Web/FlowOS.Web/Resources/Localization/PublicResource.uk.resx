@@ -3710,7 +3710,10 @@
   <data name="TelegramWaiting.AlreadyConfirmed" xml:space="preserve">
     <value>Я підтвердив у Telegram</value>
   </data>
-  <data name="TelegramWaiting.Dead" xml:space="preserve">
-    <value>Це посилання більше не діє. Поверніться назад і почніть заново.</value>
+  <data name="SignIn.Error.TelegramLinkExpired" xml:space="preserve">
+    <value>Це посилання в Telegram більше не діє. Почніть заново тут.</value>
+  </data>
+  <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
+    <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
   </data>
 </root>
