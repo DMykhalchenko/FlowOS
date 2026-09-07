@@ -35,7 +35,7 @@ async function fieldValue(send) {
 }
 
 (async () => {
-  const { send, close } = await connect(PORT);
+  const { send } = await connect(PORT);
   await setup(send, {});
 
   const report = [];

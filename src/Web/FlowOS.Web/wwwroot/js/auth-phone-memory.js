@@ -28,7 +28,7 @@
         // the one this closes.
         try {
             return window.localStorage.getItem(KEY);
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -36,7 +36,7 @@
     function write(value) {
         try {
             if (value) window.localStorage.setItem(KEY, value);
-        } catch (e) {
+        } catch {
             // Ignored: remembering is a courtesy, and failing to is not a failure of the sign-in.
         }
     }
