@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Application.Registry;
@@ -57,16 +58,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
     {
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = connection is null ? new FakePageConnectionRepository() : new FakePageConnectionRepository(connection);
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(binding),
-            connection is null ? new FakePageConnectionRepository() : new FakePageConnectionRepository(connection),
+            pages,
             new FakeTemplateRegistry(template),
             new FakeClientRepository(client),
             new FakeMessengerSender(sendResult),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         return (outcome, notification);
@@ -198,16 +202,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection());
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
-            new FakePageConnectionRepository(MakeConnection()),
+            pages,
             new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         Assert.False(outcome);
@@ -227,16 +234,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection());
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
-            new FakePageConnectionRepository(MakeConnection()),
+            pages,
             new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         Assert.True(outcome);
@@ -254,16 +264,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection());
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
-            new FakePageConnectionRepository(MakeConnection()),
+            pages,
             new FakeTemplateRegistry(TaggedTemplate),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         Assert.True(outcome);
@@ -311,6 +324,80 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.True(notification.WillRetry);
     }
 
+    // #5024 — ProviderError is the one failure reason that means "the connection itself just misbehaved",
+    // so it is the one that degrades the MessengerPageConnection; the adapter's classified code becomes
+    // the studio-facing DegradeReason.
+    [Fact]
+    public async Task ProcessOneAsync_ProviderError_MarksThePageConnectionDegraded_WithTheClassifiedCode()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var connection = MakeConnection();
+
+        var (outcome, _) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
+            TaggedTemplate, client: null,
+            MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_401"));
+
+        Assert.False(outcome);
+        Assert.Equal(MessengerPageConnectionStatus.Degraded, connection.Status);
+        Assert.Equal("meta_401", connection.DegradeReason);
+    }
+
+    // A ProviderError the adapter could not classify (no HTTP status available, e.g. a transport
+    // exception) still degrades the connection — the classification is a nicer DegradeReason, not a
+    // precondition for recording the transition at all.
+    [Fact]
+    public async Task ProcessOneAsync_ProviderErrorWithNoClassifiedCode_DegradesWithAGenericReason()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var connection = MakeConnection();
+
+        await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
+            TaggedTemplate, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError));
+
+        Assert.Equal(MessengerPageConnectionStatus.Degraded, connection.Status);
+        Assert.Equal("meta_error", connection.DegradeReason);
+    }
+
+    // #5024 — the other three failure reasons are precondition failures the worker (or the adapter's own
+    // pre-checks) already caught, not evidence the Page's token/session misbehaved. Marking Degraded for
+    // these would tell a studio to reconnect a Page that was never the problem.
+    [Theory]
+    [InlineData(MessengerSendFailureReason.OutsideWindow)]
+    [InlineData(MessengerSendFailureReason.TemplateNotApproved)]
+    [InlineData(MessengerSendFailureReason.PageNotConnected)]
+    public async Task ProcessOneAsync_NonProviderFailure_DoesNotTouchThePageConnectionHealth(MessengerSendFailureReason reason)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var connection = MakeConnection();
+
+        await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
+            TaggedTemplate, client: null, MessengerSendResult.Failed(reason));
+
+        Assert.Equal(MessengerPageConnectionStatus.Connected, connection.Status);
+        Assert.Null(connection.DegradeReason);
+    }
+
+    // #5024 — a Degraded connection is deliberately still attempted (see the worker's own comment), so a
+    // send that gets through past that point is the recovery signal; nothing else clears Degraded today.
+    [Fact]
+    public async Task ProcessOneAsync_SendSucceeds_MarksThePageConnectionHealthy()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var connection = MakeConnection();
+        connection.MarkDegraded("meta_401", DateTimeOffset.UtcNow.AddMinutes(-5));
+
+        var (outcome, _) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
+            TaggedTemplate, client: null, MessengerSendResult.Sent("provider-msg-recovered"));
+
+        Assert.True(outcome);
+        Assert.Equal(MessengerPageConnectionStatus.Connected, connection.Status);
+        Assert.Null(connection.DegradeReason);
+    }
+
     // The gate is the binding's OWN Page, not "any Page on this surface": a studio that moved from Page A
     // to Page B leaves bindings naming A, and sending to A's URL with B's token fails at Meta.
     [Fact]
@@ -338,16 +425,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection(MessengerSurface.Instagram));
 
         await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: true, MessengerSurface.Instagram)),
-            new FakePageConnectionRepository(MakeConnection(MessengerSurface.Instagram)),
+            pages,
             new FakeTemplateRegistry(TaggedTemplate),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         Assert.Equal(Psid, sender.LastPsid);
@@ -376,15 +466,18 @@ public sealed class MessengerNotificationDispatchWorkerTests
         // The Messenger one fails for want of a Page; the other two are untouched by that.
         foreach (var notification in due)
         {
+            var pages = new FakePageConnectionRepository();
             await MessengerNotificationDispatchWorker.ProcessOneAsync(
                 notification,
                 new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
-                new FakePageConnectionRepository(),
+                pages,
                 new FakeTemplateRegistry(TaggedTemplate),
                 new FakeClientRepository(),
                 new FakeMessengerSender(MessengerSendResult.Sent("never")),
                 new MarkNotificationSentHandler(notifications),
                 new MarkNotificationFailedHandler(notifications),
+                new MarkMessengerPageDegradedHandler(pages),
+                new MarkMessengerPageHealthyHandler(pages),
                 CancellationToken.None);
         }
 
@@ -405,16 +498,19 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var notification = MakeRequest($"actor:{actor.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection(MessengerSurface.Facebook)); // Instagram is not connected
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(instagram, facebook),
-            new FakePageConnectionRepository(MakeConnection(MessengerSurface.Facebook)), // Instagram is not connected
+            pages,
             new FakeTemplateRegistry(TaggedTemplate),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
             CancellationToken.None);
 
         Assert.True(outcome);

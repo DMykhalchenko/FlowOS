@@ -145,8 +145,15 @@ public sealed class OrphanedHandlerGuardTests
         // (BindMessengerIdentityHandler) does the create/reconnect job this handler used to do, as part of
         // resolving a Pending binding. The old handler had no gap left to fill, so it and its dead command
         // were deleted outright (docs/architecture/messenger-identity-binding.md updated to match).
-        ["MarkMessengerPageDegradedHandler"] = "#5024 — its adapter decides a connection is degraded",
-        ["MarkMessengerPageHealthyHandler"] = "#5024 — its adapter decides a connection is healthy",
+        // #5024 (2026-09-07): MarkMessengerPageDegradedHandler/MarkMessengerPageHealthyHandler are REMOVED
+        // from this list — the "its adapter decides" citation named a caller that never existed.
+        // MetaGraphMessengerSender now classifies a Send API failure's HTTP status (401/429/503 -> a
+        // "meta_*" code, else generic) instead of only Meta's JSON error envelope, and
+        // MessengerNotificationDispatchWorker.ProcessOneAsync calls both handlers around every send:
+        // ProviderError -> MarkMessengerPageDegradedHandler, a send that gets through -> always
+        // MarkMessengerPageHealthyHandler (a Degraded connection is still attempted, so success there IS
+        // the recovery signal — mirrors PractitionerCalendarPullSyncJob's TenantIntegration.MarkDegraded
+        // precedent, minus its Syncing tri-state, which MessengerPageConnection has no equivalent of).
 
         // ── Newly visible once the enumeration stopped starting from the registration (#3664) ──────────
         // These thirteen were invisible to the old guard PRECISELY BECAUSE they are unregistered. Nine of
