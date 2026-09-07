@@ -31,6 +31,12 @@ internal sealed class PlatformTelegramBindingRepository : IPlatformTelegramBindi
         PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PlatformTelegramBindings
             .Where(b => b.ActorId == actorId && b.ActivatedAtUtc != null && b.RevokedAtUtc == null)
+            // Newest activation first. Unordered until #5292: harmless while the only caller revoked the
+            // whole list, and NOT harmless once callers began taking the first row to send a sign-in or
+            // recovery code to (#5290/#5292) — two active rows would then pick a Telegram account by
+            // whatever order Postgres returned. Ordered here rather than at each call site so the two
+            // cannot disagree, which they already did.
+            .OrderByDescending(b => b.ActivatedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

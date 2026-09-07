@@ -45,7 +45,9 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
     {
         _factory = factory;
         _factory.Sms.Sent.Clear();
+        _factory.Sms.IsConfigured = true;
         _factory.Bot.Sent.Clear();
+        _factory.Bot.FailSends = false;
     }
 
     // The behaviour the task exists for.
@@ -145,6 +147,67 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
         Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == bound.Value);
     }
 
+    // Found in review of #5292, and the sharpest test in this file. The three answers above are equal
+    // only while SMS is HEALTHY; the leak lives in the failure. On a stand with a working bot and no
+    // TurboSMS credential — which is every stand today (#5284) — the first version of this change
+    // answered `phase=code` to a number with Telegram and `?error=` to every other number, because only
+    // the SMS branch could fail visibly. That is a working unauthenticated oracle for both facts the
+    // design forbids leaking, and no test with an always-succeeding SMS sender can see it.
+    [Fact]
+    public async Task WithNoSmsProviderButAWorkingBot_TheDoorStillAnswersIdenticallyForEveryNumber()
+    {
+        var bound = AccountPhoneKey.Create("+380671234607");
+        var unbound = AccountPhoneKey.Create("+380671234608");
+        var unknown = AccountPhoneKey.Create("+380679999602");
+        await CreateAccountAsync(bound, telegramChatId: 900_007);
+        await CreateAccountAsync(unbound, telegramChatId: null);
+
+        _factory.Sms.IsConfigured = false;
+
+        using var client = NewClient();
+        var boundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", bound.Value));
+        var unboundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", unbound.Value));
+        var unknownResponse = await PostAsync(client, DoorSend, ("PhoneNumber", unknown.Value));
+
+        var boundLocation = WithoutPhone(boundResponse.Headers.Location!.OriginalString);
+        Assert.Equal(boundLocation, WithoutPhone(unboundResponse.Headers.Location!.OriginalString));
+        Assert.Equal(boundLocation, WithoutPhone(unknownResponse.Headers.Location!.OriginalString));
+        Assert.DoesNotContain("error=", boundLocation);
+
+        // The premise: the SMS branch really was taken and really did refuse for two of the three, so the
+        // equality above is three answers to three different fates, not three identical no-ops.
+        Assert.Empty(_factory.Sms.Sent);
+        Assert.Single(_factory.Bot.Sent);
+    }
+
+    // The other half of the same rule: a chat the bot can no longer reach (blocked, or the Telegram
+    // account deleted) must not be visible either — and must not be answered with an SMS, which DEC-122
+    // ruling 3 forbids on this door. The person is left without a code, which is a real dead end raised
+    // on #5292 as a question for DEC-122; this test pins the CURRENT ruling so a change to it is a
+    // deliberate one rather than a silent drift.
+    [Fact]
+    public async Task ABoundChatTheBotCannotReach_IsNotVisible_AndIsNotAnsweredWithAnSms()
+    {
+        var bound = AccountPhoneKey.Create("+380671234609");
+        var unknown = AccountPhoneKey.Create("+380679999603");
+        await CreateAccountAsync(bound, telegramChatId: 900_009);
+
+        _factory.Bot.FailSends = true;
+
+        using var client = NewClient();
+        var boundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", bound.Value));
+        var unknownResponse = await PostAsync(client, DoorSend, ("PhoneNumber", unknown.Value));
+
+        Assert.Equal(
+            WithoutPhone(unknownResponse.Headers.Location!.OriginalString),
+            WithoutPhone(boundResponse.Headers.Location!.OriginalString));
+
+        // No SMS was bought for the number whose Telegram send failed — only for the one that never had
+        // a binding at all.
+        Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == bound.Value);
+        Assert.Contains(_factory.Sms.Sent, m => m.To == unknown.Value);
+    }
+
     // DoD: the confirm step has no channel branch of its own. The code the bot delivered is verified by
     // the same `VerifyPhoneVerificationCodeHandler` an SMS code goes through, and signs the person in.
     [Fact]
@@ -239,7 +302,7 @@ public sealed class SignInDoorChannelWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _dbSeed = "signin-channel-" + Guid.NewGuid().ToString("N");
 
-    public CapturingSmsSender Sms { get; } = new();
+    public SwitchableSmsSender Sms { get; } = new();
     public CapturingPlatformTelegramBotSender Bot { get; } = new();
     public InMemoryPlatformTelegramBindingRepository Bindings { get; } = new();
 
@@ -315,14 +378,24 @@ public sealed class CapturingPlatformTelegramBotSender : IPlatformTelegramBotSen
 {
     public List<(long ChatId, string Text)> Sent { get; } = [];
 
+    /// A chat the bot can no longer reach — the person blocked it, or deleted that Telegram account.
+    /// The real sender swallows the Telegram error and returns false; nothing throws.
+    public bool FailSends { get; set; }
+
     public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
     {
+        if (FailSends)
+            return Task.FromResult(false);
+
         Sent.Add((chatId, text));
         return Task.FromResult(true);
     }
 
     public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
     {
+        if (FailSends)
+            return Task.FromResult(false);
+
         Sent.Add((chatId, text));
         return Task.FromResult(true);
     }
@@ -355,7 +428,27 @@ public sealed class InMemoryPlatformTelegramBindingRepository : IPlatformTelegra
     public Task<IReadOnlyList<PlatformTelegramBinding>> ListActiveByActorAsync(
         PlatformActorId actorId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>(
-            _bindings.Where(b => b.ActorId == actorId && b.IsActive).ToList());
+            _bindings
+                .Where(b => b.ActorId == actorId && b.IsActive)
+                .OrderByDescending(b => b.ActivatedAtUtc)
+                .ToList());
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// Like <c>CapturingSmsSender</c>, but able to say it is NOT configured — the state every stand is
+/// actually in (#5284: no TurboSMS credential has ever been filed), and the one the enumeration test
+/// below needs. A capturing sender that always succeeds cannot reach the branch where the two channels
+/// answer differently, which is exactly how the leak this suite now covers got written.
+public sealed class SwitchableSmsSender : ISmsSender
+{
+    public List<SmsMessage> Sent { get; } = [];
+
+    public bool IsConfigured { get; set; } = true;
+
+    public Task<bool> SendAsync(SmsMessage message, CancellationToken cancellationToken)
+    {
+        Sent.Add(message);
+        return Task.FromResult(true);
+    }
 }

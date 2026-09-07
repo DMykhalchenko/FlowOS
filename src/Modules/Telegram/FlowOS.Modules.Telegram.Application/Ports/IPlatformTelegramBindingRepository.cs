@@ -19,9 +19,11 @@ public interface IPlatformTelegramBindingRepository
     /// activation is the one that describes the account as it is now.</summary>
     Task<PlatformTelegramBinding?> FindActiveByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken);
 
-    /// <summary>Every binding this person currently verifies with. Plural, and read as a set, because
-    /// activating a new one must supersede ALL the older ones — a single "find the newest" would leave
-    /// the rest able to change the account's verified phone (found in review of #4823).</summary>
+    /// <summary>Every binding this person currently verifies with, newest activation first. Plural, and
+    /// read as a set, because activating a new one must supersede ALL the older ones — a single "find the
+    /// newest" would leave the rest able to change the account's verified phone (found in review of
+    /// #4823). The ORDER is guaranteed since #5292, for the callers that take the first row to deliver a
+    /// code to rather than to revoke.</summary>
     Task<IReadOnlyList<PlatformTelegramBinding>> ListActiveByActorAsync(
         PlatformActorId actorId, CancellationToken cancellationToken);
 

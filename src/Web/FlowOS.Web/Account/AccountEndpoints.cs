@@ -324,6 +324,7 @@ public static class AccountEndpoints
         IPlatformTelegramBindingRepository telegramBindings,
         IPlatformTelegramBotSender telegramSender,
         IOptions<PlatformTelegramBotOptions> platformBotOptions,
+        ILoggerFactory loggerFactory,
         IDataProtectionProvider dataProtection,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorRequest request,
@@ -351,23 +352,38 @@ public static class AccountEndpoints
         // there is nothing here to retry with, and ruling 3's prohibition is on reacting to a FAILURE,
         // which this never does. A Telegram send that fails is not answered with an SMS.
         //
-        // Nothing about the choice is visible from outside. Both branches end on the same redirect below,
-        // and the code step's own copy names no channel ("We sent a code to {0}"), so the door does not
-        // become an oracle for whether a number is known — nor for the second fact a channel name would
-        // leak, which is whether that account uses Telegram (the enumeration class #5249 is open about).
+        // Nothing about the choice is visible from outside, and that is a stronger requirement than it
+        // looks: it governs the FAILURES too, not just the happy path. Found in review of this change —
+        // the first version answered a failed SMS with `?error=` while the Telegram branch could not fail
+        // visibly at all, so on a stand with a bot and no TurboSMS credential (which is EVERY stand today,
+        // #5284) the door answered `phase=code` to numbers that had Telegram and `?error=` to every other
+        // number. That is a working unauthenticated oracle for both facts this must not leak: whether the
+        // number is registered, and whether that account uses Telegram (#5249).
+        //
+        // So a delivery failure is logged and never rendered — the treatment recovery already gives it
+        // (`HandleForgotPasswordPhone`), and for the same reason. The one thing that IS surfaced is a
+        // stand with no channel at all, below: that answer does not vary by number, so it carries no
+        // signal, and it is the one #5284 needed to see.
+        var botConfigured = platformBotOptions.Value.IsConfigured;
         var telegramChatId = await ResolveActiveTelegramChatIdAsync(
-            phoneKey, userManager, telegramBindings, platformBotOptions.Value, ct);
+            phoneKey, userManager, telegramBindings, botConfigured, ct);
 
         if (telegramChatId is not null)
         {
-            // The result is deliberately unused. A failed send must NOT be answered with an SMS here
-            // (DEC-122 ruling 3), and it must not be answered with an error either: the door's response
-            // cannot depend on anything it learned about this number, and reaching this branch at all is
-            // already a fact about the number. Recovery makes the opposite call, for the reason its own
-            // call site records.
-            await SendPhoneVerificationCodeViaTelegramAsync(
+            // Not answered with an SMS (DEC-122 ruling 3) and not answered on screen (above) — but not
+            // discarded either: an active binding whose chat is gone (the person deleted that Telegram
+            // account, or blocked the bot) makes this door a silent dead end for an account that has no
+            // password and no email to fall back on, and the log is the only place that can say so.
+            // Raised on #5292 as a question for DEC-122 rather than answered here.
+            var delivered = await SendPhoneVerificationCodeViaTelegramAsync(
                 telegramChatId.Value, phoneKey, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, ct);
+
+            if (!delivered)
+            {
+                loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
+                    "Sign-in code could not be delivered to the bound Telegram chat; the door answers as if it had been");
+            }
         }
         else
         {
@@ -377,8 +393,19 @@ public static class AccountEndpoints
             }
             catch (InvalidOperationException ex)
             {
-                return Results.Redirect(PhoneDoorUrl(
-                    error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+                // Surfaced ONLY when the platform bot is unconfigured too. That is the case where no
+                // number on this stand can reach the Telegram branch, so every number gets this same
+                // answer and it says nothing about any of them — and it is a total outage of the door's
+                // SMS alternative, which is worth saying out loud. With a working bot the same failure is
+                // number-dependent and must stay silent; the person's other key still works.
+                if (!botConfigured)
+                {
+                    return Results.Redirect(PhoneDoorUrl(
+                        error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+                }
+
+                loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
+                    ex, "Sign-in SMS could not be sent; the door answers as if it had been");
             }
         }
 
@@ -410,10 +437,10 @@ public static class AccountEndpoints
         AccountPhoneKey phoneKey,
         UserManager<FlowOSUser> userManager,
         IPlatformTelegramBindingRepository telegramBindings,
-        PlatformTelegramBotOptions botOptions,
+        bool botConfigured,
         CancellationToken cancellationToken)
     {
-        if (!botOptions.IsConfigured)
+        if (!botConfigured)
             return null;
 
         var user = await userManager.FindByNameAsync(phoneKey.Value);
@@ -422,12 +449,14 @@ public static class AccountEndpoints
 
         var bindings = await telegramBindings.ListActiveByActorAsync(PlatformActorId.From(user.Id), cancellationToken);
 
-        // Newest activation wins. A person may verify from a second Telegram account later, and the
-        // repository's own contract says the newest is the one that describes the account as it is now —
-        // the older ones stay active but are not where a fresh code should go.
+        // Newest activation, which the repository now orders rather than each caller — activating a
+        // binding revokes every older one (`PlatformTelegramVerificationHandler`), so in a healthy
+        // database this list holds at most one row and the order is moot. It matters exactly where it is
+        // hardest to notice: a row that predates that supersede loop, or a partial write, leaves two
+        // active bindings, and an unordered `First` would then deliver a sign-in code to whichever
+        // Telegram account the database happened to return — including one the person superseded.
         return bindings
             .Where(b => b.TelegramChatId is not null)
-            .OrderByDescending(b => b.ActivatedAtUtc)
             .Select(b => b.TelegramChatId)
             .FirstOrDefault();
     }
