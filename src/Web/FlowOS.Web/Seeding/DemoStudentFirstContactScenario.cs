@@ -54,6 +54,11 @@ internal sealed class DemoStudentFirstContactScenario : ISeedScenario
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S1 teacher");
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(teacher, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         var teacherActorId = new PlatformActorId(teacher.Id);
 
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()

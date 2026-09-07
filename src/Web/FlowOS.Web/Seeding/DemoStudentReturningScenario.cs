@@ -55,6 +55,11 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S3 teacher");
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(teacher, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         var studentActorId = new PlatformActorId(student.Id);
         var teacherActorId = new PlatformActorId(teacher.Id);
 

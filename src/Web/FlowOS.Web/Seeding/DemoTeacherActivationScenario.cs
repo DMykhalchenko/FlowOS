@@ -44,6 +44,11 @@ internal sealed class DemoTeacherActivationScenario : ISeedScenario
         teacher.EmailConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S4 teacher");
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(teacher, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         var teacherActorId = new PlatformActorId(teacher.Id);
 
         // Create profile in Draft (no ActivatePractitionerProfile, no discipline) — walkthrough activates.
