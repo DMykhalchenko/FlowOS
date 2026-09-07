@@ -37,31 +37,32 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 13 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
+        // 14 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
         // threshold into TWO levels (§6a-group), so Resolve no longer returns the single-ring
         // centre-anchored fan-out of every cell — it returns the SECTION arrangement, flattened: each
         // top-level unit in ring order, and a section's own cells contiguous behind it in plain rank
         // order. The ids below are that arrangement, derived from TeacherRankOrder by hand rather than
         // copied off a failing run:
         //
-        //   unit keys (a section ranks by its BEST cell) — Графік 1 (Розклад), Гроші 3 (Оплати), Люди 4
-        //   (Клієнти), Спільнота 12 (Зміст). #4908 stopped resolving «Учні» for a teacher at all (it had
-        //   no writer — see FeedGroupPolicy.cs), which demoted «Люди»'s best-ranked surviving cell from
-        //   rank 2 to «Клієнти» at rank 4 — below «Гроші»'s rank 3, so Money and People SWAPPED places
-        //   from the pre-#4908 order. The teacher has no «Актуальне», so «Графік» — the section holding
-        //   their lowest-rank cell — is unit 0, and the rest fan outward: Гроші right, Люди left,
-        //   Спільнота right. Left arm reads centre-outward, hence Люди first.
+        //   unit keys (a section ranks by its BEST cell) — Графік 1 (Розклад), Люди 2 (Учні), Гроші 4
+        //   (Оплати), Спільнота 13 (Зміст). #4953 restored «Учні» to TeacherRankOrder rank 2 (both
+        //   writers to relationships.teacher_student_edges are reachable now — see FeedGroupPolicy.cs),
+        //   which promotes «Люди»'s best-ranked cell back from «Клієнти» (rank 5, was rank 4 pre-#4953)
+        //   to «Учні» itself — ahead of «Гроші»'s rank 4, so Money and People swap back to their
+        //   pre-#4908 sides. The teacher has no «Актуальне», so «Графік» — the section holding their
+        //   lowest-rank cell — is unit 0, and the rest fan outward: Люди right, Гроші left, Спільнота
+        //   right. Left arm reads centre-outward, hence Гроші first.
         //
         // What this test asserts did NOT change: the block contract below. Both the cell count and the
-        // order moved, and only because #4908 stopped offering an always-empty cell.
-        Assert.Equal(13, groups.Count);
+        // order moved, and only because #4953 gave the trio a real caller.
+        Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
-                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
             ids);
@@ -85,9 +86,9 @@ public sealed class FeedGroupPolicyTests
         // «Оренда» is host-only for the same reason (#4646): leasing out the venue's space is the
         // studio's act, and a Teacher facet on the same tenant must not acquire it silently.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.HostLeasesId);
-        // «Учні» is absent, not present-and-empty (#4908): the trio behind it has no writer today, so
-        // the cell can never have content for any teacher.
-        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NewStudentsId);
+        // «Учні» is back (#4953): both writers to relationships.teacher_student_edges are reachable now
+        // (the booking path since #5160/DEC-119, the manual named-exception path since this issue).
+        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NewStudentsId);
     }
 
     [Fact]
@@ -174,9 +175,10 @@ public sealed class FeedGroupPolicyTests
         var ids = groups.Select(g => g.Id).ToList();
 
         // #3183 +1 «pro-upgrade» (Host descriptor); #3731 +1 «Тарифи»; #4646 +1 «Оренда» (Host-only);
-        // #4908 -1 «Учні» (never resolved for Teacher any more — no writer exists).
-        Assert.Equal(21, ids.Count);
-        Assert.Equal(21, ids.Distinct().Count());
+        // #4908 dropped «Учні» (no writer then) to 21; #4953 restores it (both writers reachable now —
+        // FeedGroupPolicy.cs), back to 22, the pre-#4908 count.
+        Assert.Equal(22, ids.Count);
+        Assert.Equal(22, ids.Distinct().Count());
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

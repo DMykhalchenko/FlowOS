@@ -19,9 +19,11 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Relationships
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IFollowClient Follow
 @inject ICollaborationClient Collaborations
+@inject ITeacherStudentEdgeClient EdgeClient
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -141,6 +143,14 @@
     // Raised after a successful invite so the cell can refresh the row's standing.
     [Parameter] public EventCallback OnInvited { get; set; }
 
+    // #4953 — DEC-123 point 2's named-exception establisher: a teacher, browsing Discover in their
+    // Teacher facet, may establish an edge by hand for a relationship formed outside any booking
+    // (referral, cross-studio contact). Set by FeedPage from the ACTIVE facet (ActiveFacetState),
+    // never from "does this account hold the Teacher role anywhere" — a teacher browsing while in
+    // their Student facet sees Follow only, matching how StudioTenantId already gates Invite on the
+    // active facet rather than on role membership.
+    [Parameter] public bool ViewerIsTeacher { get; set; }
+
     private bool IsStudio => StudioTenantId.HasValue;
 
     // #5318 — `.prd-hero-ctx` carries no nowrap/overflow/clamp (unlike FlowCard's `.fc-studio`), so this
@@ -159,6 +169,7 @@
 
     private PlatformActorId? _actor;
     private bool _isFollowing;
+    private bool _isMyStudent;
     private bool _busy;
     private string? _notice;
 
@@ -196,10 +207,29 @@
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
+        {
             await LoadFollowStateAsync();
+            if (ViewerIsTeacher)
+                await LoadStudentStateAsync();
+        }
         else
+        {
             await LoadUnlinkedInstructorsAsync();
+        }
         RefreshDock();
+    }
+
+    // #4953 — the idempotency gate GetStudentsForTeacherHandler exists for: without it, «Зробити
+    // учнем» would stay offered (and EstablishTeacherEdgeHandler's own no-op guard would silently
+    // swallow every repeat tap) even after the edge already exists, which is a key that does nothing
+    // — the same defect class #2520 named for a refused, not merely redundant, action.
+    private async Task LoadStudentStateAsync()
+    {
+        if (_actor is null || _actor.Value.Value == Practitioner.ActorId)
+            return;
+
+        var students = await EdgeClient.GetStudentsAsync(_actor.Value, CancellationToken.None);
+        _isMyStudent = students.Any(s => s.Value == Practitioner.ActorId);
     }
 
     // #4468 — only when an invite is actually offerable (IsStudio branch, no live standing yet, a
@@ -273,6 +303,19 @@
         {
             var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
             keys.Add(new DockKey(label, _isFollowing ? "check" : "add", ToggleFollowAsync, DockKeyKind.Primary, Enabled: !_busy));
+
+            // #4953 — DEC-123 point 2's named exception. A SECONDARY key beside Follow, not a
+            // replacement: following and the teacher-space edge are independent levers (DEC-032 does
+            // not reach this edge at all — see DEC-123), so a teacher may want either, both, or
+            // neither. Excluded on self for the same reason InviteAsync excludes self-invite:
+            // TeacherStudentEdge.Open() refuses teacher == student (EDGE-001), so a key that could
+            // reach that refusal must not be offered in the first place (keys = the guards).
+            if (ViewerIsTeacher && _actor.Value.Value != Practitioner.ActorId)
+            {
+                keys.Add(_isMyStudent
+                    ? new DockKey(Localizer["Feed.Practitioner.AlreadyStudent"].Value, "check", () => Task.CompletedTask, Enabled: false)
+                    : new DockKey(Localizer["Feed.Practitioner.MakeStudent"].Value, "add", EstablishAsync, Enabled: !_busy));
+            }
         }
 
         Dock.Enter(new DockContext(
@@ -300,6 +343,33 @@
         {
             // A domain refusal is shown, not swallowed — the sheet stays open and says why (#2487/#2492:
             // a swallowed exception is a key that silently does nothing).
+            _notice = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task EstablishAsync()
+    {
+        if (_actor is null || _busy || _isMyStudent)
+            return;
+
+        _busy = true;
+        RefreshDock();
+
+        try
+        {
+            await EdgeClient.EstablishAsync(_actor.Value, new PlatformActorId(Practitioner.ActorId), CancellationToken.None);
+            _isMyStudent = true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Shown, not swallowed (#2487/#2492) — EDGE-001 self-edge is excluded from the dock
+            // already, so a refusal reaching here would name a cause this component did not predict.
             _notice = ex.Message;
         }
         finally

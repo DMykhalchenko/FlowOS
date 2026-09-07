@@ -1,6 +1,8 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -79,6 +81,91 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
+    // #4953 — «Прибрати» never shares "check"/"back-arrow" with the keys beside it (component-canon
+    // §6b's destructive-key law); it is offered in BOTH welcome states, unlike Greet.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Sever_IsAlwaysOffered_AsADangerKey(bool isWelcomed)
+    {
+        Render<StudentDetail>(p => p
+            .Add(c => c.Student, MakeStudent())
+            .Add(c => c.IsWelcomed, isWelcomed));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "remove" && k.Kind == DockKeyKind.Danger);
+    }
+
+    [Fact]
+    public async Task SeverKey_CallsClient_ThenInvokesOnSever_ThenOnClose()
+    {
+        var teacherId = new PlatformActorId(Guid.NewGuid());
+        var student = MakeStudent();
+        PlatformActorId? calledTeacher = null;
+        PlatformActorId? calledStudent = null;
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(
+            onSever: (t, s) => { calledTeacher = t; calledStudent = s; }));
+
+        var severed = false;
+        var closed = false;
+        var cut = Render<StudentDetail>(p => p
+            .Add(c => c.Student, student)
+            .Add(c => c.TeacherId, teacherId)
+            .Add(c => c.OnSever, () => severed = true)
+            .Add(c => c.OnClose, () => closed = true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
+        await cut.InvokeAsync(() => severKey.OnClick());
+
+        Assert.Equal(teacherId, calledTeacher);
+        Assert.Equal(student.StudentId, calledStudent!.Value.Value);
+        Assert.True(severed);
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public async Task SeverKey_OnFailure_ShowsNotice_AndDoesNotCloseOrInvokeOnSever()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(
+            severThrows: true));
+
+        var severed = false;
+        var closed = false;
+        var cut = Render<StudentDetail>(p => p
+            .Add(c => c.Student, MakeStudent())
+            .Add(c => c.OnSever, () => severed = true)
+            .Add(c => c.OnClose, () => closed = true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
+        await cut.InvokeAsync(() => severKey.OnClick());
+
+        Assert.False(severed);
+        Assert.False(closed);
+        Assert.Contains("sd-notice", cut.Markup);
+    }
+
     private static NewStudentFeedItem MakeStudent(string? discipline = null) =>
         new(Guid.NewGuid(), "Марія К.", discipline, "wood", null, DateTimeOffset.UtcNow);
+
+    private sealed class FakeTeacherStudentEdgeClient(
+        Action<PlatformActorId, PlatformActorId>? onSever = null, bool severThrows = false)
+        : ITeacherStudentEdgeClient
+    {
+        public Task EstablishAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SeverAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+        {
+            if (severThrows)
+                throw new InvalidOperationException("relationships.edge_not_found");
+
+            onSever?.Invoke(teacherId, studentId);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
+    }
 }

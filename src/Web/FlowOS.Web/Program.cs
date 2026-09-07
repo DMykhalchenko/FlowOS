@@ -323,6 +323,7 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.W
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IClientRelationshipsClient, FlowOS.Web.Relationships.ClientRelationshipsClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();

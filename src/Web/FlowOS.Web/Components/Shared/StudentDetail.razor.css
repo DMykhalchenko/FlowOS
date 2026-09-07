@@ -46,3 +46,8 @@
     font-size: 13px;
     color: var(--sumi-2);
 }
+
+/* #4953 — Sever's failure notice. Mirrors EventDetail.razor.css's .ev-notice; scoped CSS does not
+   share rules across components (ScopedCssBorrowGuardTests), so the class is re-declared here rather
+   than borrowed. */
+.sd-notice { text-align: center; font-size: 13px; color: var(--take-ink); padding-top: var(--space-2); }

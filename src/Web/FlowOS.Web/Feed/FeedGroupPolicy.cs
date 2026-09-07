@@ -123,20 +123,18 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(ScheduleId, "Feed.GroupSchedule", AllowsCreate: true, FeedRole.Teacher));
             // «Простори» — unclaimed open slots across active collaborations, «Зайняти» as next-move (#2322).
             groups.Add(new FeedGroupDescriptor(SpacesId, "Feed.GroupSpaces", AllowsCreate: false, FeedRole.Spaces));
-            // «Учні» is deliberately NOT added here (#4908). NewStudentsFeedSource reads a real, wired
-            // query (GetNewStudentsForTeacherHandler → relationships.teacher_student_edges), but nothing
-            // in the product writes to that table — the trio's Establish/Sever command handlers are
-            // themselves unreachable (OrphanedHandlerGuardTests.KnownOrphans; naming them here would
-            // itself be read as a caller by that guard's text scan), so the cell was structurally empty
-            // for every teacher, not merely empty-until-populated. #4908 found the "AllWelcomed" empty
-            // state was reachable with zero students ever having existed — indistinguishable from a
-            // working roster that happens to be caught up. Per the repo's own convention for a cell with
-            // nothing to show (#3181 — Pro-gated cells are simply absent, not present-and-empty), the fix
-            // is to not resolve the cell at all until a writer exists. #4953 tracks giving the trio a
-            // caller — a teacher-space screen, NOT the no-studio event flow this comment pointed at
-            // through #4921 until DEC-107 point 4: both sides of those commands are PlatformActorId and
-            // no tenant appears in any of their signatures, so tenancy never blocked them. When it
-            // lands, re-add the descriptor here (and NewStudentsId's TeacherRankOrder slot below).
+            // «Учні» — withheld from #4908 (2026-09-01) until #4953. It is un-withheld now:
+            // AddEventParticipantToClientBaseHandler got its caller in #5160 (2026-09-06, the booking
+            // path — DEC-119), and #4953 gave EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler their
+            // own caller (TeacherStudentEdgeClient, the named-exception path for a relationship formed
+            // outside any booking — DEC-123 point 2). Both recorded writers to
+            // relationships.teacher_student_edges are reachable, so the cell is no longer structurally
+            // empty for every teacher (#3181's "absent rather than present-and-empty" rule no longer
+            // applies — this is a real, populatable roster now). GetStudentsForTeacherHandler is a
+            // separate, unrelated query (the full unbounded roster, no DTO enrichment) — it does NOT
+            // feed this cell; NewStudentsFeedSource/GetNewStudentsForTeacherHandler (Take=20,
+            // DTO-enriched) is unchanged and still does.
+            groups.Add(new FeedGroupDescriptor(NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents));
         }
 
         if (roles.Contains(FlowOSRoles.Host))
@@ -325,11 +323,11 @@ public static class FeedGroupPolicy
     // Teacher lives in their own teaching first (Розклад/Простори), then the shared studio
     // operational cells, then the consumer relationship feeds. No Студія/Сповіщення/Практики (host-only).
     // NewStudentsId held rank 2 («Учні», right after «Розклад») until #4908 stopped resolving that cell
-    // for a teacher at all (it never has a writer today); removing it here demotes «Люди»'s best-ranked
-    // surviving cell to «Клієнти», so the top-ring People/Money order shifted — see FeedGroupOrderTests.
+    // for a teacher at all (it never had a writer then); #4953 restores it to that exact rank now that
+    // both writers to relationships.teacher_student_edges are reachable — see FeedGroupOrderTests.
     private static readonly string[] TeacherRankOrder =
     [
-        ActualId, ScheduleId, SpacesId, PaymentsId, ClientsId, SlotsId,
+        ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
         BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
         AchievementsId, DiscoverId, FavoritesId,
     ];

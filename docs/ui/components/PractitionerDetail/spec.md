@@ -49,3 +49,24 @@ So a new hero field is added to the **projection**, never by calling a client fr
 Owner ruling (2026-07-20/21, #2818): it comes from an **owner-editable profile field**, never derived from platform history — a teacher with twenty years who registered last month is not a beginner. The field is `PractitionerProfile.PracticeSince` (a `PracticeSince` value object holding the start year, lower-bounded at 1900; the "not in the future" bound is enforced on `SetPracticeSince(year, now)`). The practitioner edits it in the «Основне» settings body (`ProfileBioEditBody`, alongside city and bio); it flows through `PractitionerProfileDto.PracticeSinceYear` → `PractitionerFeedItemDto.PracticeSinceYear` on the projection (never a client-call from the sheet), and the hero renders «N років практики» from the years since it, suppressed below one and when undeclared.
 
 **One source, not two.** The derived form previously shipped on the OWN-profile hero: `ProfileHeroClient` set `PracticeYears` from `WholeYearsSince(profile.CreatedAtUtc)`, which understated a teacher who practised before joining (at fourteen months it said «1 рік» for someone with twenty years). That source is **replaced** here too — `ProfileHeroClient` now reads `PracticeSinceYear` — so a person shows the same practice-years on Discover and on their own profile. (The student hero's `WholeYearsSince(CreatedAtUtc)` is a different fact — «member since» — and is unchanged.)
+
+## «Зробити учнем» — the Teacher-viewer dock key (#4953)
+
+DEC-123 point 2 names `EstablishTeacherEdgeCommand` as the teacher-initiated, named-exception
+establisher for a relationship formed outside any booking (referral, an offline walk-in, a
+cross-studio contact). This sheet is where it lives: `ViewerIsTeacher` (set by `FeedPage` from
+`ActiveFacetState.Active == AppFacet.Teacher` — the active facet, never "does this account hold
+the Teacher role anywhere") gates a third dock key alongside Стежити/Не стежити, offered only when
+the row is not the viewer's own (`TeacherStudentEdge.Open()` refuses `teacher == student`, EDGE-001
+— excluded from the key rather than left to reach the refusal). `GetStudentsForTeacherHandler`
+backs the idempotency read (`LoadStudentStateAsync`): already-a-student renders a disabled «Учень»
+key rather than offering «Зробити учнем» again.
+
+**Open question this sheet does NOT resolve — reach is bounded to Discover.** `PractitionerDetail`
+only ever opens on a row carrying a `PractitionerProfileDto` — reached via Discover/«Викладачі»
+search. DEC-123's "offline walk-in-turned-platform-student" case (a person with no practitioner
+ambitions, and so no discoverable profile) has no surface here or anywhere else in the product
+today; no canon describes a "search any registered platform actor" pattern to build one from, and
+per the canon-check gate this spec does not invent one. #4953 ships the referral/cross-studio-contact
+case (a person already discoverable through Discover) as sufficient for its own scope; a genuine
+no-profile walk-in remains unreachable by hand until a follow-up names the surface for it.

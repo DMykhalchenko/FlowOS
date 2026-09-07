@@ -169,6 +169,23 @@ one aggregate**, not two stores. A "space" is a lens on the same edges, per
 | `GetTeachersForStudent(actorId)` | Student (self) | feed input |
 | `GetStudentsForTeacher(actorId)` | Teacher (self) | "my students" |
 
+**Establisher — DEC-119/DEC-123 (2026-09-05/07), shipped in #4953.** The table above
+lists the commands; it does not by itself say who calls `EstablishTeacherEdge` in
+practice, and two separate paths do, deliberately:
+
+- **The student's own booking is the ordinary establisher.** A confirmed venue-less
+  booking (`BookingConfirmed`, `TenantId is null`) authorizes the edge on its own —
+  DEC-119 treats the booking itself as the student's consent (DEC-032), so
+  `AddEventParticipantOnVenuelessBookingConfirmedHandler` opens the edge with no
+  teacher action at all. This covers the common case (a student books a class).
+- **`EstablishTeacherEdgeCommand` is the named exception**, for a relationship formed
+  outside any booking — referral, an offline/walk-in-turned-platform student, a
+  cross-studio contact found via Discover. Teacher-initiated, same aggregate
+  contract, no consent gate beyond `Open()`'s own EDGE-001 self-edge guard (DEC-032
+  does not reach this platform-to-platform edge — see DEC-123 for the full
+  reasoning). `SeverTeacherEdgeCommand` is the teacher's own outgoing-edge removal,
+  unconditional on either path.
+
 ---
 
 ## 5. "Students the teacher trusts" — relationship metadata, not trust (DEC-035)
@@ -389,6 +406,13 @@ ADR (DEC-033).
 - The **channel-right** edge stores only the **grant** (+ revocation); delivery
   routes through the Notifications `INotificationChannel` contract. The edge must
   **never cache** the student's email/phone (Article II — no data-as-asset).
+  **Not yet shipped as written (DEC-123, 2026-09-07):** `TeacherStudentEdge`
+  persists no revocation field today — `RevokeChannel()` raises
+  `RelationshipChannelRevoked` over unchanged state, so nothing can yet answer
+  "does this teacher still have channel-right for this student?", and
+  `INotificationChannel` has zero occurrences in `src/`. #5329 tracks the
+  persisted state and the first real consumer; until it ships, this bullet
+  describes the target shape, not the current one.
 
 ### 13.5 Cross-module read discipline
 
