@@ -57,6 +57,9 @@ else
         case "security":
             <SecuritySettingsBody />
             break;
+        case "personalInfo":
+            <PersonalInfoSettingsBody />
+            break;
         case "studio":
             <StudioSettingsBody />
             break;
@@ -200,6 +203,10 @@ else
         var ids = new List<(string Id, string Label, string Section)>
         {
             ("security", Common["Disciplines.SectionSecurity"], account),
+            // #5323 — split out of Безпека: display name is identity metadata, not an authenticator, and
+            // only sat there by proximity to the phone row. Same `account` Section as security so #2908's
+            // contiguous-Section grouping holds.
+            ("personalInfo", Common["Settings.Section.PersonalInfo"], account),
             ("appearance", Common["Settings.Row.Appearance"], account),
             ("privacy", Common["Settings.Section.Privacy"], account),
             ("studio", Localizer["Settings.StudioLabel"], studio),

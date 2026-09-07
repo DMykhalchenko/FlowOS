@@ -1,12 +1,6 @@
-using FlowOS.BuildingBlocks.Domain.Contact;
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
-using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared.Settings;
-using FlowOS.Web.Practitioner;
 using FlowOS.Web.Seeding;
-using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -134,7 +128,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     // Password stays native POST for a stated technical reason (SignInManager.RefreshSignInAsync's
     // auth-cookie write), not because "it was always the pattern" — see the component spec.
     [Fact]
-    public void PersonalInfoRows_HaveNoNativeFormOrSaveButton()
+    public void RemainingRows_HaveNoNativeFormOrSaveButton_WherePlainDataWrites()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
@@ -142,11 +136,11 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The exact two forms #4718 removed.
-            Assert.Empty(cut.FindAll("form[action='/account/update-display-name']"));
+            // #5323 — the display-name door was deleted outright (dead: instant-apply since #4718, no
+            // caller). update-phone-number is untouched but has been unreachable since Phone went
+            // read-only (#5138) — a disabled field fires no change event, so nothing posts to it either.
             Assert.Empty(cut.FindAll("form[action='/account/update-phone-number']"));
-            // The fields still render — just without their own submit control.
-            Assert.Single(cut.FindAll("input[name='DisplayName']"));
+            // The field still renders — just disabled, with no submit control of its own.
             Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
         });
 
@@ -259,39 +253,6 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    [Fact]
-    public void ChangingDisplayName_CommitsInline_ThroughPractitionerClient_NoPageNavigation()
-    {
-        var spyPractitioner = new SpyPractitionerClient();
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], practitionerClient: spyPractitioner);
-
-        var cut = Render<SecuritySettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
-
-        cut.Find("input[name='DisplayName']").Change("New Name");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("New Name", spyPractitioner.LastDisplayName);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
-        });
-    }
-
-    [Fact]
-    public void BlankDisplayName_ShowsInlineError_NeverCallsTheClient()
-    {
-        var spyPractitioner = new SpyPractitionerClient();
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], practitionerClient: spyPractitioner);
-
-        var cut = Render<SecuritySettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
-
-        cut.Find("input[name='DisplayName']").Change("   ");
-
-        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
-        Assert.Null(spyPractitioner.LastDisplayName);
-    }
-
     // #5138 (DEC-116/DEC-117, reversed) — the row used to commit `Change` straight through
     // UserManager.SetPhoneNumberAsync; this is the control that proves the write path is actually gone,
     // not merely that a button is missing. A disabled input's own `disabled` attribute stops a real
@@ -362,112 +323,22 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             => Task.FromResult(new FlowOS.Web.Telegram.PlatformPhoneVerificationInvite("https://t.me/bot?start=x"));
     }
 
-    // #4789 — the row is gated by the HOST PAGE, not by facet: this body is shared with the Practitioner
-    // and Admin settings pages, which must not render it. A gate nobody tests is a gate that silently
-    // stops holding, and the failure is invisible (an extra field, not an error).
-    [Fact]
-    public void SocialMediaLinkRow_IsAbsent_WhenTheHostPageDoesNotAskForIt()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-
-        var cut = Render<SecuritySettingsBody>();
-
-        // The control that proves the gate holds is the input; assert the peer rows rendered too, so a
-        // body that failed to render at all cannot pass this test by being empty.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
-        Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
-    }
-
-    [Fact]
-    public void SocialMediaLinkRow_RendersTheStoredValue_WhenTheHostPageAsksForIt()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-
-        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
-
-        cut.WaitForAssertion(() => Assert.Equal(
-            "https://instagram.com/someone",
-            cut.Find("input[name='SocialMediaLink']").GetAttribute("value")));
-    }
-
-    [Fact]
-    public void ChangingSocialMediaLink_CommitsInline_ThroughUserManager()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-
-        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
-
-        cut.Find("input[name='SocialMediaLink']").Change("https://instagram.com/someone");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("https://instagram.com/someone", user.SocialMediaLink?.Value);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
-        });
-    }
-
-    // #4789 — additive-only: a blank value CLEARS the link instead of being rejected the way the required
-    // Display name row rejects it. The two rows sit next to each other, so the difference has to be
-    // asserted, not assumed from the field being optional.
-    [Fact]
-    public void BlankSocialMediaLink_ClearsIt_AndReportsSuccess()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-
-        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
-
-        cut.Find("input[name='SocialMediaLink']").Change("   ");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Null(user.SocialMediaLink);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
-            Assert.DoesNotContain("flow-inline-message-error", cut.Markup);
-        });
-    }
-
-    [Fact]
-    public void MalformedSocialMediaLink_ShowsInlineError_AndLeavesTheStoredValueUntouched()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-
-        var cut = Render<SecuritySettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
-
-        cut.Find("input[name='SocialMediaLink']").Change("not-a-url");
-
-        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
-        // Rejecting the new value must not destroy the old one — the row is not a delete button.
-        Assert.Equal("https://instagram.com/someone", user.SocialMediaLink?.Value);
-    }
-
     private void WireUp(
         FlowOSUser? user,
         IList<UserLoginInfo>? logins,
         params string[] configuredProviders)
-        => WireUp(user, logins, configuredProviders, practitionerClient: null, userStore: null);
+        => WireUp(user, logins, configuredProviders, userStore: null);
 
     private void WireUp(
         FlowOSUser? user,
         IList<UserLoginInfo>? logins,
-        IPractitionerClient? practitionerClient = null,
         IUserStore<FlowOSUser>? userStore = null)
-        => WireUp(user, logins, [], practitionerClient, userStore);
+        => WireUp(user, logins, [], userStore);
 
     private void WireUp(
         FlowOSUser? user,
         IList<UserLoginInfo>? logins,
         string[] configuredProviders,
-        IPractitionerClient? practitionerClient,
         IUserStore<FlowOSUser>? userStore)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
@@ -476,49 +347,6 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore()));
         Services.AddSingleton<IAuthenticationSchemeProvider>(
             new FakeAuthenticationSchemeProvider(configuredProviders));
-        // #3887 — the body now also asks whether the actor has a Practitioner/Student profile to prefill
-        // the display name from. Neither has one in these tests — profile-editing behaviour is covered by
-        // dedicated handler/domain tests, not here.
-        Services.AddSingleton<IPractitionerClient>(practitionerClient ?? new NullPractitionerClient());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
-    }
-
-    // #4718 — records the value SetDisplayNameAsync was called with, so a test can assert the instant-apply
-    // row actually reached the client rather than only checking the input's own value.
-    private sealed class SpyPractitionerClient : IPractitionerClient
-    {
-
-        // #5129 — the owner-editable public handle. Not exercised here; the body only calls SetSlugAsync
-        // when the value actually changed, so an untouched slug never reaches this.
-        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => Task.FromResult(true);
-        public string? LastDisplayName { get; private set; }
-
-        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<PractitionerProfileDto?>(null);
-        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
-        {
-            LastDisplayName = displayName;
-            return Task.FromResult(new PractitionerProfileDto(
-                Guid.NewGuid(), actorId.Value, displayName, "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow));
-        }
-        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> ActivateProfileAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetDisciplinesAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> AddDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> RemoveDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
-        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<FlowOS.Modules.Practitioner.Application.Queries.PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     // #4718 — the phone-number row now calls UserManager.SetPhoneNumberAsync directly (no HTTP redirect to
@@ -558,53 +386,6 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
         public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
-    }
-
-    private sealed class NullPractitionerClient : IPractitionerClient
-    {
-
-        // #5129 — the owner-editable public handle; not exercised by this component.
-        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => Task.FromResult(true);
-        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<PractitionerProfileDto?>(null);
-        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> ActivateProfileAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetDisciplinesAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> AddDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> RemoveDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
-        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
-        // #4718 — RenameFacetsAsync (AccountEndpoints.cs) calls this for real now that the Personal info
-        // row is instant-apply; it must fail the same way the real client does for an actor with no
-        // practitioner profile (a caught, swallowed InvalidOperationException), not NotSupportedException,
-        // which RenameFacetsAsync's catch filter does not — and cannot — match.
-        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
-            => throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Practitioner.ProfileNotFound);
-        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<FlowOS.Modules.Practitioner.Application.Queries.PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
-
-    private sealed class NullStudentClient : IStudentClient
-    {
-        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<StudentProfileDto?>(null);
-        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
-        // Same reasoning as NullPractitionerClient.SetDisplayNameAsync above — "student.profile_not_found"
-        // is the literal RenameFacetsAsync.StudentHasNothingToRename checks for (no DomainErrorCodes entry
-        // exists for the Relationships module yet, per AccountEndpoints.cs's own comment).
-        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
-            => throw new InvalidOperationException("student.profile_not_found");
-        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FixedAuthStateProvider(Task<AuthenticationState> state) : AuthenticationStateProvider

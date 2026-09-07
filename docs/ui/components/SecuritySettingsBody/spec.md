@@ -1,51 +1,29 @@
-# SecuritySettingsBody — spec (folded)
+# SecuritySettingsBody — spec
 
 | field | value |
 |---|---|
 | **Type** | `SecuritySettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor` *(path corrected — canon-rot sweep #2460; the component is alive, only the recorded path was dead)* |
-| **Status** | **folded** → see [`Profile`](../Profile/spec.md) |
+| **Status** | **live** *(header corrected #5323 — this spec's own ~300 lines below were the live, ratified documentation of an alive component the whole time; the "folded" header and the `Profile/spec.md` pointer were never updated after #2132's settings-ring redesign superseded the #1890 fold plan. `Profile/spec.md` has never documented any of this.)* |
 
-Settings-drum CONTENT (linked accounts), not a primitive — see #1890.
+Settings-drum CONTENT (linked accounts, phone, email, password) — page-canon §5a's settings row-law.
 
-This component is **not a separate blueprint** — its behaviour is documented under **[Profile](../Profile/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
+## What split out, and why (#5323)
 
-## Personal info (#3887, instant-apply since #4718)
+Display name and the student-only social media link moved to
+[`PersonalInfoSettingsBody`](../PersonalInfoSettingsBody/spec.md) — «Особисті дані», a new settings
+category. The owner's own diagnosis: they only ever sat here because they render next to the phone row,
+not because they mean anything about security. What stays here does so on the owner's own line —
+**authenticators, password, sessions** — not proximity to the phone:
 
-There was no way anywhere in the product to change your display name or phone number after
-registration. Added as a new top section. **Originally native-POST** (this section used to read "same
-row-law as Password below it, not a new pattern") — that was the exact defect #4718 found: the
-page-level settings canon (#2132, `docs/ui/pages/me/settings/spec.md` / `docs/ui/pages/admin/settings/spec.md`)
-ratified "no dock, no Save button, each row saves itself inline," and this section's own spec ratified
-a `<button type="submit">Зберегти</button>` per row anyway — the same "two canons disagreeing" failure
-`StudioSettingsBody`'s spec called out for its own prior bug (that spec's *Discrepancies* section).
-**Now instant-apply**, matching `StudioSettingsBody`'s `OnField`/`DomainAction` shape: each
-`FlowLineField`'s `OnValueChange` commits on blur/change, with no visible button. Unlike Password below,
-neither write has a genuine technical reason to stay native-POST — see the *Personal info vs Password*
-note below.
+- **Phone** (below) *is* the account key (DEC-116/DEC-117) — an authenticator, not identity metadata.
+- **Email** is a named **reserve authenticator** ("email, Google, Meta... signs a person in but grants
+  no right to move the key" — see *Provider rows* below) and shares Password's exact native-POST
+  carve-out reason (security-stamp bump).
+- **Password** and the **linked-provider rows** are literally the sign-in surface.
 
-- **Display name** — `<FlowLineField Name="DisplayName">` commits via
-  `AccountEndpoints.RenameFacetsAsync` (the same `internal static` helper the retired
-  `/account/update-display-name` endpoint used, called directly from the component now instead of via
-  HTTP), through `PractitionerClient.SetDisplayNameAsync`/`StudentClient.SetDisplayNameAsync`.
-  `DisplayName` is **not** a person-level field: it lives separately on `PractitionerProfile.DisplayName`
-  and `StudentProfile.DisplayName` (set once at Create/Provision, pre-#3887 — same shape as the avatar
-  split #2666 fixed). The write updates **whichever of the two profiles the actor actually has**,
-  best-effort — an actor with only one facet is not blocked by the other's absence, and an actor with
-  neither (mid-onboarding) shows `no_profile` inline. It does **not** touch `PractitionerProfile.Slug` —
-  slug stays the deliberate, separate `SetSlug` path, so a rename never silently breaks an existing
-  `/p/{slug}` link. Any other domain rejection is netted through `DomainAction.TryAsync` (an uncaught
-  rejection here would tear down the whole circuit, not just fail one request the way the retired HTTP
-  endpoint's failure did).
-  - **Bounded to the column, and the bound is the aggregate's (FlowOS#5217).** The field carries
-    `MaxLength="@ProfileDisplayName.MaxLength"` — the same courtesy the register field has — but the
-    attribute is not the guard: this row commits straight to the facet clients, so `SetDisplayName` on
-    each aggregate is the only thing between a pasted name and a `character varying(200)` insert. Over
-    the bound, the person reads the domain's own translated sentence («Ім'я задовге — щонайбільше 200
-    символів.»), inline in `.flow-inline-message-error`, through the same `DomainAction.TryAsync` net as
-    every other rejection. Before this, a longer name reached the insert and died as a
-    `DbUpdateException` — a torn-down circuit, which on this row looks like the save doing nothing.
-    The bound is checked on the **trimmed** value, the one that is stored, so padding is not length.
+## Phone number (#3887, instant-apply since #4718; READ-ONLY since #5138)
+
 - **Phone number — READ-ONLY (FlowOS#5138 — reversed).** It was an editable, instant-apply
   `<FlowLineField Name="PhoneNumber" Type="tel">` committing via `UserManager.SetPhoneNumberAsync`, and
   under DEC-116/DEC-117 it must not be. `FlowOSUser.PhoneNumber` is no longer a contact field: it mirrors
@@ -130,15 +108,6 @@ note below.
   number itself, with no OTP — and it needs a **platform** bot because every studio bot is tenant-owned
   and a person may belong to no studio (ADR-0005, DEC-101).
 
-- **Social media link** (FlowOS#4789) — `<FlowLineField Name="SocialMediaLink" Type="url" Required="false">`,
-  rendered only when the host passes `ShowSocialMediaLink="true"` (today: only
-  `Student/SettingsPage.razor` — client/student-only, owner ruling; Practitioner and Admin settings
-  render this same shared body without the parameter, so the row is absent there). Commits via
-  `UserManager.UpdateAsync` after `user.SetSocialMediaLink(...)`/`ClearSocialMediaLink()` — a person-level
-  field on `FlowOSUser` (not split by facet, unlike Display name above), following `SocialMediaLink.TryCreate`
-  (well-formed absolute http/https URL). **Additive-only, unlike Phone number**: a blank submit *clears*
-  the field rather than being rejected as required — this field has no presence requirement anywhere, and
-  never gates booking/enrollment.
 - **Email address** (FlowOS#5015) — the account's own address, and the **second** row in this section that
   is native-POST rather than instant-apply (see *Personal info vs Password* below, which is no longer a
   one-member exception). Rendered as a `<form method="post" action="/account/change-email">` holding a
@@ -207,23 +176,14 @@ note below.
   is already authenticated in that browser. See the verify-email page spec for what the anonymous case
   gets instead.
 
-- Personal-info fields are pre-filled with the current value (`Value="@_displayName"` /
-  `Value="@_phoneNumber"` / `Value="@_socialMediaLink"` / `Value="@_email"`) read in `OnInitializedAsync`
-  — unlike Password's fields, which always start blank.
-- Save feedback is a group-level inline message (`_personalInfoMessage`/`_personalInfoIsError`), the same
-  `flow-inline-message` convention `StudioSettingsBody`'s `_savedMessage`/`_saveError` uses — not the
-  page's top-of-component `StatusMessage` banner, which stays reserved for the link/unlink/password
-  redirect codes below (those still cross an HTTP round trip and need a query string to carry the result).
+- `_phoneNumber`/`_email` are read in `OnInitializedAsync` and pre-fill their fields.
+- The `StatusMessage` banner is reserved for codes that cross an HTTP round trip (link/unlink, password,
+  email, phone) and need a query string to carry the result — an instant-apply row (none remain in this
+  component since #5323) would use a group-level inline message instead, the
+  `PersonalInfoSettingsBody`/`StudioSettingsBody` convention.
 
-### Personal info vs Password — why some rows stayed native-POST and others didn't (#4718, extended #5015)
+### Email vs Password — why both stayed native-POST (#4718, extended #5015)
 
-Both used to justify themselves as "the same row-law" — that shared justification is what let the
-canon violation hide for as long as it did. They are **not** actually the same case:
-
-- **Personal info (display name, phone) is a plain data write** — `SetDisplayNameAsync`/
-  `SetPhoneNumberAsync` mutate a profile or an Identity field and nothing else. Both are already called
-  from Blazor-interactive code elsewhere (the settings page itself resolves these clients), so calling
-  them from an event handler on this circuit carries no new risk.
 - **Password is different: a successful change bumps the Identity `SecurityStamp`**, and
   `AccountEndpoints.HandleChangePassword` calls `SignInManager.RefreshSignInAsync(user)` immediately
   after, specifically to keep *this* session's auth cookie valid (the stamp bump invalidates every other
@@ -237,9 +197,9 @@ canon violation hide for as long as it did. They are **not** actually the same c
   immediately after, and for the same reason: without it the person who just corrected their address is
   signed out of the session they corrected it from. That refresh is an HTTP-response-level `Set-Cookie`
   write, which a Blazor Server circuit cannot reliably perform past the handshake. **The test for this
-  carve-out is "does the write bump the security stamp", not "does it feel important"** — display name and
-  phone do not, email and password do. Anything added to this section later gets asked the same question
-  rather than inheriting either answer.
+  carve-out is "does the write bump the security stamp", not "does it feel important"** — email and
+  password do; `PersonalInfoSettingsBody`'s instant-apply rows do not. Anything added to either component
+  later gets asked the same question rather than inheriting either answer.
 - Deliberately **not** propagated to `CRM.Client` (the studio's own record of the person): per DEC-032
   anti-capture, a client's studio-facing name/phone is never set unilaterally by the platform identity —
   it stays the studio's own editable copy.
@@ -256,11 +216,17 @@ only the request the browser was actually sending.
 
 | param | code | meaning |
 |---|---|---|
-| `ok` | `display_name` | display name changed |
 | `ok` | `phone_number` | phone number changed |
-| `error` | `display_name_required` · `phone_number_required` | blank submit |
-| `error` | `no_profile` | actor has neither a Practitioner nor a Student profile to rename |
+| `error` | `phone_number_required` | blank submit |
 | `error` | `phone_number_invalid` | failed `PhoneNumber.TryCreate` (8–15 digits) |
+
+`/account/update-phone-number` (`HandleUpdatePhoneNumber`) has had no caller since Phone became
+read-only (#5138) — the row it once served is now disabled and fires no change event — but it is left
+untouched by #5323, which only removed the display-name door (`/account/update-display-name`,
+`display_name`/`display_name_required`/`display_name_too_long`/`no_profile`): once Display name moved to
+`personalInfo`, that door's hardcoded `?active=security` redirect target would have silently misdirected
+if ever hit. Both doors are unreachable from the current UI either way, since #4718/#5323 replaced both
+writes with instant-apply calls straight from the Blazor circuit.
 
 ## Status-banner codes
 
