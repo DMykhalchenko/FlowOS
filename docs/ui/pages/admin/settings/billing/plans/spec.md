@@ -34,6 +34,29 @@ Composes (closed vocabulary — `component-canon.md`): **Header** (title + back 
 
 No bespoke pattern: the comparison is a table/card grid, the CTA follows the button law, and the surface lives inside the Admin settings shell.
 
+## Pro capability list (#5366)
+
+The feature list above the plan cards names what Pro unlocks, and it must name the SAME set the
+public `/pricing` capability table names (`docs/ui/pages/pricing/spec.md` §What Pro actually
+unlocks) — both surfaces are read against the same `IProEntitlementQuery` gates, and a subscriber
+gets the same subscription whichever surface sold it:
+
+| Capability | Order | Why |
+|---|---|---|
+| **Online payments** — connect LiqPay or Monobank | 1st | The gate a visitor of THIS page actually hit — `PaymentProviderConnectionsClient.IsProAsync` (#4337) is what routes the in-ring «Розблокувати Pro» assist row here. Naming it first matches why the visitor arrived. |
+| **Achievements** | 2nd | `AchievementsFeedSource` / `GamificationTriggerService` (#3182). |
+
+**Shop is absent, deliberately, matching `/pricing` (#4894).** `ShopAdminClient` (#3181) gates
+correctly, but Shop has no public-facing surface (#4765) and a card checkout is refused without a
+wired fiscalization path (`docs/domain/shop.md:89`). A capability the page cannot substantiate must
+not sit beside a subscription it justifies. Restore it here at the same moment it returns to
+`/pricing`, never on one surface alone — a second silent divergence between the two surfaces is
+exactly the failure this section exists to prevent.
+
+Wording reuses `/pricing`'s ratified copy (`Pricing.Pro.Cap3`/`Pricing.Pro.Cap2`), split into a
+name + one-line detail to fit this page's feature-list markup — not re-authored, so the two
+surfaces read as the same claim rather than a paraphrase of it.
+
 ## Required states (page-canon §8)
 
 | State | Handling |
@@ -55,6 +78,7 @@ No bespoke pattern: the comparison is a table/card grid, the CTA follows the but
 - **Entitlement-aware:** reads the subject's current subscription via `ISubscriptionBillingClient.GetForTenantAsync` (backed by `IProEntitlementQuery`/`ISubscriptionRepository`) to decide Free (purchase cards) vs any other state (already-subscribed notice, no cards). Server-authoritative throughout — the UI never infers plan or activation from a local result (`billing-subscription-ux.md:39`); the state shown only ever changes once the subject is re-read.
 - **Data dependency:** month / six-month / year prices (1500 / 8100 / 15000 UAH, the Studio rate — this page always purchases for a tenant) are read from `SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, BillingPeriod)` (Platform.Domain, #4537) — the SAME source `StartSubscriptionPurchaseHandler` charges for a Studio subject, so the displayed price and the actual charge cannot disagree, whichever acquirer is configured. This is a DIFFERENT source from `/pricing` (`PricingCatalogueOptions`, config-bound, #4402) — that page shows the Practitioner rate only as marketing copy, with no code path to this table (the Studio rate isn't publicly offered there yet — #4572) — so the two must still be kept in sync BY HAND when the ratified numbers change; do not read them as structurally unable to drift. The full capabilities × plans grid (feature-by-feature) still needs a plan catalogue and is unbuilt (#4402/pricing).
 - **Responsive:** wide = capabilities × plans table (columns = plans); narrow = stacked per-plan cards, current plan first. Mobile-first; the Admin archetype must not break at 390px. The three period cards ship as a simple three-up/stacked grid (`.pc-plans`), not the full table — that table is still the #4402 backlog item.
+- **Single-tariff language (DEC-093, #5366).** There is ONE paid tier priced by period, not a ladder of plans — the page title, aria-labels and the "full comparison coming soon" notice must speak in those terms (a period/subscription, not "plans"). The "full comparison coming soon" notice is scoped inside the SAME branch as the purchase cards (ready + Free + terms known) — it must not render to someone who is offered nothing to buy at all (forbidden, already-subscribed, terms-unknown), because a "comparison coming soon" beside no purchasable action reads as a promise made to the wrong audience.
 
 ## Scope boundaries (what this page is NOT)
 
@@ -73,3 +97,4 @@ No bespoke pattern: the comparison is a table/card grid, the CTA follows the but
 - **#4402 / pricing catalogue** — the full capabilities × plans grid (mockup, all three tiers, feature-by-feature comparison) is still unbuilt; this page still shows the Pro feature list + the two purchase cards, not the grid.
 - **#3184** — billing account (manage/cancel/invoices) and the downgrade flow are a sibling surface, not this one.
 - **Public marketing instance** — the same capabilities × plans component may later back a `[AllowAnonymous]` landing route; keep the comparison rendering reusable. `/pricing` (`PricingPage.razor`) stays the anonymous, non-purchasable instance — explicitly untouched by #4477 per the owner's 2026-08-26 instruction.
+- **#5366 (done)** — the capability list matched neither the shipped gates nor `/pricing`: it named Shop (removed from Pro's offer by #4894) and omitted online payments (the gate that routes visitors here in the first place, #4337). Corrected to the same two-capability set as `/pricing`, online payments first (§Pro capability list above); `Plans.PageTitle`/`ComingSoon`/`PurchaseAria` no longer speak in ladder-of-plans language (DEC-093), and `ComingSoon` no longer renders to a visitor who is offered nothing to buy.

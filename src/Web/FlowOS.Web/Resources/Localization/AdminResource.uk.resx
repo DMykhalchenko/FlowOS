@@ -59,7 +59,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Plans.PageTitle" xml:space="preserve">
-    <value>Плани Pro</value>
+    <value>Підписка Pro</value>
   </data>
   <data name="Plans.Title" xml:space="preserve">
     <value>Розблокувати Pro</value>
@@ -70,11 +70,11 @@
   <data name="Plans.FeaturesAria" xml:space="preserve">
     <value>Можливості Pro</value>
   </data>
-  <data name="Plans.FeatureShopName" xml:space="preserve">
-    <value>Магазин</value>
+  <data name="Plans.FeatureOnlinePaymentsName" xml:space="preserve">
+    <value>Онлайн-оплати</value>
   </data>
-  <data name="Plans.FeatureShopDetail" xml:space="preserve">
-    <value>Продавайте товари та приймайте замовлення просто зі стрічки.</value>
+  <data name="Plans.FeatureOnlinePaymentsDetail" xml:space="preserve">
+    <value>Підключіть LiqPay або Monobank і приймайте картки онлайн.</value>
   </data>
   <data name="Plans.FeatureAchievementsName" xml:space="preserve">
     <value>Досягнення</value>
@@ -83,13 +83,13 @@
     <value>Заохочуйте та мотивуйте клієнтів через гейміфікацію.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
-    <value>Повне порівняння можливостей за планами — незабаром.</value>
+    <value>Повне порівняння можливостей — незабаром.</value>
   </data>
   <data name="Plans.AlreadySubscribed" xml:space="preserve">
     <value>У вас вже є підписка. Перевірте її стан у Налаштування → Підписка.</value>
   </data>
   <data name="Plans.PurchaseAria" xml:space="preserve">
-    <value>Придбати план</value>
+    <value>Оформити підписку Pro</value>
   </data>
   <data name="Plans.Month.Name" xml:space="preserve">
     <value>Щомісяця</value>
