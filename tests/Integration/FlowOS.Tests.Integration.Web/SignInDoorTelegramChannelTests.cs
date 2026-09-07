@@ -315,16 +315,16 @@ public sealed class CapturingPlatformTelegramBotSender : IPlatformTelegramBotSen
 {
     public List<(long ChatId, string Text)> Sent { get; } = [];
 
-    public Task SendAsync(long chatId, string text, CancellationToken cancellationToken)
+    public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
     {
         Sent.Add((chatId, text));
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
-    public Task SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
+    public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
     {
         Sent.Add((chatId, text));
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 }
 

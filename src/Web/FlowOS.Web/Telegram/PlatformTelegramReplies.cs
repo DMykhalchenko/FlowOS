@@ -32,13 +32,20 @@ internal static class PlatformTelegramReplies
     internal const string SignedIn =
         "Готово. Повертайтеся до FlowOS — вас уже впізнано.";
 
-    // #5292 / DEC-122 ruling 5 — the door's code, delivered here instead of by SMS when this chat already
-    // exists. The wording mirrors `SendPhoneVerificationCodeHandler.BuildMessage` (the SMS body) rather
-    // than inventing a second voice for the same code: a person who has had both should not have to work
-    // out that they are the same thing. It names the lifetime for the same reason the SMS does — the code
-    // expires, and a message that does not say so invites a retry that spends another one.
+    // #5290 / #5292 — the two codes this bot delivers when a chat already exists, in place of an SMS.
+    // Both mirror `SendPhoneVerificationCodeHandler.BuildMessage` (the SMS body) rather than inventing a
+    // second voice for the same digits, and both name the lifetime for the reason the SMS does: a code
+    // that expires without saying so invites a retry that costs another send.
+    //
+    // They are kept apart because the two doors are doing different things to the person — the sign-in
+    // door confirms a number that may not have an account yet, recovery gets someone back INTO one — and
+    // a single wording would be wrong on one of them. Neither says anything the recipient did not
+    // already know: the message goes to a chat only that person's own account holds.
     internal static string VerificationCode(string code) =>
         $"FlowOS: {code} — код підтвердження, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
+
+    internal static string RecoveryCode(string code) =>
+        $"FlowOS: {code} — код відновлення доступу, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
 
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";

@@ -323,9 +323,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IPlatformTelegramBindingRepository telegramBindings,
         IPlatformTelegramBotSender telegramSender,
-        IPhoneVerificationCodeRepository codeRepository,
         IOptions<PlatformTelegramBotOptions> platformBotOptions,
-        TimeProvider clock,
         IDataProtectionProvider dataProtection,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorRequest request,
@@ -362,8 +360,14 @@ public static class AccountEndpoints
 
         if (telegramChatId is not null)
         {
-            await SendPhoneCodeViaTelegramAsync(
-                telegramChatId.Value, phoneKey, codeRepository, telegramSender, clock, ct);
+            // The result is deliberately unused. A failed send must NOT be answered with an SMS here
+            // (DEC-122 ruling 3), and it must not be answered with an error either: the door's response
+            // cannot depend on anything it learned about this number, and reaching this branch at all is
+            // already a fact about the number. Recovery makes the opposite call, for the reason its own
+            // call site records.
+            await SendPhoneVerificationCodeViaTelegramAsync(
+                telegramChatId.Value, phoneKey, sendHandler, telegramSender,
+                PlatformTelegramReplies.VerificationCode, ct);
         }
         else
         {
@@ -426,38 +430,6 @@ public static class AccountEndpoints
             .OrderByDescending(b => b.ActivatedAtUtc)
             .Select(b => b.TelegramChatId)
             .FirstOrDefault();
-    }
-
-    /// <summary>
-    /// #5292 — issue a one-time code and deliver it through the platform bot instead of buying an SMS.
-    /// </summary>
-    /// <remarks>
-    /// The row is written by <see cref="PhoneVerificationCode.Issue"/> and nothing else, which is what
-    /// makes the confirm step channel-agnostic: <c>VerifyPhoneVerificationCodeHandler</c> reads that row
-    /// and has no idea how the digits reached the person, so a Telegram-delivered code verifies through
-    /// the same handler with no branch of its own. Persist before send, matching
-    /// <c>SendPhoneVerificationCodeHandler</c>: a code that was delivered but never stored cannot be
-    /// verified, while one stored and not delivered merely expires.
-    ///
-    /// Nothing is returned because there is nothing honest to return. The sender swallows its own
-    /// transport failures by design (it must never throw onto a request path), so a bool here would
-    /// report that the message was HANDED OVER, not that it arrived — and the caller must not act on a
-    /// failure anyway: DEC-122 ruling 3 forbids answering a failed channel with the other one.
-    /// </remarks>
-    private static async Task SendPhoneCodeViaTelegramAsync(
-        long chatId,
-        AccountPhoneKey phoneKey,
-        IPhoneVerificationCodeRepository codeRepository,
-        IPlatformTelegramBotSender telegramSender,
-        TimeProvider clock,
-        CancellationToken cancellationToken)
-    {
-        var otp = PhoneVerificationCode.Issue(phoneKey, PhoneVerificationCode.GenerateCode(), clock.GetUtcNow());
-
-        await codeRepository.AddAsync(otp, cancellationToken);
-        await codeRepository.SaveChangesAsync(cancellationToken);
-
-        await telegramSender.SendAsync(chatId, PlatformTelegramReplies.VerificationCode(otp.Code), cancellationToken);
     }
 
     /// <summary>
@@ -952,7 +924,8 @@ public static class AccountEndpoints
 
                 var sentViaTelegram = binding is not null
                     && await SendPhoneVerificationCodeViaTelegramAsync(
-                        binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender, cancellationToken);
+                        binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender,
+                        PlatformTelegramReplies.RecoveryCode, cancellationToken);
 
                 if (!sentViaTelegram)
                     await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
@@ -987,21 +960,26 @@ public static class AccountEndpoints
     /// decides what to show either way — this method only ever runs the send. Returns whether the
     /// Telegram send actually succeeded (unlike issuance, which always happens): a caller that gets
     /// <see langword="false"/> back has a persisted, unspent code and must decide what to do about
-    /// delivery — recovery's own caller falls back to SMS.
+    /// delivery — recovery's own caller falls back to SMS, the sign-in door deliberately does not
+    /// (#5292: DEC-122 ruling 3 forbids answering a failed channel with the other one there).
+    ///
+    /// <paramref name="composeMessage"/> is the caller's, because the two doors are not doing the same
+    /// thing to the person: recovery is getting them back INTO an account, the door is confirming a
+    /// number that may not have one yet, and a message that said the wrong one of those would be worse
+    /// than a generic one. The lifetime sentence stays in both (#5292) — a code that expires without
+    /// saying so invites a retry that costs another send.
     /// </summary>
     private static async Task<bool> SendPhoneVerificationCodeViaTelegramAsync(
         long chatId,
         AccountPhoneKey phone,
         SendPhoneVerificationCodeHandler sendHandler,
         IPlatformTelegramBotSender telegramSender,
+        Func<string, string> composeMessage,
         CancellationToken cancellationToken)
     {
         var otp = await sendHandler.IssueAsync(phone, cancellationToken);
 
-        return await telegramSender.SendAsync(
-            chatId,
-            $"FlowOS: {otp.Code} — код відновлення доступу, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.",
-            cancellationToken);
+        return await telegramSender.SendAsync(chatId, composeMessage(otp.Code), cancellationToken);
     }
 
     /// <summary>
