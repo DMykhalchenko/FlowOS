@@ -68,8 +68,12 @@ internal sealed class PlatformTelegramWebhookProcessor : IPlatformTelegramWebhoo
 
         // #3051's lesson, applied here rather than rediscovered: a bare `return` is "indistinguishable
         // from success at every observable layer", which is how a deserialization defect once took the
-        // whole inbound Telegram surface offline unnoticed. The commonest real case is a person who finds
-        // the bot in search and presses START — a bare /start this handler set does not claim.
+        // whole inbound Telegram surface offline unnoticed. A bare `/start` from a private chat is NOT
+        // this case any more — PlatformTelegramVerificationHandler.IsBareStart has claimed it since
+        // 37c0e409 (#4823) — but that fix landed in the HANDLER, not in this comment, and reading this
+        // comment alone (without grepping for who claims what) reproduced the stale claim as a bug report
+        // twice (#5279). What still falls through here: unclaimed update types, and a `/start` from a
+        // group chat (#4503 refuses those on purpose).
         _logger.LogInformation(
             "Platform Telegram update {UpdateId} of type {UpdateType} was claimed by no handler",
             mapped.UpdateId, mapped.UpdateType);
