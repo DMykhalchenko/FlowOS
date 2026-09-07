@@ -367,7 +367,7 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         => cut.InvokeAsync(async () =>
         {
             var dock = cut.Services.GetRequiredService<ShellDockState>();
-            await dock.Current!.OnSave();
+            await dock.Current!.OnSave.InvokeAsync();
         }).GetAwaiter().GetResult();
 
     // FlowSelect renders a native <select> for touch alongside its desktop listbox; driving that is the

@@ -37,7 +37,7 @@ public sealed class DockGuideKeyLocalizationTests : FlowOSTestContext
             var rendered = Render<FlowDock>();
 
             dock.Enter(new DockContext(
-                OnSave: () => Task.CompletedTask,
+                OnSave: Microsoft.AspNetCore.Components.EventCallback.Empty,
                 SaveLabel: "Зберегти",
                 OnClose: () => { },
                 CloseLabel: "Закрити",

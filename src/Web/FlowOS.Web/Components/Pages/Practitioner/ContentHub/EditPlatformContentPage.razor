@@ -306,7 +306,7 @@ else
         };
 
         Dock.Enter(new DockContext(
-            OnSave: SaveOrPublishAsync, SaveLabel: saveLabel,
+            OnSave: EventCallback.Factory.Create(this, SaveOrPublishAsync), SaveLabel: saveLabel,
             OnClose: GoBack, CloseLabel: Localizer["PlatformContentEditor.Close"].Value,
             Keys: keys));
     }

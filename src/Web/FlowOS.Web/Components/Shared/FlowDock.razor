@@ -186,7 +186,7 @@
     private async Task HandleSave()
     {
         if (Dock.CanSave && Dock.Current is not null)
-            await Dock.Current.OnSave();
+            await Dock.Current.OnSave.InvokeAsync();
     }
 
     private void HandleClose()

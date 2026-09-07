@@ -58,7 +58,7 @@ else
     {
         Dock.Changed += OnDockChanged;
         Dock.Enter(new DockContext(
-            OnSave: SubmitAsync,
+            OnSave: EventCallback.Factory.Create(this, SubmitAsync),
             SaveLabel: Localizer["Disciplines.Save"],
             OnClose: () => Nav.NavigateTo("/admin/settings"),
             CloseLabel: Localizer["Disciplines.Close"],

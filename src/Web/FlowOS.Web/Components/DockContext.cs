@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using Microsoft.AspNetCore.Components;
+
 namespace FlowOS.Web.Components;
 
 // The actions + labels a surface hands to the contextual dock. Two shapes:
@@ -7,7 +9,16 @@ namespace FlowOS.Web.Components;
 //     dock morphs to arbitrary contextual actions — one dock, keys change by context, no button
 //     clutter. When `Keys` is set FlowDock renders those and ignores the Close/Guide/Save triple.
 public sealed record DockContext(
-    Func<Task> OnSave,
+    // #5226 — an EventCallback, NOT a Func<Task>. FlowDock invokes this from its OWN click handler, so
+    // Blazor re-renders FlowDock and not the body that supplied the delegate — the two are separate
+    // subtrees and ShellDockState raises Changed on Enter/SetCanSave/ToggleGuide/Exit but not around a
+    // save. With a Func<Task>, a body that refused a write and set an error line was never repainted:
+    // the write was correctly rejected, the message was correctly set, and Save read as a dead button.
+    // EventCallback closes that by construction — it calls StateHasChanged on its RECEIVER when the
+    // handler completes — so a body cannot forget, which is what asking 26 bodies to remember meant.
+    // Build one with EventCallback.Factory.Create(this, Handler); a dock with no save takes
+    // EventCallback.Empty rather than a no-op lambda, which also makes "has no save" readable.
+    EventCallback OnSave,
     string SaveLabel,
     Action OnClose,
     string CloseLabel,

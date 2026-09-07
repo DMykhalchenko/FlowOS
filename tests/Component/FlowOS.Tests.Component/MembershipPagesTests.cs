@@ -65,7 +65,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
         // Save now lives in the contextual dock (#2065) — the form has no inline button. Fire the
         // dock's Save action; the WaitForAssertion below polls until the create completes.
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -99,7 +99,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
         cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -163,7 +163,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.Find("input[name=membership-visits]").Change("1");
         cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
         cut.Find("input[name=membership-valid-until]").Change("2026-08-20T00:00");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -196,7 +196,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.Find("input[name=membership-visits]").Change("1");
         cut.Find("input[name=membership-valid-from]").Change("2026-08-20T10:00");
         cut.Find("input[name=membership-valid-until]").Change("2026-08-20T08:00");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal("Same-day window", _membershipClient.CreatedPlanName));
     }
@@ -219,7 +219,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.Find("input[name=membership-visits]").Change("1");
         cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
         cut.Find("input[name=membership-valid-until]").Change("2026-08-19T00:00");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         // No error message to assert on: the guard holds the dock's save key disabled, so OnSave never
         // runs and nothing is rendered to say why. The observable is that the create never happened —
@@ -262,7 +262,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         cut.Find("input[name=membership-plan-name]").Change("20-class pass");
         cut.Find("input[name=membership-visits]").Change("20");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {

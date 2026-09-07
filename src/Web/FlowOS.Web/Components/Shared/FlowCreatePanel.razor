@@ -104,7 +104,7 @@
         keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave!, DockKeyKind.Primary, Enabled: CanSave));
 
         Dock.Enter(new DockContext(
-            OnSave: OnSave!,
+            OnSave: EventCallback.Factory.Create(this, OnSave!),
             SaveLabel: SaveLabel ?? string.Empty,
             OnClose: () => Nav.NavigateTo(ParentHref),
             CloseLabel: CancelLabelResolved,

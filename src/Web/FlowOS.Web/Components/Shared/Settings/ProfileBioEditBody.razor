@@ -138,7 +138,7 @@ else
     {
         Dock.Changed += OnDockChanged;
         Dock.Enter(new DockContext(
-            OnSave: SaveAsync,
+            OnSave: EventCallback.Factory.Create(this, SaveAsync),
             SaveLabel: Localizer["ProfileBioEdit.Save"],
             OnClose: () => Nav.NavigateTo("/practitioner/profile"),
             CloseLabel: Localizer["Disciplines.Close"],

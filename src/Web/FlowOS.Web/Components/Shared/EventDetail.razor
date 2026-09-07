@@ -918,7 +918,7 @@
             }
 
             Dock.Enter(new DockContext(
-                OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
                 OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
             return;
         }
@@ -1042,7 +1042,7 @@
         }
 
         Dock.Enter(new DockContext(
-            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 

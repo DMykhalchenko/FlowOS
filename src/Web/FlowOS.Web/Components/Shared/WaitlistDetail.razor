@@ -91,7 +91,7 @@
             keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "cancel", RemoveAsync, DockKeyKind.Danger, Enabled: !_busy));
 
         Dock.Enter(new DockContext(
-            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
