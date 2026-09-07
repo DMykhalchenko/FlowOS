@@ -46,7 +46,9 @@ The slice spans seven bounded contexts. Each context owns its domain model and c
 | Memberships | `Modules/Memberships` | Consumes visit entitlement on confirmed attendance. |
 | Notifications | `Modules/Notifications` | Delivers communications to clients on business events. |
 
-**Interaction rule:** modules communicate by consuming each other's domain/integration events via Wolverine message handlers. No module calls another module's internal domain or application directly.
+**Interaction rule:** modules communicate by consuming each other's domain events through the transactional outbox — an `IOutboxEventHandler` registered for the event type ([`domain-event-outbox.md`](../architecture/domain-event-outbox.md)). No module calls another module's internal domain or application directly.
+
+> This rule said "via Wolverine message handlers" until #4747. Wolverine was never adopted (**zero** references in `src/`); the outbox of OQ-003 below is what shipped.
 
 ---
 
@@ -639,7 +641,7 @@ These questions are captured to prevent ambiguity from blocking implementation p
 |---|---|---|---|
 | OQ-001 | If a Client has no active Membership when attendance is marked Present, should the system: (a) silently succeed and emit `AttendanceMarked` without visit consumption, (b) fail the attendance marking command, or (c) allow attendance but log an unresolved consumption? | Memberships, Attendance | **Assume (a)** — attendance proceeds, visit consumption silently skipped, no error surfaced to instructor. Revisit before M2 Memberships. |
 | OQ-002 | Should `RequestBooking` check membership eligibility at request time, confirmation time, or only at attendance time in M1? | Booking, Memberships | **Assume confirmation time** — membership check happens when `ConfirmBooking` is called, not at initial request. |
-| OQ-003 | Should `Notification` be triggered directly from domain events via Wolverine handlers, or must an Outbox pattern baseline be in place before M1 notification delivery? | Notifications, Infrastructure | **Assume direct Wolverine handler** for M1 baseline. Outbox durability is a follow-up in #26. |
+| OQ-003 | Should `Notification` be triggered directly from domain events via Wolverine handlers, or must an Outbox pattern baseline be in place before M1 notification delivery? | Notifications, Infrastructure | ~~**Assume direct Wolverine handler** for M1 baseline. Outbox durability is a follow-up in #26.~~ **ANSWERED THE OTHER WAY** (#2544 / ADR-0015): the outbox shipped and Wolverine never did. The assumption is struck rather than deleted — this table records what was assumed at M1 planning, and an open question quietly rewritten to its answer stops being evidence of anything. |
 | OQ-004 | Should M1 include `CreateMembership` as a full user-initiated command, or only support a pre-seeded/fixture membership per client for slice validation purposes? | Memberships | **Assume fixture/seed for M1 slice validation** — `CreateMembership` full flow is M2. |
 | OQ-005 | Does `BookingCompleted` require an explicit command, or is it automatically transitioned when `AttendanceMarked` is processed? | Booking, Attendance | **Assume auto-transition** — Booking context listens to `AttendanceMarked` and completes the booking lifecycle. Explicit command deferred to later review. |
 
