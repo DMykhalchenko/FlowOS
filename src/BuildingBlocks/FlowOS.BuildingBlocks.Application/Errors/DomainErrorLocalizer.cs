@@ -436,6 +436,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Practitioner.ProfileNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,
         DomainErrorCodes.Practitioner.ProfileDeleted => 404,
+        DomainErrorCodes.Student.ProfileNotFound => 404,
         DomainErrorCodes.Trust.LedgerNotFound => 404,
         _ => 422
     };
