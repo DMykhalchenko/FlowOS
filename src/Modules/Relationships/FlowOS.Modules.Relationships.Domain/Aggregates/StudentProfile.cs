@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
@@ -71,10 +72,16 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         return normalized;
     }
 
+    // #5318 — mirrors PractitionerProfile.SetDisciplines: a profile grandfathered above the cap still
+    // reads fine (nothing runs on materialization), and a save that would still exceed the cap is
+    // refused rather than silently trimmed.
     public void SetDisciplinePreferences(IReadOnlyList<string> disciplines)
     {
         if (disciplines.Count == 0)
             throw new InvalidOperationException("student.at_least_one_discipline_required");
+
+        if (disciplines.Count > DisciplineSelectionLimit.Max)
+            throw new InvalidOperationException("student.too_many_disciplines");
 
         DisciplinePreferences = [.. disciplines];
         OnboardingSkipped = false;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
@@ -207,15 +208,25 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (_disciplines.Contains(discipline))
             throw new InvalidOperationException("practitioner.discipline_already_added");
 
+        if (_disciplines.Count >= DisciplineSelectionLimit.Max)
+            throw new InvalidOperationException("practitioner.too_many_disciplines");
+
         _disciplines.Add(discipline);
         AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
     }
 
+    // #5318 — a profile that already exceeds the cap (grandfathered before it existed) still reads
+    // fine: nothing here runs on materialization, only on the next attempt to REPLACE the set. That
+    // attempt is refused rather than silently trimmed, same as every other invariant on this
+    // aggregate — the owner (or the settings UI proactively) decides which disciplines to drop.
     public void SetDisciplines(IReadOnlyList<PractitionerDiscipline> disciplines)
     {
         EnsureNotDeleted();
         if (disciplines.Count == 0)
             throw new InvalidOperationException("practitioner.at_least_one_discipline_required");
+
+        if (disciplines.Count > DisciplineSelectionLimit.Max)
+            throw new InvalidOperationException("practitioner.too_many_disciplines");
 
         _disciplines.Clear();
         _disciplines.AddRange(disciplines);

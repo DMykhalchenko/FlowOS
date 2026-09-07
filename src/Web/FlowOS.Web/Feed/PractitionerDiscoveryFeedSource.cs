@@ -280,6 +280,13 @@ public sealed record PractitionerFeedItemDto(
     // person). With no class, the teacher's name IS the essence, same as before #2696.
     string? IEventFeedItem.InstructorName => HasUpcoming ? null : DisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => AvatarRef;
+    // #5318 — NOT bounded here (Zenbook's review on PR #5324). `.fc-studio` already carries
+    // `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, so this can never render as a
+    // wall of text — confirmed against the owner's own screenshot, which shows a clean ellipsis
+    // ("Сучасний та…"), not a wrap. This value also feeds FeedPage's search predicate
+    // (`i.StudioName.Contains(_query, ...)`), so truncating it here would have silently broken search
+    // for a discipline past position 10 on a grandfathered profile. The actual bug is in
+    // PractitionerDetail.razor's `.prd-hero-ctx`, which has no such guard.
     string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : string.Join(" · ", Disciplines);
     string? IEventFeedItem.StudioPhotoUrl => null;
     string? IEventFeedItem.Location => City;

@@ -38,6 +38,7 @@
                 }
                 <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
                                         Mode="DisciplineMultiSelectMode.Inline"
+                                        MaxSelected="DisciplineSelectionLimit.Max"
                                         Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
                 @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). This is the
                    onboarding hard-gate's activation action; every other section stays a locked sibling until it saves. *@
@@ -172,8 +173,10 @@
 
     private void Toggle(string name)
     {
-        if (!_selected.Add(name))
+        if (_selected.Contains(name))
             _selected.Remove(name);
+        else if (_selected.Count < DisciplineSelectionLimit.Max)
+            _selected.Add(name);
         RefreshCategories();
     }
 

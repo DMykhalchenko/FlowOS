@@ -65,6 +65,7 @@
                                 OnToggleAll="OnToggleAll"
                                 Mode="DisciplineMultiSelectMode.Inline"
                                 EnableSearch="false"
+                                MaxSelected="MaxSelected"
                                 Label="@Localizer["Disciplines.SectionDisciplines"]"
                                 Error="@Error" />
     </div>
@@ -80,6 +81,8 @@
     [Parameter] public string CloseTarget { get; set; } = "/me/feed";
     [Parameter] public bool HardGate { get; set; }
     [Parameter] public string? Error { get; set; }
+    // #5318 — forwarded to DisciplineMultiSelect; null = no cap (this gate is also composed by admin).
+    [Parameter] public int? MaxSelected { get; set; }
     // #3008 — the drum's siblings are the categories that actually neighbour Disciplines in the settings
     // list (SettingsPage: security · disciplines · payments · …). «Роль і студії» was retired in
     // #2890/#2891 and named a category that exists nowhere; «Вигляд» is real but not adjacent. A drum that

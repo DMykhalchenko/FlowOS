@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
 using Xunit;
@@ -139,6 +140,28 @@ public sealed class StudentProfileTests
         var profile = StudentProfile.Provision(PlatformActorId.New(), "Henry");
 
         Assert.Throws<InvalidOperationException>(() => profile.SetDisciplinePreferences([]));
+    }
+
+    [Fact]
+    public void SetDisciplinePreferences_AtCap_Succeeds()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Grace");
+        var disciplines = Enumerable.Range(0, DisciplineSelectionLimit.Max).Select(i => $"Discipline{i}").ToList();
+
+        profile.SetDisciplinePreferences(disciplines);
+
+        Assert.Equal(DisciplineSelectionLimit.Max, profile.DisciplinePreferences.Count);
+    }
+
+    [Fact]
+    public void SetDisciplinePreferences_ExceedsCap_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Henry");
+        var disciplines = Enumerable.Range(0, DisciplineSelectionLimit.Max + 1).Select(i => $"Discipline{i}").ToList();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisciplinePreferences(disciplines));
+
+        Assert.Equal("student.too_many_disciplines", ex.Message);
     }
 
     [Fact]

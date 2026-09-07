@@ -18,6 +18,7 @@ The canonical **settings surface for choosing disciplines** — the **§4a editi
 | `CloseTarget` | string | Close destination. |
 | `HardGate` | bool | Onboarding gate — Close disabled until satisfied (dock lock, §4a). |
 | `Error` | string? | Inline error. |
+| `MaxSelected` | int? | FlowOS#5318 — forwarded to `DisciplineMultiSelect`. `null` (default) since this gate's one live consumer (student) is personal selection either way; kept nullable rather than hardcoded because the component's own canon allows an unbounded (studio/admin) consumer. |
 
 ## Behaviour (§4a)
 - Drum on top (Disciplines active, siblings locked with lock glyph) · body = search + `DisciplineMultiSelect` · contextual dock Close/Довідка/Save (Save = take accent C). Hard-gate → Close disabled, dock lock-dimmed.

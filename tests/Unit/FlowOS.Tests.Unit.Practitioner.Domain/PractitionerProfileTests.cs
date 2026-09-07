@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -256,6 +257,55 @@ public sealed class PractitionerProfileTests
         Assert.Equal(2, profile.Disciplines.Count);
         Assert.Contains(first, profile.Disciplines);
         Assert.Contains(second, profile.Disciplines);
+    }
+
+    [Fact]
+    public void AddDiscipline_AtCap_Succeeds()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        for (var i = 0; i < DisciplineSelectionLimit.Max; i++)
+            profile.AddDiscipline(new PractitionerDiscipline($"Discipline{i}", "Yoga", DisciplineElement.Earth));
+
+        Assert.Equal(DisciplineSelectionLimit.Max, profile.Disciplines.Count);
+    }
+
+    [Fact]
+    public void AddDiscipline_ExceedsCap_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        for (var i = 0; i < DisciplineSelectionLimit.Max; i++)
+            profile.AddDiscipline(new PractitionerDiscipline($"Discipline{i}", "Yoga", DisciplineElement.Earth));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            profile.AddDiscipline(new PractitionerDiscipline("OneMore", "Yoga", DisciplineElement.Earth)));
+
+        Assert.Equal("practitioner.too_many_disciplines", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisciplines_AtCap_Succeeds()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var disciplines = Enumerable.Range(0, DisciplineSelectionLimit.Max)
+            .Select(i => new PractitionerDiscipline($"Discipline{i}", "Yoga", DisciplineElement.Earth))
+            .ToList();
+
+        profile.SetDisciplines(disciplines);
+
+        Assert.Equal(DisciplineSelectionLimit.Max, profile.Disciplines.Count);
+    }
+
+    [Fact]
+    public void SetDisciplines_ExceedsCap_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var disciplines = Enumerable.Range(0, DisciplineSelectionLimit.Max + 1)
+            .Select(i => new PractitionerDiscipline($"Discipline{i}", "Yoga", DisciplineElement.Earth))
+            .ToList();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisciplines(disciplines));
+
+        Assert.Equal("practitioner.too_many_disciplines", ex.Message);
     }
 
     [Fact]
