@@ -32,8 +32,40 @@ public sealed class SendPhoneVerificationCodeHandler
 
         var otp = await IssueAsync(phone, cancellationToken).ConfigureAwait(false);
 
+        await SendIssuedAsync(otp, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// #5299 — texts a code that has ALREADY been issued, instead of minting one. The other half of
+    /// <see cref="IssueAsync"/>: a caller that issued a code for a different channel and could not
+    /// deliver it there has a persisted, unspent code in hand, and the only correct thing to do with it
+    /// is to send THAT one. Minting a second is what this exists to stop — two rows for one phone, of
+    /// which only the later-sent one ever reached anybody, while
+    /// <see cref="IPhoneVerificationCodeRepository.FindLatestAsync"/> can only order them by
+    /// <see cref="PhoneVerificationCode.CreatedAtUtc"/> and a random <c>Id</c> tiebreak. When the two
+    /// share an instant that tiebreak can pick the undelivered one, and the person's real code is then
+    /// refused AND charged an attempt against a ceiling of five.
+    ///
+    /// Guarded on <see cref="ISmsSender.IsConfigured"/> like <see cref="HandleAsync"/>, but for the
+    /// other reason: there the check protects the ORDERING (never mint what cannot be sent), here the
+    /// code already exists and the check simply sits next to the send it guards.
+    /// </summary>
+    public async Task SendIssuedAsync(PhoneVerificationCode otp, CancellationToken cancellationToken)
+    {
+        // Whether the code is still usable is checked HERE rather than left to the caller, for the same
+        // reason PhoneVerificationCode.Verify refuses a spent code instead of trusting the caller to
+        // look first. Today's only caller hands over a code issued microseconds earlier, but "deliver a
+        // code that already exists" is an invitation to a resend or retry caller, and the failure that
+        // caller would produce is silent and paid for: an SMS carrying a code the confirm step refuses
+        // on arrival.
+        if (!otp.IsRedeemable(_clock.GetUtcNow()))
+            throw new InvalidOperationException("auth.phone_otp_not_redeemable");
+
+        if (!_sender.IsConfigured)
+            throw new InvalidOperationException("auth.sms_provider_not_configured");
+
         var sent = await _sender
-            .SendAsync(new SmsMessage(phone.Value, BuildMessage(otp.Code)), cancellationToken)
+            .SendAsync(new SmsMessage(otp.Phone.Value, BuildMessage(otp.Code)), cancellationToken)
             .ConfigureAwait(false);
 
         if (!sent)
