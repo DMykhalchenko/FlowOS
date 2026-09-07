@@ -5892,6 +5892,24 @@ broken one (#4788).
      enumeration constraint below: naming the channel would answer both "is this number registered" and
      "does that person use Telegram". The choice is therefore invisible by construction, which is also
      why the code step's copy must stay channel-neutral — it already is ("We sent a code to {0}").
+  6. **A FAILED send to an already-chosen Telegram chat falls back to SMS** (owner ruling, 2026-09-07,
+     amending ruling 3; #5300). Ruling 3's own justification was that the commonest reason Telegram "does
+     not work" — the person simply does not have it — is invisible to the server, so no channel-health
+     check can save those people and a silent fallback would only look correct while stranding a
+     different set of them. That argument is about the CHOICE of channel, and does not extend to a
+     channel already chosen: the branch above is reachable only when an active `PlatformTelegramBinding`
+     already exists, so a send that fails there is not "does not have Telegram" — it is a blocked bot or a
+     deleted account, and `IPlatformTelegramBotSender.SendAsync` reports that failure rather than hiding
+     it. #5290 already used this same visibility argument to justify recovery falling back to SMS
+     (DEC-120's door); leaving the sign-in door on the old reading meant an account with no password and
+     no email (DEC-116/DEC-121) had no way out at all once its bound chat went dead — raised on #5292's
+     review (comment 5568848649), not decided there, and left as #5300 for exactly this ruling.
+     Implementation constraints, unchanged from ruling 5: the response must stay byte-identical whether
+     Telegram delivered, SMS delivered instead, or neither did — the anti-enumeration guarantee (#5249)
+     governs the failure path as much as the happy one — and the fallback texts the code Telegram already
+     minted rather than issuing a second one (the #5299 fix), so `FindLatestAsync`'s
+     `CreatedAtUtc`/`Guid`-tiebreak ordering can never surface the undelivered row over the one the person
+     is about to receive.
 
      The middle row is the sharpest case and was found by following this ruling rather than the door:
      DEC-120 spends an SMS there *because* an account created through the Telegram door has neither a

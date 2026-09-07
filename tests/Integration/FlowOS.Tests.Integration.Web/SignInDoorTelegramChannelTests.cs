@@ -206,12 +206,13 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
     }
 
     // The other half of the same rule: a chat the bot can no longer reach (blocked, or the Telegram
-    // account deleted) must not be visible either — and must not be answered with an SMS, which DEC-122
-    // ruling 3 forbids on this door. The person is left without a code, which is a real dead end raised
-    // on #5292 as a question for DEC-122; this test pins the CURRENT ruling so a change to it is a
-    // deliberate one rather than a silent drift.
+    // account deleted) must not be visible — but is no longer a dead end. This pinned the OLD ruling
+    // (no fallback at all) until #5300/DEC-122 ruling 6: the owner settled that ruling 3's prohibition is
+    // on reacting to a failure the server cannot SEE, and a bot that reports `false` is exactly the
+    // failure it CAN see, so it now falls back to SMS — deliberately updated, per that ruling's own DoD,
+    // rather than left to silently drift.
     [Fact]
-    public async Task ABoundChatTheBotCannotReach_IsNotVisible_AndIsNotAnsweredWithAnSms()
+    public async Task ABoundChatTheBotCannotReach_FallsBackToSms_AndStaysInvisible()
     {
         var bound = AccountPhoneKey.Create("+380671234609");
         var unknown = AccountPhoneKey.Create("+380679999603");
@@ -219,18 +220,28 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
 
         _factory.Bot.FailSends = true;
 
-        using var client = NewClient();
-        var boundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", bound.Value));
-        var unknownResponse = await PostAsync(client, DoorSend, ("PhoneNumber", unknown.Value));
+        // Two clients, not one — the pending-registration cookie DoorSend writes is per-browser, and a
+        // shared client's second send would overwrite the first's before its own confirm ever ran.
+        using var boundClient = NewClient();
+        using var unknownClient = NewClient();
+        var boundResponse = await PostAsync(boundClient, DoorSend, ("PhoneNumber", bound.Value));
+        var unknownResponse = await PostAsync(unknownClient, DoorSend, ("PhoneNumber", unknown.Value));
 
         Assert.Equal(
             WithoutPhone(unknownResponse.Headers.Location!.OriginalString),
             WithoutPhone(boundResponse.Headers.Location!.OriginalString));
 
-        // No SMS was bought for the number whose Telegram send failed — only for the one that never had
-        // a binding at all.
-        Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == bound.Value);
+        // Now bought for BOTH numbers — the one whose Telegram send failed, and the one that never had a
+        // binding at all. Which reason produced the SMS stays invisible from outside (the redirects above
+        // are identical); this is the internal check that the fallback really fired.
+        Assert.Contains(_factory.Sms.Sent, m => m.To == bound.Value);
         Assert.Contains(_factory.Sms.Sent, m => m.To == unknown.Value);
+
+        // #5299's fix, reused: the SMS carries the code Telegram already minted, not a second one. The
+        // confirm step accepting it is what proves that — a fresh, un-issued code would be refused.
+        var boundCode = SoleCodeMatching(_factory.Sms.Sent, m => m.To == bound.Value);
+        var confirm = await PostAsync(boundClient, DoorConfirm, ("Code", boundCode));
+        Assert.DoesNotContain("error=", confirm.Headers.Location!.OriginalString);
     }
 
     // DoD: the confirm step has no channel branch of its own. The code the bot delivered is verified by
@@ -262,6 +273,14 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
         var message = Assert.Single(_factory.Bot.Sent, m => m.ChatId == chatId);
         var match = Regex.Match(message.Text, @"\d{6}");
         Assert.True(match.Success, $"No code found in the bot message: {message.Text}");
+        return match.Value;
+    }
+
+    private static string SoleCodeMatching(IEnumerable<SmsMessage> sent, Func<SmsMessage, bool> predicate)
+    {
+        var message = Assert.Single(sent, m => predicate(m));
+        var match = Regex.Match(message.Text, @"\d{6}");
+        Assert.True(match.Success, $"No code found in the SMS message: {message.Text}");
         return match.Value;
     }
 
