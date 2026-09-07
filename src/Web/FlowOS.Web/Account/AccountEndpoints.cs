@@ -14,6 +14,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
@@ -22,6 +23,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text;
 
@@ -318,6 +320,12 @@ public static class AccountEndpoints
     /// </remarks>
     private static async Task<IResult> HandlePhoneDoorSend(
         SendPhoneVerificationCodeHandler sendHandler,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
+        IPlatformTelegramBotSender telegramSender,
+        IPhoneVerificationCodeRepository codeRepository,
+        IOptions<PlatformTelegramBotOptions> platformBotOptions,
+        TimeProvider clock,
         IDataProtectionProvider dataProtection,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorRequest request,
@@ -335,14 +343,39 @@ public static class AccountEndpoints
                 error: "phone_number_invalid", phone: request.PhoneNumber, invite: inviteToken, returnUrl: returnUrl));
         }
 
-        try
+        // #5292 / DEC-122 ruling 5 — the channel is chosen by which one EXISTS, never by which one
+        // failed. A number that already keys an account holding an active PlatformTelegramBinding has a
+        // chat the bot can speak into, and speaking into it is free; an SMS to that same number costs
+        // money for a proof the person can already give for nothing.
+        //
+        // Telegram cannot message a person BY NUMBER — only into a chat they started — so this branch is
+        // reachable exactly when a binding exists and at no other time. That is why it is not a fallback:
+        // there is nothing here to retry with, and ruling 3's prohibition is on reacting to a FAILURE,
+        // which this never does. A Telegram send that fails is not answered with an SMS.
+        //
+        // Nothing about the choice is visible from outside. Both branches end on the same redirect below,
+        // and the code step's own copy names no channel ("We sent a code to {0}"), so the door does not
+        // become an oracle for whether a number is known — nor for the second fact a channel name would
+        // leak, which is whether that account uses Telegram (the enumeration class #5249 is open about).
+        var telegramChatId = await ResolveActiveTelegramChatIdAsync(
+            phoneKey, userManager, telegramBindings, platformBotOptions.Value, ct);
+
+        if (telegramChatId is not null)
         {
-            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+            await SendPhoneCodeViaTelegramAsync(
+                telegramChatId.Value, phoneKey, codeRepository, telegramSender, clock, ct);
         }
-        catch (InvalidOperationException ex)
+        else
         {
-            return Results.Redirect(PhoneDoorUrl(
-                error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+            try
+            {
+                await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Redirect(PhoneDoorUrl(
+                    error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+            }
         }
 
         // The number rides a sealed HttpOnly cookie as well as the query string, and step two reads the
@@ -353,6 +386,78 @@ public static class AccountEndpoints
             new PendingRegistration(phoneKey.Value, inviteToken, returnUrl)));
 
         return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
+    }
+
+    /// <summary>
+    /// #5292 — the chat the platform bot can already speak into for this number, or null.
+    /// </summary>
+    /// <remarks>
+    /// There is no phone → binding query and there is deliberately not one here either: the number IS the
+    /// account key (<c>UserName</c>, DEC-116), so the composition is the same two steps every other caller
+    /// makes — key → actor → that actor's active bindings.
+    ///
+    /// The bot's own configuration is part of the question, not a separate check the caller might forget.
+    /// <c>PlatformTelegramBotSender.SendAsync</c> returns silently when the bot is unconfigured, so
+    /// choosing Telegram on a stand with no token would leave the door saying a code was sent while
+    /// nothing was — the exact shape of the outage DEC-122 came from (#5284), and invisible in the same
+    /// way. Unconfigured means "no Telegram channel exists here", which is what this returns.
+    /// </remarks>
+    private static async Task<long?> ResolveActiveTelegramChatIdAsync(
+        AccountPhoneKey phoneKey,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
+        PlatformTelegramBotOptions botOptions,
+        CancellationToken cancellationToken)
+    {
+        if (!botOptions.IsConfigured)
+            return null;
+
+        var user = await userManager.FindByNameAsync(phoneKey.Value);
+        if (user is null)
+            return null;
+
+        var bindings = await telegramBindings.ListActiveByActorAsync(PlatformActorId.From(user.Id), cancellationToken);
+
+        // Newest activation wins. A person may verify from a second Telegram account later, and the
+        // repository's own contract says the newest is the one that describes the account as it is now —
+        // the older ones stay active but are not where a fresh code should go.
+        return bindings
+            .Where(b => b.TelegramChatId is not null)
+            .OrderByDescending(b => b.ActivatedAtUtc)
+            .Select(b => b.TelegramChatId)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// #5292 — issue a one-time code and deliver it through the platform bot instead of buying an SMS.
+    /// </summary>
+    /// <remarks>
+    /// The row is written by <see cref="PhoneVerificationCode.Issue"/> and nothing else, which is what
+    /// makes the confirm step channel-agnostic: <c>VerifyPhoneVerificationCodeHandler</c> reads that row
+    /// and has no idea how the digits reached the person, so a Telegram-delivered code verifies through
+    /// the same handler with no branch of its own. Persist before send, matching
+    /// <c>SendPhoneVerificationCodeHandler</c>: a code that was delivered but never stored cannot be
+    /// verified, while one stored and not delivered merely expires.
+    ///
+    /// Nothing is returned because there is nothing honest to return. The sender swallows its own
+    /// transport failures by design (it must never throw onto a request path), so a bool here would
+    /// report that the message was HANDED OVER, not that it arrived — and the caller must not act on a
+    /// failure anyway: DEC-122 ruling 3 forbids answering a failed channel with the other one.
+    /// </remarks>
+    private static async Task SendPhoneCodeViaTelegramAsync(
+        long chatId,
+        AccountPhoneKey phoneKey,
+        IPhoneVerificationCodeRepository codeRepository,
+        IPlatformTelegramBotSender telegramSender,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var otp = PhoneVerificationCode.Issue(phoneKey, PhoneVerificationCode.GenerateCode(), clock.GetUtcNow());
+
+        await codeRepository.AddAsync(otp, cancellationToken);
+        await codeRepository.SaveChangesAsync(cancellationToken);
+
+        await telegramSender.SendAsync(chatId, PlatformTelegramReplies.VerificationCode(otp.Code), cancellationToken);
     }
 
     /// <summary>

@@ -5880,9 +5880,18 @@ broken one (#4788).
 
      | Surface | Spends SMS for | Is a Telegram binding available? |
      |---|---|---|
-     | `/account/sign-in` phone door (#5236/DEC-121) | confirming the number at the door | not yet — this is where one is created |
+     | `/account/sign-in` phone door (#5236/DEC-121) | confirming the number at the door | **sometimes** — corrected by #5292, see below |
      | recovery, `HandleForgotPasswordPhone` (#5225/DEC-120) | re-proving the number of an account with no password and no email | **YES, by construction** |
      | post-OAuth completion (#4821) | a Google/Meta registrant supplying a phone | unknown — they came from a different provider |
+
+     The first row read "not yet — this is where one is created" when this entry was written, and that
+     was wrong about half of its own traffic: the door is a SIGN-IN door as well as a registration one
+     (DEC-121 — it does not know which until step two), so a returning person's number frequently keys an
+     account that already holds an active `PlatformTelegramBinding`. #5292 makes the door ask, and send
+     the code into that chat instead of buying an SMS. The reason it cannot say so on screen is the
+     enumeration constraint below: naming the channel would answer both "is this number registered" and
+     "does that person use Telegram". The choice is therefore invisible by construction, which is also
+     why the code step's copy must stay channel-neutral — it already is ("We sent a code to {0}").
 
      The middle row is the sharpest case and was found by following this ruling rather than the door:
      DEC-120 spends an SMS there *because* an account created through the Telegram door has neither a
