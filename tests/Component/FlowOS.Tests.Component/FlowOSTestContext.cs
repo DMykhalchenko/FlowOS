@@ -650,6 +650,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
     private sealed class NullMessengerConnectClient : FlowOS.Web.Messenger.IMessengerConnectClient
     {

@@ -724,6 +724,9 @@
   <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
     <value>Поки немає студії, куди надсилати сповіщення.</value>
   </data>
+  <data name="Notifications.Telegram.PlatformConnectedNoStudio" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але поки немає студії, куди надсилати сповіщення про бронювання.</value>
+  </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Підключити</value>
   </data>

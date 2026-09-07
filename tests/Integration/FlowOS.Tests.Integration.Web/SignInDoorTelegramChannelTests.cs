@@ -484,6 +484,9 @@ public sealed class InMemoryPlatformTelegramBindingRepository : IPlatformTelegra
                 .OrderByDescending(b => b.ActivatedAtUtc)
                 .ToList());
 
+    public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        Task.FromResult(_bindings.Any(b => b.ActorId == actorId && b.IsActive));
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 

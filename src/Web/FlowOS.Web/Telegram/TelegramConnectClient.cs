@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 
 namespace FlowOS.Web.Telegram;
@@ -22,6 +23,13 @@ public interface ITelegramConnectClient
     /// bot's own /start reply carried. Throws the domain's dot-namespaced rejection straight through
     /// (unknown/expired/already-used/cross-tenant code) — same contract as DisconnectAsync above.
     Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken);
+
+    /// #5319 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
+    /// verification flow, DEC-122) is active. Deliberately takes no <c>tenantId</c>: this is
+    /// <see cref="FlowOS.BuildingBlocks.Domain.Platform.IPlatformOwned"/> data, asked for the one case
+    /// where no tenant has been resolved at all — never a substitute for <see cref="GetAsync"/>, which
+    /// answers the tenant-scoped delivery question this does not.
+    Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
 // THE CALLER THE TELEGRAM MODULE NEVER HAD (#2570).
@@ -123,6 +131,20 @@ public sealed class TelegramConnectClient : ITelegramConnectClient
             .HandleAsync(
                 new AdoptTelegramBindingCommand(new TenantId(tenantId), code, new PlatformActorId(actorId)),
                 cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // #5319 — the platform-owned twin of GetAsync's tenant-scoped lookup above, asked only when no tenant
+    // was resolved at all (NotificationsSettingsBody). Reads the same repository PlatformTelegramVerificationClient
+    // writes to and PhoneDoorChannel reads from, so this answers "did the phone-door flow already verify this
+    // person's Telegram" with the one repository that actually knows.
+    public async Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+        return await bindings
+            .HasActiveBindingAsync(new PlatformActorId(actorId), cancellationToken)
             .ConfigureAwait(false);
     }
 }

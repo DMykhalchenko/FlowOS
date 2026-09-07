@@ -621,6 +621,48 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("There's no studio to send notifications to yet.", cut.Markup);
     }
 
+    // #5319 — the bug this fixes: a person with no studio at all whose PLATFORM Telegram binding is
+    // already active (DEC-101/ADR-0005, verified via the phone-door sign-in flow, DEC-122) used to see the
+    // exact same "there's no studio" text as someone with no Telegram binding whatsoever — talking past a
+    // real fact the platform already holds about them. Messenger has no platform-scoped equivalent
+    // (DEC-101 is Telegram-only), so its row keeps the shared NoStudio string regardless — the two keys
+    // happen to hold identical English text, so the assertion counts occurrences rather than presence:
+    // with no platform binding both rows print it (2), with one active only Messenger's row does (1).
+    [Fact]
+    public void PersonWithNoStudioAndNoPlatformBinding_BothRowsShowTheSharedNoStudioText()
+    {
+        const string noStudioText = "There's no studio to send notifications to yet.";
+
+        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false);
+
+        Assert.Equal(2, CountOccurrences(cut.Markup, noStudioText));
+    }
+
+    [Fact]
+    public void PersonWithNoStudioButActivePlatformTelegramBinding_SeesHonestPlatformState()
+    {
+        const string noStudioText = "There's no studio to send notifications to yet.";
+
+        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false, platformTelegramConnected: true);
+
+        // Only Messenger's row still prints the shared NoStudio text — Telegram's own now names the real
+        // platform-bound state instead of talking past it.
+        Assert.Equal(1, CountOccurrences(cut.Markup, noStudioText));
+        Assert.Contains("Your Telegram is verified, but there's no studio yet to send booking notifications to.", cut.Markup);
+    }
+
+    private static int CountOccurrences(string haystack, string needle)
+    {
+        var count = 0;
+        var index = 0;
+        while ((index = haystack.IndexOf(needle, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += needle.Length;
+        }
+        return count;
+    }
+
     // #3868 secondary gap: when a real studio IS resolved (a CRM client) and its bot isn't configured, the
     // row names which studio it is talking about instead of the unnamed "this studio."
     [Fact]
@@ -632,7 +674,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("This studio has not set up a Telegram bot yet.", cut.Markup);
     }
 
-    private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto) : FlowOS.Web.Telegram.ITelegramConnectClient
+    private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto, bool platformConnected = false)
+        : FlowOS.Web.Telegram.ITelegramConnectClient
     {
         public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(dto);
@@ -640,6 +683,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
 
         public Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken ct) => Task.FromResult(platformConnected);
     }
 
     private sealed class FakeMessenger(FlowOS.Web.Messenger.MessengerConnectionDto dto) : FlowOS.Web.Messenger.IMessengerConnectClient
@@ -687,16 +732,17 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
-        bool telegramHasNoBot = false)
+        bool telegramHasNoBot = false, bool platformTelegramConnected = false)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
         // reports it disconnected; connect it here so the Telegram rows are live (the default), and flip it to
         // exercise the gated state. #3868 — telegramHasNoBot exercises the third ("unavailable", no DeepLink)
-        // state, distinct from "connectable" (DeepLink present).
+        // state, distinct from "connectable" (DeepLink present). #5319 — platformTelegramConnected exercises
+        // the no-studio-but-platform-verified sub-state, which only ever matters when there is no tenant.
         Services.RemoveAll<FlowOS.Web.Telegram.ITelegramConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(telegramHasNoBot
-            ? new FakeTelegramDto(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null))
+        Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(telegramHasNoBot || platformTelegramConnected
+            ? new FakeTelegramDto(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null), platformTelegramConnected)
             : new FakeTelegram(telegramConnected));
 
         var claims = new List<Claim>
@@ -964,6 +1010,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             _connected = true;
             return Task.CompletedTask;
         }
+
+        // #5319 — this fake's tenant-scoped connection state has nothing to say about the platform
+        // binding; every fixture using it exercises a real tenant, where the row never asks this question.
+        public Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken ct) => Task.FromResult(false);
     }
 
     // #2659 — the settings page must address the recipient the SENDER uses: a studio-local CRM client.

@@ -660,6 +660,9 @@ public sealed class FakePlatformTelegramBindingRepository : IPlatformTelegramBin
         Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>(
             Bindings.Where(b => b.ActorId == actorId && b.IsActive).ToList());
 
+    public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        Task.FromResult(Bindings.Any(b => b.ActorId == actorId && b.IsActive));
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<PlatformTelegramBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) =>
