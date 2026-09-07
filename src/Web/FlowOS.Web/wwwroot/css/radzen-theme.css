@@ -579,6 +579,11 @@ body:has(.flow-bottom-bar) {
 }
 
 /* ── Washi token system — dark (墨) ── */
+/* :root[data-theme="dark"] (0,2,0) beats the light block's `:root` (0,1,0) outright — dark wins for a
+   stated reason, not because this block happens to sit later in the file (#5316). The plain
+   `[data-theme="dark"]` selector stays alongside it for a themed subtree that isn't :root (e.g.
+   .account-shell), where no light-block rule competes for specificity anyway. */
+:root[data-theme="dark"],
 [data-theme="dark"] {
     /* Native form controls (date pickers, spinners, validation bubbles) follow the theme. */
     color-scheme: dark;
