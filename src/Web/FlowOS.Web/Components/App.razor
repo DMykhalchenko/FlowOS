@@ -85,6 +85,11 @@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
     <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #5322 — the sign-in door's remembered number. ORDERED BEFORE phone-format.js and that is the
+       whole of the dependency: both listen for `focusin` on the same autofocused field, this one puts a
+       remembered number in an empty box, and the formatter below puts '+380' in one. Listener order on
+       document is registration order, so loading this second would mean the prefix always won. *@
+    <script src="js/auth-phone-memory.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
        module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
     <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
