@@ -129,6 +129,29 @@ else
             }
         </div>
 
+        @* Gallery — the practitioner's own photos, ahead of the bookable-content lists below.
+           #4763: this used to sit after Sessions/Where I teach (#4087 inserted those two regions
+           before it instead of after), which read as booking content taking precedence over the
+           practitioner's own identity photos. Restored to directly follow the hero/actions cluster,
+           matching the page's pre-#4087 order (hero → actions → gallery). *@
+        @if (Profile.GalleryRefs.Count > 0)
+        {
+            <section class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
+                <div class="pub-gallery" role="list">
+                    @for (var i = 0; i < Profile.GalleryRefs.Count; i++)
+                    {
+                        var photoIndex = i;
+                        <div class="pub-gallery-item" role="listitem">
+                            <img src="/media/@Profile.GalleryRefs[photoIndex]"
+                                 class="pub-gallery-img"
+                                 alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]"
+                                 loading="lazy" />
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
         @* Sessions (#4087) — upcoming bookable classes across every studio this practitioner teaches
            at. Absent entirely when there are none, same posture as Сторінки below: an empty heading
            announces a hole rather than filling one. *@
@@ -186,25 +209,6 @@ else
                         </li>
                     }
                 </ul>
-            </section>
-        }
-
-        @* Gallery *@
-        @if (Profile.GalleryRefs.Count > 0)
-        {
-            <section class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
-                <div class="pub-gallery" role="list">
-                    @for (var i = 0; i < Profile.GalleryRefs.Count; i++)
-                    {
-                        var photoIndex = i;
-                        <div class="pub-gallery-item" role="listitem">
-                            <img src="/media/@Profile.GalleryRefs[photoIndex]"
-                                 class="pub-gallery-img"
-                                 alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]"
-                                 loading="lazy" />
-                        </div>
-                    }
-                </div>
             </section>
         }
 
