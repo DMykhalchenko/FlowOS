@@ -193,6 +193,18 @@
     animation: sheet-up .22s ease forwards;
 }
 
+/* #5267 — one column, the door's own. The sheet spans the viewport, but its CONTENTS must not: at
+   1440 the email field measured 1408px wide against a 368px phone field directly above it, which is
+   both a broken alignment and past the ≤640px the form rules set. 400px is the same cap
+   AccountLayout.razor.css puts on .account-card-body, so the sheet's fields land in the same column
+   as the field they replace. No media query: below 400px the cap is inert, so mobile is untouched.
+   Declared before .auth-sheet-grip on purpose — equal specificity, and the grip keeps its own
+   38px/auto margins by coming later. */
+.auth-sheet > * {
+    max-width: 400px;
+    margin-inline: auto;
+}
+
 @keyframes sheet-up {
     from { transform: translateY(100%); }
     to   { transform: translateY(0); }
