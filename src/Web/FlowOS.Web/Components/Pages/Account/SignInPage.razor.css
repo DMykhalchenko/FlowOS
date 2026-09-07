@@ -47,6 +47,59 @@
     }
 }
 
+/* DEC-122 — the SMS alternative under the phone field. A BUTTON, because choosing it spends money
+   (every SMS is ~1.26 UAH) and a GET link is spent by a crawler or a link preview; dressed as the
+   .auth-hint--action link above so the funnel keeps one voice for "a way out of the primary path". */
+/* No margin of its own: the 44px hit area below already centres the label ~13px under the field,
+   which is canon's .75rem. Adding a margin on top of it pushed the link into the empty middle of the
+   screen, where it read as unrelated to the field it belongs to (measured at 390px and 1440px). */
+.auth-alt {
+    margin: 0;
+    text-align: center;
+}
+
+.auth-alt button {
+    /* Strip the UA button chrome — this is a text control, not a key. */
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    /* 44px hit area on a 13px label (layout-ergonomics), without the padding pushing the field
+       rhythm apart — the box grows upward/downward into the margin, not the text. */
+    min-height: 44px;
+}
+
+@media (hover: hover) {
+    .auth-alt button:hover {
+        color: var(--sumi);
+    }
+}
+
+.auth-alt button:focus-visible {
+    outline: 2px solid var(--take, #7d8f69);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Owns implicit submission (Enter / the phone keypad's Go key) so it lands on the Telegram branch the
+   lit key names, rather than on the SMS alternative that precedes the dock in DOM order. Never shown
+   and never focusable: `display:none` would disqualify it as a form's default button, so it is
+   collapsed instead. */
+.auth-default-submit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
 .auth-error {
     padding: 10px 14px;
     border-radius: 8px;

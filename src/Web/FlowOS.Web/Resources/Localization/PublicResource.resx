@@ -97,6 +97,12 @@
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Google sign-in is not available on this installation.</value>
   </data>
+  <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
+    <value>Confirm in Telegram</value>
+  </data>
+  <data name="SignIn.SendSmsInstead" xml:space="preserve">
+    <value>Send an SMS code instead</value>
+  </data>
   <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
     <value>Telegram sign-in is not available on this installation.</value>
   </data>

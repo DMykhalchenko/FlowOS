@@ -70,6 +70,14 @@
         }
         else
         {
+            @* Owns implicit submission, and nothing else. Enter (and the phone keypad's Go key, which
+               is how this door is actually used) submits a form's FIRST submit button in tree order —
+               and the SMS alternative below is inside this form while the confirm key is in the dock,
+               rendered after it. Without this, Enter would take the secondary branch while the lit key
+               takes the primary, which is the one divergence a person cannot see. It carries the
+               form's own action, so Enter and the confirm key do the same thing: Telegram. *@
+            <button type="submit" class="auth-default-submit" tabindex="-1" aria-hidden="true"></button>
+
             @* DEC-121 — ONE field. The number is the account identifier (DEC-116); email, password,
                Google and Meta are reserve authenticators and live in the sheet below. `type=tel` so a
                phone keypad opens, parsed server-side by the same AccountPhoneKey every other door uses. *@
@@ -80,6 +88,18 @@
                            Required="true"
                            autofocus="autofocus"
                            Value="@_phoneNumber" />
+
+            @* DEC-122 ruling 2 — the SMS alternative, present FROM THE FIRST PAINT rather than revealed
+               after a failure, because the server must not pick the channel (ruling 3): the commonest
+               reason Telegram "does not work" is that the person does not have it, which no
+               channel-health check can see. `formaction` rather than a second form, so it submits the
+               number the person already typed and HTML5 validation still runs on it.
+
+               A quiet text link and deliberately NOT a second dock key (canon vocabulary, spec.md):
+               two lit keys make neither one primary, and Telegram is the primary. *@
+            <p class="auth-alt">
+                <button type="submit" formaction="/account/sign-in/phone">@Localizer["SignIn.SendSmsInstead"]</button>
+            </p>
         }
     </form>
 
@@ -241,17 +261,31 @@
     // have to decide either.
     private string PageTitle => Localizer["SignIn.PageTitle"].Value;
 
+    // DEC-122 ruling 1 — the number step's own action is the TELEGRAM branch; the SMS alternative
+    // overrides it with `formaction` from inside the same form. This inverts what DEC-121 ruling 2
+    // built (SMS as the door's only channel), and it is the whole of #5284: the Telegram half has been
+    // live since #5136 and nothing in any .razor reached it, so a stand with no TurboSMS credential —
+    // which is every stand — had no working door at all.
+    //
+    // The typed number rides along to the Telegram endpoint and is IGNORED there: `StartAsync` mints a
+    // code against the browser, and Telegram vouches for a number itself rather than being told one
+    // (DEC-117's push half). Whether the door should refuse when the vouched number differs from the
+    // typed one is genuinely undecided — DEC-122 settles the ordering, not this — and is asked on #5289
+    // rather than answered here, because either answer is a new refusal state and new copy.
     private string FormAction => _codePhase
         ? "/account/sign-in/phone/confirm"
-        : "/account/sign-in/phone";
+        : "/account/telegram-signin/start";
 
     // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
     private string ConfirmFormId => _sheetOpen && _sheetDetail == SheetDetail.Email ? "af-email" : "af";
-    // "Далі" on the number step, deliberately: the door does not yet know whether this ends in a
-    // sign-in or a registration, and a key that guessed would be wrong half the time.
+    // DEC-122 — the key NAMES its branch («Підтвердити в Telegram»), replacing the neutral "Далі".
+    // Neutrality was right while the key had one unnamed channel behind it; with a visible alternative
+    // beside it, a key that does not say where it goes makes the choice unreadable — the person cannot
+    // tell which of the two they are picking. It still says nothing about sign-in vs registration,
+    // which the door genuinely does not know until step two.
     private string ConfirmLabel => _codePhase || (_sheetOpen && _sheetDetail == SheetDetail.Email)
         ? Shared["Common.SignIn"].Value
-        : Shared["Common.Next"].Value;
+        : Localizer["SignIn.ConfirmInTelegram"].Value;
 
     // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
     // nowhere in the product and that it did not even link to. A single resx string cannot carry an
