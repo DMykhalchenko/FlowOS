@@ -14,7 +14,6 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
-using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
@@ -23,7 +22,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text;
 
@@ -323,7 +321,6 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IPlatformTelegramBindingRepository telegramBindings,
         IPlatformTelegramBotSender telegramSender,
-        IOptions<PlatformTelegramBotOptions> platformBotOptions,
         ILoggerFactory loggerFactory,
         IDataProtectionProvider dataProtection,
         HttpContext ctx,
@@ -364,7 +361,11 @@ public static class AccountEndpoints
         // (`HandleForgotPasswordPhone`), and for the same reason. The one thing that IS surfaced is a
         // stand with no channel at all, below: that answer does not vary by number, so it carries no
         // signal, and it is the one #5284 needed to see.
-        var botConfigured = platformBotOptions.Value.IsConfigured;
+        // #5297 put this question on the sender itself, next to the send it guards; asking
+        // `IOptions<PlatformTelegramBotOptions>` here as well would be a second way to ask one thing,
+        // and two callers that can disagree is the defect this same review already found in the binding
+        // lookup. One source, and it is the one recovery uses.
+        var botConfigured = telegramSender.IsConfigured;
         var telegramChatId = await ResolveActiveTelegramChatIdAsync(
             phoneKey, userManager, telegramBindings, botConfigured, ct);
 

@@ -48,6 +48,7 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
         _factory.Sms.IsConfigured = true;
         _factory.Bot.Sent.Clear();
         _factory.Bot.FailSends = false;
+        _factory.Bot.IsConfigured = true;
     }
 
     // The behaviour the task exists for.
@@ -100,6 +101,30 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
 
         using var client = NewClient();
         await PostAsync(client, DoorSend, ("PhoneNumber", key.Value));
+
+        Assert.Empty(_factory.Bot.Sent);
+        Assert.Contains(_factory.Sms.Sent, m => m.To == key.Value);
+    }
+
+    // The `botConfigured` guard, which would otherwise be the one line in this change with no test that
+    // fails without it — the exact gap this same review found in #5297 and asked to be closed there.
+    // An unconfigured bot is "no Telegram channel exists here", NOT a channel that silently drops the
+    // code: `PlatformTelegramBotSender.SendAsync` returns without sending when there is no token, so a
+    // door that skipped this check would answer "we sent a code" while nothing went anywhere — the
+    // shape of the #5284 outage. The capturing fake asserts it is never called in this state, so this
+    // also proves the door does not merely recover afterwards but never asks in the first place.
+    [Fact]
+    public async Task WithAnUnconfiguredBot_ABoundNumberIsTreatedAsHavingNoChannel_AndGetsAnSms()
+    {
+        var key = AccountPhoneKey.Create("+380671234610");
+        await CreateAccountAsync(key, telegramChatId: 900_010);
+        _factory.Bot.IsConfigured = false;
+
+        using var client = NewClient();
+        var response = await PostAsync(client, DoorSend, ("PhoneNumber", key.Value));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("phase=code", response.Headers.Location!.OriginalString);
 
         Assert.Empty(_factory.Bot.Sent);
         Assert.Contains(_factory.Sms.Sent, m => m.To == key.Value);
@@ -383,8 +408,14 @@ public sealed class CapturingPlatformTelegramBotSender : IPlatformTelegramBotSen
     /// The real sender swallows the Telegram error and returns false; nothing throws.
     public bool FailSends { get; set; }
 
+    /// #5297 put this on the sender, and #5292's door reads it there rather than from options — so the
+    /// suite must be able to turn it off, and the door must never reach a send without asking.
+    public bool IsConfigured { get; set; } = true;
+
     public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
     {
+        Assert.True(IsConfigured, "The door must check IsConfigured before ever calling SendAsync (#5292/#5297).");
+
         if (FailSends)
             return Task.FromResult(false);
 
