@@ -59,34 +59,36 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Equal("/calendar", brand.GetAttribute("href"));
     }
 
+    // #5335 — Воркспейс replaced Стрічка as the dock's home key; being on /me/feed no longer lights
+    // the dock at all, since Стрічка/Актуальне is now reached as an in-grid tile, not a dock destination.
     [Fact]
-    public void DockNav_Feed_Item_Is_Active_When_On_Feed_Route()
+    public void DockNav_Workspace_Item_Is_Active_When_On_Workspace_Route()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("me/feed");
+        navigation.NavigateTo("me/workspace");
 
         var cut = RenderShell();
 
-        var feed = cut.FindAll("a.dk-key")
-            .Single(a => a.GetAttribute("href") == "/me/feed");
+        var workspace = cut.FindAll("a.dk-key")
+            .Single(a => a.GetAttribute("href") == "/me/workspace");
 
-        Assert.Contains("is-on", feed.GetAttribute("class") ?? string.Empty);
-        Assert.Equal("page", feed.GetAttribute("aria-current"));
+        Assert.Contains("is-on", workspace.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("page", workspace.GetAttribute("aria-current"));
     }
 
     [Fact]
-    public void DockNav_Feed_Item_Is_Not_Active_On_Other_Routes()
+    public void DockNav_Workspace_Item_Is_Not_Active_On_Other_Routes()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("calendar");
 
         var cut = RenderShell();
 
-        var feed = cut.FindAll("a.dk-key")
-            .Single(a => a.GetAttribute("href") == "/me/feed");
+        var workspace = cut.FindAll("a.dk-key")
+            .Single(a => a.GetAttribute("href") == "/me/workspace");
 
-        Assert.DoesNotContain("is-on", feed.GetAttribute("class") ?? string.Empty);
-        Assert.NotEqual("page", feed.GetAttribute("aria-current"));
+        Assert.DoesNotContain("is-on", workspace.GetAttribute("class") ?? string.Empty);
+        Assert.NotEqual("page", workspace.GetAttribute("aria-current"));
     }
 
     [Fact]

@@ -199,6 +199,9 @@
   <data name="Nav.Feed" xml:space="preserve">
     <value>Feed</value>
   </data>
+  <data name="Nav.Workspace" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Calendar</value>
   </data>

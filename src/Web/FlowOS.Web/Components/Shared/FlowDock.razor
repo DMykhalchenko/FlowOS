@@ -1,5 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Стрічка·Календар·Профіль).
+@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Воркспейс·Календар·Профіль).
+   Воркспейс replaces Стрічка as the home key (#5335, docs/ui/pages/workspace/spec.md) — «Актуальне»
+   is now an ordinary in-grid tile, reachable from the Workspace launcher rather than the dock itself.
    In a settings/editor surface (ShellDockState.ContextActive) the keys are replaced by the
    contextual actions Закрити · Довідка · Зберегти — the save key is the lit key
    (component-canon §contextual dock, TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
@@ -74,16 +76,15 @@
         else
         {
             <div class="dk-wrap">
-                @* Return-to-anchor (#2904): tapping Стрічка while already on /me/feed re-centres the ring
-                   on «Актуальне» + scrolls the drum to «зараз» rather than a no-op same-page nav. Off the
-                   feed the key navigates as before (preventDefault only when it is the current page). *@
-                <a href="/me/feed"
-                   class="dk-key @(IsActive("/me/feed") ? "is-on" : "")"
-                   aria-current="@(IsActive("/me/feed") ? "page" : null)"
-                   @onclick="OnFeedKeyClick" @onclick:preventDefault="@IsActive("/me/feed")">
+                @* #5335 — Воркспейс replaces Стрічка as the home key (docs/ui/pages/workspace/spec.md).
+                   «Актуальне» is now an ordinary tile inside the launcher grid, not a dock destination,
+                   so this key is a plain nav link with no return-to-anchor special case. *@
+                <a href="/me/workspace"
+                   class="dk-key @(IsActive("/me/workspace") ? "is-on" : "")"
+                   aria-current="@(IsActive("/me/workspace") ? "page" : null)">
                     <div class="dk-inner">
-                        <FlowIcon Name="feed" Size="22" />
-                        <span>@Localizer["Nav.Feed"]</span>
+                        <FlowIcon Name="dashboard" Size="22" />
+                        <span>@Localizer["Nav.Workspace"]</span>
                     </div>
                 </a>
             </div>
@@ -154,15 +155,6 @@
         var auth = await AuthState;
         var isPractitioner = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.PractitionerOrHost);
         _fallbackProfileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
-    }
-
-    // Return-to-anchor (#2904): only act when the feed is ALREADY the current page — then the click's
-    // default (a same-page nav that does nothing) is prevented and the feed re-centres instead. Off the
-    // feed this is a no-op and the <a href> navigates normally.
-    private void OnFeedKeyClick()
-    {
-        if (IsActive("/me/feed"))
-            Dock.RequestFeedHome();
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);

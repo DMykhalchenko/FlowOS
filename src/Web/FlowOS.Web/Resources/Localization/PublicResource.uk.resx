@@ -3737,4 +3737,16 @@
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
   </data>
+  <data name="Workspace.PageTitle" xml:space="preserve">
+    <value>Воркспейс — FlowOS</value>
+  </data>
+  <data name="Workspace.Eyebrow" xml:space="preserve">
+    <value>Flow · робочий простір</value>
+  </data>
+  <data name="Workspace.Title" xml:space="preserve">
+    <value>Воркспейс</value>
+  </data>
+  <data name="Workspace.ExtraDisciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
 </root>

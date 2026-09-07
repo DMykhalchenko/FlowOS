@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* docs/ui/pages/workspace/spec.md — squircle tile grid. Filled --paper-1 (the nav-dock/FlowPlate
+   button-group tone, component-canon §0 — an application of the existing rounded-fill exception, not
+   a new one). No per-tile colour: the icon carries the ink, monochrome throughout. */
+
+.ws-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    /* This is content at rest, not a scrolling drum — page-canon §shell reserves the FULL fade band
+       here (the feed alone reserves only the pill's own footprint). */
+    padding: var(--space-4) var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+}
+
+.ws-eyebrow {
+    font-size: 11px;
+    color: var(--sumi-3);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin: 0 0 2px;
+}
+
+.ws-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 var(--space-4);
+}
+
+.ws-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 4px;
+}
+
+.ws-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.ws-tile:active .ws-sq {
+    background: var(--key-press);
+}
+
+.ws-tile:focus-visible {
+    outline: none;
+}
+
+.ws-tile:focus-visible .ws-sq {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ws-sq {
+    width: 54px;
+    height: 54px;
+    border-radius: 22%;
+    background: var(--paper-1);
+    display: grid;
+    place-items: center;
+    transition: background .1s;
+}
+
+.ws-sq svg {
+    width: 32px;
+    height: 32px;
+    stroke: var(--sumi-2);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ws-lbl {
+    font-size: 11px;
+    color: var(--sumi-2);
+    text-align: center;
+    line-height: 1.25;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
