@@ -244,6 +244,12 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     // OutboxDrainer wraps every subscriber of one message in a single try/catch, so the crash denied the
     // message to every OTHER BookingConfirmed consumer too and, after MaxAttempts, poisoned it forever.
     // There is no studio to bill here, so the correct behaviour is to provision nothing and return.
+    //
+    // Not a duplicate of VenuelessBookingConfirmed_SkipsWithoutThrowing_NoOrderProvisioned above: that
+    // one has no slot at all, this one has a PRICED slot, so it is the case where the handler has
+    // something to bill for and must still decline for want of a tenant. #5265 — the two arrived in
+    // separate PRs that each also added a private VenuelessMessage() helper, and git merged both
+    // copies into a class that no longer compiled; they now share the one helper at the top.
     [Fact]
     public async Task VenuelessBooking_ProvisionsNothing_AndDoesNotThrow()
     {
@@ -254,20 +260,6 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
         await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
-
-    private OutboxMessage VenuelessMessage() =>
-        OutboxMessage.For(
-            null,
-            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
-            JsonSerializer.Serialize(new BookingConfirmed(
-                null,
-                new BookingId(_bookingId),
-                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
-                new BookingSlotId(_slotId),
-                null,
-                false,
-                DateTimeOffset.UtcNow)),
-            DateTimeOffset.UtcNow);
 
     private OutboxMessage Message(Guid? membershipId = null, bool isTrial = false, bool isDiscountedTrial = false) =>
         OutboxMessage.For(
