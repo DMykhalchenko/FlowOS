@@ -5928,10 +5928,11 @@ broken one (#4788).
   Telegram binding already.
 
 ## DEC-123
-- Title: Addendum to DEC-097 — who establishes the teacher→student channel-right (#4953): the
-  student's own booking is the common establisher (DEC-119), manual teacher-establish is the named
-  exception, and the channel-right's delivery/revocation half is deferred because it has no state to
-  defer TO, not merely a missing consumer
+- Title: Resolves DEC-107 point 5's deferred question (#4953) — who establishes the teacher→student
+  channel-right. Extends DEC-097/DEC-119's chain; amends neither. The student's own booking is the
+  common establisher (DEC-119), manual teacher-establish is the named exception, and the
+  channel-right's delivery/revocation half is deferred because it has no state to defer TO, not
+  merely a missing consumer
 - Status: Decided (design convergence inside DEC-032/DEC-033/DEC-119's already-ratified terms — not a
   new owner ruling; DEC-107 point 5 framed this explicitly as the trio's own design question, not a
   tenancy one, and left it to be resolved at this level)
