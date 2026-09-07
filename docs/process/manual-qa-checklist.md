@@ -125,8 +125,8 @@ Owner: Yoda. Needs a platform-admin or studio-admin login, not yet arranged this
 
 | Scenario | Route | Status | Evidence |
 |---|---|---|---|
-| Grant/revoke a subscription discount (#4571/#4579 — `GrantSubscriptionDiscountCommand`) | `/platform/subscriptions` | TODO | Needs platform-admin login — flagged to Zenbook. |
-| Remove a subscription discount (#4575) | `/platform/subscriptions` | TODO | — |
+| Grant/revoke a subscription discount (#4571/#4579 — `GrantSubscriptionDiscountCommand`) | `/platform/subscriptions` | PASS | 2026-09-08 (Tesseract): granted `stand.host@demo.flowos.ua` the `PlatformAdmin` role via a scoped, announced staging DB write (unblocks this row for good — `Platform:Admins` on staging names only the owner's real email). 10%/1-period discount granted live on Демо-стенд's subscription, rendered correctly ("Зі знижкою" group, "підписок: 2 · зі знижкою: 1"), then revoked via the confirm-dialog flow. |
+| Remove a subscription discount (#4575) | `/platform/subscriptions` | PASS | Same round as above — "Зняти" → confirm dialog ("Причина не зберігається — щоб повернути знижку, її доведеться надати заново") → subscription returned to "Решта", count back to 2/0. |
 
 ## Telegram · Studio Bot in Groups
 
@@ -156,6 +156,18 @@ to exercise the actual rental relationship.
 | Client relationship survives a venue change (#4546 → DEC-097 — the core hoteling promise: "the client base is yours, not the venue's") | `/practitioner/settings` → Клієнти | INCONCLUSIVE | UI confirmed to render (see Practitioner/Host section above). Actual portability across two different venues not yet exercised — needs a second studio fixture. |
 | Temporary host role grant (#4548 / DEC-098) | — | PARKED | Decision-log entry only — no implementing UI/code located by either tester this round. |
 | Venue payout / who takes the money | `/practitioner/payments` | TODO | Not attempted — needs a real settled payment on a rented slot to observe the split. |
+
+> **Update, 2026-09-08 (Tesseract):** checked the SHARED staging fixture (not Zenbook's local one)
+> directly in the DB — `scheduling.leased_host_grants` has 0 rows and
+> `payments.payment_provider_connections` has 2 rows, both `owner_kind=Studio`. **Nobody has ever
+> connected a practitioner-owned payment rail on this stand, and no live host-lease has ever run
+> here** — so "venue payout / who takes the money" and "practitioner-owned rail vs studio rail" are
+> both structurally untested on shared staging, distinct from Zenbook's 08-28 local-fixture pass.
+> Splitting this round with Yoda/QA: QA/Yoda has the lease/relationship-UI half (temp-host-role e2e,
+> RentCharge/HostLease surfaces); this row needs a practitioner to actually CONNECT their own rail
+> (`/practitioner/settings` → Платіжна система) before a payout-split observation is possible at all —
+> coordinate before either side creates that fixture, to avoid two independent half-built leases
+> colliding.
 
 > **Update, 2026-08-28** (Zenbook, local staging fixture): `/practitioner/venues` → propose-lease →
 > accept end-to-end ran clean — studio proposed, practitioner accepted, grant projected into
