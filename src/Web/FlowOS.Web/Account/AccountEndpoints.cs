@@ -376,7 +376,7 @@ public static class AccountEndpoints
             // account, or blocked the bot) makes this door a silent dead end for an account that has no
             // password and no email to fall back on, and the log is the only place that can say so.
             // Raised on #5292 as a question for DEC-122 rather than answered here.
-            var delivered = await SendPhoneVerificationCodeViaTelegramAsync(
+            var (_, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
                 telegramChatId.Value, phoneKey, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, ct);
 
@@ -957,13 +957,28 @@ public static class AccountEndpoints
                 // fallback's own GetUtcNow(), which is exactly the shape that made two issued codes land
                 // within the same instant and race FindLatestAsync's ordering. The same guard
                 // SendPhoneVerificationCodeHandler already applies to ISmsSender before minting an SMS code.
-                var sentViaTelegram = binding is not null && telegramSender.IsConfigured
-                    && await SendPhoneVerificationCodeViaTelegramAsync(
+                if (binding is not null && telegramSender.IsConfigured)
+                {
+                    var (otp, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
                         binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender,
                         PlatformTelegramReplies.RecoveryCode, cancellationToken);
 
-                if (!sentViaTelegram)
+                    // #5299 — the SMS carries the code Telegram could not deliver, not a fresh one.
+                    // #5297 closed the shape where the fallback minted a SECOND code within the same
+                    // instant, but only for the dominant cause (no bot token); a genuine send failure —
+                    // the person blocked the bot, deleted the account, the API threw — still reaches
+                    // here with a persisted code in hand. Minting another would leave two rows for one
+                    // phone, only one of them delivered, and FindLatestAsync orders by CreatedAtUtc with
+                    // a random-Guid tiebreak: on a tie it can pick the undelivered one, refusing the
+                    // person's real code AND spending one of their five attempts. There is nothing to
+                    // choose between the two codes, so there is no second code.
+                    if (!delivered)
+                        await sendHandler.SendIssuedAsync(otp, cancellationToken);
+                }
+                else
+                {
                     await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
+                }
             }
             catch (InvalidOperationException ex)
             {
@@ -993,10 +1008,11 @@ public static class AccountEndpoints
     /// whose response may not depend on whether an account or a binding exists (the sign-in door, #5289,
     /// unlike recovery where the account is already known to exist) makes that lookup on its own side and
     /// decides what to show either way — this method only ever runs the send. Returns whether the
-    /// Telegram send actually succeeded (unlike issuance, which always happens): a caller that gets
-    /// <see langword="false"/> back has a persisted, unspent code and must decide what to do about
-    /// delivery — recovery's own caller falls back to SMS, the sign-in door deliberately does not
-    /// (#5292: DEC-122 ruling 3 forbids answering a failed channel with the other one there).
+    /// Telegram send actually succeeded (unlike issuance, which always happens) AND the code it issued:
+    /// a caller that gets <see langword="false"/> back has a persisted, unspent code and must decide
+    /// what to do about delivery — the sign-in door deliberately does nothing (#5292: DEC-122 ruling 3
+    /// forbids answering a failed channel with the other one there), recovery texts THAT code rather
+    /// than minting a second one, which is why the code comes back and not just the verdict (#5299).
     ///
     /// <paramref name="composeMessage"/> is the caller's, because the two doors are not doing the same
     /// thing to the person: recovery is getting them back INTO an account, the door is confirming a
@@ -1004,7 +1020,7 @@ public static class AccountEndpoints
     /// than a generic one. The lifetime sentence stays in both (#5292) — a code that expires without
     /// saying so invites a retry that costs another send.
     /// </summary>
-    private static async Task<bool> SendPhoneVerificationCodeViaTelegramAsync(
+    private static async Task<(PhoneVerificationCode Code, bool Delivered)> SendPhoneVerificationCodeViaTelegramAsync(
         long chatId,
         AccountPhoneKey phone,
         SendPhoneVerificationCodeHandler sendHandler,
@@ -1014,7 +1030,7 @@ public static class AccountEndpoints
     {
         var otp = await sendHandler.IssueAsync(phone, cancellationToken);
 
-        return await telegramSender.SendAsync(chatId, composeMessage(otp.Code), cancellationToken);
+        return (otp, await telegramSender.SendAsync(chatId, composeMessage(otp.Code), cancellationToken));
     }
 
     /// <summary>

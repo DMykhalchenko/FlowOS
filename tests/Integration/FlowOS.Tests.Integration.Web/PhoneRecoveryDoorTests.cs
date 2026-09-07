@@ -237,19 +237,20 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
             cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
     }
 
-    // #5297 — the residual race, forced deterministic rather than hoped-for: a real send failure (not
-    // the unconfigured shortcut the previous test closes off entirely) still mints an orphaned Telegram
-    // code before the SMS fallback mints its own, and freezing the clock ties their CreatedAtUtc exactly.
-    // This does NOT assert which of the two codes verifies — ThenByDescending(Id) makes the tie-break
-    // DETERMINISTIC (same data, same answer every time — Guid, not sequential, so it is not a chronology
-    // tiebreaker), not necessarily correct; asserting a specific winner here would make the test's outcome
-    // depend on which of two random Guids sorts higher, i.e. a coin flip baked into the test itself. What
-    // this proves instead: the request completes without throwing and answers the door's confirm step
-    // with exactly one of the two real domain outcomes (verified, or a named "wrong code" — never a 500
-    // or an unhandled exception) — the property that must hold regardless of which code the tiebreaker
-    // picks, and the reason the IsConfigured guard above is the fix that actually matters for this case.
+    // The regression THIS task exists for (#5299), and the residual case #5297 deliberately left open:
+    // a genuine send failure, not the unconfigured-bot shortcut the previous test closes off. The clock
+    // is frozen so both codes would share a CreatedAtUtc exactly — the tie that made FindLatestAsync's
+    // random-Guid tiebreak decide which code verifies — rather than hoping two real GetUtcNow() calls
+    // land in the same tick.
+    //
+    // Asserting the COUNT is the point, and it is what the earlier version of this test could not do:
+    // while a second code existed, the only property that held regardless of which one the tiebreak
+    // picked was "the request answers with one of two legitimate outcomes", which is also true of a door
+    // that refuses the person's real code. Now the count settles it — there is nothing to tiebreak —
+    // and the identity assertion says WHICH code that one row is, so a door that texted a fresh code
+    // while leaving the Telegram one behind would fail here rather than pass on an accident of ordering.
     [Fact]
-    public async Task WhenTwoCodesForTheSamePhoneShareTheSameInstant_TheConfirmStepStaysWellDefined()
+    public async Task WhenTheTelegramSendFails_TheSmsCarriesTheCodeAlreadyIssued_AndNoSecondCodeIsMinted()
     {
         var key = AccountPhoneKey.Create("+380671234511");
         await CreateTelegramOnlyAccountWithActiveBindingAsync(key);
@@ -259,19 +260,19 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
         await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
 
-        var code = SoleCodeSentTo(key);
+        var stored = Assert.Single(StoredCodesFor(key));
+        var texted = SoleCodeSentTo(key);
+        Assert.Equal(stored.Code, texted);
+
+        // And the delivered code is the one that actually gets the person in — the count above says two
+        // codes cannot compete, this says the surviving one is redeemable rather than merely alone.
         var confirmResponse = await PostAsync(client, "/account/forgot-password/phone/confirm",
-            ("PhoneNumber", key.Value), ("Code", code));
+            ("PhoneNumber", key.Value), ("Code", texted));
 
         Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
-        var location = confirmResponse.Headers.Location!.OriginalString;
-        var verified = confirmResponse.Headers.Contains("Set-Cookie")
-            && confirmResponse.Headers.GetValues("Set-Cookie")
-                .Any(c => c.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
-
-        Assert.True(
-            verified || location.Contains("error=recovery_code_invalid"),
-            $"Expected either a verified sign-in or the door's own 'wrong code' answer, got: {location}");
+        Assert.DoesNotContain("error=", confirmResponse.Headers.Location!.OriginalString);
+        Assert.Contains(confirmResponse.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
     }
 
     // Anti-enumeration across the CHANNEL choice itself: a number with an active binding, a number with
@@ -385,6 +386,20 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         Assert.Contains(legitimate.Value, honest, StringComparison.Ordinal);
         Assert.Contains(ConfirmForm, honest, StringComparison.Ordinal);
+    }
+
+    /// #5299 — what the door PERSISTED, which is the half neither the SMS fake nor the redirect can
+    /// show: a second, undelivered code is invisible from outside until it wins a tiebreak and refuses
+    /// somebody. Filtered client-side deliberately — the assertion is about how many rows exist for this
+    /// phone, so it must not depend on the value converter translating a predicate over the key.
+    private IReadOnlyList<PhoneVerificationCode> StoredCodesFor(AccountPhoneKey key)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+
+        return db.PhoneVerificationCodes.AsNoTracking().AsEnumerable()
+            .Where(c => c.Phone.Value == key.Value)
+            .ToList();
     }
 
     private static string WithoutPhone(string location) =>

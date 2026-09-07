@@ -66,6 +66,46 @@ public class PhoneVerificationCodeHandlersTests
         Assert.Single(repository.Stored);
     }
 
+    // #5299 — the path recovery uses when Telegram could not deliver a code it already issued: text THAT
+    // code, do not mint a second one. Asserted on the repository as well as the sender, because "no
+    // second row" is the whole point — a version that quietly re-issued would still text a working code
+    // and pass an assertion about the SMS alone.
+    [Fact]
+    public async Task SendIssued_TextsTheExistingCode_WithoutMintingASecondOne()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), CancellationToken.None);
+
+        await handler.SendIssuedAsync(otp, CancellationToken.None);
+
+        Assert.Single(repository.Stored);
+        var sent = Assert.Single(sender.Sent);
+        Assert.Equal(RawPhone, sent.To);
+        Assert.Contains(otp.Code, sent.Text);
+    }
+
+    // The contract that keeps "deliver a code that already exists" from becoming "spend money on a code
+    // that cannot work": a spent or expired row is refused rather than texted. Raised in review of #5299
+    // — today's only caller issues the code microseconds earlier, so this guard exists for the resend
+    // and retry callers the method's shape invites.
+    [Fact]
+    public async Task SendIssued_RefusesACodeThatIsNoLongerRedeemable_RatherThanPayingForADeadOne()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), CancellationToken.None);
+        otp.Verify(otp.Code, Now);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.SendIssuedAsync(otp, CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_not_redeemable", ex.Message);
+        Assert.Empty(sender.Sent);
+    }
+
     [Fact]
     public async Task Verify_WithTheCorrectCode_ConfirmsAnExistingAccountAndReturnsThePhone()
     {
