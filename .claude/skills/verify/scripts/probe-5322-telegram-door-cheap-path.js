@@ -12,6 +12,23 @@
 // the database rather than from Telegram. That is the ONE step a local run cannot take, and it is the
 // step Telegram owns; everything either side of it is real.
 //
+// The fixture this needs, because a probe whose seed lives only in someone's shell history is a probe
+// nobody can re-run. Against the local dev DB:
+//
+//   insert into public."AspNetUsers"
+//     ("Id","UserName","NormalizedUserName","EmailConfirmed","PhoneNumberConfirmed",
+//      "TwoFactorEnabled","LockoutEnabled","AccessFailedCount","SecurityStamp","ConcurrencyStamp")
+//   values ('5322aaaa-0000-4000-8000-000000005322','+380671235555','+380671235555',false,true,
+//           false,true,0,gen_random_uuid()::text,gen_random_uuid()::text);
+//   insert into telegram.platform_telegram_bindings
+//     (id, actor_id, code, telegram_user_id, telegram_chat_id, created_at_utc, expires_at_utc, activated_at_utc)
+//   values (gen_random_uuid(),'5322aaaa-0000-4000-8000-000000005322','p5322seed',5322001,5322001,
+//           now(), now() + interval '30 days', now());
+//
+// and the dev server needs a platform-bot token set (any value — `IsConfigured` is what the branch
+// asks, and the send then fails harmlessly, which is why the code is read from the database below):
+//   Telegram__PlatformBot__BotToken=… Telegram__PlatformBot__BotUsername=… dotnet run …
+//
 // Steps:
 //   1 type the bound number, press the primary key  → the waiting page, with a code field on it
 //   2 the code row exists in the database           → the branch really ran
