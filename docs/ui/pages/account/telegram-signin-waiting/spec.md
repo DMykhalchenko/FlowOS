@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | TRC-UI-AUTH-001 |
-| **Status** | shipped — FlowOS#5304, code step added #5322 |
+| **Status** | shipped — FlowOS#5304, code step added #5322, confirmation number added #5326 |
 
 ## Purpose
 
@@ -76,6 +76,45 @@ chat yet it remains the only way through.
 is `position: fixed` on mobile, so the quiet link floats above it; at ≥768px the dock is static inside
 the card and the link sits below it, exactly where the door puts its own `.auth-foot`.
 
+## The confirmation number (#5326)
+
+**The screen now carries two digits, and they are the reason a link may be followed at all.** Until
+#5326 the deep link was the whole claim on the Telegram side: whoever tapped it resolved the code, and
+the browser that *minted* it got the session. That is the right shape for the person who just pressed
+the key on the door — and the wrong shape for anyone else, because the tapper was never asked whose
+screen they were authorising. A link forwarded to a stranger was one tap from handing their account to
+whoever sent it.
+
+So the bot now asks. `/start si_…` only **claims** the code; the bot replies «надішліть дві цифри з
+екрана входу», and only a matching number makes the code spendable. Both branches of the door pass
+through it — registration is not the safer one, since a stranger who confirms there creates an account
+keyed to **their** number and hands it to the browser that asked.
+
+**It reduces the attack; it does not make it impossible, and the difference is the copy's job.** The
+number sits on the *requester's* screen, so an attacker holds it too and can dictate it along with the
+link («відкрий і надішли 47»). What changed is that a victim must now be talked through two steps
+against an explicit warning instead of tapping once — the RFC 8628 device-flow posture, where the
+strength lives in the sentence beside the digits rather than in the digits themselves.
+`PlatformTelegramReplies.AskForConfirmationNumber` is therefore load-bearing text: trimmed as verbose,
+it takes the mechanism with it.
+
+The shape that WOULD close the class outright — a code delivered to the chat and typed into the
+**browser**, worthless to whoever lacks the screen — is the one #5322 had just removed from this path,
+and re-imposing it here would restore the extra tab and the manual finish #5322 was filed about. Owner
+ruling, 2026-09-07: «Давай 1».
+
+**Two digits, not six.** Nothing here is a secret to be guessed at: `Confirm` refuses anyone who has
+not already **claimed** the row, which needs the code out of the deep link — so a guesser is by
+construction someone already holding the link, who could simply ask its owner for the number.
+`MaxConfirmationAttempts` (5) bounds a typo, not a search.
+
+**Shown to the minting browser only.** The page resolves the number from the row and renders it only
+when the request carries the `flowos-tg-signin` cookie whose hash that row stores — the same half-claim
+`…/status` and `…/complete` check. Rendering it off the `?code=` alone would publish it to exactly the
+person the mechanism exists to stop, since the code travels through Telegram in plain sight. A request
+without the cookie is not given a smaller page: it goes back to the door with
+`telegram_session_lost`, the answer that browser already gets from `…/complete`.
+
 ## Behaviour
 
 | Element | Behaviour |
@@ -83,6 +122,7 @@ the card and the link sits below it, exactly where the door puts its own `.auth-
 | code field | Posts to **`/account/sign-in/phone/confirm`** — the door's own step two, unchanged and unaware of which screen submitted it. The number is read from the sealed `HttpOnly` pending-registration cookie the door wrote, never from this page, so nothing here has to carry it and nothing here can be made to lie about it. |
 | «Підтвердити» | Submits that form. Its outcomes are step two's outcomes: the number resolves to an account → signed in; it does not → the account is created with `PhoneNumberConfirmed = true`. |
 | a code that never arrives | The honest state for a person with no chat yet, and it is why the field is not `required` in the sense of being the only way out: they use «Відкрити Telegram» below it and the poll finishes for them. The hint says which case is which **as a rule**, never about this number. |
+| confirmation number (`.tg-confirm`) | Two digits the person sends TO the bot, sitting WITH the Telegram link rather than above the field. This screen carries two numbers travelling in opposite directions — a six-digit code that arrives in the chat and is typed into this page, and these two, read here and typed into the chat — and equal weight would make them a puzzle, so each lives with the path that uses it. Rendered for every visitor, not only the half that needs it: usefulness depends on whether a chat already exists, which is the fact this door refuses to disclose (#5249). See [The confirmation number](#the-confirmation-number-5326). |
 | «Відкрити Telegram» (`.auth-alt`) | `href="https://t.me/<bot>?start=<code>"` with **`target="_blank" rel="noopener"`**. The `_blank` is the fix, not a nicety — see Purpose. |
 | status line (`#tg-wait`) | `role="status" aria-live="polite"`, and it has **one** wording. Polls `/account/telegram-signin/status?code=…` every 2s from `wwwroot/js/telegram-signin-waiting.js`; on `Ready` it navigates to the completion, on `Dead` it navigates back to the door with `?error=telegram_link_expired`. |
 | «Я підтвердив у Telegram» (`.auth-alt`) | A plain link to `/account/telegram-signin/complete?code=…`. The floor under the poll: a browser that blocks the fetch must still be able to finish. |

@@ -78,7 +78,12 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         // file exists for: before #5304 a grep across src/, tests/ and docs/ found no producer of it.
         var complete = SoleCompleteLink(page);
 
+        // (d) #5326 — the digits the person sends to the bot are ON this page, and following the link
+        // alone no longer finishes anything (see TheLinkAlone_SignsNobodyIn below for that half).
+        var number = ConfirmationNumberOn(page);
+
         await PressStartInTelegramAsync(client, CodeOf(waiting), TelegramUserId);
+        await SendConfirmationNumberAsync(client, number, TelegramUserId);
 
         var finished = await client.GetAsync(complete);
 
@@ -88,8 +93,9 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
             cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
 
         // The premise, so a redirect that happened to carry a cookie for someone else would not pass:
-        // the bot really did answer this person, in their own chat.
-        Assert.Single(_factory.Bot.Sent, m => m.ChatId == TelegramUserId);
+        // the bot really did answer this person, in their own chat. Two messages now — the request for
+        // the number, then «Готово».
+        Assert.Equal(2, _factory.Bot.Sent.Count(m => m.ChatId == TelegramUserId));
         Assert.NotNull(user);
     }
 
@@ -110,6 +116,13 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
 
         await PressStartInTelegramAsync(client, code, 770_002);
 
+        // #5326 — still Waiting. Following the link is not the bot half any more; matching the number
+        // is. This line is the poll's view of the defect the whole change is about.
+        Assert.Equal("Waiting", await ProgressAsync(client, statusUrl));
+
+        await SendConfirmationNumberAsync(
+            client, ConfirmationNumberOn(await (await client.GetAsync(waiting)).Content.ReadAsStringAsync()), 770_002);
+
         Assert.Equal("Ready", await ProgressAsync(client, statusUrl));
     }
 
@@ -126,7 +139,9 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         var code = CodeOf(waiting);
         var statusUrl = StatusUrlOn(await (await minting.GetAsync(waiting)).Content.ReadAsStringAsync());
 
+        var page = await (await minting.GetAsync(waiting)).Content.ReadAsStringAsync();
         await PressStartInTelegramAsync(minting, code, 770_003);
+        await SendConfirmationNumberAsync(minting, ConfirmationNumberOn(page), 770_003);
 
         // The control: the browser that minted it CAN see the resolution, so "Dead" below is the missing
         // cookie and not a code that never resolved.
@@ -139,14 +154,109 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         Assert.Equal("Dead", await ProgressAsync(onlooker, "/account/telegram-signin/status?code=si_nobody"));
     }
 
+    // ── #5326 ──────────────────────────────────────────────────────────────────────────────────────
+    //
+    // THE REGRESSION, walked the way the attack would be. Mallory presses the key in HER browser and
+    // sends the link to a stranger; the stranger taps it, in good faith, in their own Telegram. On the
+    // shipped code that signed MALLORY'S browser in as the stranger, in one tap, with every step
+    // genuine. Here the tap buys nothing, because the two digits are on a screen the stranger has
+    // never seen.
+    [Fact]
+    public async Task TheLinkAlone_SignsNobodyIn_WhenTheNumberOnTheScreenIsNeverSent()
+    {
+        await CreateBoundAccountAsync("+380671230004", 770_004);
+
+        using var mallory = NewClient();
+        var waiting = (await mallory.PostAsync(Start, Empty())).Headers.Location!.OriginalString;
+        var page = await (await mallory.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var complete = SoleCompleteLink(page);
+
+        // The stranger's tap. Their own Telegram account, their own chat — nothing about this update is
+        // forged, which is exactly why nothing downstream can tell it from the honest case.
+        await PressStartInTelegramAsync(mallory, CodeOf(waiting), 770_004);
+
+        var finished = await mallory.GetAsync(complete);
+
+        Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
+        Assert.Contains("error=telegram_link_expired", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
+
+        // No session was issued. Asserted separately from the redirect because a redirect that ALSO set
+        // the cookie would satisfy the line above and be the whole defect.
+        Assert.DoesNotContain(
+            finished.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+
+        // And the control, so the refusal above is the missing number rather than a door that stopped
+        // working: the same code, same browser, same stranger — plus the digits — does sign in.
+        await SendConfirmationNumberAsync(mallory, ConfirmationNumberOn(page), 770_004);
+
+        var retried = await mallory.GetAsync(complete);
+
+        Assert.Contains(retried.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // The number is shown to the browser that MINTED the code and to nobody else — the code travels
+    // through Telegram in plain sight, so a page that rendered the digits off the `?code=` alone would
+    // publish them to precisely the person this step exists to stop.
+    [Fact]
+    public async Task TheConfirmationNumber_IsShownOnlyToTheMintingBrowser()
+    {
+        await CreateBoundAccountAsync("+380671230005", 770_005);
+
+        using var minting = NewClient();
+        var waiting = (await minting.PostAsync(Start, Empty())).Headers.Location!.OriginalString;
+
+        // The control: with the cookie, the digits are there.
+        ConfirmationNumberOn(await (await minting.GetAsync(waiting)).Content.ReadAsStringAsync());
+
+        using var onlooker = NewClient();
+        var seen = await onlooker.GetAsync(waiting);
+
+        Assert.Equal(HttpStatusCode.Redirect, seen.StatusCode);
+        Assert.Contains("error=telegram_session_lost", seen.Headers.Location!.OriginalString, StringComparison.Ordinal);
+    }
+
+    // A wrong number is refused and does not spend the code — the person mistyped, and the digits are
+    // still on their screen.
+    [Fact]
+    public async Task AWrongNumber_LeavesTheCodeUnresolved_AndTheRightOneStillWorks()
+    {
+        await CreateBoundAccountAsync("+380671230006", 770_006);
+
+        using var client = NewClient();
+        var waiting = (await client.PostAsync(Start, Empty())).Headers.Location!.OriginalString;
+        var page = await (await client.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var number = ConfirmationNumberOn(page);
+        var statusUrl = StatusUrlOn(page);
+
+        await PressStartInTelegramAsync(client, CodeOf(waiting), 770_006);
+        await SendConfirmationNumberAsync(client, number == "00" ? "99" : "00", 770_006);
+
+        Assert.Equal("Waiting", await ProgressAsync(client, statusUrl));
+
+        await SendConfirmationNumberAsync(client, number, 770_006);
+
+        Assert.Equal("Ready", await ProgressAsync(client, statusUrl));
+    }
+
     /// The bot's side of the flow, as Telegram delivers it — a raw webhook POST, not a handler call.
-    private async Task PressStartInTelegramAsync(HttpClient client, string code, long telegramUserId)
+    private Task PressStartInTelegramAsync(HttpClient client, string code, long telegramUserId) =>
+        SendInTelegramAsync(client, "/start " + code, telegramUserId);
+
+    /// #5326 — the second thing the person does in the bot, and since #5326 the one that actually makes
+    /// the code spendable. Sent as an ordinary message because that is what it is: two digits typed
+    /// into a chat.
+    private Task SendConfirmationNumberAsync(HttpClient client, string number, long telegramUserId) =>
+        SendInTelegramAsync(client, number, telegramUserId);
+
+    private async Task SendInTelegramAsync(HttpClient client, string text, long telegramUserId)
     {
         var payload = string.Concat(
             "{\"update_id\":1,\"message\":{\"message_id\":1,\"date\":1,",
             "\"from\":{\"id\":", telegramUserId, ",\"is_bot\":false,\"first_name\":\"P\"},",
             "\"chat\":{\"id\":", telegramUserId, ",\"type\":\"private\"},",
-            "\"text\":\"/start ", code, "\"}}");
+            "\"text\":\"", text, "\"}}");
 
         var request = new HttpRequestMessage(HttpMethod.Post, Webhook)
         {
@@ -156,6 +266,16 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
 
         var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// #5326 — the digits as the PAGE shows them, never as the test computes them. A test that read the
+    /// number out of the database would pass on a page that renders nothing at all, which is the class
+    /// of miss #5304 was filed about.
+    private static string ConfirmationNumberOn(string html)
+    {
+        var match = Regex.Match(html, "class=\"tg-confirm-digits\"[^>]*>(?<n>[0-9]{2})<");
+        Assert.True(match.Success, "The waiting page shows no confirmation number (#5326).");
+        return match.Groups["n"].Value;
     }
 
     private static async Task<string> ProgressAsync(HttpClient client, string statusUrl)

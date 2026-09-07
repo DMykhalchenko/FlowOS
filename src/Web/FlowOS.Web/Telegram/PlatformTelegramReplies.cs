@@ -47,6 +47,26 @@ internal static class PlatformTelegramReplies
     internal static string RecoveryCode(string code) =>
         $"FlowOS: {code} — код відновлення доступу, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
 
+    // #5326 — the sign-in door's second step, and THE most load-bearing string in this file. The number
+    // itself is only two digits; what actually stops a link forwarded to a stranger is the second
+    // sentence, which tells someone who was not expecting this that the right move is to type nothing.
+    // An attacker holds the number too (it is on their own screen) and can dictate it — so if this text
+    // is ever trimmed as verbose, the mechanism it belongs to goes with it. See
+    // TelegramSignInCode.ConfirmationNumber.
+    internal const string AskForConfirmationNumber =
+        "Надішліть у відповідь дві цифри, показані на екрані входу у FlowOS.\n\n"
+        + "Якщо ви зараз не входили до FlowOS — не надсилайте нічого. Хтось інший намагається увійти, "
+        + "і ці цифри показані на ЙОГО екрані: надіславши їх, ви впустите його у свій акаунт.";
+
+    internal const string WrongConfirmationNumber =
+        "Цифри не збігаються. Перевірте екран входу у FlowOS і надішліть їх ще раз.";
+
+    // Deliberately the same answer for "no sign-in is waiting on this chat" and "the one that was has
+    // expired": both mean the person starts again from the browser, and the row this bot could name is
+    // one it must not confirm the existence of.
+    internal const string NothingToConfirm =
+        "Зараз немає входу, який чекає на підтвердження. Поверніться до FlowOS і почніть спочатку.";
+
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
 }

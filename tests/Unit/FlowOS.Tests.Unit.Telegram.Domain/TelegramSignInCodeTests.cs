@@ -13,22 +13,36 @@ public sealed class TelegramSignInCodeTests
     private const string Secret = "hash-of-the-minting-browsers-secret";
     private const long TelegramUser = 4242L;
 
-    private static TelegramSignInCode Issued() => TelegramSignInCode.Issue("code-abc", Secret, Now);
+    private const string ConfirmationNumber = "47";
 
-    // Signing IN: both steps at the same moment, because the person is already bound.
+    private static TelegramSignInCode Issued() =>
+        TelegramSignInCode.Issue("code-abc", Secret, ConfirmationNumber, Now);
+
+    // #5326 — every path to a spendable code now runs through the number on the waiting page, on BOTH
+    // branches of the door. Claim no longer resolves anything by itself.
     private static TelegramSignInCode Resolved()
     {
         var code = Issued();
         code.Claim(TelegramUser, Now);
+        code.Confirm(TelegramUser, ConfirmationNumber, Now);
         code.Resolve(Now);
         return code;
     }
 
-    // REGISTERING: claimed at /start, and not resolvable until the contact arrives in a separate update.
+    // Followed the link, and nothing more. Since #5326 that is where BOTH branches of the door stop:
+    // the deep link claims, and only the number from the waiting page moves it on.
     private static TelegramSignInCode ClaimedOnly()
     {
         var code = Issued();
         code.Claim(TelegramUser, Now);
+        return code;
+    }
+
+    // Followed the link AND matched the number. Where the registration branch waits for its contact.
+    private static TelegramSignInCode Confirmed()
+    {
+        var code = ClaimedOnly();
+        code.Confirm(TelegramUser, ConfirmationNumber, Now);
         return code;
     }
 
@@ -219,7 +233,7 @@ public sealed class TelegramSignInCodeTests
     [Fact]
     public void Consume_AfterTheContactResolvesIt_Works()
     {
-        var code = ClaimedOnly();
+        var code = Confirmed();
 
         code.Resolve(Now);
 
@@ -241,7 +255,7 @@ public sealed class TelegramSignInCodeTests
     [Fact]
     public void Resolve_Redelivered_IsIdempotent()
     {
-        var code = ClaimedOnly();
+        var code = Confirmed();
 
         code.Resolve(Now);
         code.Resolve(Now);
@@ -261,7 +275,7 @@ public sealed class TelegramSignInCodeTests
     [Fact]
     public void MarkAsNewAccountRegistration_SetsTheFlag()
     {
-        var code = ClaimedOnly();
+        var code = Confirmed();
         code.Resolve(Now);
 
         code.MarkAsNewAccountRegistration();
@@ -285,7 +299,7 @@ public sealed class TelegramSignInCodeTests
     [Fact]
     public void MarkAsNewAccountRegistration_SurvivesConsume()
     {
-        var code = ClaimedOnly();
+        var code = Confirmed();
         code.Resolve(Now);
         code.MarkAsNewAccountRegistration();
 
@@ -293,4 +307,115 @@ public sealed class TelegramSignInCodeTests
 
         Assert.True(code.IsNewAccountRegistration);
     }
+    // ── #5326 — following the link is no longer the whole claim ────────────────────────────────────
+    //
+    // THE REGRESSION. Until #5326 the sign-in branch claimed and resolved in one step, so whoever
+    // followed the deep link made the code spendable — and the browser that gets spent is the one that
+    // MINTED it, which is not necessarily theirs. This assertion is the whole defect: a claim, on its
+    // own, must buy nothing.
+    [Fact]
+    public void Resolve_BeforeTheNumberOnTheWaitingPageIsConfirmed_IsRefused()
+    {
+        var code = ClaimedOnly();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => code.Resolve(Now));
+
+        Assert.Equal("telegram.signin_code.not_confirmed", refusal.Message);
+        Assert.False(code.IsRedeemable(Now));
+    }
+
+    // The gate lives on Resolve rather than on each caller, so the REGISTRATION branch — which resolves
+    // from a shared contact, in a different file, minutes later — inherits it without knowing about it.
+    // A stranger who confirms there does not merely sign in: they create an account keyed to their own
+    // number and hand it to the browser that asked for the link.
+    [Fact]
+    public void Resolve_FromTheRegistrationBranch_AlsoNeedsTheNumber()
+    {
+        var code = ClaimedOnly();
+
+        Assert.Throws<InvalidOperationException>(() => code.Resolve(Now.AddMinutes(2)));
+
+        code.Confirm(TelegramUser, ConfirmationNumber, Now.AddMinutes(2));
+        code.Resolve(Now.AddMinutes(2));
+        code.MarkAsNewAccountRegistration();
+
+        Assert.True(code.IsRedeemable(Now.AddMinutes(2)));
+    }
+
+    [Fact]
+    public void Confirm_WithTheWrongNumber_IsRefusedAndCounted()
+    {
+        var code = ClaimedOnly();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => code.Confirm(TelegramUser, "48", Now));
+
+        Assert.Equal("telegram.signin_code.wrong_number", refusal.Message);
+        Assert.Equal(1, code.ConfirmationAttempts);
+        Assert.Null(code.ConfirmedAtUtc);
+    }
+
+    // The cap has to be reachable, not merely declared. A wrong number that threw before incrementing
+    // would leave the counter at zero forever — a limit that reads as present in review and holds
+    // nothing at runtime.
+    [Fact]
+    public void Confirm_StopsAcceptingOnceTheAttemptsAreSpent()
+    {
+        var code = ClaimedOnly();
+
+        for (var i = 0; i < TelegramSignInCode.MaxConfirmationAttempts; i++)
+            Assert.Throws<InvalidOperationException>(() => code.Confirm(TelegramUser, "48", Now));
+
+        // Even the CORRECT number, now — the row is finished, and a person who has burned the cap
+        // starts again from the browser rather than getting one more try by guessing right.
+        var refusal = Assert.Throws<InvalidOperationException>(
+            () => code.Confirm(TelegramUser, ConfirmationNumber, Now));
+
+        Assert.Equal("telegram.signin_code.too_many_attempts", refusal.Message);
+    }
+
+    [Fact]
+    public void Confirm_ByAnAccountThatDidNotFollowTheLink_IsRefused()
+    {
+        var code = ClaimedOnly();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => code.Confirm(9999L, ConfirmationNumber, Now));
+
+        Assert.Equal("telegram.signin_code.not_claimed", refusal.Message);
+        Assert.Null(code.ConfirmedAtUtc);
+    }
+
+    // Telegram redelivers, and a person can send the same two digits twice. Same rule as Claim.
+    [Fact]
+    public void Confirm_RepeatedWithTheSameNumber_IsIdempotent()
+    {
+        var code = ClaimedOnly();
+
+        code.Confirm(TelegramUser, ConfirmationNumber, Now);
+        code.Confirm(TelegramUser, ConfirmationNumber, Now.AddSeconds(30));
+
+        Assert.Equal(Now, code.ConfirmedAtUtc);
+        Assert.Equal(0, code.ConfirmationAttempts);
+    }
+
+    [Fact]
+    public void Confirm_AcceptsTheNumberWithSurroundingWhitespace()
+    {
+        var code = ClaimedOnly();
+
+        code.Confirm(TelegramUser, $" {ConfirmationNumber} ", Now);
+
+        Assert.NotNull(code.ConfirmedAtUtc);
+    }
+
+    // The number is worthless to whoever holds only the code — and the code travels through Telegram in
+    // plain sight, so that is the ordinary case rather than an edge one.
+    [Fact]
+    public void ConfirmationNumberFor_AnswersOnlyTheMintingBrowser()
+    {
+        var code = Issued();
+
+        Assert.Equal(ConfirmationNumber, code.ConfirmationNumberFor(Secret));
+        Assert.Null(code.ConfirmationNumberFor("hash-of-someone-elses-secret"));
+    }
+
 }

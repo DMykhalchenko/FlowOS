@@ -80,6 +80,45 @@ public sealed class TelegramSignInCode : IPlatformGlobal
 
     public DateTimeOffset? ClaimedAtUtc { get; private set; }
 
+    /// <summary>#5326 — the two digits shown on the WAITING PAGE and asked for in the bot, so that
+    /// following the link is no longer enough on its own to finish a sign-in.</summary>
+    /// <remarks>
+    /// <para>WHAT IT DEFENDS, and it is the OPPOSITE direction from the one this type's header
+    /// describes. The session cookie stops a code-holder with no browser (the QR hijack). It cannot stop
+    /// the reverse: the browser mints the code and the cookie, so whoever FOLLOWS the link signs THAT
+    /// browser in, and the person tapping has never been asked whose screen they are authorising. A link
+    /// sent to a stranger was therefore one tap away from handing their account to the sender.</para>
+    ///
+    /// <para><b>It reduces the attack, it does not make it impossible, and the difference is what the
+    /// bot's copy is for.</b> The number is on the requester's screen, so an attacker holds it too and
+    /// can dictate it along with the link. What changes is that a victim must now be walked through two
+    /// steps against an explicit warning, instead of tapping once. This is the RFC 8628 device-flow
+    /// posture — the strength lives in the sentence next to the digits, so
+    /// <c>PlatformTelegramReplies.AskForConfirmationNumber</c> is load-bearing rather than decorative.
+    /// The only shape that closes the class outright is a code the person types into the BROWSER, which
+    /// #5322 had just removed from this path as the cost it was filed about (owner ruling, 2026-09-07).
+    /// </para>
+    ///
+    /// <para>TWO DIGITS, not six: this is not a secret and cannot be brute-forced into. Nobody can reach
+    /// <see cref="Confirm"/> without first having CLAIMED this row, which needs the code out of the deep
+    /// link — so the guesser is always someone already holding the link, i.e. someone who could ask its
+    /// owner for the number anyway. <see cref="MaxConfirmationAttempts"/> bounds mistyping, not
+    /// guessing.</para>
+    /// </remarks>
+    public string ConfirmationNumber { get; private set; } = string.Empty;
+
+    /// <summary>How many wrong numbers this row tolerates before it stops accepting any. Bounds a
+    /// typo, not a search — see <see cref="ConfirmationNumber"/> for why there is nothing here to
+    /// search for.</summary>
+    public const int MaxConfirmationAttempts = 5;
+
+    public int ConfirmationAttempts { get; private set; }
+
+    /// <summary>When the person in Telegram matched the number on the waiting page. <see cref="Resolve"/>
+    /// refuses without it, which is what puts the gate on BOTH branches of the door rather than only the
+    /// one that reads more like a sign-in.</summary>
+    public DateTimeOffset? ConfirmedAtUtc { get; private set; }
+
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
     public DateTimeOffset? ConsumedAtUtc { get; private set; }
 
@@ -104,6 +143,18 @@ public sealed class TelegramSignInCode : IPlatformGlobal
         return ResolvedAtUtc is null ? TelegramSignInProgress.Waiting : TelegramSignInProgress.Ready;
     }
 
+    /// <summary>#5326 — the number to put on the waiting page, and only for the browser that minted
+    /// this code. Null for anyone else.</summary>
+    /// <remarks>
+    /// The session hash is required for the same reason <see cref="ProgressFor"/> requires it, and the
+    /// stakes are higher here: the code travels through Telegram in plain sight, so a read keyed on the
+    /// code alone would hand the confirmation number to whoever holds the link — which is precisely the
+    /// person the confirmation step exists to stop. Returning null rather than throwing, because the
+    /// caller is a page render and the answer it needs is "show nothing and send them back".
+    /// </remarks>
+    public string? ConfirmationNumberFor(string sessionSecretHash) =>
+        MatchesSession(sessionSecretHash) ? ConfirmationNumber : null;
+
     /// <summary>#5138 — whether resolving this code also CREATED the account it signs into, as opposed
     /// to an ordinary sign-in for someone already registered. Not derivable from anything else on this
     /// row: a registration and a sign-in resolve through two different call sites
@@ -127,16 +178,19 @@ public sealed class TelegramSignInCode : IPlatformGlobal
 
     private TelegramSignInCode() { }
 
-    public static TelegramSignInCode Issue(string code, string sessionSecretHash, DateTimeOffset now)
+    public static TelegramSignInCode Issue(
+        string code, string sessionSecretHash, string confirmationNumber, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionSecretHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(confirmationNumber);
 
         return new TelegramSignInCode
         {
             Id = Guid.NewGuid(),
             Code = code,
             SessionSecretHash = sessionSecretHash,
+            ConfirmationNumber = confirmationNumber,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(TelegramLinkCode.Lifetime),
         };
@@ -186,6 +240,43 @@ public sealed class TelegramSignInCode : IPlatformGlobal
         ClaimedAtUtc = now;
     }
 
+    /// <summary>#5326 — the person in Telegram matches the number shown on the waiting page. Only the
+    /// account that claimed this code may try, and only <see cref="MaxConfirmationAttempts"/> times.
+    /// Idempotent for a repeat of the correct number, like every other step of this door.</summary>
+    /// <remarks>
+    /// A wrong number COUNTS and then throws. Counting before the throw rather than after is the whole
+    /// mechanism: an exception that escaped before the increment would leave the cap unreachable, which
+    /// is the shape of cap that looks present in review and holds nothing at runtime.
+    /// </remarks>
+    public void Confirm(long telegramUserId, string number, DateTimeOffset now)
+    {
+        if (ConsumedAtUtc is not null)
+            throw new InvalidOperationException("telegram.signin_code.already_used");
+
+        // Claimed by SOMEONE ELSE and claimed by NOBODY are one answer here, unlike in Claim itself: at
+        // this point the caller is a plain message with no code in it, so both cases mean the same thing
+        // to the person — this chat has no sign-in waiting on it.
+        if (ClaimedTelegramUserId != telegramUserId)
+            throw new InvalidOperationException("telegram.signin_code.not_claimed");
+
+        if (now > ExpiresAtUtc)
+            throw new InvalidOperationException("telegram.signin_code.expired");
+
+        if (ConfirmedAtUtc is not null)
+            return;
+
+        if (ConfirmationAttempts >= MaxConfirmationAttempts)
+            throw new InvalidOperationException("telegram.signin_code.too_many_attempts");
+
+        if (!string.Equals(number?.Trim(), ConfirmationNumber, StringComparison.Ordinal))
+        {
+            ConfirmationAttempts++;
+            throw new InvalidOperationException("telegram.signin_code.wrong_number");
+        }
+
+        ConfirmedAtUtc = now;
+    }
+
     /// <summary>Makes a claimed code spendable — the browser may now exchange it for a session.
     /// Idempotent, for the same reason <see cref="Claim"/> is.</summary>
     public void Resolve(DateTimeOffset now)
@@ -195,6 +286,14 @@ public sealed class TelegramSignInCode : IPlatformGlobal
 
         if (ClaimedTelegramUserId is null)
             throw new InvalidOperationException("telegram.signin_code.not_claimed");
+
+        // #5326 — the gate, and it is HERE rather than in each caller because the two branches of the
+        // door resolve from different places (this file's Claim comment says why) and a gate written
+        // twice is a gate one branch will eventually be built without. Registration is not the safer
+        // branch: a link followed by a stranger there creates an account keyed to THEIR number and hands
+        // it to the browser that asked, which is the same defect wearing a friendlier face.
+        if (ConfirmedAtUtc is null)
+            throw new InvalidOperationException("telegram.signin_code.not_confirmed");
 
         if (ResolvedAtUtc is not null)
             return;
