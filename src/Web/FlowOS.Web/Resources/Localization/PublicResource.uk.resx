@@ -1903,12 +1903,6 @@
   <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
-  <data name="FeedAssist.Ctx.Collab" xml:space="preserve">
-    <value>Співпраця</value>
-  </data>
-  <data name="FeedAssist.Ctx.Action" xml:space="preserve">
-    <value>Дія</value>
-  </data>
   <data name="FeedAssist.Ctx.Team" xml:space="preserve">
     <value>Команда</value>
   </data>

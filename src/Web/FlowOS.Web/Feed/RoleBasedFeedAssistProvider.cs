@@ -38,11 +38,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     private static readonly FeedAssistCard FavoritesQuiet = new(
         "search", "FeedAssist.Ctx.Start", "FeedAssist.Favorites.QuietTitle", "FeedAssist.Favorites.QuietDetail", Routes.Discover);
 
+    // #4757 — no kicker eyebrow above these two: the owner asked for the title + one-line detail
+    // alone on the Schedule feed tab's quick-action cards, without "Дія" / "Співпраця" above them.
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
-        "studio-collaboration", "FeedAssist.Ctx.Collab", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
+        "studio-collaboration", "", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
 
     private static readonly FeedAssistCard CreateClass = new(
-        "add", "FeedAssist.Ctx.Action", "FeedAssist.Create.Title", "FeedAssist.Create.Detail", Routes.CreateClass);
+        "add", "", "FeedAssist.Create.Title", "FeedAssist.Create.Detail", Routes.CreateClass);
 
     private static readonly FeedAssistCard HostInviteTeacher = new(
         "clients", "FeedAssist.Ctx.Team", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);

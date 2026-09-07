@@ -163,6 +163,17 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Null(_provider.GetAssist(role, groupId, FeedAssistContext.EndOfFeed));
     }
 
+    // #4757 — the owner asked for these two quick-action cards to show only title + detail, with no
+    // small kicker label above them ("Дія" / "Співпраця").
+    [Fact]
+    public void PractitionerSchedule_Cards_HaveNoContextKicker()
+    {
+        var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.All(set!.Cards, c => Assert.Empty(c.ContextKey));
+    }
+
     [Fact]
     public void AllCards_NavigateTowardNamedDestination()
     {
