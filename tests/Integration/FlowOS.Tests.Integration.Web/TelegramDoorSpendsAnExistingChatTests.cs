@@ -217,6 +217,33 @@ public sealed class TelegramDoorSpendsAnExistingChatTests : IClassFixture<Telegr
         Assert.Empty(_factory.Sms.Sent);
     }
 
+    // Found while writing this change, in this change's own first draft. The endpoint seals the posted
+    // ReturnUrl into the pending-registration cookie, and step two redirects to that value DIRECTLY,
+    // trusting whoever sealed it — so the sanitizer used here is the only thing between a form field and
+    // an off-site redirect on the auth surface. The first draft used a local copy that accepted
+    // `//host`: it starts with '/' and is a well-formed relative URI, and browsers resolve it off-site.
+    [Fact]
+    public async Task AProtocolRelativeReturnUrl_NeverSurvivesIntoThePostSignInRedirect()
+    {
+        var key = AccountPhoneKey.Create("+380671235110");
+        const long ChatId = 910_010;
+        await CreateAccountAsync(key, telegramChatId: ChatId);
+
+        using var client = NewClient();
+        await PostAsync(client, TelegramStart, ("PhoneNumber", key.Value), ("ReturnUrl", "//evil.example/take"));
+
+        var confirm = await PostAsync(client, DoorConfirm, ("Code", SoleCodeSentToChat(ChatId)));
+        var landed = confirm.Headers.Location!.OriginalString;
+
+        // The positive half, in the same test: the sign-in really did succeed, so this is a redirect the
+        // person actually receives rather than a refusal that would pass the assertion for free.
+        Assert.Contains(confirm.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+        Assert.DoesNotContain("evil.example", landed);
+        Assert.StartsWith("/", landed);
+        Assert.False(landed.StartsWith("//", StringComparison.Ordinal), $"Off-site redirect: {landed}");
+    }
+
     private static string WithoutCode(string location) =>
         Regex.Replace(location, @"[?&]code=[^&]*", string.Empty);
 

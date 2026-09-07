@@ -161,7 +161,13 @@ internal static class TelegramSignInEndpoints
         // page's code field needs to carry nothing — and cannot be made to lie about which number it is
         // confirming. Written even when no code is sent: the person may still finish by SMS from the
         // door, and a pending payload that existed only for the lucky half would be its own oracle.
-        var returnUrl = SanitizeReturnUrl(form["ReturnUrl"].ToString());
+        // AccountEndpoints' own sanitizer, not a local one. Written as a local copy first, and the copy
+        // was WEAKER in a way that mattered: it accepted a protocol-relative `//host`, which starts with
+        // '/' and is a well-formed relative URI, and which browsers resolve OFF-SITE. Step two redirects
+        // to this stored value directly (`HandlePhoneDoorConfirm`), trusting whoever sealed it — so the
+        // copy would have opened a redirect on the auth surface. One sanitizer, and it is the one the
+        // other half of this door already uses.
+        var returnUrl = AccountEndpoints.SanitizeReturnUrl(form["ReturnUrl"].ToString());
         var invite = form["Invite"].ToString();
         AccountEndpoints.StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
             new PendingRegistration(phoneKey.Value, string.IsNullOrWhiteSpace(invite) ? null : invite.Trim(), returnUrl)));
@@ -195,13 +201,6 @@ internal static class TelegramSignInEndpoints
                 ex, "A sign-in code could not be issued for a bound Telegram chat; the door answers as if it had been");
         }
     }
-
-    /// Only a local path, and only one this server serves. An open redirect on the auth surface is the
-    /// classic phishing primitive, and this value arrives from a form.
-    private static string? SanitizeReturnUrl(string? returnUrl) =>
-        !string.IsNullOrWhiteSpace(returnUrl) && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative) && returnUrl.StartsWith('/')
-            ? returnUrl
-            : null;
 
     /// <summary>Has the bot half happened yet? Asked by the waiting page, every couple of seconds, and
     /// answerable only by the browser that minted the code.</summary>
