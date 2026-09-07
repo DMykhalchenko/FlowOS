@@ -14,8 +14,10 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
+using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -784,15 +786,29 @@ public static class AccountEndpoints
     }
 
     /// <summary>
-    /// #5225/DEC-120 — the SMS half of this door, phase one. An account created through the Telegram
+    /// #5225/DEC-120 — reserve-channel recovery, phase one. An account created through the Telegram
     /// door (#5136) has neither a password nor an email, so the reset-link half above has nothing to
     /// offer it; proving the number again through the reserve channel (DEC-117, #5147) is what lets
-    /// such a person back in.
+    /// such a person back in. #5290/DEC-122 picks WHICH reserve channel: an active
+    /// <see cref="PlatformTelegramBinding"/> is checked before either send, and covers exactly the
+    /// account this door was written for — one the Telegram door already issued a binding to.
+    ///
+    /// A failed Telegram send falls back to SMS — DEC-122 ruling 3 forbids exactly that fallback on the
+    /// SIGN-IN door, but for a reason that doesn't hold here: there, the commonest failure (the person
+    /// has no Telegram at all) is invisible to the server, so a silent switch would strand a different
+    /// set of people than the ones who chose SMS. Here the binding already PROVES the account has a
+    /// working Telegram account; a failed send means the platform bot itself is unconfigured or
+    /// unreachable, which is exactly the kind of failure <see cref="IPlatformTelegramBotSender.SendAsync"/>
+    /// can and does report. Recovery has no visible choice to protect in the first place (DEC-120 ruling
+    /// 3 — one door, one field), so falling back here restores the guarantee this task must not regress:
+    /// every account this door already served (DEC-120) keeps being served by it.
     /// </summary>
     private static async Task<IResult> HandleForgotPasswordPhone(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SendPhoneVerificationCodeHandler sendHandler,
+        IPlatformTelegramBindingRepository telegramBindings,
+        IPlatformTelegramBotSender telegramSender,
         ILoggerFactory loggerFactory,
         [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneRequest request,
         CancellationToken cancellationToken)
@@ -816,7 +832,25 @@ public static class AccountEndpoints
         {
             try
             {
-                await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
+                // #5290/DEC-122 ruling 5 — Telegram verifies for free, SMS costs money. An account created
+                // through the Telegram door (TelegramSignInRegistration) is issued its PlatformTelegramBinding
+                // in the same operation that creates the user, so exactly the population DEC-120 wrote this
+                // SMS branch for is the population where the free channel is already guaranteed. Choose the
+                // channel here, before either send — the SMS command below stays untouched either way.
+                //
+                // An active binding's TelegramChatId is never null (Activate sets both in the same call,
+                // and ListActiveByActorAsync already filters to ActivatedAtUtc != null) — FirstOrDefault
+                // alone is the whole lookup, nothing further to guard against.
+                var activeBindings = await telegramBindings.ListActiveByActorAsync(
+                    PlatformActorId.From(user.Id), cancellationToken);
+                var binding = activeBindings.FirstOrDefault();
+
+                var sentViaTelegram = binding is not null
+                    && await SendPhoneVerificationCodeViaTelegramAsync(
+                        binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender, cancellationToken);
+
+                if (!sentViaTelegram)
+                    await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -824,7 +858,7 @@ public static class AccountEndpoints
                 // half of this door. Surfacing it would answer "does this number have an account",
                 // because a number with no account never reaches this call at all.
                 loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
-                    ex, "Recovery SMS could not be sent; the door answers as if it had been");
+                    ex, "Recovery code could not be sent; the door answers as if it had been");
             }
         }
 
@@ -832,6 +866,37 @@ public static class AccountEndpoints
         // when no account carries the number, so no message is ever bought for a number nobody
         // registered — and the form still cannot be used to find out which numbers those are.
         return Results.Redirect(ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl));
+    }
+
+    /// <summary>
+    /// #5290 — the Telegram half of the channel choice. Issues the code through
+    /// <see cref="SendPhoneVerificationCodeHandler.IssueAsync"/> — the same aggregate and the same
+    /// persist-before-send ordering the SMS path uses, so <see cref="PhoneVerificationCode"/>'s own
+    /// invariants live in one place regardless of channel. The confirm step
+    /// (<see cref="HandleForgotPasswordPhoneConfirm"/>) is channel-agnostic — it matches a code against a
+    /// phone, never against how the code arrived — so the two channels stay interchangeable there too.
+    ///
+    /// Takes an already-resolved <paramref name="chatId"/> rather than looking one up itself: a caller
+    /// whose response may not depend on whether an account or a binding exists (the sign-in door, #5289,
+    /// unlike recovery where the account is already known to exist) makes that lookup on its own side and
+    /// decides what to show either way — this method only ever runs the send. Returns whether the
+    /// Telegram send actually succeeded (unlike issuance, which always happens): a caller that gets
+    /// <see langword="false"/> back has a persisted, unspent code and must decide what to do about
+    /// delivery — recovery's own caller falls back to SMS.
+    /// </summary>
+    private static async Task<bool> SendPhoneVerificationCodeViaTelegramAsync(
+        long chatId,
+        AccountPhoneKey phone,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IPlatformTelegramBotSender telegramSender,
+        CancellationToken cancellationToken)
+    {
+        var otp = await sendHandler.IssueAsync(phone, cancellationToken);
+
+        return await telegramSender.SendAsync(
+            chatId,
+            $"FlowOS: {otp.Code} — код відновлення доступу, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.",
+            cancellationToken);
     }
 
     /// <summary>

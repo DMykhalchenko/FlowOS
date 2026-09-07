@@ -5697,6 +5697,14 @@ broken one (#4788).
   (`HandleCompletePhoneSignup`, `AccountEndpoints.cs:1415`) and into nothing on the sign-in side.
   So recovery is a new door onto an existing channel, not a new mechanism — cheaper than (б) or (в),
   and, unlike (а), it costs nothing at registration.
+- Amended by #5290 (DEC-122 ruling 5): ruling 1's SMS channel is no longer unconditional. An account
+  created through the Telegram door has its `PlatformTelegramBinding` issued in the same operation
+  that creates the user (`TelegramSignInRegistration`) — exactly the population this ruling was written
+  for, and exactly the population where the free channel is already guaranteed. Recovery now checks for
+  an active binding first and sends the same `PhoneVerificationCode` over Telegram when one exists; SMS
+  remains the channel only when no binding exists. The confirm step, the anti-enumeration guarantee, and
+  the door itself (`/account/forgot-password`, ruling 3) are unchanged — only which channel phase one
+  spends the code on.
 - Decision:
   - **Two owner rulings:**
     1. **Recovery is an SMS one-time code to the account's own number.** A person who has lost the bound

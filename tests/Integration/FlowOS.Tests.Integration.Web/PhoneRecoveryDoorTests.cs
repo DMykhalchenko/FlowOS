@@ -6,6 +6,9 @@ using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -38,6 +41,9 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
     {
         _factory = factory;
         _factory.Sms.Sent.Clear();
+        _factory.Telegram.Sent.Clear();
+        _factory.Telegram.FailSends = false;
+        _factory.TelegramBindings.Bindings.Clear();
     }
 
     // The regression this task exists for.
@@ -139,6 +145,101 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         Assert.Equal(
             WithoutPhone(wrongCode.Headers.Location!.OriginalString),
             WithoutPhone(noAccount.Headers.Location!.OriginalString));
+    }
+
+    // #5290/DEC-122 — the case this task exists for: an account the Telegram door already bound
+    // recovers through that binding instead of an SMS. The control is the FIRST test in this file
+    // (`AnAccountWithNoPasswordNoEmailAndNoSocialLogin_RecoversAccessWithAnSmsCode`), which builds the
+    // identical account shape with no binding and still gets an SMS — so this test proves the CHOICE,
+    // not merely that recovery works.
+    [Fact]
+    public async Task AnAccountWithAnActiveTelegramBinding_RecoversViaTelegram_WithoutAnSmsBeingSent()
+    {
+        var key = AccountPhoneKey.Create("+380671234506");
+        var chatId = await CreateTelegramOnlyAccountWithActiveBindingAsync(key);
+
+        using var client = NewClient();
+
+        var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+
+        Assert.Empty(_factory.Sms.Sent);
+        var message = Assert.Single(_factory.Telegram.Sent, m => m.ChatId == chatId);
+        var code = Regex.Match(message.Text, @"\d{6}");
+        Assert.True(code.Success, $"No code found in the Telegram message: {message.Text}");
+
+        var confirmResponse = await PostAsync(client, "/account/forgot-password/phone/confirm",
+            ("PhoneNumber", key.Value), ("Code", code.Value));
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        Assert.DoesNotContain("error=", confirmResponse.Headers.Location!.OriginalString);
+        Assert.Contains(confirmResponse.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // Found in review of #5290: a binding proves the account HAS a working Telegram account, but not
+    // that the platform bot can reach it right now (unconfigured stand, transient API failure — exactly
+    // the shape IPlatformTelegramBotSender already reports rather than throws). Before this test, that
+    // case sent nothing on any channel — a silent regression for the exact population DEC-120 already
+    // served with SMS. DEC-122 ruling 3 forbids this same fallback on the SIGN-IN door, but for a reason
+    // that does not hold here: there the failure (no Telegram account at all) is invisible to the
+    // server, so a silent switch strands people who never chose SMS. Here the binding already proves
+    // Telegram works for this person; only the bot's own reachability is in question, and recovery has
+    // no visible choice to protect in the first place (DEC-120 ruling 3 — one door, one field).
+    [Fact]
+    public async Task WhenTheTelegramSendFails_TheDoorFallsBackToSms()
+    {
+        var key = AccountPhoneKey.Create("+380671234509");
+        await CreateTelegramOnlyAccountWithActiveBindingAsync(key);
+        _factory.Telegram.FailSends = true;
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+
+        Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        Assert.Empty(_factory.Telegram.Sent);
+
+        var code = SoleCodeSentTo(key);
+        var confirmResponse = await PostAsync(client, "/account/forgot-password/phone/confirm",
+            ("PhoneNumber", key.Value), ("Code", code));
+
+        Assert.Contains(confirmResponse.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // Anti-enumeration across the CHANNEL choice itself: a number with an active binding, a number with
+    // none, and a number nobody registered must all reach the same step through the same door response
+    // — the redirect must not leak which channel (or whether any) was chosen.
+    [Fact]
+    public async Task TheDoorResponse_IsIdentical_WhetherTheAccountHasABindingOrNot_OrDoesNotExist()
+    {
+        var withBinding = AccountPhoneKey.Create("+380671234507");
+        await CreateTelegramOnlyAccountWithActiveBindingAsync(withBinding);
+        var withoutBinding = AccountPhoneKey.Create("+380671234508");
+        await CreateTelegramOnlyAccountAsync(withoutBinding);
+        var unregistered = AccountPhoneKey.Create("+380679999997");
+
+        using var client = NewClient();
+
+        var bindingResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", withBinding.Value));
+        var noBindingResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", withoutBinding.Value));
+        var unregisteredResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", unregistered.Value));
+
+        Assert.Equal(bindingResponse.StatusCode, noBindingResponse.StatusCode);
+        Assert.Equal(bindingResponse.StatusCode, unregisteredResponse.StatusCode);
+        Assert.Equal(WithoutPhone(bindingResponse.Headers.Location!.OriginalString),
+            WithoutPhone(noBindingResponse.Headers.Location!.OriginalString));
+        Assert.Equal(WithoutPhone(bindingResponse.Headers.Location!.OriginalString),
+            WithoutPhone(unregisteredResponse.Headers.Location!.OriginalString));
+
+        // …and the part the redirect cannot show: exactly one message went out per real account, on the
+        // channel that account actually has, and nothing at all for the number nobody registered.
+        Assert.Single(_factory.Telegram.Sent);
+        Assert.Single(_factory.Sms.Sent, m => m.To == withoutBinding.Value);
+        Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == withBinding.Value);
+        Assert.DoesNotContain(_factory.Sms.Sent, m => m.To == unregistered.Value);
     }
 
     // Recovery unlocks the account; it must never move the key (DEC-116's invariant, restated by
@@ -273,6 +374,33 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         Assert.Null(stored!.Email);
         Assert.Empty(await users.GetLoginsAsync(stored));
     }
+
+    /// The other shape this task is about: the account `TelegramSignInRegistration` actually produces —
+    /// Telegram-only, AND carrying the `PlatformTelegramBinding` that door issues in the same operation.
+    /// Built through the repository/aggregate the same way production code would, not by poking the
+    /// DbContext, so a change to `Issue`/`Activate`'s invariants would fail this seed too.
+    private async Task<long> CreateTelegramOnlyAccountWithActiveBindingAsync(AccountPhoneKey key)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(key);
+        user.PhoneNumberConfirmed = true;
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+
+        var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+        var now = DateTimeOffset.UtcNow;
+        var chatId = Interlocked.Increment(ref _chatIdSeed);
+        var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(user.Id), $"code-{chatId}", now);
+        binding.Activate(telegramUserId: chatId, telegramChatId: chatId, now);
+        await bindings.AddAsync(binding, CancellationToken.None);
+        await bindings.SaveChangesAsync(CancellationToken.None);
+
+        return chatId;
+    }
+
+    private static int _chatIdSeed;
 }
 
 /// <summary>
@@ -286,6 +414,8 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
     private readonly string _platformDbName = "platform-recovery-" + Guid.NewGuid().ToString("N");
 
     public CapturingSmsSender Sms { get; } = new();
+    public CapturingTelegramBotSender Telegram { get; } = new();
+    public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings =
         new[]
@@ -339,6 +469,20 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
 
+            services.RemoveAll<IPlatformTelegramBotSender>();
+            services.AddSingleton<IPlatformTelegramBotSender>(Telegram);
+
+            // #5290 — a fake at the PORT rather than swapping TelegramDbContext for InMemory like the two
+            // contexts above: TelegramDbContext's EnabledCommands column (`text[]` + a List<->array
+            // converter, TelegramDbContext.cs:136-141) is real-Postgres-only — the InMemory provider's own
+            // element-mapping convention tries to compose a SECOND converter over it and throws building
+            // the model, for every test in this file, not only the ones this task added. That is a defect
+            // in TelegramDbContext's InMemory-readiness, unrelated to this door; filed as its own item
+            // rather than fixed here (flowos-ops board), and this fake sidesteps it exactly the way `Sms`
+            // and `Telegram` above already sidestep needing a real SMS/Telegram provider.
+            services.RemoveAll<IPlatformTelegramBindingRepository>();
+            services.AddSingleton<IPlatformTelegramBindingRepository>(TelegramBindings);
+
             // Recovery ends in SignInAsync, which protects the Identity cookie — and the default
             // key ring wants a filesystem directory this test host cannot create, so the sign-in threw
             // before the door was ever measured. Ephemeral keys keep the assertion about the door
@@ -362,4 +506,61 @@ public sealed class CapturingSmsSender : ISmsSender
         Sent.Add(message);
         return Task.FromResult(true);
     }
+}
+
+/// Records what the platform bot would have sent, in place of the real Telegram.Bot client this door
+/// would otherwise construct with an unconfigured (in tests) token.
+public sealed class CapturingTelegramBotSender : IPlatformTelegramBotSender
+{
+    public List<(long ChatId, string Text)> Sent { get; } = [];
+
+    /// Set true to make every send report failure without recording it as sent — the shape
+    /// `PlatformTelegramBotSender` itself reports when the bot is unconfigured or the API call throws.
+    public bool FailSends { get; set; }
+
+    public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
+    {
+        if (FailSends)
+            return Task.FromResult(false);
+
+        Sent.Add((chatId, text));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
+    {
+        if (FailSends)
+            return Task.FromResult(false);
+
+        Sent.Add((chatId, text));
+        return Task.FromResult(true);
+    }
+}
+
+/// In-memory double at the PORT — see the comment where this is registered for why TelegramDbContext
+/// itself cannot be swapped for InMemory here. Only the two methods this door calls are exercised;
+/// the rest throw rather than silently answering "nothing", so a test that starts relying on them fails
+/// loudly instead of passing against an empty stub.
+public sealed class FakePlatformTelegramBindingRepository : IPlatformTelegramBindingRepository
+{
+    public List<PlatformTelegramBinding> Bindings { get; } = [];
+
+    public Task AddAsync(PlatformTelegramBinding binding, CancellationToken cancellationToken)
+    {
+        Bindings.Add(binding);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<PlatformTelegramBinding>> ListActiveByActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>(
+            Bindings.Where(b => b.ActorId == actorId && b.IsActive).ToList());
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<PlatformTelegramBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Not exercised by this door; add a real implementation if a test needs it.");
+
+    public Task<PlatformTelegramBinding?> FindActiveByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Not exercised by this door; add a real implementation if a test needs it.");
 }
