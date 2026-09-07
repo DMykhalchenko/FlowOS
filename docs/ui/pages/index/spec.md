@@ -199,13 +199,12 @@ product. Naming practices is naming user content; naming tabs was naming product
    live. The promises they made are not lost — the open-source licence is already answered in the
    FAQ (item 7, Apache-2.0 per DEC-083), and both return as real links when their pages exist.
 
-   **Brand area (#5096).** The wordmark keeps its place as the footer's first block and gains no
-   tagline — the page above it has just made the argument, and a footer restating it is noise. The
-   **payment/acquirer marks are gated on the channel, and the gate is already correct**: the marks
-   row renders exactly the providers `IBillingProvider` integrates, which is LiqPay alone today, so
-   it is a one-mark row and not an empty slot waiting to be filled. When the **Monobank** channel
-   goes live its mark joins LiqPay's in that same `.lp-footer-marks` row, above the copyright line,
-   in integration order. Nothing ships ahead of the channel; no placeholder is added now.
+   **Brand area (#5096, superseded by #5194 below).** The wordmark keeps its place as the footer's
+   first block and gains no tagline — the page above it has just made the argument, and a footer
+   restating it is noise. The payment/acquirer marks row is described in full in "Payment-provider
+   trust marks" below — as of #5194 it is gated on the CONFIGURED acquirer (`PlatformBilling:Provider`),
+   not on which acquirers `IBillingProvider` merely integrates, and it can render empty when the
+   configured acquirer has no brand asset wired.
 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
 filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
@@ -419,33 +418,41 @@ the only two entry points. Note the distinction the cookie note below already dr
 
 **Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Немає нас у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
 
-**Payment-provider trust marks (#5021).** A fourth footer region (`lp-footer-marks`), between the
-link list and the copyright line: the acquirer's own brand mark(s) for whichever online payment
-rail(s) the platform actually has wired in `IBillingProvider` (today: LiqPay only). Not decorative —
-LiqPay's own merchant requirements (`liqpay.ua/information/requirements`, req #9) and Article 7 of
-the Ukrainian e-commerce law require this, the same class of obligation as the seller-requisites and
-legal-document links already in this footer (#4160/#4161).
+**Payment-provider trust marks (#5021, config-gated since #5194).** A fourth footer region
+(`lp-footer-marks`), between the link list and the copyright line: the acquirer's own brand mark(s)
+for whichever online payment rail(s) the platform actually has wired in `IBillingProvider`. Not
+decorative — LiqPay's own merchant requirements (`liqpay.ua/information/requirements`, req #9) and
+Article 7 of the Ukrainian e-commerce law require this, the same class of obligation as the
+seller-requisites and legal-document links already in this footer (#4160/#4161).
 
 - **Placement**: its own row directly above `lp-copy` — proximity to the legal/seller-info links
   above it (same "things an acquirer's review checks" cluster), not mixed into the product-link list
   (a payment mark is not a navigation destination).
 - **Content**: the provider's own logo asset (SVG, from the provider's brand book), wrapped in a
-  link to the provider's own site (`https://www.liqpay.ua`) per their brand-book usage terms, `alt`
-  text naming the provider (`"LiqPay"`) — never a bare decorative image.
-- **Scope is a code fact, not a marketing choice**: exactly the providers `IBillingProvider` actually
-  integrates, **not** every rail `PaymentProviderRail` classifies as online. Showing a mark for a
-  rail the platform cannot process through would be a false claim in the opposite direction. Today
-  that is LiqPay alone. Since #5031 the acquirer is chosen by `PlatformBilling:Provider` (ADR-0020),
-  but **this mark does not read that setting** — it is literal markup in `Home.razor`, so a stand that
-  selected a different acquirer would keep showing LiqPay's mark until someone edits the footer. That
-  makes the footer a fourth thing a second acquirer must change, beyond the three classes and the
-  `case` ADR-0020 enumerates. Monobank is not wired into platform billing at all, independent of whether a
-  studio can connect Monobank for its own client payments via `PaymentProviderConnection` (a
-  different, tenant-scoped system).
+  link to the provider's own site per their brand-book usage terms, `alt` text naming the provider —
+  never a bare decorative image.
+- **Scope is the CONFIGURED acquirer, not every integrated one.** Since #5031 the acquirer platform
+  billing actually runs through is chosen by `PlatformBilling:Provider` (ADR-0020), and since the
+  owner's 2026-09-05 ruling (#5162) that is Monobank on stands so configured — LiqPay's merchant was
+  refused activation. `Home.razor` reads `IOptions<PlatformBillingOptions>.Value.Provider` and renders
+  the LiqPay mark **only** when it case-insensitively matches `liqpay` — case-insensitively because the
+  page trusts only the ADR-0020 selection's documented contract (any registered name, compared
+  case-insensitively), not the incidental fact that `PlatformBillingProviderServiceCollectionExtensions`
+  currently writes the canonically-cased name back into the bound options; a page that assumed the
+  latter would silently start failing this comparison if that internal detail ever changed. **No
+  Monobank brand asset exists in this repo yet** — obtaining one and its brand-book usage terms is the
+  owner's/legal's call (ADR-0020, "removing it and replacing it carry different obligations"), not a
+  code decision — so a stand configured for Monobank renders **no mark** rather than a false LiqPay
+  claim, per this bug's own expected behavior. **This leaves a stand actually billing through Monobank
+  showing no acquirer trust mark at all, even though the same merchant-requirement/Article-7 obligation
+  cited above still applies to whichever acquirer is live — an open compliance gap, tracked as a
+  follow-up once a Monobank brand asset and usage terms are obtained, not resolved by this fix.** Adding
+  a Monobank (or future acquirer) mark is that follow-up; the row is written to hold more than one mark
+  in integration order, it is simply empty until then.
 - **Visual weight**: quiet — same size class as the wordmark in this footer, not a marketing badge.
-  The shipped asset's fixed mid-gray fill (`#4B4C4B`) is not theme-swapped; verified legible in both
-  light and dark theme by screenshot rather than assumed, since LiqPay's brand book only recommends
-  (does not require) a separate monochrome variant for dark backgrounds.
+  The shipped LiqPay asset's fixed mid-gray fill (`#4B4C4B`) is not theme-swapped; verified legible in
+  both light and dark theme by screenshot rather than assumed, since LiqPay's brand book only
+  recommends (does not require) a separate monochrome variant for dark backgrounds.
 
 > **Note — this page spec predates the practitioner-first pivot (#1410).** §4 below still describes «Request access» CTAs pointing to a single lead form; the shipped landing (`Home.razor`) leads with "Create your practice" (the free practitioner kernel) instead. Treat §4 as historical until this spec is reconciled; the footer entry point above is the current, correct placement for the conversion form.
 
