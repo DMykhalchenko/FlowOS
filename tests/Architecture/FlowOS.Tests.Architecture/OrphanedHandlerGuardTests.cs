@@ -106,27 +106,20 @@ public sealed class OrphanedHandlerGuardTests
         ["GetEnrollmentProgressQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
         ["GetPublishedLearningPathQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
         ["GetStudentEnrollmentsQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["EstablishTeacherEdgeHandler"] =
-            "#4953 — the channel-right SURVIVES DEC-097's owner ruling Q5 (confirmed on #4908, not a "
-            + "deliberately-separate-forever surface as this entry once read against closed #2559). This "
-            + "entry pointed at #4921's missing no-studio event flow until DEC-107 point 4, and that was "
-            + "MEASURABLY the wrong blocker: both sides of this command are PlatformActorId, no tenant "
-            + "appears in the signature, and the blueprint (§4, One graph two lenses) describes it as the "
-            + "teacher's own action in the teacher's own space. What is missing is a SCREEN, not an event "
-            + "flow — and who may establish the edge at all is #4953's own open design question",
-        ["SeverTeacherEdgeHandler"] = "#4953 — same gap as EstablishTeacherEdgeHandler: no teacher-space screen",
-        ["GetStudentsForTeacherHandler"] = "#4953 — same gap as EstablishTeacherEdgeHandler: no teacher-space "
-            + "screen. NOT the same type as GetNewStudentsForTeacherHandler (Queries/GetNewStudentsForTeacherQuery.cs), "
-            + "which reads the same table with a Take limit and IS wired into NewStudentsFeedSource — that one "
-            + "isn't in this list because it has a caller; the cell it feeds just isn't resolved for any "
-            + "teacher today (#4908 stopped FeedGroupPolicy.Resolve from offering it as an always-empty tab)",
+        // #4953 wired EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler/GetStudentsForTeacherHandler
+        // (TeacherStudentEdgeClient — StudentDetail's «Прибрати» for Sever, PractitionerDetail's «Зробити
+        // учнем» for Establish, GetStudentsForTeacherHandler as the idempotency gate behind it) and
+        // restored NewStudentsId to FeedGroupPolicy's Teacher role. All three removed from this list —
+        // they have real callers now.
         // #4902: #2559 CLOSED, and unlike the LearningPaths six above, nothing ever named a successor for
         // these four — an investigation, not a design, so batched into one issue rather than four guesses.
         // #5023 resolved all four: one was already owned by an existing issue, the other three got their
         // own scoped issue rather than staying pointed at the investigation itself.
-        ["RevokeRelationshipChannelHandler"] = "#4953 — confirmed the SAME gap as EstablishTeacherEdgeHandler/"
-            + "SeverTeacherEdgeHandler above, not merely adjacent: this is the student's own channel-revoke "
-            + "action, and #4953 already names this exact handler in its own acceptance criteria",
+        ["RevokeRelationshipChannelHandler"] = "#5329 — the student's own channel-revoke action, deliberately "
+            + "kept out of #4953's scope by DEC-123 point 3: TeacherStudentEdge has no persisted channel-right "
+            + "state for a caller to act on (RevokeChannel() raises an event over unchanged state), so wiring "
+            + "this handler alone would not create real protection. #5329 ships the persisted state and a "
+            + "real notification consumer together",
         ["GetCollaborationHandler"] = "#5128 — dead-code disposition, not a design gap: the sibling plural "
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "

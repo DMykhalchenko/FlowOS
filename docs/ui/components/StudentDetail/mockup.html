@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudentDetail — mockup (#2417 / canon #2441)</title>
+<title>StudentDetail — mockup (#2417 / canon #2441; «Прибрати» added #4953)</title>
 <style>
   :root{
     --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
@@ -54,6 +54,7 @@
     font-size:12px;color:var(--sumi-2)}
   .key + .key{border-left:1px solid var(--line-1)}
   .key.pri{color:var(--take);text-shadow:0 0 8px var(--take-glow)}
+  .key.danger{color:#a34a3a}
   .key i{font-style:normal;font-size:15px}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
 </style>
@@ -77,9 +78,10 @@
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
       <span class="key pri"><i>✓</i>Привітати</span>
+      <span class="key danger"><i>✕</i>Прибрати</span>
     </div>
   </div>
-  <p class="note">FOCUS = the person. No rows below the hero — a relationship has no line-facts. The greet action is a dock key, never a per-row button.</p>
+  <p class="note">FOCUS = the person. No rows below the hero — a relationship has no line-facts. The greet/sever actions are dock keys, never per-row buttons. «Прибрати» (#4953) never shares a glyph with the keys beside it — a destructive key takes its own.</p>
 </div>
 
 <div class="frame dark">
@@ -98,9 +100,10 @@
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
+      <span class="key danger"><i>✕</i>Прибрати</span>
     </div>
   </div>
-  <p class="note">A key never acts on state that no longer applies: «Привітати» is <b>absent</b>, not disabled, once the student is greeted.</p>
+  <p class="note">A key never acts on state that no longer applies: «Привітати» is <b>absent</b>, not disabled, once the student is greeted. «Прибрати» (#4953) stays offered in <b>both</b> states — severing isn't gated on welcome status.</p>
 </div>
 
 </body>

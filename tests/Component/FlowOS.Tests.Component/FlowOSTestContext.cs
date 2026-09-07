@@ -198,6 +198,10 @@ public abstract class FlowOSTestContext : BunitContext
         // sessions/studios registers its own fake deliberately.
         Services.AddScoped<IPublicScheduleClient, NullPublicScheduleClient>();
         Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
+        // #4953 — StudentDetail injects this for its «Прибрати» dock key. Default: EstablishAsync/
+        // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
+        // (matching the rest of this file's convention).
+        Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, NullTeacherStudentEdgeClient>();
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
@@ -538,6 +542,19 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<CollaborationDto> GrantPorukaAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    // #4953
+    private sealed class NullTeacherStudentEdgeClient : FlowOS.Web.Relationships.ITeacherStudentEdgeClient
+    {
+        public Task EstablishAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SeverAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
     }
 
     // #4468

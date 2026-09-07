@@ -85,15 +85,16 @@ public sealed class FeedGroupOrderTests
     public void Teacher_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
         // Same law, different answer, from the same rank list: a teacher lives in «Розклад», so
-        // «Заняття» flanks the anchor. The other neighbour is «Гроші», not «Люди» (#4908): removing the
-        // always-empty «Учні» cell (TeacherRankOrder rank 2) demoted People's best-ranked surviving cell
-        // to «Клієнти» (rank 4), below Money's rank 3 — see FeedGroupPolicy.cs and FeedGroupPolicyTests.
+        // «Заняття» flanks the anchor. The other neighbour is «Люди» again, not «Гроші»: #4953 restored
+        // «Учні» to TeacherRankOrder rank 2 (both its writers are reachable now — see FeedGroupPolicy.cs),
+        // which gives People back its rank-2 best cell, ahead of Money's rank 4 — the #4908 swap this
+        // test used to assert is undone.
         var top = TopRing(FeedGroupPolicy.Resolve(Teacher));
         var c = Array.IndexOf(top, FeedGroupPolicy.ActualId);
 
         var neighbours = new[] { top[c - 1], top[c + 1] };
         Assert.Contains(FeedGroupPolicy.SectionClasses, neighbours);
-        Assert.Contains(FeedGroupPolicy.SectionMoney, neighbours);
+        Assert.Contains(FeedGroupPolicy.SectionPeople, neighbours);
     }
 
     [Fact]
@@ -113,14 +114,14 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Teacher_TopRing_IsFiveCells_AnchorCentredBetweenSections()
     {
-        // #4908 removed «Учні» (rank 2 in TeacherRankOrder, its always-empty cell) — People's
-        // best-ranked survivor is «Клієнти» at rank 4, now behind Money's rank 3, so People and Money
-        // swapped sides from the pre-#4908 order.
+        // #4953 restored «Учні» (rank 2 in TeacherRankOrder) now that both writers to
+        // relationships.teacher_student_edges are reachable — People's best-ranked cell is «Учні» again
+        // at rank 2, ahead of Money's rank 4, so People and Money swap back to the pre-#4908 sides.
         Assert.Equal(
             [
-                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionMoney,
+                FeedGroupPolicy.SectionCommunity, FeedGroupPolicy.SectionPeople,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.SectionClasses, FeedGroupPolicy.SectionPeople,
+                FeedGroupPolicy.SectionClasses, FeedGroupPolicy.SectionMoney,
             ],
             TopRing(FeedGroupPolicy.Resolve(Teacher)));
     }

@@ -1894,6 +1894,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.GoToCrm" xml:space="preserve">
     <value>Go to CRM</value>
   </data>
+  <data name="NewStudents.Sever" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="NewStudents.SeverAria" xml:space="preserve">
+    <value>Remove {0} from your students</value>
+  </data>
+  <data name="NewStudents.SeverFailed" xml:space="preserve">
+    <value>Couldn't remove this student. Try again.</value>
+  </data>
   <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
     <value>New role</value>
   </data>
@@ -1938,6 +1947,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
     <value>Following</value>
+  </data>
+  <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
+    <value>Add as student</value>
+  </data>
+  <data name="Feed.Practitioner.AlreadyStudent" xml:space="preserve">
+    <value>Student</value>
   </data>
   <data name="Feed.GroupPractitioners" xml:space="preserve">
     <value>Instructors</value>

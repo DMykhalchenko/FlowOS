@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Relationships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #4953 — DEC-123 point 2's named-exception establisher: a teacher, browsing Discover in their Teacher
+// facet, may establish a TeacherStudentEdge by hand (GetStudentsForTeacherHandler is the idempotency gate
+// behind this key — see PractitionerDetail.razor's LoadStudentStateAsync).
+public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
+{
+    private static readonly Guid TeacherActorId = Guid.NewGuid();
+
+    private static PractitionerFeedItemDto Row(Guid actorId) => new(
+        actorId, "Олена", AvatarRef: null, Disciplines: ["Hatha"], Element: "Wood",
+        City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
+        SubLine: "Поки без занять", ProfileId: null, CollaborationStatus: null);
+
+    private sealed class FakeTeacherStudentEdgeClient(
+        bool alreadyStudent = false, Action<PlatformActorId, PlatformActorId>? onEstablish = null)
+        : ITeacherStudentEdgeClient
+    {
+        public Task EstablishAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+        {
+            onEstablish?.Invoke(teacherId, studentId);
+            return Task.CompletedTask;
+        }
+
+        public Task SeverAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformActorId>>(alreadyStudent ? [new PlatformActorId(_lastRowActorId)] : []);
+
+        // Set by the test right before render — GetStudentsAsync only needs to answer for the one row
+        // under test, and the row's actor id is not known when this fake is constructed above the row.
+        public Guid _lastRowActorId;
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDetail(
+        PractitionerFeedItemDto row, bool viewerIsTeacher = true)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, TeacherActorId.ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<PractitionerDetail>(cp => cp
+                .Add(c => c.Practitioner, row)
+                .Add(c => c.ViewerIsTeacher, viewerIsTeacher)));
+    }
+
+    [Fact]
+    public void ViewerIsTeacher_NotYetAStudent_OffersMakeStudent()
+    {
+        var row = Row(Guid.NewGuid());
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        RenderDetail(row);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add as student" && k.Enabled);
+    }
+
+    [Fact]
+    public void ViewerIsNotTeacher_NeverOffersMakeStudent()
+    {
+        var row = Row(Guid.NewGuid());
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        RenderDetail(row, viewerIsTeacher: false);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add as student");
+    }
+
+    [Fact]
+    public void OwnRow_NeverOffersMakeStudent()
+    {
+        // EDGE-001: TeacherStudentEdge.Open() refuses teacher == student. Keys = the guards — the key
+        // must never be offered on the viewer's own row in the first place.
+        var row = Row(TeacherActorId);
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        RenderDetail(row);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add as student");
+    }
+
+    [Fact]
+    public void AlreadyAStudent_DockIsDisabled_NotMakeStudentAgain()
+    {
+        var row = Row(Guid.NewGuid());
+        var fake = new FakeTeacherStudentEdgeClient(alreadyStudent: true) { _lastRowActorId = row.ActorId };
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => fake);
+
+        RenderDetail(row);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add as student");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Student" && !k.Enabled);
+    }
+
+    [Fact]
+    public async Task MakeStudentKey_CallsEstablish_WithTeacherAndRowActor()
+    {
+        var row = Row(Guid.NewGuid());
+        PlatformActorId? calledTeacher = null;
+        PlatformActorId? calledStudent = null;
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(
+            onEstablish: (t, s) => { calledTeacher = t; calledStudent = s; }));
+
+        var cut = RenderDetail(row);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Label == "Add as student");
+        await cut.InvokeAsync(() => key.OnClick());
+
+        Assert.Equal(TeacherActorId, calledTeacher!.Value.Value);
+        Assert.Equal(row.ActorId, calledStudent!.Value.Value);
+    }
+}

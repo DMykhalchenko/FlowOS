@@ -8,7 +8,7 @@
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · **StudentDetail** · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — relationship kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2417, the first slice of #2416; canon written #2441) |
+| **Status** | spec-done — shipped (#2417, the first slice of #2416; canon written #2441); Sever key added #4953 |
 
 The **expanded view of one new student** — the drill-in of Стрічка's «Учні» cell (`pages/me/feed`, teacher facet). Before #2417 this group rendered hand-rolled `fd-ns-*` cards with an inline «Привітати» button; folding it onto the standard row law made the greeting a **dock action on an item-open sheet**, like every other group's next-move.
 
@@ -20,7 +20,9 @@ FOCUS = **the person** (the student's name), matching `EventDetail`'s own hero e
 |---|---|---|---|
 | `Student` | `NewStudentFeedItem` | — | **EditorRequired.** The full feed row. No fetch: the loaded item already carries everything shown here (there is no query to re-fetch a single relationship by id). |
 | `IsWelcomed` | `bool` | `false` | Whether this student has already been greeted — decides whether the dock offers «Привітати». |
+| `TeacherId` | `PlatformActorId` | — | **EditorRequired** (#4953). The acting teacher — `SeverTeacherEdgeCommand(TeacherId, StudentId)`'s other half. |
 | `OnGreet` | `EventCallback` | no-op | Raised by the dock's «Привітати» key; the feed marks the student welcomed. |
+| `OnSever` | `EventCallback` | no-op | Raised by the dock's «Прибрати» key **after** the component's own `ITeacherStudentEdgeClient.SeverAsync` call succeeds (#4953) — the feed removes the row and clears the selection. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key; the feed clears its selection. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState` (`Enter()` when the selected student changes, `Exit()` on dispose).
@@ -32,19 +34,22 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 
 ## States
 
-There is no loading or error state — the item is fully known from the feed row (family law, §6b).
+No loading or error state for the **hero** — the item is fully known from the feed row (family law, §6b). Sever (#4953) is the one action here with real server work, so it carries its own busy/notice pair (mirrors `EventDetail`'s «Скасувати»): the dock keys disable for the round-trip, and a failure (e.g. `relationships.edge_not_found` — the edge vanished under a concurrent Sever) renders an inline notice rather than throwing.
 
 | State | Dock |
 |---|---|
-| Not yet greeted | «Назад» + **«Привітати»** (`check`, primary) |
-| Already greeted (opened from the welcomed-history bucket) | «Назад» only |
+| Not yet greeted | «Назад» + **«Привітати»** (`check`, primary) + **«Прибрати»** (`remove`, danger) |
+| Already greeted (opened from the welcomed-history bucket) | «Назад» + **«Прибрати»** (`remove`, danger) |
 
 «Привітати» invokes `OnGreet` and then `OnClose` — greeting is terminal for this sheet, so it hands straight back to the feed. A key never acts on state that no longer applies: the greet key is **absent**, not disabled, once the student is welcomed.
+
+**«Прибрати» is offered in BOTH states, unlike «Привітати»** — `TeacherStudentEdge.Sever()` carries no refusal guard once the edge exists (and it always does here: the row is loaded from a real edge), so severing is not gated on welcome status. It never shares a glyph with the keys beside it (`check`/`back-arrow`) — a destructive key takes its own glyph (component-canon §6b), matching `EventDetail`'s «Скасувати» precedent.
 
 ## Behaviour notes
 
 - **`Title` is intentionally empty** on `NewStudentFeedItem` (#2417). `FlowCard` already renders the name as its essence line (`InstructorName`); a non-empty `Title` would repeat it as a practice-name row. `FlowCard`'s aria-label reads its computed essence rather than raw `Title` for the same reason.
 - The **two-bucket IA** of the feed group (new students, and a collapsed «welcomed» history disclosure below) belongs to the page, not this component — see `pages/me/feed/spec.md`.
+- **«Прибрати» removes the row, unlike «Привітати»'s bucket move (#4953).** Greeting moves a row between the "new" and "welcomed" buckets; severing calls `ITeacherStudentEdgeClient.SeverAsync` and, on success, the feed drops the row entirely (`FeedPage.StudentSevered`) — a severed edge has nothing left to show in either bucket.
 
 ## Discrepancies / backlog
 

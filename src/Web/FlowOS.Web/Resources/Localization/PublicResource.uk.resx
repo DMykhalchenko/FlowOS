@@ -1894,6 +1894,15 @@
   <data name="NewStudents.GoToCrm" xml:space="preserve">
     <value>Перейти до CRM</value>
   </data>
+  <data name="NewStudents.Sever" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="NewStudents.SeverAria" xml:space="preserve">
+    <value>Прибрати {0} зі своїх учнів</value>
+  </data>
+  <data name="NewStudents.SeverFailed" xml:space="preserve">
+    <value>Не вдалося прибрати учня. Спробуйте ще раз.</value>
+  </data>
   <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
     <value>Нова роль</value>
   </data>
@@ -1938,6 +1947,12 @@
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
     <value>Відписатися</value>
+  </data>
+  <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
+    <value>Зробити учнем</value>
+  </data>
+  <data name="Feed.Practitioner.AlreadyStudent" xml:space="preserve">
+    <value>Учень</value>
   </data>
   <data name="Feed.GroupPractitioners" xml:space="preserve">
     <value>Викладачі</value>

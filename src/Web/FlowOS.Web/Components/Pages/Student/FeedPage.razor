@@ -931,12 +931,15 @@
             else if (_selectedNewStudent is { } ns)
             {
                 <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
-                               OnGreet="@(() => WelcomeStudent(ns.StudentId))" OnClose="ClearSelection" />
+                               TeacherId="@_actorId.GetValueOrDefault()"
+                               OnGreet="@(() => WelcomeStudent(ns.StudentId))"
+                               OnSever="@(() => StudentSevered(ns))" OnClose="ClearSelection" />
             }
             else if (_selectedPractitioner is { } practitioner)
             {
                 <PractitionerDetail Practitioner="practitioner"
                                     StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
+                                    ViewerIsTeacher="@(Facets.Active == AppFacet.Teacher)"
                                     OnInvited="@(() => PractitionerInvited(practitioner))"
                                     OnClose="ClearSelection" />
             }
@@ -2059,6 +2062,17 @@
     private void WelcomeStudent(Guid studentId)
     {
         _welcomed.Add(studentId);
+    }
+
+    // «Прибрати» (#4953) — StudentDetail has already called EdgeClient.SeverAsync successfully before
+    // invoking this; the feed's only job is to drop the now-severed row, same shape as SlotClaimed below
+    // (the sheet owns the async work, the feed reacts to its success). Unlike WelcomeStudent, this is a
+    // real removal, not a bucket move: a severed edge has nothing left to show in either bucket.
+    private void StudentSevered(NewStudentFeedItem item)
+    {
+        _items.RemoveAll(i => i is NewStudentFeedItem ns && ns.StudentId == item.StudentId);
+        _welcomed.Remove(item.StudentId);
+        ClearSelection();
     }
 
     // «Зайняти» (#2322, moved onto SpaceDetail's dock by #2429) — the claim call itself lives in the

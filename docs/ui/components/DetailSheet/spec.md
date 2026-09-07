@@ -32,7 +32,8 @@ That is precisely how it kept being re-broken. Writing eleven leaf specs would h
 | `MembershipDetail` | «Абонементи» | Редагувати · **Призупинити** *(Danger)* | membership status |
 | `OrderDetail` | «Замовлення» | **Скасувати** *(Danger)* | `Order.Cancel` **refuses a Pending order** — the row offered it anyway until #2520 |
 | `WaitlistDetail` | «Черга» | Покинути чергу | queue position |
-| `PractitionerDetail` | «Discover» / «Викладачі» | Стежити / Не стежити | follow edge |
+| `PractitionerDetail` | «Discover» / «Викладачі» | Стежити / Не стежити · (studio viewer) Запросити · (teacher viewer) **Зробити учнем** / Учень (#4953) | follow edge; invite respects `Collaboration`'s already-engaged standing; **Зробити учнем** is offered only when the viewer's active facet is Teacher (`ActiveFacetState`, never "holds the role somewhere") and the row is not the viewer's own — `TeacherStudentEdge.Open()` refuses `teacher == student` (EDGE-001), so self is excluded from the key rather than left to reach the refusal; `GetStudentsForTeacherHandler` is the idempotency read behind the disabled «Учень» state |
+| `StudentDetail` | «Учні» (`NewStudentsId`) | Привітати (primary, absent once greeted) · **Прибрати** *(Danger, #4953)* | `TeacherStudentEdge.Sever()` carries no refusal guard once the edge exists (and it always does — the row is loaded from a real edge), so **Прибрати** is offered in **both** greet states, unlike Привітати; never shares a glyph with the keys beside it (own icon, per law 3) |
 | `CreditDetail` | «Оплати» (credit rows, #4904) | *(none — read-only)* | `SettleRefundCommand` only fires on a `Payment` already `RefundOwed`, not on an arbitrary over-settled `Order` — no refund key is offered until a command that applies to the `Order` exists (see `CreditDetail` spec → *Open*) |
 
 ## Body content parity — SlotDetail vs EventDetail (#5233)
