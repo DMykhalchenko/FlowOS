@@ -174,6 +174,31 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
         Assert.Null(_factory.Mailer.LastRecipient);
     }
 
+    // #5210 — a validator failure at UpdateAsync (not the duplicate-address pre-check above, which
+    // returns before Email/EmailConfirmed are ever written) must roll back BOTH fields it touched.
+    // Before the fix, only Email was restored: the tracked entity was left with the PREVIOUS,
+    // already-confirmed address but EmailConfirmed = false — a demotion caused by a change that never
+    // took effect. RejectingUserValidator (registered on this factory only) forces that path without
+    // needing a real Identity validator to refuse a well-formed address.
+    [Fact]
+    public async Task ChangingEmail_WhenUpdateAsyncRejects_RestoresBothEmailAndConfirmedFlag()
+    {
+        var userId = await SeedUserAsync("standing@flowos.local", confirmed: true, password: Pw);
+
+        var response = await PostAsync(userId, "/account/change-email",
+            ("Email", RejectingUserValidator.RejectedEmail), ("CurrentPassword", Pw));
+
+        Assert.Contains("error=email_invalid", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.Equal("standing@flowos.local", user!.Email);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
     [Fact]
     public async Task ChangingEmail_WithTheCurrentPassword_Succeeds()
     {
@@ -284,6 +309,20 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
     }
 }
 
+// #5210 — refuses one specific address so the endpoint's UpdateAsync-rejected branch is reachable
+// from a test without depending on a real Identity validator refusing a well-formed email (there
+// is none registered here today: RequireUniqueEmail is off and the user name is untouched by this
+// handler since #5135, so nothing built-in fails a plain UpdateAsync in this scenario).
+public sealed class RejectingUserValidator : IUserValidator<FlowOSUser>
+{
+    public const string RejectedEmail = "rejected-by-validator@flowos.local";
+
+    public Task<IdentityResult> ValidateAsync(UserManager<FlowOSUser> manager, FlowOSUser user) =>
+        Task.FromResult(string.Equals(user.Email, RejectedEmail, StringComparison.OrdinalIgnoreCase)
+            ? IdentityResult.Failed(new IdentityError { Code = "TestRejected", Description = "Rejected for test." })
+            : IdentityResult.Success);
+}
+
 public sealed class SpyEmailConfirmationMailer : IEmailConfirmationMailer
 {
     public string? LastRecipient { get; private set; }
@@ -365,6 +404,10 @@ public sealed class ChangeEmailWebFactory : WebApplicationFactory<Program>
             // would report "not configured" rather than "not called", which are different claims.
             services.RemoveAll<IEmailConfirmationMailer>();
             services.AddSingleton<IEmailConfirmationMailer>(Mailer);
+
+            // #5210 — additive: UserManager aggregates every registered IUserValidator<FlowOSUser>, so
+            // this runs alongside Identity's own validator rather than replacing it.
+            services.AddScoped<IUserValidator<FlowOSUser>, RejectingUserValidator>();
 
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
