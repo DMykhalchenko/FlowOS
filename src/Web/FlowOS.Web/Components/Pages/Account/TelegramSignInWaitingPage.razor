@@ -24,6 +24,25 @@
 <div class="auth-view">
     <p class="auth-lede">@Localizer["TelegramWaiting.Lede"]</p>
 
+    @* #5322 — the hint states the RULE and never a fact about the number that was typed. A person whose
+       chat with the bot already exists has the code in it; a person whose does not opens Telegram below.
+       Saying which case THIS is would answer «is this number registered, and does that person use
+       Telegram» to whoever typed it (#5249) — the same silence the door's own step one keeps. *@
+    <p class="auth-hint">@Localizer["TelegramWaiting.CodeHint"]</p>
+
+    @* Posts to the DOOR's step two, which is unchanged and does not know which screen submitted it. The
+       number is not here and must not be: it rides the sealed HttpOnly cookie StartAsync wrote, so this
+       page carries nothing that could be tampered into confirming a different number. *@
+    <form id="af" method="post" action="/account/sign-in/phone/confirm" class="auth-fields">
+        <FlowLineField Label="@Localizer["Register.Code"]"
+                       Name="Code"
+                       Type="text"
+                       Autocomplete="one-time-code"
+                       MaxLength="6"
+                       autofocus="autofocus"
+                       inputmode="numeric" />
+    </form>
+
     @* The live half. `data-*` rather than an inline script: CSP is `script-src 'self'` with no
        'unsafe-inline' (SecurityHeadersMiddleware), so the page hands the script its URLs through
        attributes and the script finds this element by id.
@@ -54,14 +73,25 @@
             <span>@Localizer["TelegramWaiting.Back"]</span>
         </a>
 
-        @* TARGET=_BLANK, and that is the fix rather than a nicety: this tab holds the session cookie
-           and is the only one that can finish the sign-in, so sending it to t.me is what broke the
-           door. `rel=noopener` because the opened page is Telegram's, not ours. *@
-        <a class="adk adk-confirm" href="@DeepLink" target="_blank" rel="noopener">
+        @* #5322 — the primary changed hands. «Відкрити Telegram» was lit while it was the only way to
+           finish; now the code is already in most of these people's Telegram, and typing it never
+           leaves the browser. The dock stays at TWO keys (DEC-121) — a third would work against the
+           «minimise the actions» ruling this screen exists to serve. *@
+        <button type="submit" form="af" class="adk adk-confirm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>@Localizer["TelegramWaiting.OpenTelegram"]</span>
-        </a>
+            <span>@Localizer["TelegramWaiting.Confirm"]</span>
+        </button>
     </AuthDock>
+
+    @* Demoted from the dock by #5322, NOT weakened: `.auth-alt` carries a 44px hit area, and for a
+       person with no chat with the bot yet this is still the only way through.
+
+       TARGET=_BLANK, and that is the fix rather than a nicety: this tab holds the session cookie and is
+       the only one that can finish the sign-in, so sending it to t.me is what broke the door.
+       `rel=noopener` because the opened page is Telegram's, not ours. *@
+    <p class="auth-alt">
+        <a href="@DeepLink" target="_blank" rel="noopener">@Localizer["TelegramWaiting.OpenTelegram"]</a>
+    </p>
 
     @* The no-JS floor. The poll above is what makes this page feel automatic, but a person whose
        browser blocks the fetch must still be able to finish — and before #5304 nothing anywhere

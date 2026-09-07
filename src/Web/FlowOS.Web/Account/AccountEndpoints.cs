@@ -368,7 +368,7 @@ public static class AccountEndpoints
         // and two callers that can disagree is the defect this same review already found in the binding
         // lookup. One source, and it is the one recovery uses.
         var botConfigured = telegramSender.IsConfigured;
-        var telegramChatId = await ResolveActiveTelegramChatIdAsync(
+        var telegramChatId = await PhoneDoorChannel.ResolveActiveTelegramChatIdAsync(
             phoneKey, userManager, telegramBindings, botConfigured, ct);
 
         if (telegramChatId is not null)
@@ -387,7 +387,7 @@ public static class AccountEndpoints
             // one the person is about to receive. The response below is unchanged either way: which
             // channel actually delivered stays invisible, preserving the anti-enumeration guarantee this
             // door exists to keep (#5249).
-            var (otp, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
+            var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
                 telegramChatId.Value, phoneKey, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, ct);
 
@@ -441,47 +441,9 @@ public static class AccountEndpoints
         return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
     }
 
-    /// <summary>
-    /// #5292 — the chat the platform bot can already speak into for this number, or null.
-    /// </summary>
-    /// <remarks>
-    /// There is no phone → binding query and there is deliberately not one here either: the number IS the
-    /// account key (<c>UserName</c>, DEC-116), so the composition is the same two steps every other caller
-    /// makes — key → actor → that actor's active bindings.
-    ///
-    /// The bot's own configuration is part of the question, not a separate check the caller might forget.
-    /// <c>PlatformTelegramBotSender.SendAsync</c> returns silently when the bot is unconfigured, so
-    /// choosing Telegram on a stand with no token would leave the door saying a code was sent while
-    /// nothing was — the exact shape of the outage DEC-122 came from (#5284), and invisible in the same
-    /// way. Unconfigured means "no Telegram channel exists here", which is what this returns.
-    /// </remarks>
-    private static async Task<long?> ResolveActiveTelegramChatIdAsync(
-        AccountPhoneKey phoneKey,
-        UserManager<FlowOSUser> userManager,
-        IPlatformTelegramBindingRepository telegramBindings,
-        bool botConfigured,
-        CancellationToken cancellationToken)
-    {
-        if (!botConfigured)
-            return null;
-
-        var user = await userManager.FindByNameAsync(phoneKey.Value);
-        if (user is null)
-            return null;
-
-        var bindings = await telegramBindings.ListActiveByActorAsync(PlatformActorId.From(user.Id), cancellationToken);
-
-        // Newest activation, which the repository now orders rather than each caller — activating a
-        // binding revokes every older one (`PlatformTelegramVerificationHandler`), so in a healthy
-        // database this list holds at most one row and the order is moot. It matters exactly where it is
-        // hardest to notice: a row that predates that supersede loop, or a partial write, leaves two
-        // active bindings, and an unordered `First` would then deliver a sign-in code to whichever
-        // Telegram account the database happened to return — including one the person superseded.
-        return bindings
-            .Where(b => b.TelegramChatId is not null)
-            .Select(b => b.TelegramChatId)
-            .FirstOrDefault();
-    }
+    // #5292's chat lookup and #5290's Telegram send moved to PhoneDoorChannel when #5322 made the
+    // sign-in door's Telegram branch a third caller — see that file for why they are shared rather than
+    // copied.
 
     /// <summary>
     /// #5236 / DEC-121 — step two: verify the code, then either sign the person in or create the
@@ -699,7 +661,7 @@ public static class AccountEndpoints
     /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
     private const string PendingRegistrationCookie = "flowos_pending_registration";
 
-    private static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
+    internal static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
         ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
         {
             HttpOnly = true,
@@ -979,7 +941,7 @@ public static class AccountEndpoints
                 // SendPhoneVerificationCodeHandler already applies to ISmsSender before minting an SMS code.
                 if (binding is not null && telegramSender.IsConfigured)
                 {
-                    var (otp, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
+                    var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
                         binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender,
                         PlatformTelegramReplies.RecoveryCode, cancellationToken);
 
@@ -1040,18 +1002,6 @@ public static class AccountEndpoints
     /// than a generic one. The lifetime sentence stays in both (#5292) — a code that expires without
     /// saying so invites a retry that costs another send.
     /// </summary>
-    private static async Task<(PhoneVerificationCode Code, bool Delivered)> SendPhoneVerificationCodeViaTelegramAsync(
-        long chatId,
-        AccountPhoneKey phone,
-        SendPhoneVerificationCodeHandler sendHandler,
-        IPlatformTelegramBotSender telegramSender,
-        Func<string, string> composeMessage,
-        CancellationToken cancellationToken)
-    {
-        var otp = await sendHandler.IssueAsync(phone, cancellationToken);
-
-        return (otp, await telegramSender.SendAsync(chatId, composeMessage(otp.Code), cancellationToken));
-    }
 
     /// <summary>
     /// #5225/DEC-120 — phase two: verify the code and sign in to the account that number keys. It does

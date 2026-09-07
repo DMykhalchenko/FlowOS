@@ -3693,7 +3693,13 @@
     <value>Підтвердження в Telegram</value>
   </data>
   <data name="TelegramWaiting.Lede" xml:space="preserve">
-    <value>Відкрийте Telegram і натисніть «Старт». Не закривайте цю сторінку — вона завершить вхід сама.</value>
+    <value>Підтвердіть вхід.</value>
+  </data>
+  <data name="TelegramWaiting.CodeHint" xml:space="preserve">
+    <value>Якщо чат із ботом у вас уже є — код уже там. Якщо ще немає — відкрийте Telegram, і ми впізнаємо вас без коду.</value>
+  </data>
+  <data name="TelegramWaiting.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
   </data>
   <data name="TelegramWaiting.Waiting" xml:space="preserve">
     <value>Чекаємо на Telegram…</value>

@@ -2,11 +2,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Account;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Telegram;
@@ -58,6 +62,12 @@ internal static class TelegramSignInEndpoints
         HttpContext ctx,
         ITelegramSignInCodeRepository codes,
         IOptions<PlatformTelegramBotOptions> options,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository bindings,
+        IPlatformTelegramBotSender telegramSender,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
+        ILoggerFactory loggerFactory,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -86,13 +96,110 @@ internal static class TelegramSignInEndpoints
             MaxAge = TelegramLinkCode.Lifetime,
         });
 
+        await OfferTheChatTheyAlreadyHaveAsync(
+            ctx, userManager, bindings, telegramSender, sendHandler, dataProtection, loggerFactory, cancellationToken)
+            .ConfigureAwait(false);
+
         // #5304 — to OUR OWN waiting page, never to t.me. This used to be
         // `Results.Redirect($"https://t.me/{bot.BotUsername}?start={code}")`, a top-level navigation
         // that replaced the door with Telegram's start-bot page — and the session cookie just written
         // above lives in THIS browser, so once the tab was gone there was nothing left that could spend
         // the code. The deep link is still where the person goes next; the waiting page opens it in a
         // new tab and keeps this one alive to finish in.
+        //
+        // #5322 — and the redirect is IDENTICAL whether or not the call above found a chat to message.
+        // That is the whole reason the cheap path could be built at all: a door that sent one kind of
+        // person to a code screen and another to a waiting screen would answer, to anyone who typed a
+        // number, both of the questions this door exists not to answer (#5249).
         return Results.Redirect($"{WaitingPath}?code={Uri.EscapeDataString(code)}");
+    }
+
+    /// <summary>
+    /// #5322 — if the typed number already keys an account the platform bot can message, send the
+    /// verification code into that chat, so the person can finish on the waiting page without opening
+    /// Telegram at all.
+    /// </summary>
+    /// <remarks>
+    /// <para>DEC-122 ruling 5, finally applied to the branch the door LEADS with. Ruling 5 has done
+    /// exactly this for the SMS alternative since #5292; the primary key never asked the question, so
+    /// every sign-in was a round trip to the bot no matter how many times that person had signed in
+    /// before — #5322's points 2, 3 and 4, which are one cause wearing three symptoms.</para>
+    ///
+    /// <para><b>It sends a CODE and never the deep link, and that is a security boundary rather than a
+    /// style.</b> Following a sign-in link finishes the sign-in in the browser that MINTED it. Today
+    /// nothing can put such a link in front of anyone but the person who is already at that browser. A
+    /// push keyed on a TYPED number would break exactly that: anyone could type a stranger's number and
+    /// one tap from the stranger would sign the typist's browser in as them. A code cannot do that — it
+    /// is worthless to whoever does not also hold the browser.</para>
+    ///
+    /// <para>Every failure here is silent, including the absence of a number altogether. The caller
+    /// answers identically in all of them, because the difference between "a code was sent" and "there
+    /// was nobody to send one to" is precisely the fact this door must not disclose.</para>
+    /// </remarks>
+    private static async Task OfferTheChatTheyAlreadyHaveAsync(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository bindings,
+        IPlatformTelegramBotSender telegramSender,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        // Read straight off the form rather than through a [FromForm] parameter: a [FromForm] binding is
+        // REQUIRED even when its type is nullable, so a request that arrived without a form — a stale
+        // bookmark, a probe — would 400 instead of doing the ordinary thing this endpoint has always
+        // done. The number is an optimisation here, not an input the endpoint needs.
+        if (!ctx.Request.HasFormContentType)
+            return;
+
+        var form = await ctx.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
+        if (!AccountPhoneKey.TryCreate(form["PhoneNumber"].ToString(), out var phoneKey))
+            return;
+
+        // Step two reads the number from THIS sealed cookie and never from the page, so the waiting
+        // page's code field needs to carry nothing — and cannot be made to lie about which number it is
+        // confirming. Written even when no code is sent: the person may still finish by SMS from the
+        // door, and a pending payload that existed only for the lucky half would be its own oracle.
+        // AccountEndpoints' own sanitizer, not a local one. Written as a local copy first, and the copy
+        // was WEAKER in a way that mattered: it accepted a protocol-relative `//host`, which starts with
+        // '/' and is a well-formed relative URI, and which browsers resolve OFF-SITE. Step two redirects
+        // to this stored value directly (`HandlePhoneDoorConfirm`), trusting whoever sealed it — so the
+        // copy would have opened a redirect on the auth surface. One sanitizer, and it is the one the
+        // other half of this door already uses.
+        var returnUrl = AccountEndpoints.SanitizeReturnUrl(form["ReturnUrl"].ToString());
+        var invite = form["Invite"].ToString();
+        AccountEndpoints.StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
+            new PendingRegistration(phoneKey.Value, string.IsNullOrWhiteSpace(invite) ? null : invite.Trim(), returnUrl)));
+
+        var chatId = await PhoneDoorChannel.ResolveActiveTelegramChatIdAsync(
+            phoneKey, userManager, bindings, telegramSender.IsConfigured, cancellationToken).ConfigureAwait(false);
+        if (chatId is null)
+            return;
+
+        try
+        {
+            var (_, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
+                chatId.Value, phoneKey, sendHandler, telegramSender,
+                PlatformTelegramReplies.VerificationCode, cancellationToken).ConfigureAwait(false);
+
+            // No SMS fallback here, unlike the door's SMS alternative (#5300/ruling 6): this branch is
+            // the one the person chose as TELEGRAM, the deep link on the waiting page is still in front
+            // of them, and the SMS alternative is one key away on the door. Spending an SMS nobody asked
+            // for would be the server picking a channel, which ruling 3 forbids.
+            if (!delivered)
+            {
+                loggerFactory.CreateLogger(typeof(TelegramSignInEndpoints)).LogInformation(
+                    "A sign-in code could not be delivered to a bound Telegram chat; the waiting page's deep link is still the way through");
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Logged, never rendered — the treatment every send failure on this door already gets. The
+            // person's path is unchanged: the waiting page is already on its way to them.
+            loggerFactory.CreateLogger(typeof(TelegramSignInEndpoints)).LogWarning(
+                ex, "A sign-in code could not be issued for a bound Telegram chat; the door answers as if it had been");
+        }
     }
 
     /// <summary>Has the bot half happened yet? Asked by the waiting page, every couple of seconds, and
