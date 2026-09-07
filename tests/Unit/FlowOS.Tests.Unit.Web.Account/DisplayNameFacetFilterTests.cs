@@ -4,9 +4,11 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
 
-// #3918 — the update-display-name endpoint renames both facets best-effort, and each catch filter decides
-// which domain error means "this facet has nothing to rename". A code missing from a filter does not
-// merely degrade that facet: it escapes and prevents the other facet from being renamed at all.
+// #3918 — RenameFacetsAsync (called from PersonalInfoSettingsBody since #5323; the native-POST
+// /account/update-display-name door it originally served was deleted the same change, having had no
+// caller since #4718) renames both facets best-effort, and each catch filter decides which domain error
+// means "this facet has nothing to rename". A code missing from a filter does not merely degrade that
+// facet: it escapes and prevents the other facet from being renamed at all.
 public sealed class DisplayNameFacetFilterTests
 {
     [Theory]

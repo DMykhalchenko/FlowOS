@@ -24,9 +24,12 @@
         @switch (_active)
         {
             case "security":
+                <SecuritySettingsBody />
+                break;
+            case "personalInfo":
                 @* #4789 — SocialMediaLink is client/student-only (owner ruling); Practitioner/Admin
                    settings render the same shared body without this parameter. *@
-                <SecuritySettingsBody ShowSocialMediaLink="true" />
+                <PersonalInfoSettingsBody ShowSocialMediaLink="true" />
                 break;
             case "disciplines":
                 @if (ShellGate.HardGateActive)
@@ -147,6 +150,9 @@
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
+            // #5323 — split out of Безпека: display name and social media link are identity metadata,
+            // not authenticators, and only sat there by proximity to the phone row.
+            ("personalInfo", Localizer["Settings.Section.PersonalInfo"]),
         };
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
         ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));

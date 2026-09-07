@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PersonalInfoSettingsBody (#5323) — two instant-apply line-rows, no bespoke visual beyond page-canon
+   §5a's settings row-law. Gap matches FlowLineField's own top padding (18px) so the rhythm reads as
+   the same field-to-field spacing SecuritySettingsBody's Personal info section had before the split. */
+
+.pinf-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}

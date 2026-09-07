@@ -1,0 +1,157 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Особисті дані» category body (#5323) — split out of SecuritySettingsBody: display name and the
+   student-only social-media link are identity metadata, not authenticators, and only ever sat in
+   Безпека because they rendered next to the phone row (which IS the account key). Instant-apply
+   line-rows, same row-law as StudioSettingsBody/SecuritySettingsBody (page-canon §5a) — no dock, no
+   Save button, each row commits on the change that leaves it. What stayed in Безпека and why:
+   docs/ui/components/SecuritySettingsBody/spec.md. *@
+
+@using FlowOS.BuildingBlocks.Domain.Contact
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Account
+@using FlowOS.Web.Errors
+@inject Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
+@inject FlowOS.Web.Student.IStudentClient StudentClient
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="pinf-rows">
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    @* MaxLength mirrors the register form (#5206): the column's bound, offered to the browser so the
+       person cannot type a name the aggregate will refuse. The enforcement is in the aggregate (#5217);
+       this only saves the round trip. *@
+    <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
+                   Name="DisplayName" Type="text" Autocomplete="name" Required="true"
+                   MaxLength="@ProfileDisplayName.MaxLength"
+                   Value="@_displayName"
+                   OnValueChange="OnDisplayNameChangedAsync" />
+
+    @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
+       but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
+       page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true". *@
+    @if (ShowSocialMediaLink)
+    {
+        <FlowLineField Label="@Localizer["SecuritySettings.SocialMediaLink"]"
+                       Name="SocialMediaLink" Type="url" Autocomplete="url" Required="false"
+                       Value="@_socialMediaLink"
+                       OnValueChange="OnSocialMediaLinkChangedAsync" />
+    }
+</div>
+
+@code {
+    private Guid _userId;
+    private string? _displayName;
+    private string? _socialMediaLink;
+    private string? _message;
+    private bool _isError;
+
+    // #4789 — client/student-only per owner ruling; set by the host page.
+    [Parameter] public bool ShowSocialMediaLink { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null) return;
+
+        _userId = user.Id;
+        _socialMediaLink = user.SocialMediaLink?.Value;
+
+        // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
+        // (mirrors the pre-#2666 avatar split). Practitioner is asked first only because it is checked
+        // first; a person holding both facets is expected to have the same name on both once this
+        // ships one value into both.
+        var actorId = PlatformActorId.From(user.Id);
+        var practitionerProfile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
+    }
+
+    // #4718 — instant-apply, mirroring StudioSettingsBody's OnField/SaveInfoAsync shape: commit on the
+    // change that leaves the row, net every domain rejection through DomainAction (the circuit's twin of
+    // DomainProblemDetailsMiddleware — an uncaught InvalidOperationException here tears down the whole
+    // circuit, not just this request, unlike the native-POST endpoint this replaces).
+    private async Task OnDisplayNameChangedAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString()?.Trim() ?? string.Empty;
+        _displayName = value;
+        _message = null;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _message = Localizer["SecuritySettings.Status.DisplayNameRequired"].Value;
+            _isError = true;
+            return;
+        }
+
+        var actorId = PlatformActorId.From(_userId);
+        var (updatedAny, rejection) = await DomainAction.TryAsync(() => AccountEndpoints.RenameFacetsAsync(
+            () => PractitionerClient.SetDisplayNameAsync(actorId, value, CancellationToken.None),
+            () => StudentClient.SetDisplayNameAsync(actorId, value, CancellationToken.None)));
+
+        if (rejection is not null)
+        {
+            _message = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
+            _isError = true;
+            return;
+        }
+
+        if (updatedAny != true)
+        {
+            // Neither facet exists to rename — same case AccountEndpoints.HandleUpdateDisplayName reports
+            // as no_profile, not a write failure.
+            _message = Localizer["SecuritySettings.Status.NoProfile"].Value;
+            _isError = true;
+            return;
+        }
+
+        _message = Localizer["SecuritySettings.Status.DisplayNameChanged"].Value;
+        _isError = false;
+    }
+
+    // #4789 — additive-only, unlike display name above: a blank value CLEARS the field rather than being
+    // rejected as required, and validation only ever asks "well-formed or absent", never presence.
+    private async Task OnSocialMediaLinkChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString()?.Trim();
+        _socialMediaLink = raw;
+        _message = null;
+
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null) return;
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            user.ClearSocialMediaLink();
+            await UserManager.UpdateAsync(user);
+            _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
+            _isError = false;
+            return;
+        }
+
+        if (!SocialMediaLink.TryCreate(raw, out var link))
+        {
+            _message = Localizer["SecuritySettings.Status.SocialMediaLinkInvalid"].Value;
+            _isError = true;
+            return;
+        }
+
+        user.SetSocialMediaLink(link);
+        var result = await UserManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            _message = string.Join(" ", result.Errors.Select(err => err.Description));
+            _isError = true;
+            return;
+        }
+
+        _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
+        _isError = false;
+    }
+}

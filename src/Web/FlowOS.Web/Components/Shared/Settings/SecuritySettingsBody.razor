@@ -7,15 +7,11 @@
 
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
-@using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
-@using FlowOS.Web.Errors
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
-@inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
-@inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
@@ -40,32 +36,14 @@
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
 
-@* #3887/#4718 — «Особисті дані»: the only place in the product a person can rename themselves or set a
-   phone. Instant-apply line-rows, same row-law as StudioSettingsBody (#2648) — no dock, no Save button,
-   each row commits on the change that leaves it (page-canon §5a). Unlike Password below, neither write
-   needs a full-page round trip: SetDisplayNameAsync/SetPhoneNumberAsync are plain data writes reachable
-   from the Blazor circuit, with no auth-cookie refresh dependency. *@
-<section aria-label="@Localizer["SecuritySettings.PersonalInfo"]">
-    <div class="sec-head">
-        <span class="lbl">@Localizer["SecuritySettings.PersonalInfo"]</span>
-        <span class="rule" aria-hidden="true"></span>
-    </div>
+@* #5323 — no header/section wrapper here: this block used to be "Особисті дані" (aria-label
+   SecuritySettings.PersonalInfo), which now names the SEPARATE PersonalInfoSettingsBody category
+   (display name, social media link) that split out of it. Phone and Email are authenticators/credential
+   mechanics, not identity metadata — they stay in Безпека — but reusing the old "Personal info" label
+   for them would be exactly the meaning-vs-proximity mistake this split exists to fix. See
+   docs/ui/components/SecuritySettingsBody/spec.md. *@
 
-    @if (!string.IsNullOrWhiteSpace(_personalInfoMessage))
-    {
-        <p class="flow-inline-message @(_personalInfoIsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_personalInfoMessage</p>
-    }
-
-    @* MaxLength mirrors the register form (#5206): the column's bound, offered to the browser so the
-       person cannot type a name the aggregate will refuse. The enforcement is in the aggregate (#5217);
-       this only saves the round trip. *@
-    <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
-                   Name="DisplayName" Type="text" Autocomplete="name" Required="true"
-                   MaxLength="@ProfileDisplayName.MaxLength"
-                   Value="@_displayName"
-                   OnValueChange="OnDisplayNameChangedAsync" />
-
-    @* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
+@* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
        (UserName) now; a typed value here that differs from UserName would leave the account lying
        about its own key. The number changes only by proving a new one through Telegram, immediately
        below — never by typing it here. OnPhoneNumberChangedAsync/OnValueChange dropped along with the
@@ -171,18 +149,6 @@
     {
         <p class="sec-email-verify sec-email-confirmed" role="status">@Localizer["SecuritySettings.EmailConfirmed"]</p>
     }
-
-    @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
-       but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
-       page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true". *@
-    @if (ShowSocialMediaLink)
-    {
-        <FlowLineField Label="@Localizer["SecuritySettings.SocialMediaLink"]"
-                       Name="SocialMediaLink" Type="url" Autocomplete="url" Required="false"
-                       Value="@_socialMediaLink"
-                       OnValueChange="OnSocialMediaLinkChangedAsync" />
-    }
-</section>
 
 <section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
     <div class="sec-head">
@@ -293,18 +259,10 @@
     private IList<UserLoginInfo>? _logins;
     private bool _hasPassword;
     private bool _isError;
-    private Guid _userId;
-    private string? _displayName;
     private string? _phoneNumber;
     private bool _phoneConfirmed;
     private string? _email;
     private bool _emailConfirmed;
-    private string? _socialMediaLink;
-    private string? _personalInfoMessage;
-    private bool _personalInfoIsError;
-
-    // #4789 — client/student-only per owner ruling; set by the host page (see the @if above).
-    [Parameter] public bool ShowSocialMediaLink { get; set; }
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
@@ -329,7 +287,6 @@
     private string? StatusMessage => Ok switch
     {
         "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
-        "display_name" => Localizer["SecuritySettings.Status.DisplayNameChanged"].Value,
         "phone_number" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
         // #5015 — the change also clears EmailConfirmed and sends a fresh letter, so the message says
         // BOTH: a person told only "email updated" has no reason to go looking for the letter that is now
@@ -352,12 +309,6 @@
                 // #3842 — reachable by URL even when the row hides its button.
                 "link_unavailable"          => Localizer["SecuritySettings.Status.LinkUnavailable"].Value,
                 "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
-                // #3887
-                "display_name_required" => Localizer["SecuritySettings.Status.DisplayNameRequired"].Value,
-                // #5217 — the /account/update-display-name door's bound. Without an arm here the redirect
-                // lands on a silent banner and the rejection reads as nothing having happened.
-                "display_name_too_long" => Localizer["SecuritySettings.Status.DisplayNameTooLong"].Value,
-                "no_profile"            => Localizer["SecuritySettings.Status.NoProfile"].Value,
                 "phone_number_required" => Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value,
                 "phone_number_invalid"  => Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value,
                 // #5015
@@ -400,7 +351,6 @@
         var user = await UserManager.GetUserAsync(auth.User);
         if (user is not null)
         {
-            _userId = user.Id;
             _logins = await UserManager.GetLoginsAsync(user);
 
             // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
@@ -429,59 +379,7 @@
             }
             _email = user.Email;
             _emailConfirmed = user.EmailConfirmed;
-            _socialMediaLink = user.SocialMediaLink?.Value;
-
-            // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
-            // (mirrors the pre-#2666 avatar split). Practitioner is asked first only because it is checked
-            // first; a person holding both facets is expected to have the same name on both once this
-            // ships one value into both.
-            var actorId = PlatformActorId.From(user.Id);
-            var practitionerProfile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
-            var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
-            _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
         }
-    }
-
-    // #4718 — instant-apply, mirroring StudioSettingsBody's OnField/SaveInfoAsync shape: commit on the
-    // change that leaves the row, net every domain rejection through DomainAction (the circuit's twin of
-    // DomainProblemDetailsMiddleware — an uncaught InvalidOperationException here tears down the whole
-    // circuit, not just this request, unlike the native-POST endpoint this replaces).
-    private async Task OnDisplayNameChangedAsync(ChangeEventArgs e)
-    {
-        var value = e.Value?.ToString()?.Trim() ?? string.Empty;
-        _displayName = value;
-        _personalInfoMessage = null;
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            _personalInfoMessage = Localizer["SecuritySettings.Status.DisplayNameRequired"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        var actorId = PlatformActorId.From(_userId);
-        var (updatedAny, rejection) = await DomainAction.TryAsync(() => AccountEndpoints.RenameFacetsAsync(
-            () => PractitionerClient.SetDisplayNameAsync(actorId, value, CancellationToken.None),
-            () => StudentClient.SetDisplayNameAsync(actorId, value, CancellationToken.None)));
-
-        if (rejection is not null)
-        {
-            _personalInfoMessage = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        if (updatedAny != true)
-        {
-            // Neither facet exists to rename — same case AccountEndpoints.HandleUpdateDisplayName reports
-            // as no_profile, not a write failure.
-            _personalInfoMessage = Localizer["SecuritySettings.Status.NoProfile"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        _personalInfoMessage = Localizer["SecuritySettings.Status.DisplayNameChanged"].Value;
-        _personalInfoIsError = false;
     }
 
     // #4823 — mints a single-use code and sends the person to the bot. A full navigation, not a new tab:
@@ -500,47 +398,5 @@
             return;
 
         Nav.NavigateTo(invite.DeepLink, forceLoad: true);
-    }
-
-    // #4789 — additive-only, unlike phone/display name above: a blank value CLEARS the field rather than
-    // being rejected as required, and validation only ever asks "well-formed or absent", never presence.
-    private async Task OnSocialMediaLinkChangedAsync(ChangeEventArgs e)
-    {
-        var raw = e.Value?.ToString()?.Trim();
-        _socialMediaLink = raw;
-        _personalInfoMessage = null;
-
-        var auth = await AuthState.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(auth.User);
-        if (user is null)
-            return;
-
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            user.ClearSocialMediaLink();
-            await UserManager.UpdateAsync(user);
-            _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
-            _personalInfoIsError = false;
-            return;
-        }
-
-        if (!SocialMediaLink.TryCreate(raw, out var link))
-        {
-            _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkInvalid"].Value;
-            _personalInfoIsError = true;
-            return;
-        }
-
-        user.SetSocialMediaLink(link);
-        var result = await UserManager.UpdateAsync(user);
-        if (!result.Succeeded)
-        {
-            _personalInfoMessage = string.Join(" ", result.Errors.Select(err => err.Description));
-            _personalInfoIsError = true;
-            return;
-        }
-
-        _personalInfoMessage = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
-        _personalInfoIsError = false;
     }
 }

@@ -120,10 +120,10 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         // #3887 — no way anywhere in the product to change the name you're known by or your phone number.
-        app.MapPost("/account/update-display-name", HandleUpdateDisplayName)
-           .RequireAuthorization()
-           .DisableAntiforgery();
-
+        // The display-name half (/account/update-display-name) was deleted in #5323: PersonalInfoSettingsBody
+        // has called SetDisplayNameAsync directly from the Blazor circuit since #4718, and this native-POST
+        // door had no caller left — its hardcoded `?active=security` redirect target would have silently
+        // misdirected once Display name moved to the `personalInfo` category.
         app.MapPost("/account/update-phone-number", HandleUpdatePhoneNumber)
            .RequireAuthorization()
            .DisableAntiforgery();
@@ -1416,46 +1416,6 @@ public static class AccountEndpoints
             ? "email_taken"
             : "email_invalid";
 
-    // #3887 — a person is (usually) BOTH facets' name at once: PractitionerProfile.DisplayName and
-    // StudentProfile.DisplayName are separate aggregates (#2666's avatar lesson applies again — a name set
-    // once at Create/Provision, never a person-level field), so one edit here updates whichever of the two
-    // profiles the actor actually has, best-effort, rather than only the facet they happened to be viewing.
-    // Neither existing is not an error: an account mid-onboarding with no profile at all has nothing to
-    // rename yet.
-    private static async Task<IResult> HandleUpdateDisplayName(
-        HttpContext ctx,
-        UserManager<FlowOSUser> userManager,
-        FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
-        FlowOS.Web.Student.IStudentClient studentClient,
-        [Microsoft.AspNetCore.Mvc.FromForm] UpdateDisplayNameRequest request,
-        CancellationToken ct)
-    {
-        var user = await userManager.GetUserAsync(ctx.User);
-        if (user is null)
-            return Results.Redirect("/account/sign-in");
-
-        const string Back = "/me/settings?active=security";
-
-        if (string.IsNullOrWhiteSpace(request.DisplayName))
-            return Results.Redirect($"{Back}&error=display_name_required");
-
-        // #5217 — same shape as the register door: without this the aggregate's refusal arrives as an
-        // unhandled InvalidOperationException on a native POST, and the person sees a 500 rather than
-        // the field they can shorten.
-        if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
-            return Results.Redirect($"{Back}&error=display_name_too_long");
-
-        var actorId = PlatformActorId.From(user.Id);
-
-        var updatedAny = await RenameFacetsAsync(
-            () => practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct),
-            () => studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct)).ConfigureAwait(false);
-
-        return updatedAny
-            ? Results.Redirect($"{Back}&ok=display_name")
-            : Results.Redirect($"{Back}&error=no_profile");
-    }
-
     // #3918 — the two renames must be independent, which they are only if each catch filter covers every
     // "this facet is absent" code its own aggregate can raise. A code missing from a filter does not merely
     // degrade that facet: it escapes and the LATER facet is never attempted. That is the whole bug — the
@@ -2514,7 +2474,6 @@ internal sealed record LoginRequest(string? Email, string? Password, string? Ret
 internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
 
 internal sealed record ChangeEmailRequest(string? Email);
-internal sealed record UpdateDisplayNameRequest(string? DisplayName);
 internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
 
 // Properties, NOT a positional record: the minimal-API form mapper treats every CONSTRUCTOR parameter

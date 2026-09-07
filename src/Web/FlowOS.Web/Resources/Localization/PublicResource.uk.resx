@@ -1294,6 +1294,9 @@
   <data name="Settings.Section.Privacy" xml:space="preserve">
     <value>Приватність</value>
   </data>
+  <data name="Settings.Section.PersonalInfo" xml:space="preserve">
+    <value>Особисті дані</value>
+  </data>
   <data name="Settings.Section.Trust" xml:space="preserve">
     <value>Довіра</value>
   </data>
