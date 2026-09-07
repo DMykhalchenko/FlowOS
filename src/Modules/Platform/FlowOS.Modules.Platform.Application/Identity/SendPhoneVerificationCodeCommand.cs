@@ -30,15 +30,7 @@ public sealed class SendPhoneVerificationCodeHandler
         if (!_sender.IsConfigured)
             throw new InvalidOperationException("auth.sms_provider_not_configured");
 
-        var now = _clock.GetUtcNow();
-        var otp = PhoneVerificationCode.Issue(phone, PhoneVerificationCode.GenerateCode(), now);
-
-        // Persisted BEFORE the send, not after: if the process dies between the two, the worst case is
-        // an orphan row that simply expires unused. The reverse order risks the opposite — a code the
-        // person actually received that Verify can never find, because the row recording it never made
-        // it to the database.
-        await _repository.AddAsync(otp, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var otp = await IssueAsync(phone, cancellationToken).ConfigureAwait(false);
 
         var sent = await _sender
             .SendAsync(new SmsMessage(phone.Value, BuildMessage(otp.Code)), cancellationToken)
@@ -46,6 +38,29 @@ public sealed class SendPhoneVerificationCodeHandler
 
         if (!sent)
             throw new InvalidOperationException("auth.phone_otp_send_failed");
+    }
+
+    /// <summary>
+    /// Issues and persists a code WITHOUT choosing a delivery channel — the half of <see cref="HandleAsync"/>
+    /// that has nothing to do with SMS specifically, pulled out so <see cref="PhoneVerificationCode"/>'s own
+    /// invariants (lifetime, code shape, persist-before-send ordering) live in exactly one place regardless
+    /// of which channel ends up delivering it. #5290 reuses this from
+    /// <c>FlowOS.Web.Account.AccountEndpoints.HandleForgotPasswordPhone</c> for the Telegram channel; the
+    /// caller owns delivering <see cref="PhoneVerificationCode.Code"/> on whatever channel it chose.
+    ///
+    /// Persisted BEFORE the caller sends anything, for the same reason <see cref="HandleAsync"/> always
+    /// has: a process death between issuing and sending leaves an orphan row that simply expires unused,
+    /// never a code the person actually received that Verify can't find.
+    /// </summary>
+    public async Task<PhoneVerificationCode> IssueAsync(AccountPhoneKey phone, CancellationToken cancellationToken)
+    {
+        var now = _clock.GetUtcNow();
+        var otp = PhoneVerificationCode.Issue(phone, PhoneVerificationCode.GenerateCode(), now);
+
+        await _repository.AddAsync(otp, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return otp;
     }
 
     private static string BuildMessage(string code) =>
