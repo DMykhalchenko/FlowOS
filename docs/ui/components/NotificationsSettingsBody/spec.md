@@ -203,9 +203,25 @@ decision they can reverse; an absent binding means there was never anywhere to w
   against at all. The unavailable text ("this studio has not set up …") has no referent for them — it
   is not that a studio hasn't configured the channel, it's that there is no studio. Both delivery rows
   show an unnamed, non-tenant-specific note instead (`Notifications.Telegram.NoStudio` /
-  `Notifications.Messenger.NoStudio`) and neither client is queried. The connected/connectable/unavailable
-  states above are only reachable once a real tenant is resolved (a CRM client relationship, or, for
-  staff, their tenant claim).
+  `Notifications.Messenger.NoStudio`) and neither tenant-scoped client is queried. The
+  connected/connectable/unavailable states above are only reachable once a real tenant is resolved (a CRM
+  client relationship, or, for staff, their tenant claim).
+  **Telegram's own sub-state (#5319).** `NoStudio` is honest only when there is truly nothing to say about
+  this person's Telegram — and since DEC-122 that stopped being universally true: the platform phone-door
+  sign-in flow already asks most people to verify a `PlatformTelegramBinding` (DEC-101/ADR-0005, owned by
+  the PERSON, not a studio) before they ever reach this page. `NoStudio` unconditionally claiming "there's
+  no studio to send notifications to yet" was blind to that — a person whose Telegram identity is already
+  verified at the platform level saw a row that talked past it. The Telegram row now asks
+  `ITelegramConnectClient.HasActivePlatformBindingAsync` (platform-scoped, no tenant argument, mirroring
+  `IPlatformTelegramBindingRepository.ListActiveByActorAsync`) whenever `_tenantId == Guid.Empty`, and shows
+  `Notifications.Telegram.PlatformConnectedNoStudio` instead of `NoStudio` when it comes back true. That
+  text names the real state without overclaiming a delivery path this component does not build: the
+  person's Telegram identity IS verified, but booking/waitlist notifications are still tenant-addressed
+  (`client:<guid>`) and this platform binding is not what `TelegramNotificationDispatchWorker` resolves —
+  so the text says the identity is known, not that studio notifications will now arrive. **Messenger has no
+  platform-scoped equivalent to ask** (no `PlatformMessengerBinding` exists — a Facebook/Instagram binding
+  is inherently a studio Page/IG connection, DEC-101 is Telegram-only), so `Notifications.Messenger.NoStudio`
+  is unchanged and stays honest as-is.
 - **Naming the studio (#3868)** — when the *unavailable* state is reached with a real, CRM-resolved tenant
   (a client relationship), the detail names it (`Notifications.Telegram.UnavailableNamed` /
   `Notifications.Messenger.UnavailableNamed`, `"{0} has not set up a Telegram bot yet."`) rather than the

@@ -40,6 +40,10 @@ internal sealed class PlatformTelegramBindingRepository : IPlatformTelegramBindi
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => _db.PlatformTelegramBindings
+            .AnyAsync(b => b.ActorId == actorId && b.ActivatedAtUtc != null && b.RevokedAtUtc == null, cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

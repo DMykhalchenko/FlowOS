@@ -27,5 +27,11 @@ public interface IPlatformTelegramBindingRepository
     Task<IReadOnlyList<PlatformTelegramBinding>> ListActiveByActorAsync(
         PlatformActorId actorId, CancellationToken cancellationToken);
 
+    /// <summary>Whether this person has ANY active binding — the existence question a caller that never
+    /// looks at which account or when (#5319: a settings row deciding what to say) should ask instead of
+    /// <see cref="ListActiveByActorAsync"/>, which fetches and orders every row to answer the same
+    /// boolean.</summary>
+    Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
