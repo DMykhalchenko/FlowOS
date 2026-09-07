@@ -366,22 +366,64 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // Renders the create page as a host whose principal carries the platform_actor_id claim, so the page
     // resolves the actor and reads the host's own disciplines (#2825). Mirrors the existing claim helpers.
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor()
+    // #5357 — actorId/type are optional so the ownership-threading tests below can pin a known actor and
+    // reach the series path, without disturbing the two existing callers that only need "some actor".
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor(Guid? actorId = null, string? type = null)
     {
         UseRealAuthorization();
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new");
+        nav.NavigateTo(type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}");
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Host"),
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
             new Claim("tenant_id", _tenantId.ToString()),
-            new Claim("platform_actor_id", Guid.NewGuid().ToString())
+            new Claim("platform_actor_id", (actorId ?? Guid.NewGuid()).ToString())
         ], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<CreateSlotPage>());
+    }
+
+    // #5357 — this is the test that would have caught the reported bug: every other create test only
+    // asserted CreateCalled, never that the current actor's id actually reached the client call. The page
+    // had a working GetActorIdAsync() (used elsewhere on this same page, #2825) and never passed its
+    // result into CreateSlotAsync/CreateSlotSeriesAsync — a gap invisible to any assertion that stops at
+    // "the call happened".
+    [Fact]
+    public void Should_Pass_Current_Actor_To_CreateSlot()
+    {
+        var actorId = Guid.NewGuid();
+        var cut = RenderPageWithActor(actorId);
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(new PlatformActorId(actorId), _scheduleClient.LastCreatedByActorId);
+    }
+
+    [Fact]
+    public void Should_Pass_Current_Actor_To_CreateSlotSeries()
+    {
+        var actorId = Guid.NewGuid();
+        var cut = RenderPageWithActor(actorId, type: "series");
+
+        cut.Find("input[name=slot-title]").Change("Weekly Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.SeriesCreated);
+        Assert.Equal(new PlatformActorId(actorId), _scheduleClient.LastSeriesCreatedByActorId);
     }
 
     [Fact]
@@ -1660,11 +1702,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public DateTimeOffset LastSeriesStart { get; private set; }
 
         public bool? LastOpenForBooking { get; private set; }
+        // #5357 — the actor the create call carried in, so a component test can catch the class of bug
+        // this issue reported: a page that never threads the current practitioner's id into the client
+        // at all, which no assertion on discipline/instructor/price would ever have noticed.
+        public PlatformActorId? LastCreatedByActorId { get; private set; }
+        public PlatformActorId? LastSeriesCreatedByActorId { get; private set; }
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -1678,6 +1725,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastSlotId = Guid.NewGuid();
             LastCreateEventType = eventType;
             LastOpenForBooking = openForBooking;
+            LastCreatedByActorId = createdByActorId;
 
             return Task.FromResult(new ScheduleSlotDto(
                 LastSlotId.Value, title, startUtc, endUtc, capacity, openForBooking ? "BookingOpen" : "Draft", eventType.ToString()));
@@ -1686,7 +1734,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null)
         {
             SeriesCreated = true;
             LastInstructorId = instructorId;
@@ -1699,6 +1747,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDescription = description;
             LastCoverImageUrl = coverImageUrl;
             LastOpenForBooking = openForBooking;
+            LastSeriesCreatedByActorId = createdByActorId;
 
             var count = occurrenceCount ?? 4;
             var slots = Enumerable.Range(0, count)

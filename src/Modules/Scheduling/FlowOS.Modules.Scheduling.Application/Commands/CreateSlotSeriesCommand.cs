@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -32,7 +33,11 @@ public sealed record CreateSlotSeriesCommand(
     // #3659 (owner ruling, variant 3) — same unconditional default as CreateScheduleSlotCommand: every
     // generated occurrence opens for booking immediately unless the host explicitly saved the series
     // as a draft.
-    bool OpenForBooking = true);
+    bool OpenForBooking = true,
+    // #4626 / DEC-094 rule 2 / #5357 — same rule as CreateScheduleSlotCommand's CreatedByActorId, applied
+    // ONCE for the whole series: a practitioner holding a live HostLease grant at creation time owns
+    // every occurrence this command mints, not just the first. See HostLeaseOwnership.
+    PlatformActorId? CreatedByActorId = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -42,12 +47,18 @@ public sealed class CreateSlotSeriesHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly ILeasedHostGrantRepository _grants;
 
-    public CreateSlotSeriesHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
+    public CreateSlotSeriesHandler(
+        IScheduleSlotRepository repository,
+        IHallRepository halls,
+        IDisciplineTaxonomyReader taxonomy,
+        ILeasedHostGrantRepository grants)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
+        _grants = grants;
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> HandleAsync(
@@ -92,6 +103,13 @@ public sealed class CreateSlotSeriesHandler
             hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         }
 
+        // #5357 — resolved ONCE, at creation time, for the whole series: the moment that matters is
+        // "does this actor hold a live grant right now", not one AuthorisesAt check per future occurrence
+        // (which CreateScheduleSlotCommand does not do either — see HostLeaseOwnership).
+        var owner = await HostLeaseOwnership
+            .ResolveAsync(_grants, command.TenantId, hall.Id, command.CreatedByActorId, cancellationToken)
+            .ConfigureAwait(false);
+
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
         var slots = new List<ScheduleSlot>();
@@ -134,7 +152,8 @@ public sealed class CreateSlotSeriesHandler
                 // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
                 // Series; the aggregate's own guard would refuse any other value paired with one.
                 eventType: ScheduleEventType.Series,
-                location: hall.Name);
+                location: hall.Name,
+                ownedBy: owner);
 
             slots.Add(slot);
         }

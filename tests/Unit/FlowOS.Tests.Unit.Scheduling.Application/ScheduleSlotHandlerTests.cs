@@ -321,7 +321,7 @@ public sealed class ScheduleSlotHandlerTests
         var conflicting = ScheduleSlot.Create(Tenant, "Blocker", new TimeRange(start.AddDays(14), start.AddDays(14).AddHours(1)), 10, "Hatha", hall.Id);
         await repo.AddAsync(conflicting, CancellationToken.None);
 
-        var handler = new CreateSlotSeriesHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, halls, new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -384,7 +384,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_WithUnknownDiscipline_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new RejectingDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new RejectingDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -403,7 +403,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_ValidInput_EveryOccurrenceOpensForBookingByDefault()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
@@ -416,7 +416,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_OpenForBookingFalse_EveryOccurrenceStaysDraft()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3, OpenForBooking: false),
@@ -433,7 +433,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_MultipleOccurrences_RaisesOneSeriesEvent_AndNoIndividualBookingOpened()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         var result = await handler.HandleAsync(
@@ -460,7 +460,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_SingleOccurrence_AnnouncesIndividuallyLikeBefore()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 1),
@@ -479,7 +479,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_OpenForBookingFalse_RaisesNoBookingEventsAtAll()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3, OpenForBooking: false),
@@ -496,7 +496,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_WeeklyByCount_GeneratesNSlotsSharingGroupIdWithAdvancingDates()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         var end = start.AddHours(1);
@@ -526,7 +526,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_Monthly_AdvancesByOneMonth()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         var result = await handler.HandleAsync(
@@ -544,7 +544,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_ByUntilDate_BoundsToInclusiveRange()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         // Weekly occurrences at start, +7, +14, +21; until start+15 → keeps the first three (start+21 is
@@ -562,7 +562,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_CountBelowOne_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -576,7 +576,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_CountExceedsMax_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -590,7 +590,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_UntilBeforeStart_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -605,7 +605,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_NoTerminator_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -619,7 +619,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_InvalidFrequency_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -633,7 +633,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_UntilDate_CapsAtMaxOccurrences()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var start = Now.AddDays(30);
         // A weekly series over 5 years would be ~260 occurrences — the hard cap keeps it to 52.
@@ -971,7 +971,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_GeneratedOccurrences_AreAllEventTypeSeries()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
 
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
