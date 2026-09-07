@@ -97,6 +97,10 @@ public sealed class SitemapCoverageTests
         ["/account/reset-password"] = "authentication surface, reached only by an emailed token",
         ["/account/verify-email"] = "authentication surface, reached only by an emailed token",
         ["/account/complete-facebook-signup-form"] = "authentication surface, reached only mid-signup",
+        // #5304 — the Telegram door's waiting step. Anonymous because the person is mid-sign-in and has
+        // no session yet, and useless without the `?code=` its own door minted: indexed, it would be a
+        // page that can only ever say "this link is no longer usable".
+        ["/account/telegram-signin/waiting"] = "authentication surface, meaningless without the code its door mints",
         // #4821 — the post-OAuth phone interstitial, same shape as the Facebook email interstitial above:
         // reachable only mid-signup, from a redirect a search engine will never issue.
         ["/account/complete-phone-signup-form"] = "authentication surface, reached only mid-signup",

@@ -1,0 +1,84 @@
+<!-- Mockup for docs/ui/pages/account/telegram-signin-waiting/spec.md — /account/telegram-signin/waiting -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/telegram-signin/waiting</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 auto 20px; max-width:400px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.auth-view { display:flex; flex-direction:column; gap:16px; }
+.auth-lede { margin:0; font-size:15px; line-height:1.5; text-align:center; }
+.auth-hint { margin:0; font-size:13px; color:var(--sumi-3); text-align:center; }
+.auth-util { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; color:var(--sumi-3); }
+.auth-dock { display:flex; border:1px solid var(--line-1); border-radius:var(--r-md); background:var(--paper-1); overflow:hidden; }
+.adk { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border:0; background:transparent; color:var(--sumi-2); font:14px var(--sans); text-decoration:none; cursor:pointer; }
+.adk + .adk { border-left:1px solid var(--line-1); }
+.adk-confirm { color:var(--take); font-weight:600; }
+.adk svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; }
+.auth-alt { margin:0; text-align:center; }
+.auth-alt a { display:inline-block; padding:6px 8px; min-height:44px; font-size:13px; color:var(--sumi-3); text-decoration:underline; text-underline-offset:3px; }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div class="account-card">
+    <div class="state-tabs">
+      <button data-state="waiting" aria-pressed="true" onclick="showState('waiting')">Waiting</button>
+      <button data-state="dead" aria-pressed="false" onclick="showState('dead')">Dead (poll stopped)</button>
+    </div>
+
+    <a class="account-brand" href="#">flowOS</a>
+
+    <div class="auth-view">
+      <p class="auth-lede">Відкрийте Telegram і натисніть «Старт». Не закривайте цю сторінку — вона завершить вхід сама.</p>
+
+      <!-- The status line. `role=status aria-live=polite` in the real page; the poll rewrites only
+           this element, never the layout around it. -->
+      <p class="auth-hint state-panel is-active" data-state="waiting">Чекаємо на Telegram…</p>
+      <p class="auth-hint state-panel" data-state="dead">Це посилання більше не діє. Поверніться назад і почніть заново.</p>
+
+      <div class="auth-util">
+        <div>EN | UA</div>
+        <div>◑ тема</div>
+      </div>
+
+      <div class="auth-dock">
+        <a class="adk" href="../sign-in/mockup.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          <span>Назад</span>
+        </a>
+        <!-- target=_blank is load-bearing, not decorative: this tab holds the session cookie and is the
+             only one that can finish the sign-in (spec.md → Purpose). -->
+        <a class="adk adk-confirm" href="https://t.me/flowos_verification_bot?start=si_example" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span>Відкрити Telegram</span>
+        </a>
+      </div>
+
+      <p class="auth-alt"><a href="#">Я підтвердив у Telegram</a></p>
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

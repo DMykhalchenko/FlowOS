@@ -169,6 +169,39 @@ public sealed class TelegramSignInCodeTests
         Assert.False(resolved.IsRedeemable(Now));
     }
 
+    // #5304 — what the WAITING BROWSER is told, which is a different question from IsRedeemable: the
+    // browser is asking whether to keep waiting, and "no" splits into two answers it must act on
+    // differently. The registration window is the case that makes the split real — claimed but not
+    // resolved is emphatically not dead, and a page that read it as dead would give up on a person who
+    // is still in the middle of sharing their contact.
+    [Fact]
+    public void ProgressFor_TellsWaitingApartFromDead()
+    {
+        Assert.Equal(TelegramSignInProgress.Waiting, Issued().ProgressFor(Secret, Now));
+        Assert.Equal(TelegramSignInProgress.Waiting, ClaimedOnly().ProgressFor(Secret, Now));
+
+        var resolved = Resolved();
+        Assert.Equal(TelegramSignInProgress.Ready, resolved.ProgressFor(Secret, Now));
+        Assert.Equal(TelegramSignInProgress.Dead, resolved.ProgressFor(Secret, resolved.ExpiresAtUtc.AddSeconds(1)));
+
+        resolved.Consume(Secret, Now);
+        Assert.Equal(TelegramSignInProgress.Dead, resolved.ProgressFor(Secret, Now));
+    }
+
+    // The reason the poll can be anonymous. Possession of the code is half a claim here as everywhere
+    // else in this aggregate, so watching someone else's code resolve is refused in exactly the shape
+    // Consume refuses spending it — and the refusal is INDISTINGUISHABLE from an expired code, which is
+    // what stops the poll from being an oracle for whether a code was ever real.
+    [Fact]
+    public void ProgressFor_WithoutTheMintingBrowsersSecret_IsDead_EvenOnceResolved()
+    {
+        var code = Resolved();
+
+        Assert.Equal(TelegramSignInProgress.Ready, code.ProgressFor(Secret, Now));
+        Assert.Equal(TelegramSignInProgress.Dead, code.ProgressFor("some-other-browsers-hash", Now));
+        Assert.Equal(TelegramSignInProgress.Dead, code.ProgressFor(string.Empty, Now));
+    }
+
     // THE REGISTRATION WINDOW, and the whole reason Claim and Resolve are two steps. Between /start and
     // the shared contact there is no account yet, so the code must NOT be spendable — a browser waiting
     // on the page would otherwise be sent to sign in to something that does not exist.

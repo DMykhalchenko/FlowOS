@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ── Telegram sign-in, waiting step (#5304, TRC-UI-AUTH-001) ── */
+
+/* Blazor scopes component CSS, so every class this page uses is redeclared here rather than borrowed
+   from SignInPage.razor.css — a class taken from another component carries no rules and renders as
+   unstyled body text. The values match that file's so the funnel reads as one surface. */
+
+.auth-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 16px;
+}
+
+/* The one sentence that says what is happening. A step heavier than .auth-hint because on this screen
+   it is the primary copy rather than a caption under a field. */
+.auth-lede {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--sumi, #3f3a33);
+    text-align: center;
+}
+
+.auth-hint {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-align: center;
+}
+
+/* The no-JS way to finish, dressed as SignInPage's .auth-alt so the funnel keeps one voice for "a way
+   out of the primary path". A link rather than that file's button because it spends nothing. */
+.auth-alt {
+    margin: 0;
+    text-align: center;
+}
+
+.auth-alt a {
+    display: inline-block;
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    /* 44px hit area on a 13px label (layout-ergonomics), grown into the margin rather than the text. */
+    min-height: 44px;
+}
+
+/* Wrapped, per component-canon §1a: on touch an unguarded :hover latches on the tapped element. */
+@media (hover: hover) {
+    .auth-alt a:hover {
+        color: var(--sumi);
+    }
+}
+
+.auth-alt a:focus-visible {
+    outline: 2px solid var(--take, #7d8f69);
+    outline-offset: 2px;
+    border-radius: 4px;
+}

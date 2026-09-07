@@ -3692,4 +3692,25 @@
   <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
     <value>Стара адреса {0} перестане працювати — закладки, QR-коди та вже надіслані посилання на неї не відкриються. Переадресації немає.</value>
   </data>
+  <data name="TelegramWaiting.Title" xml:space="preserve">
+    <value>Підтвердження в Telegram</value>
+  </data>
+  <data name="TelegramWaiting.Lede" xml:space="preserve">
+    <value>Відкрийте Telegram і натисніть «Старт». Не закривайте цю сторінку — вона завершить вхід сама.</value>
+  </data>
+  <data name="TelegramWaiting.Waiting" xml:space="preserve">
+    <value>Чекаємо на Telegram…</value>
+  </data>
+  <data name="TelegramWaiting.OpenTelegram" xml:space="preserve">
+    <value>Відкрити Telegram</value>
+  </data>
+  <data name="TelegramWaiting.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="TelegramWaiting.AlreadyConfirmed" xml:space="preserve">
+    <value>Я підтвердив у Telegram</value>
+  </data>
+  <data name="TelegramWaiting.Dead" xml:space="preserve">
+    <value>Це посилання більше не діє. Поверніться назад і почніть заново.</value>
+  </data>
 </root>
