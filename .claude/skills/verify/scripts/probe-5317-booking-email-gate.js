@@ -13,7 +13,7 @@
 //   fix      EmailConfirmed=f, PhoneNumberConfirmed=t  → must BOOK
 // The caller sets the row between runs and passes the expectation as argv[4], so the script cannot
 // quietly agree with whatever it happens to find.
-const { connect, setup, nav, evaluate, sleep, clickSelector, fillAndSubmitLogin,
+const { connect, setup, nav, evaluate, sleep, fillAndSubmitLogin,
         isDisciplinesGateActive, passDisciplinesGate } = require('./_cdp');
 
 const PORT = process.argv[2] || 9222;
