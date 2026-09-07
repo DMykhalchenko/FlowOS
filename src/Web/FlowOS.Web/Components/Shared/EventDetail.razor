@@ -16,6 +16,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Practitioner
 @using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using Microsoft.AspNetCore.Components.Authorization
@@ -241,13 +242,17 @@
            block overlaps this session. Same passive-status law as the time-state line above (a fact about
            the clock/calendar, not a commitment or an action) but WARN tone — this is the one line on the
            surface that reports something is actually wrong, not merely descriptive. Shown ONLY to the
-           instructor teaching this class (_hasCalendarConflict is never set true for anyone else). Booking-
-           time enforcement is out of scope (#4431) — this reports, it does not block or cancel anything. *@
-        @if (_hasCalendarConflict)
+           instructor teaching this class (_calendarConflict is never set for anyone else). Booking-time
+           enforcement is out of scope (#4431) — this reports, it does not block or cancel anything.
+           #4776 — names the overlapping busy block's own time window instead of a bare "conflicts"; never
+           its title, since PractitionerCalendarBusyBlock carries no content field to leak. *@
+        @if (_calendarConflict is { } conflict)
         {
             <div class="ev-banner ev-banner--warn" role="status">
                 <FlowIcon Name="warning-triangle" Size="15" />
-                <span>@Localizer["Detail.CalendarConflict"]</span>
+                <span>@Localizer["Detail.CalendarConflict",
+                    StudioTime.ToDisplay(conflict.BusyStartUtc).ToString("HH:mm"),
+                    StudioTime.ToDisplay(conflict.BusyEndUtc).ToString("HH:mm")]</span>
             </div>
         }
 
@@ -639,7 +644,9 @@
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
     // busy block overlapping it? Read only when the viewer IS that instructor (Feature #4401's DoD names
     // "the viewing practitioner", not every viewer) — a student or host never triggers this query.
-    private bool _hasCalendarConflict;
+    // #4776 — carries the overlapping busy block's own time window (BusyStartUtc/BusyEndUtc), not just
+    // whether one exists, so the banner can name the conflicting time.
+    private PractitionerCalendarConflictDto? _calendarConflict;
 
     // #4344 — the one place the cancellation deadline is expressed on this surface, so the dock gate and
     // the body's explanation can never disagree about which class is still cancellable. The window comes
@@ -820,9 +827,10 @@
                 && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(model.TenantId), CancellationToken.None);
             // #4471 — only the instructor teaching this class ever asks; a student or host is not "the
             // viewing practitioner" the DoD names, and must not trigger a query onto their own busy blocks.
-            var hasCalendarConflict = model is not null && model.InstructorActorId is { } teachingActor
+            var calendarConflict = model is not null && model.InstructorActorId is { } teachingActor
                 && _actor is { } viewer && teachingActor == viewer.Value
-                && await Client.HasCalendarConflictAsync(SlotId, new PlatformActorId(teachingActor), model.StartUtc, model.EndUtc, CancellationToken.None);
+                ? await Client.GetCalendarConflictAsync(SlotId, new PlatformActorId(teachingActor), model.StartUtc, model.EndUtc, CancellationToken.None)
+                : null;
 
             if (gen != _gen) return; // a newer load superseded this one
 
@@ -834,7 +842,7 @@
             _trialIsDiscounted = trial.IsDiscounted || myBookingTrial.IsDiscounted;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
-            _hasCalendarConflict = hasCalendarConflict;
+            _calendarConflict = calendarConflict;
 
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;

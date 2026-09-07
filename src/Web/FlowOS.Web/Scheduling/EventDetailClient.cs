@@ -190,7 +190,9 @@ public interface IEventDetailClient
     // composition lives here in the Web layer, same as the handler's own doc comment says. Passing
     // (startUtc, endUtc) as the query window is exact: GetByInstructorIdsAndDateRangeAsync matches
     // StartUtc >= from && StartUtc < to, so this session's own [StartUtc, EndUtc) always includes itself.
-    Task<bool> HasCalendarConflictAsync(
+    // #4776 — returns the matching conflict (carrying the busy block's own time window), not a bare bool,
+    // so the caller can name the conflicting time instead of a "conflicts" banner with nothing to check.
+    Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(
         Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
 }
 
@@ -729,7 +731,7 @@ public sealed class EventDetailClient : IEventDetailClient
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<bool> HasCalendarConflictAsync(
+    public async Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(
         Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -738,6 +740,6 @@ public sealed class EventDetailClient : IEventDetailClient
         var conflicts = await sp.GetRequiredService<FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsHandler>()
             .HandleAsync(new FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsQuery(instructorActorId, startUtc, endUtc), cancellationToken)
             .ConfigureAwait(false);
-        return conflicts.Any(c => c.SessionId == slotId);
+        return conflicts.FirstOrDefault(c => c.SessionId == slotId);
     }
 }

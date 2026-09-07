@@ -14,7 +14,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #4471 — the two Web-client entry points Feature #4401's UI half wires up:
-// EventDetailClient.HasCalendarConflictAsync (the practitioner's own view, GetPractitionerCalendarConflictsHandler.HandleAsync)
+// EventDetailClient.GetCalendarConflictAsync (the practitioner's own view, GetPractitionerCalendarConflictsHandler.HandleAsync)
 // and ScheduleAdminClient.HasPractitionerUnavailableConflictAsync (the studio-admin view, HandleForStudioAsync).
 // Both compose Practitioner (busy blocks) with Scheduling (the instructor's own commitments) in the Web
 // layer — neither module may reference the other — so these tests exercise the composition through fakes
@@ -22,7 +22,7 @@ namespace FlowOS.Tests.Component;
 public sealed class PractitionerCalendarConflictClientTests
 {
     [Fact]
-    public async Task EventDetailClient_HasCalendarConflictAsync_BusyBlockOverlapsSession_ReturnsTrue()
+    public async Task EventDetailClient_GetCalendarConflictAsync_BusyBlockOverlapsSession_ReturnsItsOwnWindow()
     {
         var tenantId = TenantId.New();
         var actorId = new PlatformActorId(Guid.NewGuid());
@@ -31,21 +31,26 @@ public sealed class PractitionerCalendarConflictClientTests
         var end = start.AddHours(1);
         var instructor = StudioInstructor.Create(tenantId, "Olena");
         instructor.LinkActor(actorId);
+        var busyStart = start.AddMinutes(-15);
+        var busyEnd = start.AddMinutes(15);
 
         var slots = new FakeScheduleSlotRepository([SeedSlot(tenantId, slotId, actorId, start, end, instructor.Id)]);
         var instructors = new FakeStudioInstructorRepository([instructor]);
         var busyBlocks = new FakeBusyBlockRepository([
-            PractitionerCalendarBusyBlock.Create(actorId, PractitionerIntegrationId.New(), start.AddMinutes(-15), start.AddMinutes(15), DateTimeOffset.UtcNow)
+            PractitionerCalendarBusyBlock.Create(actorId, PractitionerIntegrationId.New(), busyStart, busyEnd, DateTimeOffset.UtcNow)
         ]);
         var client = BuildEventDetailClient(slots, instructors, busyBlocks);
 
-        var hasConflict = await client.HasCalendarConflictAsync(slotId.Value, actorId, start, end, CancellationToken.None);
+        var conflict = await client.GetCalendarConflictAsync(slotId.Value, actorId, start, end, CancellationToken.None);
 
-        Assert.True(hasConflict);
+        Assert.NotNull(conflict);
+        // #4776 — the reported window is the BUSY BLOCK's own bounds, not the session's [start, end).
+        Assert.Equal(busyStart, conflict.BusyStartUtc);
+        Assert.Equal(busyEnd, conflict.BusyEndUtc);
     }
 
     [Fact]
-    public async Task EventDetailClient_HasCalendarConflictAsync_NoBusyBlock_ReturnsFalse()
+    public async Task EventDetailClient_GetCalendarConflictAsync_NoBusyBlock_ReturnsNull()
     {
         var tenantId = TenantId.New();
         var actorId = new PlatformActorId(Guid.NewGuid());
@@ -60,9 +65,9 @@ public sealed class PractitionerCalendarConflictClientTests
         var busyBlocks = new FakeBusyBlockRepository([]);
         var client = BuildEventDetailClient(slots, instructors, busyBlocks);
 
-        var hasConflict = await client.HasCalendarConflictAsync(slotId.Value, actorId, start, end, CancellationToken.None);
+        var conflict = await client.GetCalendarConflictAsync(slotId.Value, actorId, start, end, CancellationToken.None);
 
-        Assert.False(hasConflict);
+        Assert.Null(conflict);
     }
 
     // #4488 — HasPractitionerUnavailableConflictAsync (HandleForStudioAsync) now composes on
@@ -165,7 +170,7 @@ public sealed class PractitionerCalendarConflictClientTests
     private static EventDetailClient BuildEventDetailClient(
         FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors, FakeBusyBlockRepository busyBlocks)
     {
-        // HasCalendarConflictAsync calls GetPractitionerCalendarConflictsHandler.HandleAsync directly — it
+        // GetCalendarConflictAsync calls GetPractitionerCalendarConflictsHandler.HandleAsync directly — it
         // never touches GetEventDetailHandler, so only that handler's own dependency chain is registered.
         // HandleAsync deliberately stays composed on the raw busy-block read (owner decision, #4488,
         // partial compose) — IPractitionerAvailabilityRepository is only registered here because the

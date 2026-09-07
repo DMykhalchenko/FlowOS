@@ -2448,7 +2448,7 @@
     <value>Заняття вже відбулося</value>
   </data>
   <data name="Detail.CalendarConflict" xml:space="preserve">
-    <value>Перетинається з вашим особистим календарем</value>
+    <value>Перетинається з вашим особистим календарем ({0}–{1})</value>
   </data>
   <data name="Detail.SignUps" xml:space="preserve">
     <value>Хто записався</value>
