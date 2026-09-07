@@ -48,7 +48,7 @@ curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_c
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
 
-## The five gates, and why they are here and not in a reference
+## The six gates, and why they are here and not in a reference
 
 Everything below this line is a command or an invariant. The reasoning, the incidents, and the
 container setup live in `references/` — but these five rules do not, because a rule that loads only
@@ -70,6 +70,16 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
    past some page height (~2000–3939px measured at 1440 width) — sometimes an error, sometimes bytes
    that decode fine but render wrong (a duplicated hero, a blank remainder). A returned `data` field
    is not proof of a correct capture — `references/measurement-traps.md`.
+
+6. **A login helper that cannot log in looks exactly like a page with no login form** (#5281).
+   `fillAndSubmitLogin` targeted a field DEC-121 had removed and returned `'no-form'` — the same
+   string callers read as *already signed in*. `cdpshot.js`/`shot-all.js` photographed the sign-in
+   page; `claims.js` reported host-only claims as INCONCLUSIVE, which reads as a missing fixture,
+   not as a logged-out session, so nobody chased it. Measured before/after on one claim and one
+   server: 0 PASS / 4 INCONCLUSIVE → 4 PASS. The helper now verifies the door is GONE and throws
+   otherwise. **Never let a sign-in path report failure as a value a caller can mistake for
+   success** — and note `check-drift.js` cannot catch this class: the selector still exists in the
+   tree, it just moved behind two clicks.
 
 ## Where the detail lives
 
@@ -138,7 +148,12 @@ node .claude/skills/verify/scripts/cdpshot.js 9222 http://host.containers.intern
 > logged in as `s2.student@demo.flowos.ua` and captured the gated `/me/feed` at 390px and 1440px against a
 > live `dotnet run` dev server — real feed data, no host browser binary.
 
-Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.adk-confirm` (form `#af`).
+Login goes through the **auth sheet**, not the door: DEC-121 made `/account/sign-in` ONE phone field
+(`input[name="PhoneNumber"]`), and email/password live behind the dock left key —
+`.adk:not(.adk-confirm)` opens the sheet, `.auth-sheet .auth-prov` picks email, then
+`.auth-sheet #af-email input[name="Email"]`/`[name="Password"]`. Both clicks are REAL CDP mouse
+events; a synthetic `el.click()` is ignored by the Blazor Server handlers. `fillAndSubmitLogin`
+does all of this, waits for the door to actually clear, and **throws** if it does not — see gate 6.
 
 **Seed profiles / accounts:**
 - Empty (default): `dev-owner@flowos.local` / `DevOwner!2026` — Host, **no tenant**; `/admin/*` and most `/practitioner/*` gate out, `/me/*` reachable.

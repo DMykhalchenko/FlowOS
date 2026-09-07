@@ -2488,22 +2488,32 @@ async function main() {
     //
     // So: submit, and CHECK. Retry while the form is still there — a form that will not go away after
     // several honest attempts is a real problem, and it says so instead of pretending to be logged in.
+    // #5281 — the submit-and-check now lives in fillAndSubmitLogin, which throws rather than reporting
+    // a code, so the retry here is a try/catch. Two stale reads were removed with it, and both had the
+    // same cause: DEC-121 moved email/password into the auth sheet, so `input[name="Email"]` is absent
+    // from the door itself. The helper's old 'no-form' was read HERE as "already signed in", and the
+    // wait loop below asserted that same absent field had cleared — a condition true before anything
+    // was typed. Between them, a failed login reported success twice and every claim for the account
+    // then ran against a logged-out page while the harness called it fresh.
     const landedOn = route || '/me/feed';
     for (let attempt = 1; attempt <= 4; attempt++) {
       await send('Page.navigate', { url: base + landedOn });
       await sleep(2000);
-      const filled = await fillAndSubmitLogin(send, acct.email, acct.password);
-      if (filled === 'no-form') return { fresh: false, landedOn }; // already signed in
+      try {
+        const result = await fillAndSubmitLogin(send, acct.email, acct.password);
+        if (result === 'ok') return { fresh: true, landedOn };
 
-      for (let waited = 0; waited < 8000; waited += 400) {
-        await sleep(400);
-        const gone = await send('Runtime.evaluate', {
+        // 'already-signed-in' means no sign-in door on the page. Trusting that alone is how the old
+        // bug read, so confirm we are not simply sitting ON the door with it not yet rendered.
+        const onSignIn = await send('Runtime.evaluate', {
           returnByValue: true,
-          expression: `!document.querySelector('input[name="Email"]')`,
+          expression: `location.pathname.startsWith('/account/sign-in')`,
         });
-        if (gone?.result?.value === true) return { fresh: true, landedOn };
+        if (onSignIn?.result?.value !== true) return { fresh: false, landedOn };
+        console.error(`  … login as ${acctName}: still on the sign-in route with no door rendered (attempt ${attempt}/4) — the circuit was probably not connected yet; retrying.`);
+      } catch (err) {
+        console.error(`  … login as ${acctName} (attempt ${attempt}/4): ${err.message}`);
       }
-      console.error(`  … login as ${acctName}: the sign-in form did not clear (attempt ${attempt}/4) — the circuit was probably not connected yet; retrying.`);
     }
     console.error(`  ! login as ${acctName} FAILED after 4 attempts — every claim for this account will report INCONCLUSIVE, and that is the harness, not the app.`);
     return { fresh: false, landedOn };
