@@ -89,12 +89,16 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, ClientId clientId, SlotId slotId,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
-        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false)
+        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
+        bool bookerHasVerifiedPhone = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
 
-        if (bookerEmailNotConfirmed)
+        // #5317 — a verified phone satisfies the email gate here exactly as it does in Booking.Create; see
+        // the reasoning there. Queueing for a seat is the same act as taking one, one aggregate over, so
+        // the two must refuse and admit the same people or the waitlist becomes a way around the gate.
+        if (bookerEmailNotConfirmed && !bookerHasVerifiedPhone)
             throw new InvalidOperationException("booking.email_not_confirmed");
 
         // #4788 — mirrors Booking.Create's phone gate; see the reasoning there for why it is a separate
