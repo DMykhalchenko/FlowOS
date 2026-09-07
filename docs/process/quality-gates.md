@@ -87,12 +87,16 @@ FlowOS quality-tool chain roles:
     pass. The file says "this repo is checked"; it does not negotiate. Suppress at the site with
     `# shellcheck disable=SCxxxx` **and a reason**, never repo-wide — a blanket disable is invisible from
     the file it silences.
-  - **shfmt deliberately does NOT run in CI** (flowos-ops#1375), and the reason is two measurements
-    rather than a preference: `mvdan/shfmt` carries **no shell**, so it can neither run an opt-in check
-    nor prune; and its own file walk returns **165 files against the 19 tracked**, sweeping in
-    `.claude/worktrees/`, `node_modules` and every generated root. Both halves of the shape the other
-    tool steps use are missing, so it needs its own answer — a pinned binary fetch, a purpose-built
-    image, or the honest decision that a formatter's findings can stay a local-and-reviewer concern.
+  - **shfmt has no daemon-fleet step, and does not need one** (flowos-ops#1375, resolved 2026-09-07).
+    `mvdan/shfmt`'s image carries no shell, so it can neither run an opt-in check nor prune, and its
+    own file walk returns **165 files against the 19 tracked**, sweeping in `.claude/worktrees/`,
+    `node_modules` and every generated root — a purpose-built image or a pinned binary fetch would
+    have been needed to give it the shape the other per-tool steps use. That work was never done, and
+    is moot: `.github/workflows/ci.yml` runs `./dev.ps1 ci`, whose own `Lint (shellcheck + shfmt)`
+    step already scopes shfmt to `git ls-files '*.sh'` directly (dev.ps1 controls the file list, never
+    `shfmt`'s own walk) and is `main`'s required blocking check. shfmt runs and blocks today; it just
+    does so through the GHA path, the same resolution as stylelint/eslint (flowos-ops#1295) and the
+    other four #1360 tools.
 - markdownlint
   - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
     AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
@@ -258,15 +262,17 @@ FlowOS quality-tool chain roles:
   - the `.claude/skills/verify` CDP harness is scoped separately from `wwwroot` in `eslint.config.js`
     because its runtime genuinely differs (node CommonJS, and it carries browser snippets inside
     `pg.evaluate()` callbacks) — not to hold dev tooling to a lower standard: it runs the same rules.
-  - **not in CI yet.** The `lint` step itself is still hadolint over the `Containerfile` and
-    nothing else — measured on run `d94fdc57` (main), its entire output is the hadolint image pull —
-    and the other server-side checkers are their own steps beside it (`lint-ps1`, `lint-yaml`), not
-    additions to that one. Either way the tools are pinned container images selected by the node
-    binary (flowos-ops#1276), so a tool added to `dev.ps1` does not reach `flowos/ci` by being added
-    there. Adding these two is
-    flowos-ops#1295, and it needs an image carrying this repo's devDependencies — a stock stylelint
-    image has no `stylelint-config-standard`, a stock eslint image no `@eslint/js`/`globals`.
-    Measured cost for that decision: stylelint 3.9s, eslint 1.4s over the full corpus.
+  - **runs in CI, blocking, since FlowOS#4918/#4951 (2026-09-02).** flowos-ops#1295 asked for a
+    daemon-fleet `lint` step carrying an image with this repo's pinned devDependencies (a stock
+    stylelint image has no `stylelint-config-standard`, a stock eslint image no `@eslint/js`/
+    `globals` — measured cost for that route: stylelint 3.9s, eslint 1.4s over the full corpus). That
+    route was never built: `.github/workflows/ci.yml` runs `./dev.ps1 ci` — the same entry point,
+    stylelint/eslint step included — on a GitHub-hosted runner with `npm ci` provisioning the pinned
+    packages directly, no custom image needed. `main`'s branch protection requires that workflow's
+    `ci` check (not the daemon's `flowos/ci`, paused with the fleet — see the topology note below),
+    so a stylelint/eslint finding already blocks a merge the same way any other `dev.ps1 ci` failure
+    does. The one-step-per-tool-vs-one-image fork flowos-ops#1276 left open is moot as a result: there
+    is no daemon-fleet step to design at all while GHA is the sole CI executor.
 - local `dev.ps1` stages
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks
@@ -274,7 +280,12 @@ FlowOS quality-tool chain roles:
   - context index is maintained by the `flowos` daemon (`flowos sync`) AND rebuilt on every commit by the pre-commit hook (`.githooks/pre-commit.ps1` calls `flowos context rebuild`).
   - network-dependent issue/PR metadata checks run through `flowos audit` / `flowos pr validate` only when explicitly opted in.
 - `flowos-ops` daemon pipeline
-  - authoritative merge gate and reporting surface — reports the `flowos/ci` status check; there is no GitHub Actions build/CI workflow in this repo.
+  - reports the `flowos/ci` status check, but **not the authoritative merge gate since
+    FlowOS#4918/#4951 (2026-09-02)**: the build-node fleet is paused, so this check queues without
+    resolving, and `main`'s branch protection requires `.github/workflows/ci.yml`'s `ci` check
+    instead. The stage map and per-tool reasoning below still describe this pipeline's own mechanics
+    accurately; only "authoritative" is stale — read AGENTS.md's *GitHub access* section for the live
+    topology before citing this as the merge gate.
   - **the stage map, measured on run `2cc2865c` (`main`, 2026-08-22)** — `restore → audit → format →
     lint → lint-ps1 → lint-yaml → lint-py → lint-md → lint-sh → secrets → build → test`, plus
     `coverage` on the default branch only. Every non-.NET linter FlowOS#4199 adopted runs **ahead of
@@ -330,9 +341,8 @@ FlowOS quality-tool chain roles:
     is left for an `analyze` stage today is nothing, and a declared step that runs nothing always
     passes: a step that cannot fail is indistinguishable from one that works. It stays absent until
     a check genuinely needs built output.
-  - **one adopted linter does not run here yet** — stylelint and eslint gate locally only
-    (`./dev.ps1 lint`, wired into `./dev.ps1 ci`), tracked as flowos-ops#1295; the stylelint/eslint
-    entry above has the reason (the step needs an image carrying this repo's devDependencies).
+  - stylelint and eslint run and block via `.github/workflows/ci.yml`'s `./dev.ps1 ci`, not as a
+    daemon-fleet stage — see the stylelint/eslint entry above (flowos-ops#1295, resolved 2026-09-07).
 
 Repository baseline defaults:
 
