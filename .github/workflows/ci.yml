@@ -67,6 +67,25 @@ jobs:
           # the bottleneck — not this action's bundled cache.
           cache: false
 
+      - name: Resolve gitleaks version
+        # dev.ps1 owns the pin ($gitleaksVersion); read it rather than hardcoding a second copy here,
+        # so a version bump can't silently desync the cache key from what dev.ps1 actually installs.
+        id: gitleaks-version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path dev.ps1 -Pattern '^\$gitleaksVersion = "(.+)"$').Matches[0].Groups[1].Value
+          if (-not $version) { throw "could not resolve `$gitleaksVersion from dev.ps1" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Cache gitleaks binary
+        # flowos-ops#1909: dev.ps1 downloaded gitleaks from github.com on every run with no cache and
+        # no retry, so a network blip reds a clean commit. The pinned release asset never changes for
+        # a given version, so this cache is always valid once warm.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .flowos-tooling/bin/gitleaks
+          key: gitleaks-${{ steps.gitleaks-version.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+
       - name: Install PSScriptAnalyzer
         shell: pwsh
         # `dev.ps1`'s lint THROWS when the analyzer is absent, which is the opposite of the daemon's
