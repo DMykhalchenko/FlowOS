@@ -64,7 +64,10 @@
     transition: background .1s;
 }
 
-.ws-sq svg {
+/* ::deep required: the svg is raw MarkupString (WorkspaceTileIcons.For), so Blazor's CSS-isolation
+   build step never stamps the scope attribute onto it — a plain `.ws-sq svg` rule silently never
+   matches, leaving every icon at the browser default (black fill, no stroke). */
+.ws-sq ::deep svg {
     width: 32px;
     height: 32px;
     stroke: var(--sumi-2);
