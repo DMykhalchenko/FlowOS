@@ -73,12 +73,16 @@ FlowOS quality-tool chain roles:
     pass. The file says "this repo is checked"; it does not negotiate. Suppress at the site with
     `# shellcheck disable=SCxxxx` **and a reason**, never repo-wide — a blanket disable is invisible from
     the file it silences.
-  - **shfmt deliberately does NOT run in CI** (flowos-ops#1375), and the reason is two measurements
-    rather than a preference: `mvdan/shfmt` carries **no shell**, so it can neither run an opt-in check
-    nor prune; and its own file walk returns **165 files against the 19 tracked**, sweeping in
-    `.claude/worktrees/`, `node_modules` and every generated root. Both halves of the shape the other
-    tool steps use are missing, so it needs its own answer — a pinned binary fetch, a purpose-built
-    image, or the honest decision that a formatter's findings can stay a local-and-reviewer concern.
+  - **shfmt has no daemon-fleet step, and does not need one** (flowos-ops#1375, resolved 2026-09-07).
+    `mvdan/shfmt`'s image carries no shell, so it can neither run an opt-in check nor prune, and its
+    own file walk returns **165 files against the 19 tracked**, sweeping in `.claude/worktrees/`,
+    `node_modules` and every generated root — a purpose-built image or a pinned binary fetch would
+    have been needed to give it the shape the other per-tool steps use. That work was never done, and
+    is moot: `.github/workflows/ci.yml` runs `./dev.ps1 ci`, whose own `Lint (shellcheck + shfmt)`
+    step already scopes shfmt to `git ls-files '*.sh'` directly (dev.ps1 controls the file list, never
+    `shfmt`'s own walk) and is `main`'s required blocking check. shfmt runs and blocks today; it just
+    does so through the GHA path, the same resolution as stylelint/eslint (flowos-ops#1295) and the
+    other four #1360 tools.
 - markdownlint
   - adopted for `docs/` plus `AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md` (FlowOS#4202) —
     AGENTS.md declares itself the authoritative rule source, above everything under `docs/`, so
