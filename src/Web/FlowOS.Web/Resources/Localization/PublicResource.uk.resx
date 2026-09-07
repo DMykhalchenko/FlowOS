@@ -2454,7 +2454,7 @@
     <value>Записалися · {0}</value>
   </data>
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
-    <value>Підтверджено</value>
+    <value>Запис підтверджено</value>
   </data>
   <data name="Detail.WaitlistCount" xml:space="preserve">
     <value>У черзі · {0}</value>

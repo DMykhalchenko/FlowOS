@@ -713,6 +713,30 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Who signed up");
     }
 
+    // #4773 — measured live: a host read the bare "Confirmed" word sitting next to the row's mailto
+    // icon as a claim that the PERSON'S EMAIL was confirmed. It is the booking's own status, unrelated
+    // to FlowOSUser.EmailConfirmed. The word must name what it confirms.
+    [Fact]
+    public void SignUps_ConfirmedRow_NamesTheBooking_NotABareConfirmed()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Олена Коваль", email: "olena@example.com"));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() =>
+        {
+            var sub = cut.Find(".ev-signup-sub").TextContent;
+            Assert.NotEqual("Confirmed", sub);
+            Assert.Contains("Booking", sub);
+        });
+    }
+
     [Fact]
     public void SignUps_HostWhoseFacetIsNotActive_SeesNothing_AndTriggersNoLoad()
     {

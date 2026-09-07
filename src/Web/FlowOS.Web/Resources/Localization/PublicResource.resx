@@ -2454,7 +2454,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Signed up · {0}</value>
   </data>
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
-    <value>Confirmed</value>
+    <value>Booking confirmed</value>
   </data>
   <data name="Detail.WaitlistCount" xml:space="preserve">
     <value>In queue · {0}</value>
