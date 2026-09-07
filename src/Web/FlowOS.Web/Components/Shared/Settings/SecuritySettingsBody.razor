@@ -5,6 +5,7 @@
    loads logins via UserManager. Native forms full-page POST unchanged inside the interactive surface.
    Shared by the settings surface and the /account/settings/security deep-link fallback. *@
 
+@using System.Buffers.Text
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -207,6 +208,67 @@
     }
 </section>
 
+@* #5325 — passkeys (Face ID / Touch ID / Windows Hello). REGISTRATION LIVES HERE AND NOWHERE ELSE, and
+   that is a security boundary rather than a placement preference: registering a passkey says «this
+   authenticator speaks for THIS account», and the sign-in door has no account to point at yet. The door
+   offers passkey only as a way IN — see SignInPage.razor and PasskeyEndpoints.
+
+   Under DEC-116 this is a RESERVE authenticator, exactly like the provider rows above: it signs a person
+   in and it never mints the account key. The number stays the key, and DEC-120 recovery stays the way
+   back when the device is gone — which is also why removing the last passkey is allowed rather than
+   refused. Locking the account to a device that may be at the bottom of a river is the failure this
+   feature owes protection FROM, not one it may cause.
+
+   The «add» control is `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a
+   fact only the browser holds, and a button that cannot open anything is worse than an absent one — the
+   same argument that gates the provider rows on their scheme being registered (#3842), asked of the one
+   thing the server cannot see. *@
+@if (_passkeysSupported)
+{
+<section aria-label="@Localizer["SecuritySettings.Passkeys"]">
+    <div class="sec-head">
+        <span class="lbl">@Localizer["SecuritySettings.Passkeys"]</span>
+        <span class="rule" aria-hidden="true"></span>
+    </div>
+
+    <p class="sec-passkey-why">@Localizer["SecuritySettings.PasskeysWhy"]</p>
+
+    @if (_passkeys is null)
+    {
+        <p class="sec-loading" aria-busy="true">@Shared["Common.Loading"]</p>
+    }
+    else if (_passkeys.Count == 0)
+    {
+        <p class="sec-passkey-empty" role="status">@Localizer["SecuritySettings.PasskeysNone"]</p>
+    }
+    else
+    {
+        <div class="sec-list">
+            @foreach (var passkey in _passkeys)
+            {
+                <AssistRow Icon="link"
+                           Title="@PasskeyTitle(passkey)"
+                           Detail="@PasskeyDetail(passkey)">
+                    <Trailing>
+                        @* Native POST like every sibling action here: removing a credential is an account
+                           change, and the redirect back is what re-reads the list. *@
+                        <form method="post" action="/account/passkey/remove">
+                            <input type="hidden" name="CredentialId" value="@Base64Url.EncodeToString(passkey.CredentialId)" />
+                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.PasskeyRemove"]</button>
+                        </form>
+                    </Trailing>
+                </AssistRow>
+            }
+        </div>
+    }
+
+    <button type="button" class="flow-button flow-button-primary flow-button-md" hidden
+            data-passkey-optional data-passkey="register" data-passkey-name="@_passkeyDefaultName">
+        @Localizer["SecuritySettings.PasskeyAdd"]
+    </button>
+</section>
+}
+
 @* #2649 — THE ONE THING A SECURITY PAGE EXISTS FOR WAS NOT ON IT.
    «Безпека» offered exactly two rows, both about linking Google and Facebook. There was no way to change a
    password anywhere in the product — no UI, and no endpoint behind it either.
@@ -257,6 +319,21 @@
 
 @code {
     private IList<UserLoginInfo>? _logins;
+    private IList<UserPasskeyInfo>? _passkeys;
+
+    // #5325 — the name the browser offers for a NEW passkey. It is the account key (the number), because
+    // that is what the OS credential picker shows beside «FlowOS» and what the person recognises as which
+    // account this is. A person can rename it in their own password manager; we do not ask, because a
+    // «name this device» field on a security page is a question with no consequence.
+    private string? _passkeyDefaultName;
+
+    // Whether the Identity store this deployment runs on can hold a passkey AT ALL. `UserManager` THROWS
+    // `NotSupportedException` when its store does not implement `IUserPasskeyStore` — it does not return
+    // an empty list — so asking is not free, and an unguarded ask takes the whole Безпека body down with
+    // it: no phone row, no password, no provider rows, for a feature the account may not even want.
+    // Same shape as the provider rows' own question (#3842): a section whose door does not exist is not
+    // rendered, rather than rendered and dead.
+    private bool _passkeysSupported;
     private bool _hasPassword;
     private bool _isError;
     private string? _phoneNumber;
@@ -352,6 +429,16 @@
         if (user is not null)
         {
             _logins = await UserManager.GetLoginsAsync(user);
+            try
+            {
+                _passkeys = await UserManager.GetPasskeysAsync(user);
+                _passkeysSupported = true;
+            }
+            catch (NotSupportedException)
+            {
+                _passkeysSupported = false;
+            }
+            _passkeyDefaultName = user.UserName;
 
             // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
             // none, and asking them for it would be asking a question with no answer.
@@ -399,4 +486,17 @@
 
         Nav.NavigateTo(invite.DeepLink, forceLoad: true);
     }
+
+    // The authenticator supplies no device name of its own, so the row is titled with what the person
+    // themselves can act on: whatever name the passkey carries, else the account key it was made for.
+    private string PasskeyTitle(UserPasskeyInfo passkey) =>
+        string.IsNullOrWhiteSpace(passkey.Name) ? Localizer["SecuritySettings.PasskeyUnnamed"].Value : passkey.Name;
+
+    // Says the one thing that decides what losing this device costs. A backed-up passkey lives in a
+    // synced keychain and survives the phone; one that is not is gone with it, and a person choosing
+    // which row to remove has no other way to tell the two apart.
+    private string PasskeyDetail(UserPasskeyInfo passkey) =>
+        Localizer[
+            passkey.IsBackedUp ? "SecuritySettings.PasskeySynced" : "SecuritySettings.PasskeyThisDevice",
+            passkey.CreatedAt.ToString("yyyy-MM-dd")].Value;
 }

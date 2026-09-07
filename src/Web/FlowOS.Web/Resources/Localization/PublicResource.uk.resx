@@ -3749,4 +3749,31 @@
   <data name="Workspace.ExtraDisciplines" xml:space="preserve">
     <value>Дисципліни</value>
   </data>
+  <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
+    <value>Увійти паскеєм</value>
+  </data>
+  <data name="SecuritySettings.Passkeys" xml:space="preserve">
+    <value>Паскеї</value>
+  </data>
+  <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
+    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Паскей входить у цей акаунт — він не замінює ваш номер, який залишається шляхом усередину, якщо пристрій загублено.</value>
+  </data>
+  <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
+    <value>Паскеїв ще немає.</value>
+  </data>
+  <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
+    <value>Додати паскей</value>
+  </data>
+  <data name="SecuritySettings.PasskeyRemove" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="SecuritySettings.PasskeyUnnamed" xml:space="preserve">
+    <value>Паскей</value>
+  </data>
+  <data name="SecuritySettings.PasskeySynced" xml:space="preserve">
+    <value>Синхронізується між пристроями · додано {0}</value>
+  </data>
+  <data name="SecuritySettings.PasskeyThisDevice" xml:space="preserve">
+    <value>Лише цей пристрій · додано {0}</value>
+  </data>
 </root>

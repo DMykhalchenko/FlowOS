@@ -3749,4 +3749,31 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Workspace.ExtraDisciplines" xml:space="preserve">
     <value>Disciplines</value>
   </data>
+  <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
+    <value>Sign in with a passkey</value>
+  </data>
+  <data name="SecuritySettings.Passkeys" xml:space="preserve">
+    <value>Passkeys</value>
+  </data>
+  <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
+    <value>Sign in with Face ID, Touch ID or your device PIN instead of a code. A passkey signs you in to this account — it never replaces your phone number, which stays the way in if the device is lost.</value>
+  </data>
+  <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
+    <value>No passkeys yet.</value>
+  </data>
+  <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
+    <value>Add a passkey</value>
+  </data>
+  <data name="SecuritySettings.PasskeyRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SecuritySettings.PasskeyUnnamed" xml:space="preserve">
+    <value>Passkey</value>
+  </data>
+  <data name="SecuritySettings.PasskeySynced" xml:space="preserve">
+    <value>Synced across your devices · added {0}</value>
+  </data>
+  <data name="SecuritySettings.PasskeyThisDevice" xml:space="preserve">
+    <value>This device only · added {0}</value>
+  </data>
 </root>

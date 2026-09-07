@@ -185,6 +185,10 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
           </div>
         </div>
         <div class="auth-sheet">
+          <!-- #5325 — passkey / Face ID. Shown here because this is what the sheet LOOKS like where a
+               passkey exists; in the built page the row is `hidden` and revealed by script, since only
+               the browser knows whether an authenticator is present. -->
+          <button>Sign in with a passkey</button>
           <button>Continue with email</button>
           <button>Continue with Google</button>
           <button>Continue with Facebook</button>

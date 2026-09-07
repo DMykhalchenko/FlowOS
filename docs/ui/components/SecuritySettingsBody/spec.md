@@ -228,6 +228,41 @@ untouched by #5323, which only removed the display-name door (`/account/update-d
 if ever hit. Both doors are unreachable from the current UI either way, since #4718/#5323 replaced both
 writes with instant-apply calls straight from the Blazor circuit.
 
+## Passkeys (#5325)
+
+Face ID / Touch ID / Windows Hello, listed as what DEC-116 calls them: a **reserve authenticator**. It
+signs a person into an account that already exists and never mints the account key — the same standing
+the provider rows below have, and the same standing the phone row above explicitly does *not*.
+
+- **Registration lives here and on no other surface, and that is a security boundary rather than a
+  placement preference.** Registering a passkey asserts «this authenticator speaks for THIS account»,
+  which needs an account already proven — an anonymous door has none to point at. The sign-in door
+  therefore offers passkey only as a way IN (see
+  [`account/sign-in`](../../pages/account/sign-in/spec.md)), and the ceremony that *creates* a credential
+  is reachable only from an authenticated session.
+- **«Додати паскей» is `hidden` in the markup and revealed by `passkey.js`.** Whether an authenticator
+  exists is a fact only the browser holds and the server cannot ask, so this is the one control in this
+  body decided client-side. Same rule as the provider rows' three honest states below (#3842), applied to
+  the one question the server cannot answer — a button that cannot open anything is worse than no button.
+- **Each row says whether the passkey survives the device.** A backed-up credential lives in a synced
+  keychain; one that is not is gone with the phone. Nothing else on the row distinguishes two passkeys, so
+  without this a person choosing which to remove is choosing blind.
+- **Removing the LAST passkey is allowed**, deliberately and against the obvious instinct to protect the
+  account from itself. A passkey is the reserve; the number (DEC-116) and DEC-120 recovery are what the
+  account may not be left without. Refusing here would make a lost or stolen device unrevokable — the
+  failure this feature owes protection *from*, not one it may cause.
+- **Native POST for removal**, like Password above and for the same family of reason: it is an account
+  change whose result is re-read by the redirect, with nothing to reconcile in the circuit.
+- **The row's name and the OS picker's label are the account key** (the number in `UserName`), not the
+  display name from «Особисті дані» — that belongs to a facet profile an account may not have yet, since
+  the name gate runs after the door (#5205). What the credential picker shows has to be the thing a person
+  recognises as *which account this is*.
+
+**What this section does not decide.** Whether the product should OFFER a passkey after a first successful
+sign-in — the way #5138 offers a reserve method to a fresh account — is open (#5325's own question 2) and
+deliberately not built: it is a prompt in the sign-in flow, not a settings row, and belongs to whoever
+takes that question.
+
 ## Status-banner codes
 
 The one contract this component owns that lives nowhere else: `AccountEndpoints`' link/unlink handlers

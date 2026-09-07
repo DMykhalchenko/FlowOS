@@ -80,11 +80,17 @@
 
             @* DEC-121 — ONE field. The number is the account identifier (DEC-116); email, password,
                Google and Meta are reserve authenticators and live in the sheet below. `type=tel` so a
-               phone keypad opens, parsed server-side by the same AccountPhoneKey every other door uses. *@
+               phone keypad opens, parsed server-side by the same AccountPhoneKey every other door uses.
+
+               #5325 — the `webauthn` token is how Face ID reaches this door WITHOUT a second field. It
+               turns the field's own autofill into the passkey picker (conditional mediation, passkey.js),
+               so a person who has one signs in with a glance and a person who has none sees an ordinary
+               number field. That is the whole reason a passkey does not cost DEC-121 its one field: the
+               door did not grow a control, the field it already had learned an extra answer. *@
             <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
                            Name="PhoneNumber"
                            Type="tel"
-                           Autocomplete="tel"
+                           Autocomplete="tel webauthn"
                            Required="true"
                            autofocus="autofocus"
                            Value="@_phoneNumber" />
@@ -165,6 +171,22 @@
             }
             else
             {
+            @* #5325 — passkey / Face ID, a reserve authenticator listed beside the others (DEC-116) and
+               never a way to create an account: this row asserts an existing credential and nothing else.
+
+               It is the EXPLICIT half of the same ceremony the number field offers through autofill. Both
+               exist because conditional mediation is not everywhere — an older browser, or a person who
+               dismissed the autofill sheet, has no other way to reach a passkey they own.
+
+               `hidden` until passkey.js finds WebAuthn: a row that opens nothing is worse than no row,
+               and this is the one place that can tell whether the authenticator exists. Server-side that
+               is unknowable, which is why this is the only control here rendered dark and revealed. *@
+            <button type="button" class="auth-prov" hidden data-passkey-optional data-passkey="sign-in"
+                    data-return-url="@ReturnUrl">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
+                <span>@Localizer["SignIn.ContinueWithPasskey"]</span>
+            </button>
+
             <button type="button" class="auth-prov" @onclick="ShowEmailDetail">
                 <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
                 <span>@Localizer["SignIn.ContinueWithEmail"]</span>

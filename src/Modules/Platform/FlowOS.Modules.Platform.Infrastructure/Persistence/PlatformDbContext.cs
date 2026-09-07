@@ -16,15 +16,71 @@ using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 
-public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole, Guid>
+// #5325 — the NINE-parameter Identity base, and the last parameter is the whole reason. The short
+// `IdentityDbContext<TUser, TRole, TKey>` form resolves to the five-generic user context, which maps no
+// passkey entity at all — every other type argument below is exactly the default that form already
+// supplied. Identity's EF store detects passkey support by asking the MODEL whether the entity exists
+// (`_dbContextSupportsPasskeys`), so with the short form the passkey API compiles, runs, and silently
+// stores nothing: a registered passkey would come back as no passkey, with no error anywhere. The
+// migration is what makes the table; this line is what makes the model.
+public sealed class PlatformDbContext : IdentityDbContext<
+    FlowOSUser,
+    FlowOSRole,
+    Guid,
+    IdentityUserClaim<Guid>,
+    IdentityUserRole<Guid>,
+    IdentityUserLogin<Guid>,
+    IdentityRoleClaim<Guid>,
+    IdentityUserToken<Guid>,
+    IdentityUserPasskey<Guid>>
 {
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options) { }
+
+    // #5325 — ONE MODEL, whoever built the context.
+    //
+    // Identity decides whether this context has a passkey entity at all by reading
+    // `IdentityOptions.Stores.SchemaVersion` out of the options' APPLICATION SERVICE PROVIDER
+    // (`IdentityUserContext.OnModelCreating` → `GetStoreOptions`), not from this class and not from any
+    // virtual it exposes. So a context built the app's way gets a version-3 model and a context built
+    // from a bare `new DbContextOptionsBuilder<PlatformDbContext>()` — which is how dozens of test
+    // fixtures and the design-time factory build it — silently gets a version-1 one.
+    //
+    // Two models mean two answers to "does this match the migrations". Measured, both directions: 62
+    // integration tests died on a half-configured passkey entity, and then 61 died on
+    // `PendingModelChangesWarning` because their v1 model no longer matched a snapshot generated from
+    // v3. None of them is about passkeys; every one of them is about the model being ambiguous.
+    //
+    // Supplying the option HERE removes the ambiguity at its source. The test is what the provider
+    // ANSWERS, not whether one exists: a fixture that hand-builds a `ServiceCollection` with
+    // `AddDbContext` and no Identity has a perfectly good application service provider that simply has
+    // no `IdentityOptions` in it, and that reads as version 1 exactly like having none. The app's own
+    // provider already answers version 3 (`PlatformInfrastructureExtensions`), so it is never replaced
+    // — which matters, because the model is not the only thing resolved through it.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+
+        var applicationServices = optionsBuilder.Options.FindExtension<CoreOptionsExtension>()?.ApplicationServiceProvider;
+        var declared = applicationServices?.GetService<IOptions<IdentityOptions>>()?.Value.Stores.SchemaVersion;
+
+        if (declared is null || declared < IdentitySchemaVersions.Version3)
+            optionsBuilder.UseApplicationServiceProvider(IdentitySchemaFallback);
+    }
+
+    private static readonly IServiceProvider IdentitySchemaFallback =
+        new ServiceCollection()
+            .Configure<IdentityOptions>(options => options.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
+            .BuildServiceProvider();
+
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
@@ -60,6 +116,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("AspNetUserLogins", "public");
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("AspNetRoleClaims", "public");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("AspNetUserTokens", "public");
+        builder.Entity<IdentityUserPasskey<Guid>>().ToTable("AspNetUserPasskeys", "public");
         builder.Entity<OpenIddictEntityFrameworkCoreApplication>().ToTable("OpenIddictApplications", "public");
         builder.Entity<OpenIddictEntityFrameworkCoreAuthorization>().ToTable("OpenIddictAuthorizations", "public");
         builder.Entity<OpenIddictEntityFrameworkCoreScope>().ToTable("OpenIddictScopes", "public");

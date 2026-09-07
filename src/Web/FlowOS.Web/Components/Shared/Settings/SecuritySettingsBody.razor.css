@@ -151,3 +151,17 @@
 .sec-email-confirmed {
     color: var(--take-ink);
 }
+
+/* #5325 — passkeys. The explanation belongs to the section rather than to any one row: what a passkey
+   is, and what it does NOT replace, is the question a person has before they have any rows at all. */
+.sec-passkey-why {
+    margin: -2px 0 12px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sec-passkey-empty {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
