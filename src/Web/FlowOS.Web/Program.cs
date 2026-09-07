@@ -454,16 +454,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
 // come back.
 //
-// REGISTERED LAST OF THE THREE BookingCancelled SUBSCRIBERS, AND THAT ORDER IS LOAD-BEARING.
-// OutboxDrainer runs every subscriber for one message inside a SINGLE try (OutboxDrainer.cs:68-78) — there
-// is no per-handler isolation — and DI resolves IEnumerable<IOutboxEventHandler> in registration order. So
-// a handler that throws skips every handler after it for that attempt, and after MaxAttempts = 5 the
-// message is poisoned outright. Put a best-effort NOTIFICATION ahead of the waitlist promotion (#2559) and
-// the refund-owed obligation (DEC-069/#3415) and a transient repository failure silently costs a person
-// their seat and a studio its refund record. Notification last, money and seats first.
-//
-// The handler also catches its own unexpected exceptions for the same reason — order alone protects the
-// handlers after it, not the ones before it, and this is the layer that must never gate them.
+// Used to be registered last of the three BookingCancelled subscribers, and that order used to be
+// load-bearing: OutboxDrainer ran every subscriber for one message inside a single try, so a throwing
+// handler skipped every handler registered after it. OutboxDrainer now isolates each subscriber's
+// failure (#5262) — a throwing handler no longer denies the event to a co-subscriber — so registration
+// order here is no longer a correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
 // #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
 // re-reads settlements fresh, so it catches a payment that settled between the void's read and its
@@ -483,11 +478,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCom
 // a client could pay and nobody at the studio was told. Fanned out over all four rather than one, so cash
 // is announced exactly as reliably as a card (see PaymentHostNotificationHandler for the decision).
 //
-// REGISTERED AFTER THE MONEY HANDLERS ABOVE, AND THAT ORDER IS LOAD-BEARING — same rule as the three
-// BookingCancelled subscribers: OutboxDrainer runs every subscriber for one message inside a SINGLE try
-// with no per-handler isolation, and DI resolves IEnumerable<IOutboxEventHandler> in registration order,
-// so a handler that throws skips every handler after it. A best-effort notification must never sit ahead
-// of the refund-owed obligation these same events carry. Notification last, money first.
+// Used to be registered after the money handlers above, and that order used to be load-bearing — same
+// rule as the three BookingCancelled subscribers: OutboxDrainer ran every subscriber for one message
+// inside a single try with no per-handler isolation, so a throwing handler skipped every handler after
+// it. OutboxDrainer now isolates each subscriber's failure (#5262), so this order is no longer a
+// correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, PaymentCompletedHostNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, PaymentAcceptedHostNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, MonobankPaymentCompletedHostNotificationHandler>();
