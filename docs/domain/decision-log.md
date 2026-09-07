@@ -6157,3 +6157,46 @@ broken one (#4788).
   `TeacherEdgeDeliveryReadGuardTests`'s allowlist plus this entry's own Related list to point at that
   issue.
 
+---
+
+## DEC-125
+- Title: `DocumentSigningRequest` (qualified-signature workflow for #4507) is marker-less, like
+  `Subscription` and `BillingPaymentMethod`
+- Status: Decided
+- Priority: P2
+- Owner: Tesseract (implementation session, 2026-09-08), applying the owner's own settled rulings on
+  #4507 (2026-08-26, 2026-08-27, 2026-09-05) to the aggregate's scope shape
+- Related: DEC-095 (`ConnectionOwner` — the precedent this register entry follows), DEC-115 (the
+  marker-less register itself, `PlatformScopeRatificationGuardTests`), #4507, #4150
+- Context: #4507 asks for a qualified-signature workflow covering the one-time licence contract and a
+  recurring Акт приймання-передачі per confirmed subscription invoice. The counterparty a signature is
+  requested from is a `SubscriptionSubject` — a studio (`TenantId`) or a solo practitioner
+  (`PlatformActorId`) — the exact same discriminated-subject shape `Subscription` and
+  `BillingPaymentMethod` already carry, and for the same reason: a practitioner subject has no tenant,
+  so this aggregate cannot implement `ITenantOwned` without either forcing a null `TenantId` for half its
+  rows or capturing a practitioner subscription's paperwork under a studio it does not belong to
+  (anti-capture, Article II). It is not `IPlatformOwned` either, because a studio counterparty's rows
+  would then wrongly carry no tenant scoping at the query layer. No third existing marker fits, which is
+  exactly the fourth shape DEC-115 describes — a marker-less aggregate root, indistinguishable from one
+  that simply forgot tenancy unless it is registered here and in AGENTS.md.
+- Decision: `DocumentSigningRequest` declares no scope marker. It carries `SubscriptionId` and
+  `SubscriptionSubject` (copied at request time), and tenant isolation for querying it is enforced at the
+  query layer by filtering through `SubscriptionSubject`/`SubscriptionId`, exactly as `Subscription` and
+  `BillingPaymentMethod` already do. A row is added to AGENTS.md's marker-less register in the same
+  change that introduces the type, naming this entry, so `PlatformScopeRatificationGuardTests` passes
+  rather than red the build on an aggregate the guard cannot otherwise distinguish from an omission.
+- Scope note — settled vs. still open on #4507 itself: this entry ratifies only the aggregate's TENANT
+  SCOPE shape. It does not resolve #4507's own remaining open items (the legal-necessity question on
+  #1411, the Act-rendering design, or the Дія.Підпис/file-key provider integrations) — those stay open on
+  the issue and are out of scope for this decision.
+- Constitutional alignment: Article II anti-capture — a practitioner's signing paperwork is never
+  captured under a studio's `TenantId`, matching the same guarantee DEC-095 already gives
+  `PaymentProviderConnection` and `BillingPaymentMethod`.
+- Impacted Docs: `AGENTS.md` → Development Rules → the marker-less aggregate register (row added in the
+  same change as this entry).
+- Risks if Delayed: none distinct from DEC-115's own — an unregistered marker-less aggregate merges only
+  if the architecture guard is bypassed, which this entry and its register row exist to prevent.
+- Next Action: none beyond the AGENTS.md row this entry already requires. `Platform.mmd` should be
+  regenerated (`flowos diagram generate Platform`) once `DocumentSigningRequest` lands, so the derived
+  class diagram does not silently omit it.
+
