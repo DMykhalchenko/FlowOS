@@ -186,7 +186,12 @@ internal static class PublicBookingEndpoints
                         BookerEmailNotConfirmed: !await emailConfirmation.IsConfirmedAsync(actorGuid, ct).ConfigureAwait(false),
                         // #4788 — the phone half of the same gate. The lookup folds in the switch, so this
                         // is false for everyone until the owner turns the gate on.
-                        BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false)),
+                        BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false),
+                        // #5317 — the escape from the email gate above: a proven number is the contact
+                        // channel the gate exists to guarantee, and since DEC-116/DEC-121 it is the account
+                        // key while the email is optional recovery. Read without the gate switch, which is
+                        // why this is a second call rather than a reuse of the one above.
+                        BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false)),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

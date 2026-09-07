@@ -166,7 +166,12 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // (PublicBookingEndpoints' storefront POST, EventDetailClient.RegisterAsync). Admin/host-created and
     // Telegram-bot bookings act on behalf of a client rather than the signed-in person's own account and are
     // unaffected, exactly like tenantBookingClosed's own default.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false)
+    // #5317 — `bookerHasVerifiedPhone` is the ESCAPE from the email gate one paragraph down, and trails
+    // and defaults false for the same reason as every flag above it: a caller that does not resolve it
+    // keeps today's behaviour exactly. It is a separate fact from `bookerPhoneNotConfirmed`, which folds
+    // in the host's opt-in switch and is therefore false both for a verified phone AND for a gate that is
+    // switched off — it cannot answer "is this number proven", only "must I refuse for it".
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false)
     {
         if (tenantSuspended)
         {
@@ -181,7 +186,16 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": account
         // CREATION is still ungated, but booking/enrolling now is. Checked before the instructor/status/time
         // guards below for no particular ordering reason other than matching tenantBookingClosed's position.
-        if (bookerEmailNotConfirmed)
+        //
+        // #5317 — a verified phone SATISFIES this gate. What the gate protects is that a booking reaches a
+        // real contact channel, not that one particular channel was used; since DEC-116/DEC-121 the phone is
+        // the account KEY and the email collected after the code is explicitly OPTIONAL recovery. Refusing
+        // a person whose number is proven because a backup address is unproven refuses them for failing to
+        // do something the product told them was optional — and, worse, sends them to look for a
+        // confirmation link they never asked for. #5135 already carved out "no email at all" for this same
+        // reason; this is the other half of that carve-out, the case where an address was given and left
+        // unproven. The guarantee is unchanged for an account with neither channel proven: it still refuses.
+        if (bookerEmailNotConfirmed && !bookerHasVerifiedPhone)
         {
             throw new InvalidOperationException("booking.email_not_confirmed");
         }

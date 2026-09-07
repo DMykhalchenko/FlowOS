@@ -339,10 +339,18 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
+        // #5317 — read BEFORE the email gate below, because it is what lets a booking past it: a proven
+        // number is the contact channel that gate exists to guarantee, and since DEC-116/DEC-121 the phone
+        // is the account key while the email is optional recovery. Deliberately not the same read as
+        // `phoneUnverifiedAndGated` further down — that one folds in the host's opt-in switch and so cannot
+        // tell a verified number from a switched-off gate.
+        var hasVerifiedPhone = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
+            .HasVerifiedPhoneAsync(actor.Value, cancellationToken).ConfigureAwait(false);
+
         // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
         var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
             .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (!emailConfirmed)
+        if (!emailConfirmed && !hasVerifiedPhone)
             return RegisterOutcome.EmailNotConfirmed;
 
         // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
@@ -395,7 +403,10 @@ public sealed class EventDetailClient : IEventDetailClient
                     BookerEmailNotConfirmed: !emailConfirmed,
                     // #4788 — re-passed for exactly the reason the line above is: the early return is a
                     // belt the caller could forget, the aggregate guard is the lock it cannot.
-                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated),
+                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
+                    // #5317 — re-passed for the same reason as its two neighbours: the early return above
+                    // is a belt, the aggregate guard is the lock.
+                    BookerHasVerifiedPhone: hasVerifiedPhone),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -479,9 +490,13 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #4787 — same gate as RegisterAsync above, for the same reason: joining a waitlist is a
         // commitment the studio makes to a person, so it is gated exactly like booking a seat directly.
+        // #5317 — and it takes the same escape, for the same reason: "gated exactly like booking a seat"
+        // has to keep holding when the booking gate changes, or the waitlist becomes the way around it.
+        var hasVerifiedPhone = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
+            .HasVerifiedPhoneAsync(actor.Value, cancellationToken).ConfigureAwait(false);
         var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
             .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (!emailConfirmed)
+        if (!emailConfirmed && !hasVerifiedPhone)
             return RegisterOutcome.EmailNotConfirmed;
 
         // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
@@ -502,7 +517,15 @@ public sealed class EventDetailClient : IEventDetailClient
                 new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc,
                     // #4350 — same expression as RegisterAsync's SlotStatusIsBookingOpen above: this path
                     // asked nothing either, so a Cancelled or Draft slot's waitlist accepted entries silently.
-                    SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)),
+                    SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                    // #5317 — this path passed NEITHER contact-channel flag, so the early returns above were
+                    // the only thing enforcing the gate here and the aggregate guard was a lock with nothing
+                    // wired to it. RegisterAsync re-passes its flags for exactly this reason (#4787/#4788);
+                    // the waitlist path was simply never brought along. Noticed while making the two paths
+                    // agree on the escape — they could not agree on a rule only one of them stated.
+                    BookerEmailNotConfirmed: !emailConfirmed,
+                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
+                    BookerHasVerifiedPhone: hasVerifiedPhone),
                 cancellationToken).ConfigureAwait(false);
             return RegisterOutcome.Waitlisted;
         }

@@ -62,6 +62,42 @@ public sealed class BookingTests
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
+    // #5317 — a verified phone satisfies the email gate. Since DEC-116/DEC-121 the phone is the account
+    // KEY and the email collected after the code is optional recovery, so an unproven backup address must
+    // not refuse a person whose number is proven.
+    [Fact]
+    public void Create_WhenBookerEmailNotConfirmedButPhoneVerified_CreatesTheBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
+    // #5317 control, and it is the half that keeps the gate a gate: with NEITHER channel proven the
+    // refusal must stand. Without this the test above would pass just as well against a deleted guard.
+    [Fact]
+    public void Create_WhenBookerEmailNotConfirmedAndNoVerifiedPhone_StillThrowsEmailNotConfirmed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: false));
+
+        Assert.Equal("booking.email_not_confirmed", ex.Message);
+    }
+
+    // #5317 — the escape is scoped to the EMAIL gate and must not leak into the phone one. A verified
+    // phone with the phone gate switched on is a contradiction the caller should never produce, but if it
+    // ever does, the phone gate's own refusal is the one that must survive: these are two different facts
+    // (`bookerPhoneNotConfirmed` folds in the host's switch; `bookerHasVerifiedPhone` does not), and
+    // collapsing them is exactly the bug this issue is fixing in the other direction.
+    [Fact]
+    public void Create_WhenPhoneGateRefusesButHasVerifiedPhone_StillThrowsPhoneNotConfirmed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerPhoneNotConfirmed: true, bookerHasVerifiedPhone: true));
+
+        Assert.Equal("booking.phone_not_confirmed", ex.Message);
+    }
+
     // #4788 — the phone gate, the same shape as the email one. Its own error key, deliberately: the two
     // refusals send the person to two different places, and one merged "contact not verified" would tell
     // them neither.

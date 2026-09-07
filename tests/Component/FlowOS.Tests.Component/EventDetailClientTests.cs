@@ -175,7 +175,11 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var notifications = new FakeNotificationRepository();
 
-        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false);
+        // #5317 — `phoneConfirmed: false` is now LOAD-BEARING and is stated rather than inherited. It was
+        // always the fake's default `true` before, so this test was quietly asserting the refusal for an
+        // account whose number IS proven — the exact case that must now be admitted. The refusal it means
+        // to measure is the one where NEITHER channel is proven.
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: false);
 
         var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
 
@@ -197,12 +201,59 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var notifications = new FakeNotificationRepository();
 
-        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false);
+        // #5317 — see the sibling above for why `phoneConfirmed: false` is stated here.
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: false);
 
         var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
         Assert.Empty(clients.Added);
+    }
+
+    // #5317 — the defect this issue fixes, at the surface a person actually meets. An account created by
+    // the phone door (DEC-121) has a proven number and an email that is explicitly OPTIONAL recovery; it
+    // must book. Before the fix this returned EmailNotConfirmed and told the person to look for a
+    // confirmation link they never asked for and could not obtain.
+    [Fact]
+    public async Task RegisterAsync_EmailNotConfirmedButPhoneVerified_Books()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
+    }
+
+    // #5317 — the waitlist half, for the reason the aggregate test gives: if the two disagreed, the
+    // waitlist would be a way around whichever gate was stricter.
+    [Fact]
+    public async Task JoinWaitlistAsync_EmailNotConfirmedButPhoneVerified_DoesNotRefuseOnEmail()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: true);
+
+        // The gate is what this measures, so the proof is that execution gets PAST it: the default fixture
+        // wires a waitlist repository that throws on first touch, and reaching it is only possible once the
+        // email gate has admitted this person. Before the fix the call returned EmailNotConfirmed and the
+        // repository was never touched at all.
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None));
     }
 
     // #4788 — the phone gate, mirroring the email pair above. Its own outcome, because the two refusals

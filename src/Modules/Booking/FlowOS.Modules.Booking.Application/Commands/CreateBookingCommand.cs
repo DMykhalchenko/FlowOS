@@ -45,7 +45,10 @@ public sealed record CreateBookingCommand(
     bool TrialIsDiscounted = false,
     // #4787 — see Booking.Create's bookerEmailNotConfirmed for why this trails and defaults false.
     bool BookerEmailNotConfirmed = false,
-    bool BookerPhoneNotConfirmed = false);
+    bool BookerPhoneNotConfirmed = false,
+    // #5317 — see Booking.Create's bookerHasVerifiedPhone: the escape from the email gate, and a
+    // different fact from BookerPhoneNotConfirmed, which folds in the host's opt-in switch.
+    bool BookerHasVerifiedPhone = false);
 
 public sealed class CreateBookingHandler
 {
@@ -82,7 +85,7 @@ public sealed class CreateBookingHandler
         // #3106 — the membership travels the last step. It was validated above and then dropped; the
         // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
         // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

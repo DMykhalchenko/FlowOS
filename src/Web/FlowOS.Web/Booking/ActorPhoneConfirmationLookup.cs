@@ -41,4 +41,21 @@ public sealed class ActorPhoneConfirmationLookup
         // reading ActorEmailConfirmationLookup takes.
         return !(user?.PhoneNumberConfirmed ?? false);
     }
+
+    /// <summary>True when this account's phone number is verified. Plainly that and nothing else: it does
+    /// NOT consult the gate switch, which is what makes it a different question from
+    /// <see cref="IsUnverifiedAndGatedAsync"/>.</summary>
+    /// <remarks>
+    /// #5317 — the two methods read the same column and answer different questions, so folding them into
+    /// one would be a bug rather than a tidy-up. <c>IsUnverifiedAndGatedAsync</c> answers "must I refuse
+    /// this booking for the phone", and returns false whenever the host has left the phone gate off —
+    /// which is the default, and which makes it indistinguishable from a verified number. The email gate's
+    /// escape needs the opposite reading: it must know the number is genuinely PROVEN before it lets a
+    /// booking past an unconfirmed email, and a switched-off gate proves nothing about anybody.
+    /// </remarks>
+    public async Task<bool> HasVerifiedPhoneAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        var user = await _userManager.FindByIdAsync(actorId.ToString()).ConfigureAwait(false);
+        return user?.PhoneNumberConfirmed ?? false;
+    }
 }
