@@ -247,6 +247,32 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
     }
 
+    // #5229 — a slug that is not even WELL-FORMED. The route captures `[^/]+`, so these reach the
+    // middleware exactly like any other value; before the fix each one threw, because the repository
+    // parsed the raw string inside its EF query predicate and EF re-wrapped the throw as its own
+    // "LINQ parameter expression" message. A crawler, a stale bookmark or a typo produced a 500 with an
+    // internal string in it, on an anonymous surface. Malformed and unknown must be indistinguishable:
+    // telling them apart would also say which shapes are reservable.
+    [Theory]
+    [InlineData("/p/ab")]                    // shorter than the minimum
+    [InlineData("/p/-leading-hyphen")]
+    [InlineData("/p/trailing-hyphen-")]
+    [InlineData("/p/under_score")]
+    [InlineData("/p/спец")]                  // non-ASCII
+    [InlineData("/p/ab/pages/whatever")]     // the same, on the content-page route
+    public async Task MalformedPractitionerSlug_AnswersHttp404_NotAnInternalError(string path)
+    {
+        var response = await _client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // The status alone would pass if the page 404'd for an unrelated reason, so also assert the
+        // body carries none of the EF wrapper's vocabulary — that string is what a visitor saw.
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("LINQ", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", body, StringComparison.OrdinalIgnoreCase);
+    }
+
     // A Draft profile has a slug but is not yet public — same 404 as a slug nobody ever claimed, or the
     // route would leak which unclaimed-looking slugs are actually reserved (spec → Pre-Намір / not found).
     [Fact]

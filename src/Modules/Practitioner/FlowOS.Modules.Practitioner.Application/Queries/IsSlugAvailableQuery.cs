@@ -18,15 +18,14 @@ public sealed class IsSlugAvailableHandler
 
     public async Task<bool> HandleAsync(IsSlugAvailableQuery query, CancellationToken cancellationToken)
     {
-        // Parsed here for the same reason SetSlugHandler parses before its lookup: FindBySlugAsync's EF
-        // implementation calls PractitionerSlug.From inside the predicate, so a malformed candidate would
-        // throw an EF-wrapped exception rather than answer. A shape error is NOT "taken" — it throws the
-        // domain code, and the caller renders it as the message it is.
+        // Throwing parse, same reason as SetSlugHandler: a shape error is NOT "taken", and the editor
+        // shows which rule broke. The repository now requires the parsed value, so this can no longer be
+        // skipped by accident — which is what #5229 was.
         var slug = PractitionerSlug.From(query.Slug);
 
         // Unlike GetPublicProfileBySlugHandler this does NOT filter by status: a Draft or Suspended
         // profile still owns its slug, so a handle held by one is taken, not free.
-        var existing = await _profiles.FindBySlugAsync(slug.Value, cancellationToken).ConfigureAwait(false);
+        var existing = await _profiles.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
         return existing is null || existing.Id == query.ExcludingProfileId;
     }
 }
