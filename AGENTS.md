@@ -122,6 +122,7 @@ Layering: Domain → Application → Infrastructure → UI.
   | `Platform…Subscriptions.Subscription` | owns EITHER a studio or a practitioner and must carry no tenant FK (anti-capture) | DEC-095 (recorded there as the precedent), #3175 |
   | `Platform…Subscriptions.BillingPaymentMethod` | the card-on-file for that subscription, keyed by the same `SubscriptionSubject` | DEC-115, #3180b |
   | `Payments…PaymentProviderConnection` | the connection's subject may be a person rather than a studio | DEC-095/ADR-0019 |
+  | `Platform…Subscriptions.DocumentSigningRequest` | the qualified-signature counterparty is a `SubscriptionSubject` — studio or practitioner, same as `Subscription` | DEC-125, #4507 |
 
   A new marker-less aggregate needs a DEC entry naming it and a row here in the same change. Adopting one of the four markers needs neither — the marker is the declaration, and its guard is the enforcement. **A hard invariant with undocumented exceptions is not an invariant — it is a habit.**
 
