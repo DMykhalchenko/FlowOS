@@ -22,7 +22,7 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 | element | source | rule |
 |---|---|---|
 | **Avatar** | `AvatarRef` (person, not role — #2681) | `FlowAvatar` with the aura/initials fallback. One face across the product. |
-| **Disciplines** | `Disciplines` | the eyebrow line, unchanged |
+| **Disciplines** | `Disciplines` | the eyebrow line (`.prd-hero-ctx`), bounded to `DisciplineSelectionLimit.Max` names + `+N` past it (FlowOS#5318) |
 | **Name** | `DisplayName` | the essence line, unchanged |
 | **City** | `City` | the existing location-pin line, unchanged |
 | **Conducted classes** | sealed attendance occurrences | **omitted entirely when zero** — see below |
@@ -39,6 +39,10 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 Everything above arrives **on the feed row**, through `PractitionerDiscoveryFeedSource`. The sheet does not fetch, and therefore has no loading state — that is the family's law, shared with `SpaceDetail` and `StudentDetail`, and it is why the classes list has no spinner either.
 
 So a new hero field is added to the **projection**, never by calling a client from the sheet. `ProfileHeroClient` assembles a near-identical set for the *own-profile* hero and is deliberately **not** reused here: reusing it would put a fetch inside a sheet the family forbids from fetching.
+
+## Discipline eyebrow bound (FlowOS#5318)
+
+`.prd-hero-ctx` carries no `nowrap`/`overflow`/clamp — unlike `FlowCard`'s `.fc-studio`, which already wraps its own discipline eyebrow in a single-line ellipsis and so needed no change here. A profile with ~40 disciplines (the reported case: QA Probe 4737) wrapped this line freely across eight-plus lines and pushed the practitioner's name down, exactly matching the owner's screenshot (uppercase, `--sumi-3`, 11px — small, sparse, and long). The join is now capped to `DisciplineSelectionLimit.Max` names with `+N` appended past it — display-only, since (unlike the feed row's `StudioName`) nothing searches against this string. A CSS line-clamp on `.prd-hero-ctx` was considered and deliberately deferred: the count cap already resolves the reported case, and ten long discipline names could still wrap onto more than one line — a real but smaller residual than the one reported, left as a follow-up rather than bundled into this fix.
 
 ## Years of practice — shipped (#2818, owner-declared)
 

@@ -280,19 +280,15 @@ public sealed record PractitionerFeedItemDto(
     // person). With no class, the teacher's name IS the essence, same as before #2696.
     string? IEventFeedItem.InstructorName => HasUpcoming ? null : DisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => AvatarRef;
-    string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : DisciplineEyebrow;
+    // #5318 — NOT bounded here (Zenbook's review on PR #5324). `.fc-studio` already carries
+    // `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, so this can never render as a
+    // wall of text — confirmed against the owner's own screenshot, which shows a clean ellipsis
+    // ("Сучасний та…"), not a wrap. This value also feeds FeedPage's search predicate
+    // (`i.StudioName.Contains(_query, ...)`), so truncating it here would have silently broken search
+    // for a discipline past position 10 on a grandfathered profile. The actual bug is in
+    // PractitionerDetail.razor's `.prd-hero-ctx`, which has no such guard.
+    string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : string.Join(" · ", Disciplines);
     string? IEventFeedItem.StudioPhotoUrl => null;
-
-    // #5318 — this eyebrow renders ABOVE the essence line (FlowCard: fc-studio, then fc-title), so an
-    // unbounded join was exactly the reported bug: a profile with ~40 disciplines turned it into a wall
-    // of text that pushed the practitioner's name off the visible card. Bounding the DISPLAY here is
-    // independent of, and a superset of, the SELECTION cap on PractitionerProfile.SetDisciplines/
-    // AddDiscipline — it also covers a profile grandfathered above the cap, which won't shrink until its
-    // next save.
-    private string DisciplineEyebrow =>
-        Disciplines.Count <= DisciplineSelectionLimit.Max
-            ? string.Join(" · ", Disciplines)
-            : string.Join(" · ", Disciplines.Take(DisciplineSelectionLimit.Max)) + $" +{Disciplines.Count - DisciplineSelectionLimit.Max}";
     string? IEventFeedItem.Location => City;
     int IEventFeedItem.CapacityTotal => HasUpcoming ? Classes[0].CapacityTotal : 0;
     int? IEventFeedItem.CapacityBooked => HasUpcoming ? Classes[0].CapacityBooked : null;

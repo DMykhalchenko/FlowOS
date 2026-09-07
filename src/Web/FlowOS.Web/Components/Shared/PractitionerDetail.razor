@@ -9,6 +9,7 @@
    forward movement) rather than opening a second sheet on top of this one — §6b forbids exactly that,
    and the buried-sheet defects (#2488/#2494) are what it forbids it for. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
@@ -39,7 +40,7 @@
                     Size="64" />
 
         <div class="prd-hero-id">
-            <div class="prd-hero-ctx">@string.Join(" · ", Practitioner.Disciplines)</div>
+            <div class="prd-hero-ctx">@DisciplineContext</div>
             <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
 
             <div class="prd-hero-meta">
@@ -141,6 +142,17 @@
     [Parameter] public EventCallback OnInvited { get; set; }
 
     private bool IsStudio => StudioTenantId.HasValue;
+
+    // #5318 — `.prd-hero-ctx` carries no nowrap/overflow/clamp (unlike FlowCard's `.fc-studio`), so this
+    // join was the actual wall-of-text bug: a profile with ~40 disciplines wrapped freely across the
+    // hero and pushed the name down (Zenbook's review on PR #5324 traced it here, off the surface the
+    // first pass of this fix bounded). Truncating is display-only — `Practitioner.Disciplines` is not
+    // used for search here (unlike the feed row's StudioName), so there is nothing else to break.
+    private string DisciplineContext =>
+        Practitioner.Disciplines.Count <= DisciplineSelectionLimit.Max
+            ? string.Join(" · ", Practitioner.Disciplines)
+            : string.Join(" · ", Practitioner.Disciplines.Take(DisciplineSelectionLimit.Max))
+                + $" +{Practitioner.Disciplines.Count - DisciplineSelectionLimit.Max}";
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
