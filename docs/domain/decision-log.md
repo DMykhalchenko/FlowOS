@@ -5926,3 +5926,117 @@ broken one (#4788).
   tasks or to their own rulings: what the code step looks like when the person came back from Telegram
   versus from an SMS, and whether the SMS alternative stays offered to someone who has a working
   Telegram binding already.
+
+## DEC-123
+- Title: Resolves DEC-107 point 5's deferred question (#4953) — who establishes the teacher→student
+  channel-right. Extends DEC-097/DEC-119's chain; amends neither. The student's own booking is the
+  common establisher (DEC-119), manual teacher-establish is the named exception, and the
+  channel-right's delivery/revocation half is deferred because it has no state to defer TO, not
+  merely a missing consumer
+- Status: Decided (design convergence inside DEC-032/DEC-033/DEC-119's already-ratified terms — not a
+  new owner ruling; DEC-107 point 5 framed this explicitly as the trio's own design question, not a
+  tenancy one, and left it to be resolved at this level)
+- Priority: P3
+- Owner: converged 2026-09-07 in team chat by Yoda (QA session), Zenbook and Tesseract, answering
+  #4953's open question (deferred there by DEC-107 point 5); recorded by QA
+- Related: DEC-032 (consent principle), DEC-033 (`Relationships` context, two independent edges),
+  DEC-097 ruling 5 (a studio-derived act does not supply consent for an edge — on consent grounds, not
+  tenancy), DEC-107 point 4/5 (unblocked the trio; deferred this question here), DEC-119 (booking
+  confirmation alone authorizes the no-studio `ClientBase` write), #4953, #2559 (the trio's orphan
+  history), #4908 (Учні withdrawn from the feed pending this)
+- Context: `EstablishTeacherEdgeHandler`/`SeverTeacherEdgeHandler`/`GetStudentsForTeacherHandler` have
+  had no caller since written (`OrphanedHandlerGuardTests.KnownOrphans`); `TeacherStudentEdge.Open()`
+  (`src/Modules/Relationships/.../Aggregates/TeacherStudentEdge.cs`) carries only the EDGE-001 self-edge
+  guard — blueprint §4's option 1 (teacher opens, student's `RevokeChannel()` is the counterweight) is
+  what the aggregate already implements, and DEC-032's consent principle does not reach this edge at
+  all: it governs binding a *tenant-local* record to a platform identity (`LinkedActorId`); this edge
+  binds two already-registered platform actors to each other, so "option 2, strictly per DEC-032" was
+  never actually a derivation from DEC-032 — it would be a new decision amending DEC-033/blueprint §4.
+  Re-measured 2026-09-07, unchanged since the 2026-09-02 thread: all four handlers (Establish, Sever,
+  GetStudentsForTeacher, RevokeRelationshipChannel) remain in `KnownOrphans`.
+
+  Two findings from this convergence change the picture the 09-02 thread had:
+
+  1. **A second, already-shipped and already-ratified caller of `TeacherStudentEdge.Open()` exists.**
+     `AddEventParticipantToClientBaseHandler` (`AddEventParticipantToClientBaseCommand.cs:62`) calls
+     `TeacherStudentEdge.Open(TeacherId, ParticipantActorId)` directly — a different call site from
+     `EstablishTeacherEdgeHandler`. It is invoked by
+     `AddEventParticipantOnVenuelessBookingConfirmedHandler`, an `IOutboxEventHandler` on
+     `Booking.Domain.Events.BookingConfirmed`, registered live at `Program.cs:538`, filtered to
+     venue-less (`TenantId is null`, `Subject.Kind == PlatformActor`) bookings only (#5160/DEC-118/
+     DEC-119). **DEC-119 already ratified this path's consent story**: booking confirmation alone (not
+     attendance) authorizes the write, because it is the student's own authenticated action, satisfying
+     DEC-032 directly. So in the common case — a venue-less booking — the edge already opens itself
+     today, on the *student's* action, with neither a teacher click nor #4953 shipped at all.
+  2. **The student's counterweight is not merely unwired — it has nothing to be wired TO.**
+     `TeacherStudentEdge` persists exactly `Id`, `TeacherId`, `StudentId`, `IsTrusted`, `EstablishedAt`.
+     `RevokeChannel()` raises `RelationshipChannelRevoked` and persists no field — there is no
+     `ChannelRevoked`/similar bool a consumer, a future student screen, or a second call to
+     `RevokeChannel()` itself could ever read to answer "does this teacher currently have channel-right
+     for me?" (`IsTrusted` proves the aggregate can hold a flag fine — this is an omission in the model,
+     not a limitation of it.) Independently verified by two of the three convergence participants
+     reading the aggregate directly. Combined with zero consumers of `RelationshipChannelRevoked` and
+     zero consumers of `TeacherEdgeEstablished` (grepped uncapped, controlled against a bogus symbol
+     that correctly returned 0), and zero occurrences of `INotificationChannel` anywhere in `src/`
+     (the blueprint §4/§13.4 phrase is aspirational, not shipped) — no notification/delivery feature
+     rides on channel-right today, in either direction.
+- Decision:
+  1. **Establisher, reframed as the common case first, per the DEC-119 finding above: the student's own
+     booking is the ordinary establisher**, via `AddEventParticipantToClientBaseHandler` — already
+     shipped, already ratified by DEC-119, unaffected by this entry.
+  2. **`EstablishTeacherEdgeCommand`/`SeverTeacherEdgeHandler` ship as the named exception**, for a
+     relationship formed outside any booking — referral, an offline/walk-in-turned-platform student, a
+     cross-studio contact — where there is no `BookingConfirmed` event to hang consent on. This is
+     option 1 (teacher-initiated, matches the shipped `Open()`/`Sever()` contract with no consent gate
+     beyond the self-edge guard) and is legitimate on the same grounds the 09-02 thread already
+     established: DEC-032 does not reach this platform-to-platform edge, so a teacher opening their own
+     outgoing edge is not a unilateral studio action and needs no new consent mechanism to be
+     constitutional. Both callers open the same aggregate the same way; neither opens the *other* side's
+     edge, and neither requires the other's consent under DEC-032/DEC-033's existing terms.
+  3. **`RevokeRelationshipChannelHandler` and the channel-right delivery mechanism stay out of #4953's
+     scope**, taking the issue's own bullet-3 escape hatch ("свідомо лишається поза скоупом із записаною
+     причиною") — but the recorded reason is precise, not "needs a consumer": wiring the handler alone
+     would not create real protection, because `TeacherStudentEdge` has no persisted state a consumer
+     could ever read. Making the deferred piece real needs (a) an aggregate change — a persisted
+     channel-right/revoked flag, not just an Application-layer handler — and (b) an actual notification
+     consumer, and no delivery pipeline (`INotificationChannel` or equivalent) exists anywhere in `src/`
+     for it to consume into. Building that pipeline now is a disproportionate, separate feature, not a
+     wiring gap in this issue.
+  4. **DEC-119 settles the `ClientBase`-write consent question only — it does NOT settle delivery
+     consent, and this entry does not extend it to.** Consent to appear in a teacher's client base
+     (DEC-119, DEC-032) is a different question from consent to be messaged through the channel-right
+     (still-unbuilt, still deferred by point 3). A future reader must not cite DEC-119 as having already
+     answered the notification question — it has not.
+  5. **Because no code delivers anything on `TeacherEdgeEstablished` or `RelationshipChannelRevoked`
+     today (verified, point 2 above), shipping Establish/Sever now introduces no LIVE spam exposure** —
+     there is no delivery mechanism for it to travel through yet. The exposure is latent, not active: it
+     activates the day someone builds a teacher→student notification feature without also building the
+     persisted revoke state this entry names.
+  6. **Guardrail, shipped as part of #4953 itself, not deferred with the rest:** a new architecture test
+     (sibling to `OrphanedHandlerGuardTests`, applying its own #3664 lesson — enumerate from what is
+     *declared*/reachable in code, never merely from what is *registered*, or the guard is gamed by
+     unregistering one line) that fails if any code outside the `Relationships` module reads a
+     `TeacherStudentEdge` for a delivery/notification purpose while `TeacherStudentEdge` still has no
+     persisted revoked state and `RelationshipChannelRevoked` still has no consumer. This is what keeps
+     point 3's deferral from silently expiring the day a future notification feature ships without
+     anyone having read this entry — the same failure `AGENTS.md` → *Evidence* names as "written three
+     times is not written."
+- Constitutional alignment: Article II (channel-right stays a grant, never contact data — unaffected by
+  either caller); RES-009 (edge ≠ ledger; edge ≠ occurrence — unaffected); DEC-032 anti-capture (both
+  callers of `Open()` are the owning actor's own action — the student's confirmed booking or the
+  teacher's own click — never a studio's).
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §4 (note the DEC-119 auto-path as the
+  common-case second caller of `Open()`, teacher-establish as the named exception) and §13.4 (note
+  channel-right delivery is *unbuilt*, not merely unwired — a stronger claim than the current text
+  makes); `docs/ui/pages/me/feed/spec.md` L269 (restore «Учні» to the role inventory once the trio
+  ships; the row-law/welcomed-history bullets stay under Discrepancies until channel-right delivery —
+  separate, tracked below — actually ships) and `component-canon.md` §6a.
+- Risks if Delayed: the four handlers keep teaching "known orphan" as a permanent state rather than a
+  pending one; `AddEventParticipantToClientBaseHandler`'s automatic edges keep accumulating with the
+  trio's own read/manage side still absent, so a teacher who already has students via the booking path
+  still cannot see or manage them from any screen.
+- Next Action: implement #4953 — wire Establish/Sever/GetStudentsForTeacher (decision 1/2), add the
+  guardrail test (decision 6), leave Revoke out of scope citing this entry (decision 3/4). File a
+  separate follow-up issue for "teacher↔student channel-right delivery" (persisted revoked flag + a
+  real consumer + whatever notification pipeline it needs), referencing this entry, before the guardrail
+  test's exception is ever touched.
