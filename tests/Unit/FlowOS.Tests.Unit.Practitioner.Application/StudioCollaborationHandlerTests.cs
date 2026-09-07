@@ -225,17 +225,6 @@ public sealed class StudioCollaborationHandlerTests
     }
 
     [Fact]
-    public async Task GetCollaboration_ReturnsNullForUnknownId()
-    {
-        var collabRepo = new FakeStudioCollaborationRepository();
-
-        var result = await new GetCollaborationHandler(collabRepo)
-            .HandleAsync(new GetCollaborationQuery(CollaborationId.New()), CancellationToken.None);
-
-        Assert.Null(result);
-    }
-
-    [Fact]
     public async Task GetCollaborationsByTenant_ReturnsMatchingCollaborations()
     {
         var (_, collabRepo, _) = await SetupActiveProfileAndInviteAsync();

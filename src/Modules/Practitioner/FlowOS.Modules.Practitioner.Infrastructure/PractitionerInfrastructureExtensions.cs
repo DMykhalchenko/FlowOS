@@ -136,7 +136,6 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<ResumeCollaborationHandler>();
         services.AddScoped<EndCollaborationHandler>();
         services.AddScoped<GrantPorukaHandler>();
-        services.AddScoped<GetCollaborationHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
         services.AddScoped<GetCollaborationsByTenantHandler>();
         services.AddScoped<GetIsIndependentPractitionerHandler>();
