@@ -97,6 +97,12 @@
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Вхід через Google недоступний на цій інсталяції.</value>
   </data>
+  <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
+    <value>Підтвердити в Telegram</value>
+  </data>
+  <data name="SignIn.SendSmsInstead" xml:space="preserve">
+    <value>Надіслати код у SMS</value>
+  </data>
   <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
     <value>Вхід через Telegram недоступний на цій інсталяції.</value>
   </data>
