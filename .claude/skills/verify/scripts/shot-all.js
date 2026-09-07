@@ -63,7 +63,11 @@ async function main() {
     await send('Network.clearBrowserCookies');            // fresh session per account
     if (!acct) { return; }                                 // public — no login
     await nav(send, base + '/me/feed'); await sleep(1200);
-    await fillAndSubmitLogin(send, acct.email, acct.password);
+    // #5281 — read the result. Cookies were just cleared, so there MUST be a door here; anything
+    //    else means the sweep is about to photograph pages as the wrong person (or as nobody).
+    const loginResult = await fillAndSubmitLogin(send, acct.email, acct.password);
+    if (loginResult === 'already-signed-in')
+      console.warn(`WARNING: cookies were cleared but no sign-in door appeared for ${acct.email} — the rest of this account's sheet is NOT authenticated`);
     await sleep(3200);
     // Disciplines hard-gate (#3287) — routed through _cdp.js's shared passDisciplinesGate, not a
     // second inline copy of its selector. #4347 — this file used to carry its OWN copy of the

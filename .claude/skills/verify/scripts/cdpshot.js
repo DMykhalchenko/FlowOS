@@ -82,8 +82,14 @@ async function main() {
     // 1) go somewhere that requires auth → app redirects to the login page
     await nav(send, base + '/me/feed');
     await sleep(1500);
-    // 2) fill + submit the login form (works for a standard POST form; also dispatches input events for Blazor)
-    await fillAndSubmitLogin(send, email, pass);
+    // 2) sign in through the auth sheet. #5281 — the return value is READ now: this line used to
+    //    discard it, so when DEC-121 moved the email field the helper reported 'no-form' every run and
+    //    every PNG this shooter produced was of the sign-in page, with nothing said. The helper throws
+    //    on a door it cannot drive; 'already-signed-in' here means the redirect never reached one,
+    //    which is worth naming rather than shooting past.
+    const loginResult = await fillAndSubmitLogin(send, email, pass);
+    if (loginResult === 'already-signed-in')
+      console.warn(`WARNING: no sign-in door at /me/feed — shooting as whoever the session already is, NOT as ${email}`);
     await sleep(3500);
 
     // 2b) disciplines hard-gate (#176) — see _cdp.js's passDisciplinesGate for the click sequence and

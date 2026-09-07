@@ -193,20 +193,69 @@ async function clickSelector(send, selector, nth = 0) {
   return true;
 }
 
-// fillAndSubmitLogin(send, email, pass) — sets `input[name=Email]`/`input[name=Password]` (dispatching
-// input+change so Blazor's binding sees it), then clicks `button.adk-confirm` if present or submits
-// `form#af`/the input's own form otherwise. Returns 'no-form' when neither input exists (already
-// signed in), 'ok' once submitted.
+// fillAndSubmitLogin(send, email, pass) — signs in through the door as it exists TODAY and VERIFIES
+// it worked. Returns 'already-signed-in' when there is no door on the page, 'ok' once the door has
+// actually cleared. THROWS when a door is present and cannot be driven — see why below.
+//
+// #5281 — this used to set a bare `input[name="Email"]` on /account/sign-in and return 'no-form' when
+// it found none. DEC-121 retired that field: the door is ONE phone input, and email/password now live
+// inside the auth sheet, two real clicks away. So the selector matched nothing on every run, and
+// 'no-form' — the string that now meant "the door changed under us" — was the SAME string callers
+// read as "already signed in". cdpshot.js and shot-all.js discarded the value and photographed the
+// sign-in page; claims.js evaluated Definition-of-Done claims against a logged-OUT page. Measured
+// 2026-09-07: the same probe landed on /account/sign-in with 0 ring tabs through this helper, and on
+// the host facet with 16 ring cells through a sheet-aware sign-in.
+//
+// Two rules this shape now obeys, both learned here before and applied to passDisciplinesGate but not
+// to the login (#4347): it CHECKS ITS OWN EFFECT rather than assuming the submit worked, and it makes
+// the failure loud. Throwing is deliberate — 16 scripts call this and most discard the result, so a
+// returned error code would reproduce the exact silence this issue is about. A crashed run is cheap;
+// a green run that measured a logged-out page is not.
+//
+// The sheet is opened with REAL CDP clicks (clickSelector), not el.click(): the dock key and the
+// provider row are Blazor Server handlers and ignore an untrusted synthetic event.
+const SIGNIN_PHONE_FIELD = 'input[name="PhoneNumber"]';
+const SIGNIN_SHEET_KEY = '.adk:not(.adk-confirm)';
+const SIGNIN_SHEET_EMAIL_ROW = '.auth-sheet .auth-prov';
+const SIGNIN_EMAIL_FIELD = '.auth-sheet #af-email input[name="Email"]';
+const SIGNIN_PASSWORD_FIELD = '.auth-sheet #af-email input[name="Password"]';
+
 async function fillAndSubmitLogin(send, email, pass) {
-  return await evaluate(send, `(() => {
-    const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
-    if (!e || !p) return 'no-form';
+  const atDoor = await evaluate(send, `!!document.querySelector(${JSON.stringify(SIGNIN_PHONE_FIELD)})`);
+  if (atDoor !== true) {
+    // No door on this page. That is either "already signed in" or "this page is not the sign-in page",
+    // and both are the caller's business, not a failure of this helper.
+    return 'already-signed-in';
+  }
+
+  await clickSelector(send, SIGNIN_SHEET_KEY);
+  await sleep(500);
+  if (await evaluate(send, `!!document.querySelector(${JSON.stringify(SIGNIN_SHEET_EMAIL_ROW)})`) !== true)
+    throw new Error(`fillAndSubmitLogin: the auth sheet did not open — no ${SIGNIN_SHEET_EMAIL_ROW} after clicking ${SIGNIN_SHEET_KEY}`);
+
+  await clickSelector(send, SIGNIN_SHEET_EMAIL_ROW);
+  await sleep(500);
+
+  const filled = await evaluate(send, `(() => {
+    const e = document.querySelector(${JSON.stringify(SIGNIN_EMAIL_FIELD)});
+    const p = document.querySelector(${JSON.stringify(SIGNIN_PASSWORD_FIELD)});
+    if (!e || !p) return 'no-fields';
     const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
     set(e, ${JSON.stringify(email)}); set(p, ${JSON.stringify(pass)});
-    const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
-    if (b) b.click(); else if (f) f.submit();
-    return 'ok';
+    (e.closest('form') || document.querySelector('#af-email'))?.submit?.();
+    return 'submitted';
   })()`);
+  if (filled !== 'submitted')
+    throw new Error(`fillAndSubmitLogin: email/password not found inside the auth sheet (${SIGNIN_EMAIL_FIELD})`);
+
+  // The claim: the door is GONE. Asserting only that we submitted would pass on wrong credentials, on
+  // a validation refusal, and on a form that never posted — every way this can silently not work.
+  for (let waited = 0; waited < 12000; waited += 400) {
+    await sleep(400);
+    if (await evaluate(send, `!document.querySelector(${JSON.stringify(SIGNIN_PHONE_FIELD)})`) === true)
+      return 'ok';
+  }
+  throw new Error(`fillAndSubmitLogin: submitted as ${email} but the sign-in door is still on screen after 12s — wrong credentials, or the post never landed`);
 }
 
 async function isDisciplinesGateActive(send) {
