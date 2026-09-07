@@ -80,7 +80,10 @@
    with, NOT to outrank the code field that is this screen's primary since #5322: the screen carries
    two numbers travelling in opposite directions, and giving them equal weight makes them a puzzle. */
 .tg-confirm {
-    margin: 0;
+    /* Pulled up against «Відкрити Telegram»: the link and these digits are ONE path (open the bot,
+       send the number), and .auth-view's uniform 16px gap spaced them as though they were two
+       unrelated lines. Proximity, not decoration. */
+    margin: -10px 0 0;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: 13px;
     color: var(--sumi-3, #897e6c);
