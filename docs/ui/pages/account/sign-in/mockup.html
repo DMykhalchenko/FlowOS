@@ -65,6 +65,9 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
 .auth-dock button:hover { color:var(--sumi-2); }
 .auth-dock button:active { background:var(--key-press); transform:translateY(1.5px); }
 .auth-dock button.adk-confirm { color:var(--take); }
+/* DEC-122 — the SMS alternative: present, quiet, and never competing with the confirm key. */
+.auth-alt { margin:.75rem 0 0; text-align:center; font-size:.875rem; }
+.auth-alt a { color:var(--ink-2, #7a7168); text-decoration:underline; text-underline-offset:2px; }
 .auth-dock button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 /* Privacy caption floats just above the dock. */
 .auth-foot { position:fixed; left:50%; transform:translateX(-50%); bottom:88px; width:min(400px,calc(100% - 32px)); text-align:center; font-size:10px; color:var(--sumi-4); }
@@ -117,6 +120,13 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
       <div class="state-panel is-active" data-state="ready">
         <h1 class="page-title">Sign in</h1>
         <div class="flow-field"><label>Phone number</label><input type="tel" placeholder="+380 50 123 45 67"></div>
+        <!-- DEC-122 (owner ruling 2026-09-07) — TELEGRAM is the branch the door leads with, and the SMS
+             alternative sits under it FROM THE FIRST PAINT rather than appearing after a failure. It is a
+             choice the person makes, never a fallback the server picks: the commonest reason Telegram
+             "does not work" is that the person does not have it, which no channel-health check can see.
+             The confirm key below carries the primary branch; this is the secondary, so it is a quiet
+             text link and not a second dock key (two lit keys would make neither one primary). -->
+        <p class="auth-alt"><a href="#">Send an SMS code instead</a></p>
         <div class="auth-util">
           <div class="auth-lang-theme">
             <span class="lang-sep"><button aria-current="true">EN</button><span class="sep">|</span><button>UA</button></span>
@@ -128,7 +138,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         </div>
         <div class="auth-dock">
           <button><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Other ways</span></button>
-          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Next</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Confirm in Telegram</span></button>
         </div>
         <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
