@@ -3690,7 +3690,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Confirm in Telegram</value>
   </data>
   <data name="TelegramWaiting.Lede" xml:space="preserve">
-    <value>Open Telegram and press Start. Leave this page open — it finishes the sign-in for you.</value>
+    <value>Confirm your sign-in.</value>
+  </data>
+  <data name="TelegramWaiting.CodeHint" xml:space="preserve">
+    <value>If you already have a chat with our bot, the code is already there. If you do not, open Telegram and we will recognise you without a code.</value>
+  </data>
+  <data name="TelegramWaiting.Confirm" xml:space="preserve">
+    <value>Confirm</value>
   </data>
   <data name="TelegramWaiting.Waiting" xml:space="preserve">
     <value>Waiting for Telegram…</value>

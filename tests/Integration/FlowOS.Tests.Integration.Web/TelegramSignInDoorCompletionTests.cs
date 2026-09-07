@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
@@ -231,6 +232,12 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
     private readonly string _dbSeed = "tg-signin-door-" + Guid.NewGuid().ToString("N");
 
     public CapturingPlatformTelegramBotSender Bot { get; } = new();
+
+    /// #5322 — the key's own branch must never buy an SMS (DEC-122 ruling 3: the person chose Telegram,
+    /// and the alternative is one key away on the door). That is an ABSENCE, so it needs a sender that
+    /// would have recorded the send had one happened; the real one is unconfigured under Test and would
+    /// make the assertion pass for the wrong reason.
+    public SwitchableSmsSender Sms { get; } = new();
     public InMemoryPlatformTelegramBindingRepository Bindings { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConfiguration =
@@ -280,6 +287,9 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
             SwapForInMemory<PlatformDbContext>(services, inMemoryProvider, _dbSeed);
             SwapForInMemory<RelationshipsDbContext>(services, inMemoryProvider, _dbSeed);
             SwapForInMemory<TelegramDbContext>(services, inMemoryProvider, _dbSeed);
+
+            services.RemoveAll<ISmsSender>();
+            services.AddSingleton<ISmsSender>(Sms);
 
             services.RemoveAll<IPlatformTelegramBotSender>();
             services.AddSingleton<IPlatformTelegramBotSender>(Bot);

@@ -9,13 +9,35 @@
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | TRC-UI-AUTH-001 |
-| **Status** | shipped — FlowOS#5304 |
+| **Status** | shipped — FlowOS#5304, code step added #5322 |
 
 ## Purpose
 
 Step two of the Telegram door (DEC-122 ruling 1). The person has pressed «Підтвердити в Telegram» on
-[`/account/sign-in`](../sign-in/spec.md); this is where their browser waits while they press Start in
-Telegram, and it is what finishes the sign-in when they come back.
+[`/account/sign-in`](../sign-in/spec.md); this is where their browser waits, and it is what finishes the
+sign-in.
+
+**There are two ways to finish here, and which one a person uses is decided by something the screen
+never asks and never shows (#5322).** If the number they typed already keys an account holding an
+active `PlatformTelegramBinding`, the door has already sent a code into that existing chat — so they
+type six digits here and never leave the browser. If it does not, no code was sent, and «Відкрити
+Telegram» is their path exactly as before. **The screen is identical for both**, because a screen that
+differed would answer «is this number registered, and does that person use Telegram» to anyone who
+typed a number (#5249, DEC-122 ruling 3) — the same reason the door's own step one says nothing.
+
+That is what #5322 was filed about, in the owner's words: «при входе каждый раз нужно добавлять бота»,
+«добавление бота открывает всегда плюс одну вкладку», «для возвращения нужно открыть обратно браузер и
+найти вкладку». All three are one cause — the trip to Telegram was unconditional, for people whose
+chat with the bot already existed and whom the bot could simply message. Nothing about the trip was
+broken; it was **required when it did not need to be**, at the one door DEC-121 leaves every user of
+the product.
+
+**Why a code and not a tap.** The obvious cheaper design — push the deep link into the existing chat,
+one tap, no typing — is the one thing this must never do. The link finishes the sign-in *in the browser
+that minted it*, so a link the SERVER sends on a typed number would let anyone type a stranger's number
+and have one tap sign **the typist's** browser in as them. A code carries the opposite property: it is
+useless to whoever did not also have the browser. The extra six digits are what buys that, and they are
+still fewer actions than the trip they replace.
 
 **It exists because the browser cannot be sent away.** `TelegramSignInEndpoints.StartAsync` mints a code
 and writes a session-secret cookie into *this* browser, and `…/complete` — the only request that can
@@ -31,12 +53,24 @@ path no person can take.
 
 ## Component inventory
 
-Copy → `.auth-util` → `AuthDock`, the canon order this funnel already uses. Vocabulary:
+Copy → **code field** → `.auth-util` → `AuthDock`, the canon order this funnel already uses.
+Vocabulary: **`FlowLineField`** (the code, `autocomplete="one-time-code"`, `inputmode="numeric"`,
+`MaxLength=6` — the same field the door's own code step renders, not a second one) ·
 **[`AuthLangTheme`](../../../components/AuthLangTheme/spec.md)** · **`AuthDock`** — two keys, «Назад»
-(`.adk`, back to the door) and «Відкрити Telegram» (`.adk .adk-confirm`, the primary) · **`.auth-alt`**
-— the same quiet text link the door uses for its SMS alternative, here carrying the manual completion.
+(`.adk`, back to the door) and «Підтвердити» (`.adk .adk-confirm`, the primary) · **`.auth-alt`** — the
+same quiet text link the door uses for its SMS alternative, here carrying «Відкрити Telegram» and the
+manual completion.
 
-No fields: there is nothing to type on this screen.
+**The dock's primary changed hands in #5322, and the dock stayed at two keys.** «Відкрити Telegram» was
+the lit key while it was the only way to finish; it is now the path for the smaller half of the people
+on this screen, and it moved to `.auth-alt` for the reason the door states about its own SMS
+alternative — two lit keys make neither one primary. A third key was not considered: `AuthDock` is a
+two-key dock (DEC-121), and «minimise the actions» (owner ruling 2026-09-07) is not served by a screen
+that offers three.
+
+The Telegram link keeps a **44px hit area** as `.auth-alt` (the class already sets one) — demoting a
+control in the visual hierarchy must never demote it in the ergonomic one, since for a person with no
+chat yet it remains the only way through.
 
 `.auth-alt` follows the dock in DOM order, which reads two ways by width and both are right: the dock
 is `position: fixed` on mobile, so the quiet link floats above it; at ≥768px the dock is static inside
@@ -46,7 +80,10 @@ the card and the link sits below it, exactly where the door puts its own `.auth-
 
 | Element | Behaviour |
 |---|---|
-| «Відкрити Telegram» | `href="https://t.me/<bot>?start=<code>"` with **`target="_blank" rel="noopener"`**. The `_blank` is the fix, not a nicety — see Purpose. |
+| code field | Posts to **`/account/sign-in/phone/confirm`** — the door's own step two, unchanged and unaware of which screen submitted it. The number is read from the sealed `HttpOnly` pending-registration cookie the door wrote, never from this page, so nothing here has to carry it and nothing here can be made to lie about it. |
+| «Підтвердити» | Submits that form. Its outcomes are step two's outcomes: the number resolves to an account → signed in; it does not → the account is created with `PhoneNumberConfirmed = true`. |
+| a code that never arrives | The honest state for a person with no chat yet, and it is why the field is not `required` in the sense of being the only way out: they use «Відкрити Telegram» below it and the poll finishes for them. The hint says which case is which **as a rule**, never about this number. |
+| «Відкрити Telegram» (`.auth-alt`) | `href="https://t.me/<bot>?start=<code>"` with **`target="_blank" rel="noopener"`**. The `_blank` is the fix, not a nicety — see Purpose. |
 | status line (`#tg-wait`) | `role="status" aria-live="polite"`, and it has **one** wording. Polls `/account/telegram-signin/status?code=…` every 2s from `wwwroot/js/telegram-signin-waiting.js`; on `Ready` it navigates to the completion, on `Dead` it navigates back to the door with `?error=telegram_link_expired`. |
 | «Я підтвердив у Telegram» (`.auth-alt`) | A plain link to `/account/telegram-signin/complete?code=…`. The floor under the poll: a browser that blocks the fetch must still be able to finish. |
 | «Назад» | `/account/sign-in`. A person who opened Telegram and changed their mind would otherwise have no exit but browser Back. |
@@ -89,11 +126,13 @@ read "not resolved" as "over" would give up mid-registration.
 | empty | N/A. |
 | waiting on an external actor | **the page's whole subject** — the status line, polite-live. |
 | mutation success | leaves the page: a real navigation to `…/complete`, which issues the cookie and routes on to `/me/feed` or `/account/secure-your-account`. |
+| validation failure | the code step's own error codes (`otp_expired`, `otp_attempts_exceeded`, `otp_code_required`, …) — `/account/sign-in/phone/confirm` redirects to the DOOR with them, which is where that copy already lives (`../sign-in/spec.md`). This page deliberately does not grow a second copy of it: one wording per failure, on the surface that already words it. |
 | mutation failure | leaves the page: the poll's `Dead`, and the completion's own refusals, land on the door with `telegram_link_expired` / `telegram_session_lost` / `telegram_no_account`. |
 | unavailable | no `?code=` → the door with `telegram_session_lost`; bot not configured → `telegram_unavailable`. Neither gets copy of its own here: both are someone who arrived by hand or on a stale bookmark, and starting again is the only thing either can do. |
 
 ## Discrepancies / backlog
 
+- **A person who has an account but NO Telegram binding is still stuck on this screen's Telegram path**, and #5322 does not change that: no code is sent (there is no chat to send it into), and the deep link ends at `TelegramSignInRegistration`, which refuses because the key already resolves (`TelegramSignInRegistration.cs`, and the note in [`../sign-in/spec.md`](../sign-in/spec.md)). Their way in is the door's SMS alternative. Recorded here because this screen is now where that dead end is most visible — a code field they cannot fill and a link that cannot finish — not because it was introduced here.
 - **The deep link is not opened automatically.** A `window.open` on page load is a popup, and browsers
   block it — so the person taps once here. Removing that tap means minting the code before the door
   renders (so the key itself can be an `<a target="_blank">` under the person's own gesture), which
