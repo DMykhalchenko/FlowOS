@@ -81,15 +81,15 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         return Task.CompletedTask;
     }
 
-    public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+    public Task<PractitionerProfile?> FindBySlugAsync(PractitionerSlug slug, CancellationToken cancellationToken)
     {
-        // Mirrors EfPractitionerProfileRepository, which calls PractitionerSlug.From INSIDE its query
-        // predicate and therefore throws on a malformed slug. Without this the double answers politely
-        // where production throws, and a test asserting the right error code passes for the wrong reason
-        // (#5129 review).
+        // The parse that used to live here — mirroring an EF predicate that called PractitionerSlug.From
+        // inside itself — is gone with the thing it mirrored (#5229). A malformed value can no longer
+        // reach this method in production either, so a double that threw here would now be doubling
+        // behaviour that does not exist. The parse, and the decision about what a malformed handle
+        // MEANS, belong to the caller and are tested there.
         FindBySlugCalls++;
-        var parsed = PractitionerSlug.From(slug);
-        var profile = _store.Values.FirstOrDefault(p => p.Slug.Value == parsed.Value);
+        var profile = _store.Values.FirstOrDefault(p => p.Slug.Value == slug.Value);
         return Task.FromResult(profile);
     }
 

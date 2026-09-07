@@ -9,7 +9,13 @@ public interface IPractitionerProfileRepository
 {
     Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken);
     Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken);
+    // #5229 — takes the parsed value, not a raw string. The EF implementation used to call
+    // PractitionerSlug.From INSIDE the query predicate, so a malformed slug threw there and EF re-wrapped
+    // it as its own "LINQ parameter expression" InvalidOperationException — not a domain error code, and
+    // on the anonymous /p/{slug} route not even an error the visitor caused. #5228 fixed two callers by
+    // parsing first and left the trap; a third and fourth caller then walked into it. The type is the fix:
+    // a caller cannot reach this method without having decided what a malformed slug means to it.
+    Task<PractitionerProfile?> FindBySlugAsync(PractitionerSlug slug, CancellationToken cancellationToken);
     Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken);
     Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
         IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take,

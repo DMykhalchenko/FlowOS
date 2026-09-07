@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -122,7 +123,7 @@ public sealed class RentChargeClientTests
 
         public Task<PractitionerProfile?> FindAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId id, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+        public Task<PractitionerProfile?> FindBySlugAsync(PractitionerSlug slug, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken)
             => throw new NotSupportedException();

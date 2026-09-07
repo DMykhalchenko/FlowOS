@@ -71,6 +71,27 @@ public readonly record struct PractitionerSlug
         return new PractitionerSlug(slug);
     }
 
+    // #5229 — for callers to whom a malformed slug is not an error but a 404. The public profile route
+    // and the existence middleware take whatever is between the slashes (`^/p/(?<slug>[^/]+)/?$`), so
+    // "/p/ab" and "/p/спец" are ordinary internet traffic, not a user mistake to explain. Those paths
+    // need an answer, not a throw; From() stays the form for the editor, which must say WHICH rule the
+    // handle broke. Same rules, one implementation — a second regex here is how the two would drift.
+    public static bool TryFrom(string? raw, out PractitionerSlug slug)
+    {
+        slug = default;
+
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var candidate = raw.Trim().ToLowerInvariant();
+
+        if (candidate.Length < 3 || candidate.Length > 60 || !ValidPattern.IsMatch(candidate))
+            return false;
+
+        slug = new PractitionerSlug(candidate);
+        return true;
+    }
+
     // Derives a slug from a display name — caller must still check uniqueness.
     public static PractitionerSlug Derive(string displayName)
     {

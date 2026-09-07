@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
@@ -220,7 +221,12 @@ internal sealed class PublicSurfaceExistenceMiddleware
         var practitionerPageMatch = PractitionerContentPageRoute.Match(path);
         if (practitionerPageMatch.Success)
         {
-            var profile = await practitioners.FindBySlugAsync(practitionerPageMatch.Groups["slug"].Value, cancellationToken)
+            // #5229 — the route captures `[^/]+`, so this is handed anything without a slash. A value
+            // that is not a slug names no profile, which is what this method reports: false, not a throw.
+            if (!PractitionerSlug.TryFrom(practitionerPageMatch.Groups["slug"].Value, out var pageOwnerSlug))
+                return false;
+
+            var profile = await practitioners.FindBySlugAsync(pageOwnerSlug, cancellationToken)
                 .ConfigureAwait(false);
             if (profile is not { Status: PractitionerStatus.Active })
                 return false;
@@ -233,7 +239,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
         var practitionerMatch = PractitionerProfileRoute.Match(path);
         if (practitionerMatch.Success)
         {
-            var profile = await practitioners.FindBySlugAsync(practitionerMatch.Groups["slug"].Value, cancellationToken)
+            if (!PractitionerSlug.TryFrom(practitionerMatch.Groups["slug"].Value, out var profileSlug))
+                return false;
+
+            var profile = await practitioners.FindBySlugAsync(profileSlug, cancellationToken)
                 .ConfigureAwait(false);
             return profile is { Status: PractitionerStatus.Active };
         }

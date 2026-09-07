@@ -19,8 +19,8 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.ActorId == actorId, cancellationToken);
 
-    public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
-        => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Slug == PractitionerSlug.From(slug), cancellationToken);
+    public Task<PractitionerProfile?> FindBySlugAsync(PractitionerSlug slug, CancellationToken cancellationToken)
+        => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Slug == slug, cancellationToken);
 
     // Disciplines is stored as JSONB, and EF Core cannot translate a predicate over a JSONB-owned
     // collection — exactly the limitation SearchAsync below already documents and works around. This

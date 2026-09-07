@@ -126,6 +126,49 @@ public sealed class SlugHandlerTests
             .HandleAsync(new IsSlugAvailableQuery(draft.Slug.Value, mine.Id), CancellationToken.None));
     }
 
+    // #5229 — the public route's own reading of a malformed handle. /p/{slug} is anonymous and its
+    // route captures anything without a slash, so "not a handle" is ordinary traffic, not a mistake to
+    // report: it must answer exactly as an unowned handle does, and must not reach the repository at
+    // all. Before this, the raw string went into a query predicate that parsed it, and EF re-wrapped
+    // the throw as its own "LINQ parameter expression" message — which the page then showed a visitor.
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("-hanna")]
+    [InlineData("hanna_kyiv")]
+    [InlineData("спец")]
+    [InlineData("")]
+    public async Task GetPublicProfileBySlug_AnswersNotFoundForAMalformedHandle_WithoutThrowing(string slug)
+    {
+        await AddProfileAsync("Hanna Yoga");
+        var before = _repository.FindBySlugCalls;
+
+        var result = await new GetPublicProfileBySlugHandler(_repository)
+            .HandleAsync(new GetPublicProfileBySlugQuery(slug), CancellationToken.None);
+
+        Assert.Null(result);
+
+        // Not merely "no exception": the lookup must not happen. A handler that parsed and then queried
+        // anyway would pass the null assertion while still putting an unparsed value on the wire.
+        Assert.Equal(before, _repository.FindBySlugCalls);
+    }
+
+    // The control for the theory above. Without it, a handler that returned null unconditionally — or
+    // one whose TryFrom refuses everything — would satisfy every case there and look correct.
+    [Fact]
+    public async Task GetPublicProfileBySlug_StillFindsAnActiveProfileByAWellFormedHandle()
+    {
+        var profile = await AddProfileAsync("Hanna Yoga");
+        // Activation requires a discipline (practitioner.at_least_one_discipline_required) — the first
+        // draft of this control skipped it and the domain refused, which is the invariant working.
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
+        profile.Activate();
+
+        var result = await new GetPublicProfileBySlugHandler(_repository)
+            .HandleAsync(new GetPublicProfileBySlugQuery(profile.Slug.Value), CancellationToken.None);
+
+        Assert.NotNull(result);
+    }
+
     private async Task<PractitionerProfile> AddProfileAsync(string displayName)
     {
         var profile = PractitionerProfile.Create(new PlatformActorId(Guid.NewGuid()), displayName);

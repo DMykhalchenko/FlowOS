@@ -112,4 +112,48 @@ public sealed class PractitionerSlugTests
         Assert.NotEqual("000", slug1.Value);
         Assert.NotEqual("000", slug2.Value);
     }
+
+    // #5229 — TryFrom is the non-throwing form the anonymous routes need. The risk it introduces is a
+    // SECOND ruleset: if it ever disagrees with From, /p/{slug} and the handle editor stop meaning the
+    // same thing by "a handle". These pin the agreement rather than TryFrom's answers in isolation.
+    [Theory]
+    [InlineData("hanna-kyiv")]
+    [InlineData("HANNA-KYIV")]   // From lower-cases; TryFrom must too
+    [InlineData("  hanna  ")]    // and trim
+    [InlineData("abc")]          // the shortest legal handle
+    public void TryFrom_AcceptsExactlyWhatFromAccepts_AndNormalisesTheSameWay(string raw)
+    {
+        Assert.True(PractitionerSlug.TryFrom(raw, out var tried));
+        Assert.Equal(PractitionerSlug.From(raw).Value, tried.Value);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    [InlineData("ab")]           // too short
+    [InlineData("-hanna")]       // may not start with a hyphen
+    [InlineData("hanna-")]       // nor end with one
+    [InlineData("hanna_kyiv")]   // underscore is not in the pattern
+    [InlineData("спец")]         // non-ASCII: the /p/{slug} route hands this straight through
+    public void TryFrom_RefusesWhatFromThrowsOn_WithoutThrowing(string? raw)
+    {
+        Assert.False(PractitionerSlug.TryFrom(raw, out var tried));
+        Assert.Equal(default, tried);
+
+        // The control: From must genuinely reject the same input. Without this the theory would pass
+        // for a TryFrom that refuses everything, which is the failure mode a bool-returning parse has.
+        if (raw is not null)
+            Assert.ThrowsAny<InvalidOperationException>(() => PractitionerSlug.From(raw));
+    }
+
+    [Fact]
+    public void TryFrom_AcceptsTheLongestLegalHandle_AndRefusesOneCharacterMore()
+    {
+        var sixty = new string('a', 60);
+
+        Assert.True(PractitionerSlug.TryFrom(sixty, out var ok));
+        Assert.Equal(sixty, ok.Value);
+        Assert.False(PractitionerSlug.TryFrom(sixty + "a", out _));
+    }
 }
