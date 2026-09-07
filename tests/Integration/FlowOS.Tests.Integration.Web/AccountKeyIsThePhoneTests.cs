@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -109,6 +110,14 @@ public sealed class AccountKeyWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _platformDbName = "platform-key-" + Guid.NewGuid().ToString("N");
 
+    // flowos-ops#1829 — base appsettings.json's Security:KeyPath ("/var/flowos/dp-keys") is the
+    // deployed container's path, not writable outside it. Every HTTP-level test here was, until now,
+    // short-circuited before HandleLogin ever reached the cookie-issuing success branch (the real
+    // #1829 defect — see EmailSignInAfterPhoneKeyTests), so the missing override went unnoticed: no
+    // test ever actually exercised sign-in far enough to need a key ring. A real success now does.
+    private readonly string _keyRoot =
+        Path.Combine(Path.GetTempPath(), "flowos-account-key-tests", Guid.NewGuid().ToString("N"));
+
     private static readonly Dictionary<string, string?> FakeConnectionStrings =
         new[]
         {
@@ -125,6 +134,10 @@ public sealed class AccountKeyWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
+                .SetApplicationName("FlowOS");
+
             var descriptors = services
                 .Where(d => d.ServiceType == typeof(PlatformDbContext)
                             || (d.ServiceType.IsGenericType

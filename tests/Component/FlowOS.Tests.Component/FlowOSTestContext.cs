@@ -35,9 +35,25 @@ public abstract class FlowOSTestContext : BunitContext
     // so a fixture seeded from DateTime.UtcNow.Date lands on a different day for the three hours either
     // side of midnight in Kyiv — and on a Monday it lands in the PREVIOUS WEEK, which no amount of
     // correct component code can render. Seed calendar fixtures from this, never from UtcNow.
-    protected static readonly DateOnly StudioToday = DateOnly.FromDateTime(
-        new FlowOS.Web.Scheduling.StudioTime(
-            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).Today);
+    // The same StudioTime the suite registers in DI, so a fixture and the component under test read the
+    // studio day off ONE clock. Two instances of this computation drifting apart is the whole of #3546,
+    // #3747 and #5253.
+    protected static readonly FlowOS.Web.Scheduling.StudioTime StudioClock =
+        new(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+    protected static DateOnly StudioToday => DateOnly.FromDateTime(StudioClock.Today);
+
+    // Now, on the studio's wall clock — the frame every calendar fixture must seed in.
+    protected static DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
+
+    // A studio-clock regression (#3058, #5253, #5260) is invisible on any real host except for a few
+    // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
+    // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per
+    // test file (StudioClassesPageTests, FlowCardTests, FlowDateTimeFieldTests each needed one).
+    protected sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     /// <summary>
     /// #3002 — every render in this suite is checked for dead scoped CSS and CSP-stripped inline styles

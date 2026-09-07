@@ -1,20 +1,18 @@
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components.Pages.Account;
-using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// Regression guards for #1330, retargeted to the unified auth screen (#1518): a validation error must
-// surface without hiding or clearing the register form fields. The old <details.auth-email> disclosure
-// was removed — the email/password form is always rendered directly; the error shows in .auth-error.
+// Regression guards for #1330, retargeted twice: to the unified auth screen (#1518), and now to the ONE
+// door (#5236 / DEC-121). The motive has never changed and is why these were adapted rather than
+// deleted — **an error must SURFACE, and must not hide or clear what was typed.** What changed under it
+// is the form: there is no register mode and no name/email/password on the door any more, so the field
+// whose value must survive a refusal is the phone number.
 //
-// #5201 retargeted the fixture from the message TEXT to its code: the register POST used to send the
-// sentence itself in `?error=`, which only rendered because the banner echoed any unrecognised value.
-// The motive of these tests is unchanged and is the reason they were adapted rather than deleted — an
-// error must still SURFACE, and must not hide or clear the form.
+// #5201 retargeted the fixture from the message TEXT to its code: the POST used to send the sentence
+// itself in `?error=`, which only rendered because the banner echoed any unrecognised value.
 public sealed class RegisterFormStateTests : FlowOSTestContext
 {
     public RegisterFormStateTests()
@@ -23,74 +21,74 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RegisterMode_WithError_ShowsErrorAndKeepsFormVisible()
+    public void WithError_ShowsErrorAndKeepsTheFieldVisible()
     {
-        Navigate("/account/sign-in?mode=register&error=password_mismatch");
+        Navigate("/account/sign-in?error=phone_number_invalid");
         var cut = Render<SignInPage>();
 
         var error = cut.Find(".auth-error");
-        Assert.Contains("The two passwords do not match.", error.TextContent);
+        Assert.Contains("phone", error.TextContent, StringComparison.OrdinalIgnoreCase);
 
-        Assert.NotNull(cut.Find("input[name=FullName]"));
-        Assert.NotNull(cut.Find("input[name=Email]"));
+        Assert.NotNull(cut.Find("input[name=PhoneNumber]"));
     }
 
-    // #5205 review — display_name is character varying(200) NOT NULL, and nothing between this public
-    // form and that column checked it: a longer name died as a DbUpdateException, i.e. a 500 on an
-    // unauthenticated door. The attribute stops a browser; AccountEndpoints stops everything else.
+    // DEC-121 — the door asks for the number and nothing else. Asserted as an ABSENCE with its positive
+    // half in the same test: the phone field must be there, or "no email field" would pass for a page
+    // that failed to render at all.
     [Fact]
-    public void RegisterMode_BoundsTheNameToTheColumnWidth()
+    public void TheDoor_AsksForTheNumberAndNothingElse()
     {
-        Navigate("/account/sign-in?mode=register");
+        Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
-        Assert.Equal(
-            ProfileDisplayName.MaxLength.ToString(CultureInfo.InvariantCulture),
-            cut.Find("input[name=FullName]").GetAttribute("maxlength"));
+        Assert.Single(cut.FindAll("input[name=PhoneNumber]"));
+        Assert.Empty(cut.FindAll("input[name=Email]"));
+        Assert.Empty(cut.FindAll("input[name=Password]"));
+        Assert.Empty(cut.FindAll("input[name=FullName]"));
+        Assert.Empty(cut.FindAll("input[name=ConfirmPassword]"));
     }
 
+    // The switch is gone because there is nothing left to switch between: the number decides whether an
+    // attempt ends in a sign-in or a registration, and it decides it after the code.
     [Fact]
-    public void RegisterMode_RendersTheTooLongRefusal_AsThePagesOwnSentence()
+    public void TheDoor_OffersNoSignInRegisterToggle()
     {
-        Navigate("/account/sign-in?mode=register&error=display_name_too_long");
+        Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
-        var error = cut.Find(".auth-error");
-        Assert.Contains("too long", error.TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("display_name_too_long", error.TextContent);
+        // Two keys: the reserve-authenticator sheet, and confirm.
+        Assert.Equal(2, cut.FindAll(".adk").Count);
+        Assert.Single(cut.FindAll(".adk-confirm"));
     }
 
     [Fact]
-    public void RegisterMode_WithoutError_RendersFormWithNoError()
+    public void WithoutError_RendersTheFormWithNoError()
     {
-        Navigate("/account/sign-in?mode=register");
+        Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
         Assert.Empty(cut.FindAll(".auth-error"));
-        Assert.NotNull(cut.Find("input[name=FullName]"));
-        Assert.NotNull(cut.Find("input[name=Email]"));
+        Assert.NotNull(cut.Find("input[name=PhoneNumber]"));
+    }
+
+    // A refusal must come back with the number still in the field — retyping it is the one thing this
+    // door can make someone do twice.
+    [Fact]
+    public void WithAPrefilledNumber_SetsTheInputValue()
+    {
+        Navigate("/account/sign-in?error=phone_number_invalid&phone=%2B380681234567");
+        var cut = Render<SignInPage>();
+
+        Assert.Equal("+380681234567", cut.Find("input[name=PhoneNumber]").GetAttribute("value"));
     }
 
     [Fact]
-    public void RegisterMode_WithPrefilledFields_SetsInputValues()
+    public void WithoutAPrefilledNumber_TheInputHasNoValue()
     {
-        Navigate("/account/sign-in?mode=register&error=password_mismatch&fullname=Daria+Koval&email=daria%40example.com");
+        Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
-        Assert.Equal("Daria Koval", cut.Find("input[name=FullName]").GetAttribute("value"));
-        Assert.Equal("daria@example.com", cut.Find("input[name=Email]").GetAttribute("value"));
-    }
-
-    [Fact]
-    public void RegisterMode_WithoutPrefilledFields_InputsHaveNoValue()
-    {
-        Navigate("/account/sign-in?mode=register");
-        var cut = Render<SignInPage>();
-
-        var nameVal = cut.Find("input[name=FullName]").GetAttribute("value");
-        var emailVal = cut.Find("input[name=Email]").GetAttribute("value");
-        Assert.True(string.IsNullOrEmpty(nameVal));
-        Assert.True(string.IsNullOrEmpty(emailVal));
+        Assert.True(string.IsNullOrEmpty(cut.Find("input[name=PhoneNumber]").GetAttribute("value")));
     }
 
     private void Navigate(string relativeUrl)

@@ -49,21 +49,40 @@ namespace FlowOS.Tests.Integration.Web;
 /// social-signup doors route new accounts through ProvisionStudentForNewUserAsync exactly once, at the
 /// confirm step. The Facebook with-email branch was the third door #3225 missed; #3263 closed it.
 /// </summary>
-public sealed class SocialSignupProvisioningTests : IDisposable
+public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory) : IClassFixture<SocialSignupWebFactory>
 {
     private const string ValidPhone = "+380501234567";
 
-    private readonly SocialSignupWebFactory _factory = new();
+    private readonly SocialSignupWebFactory _factory = Fresh(factory);
 
-    public void Dispose() => _factory.Dispose();
+    // The OTP door partitions its rate limit per SOURCE, and the fake SMS sender is a host singleton —
+    // both outlive a [Fact] now that the host is one per class (#5256). Its own source address and a
+    // cleared sender per test restore exactly what a fresh host used to provide.
+    private readonly string _sourceIp = $"198.51.100.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";
+
+    private static int _sourceIpCounter;
+
+    private HttpClient NewClient()
+    {
+        var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        return client;
+    }
+
+    private static SocialSignupWebFactory Fresh(SocialSignupWebFactory factory)
+    {
+        factory.FakeSender.Reset();
+        return factory.ResetPlatformStore();
+    }
+
 
     [Fact]
     public async Task GoogleCallback_NewAccount_RoutesToPhoneStep_ThenProvisionsStudent_NotStudio()
     {
         const string email = "new-google-user@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
         callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
@@ -90,8 +109,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "new-facebook-email-user@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         // The common case: Facebook shares an email, so the callback reaches the with-email
         // new-account branch directly. #3263: this branch used to call ProvisionStudioForUserAsync,
@@ -120,8 +138,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "new-facebook-user@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         // Facebook withheld the email at the provider, so it arrives via the completion form rather
         // than an external claim; the external login carries only the provider key + name.
@@ -164,8 +181,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "wrong-code-google-user@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
         callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
@@ -263,8 +279,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
             Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
         }
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
@@ -314,8 +329,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
             Assert.False(victim.EmailConfirmed);
         }
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/complete-facebook-signup")
         {
@@ -361,8 +375,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "mid-flow-unconfirmed@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
@@ -449,8 +462,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
             Assert.False(existing.EmailConfirmed);
         }
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
@@ -506,8 +518,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
             Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
         }
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var phoneRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
         {
@@ -554,8 +565,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "no-name-claim-user@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var code = await ReachCodeStepWithoutANameClaimAsync(client, "google-key-5205-refuse", email);
 
@@ -610,8 +620,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "over-long-name@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var code = await ReachCodeStepWithoutANameClaimAsync(client, "google-key-5205-long", email);
 
@@ -651,8 +660,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     {
         const string email = "typed-name-wins@flowos.local";
 
-        using var client = _factory.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = NewClient();
 
         var callback = new HttpRequestMessage(HttpMethod.Get, "/account/google-callback?returnUrl=%2Ffeed");
         callback.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
@@ -835,7 +843,7 @@ public sealed class SocialSignupProvisioningTests : IDisposable
     }
 }
 
-internal sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
+public sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-social-signup-tests", Guid.NewGuid().ToString("N"));

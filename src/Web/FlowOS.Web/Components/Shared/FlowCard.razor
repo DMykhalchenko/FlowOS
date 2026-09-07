@@ -310,7 +310,7 @@
     // live verification (#2506); a unit test asserting "a row renders" could not see it.
     private string RelativeDay(DateTime date)
     {
-        var diff = (date - DateTime.Today).Days;
+        var diff = (date - StudioTime.Today).Days;
         return diff switch
         {
             -1 => Localizer["Feed.RelYesterday"].Value,

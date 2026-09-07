@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -295,6 +296,23 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
             module => $"ConnectionStrings:{module}",
             _ => (string?)"Host=localhost;Database=test;Username=flowos;Password=flowos_dev");
 
+    private static void SwapForInMemory<TContext>(
+        IServiceCollection services, IServiceProvider inMemoryProvider, string dbNameSeed)
+        where TContext : DbContext
+    {
+        foreach (var descriptor in services
+                     .Where(d => d.ServiceType == typeof(TContext)
+                                 || (d.ServiceType.IsGenericType
+                                     && d.ServiceType.GetGenericArguments() is [var arg]
+                                     && arg == typeof(TContext)))
+                     .ToList())
+            services.Remove(descriptor);
+
+        services.AddDbContext<TContext>(options => options
+            .UseInMemoryDatabase($"{dbNameSeed}-{typeof(TContext).Name}")
+            .UseInternalServiceProvider(inMemoryProvider));
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
@@ -302,21 +320,21 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            var descriptors = services
-                .Where(d => d.ServiceType == typeof(PlatformDbContext)
-                            || (d.ServiceType.IsGenericType
-                                && d.ServiceType.GetGenericArguments() is [var arg]
-                                && arg == typeof(PlatformDbContext)))
-                .ToList();
-            foreach (var descriptor in descriptors)
-                services.Remove(descriptor);
-
             var inMemoryProvider = new ServiceCollection()
                 .AddEntityFrameworkInMemoryDatabase()
                 .BuildServiceProvider();
-            services.AddDbContext<PlatformDbContext>(options => options
-                .UseInMemoryDatabase(_platformDbName)
-                .UseInternalServiceProvider(inMemoryProvider));
+
+            SwapForInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
+
+            // #5236 — Relationships too, and NOT because this suite touches student profiles. A
+            // registration that actually SUCCEEDS runs on past account creation into
+            // `ActivateStudentFacetHandler`, which writes through `RelationshipsDbContext`; with only
+            // Platform swapped, that context opened a real Npgsql connection against the deliberately
+            // fake connection string above. The failure surfaces as EF's `ConnectionString property has
+            // not been initialized`, which reads as a broken test host rather than as "the door reaches
+            // one module further than you replaced". `AccountKeyWebFactory` never hit it because its own
+            // tests stop at identity.
+            SwapForInMemory<RelationshipsDbContext>(services, inMemoryProvider, _platformDbName);
 
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);

@@ -21,17 +21,22 @@ namespace FlowOS.Tests.Integration.Web;
 /// REFUSES, which is why every refusal case is paired with the accepting control in the same class — a
 /// guard that rejects everything would otherwise look identical to a guard that works.
 /// </summary>
-public sealed class MetaDataDeletionCallbackTests
+public sealed class MetaDataDeletionCallbackTests(MetaDeletionWebFactory factory)
+    : IClassFixture<MetaDeletionWebFactory>
 {
+    // One host for the class, not one per [Fact] (#5256) — every test here seeds its own account with a
+    // fresh GUID email and provider key, so isolation was never coming from the host. The one test that
+    // boots WITHOUT an app secret is a different host by definition and keeps its own.
+    private readonly MetaDeletionWebFactory _factory = factory;
+
     private const string AppSecret = "test-app-secret";
 
     [Fact]
     public async Task ValidSignature_OpensADeletionRequest_AndReturnsMetasJsonShape()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsync(
             "/account/facebook-data-deletion", SignedRequestFor(providerKey));
 
@@ -65,8 +70,7 @@ public sealed class MetaDataDeletionCallbackTests
     [InlineData("multipart/form-data")]
     public async Task ARequestBodyThatIsNotAReadableForm_IsRefused_WithoutThrowing(string contentType)
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         using var content = new StringContent("signed_request=whatever");
         content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
@@ -87,8 +91,7 @@ public sealed class MetaDataDeletionCallbackTests
     [InlineData("only-one-part")]
     public async Task MalformedSignedRequest_IsRefused(string signedRequest)
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.PostAsync(
             "/account/facebook-data-deletion",
@@ -104,10 +107,9 @@ public sealed class MetaDataDeletionCallbackTests
     [Fact]
     public async Task WellFormedPayloadSignedWithTheWrongSecret_IsRefused_AndOpensNothing()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(factory);
+        var (userId, providerKey) = await SeedUserWithFacebookLoginAsync(_factory);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsync(
             "/account/facebook-data-deletion",
             SignedRequestFor(providerKey, secret: "an-attacker-does-not-have-the-app-secret"));
@@ -149,10 +151,9 @@ public sealed class MetaDataDeletionCallbackTests
     [Fact]
     public async Task ARetryIsIdempotent_AndKeepsTheSameConfirmationCode()
     {
-        using var factory = new MetaDeletionWebFactory();
-        var (_, providerKey) = await SeedUserWithFacebookLoginAsync(factory);
+        var (_, providerKey) = await SeedUserWithFacebookLoginAsync(_factory);
 
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
         var first = await client.PostAsync("/account/facebook-data-deletion", SignedRequestFor(providerKey));
         var second = await client.PostAsync("/account/facebook-data-deletion", SignedRequestFor(providerKey));
 
@@ -173,8 +174,7 @@ public sealed class MetaDataDeletionCallbackTests
     [Fact]
     public async Task ValidSignatureForAnUnknownUser_StillConfirms()
     {
-        using var factory = new MetaDeletionWebFactory();
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.PostAsync(
             "/account/facebook-data-deletion", SignedRequestFor("nobody-here-999"));
@@ -258,11 +258,21 @@ public sealed class MetaDataDeletionCallbackTests
 /// secret, which is what the callback verifies against. <paramref name="configureSecret"/> exists so the
 /// unconfigured case is a real boot of the app, not a mocked branch.
 /// </summary>
-internal sealed class MetaDeletionWebFactory(bool configureSecret = true) : SocialLinkWebFactory
+public sealed class MetaDeletionWebFactory : SocialLinkWebFactory
 {
+    private readonly bool _configureSecret;
+
+    // xUnit builds a class fixture through a parameterless constructor and refuses a type that has
+    // more than one PUBLIC one, so the configured host — the case every test but one wants — is the
+    // public constructor and the switch is internal. The fixture is the point: this host boots once
+    // per class instead of once per [Fact] (#5256).
+    public MetaDeletionWebFactory() : this(configureSecret: true) { }
+
+    internal MetaDeletionWebFactory(bool configureSecret) => _configureSecret = configureSecret;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        if (configureSecret)
+        if (_configureSecret)
         {
             builder.UseSetting("Auth:Social:Facebook:AppId", "test-app-id");
             builder.UseSetting("Auth:Social:Facebook:AppSecret", "test-app-secret");

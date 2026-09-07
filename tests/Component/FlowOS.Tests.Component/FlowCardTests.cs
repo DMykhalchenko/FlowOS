@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Bunit;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -585,6 +588,30 @@ public sealed class FlowCardTests : FlowOSTestContext
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
 
         Assert.Single(cut.FindAll(".fc-rtime"));
+    }
+
+    // #5260 — the «сьогодні/завтра» label used to compare a slot's studio day against `DateTime.Today`,
+    // the PROCESS clock, not the studio's. On a real host the two agree almost always (three hours a day
+    // in the container, never on a dev machine in Kyiv), so a test tied to the real wall clock would be
+    // green all afternoon while the defect shipped — same trap as #5253's WeekGrid regression. Fixing the
+    // studio clock to an arbitrary instant far from the real "today" makes the bug fail LOUDLY: with the
+    // old code, comparing against real `DateTime.Today` puts the item hundreds of days away, so it would
+    // render an absolute date instead of «сьогодні».
+    [Fact]
+    public void FlowCard_ADateThatIsStudioTodayOnly_StillSaysToday()
+    {
+        var studioMidnightPassed = new DateTimeOffset(2027, 1, 14, 22, 30, 0, TimeSpan.Zero); // 00:30 Kyiv, Jan 15
+        var studioClock = new FlowOS.Web.Scheduling.StudioTime(
+            new ConfigurationBuilder().Build(), new FixedClock(studioMidnightPassed));
+
+        // Last registration wins, so this replaces the suite-wide StudioTime for this test only.
+        Services.AddSingleton(studioClock);
+
+        var startUtc = studioClock.FromWallClock(new DateTime(2027, 1, 15, 10, 0, 0));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(startUtc: startUtc)));
+
+        var localizer = Services.GetRequiredService<IStringLocalizer<PublicResource>>();
+        Assert.Equal(localizer["Feed.RelToday"].Value, cut.Find(".fc-rwhen").TextContent.Trim());
     }
 
     private sealed record TimelessItem : IEventFeedItem
