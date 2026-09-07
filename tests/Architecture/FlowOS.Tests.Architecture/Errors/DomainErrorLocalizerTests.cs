@@ -130,6 +130,7 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Attendance.InvalidStateTransition, 422)]
     [InlineData(DomainErrorCodes.Practitioner.ProfileNotFound, 404)]
     [InlineData(DomainErrorCodes.Practitioner.ProfileDeleted, 404)]
+    [InlineData(DomainErrorCodes.Student.ProfileNotFound, 404)]
     [InlineData(DomainErrorCodes.Trust.LedgerNotFound, 404)]
     [InlineData(DomainErrorCodes.Practitioner.ProfileNotInDraft, 422)]
     [InlineData(DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired, 422)]
