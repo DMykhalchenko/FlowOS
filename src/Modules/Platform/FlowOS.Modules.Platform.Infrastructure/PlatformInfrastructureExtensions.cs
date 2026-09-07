@@ -57,10 +57,46 @@ public static class PlatformInfrastructureExtensions
             options.User.RequireUniqueEmail = false;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             options.Lockout.MaxFailedAccessAttempts = 5;
+
+            // #5325 — Identity's own schema version, and the switch that makes passkeys EXIST at all.
+            // `IdentityUserContext.OnModelCreating` dispatches on it, and only version 3 configures
+            // `IdentityUserPasskey`. Left at the default, every passkey API compiles and runs against a
+            // model that holds no such entity — a registered passkey would be stored nowhere and read
+            // back as none, with no error at either end. Measured: without this line `dotnet ef
+            // migrations add` produces an EMPTY migration, which is the whole defect visible in one
+            // artefact.
+            options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
         })
         .AddEntityFrameworkStores<PlatformDbContext>()
         .AddClaimsPrincipalFactory<FlowOsUserClaimsPrincipalFactory>()
         .AddDefaultTokenProviders();
+
+        // #5325 — passkey / Face ID, the reserve authenticator (DEC-116). Identity 10 owns the WebAuthn
+        // ceremony, the public key and the signature counter; what is decided here is the option a wrong
+        // default would quietly break.
+        services.Configure<IdentityPasskeyOptions>(options =>
+        {
+            // DISCOVERABLE, and this is the option the whole feature stands on. Identity's default is
+            // "discouraged", which produces a credential the browser can only find when the server first
+            // names it — and naming it requires knowing WHICH account is signing in, i.e. a second field
+            // asking for the number. That is exactly the door DEC-121 forbids. A resident credential is
+            // what lets `navigator.credentials.get()` run with no user at all, so Face ID opens the door
+            // without the person typing anything.
+            options.ResidentKeyRequirement = "required";
+
+            // UserVerificationRequirement is left at Identity's own default ("required") deliberately:
+            // the feature the owner asked for is Face ID, and user verification is the option that makes
+            // the gesture a BIOMETRIC one rather than mere possession of an unlocked device.
+
+            // Null unless a stand overrides it: the relying-party id then follows the request's own
+            // origin, which is the right answer per stand (localhost, staging, flowos.in.ua) and the one
+            // a single hard-coded domain would get wrong on two of the three. A passkey is bound to the
+            // RP id it was created under, so changing this value later invalidates every passkey already
+            // registered — it belongs in configuration, where that is a deliberate act.
+            var serverDomain = configuration["Passkey:ServerDomain"];
+            if (!string.IsNullOrWhiteSpace(serverDomain))
+                options.ServerDomain = serverDomain;
+        });
 
         services.AddOpenIddict()
             .AddCore(options =>

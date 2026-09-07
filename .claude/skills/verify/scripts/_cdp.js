@@ -216,7 +216,11 @@ async function clickSelector(send, selector, nth = 0) {
 // provider row are Blazor Server handlers and ignore an untrusted synthetic event.
 const SIGNIN_PHONE_FIELD = 'input[name="PhoneNumber"]';
 const SIGNIN_SHEET_KEY = '.adk:not(.adk-confirm)';
-const SIGNIN_SHEET_EMAIL_ROW = '.auth-sheet .auth-prov';
+// #5325 — `:not([data-passkey])` because the sheet gained a passkey row ABOVE this one, and this
+// selector used to be positional: `.auth-sheet .auth-prov` at nth=0 silently became «sign in with a
+// passkey», so every script that logs in threw «email/password not found inside the auth sheet».
+// The row is now named by what it is NOT rather than by where it sits.
+const SIGNIN_SHEET_EMAIL_ROW = '.auth-sheet .auth-prov:not([data-passkey])';
 const SIGNIN_EMAIL_FIELD = '.auth-sheet #af-email input[name="Email"]';
 const SIGNIN_PASSWORD_FIELD = '.auth-sheet #af-email input[name="Password"]';
 

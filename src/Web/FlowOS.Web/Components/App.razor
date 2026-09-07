@@ -93,6 +93,10 @@
     @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
        module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
     <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #5325 — the passkey ceremonies (Face ID / Touch ID / Windows Hello). No ordering dependency: it
+       binds to `[data-passkey]` triggers and to the door field's own `autocomplete~="webauthn"` token,
+       and is inert on every page carrying neither. *@
+    <script src="js/passkey.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #5304 — the Telegram waiting step's poll. Self-activating on #tg-wait and inert everywhere else;
        loaded globally for the same reason phone-format.js is, that the auth funnel is static SSR with
        no circuit to call a module from. *@

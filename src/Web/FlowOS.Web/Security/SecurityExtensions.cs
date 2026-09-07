@@ -125,6 +125,22 @@ internal static class SecurityExtensions
         var loginPermitLimit = loginSection.GetValue("PermitLimit", 20);
         var loginWindowMinutes = loginSection.GetValue("WindowMinutes", 5);
 
+        // #5325 — a passkey ASSERTION. Its own counter, following #5139's rule that one counter must not
+        // serve two jobs: a passkey attempt costs an attacker a credential id they do not have, so it is
+        // a far weaker enumeration lever than a password guess and wants a different ceiling — but it is
+        // still a sign-in attempt and must not be unbounded.
+        //
+        // What is deliberately NOT here is the options half. `/account/passkey/request-options` is fired
+        // by conditional mediation on EVERY paint of the sign-in door, before the person has done
+        // anything at all, so metering it on any sign-in counter spends a person's budget merely for
+        // opening the page — measured live: the door's own automatic request exhausted the login window
+        // and the passkey path then 429'd for every visitor from that source. It reveals nothing (it
+        // names no credential, by design) and so is left unmetered like the page it is part of.
+        var passkeySection = configuration.GetSection("RateLimiting:PasskeyAssert");
+        var passkeyEnabled = passkeySection.GetValue("Enabled", true);
+        var passkeyPermitLimit = passkeySection.GetValue("PermitLimit", 30);
+        var passkeyWindowMinutes = passkeySection.GetValue("WindowMinutes", 5);
+
         // #5136 — minting a Telegram sign-in nonce. Its OWN counter, and #5139 left this seam open on
         // purpose rather than inventing an endpoint to hang a policy on before the door existed.
         var tgSection = configuration.GetSection("RateLimiting:TelegramSignIn");
@@ -305,6 +321,21 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = tgPermitLimit,
                     Window = TimeSpan.FromMinutes(tgWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            options.AddPolicy("passkey-assert", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!passkeyEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = passkeyPermitLimit,
+                    Window = TimeSpan.FromMinutes(passkeyWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });
