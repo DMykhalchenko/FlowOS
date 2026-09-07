@@ -5858,6 +5858,30 @@ broken one (#4788).
      same shape as the outage this entry came from. A visible choice cannot fail that way.
   4. **Both channels still confirm the number** (DEC-117 unchanged). A number proved by either becomes
      the key with `PhoneNumberConfirmed = true`; neither is a lesser proof.
+  5. **And the reason to prefer it is COST, which makes this a preference beyond the door** (owner,
+     same ruling): «телеграм дает возможность бесплатной верификации в отличии от смс, так что
+     предпочтительней использовать его там, где это позволяет ситуация». Telegram verification is
+     free; every SMS is money — from 1.26 UAH at the provider's own list price, against a staging
+     balance of 13.00 UAH measured the same day, i.e. about ten messages. So «prefer Telegram where the
+     situation allows» is a standing preference for every verification surface, not a rule about one
+     screen. «Where the situation allows» is the owner's own qualifier and is doing real work: it is a
+     preference, not a prohibition on SMS.
+
+     The surfaces that spend an SMS today, measured 2026-09-07 (three; a fourth,
+     `/account/phone-otp/send`, is a live endpoint that no door calls yet):
+
+     | Surface | Spends SMS for | Is a Telegram binding available? |
+     |---|---|---|
+     | `/account/sign-in` phone door (#5236/DEC-121) | confirming the number at the door | not yet — this is where one is created |
+     | recovery, `HandleForgotPasswordPhone` (#5225/DEC-120) | re-proving the number of an account with no password and no email | **YES, by construction** |
+     | post-OAuth completion (#4821) | a Google/Meta registrant supplying a phone | unknown — they came from a different provider |
+
+     The middle row is the sharpest case and was found by following this ruling rather than the door:
+     DEC-120 spends an SMS there *because* an account created through the Telegram door has neither a
+     password nor an email — and such an account is created together with its `PlatformTelegramBinding`
+     (`TelegramSignInRegistration` issues the binding in the same operation that creates the user). So
+     recovery pays for the reserve channel in exactly the population where the free one is guaranteed
+     to exist. That is a defect this entry names but does not fix; it gets its own task.
 - Risks if Delayed: the product's only door depends on a paid third-party credential that has never
   been filed, while the free channel it was designed around sits in the codebase unreachable. Until
   this ships, a TurboSMS outage — or simply the account lapsing — is a total sign-in outage, and the
