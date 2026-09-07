@@ -1088,8 +1088,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken ct)
             => Task.FromResult<OnlineCheckoutResult?>(null);
-        public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
-            => Task.FromResult(false);
+        public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
+            => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }
 
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
@@ -1167,8 +1167,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 throw new InvalidOperationException(CheckoutRefusal);
             return Task.FromResult(Checkout);
         }
-        public Task<bool> HasCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
-            => Task.FromResult(_hasCalendarConflict);
+        // #4776 — the fake still exposes a plain bool at its constructor (every call site only cares whether
+        // a conflict exists), converted here to the nullable DTO the real interface now returns; the actual
+        // busy-window values don't matter to these tests, only whether the banner renders at all.
+        public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
+            => Task.FromResult(_hasCalendarConflict
+                ? new FlowOS.Web.Practitioner.PractitionerCalendarConflictDto(slotId, null, string.Empty, startUtc, endUtc, startUtc, endUtc)
+                : null);
     }
 
     // #2276
