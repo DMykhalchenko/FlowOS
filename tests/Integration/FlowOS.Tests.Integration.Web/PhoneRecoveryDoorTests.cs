@@ -43,7 +43,9 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         _factory.Sms.Sent.Clear();
         _factory.Telegram.Sent.Clear();
         _factory.Telegram.FailSends = false;
+        _factory.Telegram.IsConfigured = true;
         _factory.TelegramBindings.Bindings.Clear();
+        _factory.Clock.FixedNow = null;
     }
 
     // The regression this task exists for.
@@ -207,6 +209,69 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         Assert.Contains(confirmResponse.Headers.GetValues("Set-Cookie"),
             cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // #5297 — the dominant real-world shape of "Telegram doesn't work": the platform bot has no token
+    // at all, which is a synchronous no-op with no I/O, unlike an actual send failure. Checked BEFORE
+    // issuing anything (mirrors ISmsSender.IsConfigured, already checked before minting an SMS code) —
+    // `CapturingTelegramBotSender.SendAsync` itself asserts it is never called when unconfigured, so
+    // this also proves no orphaned Telegram code is issued for the race #5297 exists to close.
+    [Fact]
+    public async Task WhenTheTelegramBotIsUnconfigured_TheDoorGoesStraightToSmsWithoutIssuingATelegramCode()
+    {
+        var key = AccountPhoneKey.Create("+380671234510");
+        await CreateTelegramOnlyAccountWithActiveBindingAsync(key);
+        _factory.Telegram.IsConfigured = false;
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+
+        Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
+        Assert.Empty(_factory.Telegram.Sent);
+        Assert.Single(_factory.Sms.Sent, m => m.To == key.Value);
+
+        var confirmResponse = await PostAsync(client, "/account/forgot-password/phone/confirm",
+            ("PhoneNumber", key.Value), ("Code", SoleCodeSentTo(key)));
+
+        Assert.Contains(confirmResponse.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // #5297 — the residual race, forced deterministic rather than hoped-for: a real send failure (not
+    // the unconfigured shortcut the previous test closes off entirely) still mints an orphaned Telegram
+    // code before the SMS fallback mints its own, and freezing the clock ties their CreatedAtUtc exactly.
+    // This does NOT assert which of the two codes verifies — ThenByDescending(Id) makes the tie-break
+    // DETERMINISTIC (same data, same answer every time — Guid, not sequential, so it is not a chronology
+    // tiebreaker), not necessarily correct; asserting a specific winner here would make the test's outcome
+    // depend on which of two random Guids sorts higher, i.e. a coin flip baked into the test itself. What
+    // this proves instead: the request completes without throwing and answers the door's confirm step
+    // with exactly one of the two real domain outcomes (verified, or a named "wrong code" — never a 500
+    // or an unhandled exception) — the property that must hold regardless of which code the tiebreaker
+    // picks, and the reason the IsConfigured guard above is the fix that actually matters for this case.
+    [Fact]
+    public async Task WhenTwoCodesForTheSamePhoneShareTheSameInstant_TheConfirmStepStaysWellDefined()
+    {
+        var key = AccountPhoneKey.Create("+380671234511");
+        await CreateTelegramOnlyAccountWithActiveBindingAsync(key);
+        _factory.Telegram.FailSends = true;
+        _factory.Clock.FixedNow = DateTimeOffset.UtcNow;
+
+        using var client = NewClient();
+        await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+
+        var code = SoleCodeSentTo(key);
+        var confirmResponse = await PostAsync(client, "/account/forgot-password/phone/confirm",
+            ("PhoneNumber", key.Value), ("Code", code));
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        var location = confirmResponse.Headers.Location!.OriginalString;
+        var verified = confirmResponse.Headers.Contains("Set-Cookie")
+            && confirmResponse.Headers.GetValues("Set-Cookie")
+                .Any(c => c.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+
+        Assert.True(
+            verified || location.Contains("error=recovery_code_invalid"),
+            $"Expected either a verified sign-in or the door's own 'wrong code' answer, got: {location}");
     }
 
     // Anti-enumeration across the CHANNEL choice itself: a number with an active binding, a number with
@@ -416,6 +481,7 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
     public CapturingSmsSender Sms { get; } = new();
     public CapturingTelegramBotSender Telegram { get; } = new();
     public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
+    public SwitchableTimeProvider Clock { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings =
         new[]
@@ -483,6 +549,13 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
             services.RemoveAll<IPlatformTelegramBindingRepository>();
             services.AddSingleton<IPlatformTelegramBindingRepository>(TelegramBindings);
 
+            // #5297 — settable per-test so the Telegram-then-SMS fallback race can be forced onto the
+            // SAME instant deterministically, rather than hoping two real GetUtcNow() calls happen to
+            // land within the same tick. Falls through to real time when FixedNow is unset, so every
+            // other test in this file is unaffected.
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+
             // Recovery ends in SignInAsync, which protects the Identity cookie — and the default
             // key ring wants a filesystem directory this test host cannot create, so the sign-in threw
             // before the door was ever measured. Ephemeral keys keep the assertion about the door
@@ -490,6 +563,15 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
         });
     }
+}
+
+/// #5297 — real time by default; a test sets <see cref="FixedNow"/> to freeze it, then clears it
+/// (nulls it back out) so later tests in the same class fixture see real time again.
+public sealed class SwitchableTimeProvider : TimeProvider
+{
+    public DateTimeOffset? FixedNow { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => FixedNow ?? base.GetUtcNow();
 }
 
 /// Records what would have been texted. <c>IsConfigured</c> is true because a false there makes
@@ -514,12 +596,19 @@ public sealed class CapturingTelegramBotSender : IPlatformTelegramBotSender
 {
     public List<(long ChatId, string Text)> Sent { get; } = [];
 
+    /// #5297 — defaults true (the bot has a token) so existing FailSends tests keep exercising a
+    /// genuine SEND failure, not the unconfigured-shortcut path. Set false to test that shortcut
+    /// specifically: HandleForgotPasswordPhone must never call SendAsync at all in that case.
+    public bool IsConfigured { get; set; } = true;
+
     /// Set true to make every send report failure without recording it as sent — the shape
     /// `PlatformTelegramBotSender` itself reports when the bot is unconfigured or the API call throws.
     public bool FailSends { get; set; }
 
     public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
     {
+        Assert.True(IsConfigured, "HandleForgotPasswordPhone must check IsConfigured before ever calling SendAsync (#5297).");
+
         if (FailSends)
             return Task.FromResult(false);
 

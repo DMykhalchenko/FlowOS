@@ -845,7 +845,12 @@ public static class AccountEndpoints
                     PlatformActorId.From(user.Id), cancellationToken);
                 var binding = activeBindings.FirstOrDefault();
 
-                var sentViaTelegram = binding is not null
+                // #5297 — checked BEFORE minting anything, not just relied on via SendAsync's return
+                // value: an unconfigured bot is a synchronous no-op with no I/O between it and the SMS
+                // fallback's own GetUtcNow(), which is exactly the shape that made two issued codes land
+                // within the same instant and race FindLatestAsync's ordering. The same guard
+                // SendPhoneVerificationCodeHandler already applies to ISmsSender before minting an SMS code.
+                var sentViaTelegram = binding is not null && telegramSender.IsConfigured
                     && await SendPhoneVerificationCodeViaTelegramAsync(
                         binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender, cancellationToken);
 
