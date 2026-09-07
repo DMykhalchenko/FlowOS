@@ -4,21 +4,36 @@ namespace FlowOS.Tests.Architecture;
 // DEC-123 point 6 (docs/domain/decision-log.md) — a guardrail shipped WITH #4953, not deferred with the
 // rest of the channel-right delivery mechanism (#5329).
 //
-// TeacherStudentEdge.RevokeChannel() raises RelationshipChannelRevoked over NO PERSISTED STATE — the
-// aggregate holds exactly Id/TeacherId/StudentId/IsTrusted/EstablishedAt, so nothing today can answer
-// "does this teacher still have channel-right for this student?" A handler that reacts to
-// TeacherEdgeEstablished/RelationshipChannelRevoked to decide whether to deliver a notification, written
-// by someone who never reads #4953 or DEC-123, would either read nothing meaningful or silently skip the
-// channel-right check it thinks it is performing. Zero such consumers exist today — both events have zero
-// consumers anywhere in src/ (measured 2026-09-07, DEC-123 point 2) — and this guard keeps it that way for
-// any consumer living OUTSIDE the Relationships module (the shape every existing cross-module
-// BookingConfirmed-style consumer in this repo actually takes — see
-// AddEventParticipantOnVenuelessBookingConfirmedHandler in src/Web/FlowOS.Web/Relationships/) until #5329
-// ships both the persisted state and a real, sanctioned consumer.
+// UPDATED BY #5329 (2026-09-07): the precondition this guard's original comment described — "no
+// persisted revoked state AND no consumer" — no longer holds in full. TeacherStudentEdge now persists
+// IsChannelOpen (set by the idempotent RevokeChannel(), read by GetTeachersWithOpenChannelForStudentAsync
+// and rendered live at /me/settings's «Доступ вчителів» category), so the first half of the precondition
+// is gone. The second half is NOT: both TeacherEdgeEstablished and RelationshipChannelRevoked still have
+// zero consumers anywhere in src/ (re-measured 2026-09-07, same method as DEC-123 point 2 — grepped
+// uncapped, controlled against a bogus symbol returning 0). #5329 took DEC-123 point 3's own escape
+// hatch for the consumer half rather than inventing one: no platform-scoped (TenantId-less) delivery
+// channel exists for a narrow consumer to act through — the Notifications module's own
+// RequestNotificationCommand is tenant-scoped end to end, and building a platform-scoped delivery
+// pipeline now would be exactly the "disproportionate, separate feature" DEC-123 point 3 already named,
+// not a wiring gap this issue could close narrowly. The minimal contract a future consumer must honor is
+// recorded as DEC-124 instead of guessed at here.
 //
-// #5329 shipping is NOT a reason to delete this test — it is the reason to teach it about the sanctioned
-// consumer specifically (name it, the way OrphanedHandlerGuardTests names its allowlist entries), so the
-// guard keeps meaning what it says for every consumer written after that one.
+// So the assertion below stays exactly as strict as before — arguably more load-bearing now, since a
+// persisted, readable channel-right state makes it easier (not harder) for a future author to reach for
+// TeacherStudentEdge from outside Relationships and assume reading IsChannelOpen once is "checking
+// channel-right" without also being the sanctioned, gated consumer DEC-124 describes.
+//
+// A handler that reacts to TeacherEdgeEstablished/RelationshipChannelRevoked to decide whether to
+// deliver a notification, written by someone who never reads #4953, DEC-123 or DEC-124, would either
+// read nothing meaningful or silently skip the channel-right check it thinks it is performing. This
+// guard keeps that reservation exclusive to the Relationships module (the shape every existing
+// cross-module BookingConfirmed-style consumer in this repo actually takes — see
+// AddEventParticipantOnVenuelessBookingConfirmedHandler in src/Web/FlowOS.Web/Relationships/) until a
+// real, sanctioned consumer ships against DEC-124's contract.
+//
+// Shipping that consumer is NOT a reason to delete this test — it is the reason to teach it about the
+// sanctioned consumer specifically (name it, the way OrphanedHandlerGuardTests names its allowlist
+// entries), so the guard keeps meaning what it says for every consumer written after that one.
 public sealed class TeacherEdgeDeliveryReadGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();

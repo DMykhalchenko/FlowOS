@@ -20,6 +20,7 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
     public PlatformActorId TeacherId { get; private set; }
     public PlatformActorId StudentId { get; private set; }
     public bool IsTrusted { get; private set; }
+    public bool IsChannelOpen { get; private set; }
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -35,6 +36,7 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
         TeacherId = teacher;
         StudentId = student;
         EstablishedAt = establishedAt;
+        IsChannelOpen = true;
     }
 
     // EDGE-001 analogue: an actor cannot edge themselves.
@@ -55,9 +57,15 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
     }
 
     // Student revokes the teacher's channel-right (does not delete the edge record;
-    // the consumer must stop delivery on RelationshipChannelRevoked).
+    // the consumer must stop delivery on RelationshipChannelRevoked). #5329/DEC-123 point 3 —
+    // IsChannelOpen is the persisted answer to "does this teacher still have channel-right for
+    // this student?"; a second call is a no-op rather than re-raising the event, so a retried
+    // command (or a student clicking twice) never produces a duplicate outbox row.
     public void RevokeChannel()
     {
+        if (!IsChannelOpen) return;
+
+        IsChannelOpen = false;
         _domainEvents.Add(new RelationshipChannelRevoked(Id, TeacherId, StudentId, DateTimeOffset.UtcNow));
     }
 

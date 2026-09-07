@@ -10,6 +10,10 @@ public interface IEdgeRepository
 {
     Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken);
     Task<IReadOnlyList<PlatformActorId>> GetStudentsForTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+    // #5329 — the reverse leg, filtered to IsChannelOpen == true only (mirrors GetFollowedActorsAsync's
+    // block-subtracted shape, not GetFollowersAsync's unfiltered one): there is no "restore" command, so
+    // a revoked edge has nothing left for the student to manage and is deliberately not returned here.
+    Task<IReadOnlyList<PlatformActorId>> GetTeachersWithOpenChannelForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RecentStudentEdge>> GetRecentStudentsForTeacherAsync(PlatformActorId teacherId, int take, CancellationToken cancellationToken);
     Task AddTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken);
     Task RemoveTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken);

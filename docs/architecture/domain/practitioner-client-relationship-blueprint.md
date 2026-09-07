@@ -406,13 +406,19 @@ ADR (DEC-033).
 - The **channel-right** edge stores only the **grant** (+ revocation); delivery
   routes through the Notifications `INotificationChannel` contract. The edge must
   **never cache** the student's email/phone (Article II — no data-as-asset).
-  **Not yet shipped as written (DEC-123, 2026-09-07):** `TeacherStudentEdge`
-  persists no revocation field today — `RevokeChannel()` raises
-  `RelationshipChannelRevoked` over unchanged state, so nothing can yet answer
-  "does this teacher still have channel-right for this student?", and
-  `INotificationChannel` has zero occurrences in `src/`. #5329 tracks the
-  persisted state and the first real consumer; until it ships, this bullet
-  describes the target shape, not the current one.
+  **Persisted state shipped, delivery still unbuilt (#5329/DEC-124, 2026-09-07):**
+  `TeacherStudentEdge.IsChannelOpen` now answers "does this teacher still have
+  channel-right for this student?" — set `true` on `Open()`, flipped `false` by
+  the idempotent `RevokeChannel()`, read by
+  `GetTeachersWithOpenChannelForStudentAsync` and rendered live at `/me/settings`'s
+  «Доступ вчителів» category (`TeacherChannelSettingsBody`) — the student's own
+  RES-009 safety valve. `INotificationChannel` still has zero occurrences in
+  `src/`, and no consumer of `TeacherEdgeEstablished`/`RelationshipChannelRevoked`
+  exists anywhere (re-measured 2026-09-07): DEC-124 records why building one now
+  would be the same disproportionate pipeline DEC-123 point 3 already rejected —
+  no platform-scoped (`TenantId`-less) delivery channel exists for a narrower
+  consumer to act through — and names the minimal contract a future consumer
+  must honor instead.
 
 ### 13.5 Cross-module read discipline
 

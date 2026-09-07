@@ -41,6 +41,12 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PlatformActorId>>(alreadyStudent ? [new PlatformActorId(_lastRowActorId)] : []);
 
+        public Task<IReadOnlyList<TeacherChannelRowDto>> GetOpenChannelTeachersAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TeacherChannelRowDto>>([]);
+
+        public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         // Set by the test right before render — GetStudentsAsync only needs to answer for the one row
         // under test, and the row's actor id is not known when this fake is constructed above the row.
         public Guid _lastRowActorId;

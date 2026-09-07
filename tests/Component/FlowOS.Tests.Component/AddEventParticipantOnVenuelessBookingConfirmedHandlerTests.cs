@@ -174,6 +174,9 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<IReadOnlyList<PlatformActorId>> GetStudentsForTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
 
+        public Task<IReadOnlyList<PlatformActorId>> GetTeachersWithOpenChannelForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
+
         public Task<IReadOnlyList<FlowOS.Modules.Relationships.Application.Queries.RecentStudentEdge>> GetRecentStudentsForTeacherAsync(PlatformActorId teacherId, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FlowOS.Modules.Relationships.Application.Queries.RecentStudentEdge>>([]);
 

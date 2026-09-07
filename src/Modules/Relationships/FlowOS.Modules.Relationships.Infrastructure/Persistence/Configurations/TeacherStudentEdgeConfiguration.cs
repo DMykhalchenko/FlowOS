@@ -27,6 +27,10 @@ internal sealed class TeacherStudentEdgeConfiguration : IEntityTypeConfiguration
          .HasColumnName("student_actor_id");
 
         b.Property(e => e.IsTrusted).HasColumnName("is_trusted").HasDefaultValue(false);
+        // #5329/DEC-123 point 3 — persisted answer to "does this teacher still have channel-right
+        // for this student?"; defaults true so every pre-existing row (opened before this column
+        // existed) reads as an open, unrevoked channel rather than silently gating delivery shut.
+        b.Property(e => e.IsChannelOpen).HasColumnName("is_channel_open").HasDefaultValue(true);
         b.Property(e => e.EstablishedAt).HasColumnName("established_at");
 
         b.HasIndex(nameof(TeacherStudentEdge.TeacherId), nameof(TeacherStudentEdge.StudentId))

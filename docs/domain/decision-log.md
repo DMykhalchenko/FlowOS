@@ -6040,3 +6040,84 @@ broken one (#4788).
   separate follow-up issue for "teacher↔student channel-right delivery" (persisted revoked flag + a
   real consumer + whatever notification pipeline it needs), referencing this entry, before the guardrail
   test's exception is ever touched.
+
+## DEC-124
+- Title: #5329 ships the persisted channel-right state DEC-123 point 3 named, and takes that same
+  entry's own escape hatch for the consumer half — no platform-scoped delivery channel exists for a
+  narrower-than-pipeline consumer to act through, so this entry records the minimal contract a future
+  one must honor instead of guessing at product copy/delivery UX this issue was never asked to design
+- Status: Decided
+- Priority: P3
+- Owner: QA session (Yoda), 2026-09-07, closing out #5329's own acceptance criterion ("if genuinely not
+  buildable narrower, satisfied instead by a recorded DEC/ADR naming the minimal contract the eventual
+  pipeline must honor")
+- Related: DEC-123 (point 3's deferral, point 6's guardrail — `TeacherEdgeDeliveryReadGuardTests`),
+  DEC-032 (consent), RES-009 (channel-right privacy keystone), ADR-0015 (transactional outbox — the
+  delivery mechanism a future consumer would register against), `docs/architecture/domain/
+  notification-pipeline-blueprint.md` (the aspirational multi-channel design DEC-123 point 3 already
+  called disproportionate to build now), #5329
+- Context: #5329's acceptance criteria asked for "at least one real consumer of TeacherEdgeEstablished
+  and/or RelationshipChannelRevoked... that reads the persisted channel-right state before acting -
+  narrowly scoped, not a generic INotificationChannel pipeline." Measured before writing any consumer
+  code: the only delivery mechanism that actually ships today, `Notifications.Application
+  .RequestNotificationCommand` (consumed by e.g. `BookingConfirmedNotificationHandler`,
+  `src/Web/FlowOS.Web/Notifications/`), takes a `TenantId` as its first parameter and is tenant-scoped
+  end to end — every existing `IOutboxEventHandler` that calls it resolves a tenant-scoped `ClientId`
+  first. `TeacherStudentEdge` is `IPlatformOwned`; neither `TeacherId` nor `StudentId` carries a
+  `TenantId`, and there is no tenant to resolve one from (a teacher↔student edge can span two people who
+  have never shared a studio). The only channel capability in this codebase that is genuinely
+  platform-scoped — the Telegram platform bot speaking to a person before any studio exists
+  (`PlatformTelegramBinding`, DEC-101/ADR-0005) — has no message copy, opt-out, or rate-limit design for
+  this trigger anywhere in `docs/`, and inventing one here would be exactly the "guess at requirements"
+  AGENTS.md's own Output Style rule forbids: a teacher gaining or a student revoking channel-right has
+  never been specified as something that sends the OTHER party a message, only as something that GATES
+  a future message. Building a one-off Telegram send for this single trigger, with no product decision
+  behind its copy, would not be "narrower" than the pipeline DEC-123 point 3 already rejected — it would
+  be the same disproportionate feature wearing a smaller hat, and it would ship real user-facing text
+  nobody reviewed.
+- Decision:
+  1. **No consumer ships in #5329.** `TeacherEdgeDeliveryReadGuardTests.NoConsumerOutsideRelationshipsReadsTheEdgeForDelivery`
+     stays exactly as strict as before this issue — re-measured 2026-09-07, zero consumers of either
+     `TeacherEdgeEstablished` or `RelationshipChannelRevoked` exist anywhere in `src/` (same grep-with-
+     control method as DEC-123 point 2).
+  2. **The minimal contract the eventual consumer must honor, recorded now so it does not have to be
+     re-derived under time pressure when a delivery pipeline finally exists:**
+     - It MUST live inside the `Relationships` module (`src/Modules/Relationships/**`), or be gated
+       through a published `Relationships` query the way `TeacherClientProfile`'s cross-module readers
+       already are (§13.5 of the blueprint) — never a bare cross-module read of `TeacherStudentEdge`
+       from a handler that lives elsewhere, which is exactly what
+       `TeacherEdgeDeliveryReadGuardTests` refuses.
+     - It MUST check `TeacherStudentEdge.IsChannelOpen` (now persisted, #5329) as a hard precondition —
+       `false` is a terminal "do not deliver," never a preference to downgrade priority or retry later.
+       A consumer that reads the event but not this field is not the sanctioned consumer this entry
+       describes, regardless of where its code lives.
+     - It MUST NOT invent message copy, cadence, or an opt-out mechanism unilaterally — those are
+       product decisions for whoever builds the actual delivery feature, tracked separately from the
+       gating mechanism this entry constrains.
+     - Whatever channel it delivers through must itself be genuinely platform-scoped (no `TenantId` in
+       its own send path) — reusing tenant-scoped `RequestNotificationCommand` for a platform-scoped
+       trigger by threading a synthetic/default tenant through it would silently violate DEC-095/DEC-097's
+       anti-capture discipline, not satisfy it.
+  3. **`TeacherEdgeDeliveryReadGuardTests` is the enforcement mechanism for this contract, not a
+     separate one.** When the sanctioned consumer ships, it is added to that guard's own allowlist by
+     name (mirroring how `OrphanedHandlerGuardTests.KnownOrphans` names each exception), and this entry
+     is the design record that allowlist addition points back to.
+- Constitutional alignment: Article II (channel-right stays a grant, never contact data — this entry
+  adds no delivery, so nothing new travels); DEC-032 anti-capture (unaffected — no consumer ships);
+  RES-009 (the privacy keystone gets STRONGER, not weaker: a persisted, checked `IsChannelOpen` is the
+  thing #5329 was filed to build, even though no consumer reads it yet).
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §13.4 (persisted state now shipped;
+  delivery still unbuilt — corrected in the same change as this entry); `docs/domain/invariants.md`
+  (new invariant: channel-right state must be persisted and checked before any cross-module delivery
+  read of a `TeacherStudentEdge` — the invariant DEC-123 point 6's guardrail enforces mechanically).
+- Risks if Delayed: none new — declining to build a one-off, undesigned delivery path is the safer
+  default DEC-123 point 3 already established; the risk this entry actually manages is the OPPOSITE
+  one, a future author reasonably assuming "the state is persisted now, so wiring a send is a small
+  follow-up" and shipping product copy nobody reviewed under that assumption. Naming the contract here
+  is what lets that future author self-correct before writing code.
+- Next Action: none required by this entry alone. When a platform-scoped delivery feature is actually
+  scoped (product-owned: copy, cadence, opt-out), its implementer reads this entry's Decision 2 as the
+  gating contract, builds the consumer inside `Relationships`, and updates
+  `TeacherEdgeDeliveryReadGuardTests`'s allowlist plus this entry's own Related list to point at that
+  issue.
+

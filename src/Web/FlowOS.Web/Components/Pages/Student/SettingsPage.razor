@@ -58,6 +58,9 @@
             case "followers":
                 <FollowersSettingsBody />
                 break;
+            case "teacherChannel":
+                <TeacherChannelSettingsBody />
+                break;
             case "notifications":
                 <NotificationsSettingsBody />
                 break;
@@ -157,6 +160,7 @@
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
         ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));
         ids.Add(("followers", Localizer["Settings.Section.Followers"]));
+        ids.Add(("teacherChannel", Localizer["Settings.Section.TeacherChannel"]));
         ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
         ids.Add(("appearance", Localizer["Settings.Row.Appearance"]));
         ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
