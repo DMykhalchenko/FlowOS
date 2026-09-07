@@ -54,13 +54,22 @@
                 </div>
             }
 
-            <label class="dms-all">
-                <input type="checkbox"
-                       checked="@AllSelected"
-                       @ref="_selectAllCheckbox"
-                       @onchange="() => OnToggleAll.InvokeAsync(!AllSelected)" />
-                <span>@Shared["Common.SelectAll"]</span>
-            </label>
+            @if (MaxSelected is null)
+            {
+                <label class="dms-all">
+                    <input type="checkbox"
+                           checked="@AllSelected"
+                           @ref="_selectAllCheckbox"
+                           @onchange="() => OnToggleAll.InvokeAsync(!AllSelected)" />
+                    <span>@Shared["Common.SelectAll"]</span>
+                </label>
+            }
+            else
+            {
+                <div class="dms-all dms-all--count">
+                    <span>@string.Format(Shared["Common.SelectedOfMax"].Value, Selected.Count, MaxSelected)</span>
+                </div>
+            }
 
             <div class="dms-rows">
                 @foreach (var entry in Filtered)
@@ -68,14 +77,22 @@
                     var name = entry.Name;
                     var element = entry.Element.ToLowerInvariant();
                     var isOn = Selected.Contains(name);
+                    var disabled = !isOn && AtMax;
                     <div class="dms-row @(isOn ? "dms-on" : "")">
-                        <FlowCheckbox Value="isOn" ValueChanged="_ => OnToggle.InvokeAsync(name)">
+                        <FlowCheckbox Value="isOn" ValueChanged="_ => OnToggle.InvokeAsync(name)"
+                                      Disabled="disabled"
+                                      Title="@(disabled ? Shared["Common.SelectionLimitReached"].Value : null)">
                             <span class="dms-dot dms-dot--@element" aria-hidden="true"></span>
                             <span class="dms-name">@DisciplineDisplayName.Resolve(entry)</span>
                         </FlowCheckbox>
                     </div>
                 }
             </div>
+
+            @if (AtMax)
+            {
+                <p class="dms-limit-note">@Shared["Common.SelectionLimitReached"]</p>
+            }
         </div>
     }
 
@@ -94,6 +111,13 @@
     [Parameter] public DisciplineMultiSelectMode Mode { get; set; } = DisciplineMultiSelectMode.Dropdown;
     [Parameter] public string? Error { get; set; }
     [Parameter] public bool EnableSearch { get; set; } = true;
+
+    // #5318 — null = no cap (studio/admin taxonomy: what the studio OFFERS, not one person's
+    // selection). When set, select-all is replaced by a live count (bulk-selecting past the cap makes
+    // no sense to offer) and rows beyond the cap disable rather than silently failing on save.
+    [Parameter] public int? MaxSelected { get; set; }
+
+    private bool AtMax => MaxSelected is int max && Selected.Count >= max;
 
     private bool _open;
     private string _search = string.Empty;
@@ -137,6 +161,8 @@
     // checkbox must be set imperatively after each render that could change it (§2's tri-state rule).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (MaxSelected is not null) return;
+
         var indeterminate = AnySelected && !AllSelected;
         if ((_open || Mode == DisciplineMultiSelectMode.Inline) && _renderedIndeterminate != indeterminate)
         {

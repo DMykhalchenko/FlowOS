@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using System.Globalization;
 
 namespace FlowOS.BuildingBlocks.Application.Errors;
@@ -146,6 +147,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "Ця дисципліна вже додана до профілю.",
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Дисципліну не знайдено в профілі.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Неможливо видалити останню дисципліну з активного профілю.",
+        [DomainErrorCodes.Practitioner.TooManyDisciplines] = $"Забагато дисциплін — щонайбільше {DisciplineSelectionLimit.Max}.",
 
         [DomainErrorCodes.Practitioner.SlugRequired] = "Вкажіть посилання на профіль.",
         [DomainErrorCodes.Practitioner.SlugLengthInvalid] = "Посилання має містити від 3 до 60 символів.",
@@ -154,6 +156,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Student.DisplayNameRequired] = "Ім'я є обов'язковим.",
         [DomainErrorCodes.Student.DisplayNameTooLong] = $"Ім'я задовге — щонайбільше {ProfileDisplayName.MaxLength} символів.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Профіль не знайдено.",
+        [DomainErrorCodes.Student.TooManyDisciplines] = $"Забагато дисциплін — щонайбільше {DisciplineSelectionLimit.Max}.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Книга довіри вже відкрита.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Книгу довіри не знайдено.",
@@ -329,6 +332,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "This discipline has already been added to the profile.",
         [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Discipline not found in profile.",
         [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Cannot remove the last discipline from an active profile.",
+        [DomainErrorCodes.Practitioner.TooManyDisciplines] = $"Too many disciplines — {DisciplineSelectionLimit.Max} at most.",
 
         [DomainErrorCodes.Practitioner.SlugRequired] = "Enter a profile link.",
         [DomainErrorCodes.Practitioner.SlugLengthInvalid] = "The link must be between 3 and 60 characters.",
@@ -337,6 +341,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Student.DisplayNameRequired] = "A name is required.",
         [DomainErrorCodes.Student.DisplayNameTooLong] = $"That name is too long — {ProfileDisplayName.MaxLength} characters at most.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Profile not found.",
+        [DomainErrorCodes.Student.TooManyDisciplines] = $"Too many disciplines — {DisciplineSelectionLimit.Max} at most.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Trust ledger is already open.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Trust ledger not found.",

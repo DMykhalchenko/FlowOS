@@ -33,6 +33,7 @@ else
                     SaveLabel="@Localizer["Disciplines.Save"]"
                     CloseTarget="/me/feed"
                     HardGate="ShellGate.HardGateActive"
+                    MaxSelected="DisciplineSelectionLimit.Max"
                     Error="@_error" />
 }
 
@@ -75,8 +76,10 @@ else
 
     private void Toggle(string name)
     {
-        if (!_selected.Add(name))
+        if (_selected.Contains(name))
             _selected.Remove(name);
+        else if (_selected.Count < DisciplineSelectionLimit.Max)
+            _selected.Add(name);
     }
 
     private void ToggleAll(bool selectAll)

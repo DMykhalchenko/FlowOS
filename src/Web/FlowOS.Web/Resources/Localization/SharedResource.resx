@@ -100,6 +100,12 @@
   <data name="Common.NSelected" xml:space="preserve">
     <value>{0} selected</value>
   </data>
+  <data name="Common.SelectedOfMax" xml:space="preserve">
+    <value>{0} / {1} selected</value>
+  </data>
+  <data name="Common.SelectionLimitReached" xml:space="preserve">
+    <value>Selection limit reached.</value>
+  </data>
   <data name="Common.Searching" xml:space="preserve">
     <value>Searching...</value>
   </data>

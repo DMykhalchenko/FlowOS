@@ -100,6 +100,12 @@
   <data name="Common.NSelected" xml:space="preserve">
     <value>Обрано: {0}</value>
   </data>
+  <data name="Common.SelectedOfMax" xml:space="preserve">
+    <value>Обрано {0} з {1}</value>
+  </data>
+  <data name="Common.SelectionLimitReached" xml:space="preserve">
+    <value>Досягнуто ліміту вибору.</value>
+  </data>
   <data name="Common.Searching" xml:space="preserve">
     <value>Пошук...</value>
   </data>

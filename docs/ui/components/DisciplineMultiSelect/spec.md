@@ -25,6 +25,7 @@ Owner reference for the *interaction* shape (dropdown trigger, "select all" affo
 | `Mode` | `DisciplineMultiSelectMode` | `Dropdown` (default) — collapsed Select-shaped trigger, opens a panel. `Inline` — the panel content renders directly, no trigger/collapse (onboarding step 3, which has nothing else on the step to save space for). |
 | `Error` | `string?` | Inline error (line + label in `--err`). |
 | `EnableSearch` | `bool` | Shows the line-field search above the list when `true` (default `true`; long taxonomies benefit, a short one may opt out). |
+| `MaxSelected` | `int?` | FlowOS#5318. `null` (default) = no cap — studio/admin taxonomy (what the studio OFFERS) and `PractitionerDirectoryPage`'s filter never set it. When set (personal role selection: `Practitioner/SettingsPage`, `Student/SettingsPage`, `DisciplineGate`), caps how many of `Entries` may be selected at once. |
 
 ## Behaviour (§2)
 
@@ -38,6 +39,7 @@ Owner reference for the *interaction* shape (dropdown trigger, "select all" affo
 - **Scrolling.** The panel's row list scrolls (`overflow-y:auto`, the global thin brand-tinted scrollbar rule, §4) with a bounded `max-height` so a long taxonomy never pushes the select-all row or the panel itself off-screen; the trigger/panel positioning keeps the panel on-screen (flips above the trigger near the viewport bottom).
 - **Keyboard.** Trigger: `Enter`/`Space` opens. Panel: `Tab` moves through search → select-all → rows in order; `Escape` closes and returns focus to the trigger; every row and the select-all control are natively focusable `<input type="checkbox">`s, so no custom roving-tabindex is needed.
 - **Error.** Same as `DisciplineChips` — a line + label in `--err` below the panel/trigger.
+- **Capped selection (`MaxSelected`, FlowOS#5318).** The select-all row is replaced by a live `N / Max` count (`Common.SelectedOfMax`) — bulk-selecting past a personal cap makes no sense to offer. A row not already selected disables (`FlowCheckbox.Disabled`, with `Title` stating the reason) once `Selected.Count` reaches `MaxSelected`; an already-selected row stays togglable so the person can still deselect. A `Common.SelectionLimitReached` note appears below the row list once the cap is hit, so the reason is visible in-panel, not only as a disabled-row tooltip. The count renders as soon as `MaxSelected` is set, so it is visible on the way to the limit, not only once it's hit; the note itself renders only once the cap is actually reached.
 
 ## Composition
 

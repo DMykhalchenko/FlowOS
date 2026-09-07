@@ -167,6 +167,23 @@
     height: 17px;
 }
 
+/* Capped selection (#5318) — no select-all (bulk-selecting past a personal cap makes no sense to
+   offer), a live count in its place instead. */
+.dms-all--count {
+    cursor: default;
+    color: var(--sumi-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.dms-limit-note {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: .8125rem;
+    color: var(--sumi-3);
+    border-top: 1px solid var(--line-1);
+}
+
 .dms-rows {
     overflow-y: auto;
     scrollbar-width: thin;

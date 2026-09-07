@@ -19,3 +19,5 @@
 
 ## Behaviour
 Discipline-first facet gate — until a discipline is selected, other Settings tabs stay locked. See [`../../../../page-canon.md`](../../../../page-canon.md) onboarding gate.
+
+`DisciplineGate` is passed `MaxSelected="DisciplineSelectionLimit.Max"` (FlowOS#5318, currently 10), matching `StudentProfile.SetDisciplinePreferences`'s own guard — see [`../../../../components/DisciplineMultiSelect/spec.md`](../../../../components/DisciplineMultiSelect/spec.md) for the capped-selection behaviour this forwards into.

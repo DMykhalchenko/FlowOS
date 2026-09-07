@@ -225,6 +225,9 @@ public static class DomainErrorCodes
         public const string DisciplineNotFound = "practitioner.discipline_not_found";
         public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
 
+        // #5318 — the cap on personal discipline selection (DisciplineSelectionLimit.Max, shared kernel).
+        public const string TooManyDisciplines = "practitioner.too_many_disciplines";
+
         // #5129 — the owner-editable public handle behind /p/{slug}. Thrown by PractitionerSlug.From
         // (shape) and SetSlugHandler (uniqueness). The VO itself still spells the literals out: the
         // Domain layer cannot reference these constants, which live in Application.
@@ -248,6 +251,9 @@ public static class DomainErrorCodes
         public const string DisplayNameRequired = "student.display_name_required";
         public const string DisplayNameTooLong = "student.display_name_too_long";
         public const string ProfileNotFound = "student.profile_not_found";
+
+        // #5318 — the cap on personal discipline selection (DisciplineSelectionLimit.Max, shared kernel).
+        public const string TooManyDisciplines = "student.too_many_disciplines";
     }
 
     // The same module's student-facet codes live in `Student` above (`student.*`); this class carries
