@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Identity;
+
 namespace FlowOS.Web.Telegram;
 
 /// #4823 — what the platform bot says. Ukrainian, unconditionally, unlike the tenant bot's per-tenant
@@ -29,6 +31,21 @@ internal static class PlatformTelegramReplies
     // about to show it anyway.
     internal const string SignedIn =
         "Готово. Повертайтеся до FlowOS — вас уже впізнано.";
+
+    // #5290 / #5292 — the two codes this bot delivers when a chat already exists, in place of an SMS.
+    // Both mirror `SendPhoneVerificationCodeHandler.BuildMessage` (the SMS body) rather than inventing a
+    // second voice for the same digits, and both name the lifetime for the reason the SMS does: a code
+    // that expires without saying so invites a retry that costs another send.
+    //
+    // They are kept apart because the two doors are doing different things to the person — the sign-in
+    // door confirms a number that may not have an account yet, recovery gets someone back INTO one — and
+    // a single wording would be wrong on one of them. Neither says anything the recipient did not
+    // already know: the message goes to a chat only that person's own account holds.
+    internal static string VerificationCode(string code) =>
+        $"FlowOS: {code} — код підтвердження, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
+
+    internal static string RecoveryCode(string code) =>
+        $"FlowOS: {code} — код відновлення доступу, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
 
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
