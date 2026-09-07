@@ -352,13 +352,14 @@ public sealed class SignInDoorChannelWebFactory : WebApplicationFactory<Program>
 
             SwapForInMemory<PlatformDbContext>(services, inMemoryProvider, _dbSeed);
             SwapForInMemory<RelationshipsDbContext>(services, inMemoryProvider, _dbSeed);
-            // TelegramDbContext is NOT swapped, and cannot be: its `EnabledCommands` mapping composes a
-            // `List<string>`↔`string[]` converter onto a Postgres `text[]` column, and the InMemory
-            // provider's own element convention tries to compose a second converter on top of it — the
-            // model build throws before any test runs, taking every test in the host with it
-            // (flowos-ops#1907, hit first on #5290's branch). Faking the PORT is the workaround that
-            // issue records, and it is honest here anyway: what this suite asserts is the door's channel
-            // CHOICE, which reads bindings through this interface and nothing lower.
+            // TelegramDbContext is not swapped for an in-memory one. That started as a workaround —
+            // its `EnabledCommands` mapping composed a converter onto a Postgres `text[]` column and the
+            // InMemory provider's element convention could not build the model at all, taking every test
+            // in the host down with it (flowos-ops#1907, hit on #5290's branch and again here) — and
+            // #5296 has since fixed that, so it is no longer a limitation. It stays because it is the
+            // right LEVEL, not because the other option is unavailable: what this suite asserts is the
+            // door's channel CHOICE, which reads bindings through this port and nothing lower, so a fake
+            // here keeps the test measuring the decision rather than the Telegram module's mapping.
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
 
