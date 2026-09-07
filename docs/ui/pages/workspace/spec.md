@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/workspace` *(proposed — not yet wired; no `.razor` exists)* |
-| **Page file** | *(none yet — mockup-first, per canon-change discipline)* |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WorkspacePage.razor` — not yet created (#5335) |
 | **Layout** | StudentMeLayout (same shell family as `/me/feed`) |
 | **Auth** | auth |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
