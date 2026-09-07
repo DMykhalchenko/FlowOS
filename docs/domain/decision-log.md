@@ -5816,3 +5816,86 @@ broken one (#4788).
 - Risks if Delayed: every day the door asks for four things, the product contradicts its own identity
   model in the one place every user meets it first.
 
+## DEC-122
+- Title: Telegram is the PRIMARY confirmation branch of the phone door; SMS is an alternative the
+  person chooses, not a fallback the server picks
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-07), recorded by Zenbook while implementing #5284
+- Supersedes: DEC-121 ruling 2 ("**The code is what authenticates and what registers.** One SMS
+  one-time code…") in the part that made SMS the door's ONLY channel. Everything else in DEC-121
+  stands — one door, one field, the code as both authentication and registration, email/Google/Meta
+  behind the sheet. DEC-117 is NOT superseded: SMS remains a channel that genuinely proves a number
+  (the pull half), and both channels remain proof. What changes is which one the door reaches for
+  first, and that it reaches for the other one at all.
+- Related: #5284 (the task this landed in), DEC-116 ruling 2 (Telegram as the confirming channel —
+  this restores its primacy at the door), DEC-117 (SMS as a proof channel, added the day after
+  DEC-116), DEC-121 (the one-door surface this shapes), #5286/#5287 (copy for the Telegram door's two
+  refusals, needed once the door actually reaches that endpoint), #5147 (TurboSmsSender),
+  `docs/ui/pages/account/sign-in/spec.md` (canon updated in the same change),
+  flowos-ops#1897 (the missing `TurboSms__*` compose passthrough, found by the same outage)
+- Context: On 2026-09-07 the owner entered a phone number on staging, pressed the confirm key, and got
+  «Не вдалося надіслати код підтвердження. Спробуйте ще раз.» No stand has ever had a TurboSMS
+  credential (#5147 shipped the sender; filing the account was left as separate operational work), so
+  the door's only channel refused — and because that door is the ONLY door since DEC-121, nobody could
+  sign in at all. Two things were visible in the wreckage. First, the Telegram half was not missing
+  from the codebase: `TelegramSignInEndpoints` mints a code, sets the `flowos-tg-signin` cookie,
+  redirects to the bot deep link and completes by issuing the auth cookie, and
+  `PlatformTelegramVerificationHandler` already claims both the `/start` that carries the code and the
+  shared contact. It is live and **nothing in any `.razor` links to it** — measured on staging, whose
+  sign-in page contains zero occurrences of the string `telegram`. Second, the ordering had inverted
+  without a decision saying so: DEC-116 ruling 2 made Telegram the confirming channel, DEC-117 added
+  SMS as a second proof channel the next day, and DEC-121 — reading DEC-117 — built the door on SMS
+  alone. No entry ever ruled that Telegram should stop being first; it simply stopped being reached.
+
+  Recorded for the next reader, because it cost a P1 filed on a wrong premise: this issue was closed
+  once as "not a defect" **and that closure was correct on the artifacts**, since the canon spec says
+  "Step one sends an SMS code" and DEC-117 reads as promoting SMS. The artifacts were not wrong about
+  themselves; the decision behind them had never been stated. An issue that contradicts the canon is
+  sometimes the canon being out of date, and only the owner can settle which — so the useful move is to
+  ASK rather than to close or to build.
+- Decision:
+  1. **The door's primary branch is Telegram.** The confirm key on `/account/sign-in` takes the person
+     to the Telegram deep-link flow that already exists; that is the branch the surface leads with.
+  2. **SMS is an alternative the PERSON chooses, always visible beside it** — «надіслати SMS» or
+     equivalent, present on the door from the first paint, not revealed after a failure.
+  3. **The server does NOT fall back on its own** (owner ruling, asked and answered 2026-09-07). The
+     reason is that the commonest reason Telegram "does not work" is invisible to the server: the
+     person does not have Telegram. No channel-health check can detect that, so a silent server-side
+     fallback would still leave exactly those people stuck while looking correct from the inside — the
+     same shape as the outage this entry came from. A visible choice cannot fail that way.
+  4. **Both channels still confirm the number** (DEC-117 unchanged). A number proved by either becomes
+     the key with `PhoneNumberConfirmed = true`; neither is a lesser proof.
+  5. **And the reason to prefer it is COST, which makes this a preference beyond the door** (owner,
+     same ruling): «телеграм дает возможность бесплатной верификации в отличии от смс, так что
+     предпочтительней использовать его там, где это позволяет ситуация». Telegram verification is
+     free; every SMS is money — from 1.26 UAH at the provider's own list price, against a staging
+     balance of 13.00 UAH measured the same day, i.e. about ten messages. So «prefer Telegram where the
+     situation allows» is a standing preference for every verification surface, not a rule about one
+     screen. «Where the situation allows» is the owner's own qualifier and is doing real work: it is a
+     preference, not a prohibition on SMS.
+
+     The surfaces that spend an SMS today, measured 2026-09-07 (three; a fourth,
+     `/account/phone-otp/send`, is a live endpoint that no door calls yet):
+
+     | Surface | Spends SMS for | Is a Telegram binding available? |
+     |---|---|---|
+     | `/account/sign-in` phone door (#5236/DEC-121) | confirming the number at the door | not yet — this is where one is created |
+     | recovery, `HandleForgotPasswordPhone` (#5225/DEC-120) | re-proving the number of an account with no password and no email | **YES, by construction** |
+     | post-OAuth completion (#4821) | a Google/Meta registrant supplying a phone | unknown — they came from a different provider |
+
+     The middle row is the sharpest case and was found by following this ruling rather than the door:
+     DEC-120 spends an SMS there *because* an account created through the Telegram door has neither a
+     password nor an email — and such an account is created together with its `PlatformTelegramBinding`
+     (`TelegramSignInRegistration` issues the binding in the same operation that creates the user). So
+     recovery pays for the reserve channel in exactly the population where the free one is guaranteed
+     to exist. That is a defect this entry names but does not fix; it gets its own task.
+- Risks if Delayed: the product's only door depends on a paid third-party credential that has never
+  been filed, while the free channel it was designed around sits in the codebase unreachable. Until
+  this ships, a TurboSMS outage — or simply the account lapsing — is a total sign-in outage, and the
+  copy makes it look like a transient blip (#5278).
+- Next Action: #5284 carries the canon update (this entry + `docs/ui/pages/account/sign-in/spec.md`)
+  and is then decomposed into implementation tasks. Explicitly NOT decided here and left to those
+  tasks or to their own rulings: what the code step looks like when the person came back from Telegram
+  versus from an SMS, and whether the SMS alternative stays offered to someone who has a working
+  Telegram binding already.

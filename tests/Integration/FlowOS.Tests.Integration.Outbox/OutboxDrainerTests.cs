@@ -173,6 +173,52 @@ public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
         Assert.Equal(OutboxDrainer.MaxAttempts, boom.Seen.Count);
     }
 
+    // #5262 — the isolation property. Before this, OutboxDrainer ran every subscriber of one message
+    // inside a single try, so a throwing FIRST handler denied the event to every co-subscriber registered
+    // after it. Registration order here (throwing handler first) is deliberate: it is the shape that used
+    // to fail.
+    [Fact]
+    public async Task AFailingHandler_DoesNotPreventACoSubscriber_FromRunning()
+    {
+        var tenant = await SeedClientAsync();
+        var boom = new RecordingHandler(ClientCreated, tenant, _ => throw new InvalidOperationException("boom"));
+        var ok = new RecordingHandler(ClientCreated, tenant);
+
+        await using var log = Log();
+        await Drainer(log, boom, ok).DrainAsync(500, CancellationToken.None);
+
+        Assert.Single(boom.Seen);
+        Assert.Single(ok.Seen);  // ran despite the earlier handler throwing
+    }
+
+    // #5262 — the documented cost of NOT tracking attempts per (message, handler): Attempts/LastError
+    // stay on the message row, so a retry re-invokes every subscriber for that message, including one
+    // that already succeeded. This is the contract docs/architecture/domain-event-outbox.md → "Per-handler
+    // isolation, and what a retry still does" states explicitly, and it is exactly the idempotency
+    // ADR-0015 already demands of every handler under at-least-once delivery — a co-subscriber's failure
+    // just makes the "seen twice" case reachable by a different path than a worker crash.
+    [Fact]
+    public async Task ARetryAfterACoSubscriberFailure_ReInvokesAHandlerThatAlreadySucceeded()
+    {
+        var tenant = await SeedClientAsync();
+        var succeeds = new RecordingHandler(ClientCreated, tenant);
+        var alwaysFails = new RecordingHandler(ClientCreated, tenant, _ => throw new InvalidOperationException("boom"));
+
+        await using (var log = Log())
+        {
+            await Drainer(log, succeeds, alwaysFails).DrainAsync(500, CancellationToken.None);
+        }
+
+        await using (var log = Log())
+        {
+            await Drainer(log, succeeds, alwaysFails).DrainAsync(500, CancellationToken.None);
+        }
+
+        Assert.Equal(2, succeeds.Seen.Count);  // re-invoked on the second attempt despite succeeding on the first
+        Assert.Equal(2, alwaysFails.Seen.Count);
+        Assert.Null((await EventsForAsync(tenant)).Single().HandledAtUtc);
+    }
+
     // Most of the 108 event types have no subscriber today. Such a row must not wedge the drain: it is
     // read in commit order, so unsubscribed events left unhandled would refill every batch forever and
     // the drain would never reach a row anyone wants.

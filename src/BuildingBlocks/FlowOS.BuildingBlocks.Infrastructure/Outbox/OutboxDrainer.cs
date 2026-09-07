@@ -66,27 +66,62 @@ public sealed class OutboxDrainer
                 continue;
             }
 
-            try
+            // Each subscriber gets its OWN try/catch (#5262): a throwing handler must not deny the event
+            // to a co-subscriber registered after it. Failures are collected rather than isolated per
+            // handler in the ROW, though — Attempts/LastError still live on the message, not on a
+            // (message, handler) pair, so a retry re-invokes every subscriber for this message, including
+            // ones that already succeeded, and after MaxAttempts the row is skipped for all of them, not
+            // just the one that kept failing. That is deliberate, not an oversight: every handler is
+            // already contracted to be idempotent under at-least-once delivery (IOutboxEventHandler,
+            // ADR-0015), so re-invoking a successful handler is exactly the case that contract already
+            // covers. See docs/architecture/domain-event-outbox.md → "Per-handler isolation, and what a
+            // retry still does" for the full reasoning and the schema cost of the per-handler alternative.
+            List<(IOutboxEventHandler Handler, Exception Error)>? failures = null;
+
+            foreach (var subscriber in subscribers)
             {
-                foreach (var subscriber in subscribers)
+                try
                 {
                     await subscriber.HandleAsync(message, cancellationToken).ConfigureAwait(false);
                 }
+                catch (Exception ex)
+                {
+                    // A cancellation is the drain shutting down, not a handler defect — propagate it
+                    // instead of running the remaining subscribers against an already-cancelled token.
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
 
+                    (failures ??= []).Add((subscriber, ex));
+                }
+            }
+
+            if (failures is null)
+            {
                 message.MarkHandled(_clock.GetUtcNow());
                 handled++;
+                continue;
             }
-            catch (Exception ex)
+
+            foreach (var (handler, error) in failures)
             {
-                message.MarkFailed(ex.Message);
                 _logger.LogError(
-                    ex,
-                    "Outbox handler failed for {EventType} (sequence {Sequence}, attempt {Attempts} of {MaxAttempts}).",
+                    error,
+                    "Outbox handler {HandlerType} failed for {EventType} (sequence {Sequence}, attempt " +
+                    "{Attempts} of {MaxAttempts}). Other subscribers of this message still ran.",
+                    handler.GetType().FullName,
                     message.EventType,
                     message.Sequence,
                     message.Attempts,
                     MaxAttempts);
             }
+
+            var lastError = failures.Count == 1
+                ? failures[0].Error.Message
+                : string.Join("; ", failures.Select(f => $"{f.Handler.GetType().Name}: {f.Error.Message}"));
+
+            message.MarkFailed(lastError);
         }
 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

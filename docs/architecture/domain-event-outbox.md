@@ -44,6 +44,30 @@ event. Those are migration debt onto the now-live event log, not evidence the me
 `SaveChangesAsync` override or an in-process post-commit dispatcher — that would fire on work that
 may still roll back; the interceptor exists precisely so it cannot.
 
+## Per-handler isolation, and what a retry still does
+
+`OutboxDrainer` gives each subscriber of a message its own try/catch (#5262). A throwing handler no
+longer denies the event to a co-subscriber registered after it, and no longer depends on registration
+order for that reason — three hand-written warning comments in `Program.cs` and one self-catching
+handler existed only to work around this and are gone.
+
+**What did NOT change: `Attempts`/`LastError` still live on the message row, not on a
+(message, handler) pair.** The schema-cost alternative — per-handler attempt tracking — was considered
+and deliberately not built for this task; it stays available if the cost below proves too high in
+practice. Two consequences follow from the message-level row:
+
+- **A retry re-invokes every subscriber for that message, including ones that already succeeded on an
+  earlier attempt.** This is not a new hazard: `IOutboxEventHandler` already contracts every handler to
+  be idempotent under at-least-once delivery (ADR-0015), specifically because a worker can crash after
+  handling and before stamping. A handler that cannot tolerate seeing the same event twice was already
+  broken before #5262 — this only makes the "twice" case reachable by a co-subscriber's failure, not
+  only by a crash.
+- **After `MaxAttempts`, the row is skipped for every subscriber of that message, not only the one that
+  kept failing.** A handler that succeeds on every attempt but shares a message with a permanently
+  failing sibling is retried and re-marked failed `MaxAttempts` times anyway, then stops being invoked at
+  all — even though it never itself failed. Its own successful work already happened (idempotently) on
+  an earlier attempt, so nothing is lost, but it will not be told about this message again.
+
 ## Measure, do not read
 
 **Do not trust a count written anywhere, including here.** Run the census. The figure has been

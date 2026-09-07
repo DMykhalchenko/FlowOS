@@ -80,33 +80,13 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
 
     public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingCancelled).FullName!;
 
-    // THIS HANDLER MUST NEVER THROW, and that is a property of the DRAINER, not a style preference.
-    // OutboxDrainer runs every subscriber of one message inside a single try (OutboxDrainer.cs:68-78): there
-    // is no per-handler isolation, so an exception here skips every remaining subscriber for that attempt
-    // and poisons the message after MaxAttempts. BookingCancelled's other two subscribers give a person
-    // their seat (#2559) and a studio its refund record (DEC-069/#3415). A studio not being told about a
-    // cancellation is a bad day; a client silently losing a seat release or a refund obligation because a
-    // notification could not be composed is a different order of harm. Registration order puts this last
-    // (Program.cs), which protects the handlers AFTER it — this catch is what protects the ones before it
-    // on a redelivery, when the drainer starts the loop again from the top.
+    // Used to self-catch here because OutboxDrainer ran every subscriber of one message inside a single
+    // try: an exception here would have skipped BookingCancelled's other two subscribers (the seat
+    // release, #2559, and the refund-owed obligation, DEC-069/#3415) rather than just this notification.
+    // OutboxDrainer now isolates each subscriber's failure (#5262) — a throwing handler no longer denies
+    // the event to a co-subscriber — so that workaround is gone. An exception here is now recorded on the
+    // row (Attempts/LastError) and retried like any other handler failure, without gating the others.
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await NotifyAsync(message, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Could not notify the studio about cancelled booking on outbox message {OutboxId}. Swallowed " +
-                "deliberately: this notification must not gate the seat release or the refund obligation " +
-                "that share this event.",
-                message.Id);
-        }
-    }
-
-    private async Task NotifyAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<BookingCancelledPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
