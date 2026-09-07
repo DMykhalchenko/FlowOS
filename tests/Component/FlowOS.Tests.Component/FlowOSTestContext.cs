@@ -298,6 +298,14 @@ public abstract class FlowOSTestContext : BunitContext
         // WebApplicationFactory-based host in this repo; a test exercising the Production branch
         // registers its own FakeHostEnvironment (last registration wins).
         Services.AddSingleton<IHostEnvironment>(new FakeHostEnvironment("Test"));
+
+        // #5355 / DEC-122 ruling 7 — SignInPage asks whether an SMS channel exists before offering it,
+        // so every suite that renders the door needs this port present or the render throws. The default
+        // is CONFIGURED, which preserves what those suites already assert (the alternative is on screen)
+        // rather than silently rewriting them; the unconfigured world is opted into per-test by
+        // registering another FakeSmsChannelAvailability(false) after this one.
+        Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability>(
+            new FakeSmsChannelAvailability(isConfigured: true));
     }
 
     protected sealed class FakeHostEnvironment(string environmentName) : IHostEnvironment

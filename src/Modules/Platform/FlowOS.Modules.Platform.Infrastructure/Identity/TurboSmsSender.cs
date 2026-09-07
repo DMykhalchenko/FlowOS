@@ -25,6 +25,16 @@ public sealed class TurboSmsOptions
     /// rather than trusting this initialiser. Every stand passes the key as `${TurboSms__BaseUrl:-}`, so
     /// the variable is PRESENT and EMPTY, and an empty environment value overrides a default set here.
     public string BaseUrl { get; set; } = DefaultBaseUrl;
+
+    /// #5355 — the ONE definition of "this stand can send an SMS", read by both
+    /// <see cref="TurboSmsSender.IsConfigured"/> (which refuses a send) and
+    /// <see cref="TurboSmsChannelAvailability"/> (which is what the sign-in door asks before it offers
+    /// the channel at all). Two hand-written copies of this predicate would be free to drift, and the
+    /// drift is not symmetric: a surface that offers what the handler refuses is a dead control.
+    /// BaseUrl is deliberately NOT part of it — it always resolves to DefaultBaseUrl when blank, so it
+    /// can never be the reason a send is impossible.
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(Sender);
 }
 
 // #5147 — DEC-117 ratifies TurboSMS as the SMS reserve channel's provider (owner ruling, 2026-09-05).
@@ -45,8 +55,7 @@ public sealed class TurboSmsSender : ISmsSender
         _logger = logger;
     }
 
-    public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(_options.ApiKey) && !string.IsNullOrWhiteSpace(_options.Sender);
+    public bool IsConfigured => _options.IsConfigured;
 
     public async Task<bool> SendAsync(SmsMessage message, CancellationToken cancellationToken)
     {

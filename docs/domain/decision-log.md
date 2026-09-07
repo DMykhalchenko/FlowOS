@@ -5917,6 +5917,42 @@ broken one (#4788).
      (`TelegramSignInRegistration` issues the binding in the same operation that creates the user). So
      recovery pays for the reserve channel in exactly the population where the free one is guaranteed
      to exist. That is a defect this entry names but does not fix; it gets its own task.
+  7. **The SMS alternative is rendered only when an SMS can actually be sent** (owner ruling,
+     2026-09-08, narrowing ruling 2; #5355). Ruling 2 puts the link on the door from the first paint,
+     and that presumes the channel exists. On 2026-09-08 it did not exist on ANY stand: `TurboSms__ApiKey`
+     and `TurboSms__Sender` are empty on prod and staging alike, because the sender name is still refused
+     by the operator's moderator (#5284's operational half, still open). `ISmsSender.IsConfigured` is
+     therefore false, `SendPhoneVerificationCodeCommand` refuses before minting a code, and every press
+     ends in `auth.sms_provider_not_configured` rendered as `otp_unavailable`. **A link whose only
+     possible outcome is a refusal is not the alternative ruling 2 guarantees** — it is the shape of the
+     outage this whole entry came from, moved one control to the left.
+
+     **This does not weaken ruling 3.** Ruling 3 forbids the SERVER choosing the channel on the person's
+     behalf, and its justification is a fact about VISIBILITY: whether the person has Telegram is
+     invisible to the server, so no check can save them. Here the server is not guessing about the person
+     at all — it states a fact about ITSELF, that it holds no SMS channel. That fact is not invisible; it
+     is the most certain thing the server knows, and it is static configuration rather than a
+     channel-health check. Reacting to a FAILED send remains forbidden, with ruling 6 as the single
+     narrow exception.
+
+     **This is a precedent already in the canon, not a new principle.** The social sign-in sheet has
+     always listed "only configured providers … never a placeholder for an unconfigured provider"
+     (`docs/ui/pages/account/sign-in/spec.md`, canon vocabulary). This ruling puts the SMS alternative
+     under that same existing rule; it does not invent one for it.
+
+     **The gate is `ISmsSender.IsConfigured` and deliberately NOT an environment check.** It is the same
+     predicate the handler refuses on, so the surface and the refusal cannot disagree — a mismatch there
+     would be a link that appears exactly when pressing it fails. An environment gate ("hide on prod")
+     was considered and rejected by the owner in the same ruling: prod and staging are BOTH unconfigured
+     today, so it would leave the dead link precisely where the door is tested, and it would need a
+     second hand-made change on the day the credential lands. The configuration gate self-heals instead.
+
+     **Named and NOT fixed here:** this gate hides A channel, and nothing in it stops it hiding the LAST
+     one. If the platform bot token were ever also absent, the door would render a primary branch that
+     cannot complete and no visible alternative at all — the DEC-122 outage again, with the cue removed.
+     That belongs to whichever surface owns "the door has no working channel", and it gets its own task
+     rather than a silent guard here.
+
 - Risks if Delayed: the product's only door depends on a paid third-party credential that has never
   been filed, while the free channel it was designed around sits in the codebase unreachable. Until
   this ships, a TurboSMS outage — or simply the account lapsing — is a total sign-in outage, and the
