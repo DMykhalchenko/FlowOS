@@ -101,7 +101,7 @@
             keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
 
         Dock.Enter(new DockContext(
-            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 

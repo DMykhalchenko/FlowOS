@@ -16,7 +16,7 @@ namespace FlowOS.Tests.Component;
 public sealed class ShellDockStateTests : FlowOSTestContext
 {
     private static DockContext Ctx() => new(
-        OnSave: () => Task.CompletedTask,
+        OnSave: Microsoft.AspNetCore.Components.EventCallback.Empty,
         SaveLabel: "Save",
         OnClose: () => { },
         CloseLabel: "Close");

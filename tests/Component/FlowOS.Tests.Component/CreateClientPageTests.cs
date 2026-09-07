@@ -41,7 +41,7 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         // #3376 — the primary action lives on the contextual dock (component-canon §4a), not an inline
         // in-body button. Fire the dock's own Save key rather than submitting the <form> directly, so a
         // regression back to an inline button (which this call bypasses entirely) fails this test.
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -98,7 +98,7 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         cut.Find("input[name=first-name]").Change("Andrii");
         cut.Find("input[name=last-name]").Change("Shevchenko");
         cut.Find("input[name=email]").Change("andrii@example.com");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {

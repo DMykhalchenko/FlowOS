@@ -93,7 +93,7 @@ else
     {
         Dock.Changed += OnDockChanged;
         Dock.Enter(new DockContext(
-            OnSave: DoneAsync,
+            OnSave: EventCallback.Factory.Create(this, DoneAsync),
             SaveLabel: Public["ProfileGalleryEdit.Done"],
             OnClose: () => Nav.NavigateTo("/practitioner/profile"),
             CloseLabel: Public["Disciplines.Close"],

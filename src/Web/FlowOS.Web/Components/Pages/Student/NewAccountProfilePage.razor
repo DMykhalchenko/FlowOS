@@ -76,7 +76,7 @@
         // the disciplines gate — so the key clicks the form's own submit rather than posting over an
         // interop call that would leave the browser on this page.
         Dock.Enter(new DockContext(
-            OnSave: SubmitAsync,
+            OnSave: EventCallback.Factory.Create(this, SubmitAsync),
             SaveLabel: Shared["Common.Next"],
             // No way out of a gate: the account has no name yet, and every surface that renders one
             // would render a phone number instead.

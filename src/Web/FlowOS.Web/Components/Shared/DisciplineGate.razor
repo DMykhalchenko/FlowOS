@@ -110,7 +110,7 @@
     {
         Dock.Changed += OnDockChanged;
         Dock.Enter(new DockContext(
-            OnSave: OnSave,
+            OnSave: EventCallback.Factory.Create(this, OnSave),
             SaveLabel: string.IsNullOrEmpty(SaveLabel) ? Localizer["Disciplines.Save"] : SaveLabel,
             OnClose: Close,
             CloseLabel: Localizer["Disciplines.Close"],

@@ -254,7 +254,7 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 
         var body = wrapper.FindComponent<ProfileBioEditBody>();
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
-        _saveInvoker = () => dock.Current?.OnSave() ?? Task.CompletedTask;
+        _saveInvoker = () => dock.Current?.OnSave.InvokeAsync() ?? Task.CompletedTask;
         return body;
     }
 
