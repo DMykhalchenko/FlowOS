@@ -123,10 +123,6 @@ public sealed class OrphanedHandlerGuardTests
         // platform-scoped delivery pipeline exists for a narrower consumer to act through — see
         // docs/domain/decision-log.md), which is why TeacherEdgeDeliveryReadGuardTests still lists zero
         // consumers even after this change.
-        ["GetCollaborationHandler"] = "#5128 — dead-code disposition, not a design gap: the sibling plural "
-            + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
-            + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "
-            + "the master-detail view this singular by-id handler would serve",
         // #5163's IssueSubscriptionInvoiceHandler / ConfirmSubscriptionInvoiceSettlementHandler came OFF
         // this list in #5202: SubscriptionsPage.razor (docs/ui/pages/platform/subscriptions/spec.md,
         // canon-updated spec-first) is now the caller of both, resolving #5163's own named open question
