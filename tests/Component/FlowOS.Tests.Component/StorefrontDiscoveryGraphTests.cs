@@ -371,6 +371,42 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
+    // #4763 — the gallery used to render after Sessions/Where I teach (#4087 inserted those two
+    // regions before it instead of after it), which read as booking content outranking the
+    // practitioner's own identity photos. Both edges have to actually be present here — otherwise a
+    // page that dropped Sessions/Studios entirely would pass this ordering check too.
+    [Fact]
+    public void PractitionerProfile_GalleryRendersAboveSessionsAndStudios()
+    {
+        var profile = Profile() with { GalleryRefs = ["p.gallery.one"] };
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient { Links = [] });
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient
+        {
+            Sessions = [new PublicPractitionerSessionDto(Guid.NewGuid(), StudioSlug, "Синтез", "Hatha", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1))],
+        });
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Active = [new CollaborationDto(Guid.NewGuid(), Guid.NewGuid(), profile.ActorId, profile.Id, "Active", false, "Синтез", StudioSlug)],
+        });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var galleryAt = cut.Markup.IndexOf("pub-gallery-section", StringComparison.Ordinal);
+            var sessionsAt = cut.Markup.IndexOf("pub-sessions-section", StringComparison.Ordinal);
+            var studiosAt = cut.Markup.IndexOf("pub-studios-section", StringComparison.Ordinal);
+
+            Assert.True(galleryAt >= 0 && sessionsAt >= 0 && studiosAt >= 0,
+                $"All three regions must render for this to test ordering. gallery={galleryAt} sessions={sessionsAt} studios={studiosAt}");
+            Assert.True(galleryAt < sessionsAt, "Gallery must render above Sessions (#4763).");
+            Assert.True(galleryAt < studiosAt, "Gallery must render above Where I teach (#4763).");
+        });
+    }
+
     // #4903 — the session's studio's trial-class offer mark, on the session row (spec § Trial offer mark).
     [Fact]
     public void PractitionerProfile_WithATrialOfferingSessionStudio_ShowsTheTrialMarkOnTheRow()

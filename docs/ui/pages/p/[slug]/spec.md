@@ -120,6 +120,7 @@ hard rule for this page:
        discipline chips, tier-trust badge]
 [brush divider]
 [about: short bio / intention statement]
+[section "Gallery": photo grid]                    ← practitioner's own photos
 [section "Sessions": vertical ClassCard list]      ← bookable sessions
 [section "Where I teach": studio labels]           ← collaborating studios
 [spacer]
@@ -145,6 +146,7 @@ studios right. CTA returns to bounded width.
 
 **Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140" CorePortion="0.85"` — the same profile-hero pair `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
+| Gallery | The practitioner's own photo grid (`.pub-gallery-section`, see `components/Gallery/spec.md`), immediately after the hero/FlowPlate cluster and ahead of the two bookable-content lists below (#4763 — #4087 inserted Sessions/Where I teach before it instead of after, which read as booking content outranking the practitioner's own identity photos). Absent entirely when `GalleryRefs` is empty. | profile projection (`PublicPractitionerProfileDto.GalleryRefs`) |
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
