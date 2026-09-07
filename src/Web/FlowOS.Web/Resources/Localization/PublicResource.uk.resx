@@ -498,6 +498,9 @@
   <data name="CompletePhoneSignup.Error.OtpSendFailed" xml:space="preserve">
     <value>Не вдалося надіслати код підтвердження. Спробуйте ще раз.</value>
   </data>
+  <data name="CompletePhoneSignup.Error.OtpChannelUnavailable" xml:space="preserve">
+    <value>Зараз неможливо надіслати код підтвердження — це на нашому боці, не на вашому. Ми вже розбираємось; поверніться трохи пізніше.</value>
+  </data>
   <data name="CompletePhoneSignup.Error.OtpCodeRequired" xml:space="preserve">
     <value>Будь ласка, введіть код, який ми надіслали.</value>
   </data>

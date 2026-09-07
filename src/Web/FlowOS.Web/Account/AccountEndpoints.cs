@@ -1966,7 +1966,12 @@ public static class AccountEndpoints
     private static string MapOtpErrorCode(string domainError) => domainError switch
     {
         "account.phone_key_invalid" => "phone_number_invalid",
-        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => "otp_send_failed",
+        // These two were ONE arm until #5278, and collapsing them turned a total outage of the only
+        // sign-in door (DEC-121) into «try again» — a retry that can never succeed, offered to every
+        // person on the stand, with nothing to distinguish it from a delivery blip. The handler
+        // already refuses loudly and separately; the loudness was thrown away here.
+        "auth.sms_provider_not_configured" => "otp_unavailable",
+        "auth.phone_otp_send_failed" => "otp_send_failed",
         "auth.phone_otp_not_found" => "otp_not_found",
         "auth.phone_otp_already_used" => "otp_already_used",
         "auth.phone_otp_expired" => "otp_expired",

@@ -498,6 +498,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="CompletePhoneSignup.Error.OtpSendFailed" xml:space="preserve">
     <value>Could not send a verification code. Please try again.</value>
   </data>
+  <data name="CompletePhoneSignup.Error.OtpChannelUnavailable" xml:space="preserve">
+    <value>Verification codes cannot be sent right now — this is on our side, not yours. We are working on it; please come back a little later.</value>
+  </data>
   <data name="CompletePhoneSignup.Error.OtpCodeRequired" xml:space="preserve">
     <value>Please enter the code we sent you.</value>
   </data>

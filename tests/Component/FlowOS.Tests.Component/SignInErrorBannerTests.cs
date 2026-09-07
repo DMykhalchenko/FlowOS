@@ -72,6 +72,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
     [InlineData("otp_already_used", "already been used")]
     [InlineData("otp_code_required", "enter the code")]
     [InlineData("otp_send_failed", "Could not send a verification code")]
+    [InlineData("otp_unavailable", "cannot be sent right now")]
     public void ARegistrationOtpFailure_RendersAMessage(string code, string expected)
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
@@ -83,6 +84,36 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
         var banner = cut.Find(".auth-error");
         Assert.Contains(expected, banner.TextContent, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(code, banner.TextContent, StringComparison.Ordinal);
+    }
+
+    // #5278 — the two OTP send refusals must not read alike. `auth.sms_provider_not_configured` (the
+    // SMS provider has no credential, so NOBODY can sign in through the only door DEC-121 left) and
+    // `auth.phone_otp_send_failed` (one send lost in transit) shared a single copy key, so a total,
+    // permanent outage was presented as a blip with a «try again» invitation — a retry that could never
+    // succeed. Asserting they merely render SOMETHING would pass on the collapsed version too, so this
+    // asserts they differ, which is the only shape that can fail if they are merged again.
+    [Fact]
+    public void AnUnavailableChannelAndALostSend_DoNotShareTheSameMessage()
+    {
+        // Registered ONCE: bUnit seals its service provider on the first render, so registering inside
+        // the helper throws on the second call rather than telling you anything about the banner.
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        string Banner(string code)
+        {
+            Services.GetRequiredService<NavigationManager>()
+                .NavigateTo($"http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115278&error={code}");
+
+            return Render<SignInPage>().Find(".auth-error").TextContent;
+        }
+
+        var unavailable = Banner("otp_unavailable");
+        var sendFailed = Banner("otp_send_failed");
+
+        Assert.NotEqual(sendFailed, unavailable);
+        // The outage copy must not invite the retry that cannot work; the transient one still may.
+        Assert.DoesNotContain("try again", unavailable, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("try again", sendFailed, StringComparison.OrdinalIgnoreCase);
     }
 
     // #5236 — the code step's hint renders the PARSED number, never the raw `?phone=`. Whoever composes
