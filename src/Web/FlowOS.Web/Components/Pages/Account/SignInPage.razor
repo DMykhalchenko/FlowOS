@@ -12,9 +12,11 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Account
+@using FlowOS.Modules.Platform.Application.Identity
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
+@inject ISmsChannelAvailability SmsChannel
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
@@ -102,10 +104,25 @@
                number the person already typed and HTML5 validation still runs on it.
 
                A quiet text link and deliberately NOT a second dock key (canon vocabulary, spec.md):
-               two lit keys make neither one primary, and Telegram is the primary. *@
-            <p class="auth-alt">
-                <button type="submit" formaction="/account/sign-in/phone">@Localizer["SignIn.SendSmsInstead"]</button>
-            </p>
+               two lit keys make neither one primary, and Telegram is the primary.
+
+               DEC-122 ruling 7 (#5355) gates it on the SAME predicate the handler refuses on, so the
+               link cannot appear where pressing it can only answer `otp_unavailable`. This asks about
+               the SERVER's own configuration, never about the person or a channel's health — ruling 3
+               is untouched. Same shape as the social rows below, which have always rendered only for a
+               registered scheme rather than as a placeholder for an unconfigured provider.
+
+               Asks ISmsChannelAvailability and NOT ISmsSender.IsConfigured, though both read the one
+               predicate: ISmsSender is a typed HttpClient whose configure lambda runs at construction
+               and calls `new Uri(BaseUrl)`, so a malformed setting would throw while RENDERING this
+               page. That is #5344 one layer worse — it cost both doors from a POST handler; from here
+               it would cost the door itself. *@
+            @if (SmsChannel.IsConfigured)
+            {
+                <p class="auth-alt">
+                    <button type="submit" formaction="/account/sign-in/phone">@Localizer["SignIn.SendSmsInstead"]</button>
+                </p>
+            }
         }
     </form>
 

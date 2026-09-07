@@ -17,9 +17,15 @@ namespace FlowOS.Tests.Component;
 // rendered nothing, cannot pass this suite.
 public sealed class SignInDoorChannelsTests : FlowOSTestContext
 {
-    private IRenderedComponent<SignInPage> RenderDoor(string query = "")
+    private IRenderedComponent<SignInPage> RenderDoor(string query = "", bool smsConfigured = true)
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        // Registered AFTER the base context's default so this one wins. `true` is the default because
+        // every assertion written before #5355 was written in the world where a credential exists.
+        Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability>(
+            new FakeSmsChannelAvailability(smsConfigured));
+
         Services.GetRequiredService<NavigationManager>()
             .NavigateTo($"http://localhost/account/sign-in{query}");
 
@@ -45,7 +51,8 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
 
     // DEC-122 ruling 2 — present on FIRST PAINT, which is what this renders: no error, no prior
     // failure, no query at all. A control revealed only after a refusal would pass a test that
-    // rendered `?error=otp_send_failed` and fail this one.
+    // rendered `?error=otp_send_failed` and fail this one. Since #5355 this is also the CONFIGURED
+    // half of ruling 7's pair — see TheSmsAlternativeIsAbsentWhenNoSmsChannelIsConfigured below.
     [Fact]
     public void TheSmsAlternativeIsOfferedOnFirstPaint()
     {
@@ -54,6 +61,23 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         var sms = cut.Find(".auth-alt button");
         Assert.Equal("/account/sign-in/phone", sms.GetAttribute("formaction"));
         Assert.Contains("SMS", sms.TextContent);
+    }
+
+    // DEC-122 ruling 7 (#5355) — the alternative is absent where no SMS can be sent. Its control is
+    // TheSmsAlternativeIsOfferedOnFirstPaint above: same page, same first paint, same query, and the
+    // ONLY difference is the configuration, so this cannot pass because the page failed to render or
+    // because the selector matches nothing anywhere.
+    [Fact]
+    public void TheSmsAlternativeIsAbsentWhenNoSmsChannelIsConfigured()
+    {
+        var cut = RenderDoor(smsConfigured: false);
+
+        Assert.Empty(cut.FindAll(".auth-alt"));
+
+        // And the door still HAS a branch. Hiding the alternative must not leave a screen with no way
+        // through — the DEC-122 outage was exactly a door whose only channel could not work, and a
+        // gate that removed the last one would re-create it with the cue taken away.
+        Assert.Equal("/account/telegram-signin/start", cut.Find("form#af").GetAttribute("action"));
     }
 
     // The control for both tests above. On the code step canon drops the channel choice entirely — the
