@@ -225,31 +225,34 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.Empty(built.Attempted);
     }
 
-    // The isolation property, and the reason it is the opposite of the booking sibling's.
-    //
-    // BookingHostNotifiedNotificationHandler THROWS on an unreadable payload, and that is right for it: its
-    // co-subscribers on BookingCreated are notifications too, so a poisoned message costs messages only.
-    // BookingCancelled is different — the same message also gives a person their seat back (#2559) and
-    // records a studio's refund obligation (DEC-069/#3415), and OutboxDrainer runs every subscriber inside
-    // ONE try with no per-handler isolation. So on THIS event a throwing notification handler can cost a
-    // client their seat release. It must swallow instead, and these two tests are what hold that in place.
+    // Used to be the opposite of the booking sibling's: OutboxDrainer ran every subscriber of one message
+    // inside a SINGLE try with no per-handler isolation, so a throw here would have cost a client their
+    // seat release (#2559) or a studio its refund obligation (DEC-069/#3415) — the OTHER subscribers on
+    // BookingCancelled — and this handler swallowed instead. OutboxDrainer now isolates each subscriber's
+    // failure (#5262): a throw here is recorded on the row and retried like any other handler failure,
+    // without gating the co-subscribers. So this handler now behaves like its BookingCreated sibling
+    // (BookingHostNotifiedNotificationHandlerTests) — it throws rather than swallows.
     [Fact]
-    public async Task HandleAsync_UnreadablePayload_DoesNotThrow_SoItCannotPoisonTheSeatRelease()
+    public async Task HandleAsync_UnreadablePayload_ThrowsRatherThanSwallow()
     {
         var built = Build(slot: null, instructor: null, hostFallback: null);
         var message = OutboxMessage.For(
             TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCancelled", "{}", DateTimeOffset.UtcNow);
 
-        await built.Handler.HandleAsync(message, CancellationToken.None);
+        // "{}" deserializes to a payload with all-null required properties — a genuine bug (bad event
+        // shape), not a domain rejection, so it must bubble. Same premise and same assertion shape as
+        // BookingConfirmedNotificationHandlerTests' sibling test: which exception type surfaces depends on
+        // where the null dereference happens (TenantId.Value here), not on a deliberate contract.
+        await Assert.ThrowsAnyAsync<Exception>(
+            () => built.Handler.HandleAsync(message, CancellationToken.None));
 
         Assert.Empty(built.Attempted);
     }
 
     // The other half: an unexpected failure DEEP in the recipient chain (a transient repository fault, not
-    // a domain rejection) must also be contained. Without this, only the payload path is covered and the
-    // far likelier runtime failure walks straight out of the handler.
+    // a domain rejection) must also propagate rather than being swallowed, for the same reason as above.
     [Fact]
-    public async Task HandleAsync_RecipientLookupThrows_IsContained_SoTheOtherSubscribersStillRun()
+    public async Task HandleAsync_RecipientLookupThrows_PropagatesToTheDrainer()
     {
         var tenantId = TenantId.New();
 
@@ -275,9 +278,9 @@ public sealed class BookingHostCancellationNotificationHandlerTests
             slots,
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
-        await handler.HandleAsync(
+        await Assert.ThrowsAsync<TimeoutException>(() => handler.HandleAsync(
             ACancellationMessage(tenantId, Guid.NewGuid(), Guid.NewGuid(), "client_request"),
-            CancellationToken.None);
+            CancellationToken.None));
 
         await notifications.DidNotReceive().TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>());
     }
