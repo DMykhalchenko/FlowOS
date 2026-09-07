@@ -167,6 +167,15 @@
    already gives it below 768px, repeated here rather than referenced so this rule is self-contained
    when it overrides the desktop one. Scoped to this page: every other <AuthDock> surface has no scrim
    to lose to, and no sheet to belong to. */
+/* radzen-theme.css overrides --auth-dock-h to 180px at >=768px, and that number describes a STATIC
+   dock sitting inside the centred card. In this state it is not static — the rule below pins it — so
+   the desktop footprint does not describe it and the pinned one does. Restored here rather than
+   avoided by hard-coding, so the sheet's reserve above still tracks a token. Same expression as that
+   file's root definition: the footprint of a pinned .auth-dock. */
+.auth-view--sheet {
+    --auth-dock-h: calc(54px + max(env(safe-area-inset-bottom) - 10px, 8px));
+}
+
 .auth-view--sheet ::deep .auth-dock {
     position: fixed;
     left: 50%;
@@ -185,9 +194,12 @@
     border-radius: 22px 22px 0 0;
     /* #5267 — the sheet has to END above the dock, not cover it. spec.md line 92 makes the dock's
        confirm key the submit for this sheet's email detail, so a sheet drawn over the dock leaves that
-       detail with no reachable submit at all. The floor is the dock's own geometry: its bottom offset
-       (app.css) + 54px pill (44px key floor + 2x5px pill padding) + 12px of air. */
-    padding: 10px 16px calc(66px + max(env(safe-area-inset-bottom) - 10px, 8px));
+       detail with no reachable submit at all.
+       Sized from --auth-dock-h (radzen-theme.css) rather than re-derived: the first draft spelled the
+       footprint out in pixels and `DockBottomReserveGuardTests.NoCssHandRollsItsOwnDockReserve` failed
+       it, correctly — a reserve written as a literal plus the home-indicator inset is one that cannot
+       follow the thing it clears. +12px is air between the last field and the dock, not geometry. */
+    padding: 10px 16px calc(var(--auth-dock-h) + 12px);
     box-shadow: 0 -16px 40px rgba(0,0,0,.18);
     z-index: 41;
     animation: sheet-up .22s ease forwards;
