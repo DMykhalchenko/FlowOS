@@ -1104,6 +1104,7 @@ public static class AccountEndpoints
             return Results.Redirect($"{Back}&error=email_taken");
 
         var previousEmail = user.Email;
+        var previousEmailConfirmed = user.EmailConfirmed;
 
         user.Email = email;
 
@@ -1118,11 +1119,16 @@ public static class AccountEndpoints
             // endpoint resolved the user from — not a circuit's, this is a minimal-API handler — so the
             // rejected values would otherwise sit on a tracked entity for the rest of the request.
             //
+            // #5210 — EmailConfirmed must be restored alongside Email. Leaving it false would demote the
+            // PREVIOUS, already-confirmed address to unconfirmed even though the change that supposedly
+            // caused that never took effect.
+            //
             // #5207 — UserName is NOT restored here any more, because nothing above assigns it: since
             // #5135 the key is the phone and changing the email does not touch it. The line that restored
             // it was left in place by #5138 as dead code with its own allowlist entry in
             // AccountKeyImmutableOutsideCreationGuardTests; deleting it is what that entry was waiting for.
             user.Email = previousEmail;
+            user.EmailConfirmed = previousEmailConfirmed;
 
             return Results.Redirect($"{Back}&error={ClassifyEmailFailure(result)}");
         }
