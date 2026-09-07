@@ -136,6 +136,25 @@ This is a source of truth for:
   documented now to close that drift, not because the rule changed. `INV-REL-001` is not currently
   used anywhere in this codebase.
 
+### INV-REL-007
+- Context: Relationships
+- Aggregate: TeacherStudentEdge (Relationships module, `IPlatformOwned`)
+- Rule: Channel-right state must be persisted on the aggregate (`IsChannelOpen`) and checked before any
+  cross-module delivery read of a `TeacherStudentEdge` — a consumer that reacts to
+  `TeacherEdgeEstablished`/`RelationshipChannelRevoked` to decide whether to deliver something must read
+  this field as a hard precondition; `false` is terminal, never a downgrade. Enforced structurally today
+  by `TeacherEdgeDeliveryReadGuardTests` (`tests/Architecture/`), which refuses any code outside the
+  `Relationships` module that references either event type at all, until a sanctioned consumer honoring
+  this invariant is named in that guard's own allowlist.
+- Severity: Critical
+- Error Code: n/a (a structural/architectural guard, not a domain-thrown error — see `TeacherStudentEdge
+  .RevokeChannel()`'s idempotent state transition for the aggregate-level behaviour this invariant
+  protects)
+- Notes: DEC-123 point 3/point 6, DEC-124 (2026-09-07) — `IsChannelOpen` shipped by #5329;
+  `RelationshipChannelRevoked` still has zero consumers anywhere in `src/`, so this invariant is
+  currently enforced by absence (the guard) rather than by a real consumer honoring it. DEC-124 records
+  the minimal contract the eventual consumer must honor.
+
 ---
 
 ## Scheduling

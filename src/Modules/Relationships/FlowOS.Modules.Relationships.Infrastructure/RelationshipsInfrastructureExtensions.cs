@@ -38,6 +38,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<UnfollowStudioHandler>();
         services.AddScoped<RevokeRelationshipChannelHandler>();
         services.AddScoped<GetStudentsForTeacherHandler>();
+        services.AddScoped<GetTeachersWithOpenChannelForStudentHandler>();
         services.AddScoped<GetNewStudentsForTeacherHandler>();
         services.AddScoped<AddEventParticipantToClientBaseHandler>();
         services.AddScoped<FollowActorHandler>();

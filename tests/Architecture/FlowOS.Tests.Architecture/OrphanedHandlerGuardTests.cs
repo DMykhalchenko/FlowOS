@@ -115,11 +115,14 @@ public sealed class OrphanedHandlerGuardTests
         // these four — an investigation, not a design, so batched into one issue rather than four guesses.
         // #5023 resolved all four: one was already owned by an existing issue, the other three got their
         // own scoped issue rather than staying pointed at the investigation itself.
-        ["RevokeRelationshipChannelHandler"] = "#5329 — the student's own channel-revoke action, deliberately "
-            + "kept out of #4953's scope by DEC-123 point 3: TeacherStudentEdge has no persisted channel-right "
-            + "state for a caller to act on (RevokeChannel() raises an event over unchanged state), so wiring "
-            + "this handler alone would not create real protection. #5329 ships the persisted state and a "
-            + "real notification consumer together",
+        // #5329 wired RevokeRelationshipChannelHandler — TeacherStudentEdge now persists IsChannelOpen
+        // (set by RevokeChannel(), idempotent), and TeacherStudentEdgeClient.RevokeChannelAsync calls the
+        // handler from the new /me/settings «Доступ вчителів» category (TeacherChannelSettingsBody, read
+        // via the new GetTeachersWithOpenChannelForStudentHandler). Removed from this list — it has a
+        // real caller now. The real-consumer half of DEC-123 point 3 is recorded as DEC-124 instead (no
+        // platform-scoped delivery pipeline exists for a narrower consumer to act through — see
+        // docs/domain/decision-log.md), which is why TeacherEdgeDeliveryReadGuardTests still lists zero
+        // consumers even after this change.
         ["GetCollaborationHandler"] = "#5128 — dead-code disposition, not a design gap: the sibling plural "
             + "handler (GetCollaborationsByActorHandler) IS wired into CollaborationsPage.razor, and "
             + "page-canon (docs/ui/pages/practitioner/collaborations/spec.md §8, #4970) explicitly rejects "

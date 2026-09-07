@@ -4048,6 +4048,21 @@
   <data name="Followers.UnknownActor" xml:space="preserve">
     <value>Unknown</value>
   </data>
+  <data name="TeacherChannel.Loading" xml:space="preserve">
+    <value>Loading teachers who can reach you…</value>
+  </data>
+  <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
+    <value>No teacher currently has channel-right</value>
+  </data>
+  <data name="TeacherChannel.EmptyHint" xml:space="preserve">
+    <value>Teachers appear here once they gain the right to message you.</value>
+  </data>
+  <data name="TeacherChannel.Revoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="TeacherChannel.UnknownActor" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
   <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
     <value>No client relationships yet</value>
   </data>

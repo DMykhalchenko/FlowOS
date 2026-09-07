@@ -27,6 +27,40 @@ public sealed class RevokeRelationshipChannelHandlerTests
         Assert.Equal(student, retained.StudentId);
     }
 
+    // #5329/DEC-123 point 3 — the persisted state is what GetTeachersWithOpenChannelForStudentAsync
+    // (and the settings surface that reads it) actually depends on.
+    [Fact]
+    public async Task HandleAsync_ClosesTheChannel()
+    {
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        var edges = new FakeEdgeRepository();
+        await edges.AddTeacherEdgeAsync(TeacherStudentEdge.Open(teacher, student), CancellationToken.None);
+        var handler = new RevokeRelationshipChannelHandler(edges);
+
+        await handler.HandleAsync(new RevokeRelationshipChannelCommand(student, teacher), CancellationToken.None);
+
+        var retained = Assert.Single(edges.TeacherEdges);
+        Assert.False(retained.IsChannelOpen);
+        Assert.Empty(await edges.GetTeachersWithOpenChannelForStudentAsync(student, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAsync_CalledTwice_IsIdempotent()
+    {
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        var edges = new FakeEdgeRepository();
+        await edges.AddTeacherEdgeAsync(TeacherStudentEdge.Open(teacher, student), CancellationToken.None);
+        var handler = new RevokeRelationshipChannelHandler(edges);
+
+        await handler.HandleAsync(new RevokeRelationshipChannelCommand(student, teacher), CancellationToken.None);
+        await handler.HandleAsync(new RevokeRelationshipChannelCommand(student, teacher), CancellationToken.None);
+
+        var retained = Assert.Single(edges.TeacherEdges);
+        Assert.False(retained.IsChannelOpen);
+    }
+
     [Fact]
     public async Task HandleAsync_MissingEdge_Throws()
     {

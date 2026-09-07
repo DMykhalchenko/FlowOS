@@ -4048,6 +4048,21 @@
   <data name="Followers.UnknownActor" xml:space="preserve">
     <value>Невідомо</value>
   </data>
+  <data name="TeacherChannel.Loading" xml:space="preserve">
+    <value>Завантаження вчителів, які можуть з вами зв'язатися…</value>
+  </data>
+  <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
+    <value>Жоден вчитель зараз не має права писати вам</value>
+  </data>
+  <data name="TeacherChannel.EmptyHint" xml:space="preserve">
+    <value>Тут з'являться вчителі, щойно право на зв'язок буде встановлено.</value>
+  </data>
+  <data name="TeacherChannel.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="TeacherChannel.UnknownActor" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
   <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
     <value>Поки що немає жодних стосунків із клієнтами</value>
   </data>

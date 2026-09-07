@@ -20,6 +20,7 @@ public sealed class TeacherStudentEdgeTests
         Assert.Equal(teacher, edge.TeacherId);
         Assert.Equal(student, edge.StudentId);
         Assert.False(edge.IsTrusted);
+        Assert.True(edge.IsChannelOpen);
         var evt = Assert.Single(edge.DomainEvents.OfType<TeacherEdgeEstablished>());
         Assert.Equal(teacher, evt.TeacherId);
         Assert.Equal(student, evt.StudentId);
@@ -44,12 +45,27 @@ public sealed class TeacherStudentEdgeTests
     }
 
     [Fact]
-    public void RevokeChannel_EmitsRelationshipChannelRevoked()
+    public void RevokeChannel_EmitsRelationshipChannelRevokedAndPersistsClosedState()
     {
         var edge = TeacherStudentEdge.Open(AnActor(), AnActor());
 
         edge.RevokeChannel();
 
+        Assert.False(edge.IsChannelOpen);
+        Assert.Single(edge.DomainEvents.OfType<RelationshipChannelRevoked>());
+    }
+
+    // #5329/DEC-123 point 3 — a second call (a retried command, or a student clicking twice) must not
+    // re-raise the event: the aggregate is already in the target state, so nothing changed.
+    [Fact]
+    public void RevokeChannel_CalledTwice_IsIdempotentAndRaisesEventOnce()
+    {
+        var edge = TeacherStudentEdge.Open(AnActor(), AnActor());
+
+        edge.RevokeChannel();
+        edge.RevokeChannel();
+
+        Assert.False(edge.IsChannelOpen);
         Assert.Single(edge.DomainEvents.OfType<RelationshipChannelRevoked>());
     }
 

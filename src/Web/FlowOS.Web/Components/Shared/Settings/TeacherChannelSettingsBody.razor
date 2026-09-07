@@ -1,0 +1,93 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Teacher channel-right category body (#5329) — the student's own safety-valve surface over
+   TeacherStudentEdge.IsChannelOpen (DEC-123 point 3, RES-009). Mirrors FollowersSettingsBody's
+   precedent: a private, self-only list ring category, student-only (unlike Followers, there is no
+   teacher-side equivalent — revoking channel-right is always the student's own action). Rows use the
+   shared AssistRow row-law (component-canon §6a) with a single Destructive FlowButton trailing
+   control, inline-saving per row, no dock. There is no restore path — a revoked row is removed from
+   the list rather than flipped to a second visual state (TeacherStudentEdge has no re-open command). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Relationships
+@inject ITeacherStudentEdgeClient TeacherStudentEdgeClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_loading)
+{
+    <p class="tcs-empty" aria-busy="true">@Localizer["TeacherChannel.Loading"]</p>
+}
+else if (_teachers.Count == 0)
+{
+    <div class="tcs-empty-state">
+        <p class="tcs-muted">@Localizer["TeacherChannel.EmptyTitle"]</p>
+        <p class="tcs-muted tcs-empty-hint">@Localizer["TeacherChannel.EmptyHint"]</p>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="tcs-message tcs-message--error" role="alert">@_error</p>
+    }
+
+    <div class="tcs-list">
+        @foreach (var t in _teachers)
+        {
+            <AssistRow Icon="role-teacher" Title="@TitleOf(t)">
+                <Trailing>
+                    <FlowButton Text="@Localizer["TeacherChannel.Revoke"]"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_saving.Contains(t.TeacherId)"
+                                Click="@(_ => OnRevokeAsync(t))" />
+                </Trailing>
+            </AssistRow>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<TeacherChannelRowDto> _teachers = [];
+    private readonly HashSet<PlatformActorId> _saving = [];
+    private bool _loading = true;
+    private string? _error;
+    private PlatformActorId? _studentId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _studentId = await GetActorIdAsync();
+        if (_studentId is null) { _loading = false; return; }
+
+        _teachers = await TeacherStudentEdgeClient.GetOpenChannelTeachersAsync(_studentId.Value, CancellationToken.None);
+        _loading = false;
+    }
+
+    private async Task OnRevokeAsync(TeacherChannelRowDto t)
+    {
+        if (_studentId is null || !_saving.Add(t.TeacherId)) return;
+        _error = null;
+        try
+        {
+            await TeacherStudentEdgeClient.RevokeChannelAsync(_studentId.Value, t.TeacherId, CancellationToken.None);
+            _teachers = _teachers.Where(x => x.TeacherId != t.TeacherId).ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving.Remove(t.TeacherId); }
+    }
+
+    private string TitleOf(TeacherChannelRowDto t) =>
+        string.IsNullOrWhiteSpace(t.DisplayName) ? Localizer["TeacherChannel.UnknownActor"] : t.DisplayName;
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

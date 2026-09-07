@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Teacher channel-right settings body (#5329). Rows themselves are the shared AssistRow
+   (component-canon §6a, its own .asr* styling) — only the loading/empty/error wrapper text needs
+   styling here, same shape as FollowersSettingsBody's own .fws-empty/.fws-muted/.fws-message (own
+   prefix per component-canon §6b — a scoped class from another component's stylesheet renders with
+   no rules, #5176). */
+
+    .tcs-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .tcs-empty-state {
+        padding: 24px 4px;
+        text-align: center;
+    }
+
+    .tcs-muted {
+        margin: 0 0 4px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+        line-height: 1.5;
+    }
+
+    .tcs-empty-hint {
+        margin: 0 auto;
+        max-width: 32ch;
+    }
+
+    .tcs-message {
+        margin: 0 0 4px;
+        padding: 9px 14px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .tcs-message--error {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose-ink, #b87470);
+        border: 1px solid rgba(184,116,112,.2);
+    }
+
+    .tcs-list {
+        display: flex;
+        flex-direction: column;
+    }
