@@ -699,6 +699,23 @@ body:has(.flow-bottom-bar) {
     --rz-input-border-focus:      1px solid var(--take);
 }
 
+/* ── Native <select> option rows ── */
+/* Chromium paints a native select's dropdown from the owner element's USED background-color, not from
+   `color-scheme` — so a select the canon strips to a line (§2: "line + chevron, no box", i.e.
+   `background: none`) hands the popup a TRANSPARENT colour to paint with and gets a white plate under
+   our light dark-theme text, plus a plate narrower than the field because Chromium sizes it to the
+   content box. `color-scheme: dark` above is correct and reaches the element; it is simply not what
+   this popup reads (#5150 — reproduced and photographed on Chrome 152, X11 root-window capture, since
+   an OS-level popup is outside every page bitmap).
+   Colouring `option` fixes the popup while leaving the CLOSED control a line, which colouring the
+   `select` itself would not: an opaque background there is exactly the box §2 forbids. Global rather
+   than per-component because no `option` styling existed anywhere in src/Web, so every native select
+   — FlowTimeField, FlowSelect, FlowDateTimeField, FlowLineField, FlowFeedToolbar — shares this. */
+select option {
+    background-color: var(--paper-1);
+    color: var(--sumi);
+}
+
 /* ── Radzen component overrides ── */
 .flow-button.rz-button {
     min-height: 36px;

@@ -60,6 +60,33 @@ public sealed class ThemeTokenCssGuardTests
         Assert.Equal(2, occurrences); // one per theme block (light + dark)
     }
 
+    // Guard for #5150: Chromium paints a native select's dropdown from the owner element's USED
+    // background-color, not from `color-scheme`. Canon §2 strips the control to a line
+    // (`background: none`), which hands the popup a transparent colour and produced a white plate under
+    // dark-theme text. The cure has to live on `option` — an opaque background on the `select` itself is
+    // the box §2 forbids — so both halves are asserted together: delete either and the defect is back.
+    [Fact]
+    public void RadzenTheme_NativeSelectOptions_CarryTokenColours()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+
+        var rule = ExtractRuleBlock(css, "select option");
+        Assert.Contains("background-color: var(--paper-1)", rule);
+        Assert.Contains("color: var(--sumi)", rule);
+    }
+
+    [Fact]
+    public void FlowTimeField_KeepsTheLineControl_SoTheOptionRuleStaysTheFix()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowTimeField.razor.css"));
+
+        var rule = ExtractRuleBlock(css, ".ftf-sel select");
+        Assert.Contains("background: none", rule);
+        Assert.DoesNotContain("background-color:", rule);
+    }
+
     private static string ReadPageCss(string area, string page)
     {
         var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages",
