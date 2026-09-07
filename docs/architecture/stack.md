@@ -146,21 +146,32 @@ The authoritative module roster and per-module boundaries live in `docs/architec
 Use:
 
 ```text
-Wolverine
+the in-house transactional outbox (DomainEventOutboxInterceptor / OutboxDrainWorker)
 ```
 
 For:
 
-* mediator-style request handling
-* messaging
-* event-driven workflows
-* durable message processing where appropriate
+* event-driven workflows between modules
+* durable, at-least-once delivery of domain events
 
 Reason:
 
-* combines mediator and messaging concepts
-* better fit than plain mediator for event-driven modular system
-* useful for future workflow expansion
+* an event exists iff its aggregate's commit did — the interceptor drains events inside the same
+  `SaveChanges` transaction, so there are no lost or phantom events and no second store to keep
+  consistent with the database
+* no library, no transport, no broker to run or upgrade
+
+**Request handling is NOT messaging here, and that is the part a mediator library would have taken
+over.** Application command handlers execute use cases directly (pragmatic CQRS), with no
+mediator-style dispatch anywhere in `src/`.
+
+> This section named **Wolverine** until #4747, for mediator-style request handling, messaging and
+> durable processing — all three. It was never adopted: `src/` has **zero** Wolverine references, and
+> [ADR-0003](../adr/0003-use-wolverine-for-application-messaging.md) is superseded by
+> [ADR-0015](../adr/0015-domain-events-as-the-feed-backbone.md). The full mechanism, and the census
+> command for "who actually consumes this event?", are in
+> [`domain-event-outbox.md`](domain-event-outbox.md). #4710 corrected the same claim in
+> [`eventing.md`](eventing.md); this file was one of four it did not reach.
 
 ## Supporting
 
@@ -690,7 +701,6 @@ Radzen Blazor
 PostgreSQL
 EF Core
 Npgsql
-Wolverine
 Hangfire
 OpenIddict
 ASP.NET Core Identity

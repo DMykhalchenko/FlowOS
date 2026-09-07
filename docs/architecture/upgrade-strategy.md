@@ -8,11 +8,14 @@ Trace ID: TRC-UPGRADE-001
 - PostgreSQL
 - EF Core
 - OpenIddict
-- Wolverine
 - Hangfire
 - Podman
 - Cloudflare configuration
 - frontend dependencies
+
+> **Wolverine was listed here until #4747** and never had a version to review: it is absent from
+> `src/` entirely (ADR-0003, superseded by ADR-0015). A component on this list that ships nothing
+> makes the monthly review look complete while covering one thing fewer than it names.
 
 ## Cadence
 

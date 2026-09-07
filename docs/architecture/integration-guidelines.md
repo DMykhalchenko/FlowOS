@@ -15,7 +15,7 @@ In scope:
 - retry and dead-letter handling
 - correlation/traceability requirements
 - tenant context preservation in async/event flows
-- Wolverine integration expectations
+- outbox integration expectations
 
 Out of scope:
 - production implementation details
@@ -148,19 +148,35 @@ Related invariants:
 - `INV-X-003` tenant-owned events include `TenantId`
 - `INV-X-004` auditable critical transitions
 
-## Wolverine integration expectations
+## Outbox integration expectations
 
-Wolverine is the canonical messaging runtime for this strategy.
+The transactional outbox is the delivery mechanism for this strategy — in-house, no transport and no
+broker. Mechanism and the consumer census: [`domain-event-outbox.md`](domain-event-outbox.md);
+decision: [ADR-0015](../adr/0015-domain-events-as-the-feed-backbone.md).
 
 Expected usage pattern:
-- command handler mutates aggregate + writes outbox record in transaction boundary
-- dispatcher publishes pending outbox messages through Wolverine transport/runtime
-- Wolverine handlers consume messages, enforce inbox/idempotency policy, and persist outcome
+- an application command handler mutates the aggregate; the aggregate raises its events into
+  `DomainEvents`
+- `DomainEventOutboxInterceptor` drains those events into the outbox table **inside the same
+  `SaveChanges` transaction** — the write and its events are one commit, so the "record in the
+  transaction boundary" the previous version asked a handler to arrange is structural here
+- `OutboxDrainWorker` dispatches each row to every `IOutboxEventHandler` registered for that event
+  type, which enforces its own idempotency and persists the outcome
 
 Design constraints:
-- keep domain rules in aggregates, not in Wolverine plumbing
-- keep transport/runtime concerns in application/infrastructure layers
+- keep domain rules in aggregates, not in the outbox plumbing
+- keep dispatch concerns in application/infrastructure layers
+- **`IOutboxEventHandler` is NOT generic** — it declares a `string EventType`, so a search for
+  `IOutboxEventHandler<T>` finds nothing and that zero reads exactly like "no subscribers exist"
+- most event types have no handler, and the drainer marks those handled-with-no-subscriber
+  deliberately rather than as an error, so a missing consumer is silent — run the census, never
+  infer it
 - no external broker requirement in the initial baseline
+
+> This section described **Wolverine** as "the canonical messaging runtime" until #4747 — the exact
+> present-tense claim #4710 removed from [`eventing.md`](eventing.md), in a file that fix did not
+> reach. Wolverine has **zero** references in `src/`; [ADR-0003](../adr/0003-use-wolverine-for-application-messaging.md)
+> is superseded.
 
 ## Webhook handling within reliability model
 
