@@ -345,9 +345,10 @@ public static class AccountEndpoints
         // money for a proof the person can already give for nothing.
         //
         // Telegram cannot message a person BY NUMBER — only into a chat they started — so this branch is
-        // reachable exactly when a binding exists and at no other time. That is why it is not a fallback:
-        // there is nothing here to retry with, and ruling 3's prohibition is on reacting to a FAILURE,
-        // which this never does. A Telegram send that fails is not answered with an SMS.
+        // reachable exactly when a binding exists and at no other time. That is why the CHOICE is not a
+        // fallback: there is nothing here to retry with. A failed SEND within this branch is a different
+        // question, settled by ruling 6 below — the choice above and what happens after it fails are two
+        // separate decisions.
         //
         // Nothing about the choice is visible from outside, and that is a stronger requirement than it
         // looks: it governs the FAILURES too, not just the happy path. Found in review of this change —
@@ -357,10 +358,11 @@ public static class AccountEndpoints
         // number. That is a working unauthenticated oracle for both facts this must not leak: whether the
         // number is registered, and whether that account uses Telegram (#5249).
         //
-        // So a delivery failure is logged and never rendered — the treatment recovery already gives it
-        // (`HandleForgotPasswordPhone`), and for the same reason. The one thing that IS surfaced is a
-        // stand with no channel at all, below: that answer does not vary by number, so it carries no
-        // signal, and it is the one #5284 needed to see.
+        // So a delivery failure is never rendered — the treatment recovery already gives it
+        // (`HandleForgotPasswordPhone`), and for the same reason; ruling 6 below now also gives it the
+        // same SMS fallback recovery does. The one thing that IS surfaced is a stand with no channel at
+        // all, below: that answer does not vary by number, so it carries no signal, and it is the one
+        // #5284 needed to see.
         // #5297 put this question on the sender itself, next to the send it guards; asking
         // `IOptions<PlatformTelegramBotOptions>` here as well would be a second way to ask one thing,
         // and two callers that can disagree is the defect this same review already found in the binding
@@ -371,19 +373,38 @@ public static class AccountEndpoints
 
         if (telegramChatId is not null)
         {
-            // Not answered with an SMS (DEC-122 ruling 3) and not answered on screen (above) — but not
-            // discarded either: an active binding whose chat is gone (the person deleted that Telegram
-            // account, or blocked the bot) makes this door a silent dead end for an account that has no
-            // password and no email to fall back on, and the log is the only place that can say so.
-            // Raised on #5292 as a question for DEC-122 rather than answered here.
-            var (_, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
+            // #5300 / DEC-122 ruling 6 (owner ruling, 2026-09-07) — ruling 3 forbids reacting to a
+            // failure the server cannot SEE, not a failure it can. The commonest reason Telegram "does
+            // not work" — the person simply does not have it — never reaches this branch at all, because
+            // it is only taken when an ACTIVE PlatformTelegramBinding already exists; a send that fails
+            // here means the bot itself was blocked or the chat is gone, and SendAsync reports that.
+            // Recovery already falls back on exactly this visibility argument (#5290/#5299), for an
+            // account proven to have working Telegram; this restores the same guarantee to the sign-in
+            // door instead of leaving a phone-keyed, password-less, email-less account with no way out.
+            //
+            // Texts the code Telegram already minted rather than issuing a second one — the #5299 fix —
+            // so FindLatestAsync's CreatedAtUtc/Guid tiebreak can never pick the undelivered row over the
+            // one the person is about to receive. The response below is unchanged either way: which
+            // channel actually delivered stays invisible, preserving the anti-enumeration guarantee this
+            // door exists to keep (#5249).
+            var (otp, delivered) = await SendPhoneVerificationCodeViaTelegramAsync(
                 telegramChatId.Value, phoneKey, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, ct);
 
             if (!delivered)
             {
-                loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
-                    "Sign-in code could not be delivered to the bound Telegram chat; the door answers as if it had been");
+                try
+                {
+                    await sendHandler.SendIssuedAsync(otp, ct);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // Logged, never rendered — same treatment as every other send failure on this door.
+                    // Reachable only when the SMS provider is also unconfigured or refuses, which is the
+                    // one case #5292 already leaves silent rather than answering `?error=` per-number.
+                    loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
+                        ex, "Sign-in code could not be delivered to the bound Telegram chat, and the SMS fallback failed too; the door answers as if it had been");
+                }
             }
         }
         else
@@ -900,13 +921,12 @@ public static class AccountEndpoints
     /// <see cref="PlatformTelegramBinding"/> is checked before either send, and covers exactly the
     /// account this door was written for — one the Telegram door already issued a binding to.
     ///
-    /// A failed Telegram send falls back to SMS — DEC-122 ruling 3 forbids exactly that fallback on the
-    /// SIGN-IN door, but for a reason that doesn't hold here: there, the commonest failure (the person
-    /// has no Telegram at all) is invisible to the server, so a silent switch would strand a different
-    /// set of people than the ones who chose SMS. Here the binding already PROVES the account has a
-    /// working Telegram account; a failed send means the platform bot itself is unconfigured or
-    /// unreachable, which is exactly the kind of failure <see cref="IPlatformTelegramBotSender.SendAsync"/>
-    /// can and does report. Recovery has no visible choice to protect in the first place (DEC-120 ruling
+    /// A failed Telegram send falls back to SMS — the pattern #5300/DEC-122 ruling 6 later brought to the
+    /// SIGN-IN door too, once the owner settled that ruling 3 forbids reacting to a failure the server
+    /// cannot SEE, not a failure it can. Here the binding already PROVES the account has a working
+    /// Telegram account; a failed send means the platform bot itself is unconfigured or unreachable,
+    /// which is exactly the kind of failure <see cref="IPlatformTelegramBotSender.SendAsync"/> can and
+    /// does report. Recovery has no visible choice to protect in the first place (DEC-120 ruling
     /// 3 — one door, one field), so falling back here restores the guarantee this task must not regress:
     /// every account this door already served (DEC-120) keeps being served by it.
     /// </summary>
@@ -1010,9 +1030,9 @@ public static class AccountEndpoints
     /// decides what to show either way — this method only ever runs the send. Returns whether the
     /// Telegram send actually succeeded (unlike issuance, which always happens) AND the code it issued:
     /// a caller that gets <see langword="false"/> back has a persisted, unspent code and must decide
-    /// what to do about delivery — the sign-in door deliberately does nothing (#5292: DEC-122 ruling 3
-    /// forbids answering a failed channel with the other one there), recovery texts THAT code rather
-    /// than minting a second one, which is why the code comes back and not just the verdict (#5299).
+    /// what to do about delivery — both doors now text THAT code rather than minting a second one
+    /// (recovery since #5299, the sign-in door since #5300/DEC-122 ruling 6), which is why the code comes
+    /// back and not just the verdict.
     ///
     /// <paramref name="composeMessage"/> is the caller's, because the two doors are not doing the same
     /// thing to the person: recovery is getting them back INTO an account, the door is confirming a
