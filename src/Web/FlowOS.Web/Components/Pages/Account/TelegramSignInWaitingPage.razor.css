@@ -32,6 +32,18 @@
     text-align: center;
 }
 
+/* The code field's column (#5322). Redeclared here for the reason this file's header gives, and caught
+   by `ScopedCssBorrowGuardTests` when the first version of #5322 borrowed it from SignInPage.razor.css.
+   Re-shot afterwards, and the page looks IDENTICAL — this form has one field, so a `gap` has nothing to
+   apply between. That is the whole argument for the guard rather than the eye: the borrow was invisible
+   today and would have surfaced as a missing rhythm the day someone added a second field, with nothing
+   anywhere saying why. Values match SignInPage.razor.css so the two code steps read as one surface. */
+.auth-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
 /* The no-JS way to finish, dressed as SignInPage's .auth-alt so the funnel keeps one voice for "a way
    out of the primary path". A link rather than that file's button because it spends nothing. */
 .auth-alt {
