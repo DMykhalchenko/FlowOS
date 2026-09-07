@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Application.Registry;
@@ -64,6 +65,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         var sender = scope.ServiceProvider.GetRequiredService<IMessengerSender>();
         var markSent = scope.ServiceProvider.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = scope.ServiceProvider.GetRequiredService<MarkNotificationFailedHandler>();
+        var markPageDegraded = scope.ServiceProvider.GetRequiredService<MarkMessengerPageDegradedHandler>();
+        var markPageHealthy = scope.ServiceProvider.GetRequiredService<MarkMessengerPageHealthyHandler>();
 
         var sentCount = 0;
         var failedCount = 0;
@@ -73,7 +76,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             try
             {
                 var outcome = await ProcessOneAsync(
-                    notification, bindings, pages, templates, clients, sender, markSent, markFailed, cancellationToken);
+                    notification, bindings, pages, templates, clients, sender, markSent, markFailed,
+                    markPageDegraded, markPageHealthy, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -103,6 +107,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         IMessengerSender sender,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
+        MarkMessengerPageDegradedHandler markPageDegraded,
+        MarkMessengerPageHealthyHandler markPageHealthy,
         CancellationToken cancellationToken)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -175,11 +181,29 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
 
         if (result.Success)
         {
+            // #5024 — a send only ever reaches a Degraded connection because it is still attempted (see
+            // the comment above), so a send that gets through IS the recovery signal. Idempotent when the
+            // connection was already healthy.
+            await markPageHealthy.HandleAsync(
+                new MarkMessengerPageHealthyCommand(notification.TenantId, binding.PageId, binding.Surface),
+                cancellationToken);
             await markSent.HandleAsync(new MarkNotificationSentCommand(
                 notification.Id, notification.TenantId, attemptKey,
                 result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
                 cancellationToken);
             return true;
+        }
+
+        // #5024 — only ProviderError is a connection-health signal. PageNotConnected/OutsideWindow/
+        // TemplateNotApproved are precondition failures the pre-send checks above already caught (or a
+        // late race with one), not evidence the Page's own token/session is misbehaving.
+        if (result.FailureReason == MessengerSendFailureReason.ProviderError)
+        {
+            await markPageDegraded.HandleAsync(
+                new MarkMessengerPageDegradedCommand(
+                    notification.TenantId, binding.PageId, binding.Surface,
+                    result.ProviderErrorCode ?? "meta_error"),
+                cancellationToken);
         }
 
         return await FailAsync(markFailed, notification, attemptKey,

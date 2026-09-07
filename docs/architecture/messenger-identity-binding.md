@@ -86,6 +86,31 @@ Mirror `TelegramIdentityBinding` / `TelegramLinkCode` exactly:
 4. This entire channel remains gated on Meta App Review, which was not granted as of 2026-08-10 (#3680's
    own checkpoint date) — the corrected design does not change that external dependency.
 
+## `MessengerPageConnection` health — Degraded/Healthy (#5024)
+
+Out of scope for the binding design above, but the closest existing home for it: `MessengerPageConnection`
+(the Page-level connection, not the per-person binding this file is about) carries its own
+`Connected`/`Degraded`/`Disconnected` status. Until #5024, nothing ever drove a transition into or out of
+`Degraded` — the two handlers existed, DI-registered, uncalled — even though the Settings UI
+(`MessengerSettingsBody.razor`) already read and displayed `DegradeReason` if it were ever set.
+
+`MetaGraphMessengerSender` now classifies a failed Send API call by HTTP status: `401`/`429`/`503` become
+`meta_401`/`meta_429`/`meta_503`, anything else `meta_error` (a JSON error envelope, e.g. Meta's own error
+code 10 for "outside window", is still checked first and mapped to its own `MessengerSendFailureReason`
+where one applies — the status-based classification only fires for the generic `ProviderError` bucket).
+`MessengerNotificationDispatchWorker.ProcessOneAsync` then drives the connection's lifecycle around every
+send: a `ProviderError` calls `MarkMessengerPageDegradedHandler` with that code as `DegradeReason`; a send
+that gets through calls `MarkMessengerPageHealthyHandler` unconditionally. The other three failure reasons
+(`PageNotConnected`, `TemplateNotApproved`, `OutsideWindow`) are precondition failures already caught
+before or during the send, not evidence the Page's own token/session misbehaved, so they leave the
+connection's health untouched.
+
+Because a `Degraded` connection is still attempted (deliberately — see the worker's own comment), there is
+no separate manual "retry" action the way `PractitionerCalendarPullSyncJob`/`TenantIntegration` needs one:
+the next successful send against it is the recovery. This mirrors that precedent's shape (classify the
+call's outcome, call `Mark*` inline in the caller) but not its Syncing tri-state, which
+`MessengerPageConnection` has no equivalent of.
+
 ## References
 
 - `docs/architecture/domain/integrations/meta-social-blueprint.md` — a **different** Meta integration

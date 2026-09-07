@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -104,7 +105,7 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError);
+            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ProviderErrorCodeMeta);
         }
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -116,7 +117,7 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         }
         catch (JsonException)
         {
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError);
+            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
         }
 
         if (root.TryGetProperty("error", out var error))
@@ -125,17 +126,31 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
             return code switch
             {
                 ErrorCodeOutsideWindow => MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow),
-                _ => MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError),
+                _ => MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode)),
             };
         }
 
         if (!response.IsSuccessStatusCode)
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError);
+            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
 
         var providerMessageId = root.TryGetProperty("message_id", out var idProp) ? idProp.GetString() : null;
 
         return providerMessageId is null
-            ? MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError)
+            ? MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode))
             : MessengerSendResult.Sent(providerMessageId);
     }
+
+    // #5024 — the classification MarkMessengerPageDegradedCommand's own doc-comment always assumed this
+    // adapter would make: 401/429/503 are connection-health signals (bad/expired token, rate-limited,
+    // provider outage), everything else is a generic provider fault. No HTTP status is available for a
+    // transport-level failure (the request never got a response), hence the separate constant below.
+    private const string ProviderErrorCodeMeta = "meta_error";
+
+    private static string ClassifyProviderErrorCode(HttpStatusCode statusCode) => statusCode switch
+    {
+        HttpStatusCode.Unauthorized => "meta_401",
+        HttpStatusCode.TooManyRequests => "meta_429",
+        HttpStatusCode.ServiceUnavailable => "meta_503",
+        _ => ProviderErrorCodeMeta,
+    };
 }

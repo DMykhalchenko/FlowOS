@@ -218,5 +218,40 @@ public sealed class MetaGraphMessengerSenderTests
 
         Assert.False(result.Success);
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
+        Assert.Equal("meta_error", result.ProviderErrorCode);
+    }
+
+    // #5024 — the caller (MessengerNotificationDispatchWorker) needs a specific enough code to record as
+    // MessengerPageConnection.DegradeReason; 401/429/503 are the three MarkMessengerPageDegradedCommand's
+    // own doc-comment named as connection-health signals, everything else is a generic provider fault.
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "meta_401")]
+    [InlineData(HttpStatusCode.TooManyRequests, "meta_429")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "meta_503")]
+    [InlineData(HttpStatusCode.BadRequest, "meta_error")]
+    public async Task SendAsync_OnAProviderHttpError_ClassifiesTheProviderErrorCodeByStatus(
+        HttpStatusCode status, string expectedCode)
+    {
+        var connection = ConnectedPage("enc:token");
+        var handler = StubHttpMessageHandler.Returning(status, """{"error":{"message":"nope","code":999}}""");
+        var sender = Make(handler, connection);
+
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+
+        Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
+        Assert.Equal(expectedCode, result.ProviderErrorCode);
+    }
+
+    [Fact]
+    public async Task SendAsync_OnAProviderHttpErrorWithNoErrorEnvelope_StillClassifiesByStatus()
+    {
+        var connection = ConnectedPage("enc:token");
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, "not json");
+        var sender = Make(handler, connection);
+
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+
+        Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
+        Assert.Equal("meta_401", result.ProviderErrorCode);
     }
 }
