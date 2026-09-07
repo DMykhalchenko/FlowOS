@@ -30,6 +30,10 @@ public sealed record SubscriptionLedger(IReadOnlyList<SubscriptionLedgerItem> It
 // #4917 — the operator's read of #4890's evidence: which editions this subject accepted, when, and under
 // which order. AcceptedTerms is empty (never null) on a row with no acceptance — a historical subscription
 // or a grandfather-backfilled trial — which the page renders as an absent disclosure, not an empty one.
+//
+// #5202 — the invoice fields carry the one Issued-and-unconfirmed invoice, if any. `Subscription.IssueInvoice`
+// refuses a second open invoice, so there is never more than one to surface; null means no invoice is
+// currently awaiting confirmation.
 public sealed record SubscriptionLedgerItem(
     SubscriptionSubjectKind SubjectKind,
     Guid SubjectId,
@@ -42,7 +46,10 @@ public sealed record SubscriptionLedgerItem(
     int? DiscountRemainingPeriods,
     IReadOnlyList<AcceptedLegalDocument> AcceptedTerms,
     DateTimeOffset? TermsAcceptedAt,
-    string? TermsAcceptanceOrderId);
+    string? TermsAcceptanceOrderId,
+    SubscriptionInvoiceId? PendingInvoiceId,
+    string? PendingInvoiceReference,
+    long? PendingInvoiceAmountKopecks);
 
 public sealed class ListSubscriptionsQueryHandler
 {
@@ -61,18 +68,26 @@ public sealed class ListSubscriptionsQueryHandler
         var subscriptions = await _subscriptions.ListAllAsync(Limit + 1, cancellationToken).ConfigureAwait(false);
         var truncated = subscriptions.Count > Limit;
 
-        return new SubscriptionLedger([.. subscriptions.Take(Limit).Select(s => new SubscriptionLedgerItem(
-            s.Subject.Kind,
-            s.Subject.Id,
-            s.Status,
-            s.TrialEndsAt,
-            s.CurrentPeriodEndsAt,
-            s.CancelledAt,
-            s.Discount?.PercentOff,
-            s.Discount?.Reason,
-            s.Discount?.RemainingPeriods,
-            s.AcceptedTerms,
-            s.TermsAcceptedAt,
-            s.TermsAcceptanceOrderId))], truncated);
+        return new SubscriptionLedger([.. subscriptions.Take(Limit).Select(s =>
+        {
+            // At most one Issued invoice can ever exist at a time — IssueInvoice refuses a second open one.
+            var pending = s.Invoices.FirstOrDefault(i => i.Status == SubscriptionInvoiceStatus.Issued);
+            return new SubscriptionLedgerItem(
+                s.Subject.Kind,
+                s.Subject.Id,
+                s.Status,
+                s.TrialEndsAt,
+                s.CurrentPeriodEndsAt,
+                s.CancelledAt,
+                s.Discount?.PercentOff,
+                s.Discount?.Reason,
+                s.Discount?.RemainingPeriods,
+                s.AcceptedTerms,
+                s.TermsAcceptedAt,
+                s.TermsAcceptanceOrderId,
+                pending?.Id,
+                pending?.Reference,
+                pending?.AmountKopecks);
+        })], truncated);
     }
 }

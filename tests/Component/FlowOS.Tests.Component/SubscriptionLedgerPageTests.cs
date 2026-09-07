@@ -530,6 +530,118 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sb-terms"));
     }
 
+    // ── #5202 — the no-acquirer invoice-settlement path ─────────────────────────────────────────────
+
+    /// <summary>
+    /// A pending invoice renders alongside the discount line (independent facts), and offers the
+    /// «Confirm» key that no other row gets.
+    /// </summary>
+    [Fact]
+    public void ARowWithAPendingInvoice_ShowsTheInvoiceLine_AndOffersConfirm()
+    {
+        _client.Rows =
+        [
+            Row("Готель Ромашка", SubscriptionViewState.Trialing,
+                pendingInvoiceId: SubscriptionInvoiceId.New(), pendingInvoiceReference: "INV-2026-04",
+                pendingInvoiceAmountKopecks: 480000),
+            Row("Аврора", SubscriptionViewState.Active),
+        ];
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        Assert.Contains("INV-2026-04", cut.Markup);
+        var withInvoice = cut.FindAll(".sb-row-item")
+            .First(r => r.TextContent.Contains("Готель Ромашка", StringComparison.Ordinal));
+        Assert.Contains(
+            withInvoice.QuerySelectorAll("button.sb-act"),
+            b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// <c>ConfirmedBy</c> is never a field on the confirm — it must reach the client as the signed-in
+    /// operator's own identity, resolved from <see cref="AuthenticationState"/>, never something the
+    /// confirm's markup could carry or an operator could edit.
+    /// </summary>
+    [Fact]
+    public void ConfirmingAnInvoice_SendsTheSignedInOperatorAsConfirmedBy_NeverAnEditableField()
+    {
+        var subjectId = Guid.NewGuid();
+        var invoiceId = SubscriptionInvoiceId.New();
+        _client.Rows =
+        [
+            Row("Готель Ромашка", SubscriptionViewState.Trialing,
+                pendingInvoiceId: invoiceId, pendingInvoiceReference: "INV-2026-04", pendingInvoiceAmountKopecks: 480000)
+                with { SubjectId = subjectId },
+        ];
+
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        cut.FindAll("button.sb-act")
+            .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-key-primary", cut.Markup));
+        // The take fill, unlike «Remove»'s confirm — this key IS "the move you came for".
+        Assert.DoesNotContain("sb-key-danger", cut.Markup);
+        cut.Find("button.sb-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Confirmed));
+        var confirmed = _client.Confirmed[0];
+        Assert.Equal(SubscriptionSubjectKind.Studio, confirmed.Kind);
+        Assert.Equal(subjectId, confirmed.SubjectId);
+        Assert.Equal(invoiceId, confirmed.InvoiceId);
+        Assert.Equal("danylo@example.com", confirmed.ConfirmedBy);
+        // The invoice line disappearing IS the feedback.
+        cut.WaitForAssertion(() => Assert.DoesNotContain("INV-2026-04", cut.Markup));
+    }
+
+    /// <summary>
+    /// The header key, not a row action: issuing a first-purchase invoice has no existing row to attach
+    /// to, and the same form issues a renewal for a subject the ledger already lists.
+    /// </summary>
+    [Fact]
+    public void IssuingAnInvoice_FromTheHeaderKey_SendsTheTypedFields()
+    {
+        _client.Rows = [];
+        var subjectId = Guid.NewGuid();
+
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Contains("sb-state", cut.Markup));
+        cut.Find("button.sb-head-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-form", cut.Markup));
+        cut.Find("input.sb-fld-in").Input(subjectId.ToString());
+        cut.FindAll("input.sb-fld-in")[1].Input("INV-2026-05");
+        cut.Find("button.sb-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Issued));
+        var issued = _client.Issued[0];
+        Assert.Equal(subjectId, issued.SubjectId);
+        Assert.Equal("INV-2026-05", issued.Reference);
+    }
+
+    /// <summary>
+    /// A malformed subject id is not a domain refusal — the command takes a <c>Guid</c> — so the page
+    /// must answer for itself and send nothing.
+    /// </summary>
+    [Fact]
+    public void IssuingWithAMalformedSubjectId_IsRefusedByThePage_AndSendsNothing()
+    {
+        _client.Rows = [];
+
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Contains("sb-state", cut.Markup));
+        cut.Find("button.sb-head-act").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sb-form", cut.Markup));
+
+        cut.Find("input.sb-fld-in").Input("not-a-guid");
+        cut.FindAll("input.sb-fld-in")[1].Input("INV-2026-06");
+        cut.Find("button.sb-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Empty(_client.Issued);
+    }
+
     private static AngleSharp.Dom.IElement RemoveKey(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         cut.FindAll("button.sb-act")
             .First(b => b.TextContent.Contains("Remove", StringComparison.OrdinalIgnoreCase));
@@ -568,10 +680,13 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
     private static SubscriptionLedgerRow Row(
         string? label, SubscriptionViewState state, int? percentOff = null, string? reason = null,
         IReadOnlyList<AcceptedLegalDocument>? acceptedTerms = null,
-        DateTimeOffset? termsAcceptedAt = null, string? termsAcceptanceOrderId = null) =>
+        DateTimeOffset? termsAcceptedAt = null, string? termsAcceptanceOrderId = null,
+        SubscriptionInvoiceId? pendingInvoiceId = null, string? pendingInvoiceReference = null,
+        long? pendingInvoiceAmountKopecks = null) =>
         new(SubscriptionSubjectKind.Studio, Guid.NewGuid(), label, state,
             null, DateTimeOffset.UtcNow.AddDays(20), null, percentOff, reason, null,
-            acceptedTerms ?? [], termsAcceptedAt, termsAcceptanceOrderId);
+            acceptedTerms ?? [], termsAcceptedAt, termsAcceptanceOrderId,
+            pendingInvoiceId, pendingInvoiceReference, pendingInvoiceAmountKopecks);
 
     private sealed class AllowPlatformAdminGate : IPlatformAdminGate
     {
@@ -598,6 +713,10 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         // A second operator acting between this page's read and its write — the only way the
         // no_discount_to_remove refusal is reachable.
         public Action? OnRemove { get; set; }
+        public List<(SubscriptionSubjectKind Kind, Guid SubjectId, BillingPeriod Period, string Reference)> Issued { get; } = [];
+        public SubscriptionInvoiceResult IssueResult { get; set; } = SubscriptionInvoiceResult.Ok();
+        public List<(SubscriptionSubjectKind Kind, Guid SubjectId, SubscriptionInvoiceId InvoiceId, string ConfirmedBy)> Confirmed { get; } = [];
+        public SubscriptionInvoiceResult ConfirmResult { get; set; } = SubscriptionInvoiceResult.Ok();
 
         public Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
         {
@@ -628,6 +747,28 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
                     ? r with { DiscountPercentOff = null, DiscountReason = null, DiscountRemainingPeriods = null }
                     : r)];
             return Task.FromResult(RemoveResult);
+        }
+
+        public Task<SubscriptionInvoiceResult> IssueInvoiceAsync(
+            SubscriptionSubjectKind subjectKind, Guid subjectId, BillingPeriod period, string reference,
+            CancellationToken cancellationToken)
+        {
+            Issued.Add((subjectKind, subjectId, period, reference));
+            return Task.FromResult(IssueResult);
+        }
+
+        public Task<SubscriptionInvoiceResult> ConfirmInvoiceSettlementAsync(
+            SubscriptionSubjectKind subjectKind, Guid subjectId, SubscriptionInvoiceId invoiceId,
+            string confirmedBy, CancellationToken cancellationToken)
+        {
+            Confirmed.Add((subjectKind, subjectId, invoiceId, confirmedBy));
+            // The fake must actually CLEAR the pending invoice on success, for the same reason RemoveDiscount
+            // does above — the page's re-read must find a real state change, not the same rows back.
+            if (ConfirmResult.Success)
+                Rows = [.. Rows.Select(r => r.SubjectId == subjectId
+                    ? r with { PendingInvoiceId = null, PendingInvoiceReference = null, PendingInvoiceAmountKopecks = null }
+                    : r)];
+            return Task.FromResult(ConfirmResult);
         }
     }
 }

@@ -14,6 +14,47 @@
     padding: 2px 20px 12px;
 }
 
+/* #5202 — the header carries the page-level «Виставити рахунок» key alongside the title: issuing a
+   first-purchase invoice has no existing row to attach an action to. */
+.sb-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* A ghost key, not primary — reading the ledger is the common act, issuing an invoice the rare one, and
+   every row's own actions already carry the page's take-weighted attention. */
+.sb-head-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: transparent;
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .sb-head-act:hover {
+        background: var(--paper-2);
+    }
+}
+
+.sb-head-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.sb-head-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
 .sb-title {
     font-family: var(--serif);
     font-weight: 600;
@@ -100,6 +141,19 @@
 
 /* The reason, shown and not hidden behind a click — it is what makes this an audit trail. */
 .sb-disc {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    margin-top: 5px;
+    padding-left: 9px;
+    border-left: 2px solid var(--line-1);
+    overflow-wrap: anywhere;
+}
+
+/* #5202 — the pending-invoice line: an independent fact about the subject, shown alongside .sb-disc
+   (never in place of it), same treatment for the same reason — it is evidence, not a hidden detail. */
+.sb-inv {
     display: block;
     font-size: 11px;
     line-height: 1.5;
@@ -212,8 +266,9 @@
     cursor: pointer;
 }
 
-/* Two keys on a row, «Зняти» left of «Знижка»: the take-weighted key stays at the end of the reading
-   flow and the destructive one is not where the thumb lands by default. */
+/* Up to three keys on a row, «Зняти» · «Знижка» · «Підтвердити» (#5202): the destructive key stays
+   leftmost and the take-weighted key («Підтвердити», then «Знижка» when it is the rightmost present)
+   stays at the end of the reading flow, away from where the thumb lands by default. */
 .sb-acts {
     flex: none;
     display: flex;
@@ -281,6 +336,24 @@
 
 .sb-fld-in:focus-visible {
     outline: none;
+}
+
+/* #5202 — the Suject-kind/Period selects are the first <select> on this flat line-field pattern.
+   Same chrome-strip as app.css .flow-select (#898), kept minimal here so the control still reads as
+   a borderless line field rather than a boxed control — only the native box and double-chevron are
+   removed, plus a single washi chevron so the control still reads as a dropdown. */
+select.sb-fld-in {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 20px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23897e6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
+    background-size: 12px;
+}
+
+[data-theme="dark"] select.sb-fld-in {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b7261' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .sb-fld:focus-within {

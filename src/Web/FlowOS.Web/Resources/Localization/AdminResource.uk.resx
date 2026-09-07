@@ -4027,6 +4027,78 @@
   <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
     <value>показано перші 200, є ще</value>
   </data>
+  <data name="SubscriptionLedger.InvoicePending" xml:space="preserve">
+    <value>Рахунок №{0} · {1} · очікує підтвердження</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoice" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoiceConfirm" xml:space="preserve">
+    <value>Підтвердити надходження оплати за рахунком №{0}, {1}?</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoiceSubmit" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SubscriptionLedger.IssueInvoice" xml:space="preserve">
+    <value>Виставити рахунок</value>
+  </data>
+  <data name="SubscriptionLedger.IssueSubmit" xml:space="preserve">
+    <value>Виставити</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindLabel" xml:space="preserve">
+    <value>Суб'єкт</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindPractitioner" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectIdLabel" xml:space="preserve">
+    <value>Ідентифікатор суб'єкта</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodLabel" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodSixMonth" xml:space="preserve">
+    <value>Півроку</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodYear" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="SubscriptionLedger.ReferenceLabel" xml:space="preserve">
+    <value>Референс</value>
+  </data>
+  <data name="SubscriptionLedger.ErrSubjectIdInvalid" xml:space="preserve">
+    <value>Вкажіть коректний ідентифікатор суб'єкта.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrReferenceRequired" xml:space="preserve">
+    <value>Вкажіть референс — він визначає, який рахунок це погашає.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceAlreadyOpen" xml:space="preserve">
+    <value>У цього суб'єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrTermsNotPublished" xml:space="preserve">
+    <value>Наразі не опубліковано жодної пропозиції підписки — рахунок виставити ще не можна.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrTermsChanged" xml:space="preserve">
+    <value>Опублікована пропозиція змінилася, поки форма була відкрита — відкрийте її знову і спробуйте ще раз.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceNotFound" xml:space="preserve">
+    <value>Цього рахунку вже не існує.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceAlreadyConfirmed" xml:space="preserve">
+    <value>Цей рахунок вже підтверджено — можливо, щойно кимось іншим.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
+    <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб'єкту потрібно оформити підписку заново.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
+    <value>Не вдалося визначити вашу особу — увійдіть повторно і спробуйте підтвердити ще раз.</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Завантажуємо ваших клієнтів…</value>
   </data>

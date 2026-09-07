@@ -35,6 +35,16 @@
   /* The reason is shown, not hidden behind a click: it is what makes this an audit trail. */
   .sb-disc { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin-top:5px;
              padding-left:9px; border-left:2px solid var(--line-1); overflow-wrap:anywhere; }
+  /* Invoice line (#5202) — same treatment as the discount line: an independent fact about the subject,
+     shown, not hidden behind a click. Renders alongside .sb-disc, never in place of it. */
+  .sb-inv { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin-top:5px;
+            padding-left:9px; border-left:2px solid var(--line-1); overflow-wrap:anywhere; }
+  /* Header-level key (#5202): a ghost key, not primary — issuing an invoice is a rarer act than reading
+     the ledger, and every row action already competes for the take-fill's attention. */
+  .sb-head-act { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .sb-ghost { flex:none; font:600 13px var(--sans); color:var(--sumi); background:transparent;
+              border:1px solid var(--line-1); border-radius:var(--r-sm); padding:0 14px;
+              min-height:44px; cursor:pointer; }
   /* Collapsed by default (#4917): evidence retrieved on demand, not scanned open on every row. */
   .sb-terms { margin-top:6px; }
   .sb-terms > summary { cursor:pointer; font-size:12px; color:var(--sumi-2); list-style:none; }
@@ -99,8 +109,12 @@
   <div>
     <p class="frame-note">Реєстр підписок · light · 390px</p>
     <div class="frame" data-theme="light">
-      <h1 class="sb-title">Підписки</h1>
-      <p class="sb-sub">4 підписки · 2 зі знижкою</p>
+      <div class="sb-head-act">
+        <h1 class="sb-title">Підписки</h1>
+        <!-- Header, not a row: issuing a first-purchase invoice has no existing row to attach to (#5202). -->
+        <button class="sb-ghost">Виставити рахунок</button>
+      </div>
+      <p class="sb-sub">5 підписок · 2 зі знижкою</p>
 
       <p class="sb-group">Зі знижкою</p>
 
@@ -165,6 +179,22 @@
           <span class="sb-sep">·</span><span class="sb-when">до 3 вересня</span>
         </span>
         <button class="sb-act">Знижка</button>
+      </div>
+
+      <!-- A pending bank-transfer invoice (#5202) — the invoice line renders alongside the discount line
+           (independent facts), and «Підтвердити» sits rightmost of all three possible row actions: the
+           take-weighted key, at the end of the row's reading flow. -->
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Готель Ромашка</span>
+          <span class="pill"><i class="dot"></i>Пробний</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 3 вересня</span>
+          <span class="sb-inv">Рахунок №INV-2026-04 · 4800.00 UAH · очікує підтвердження</span>
+        </span>
+        <span class="sb-acts">
+          <button class="sb-act">Знижка</button>
+          <button class="sb-act">Підтвердити</button>
+        </span>
       </div>
 
       <div class="sb-row">
@@ -264,6 +294,81 @@
         <div class="dock">
           <button class="key">Скасувати</button>
           <button class="key danger">Зняти знижку</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm settlement — same place as the other two actions, under the row it belongs to. A confirm,
+       not a form: ConfirmSubscriptionInvoiceSettlementCommand needs only the subject + invoice id, both
+       already known from the row. ConfirmedBy is never typed — it is the signed-in operator's own
+       identity, read at submission. -->
+  <div>
+    <p class="frame-note">Підтвердження рахунку · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="sb-title">Підписки</h1>
+      <p class="sb-sub">5 підписок · 2 зі знижкою</p>
+
+      <div class="sb-row">
+        <span class="sb-main">
+          <span class="sb-who">Готель Ромашка</span>
+          <span class="pill"><i class="dot"></i>Пробний</span>
+          <span class="sb-sep">·</span><span class="sb-when">до 3 вересня</span>
+          <span class="sb-inv">Рахунок №INV-2026-04 · 4800.00 UAH · очікує підтвердження</span>
+        </span>
+      </div>
+
+      <div class="sb-form">
+        <!-- No consequence to warn about, unlike «Зняти»: confirming activates or renews the subscription,
+             which is the point of this ledger entry existing at all. -->
+        <p class="sb-note"><b>Підтвердити надходження оплати за рахунком №INV-2026-04, 4800.00 UAH?</b></p>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <!-- The take fill: this key IS "the move you came for" — the mirror image of «Зняти»'s confirm. -->
+          <button class="key primary">Підтвердити</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Issuing an invoice — header key, not attached to any row (#5202): a first-purchase invoice has no
+       existing row to open under, and a renewal invoice's form is identical either way. -->
+  <div>
+    <p class="frame-note">Виставлення рахунку · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <div class="sb-head-act">
+        <h1 class="sb-title">Підписки</h1>
+        <button class="sb-ghost">Виставити рахунок</button>
+      </div>
+      <p class="sb-sub">5 підписок · 2 зі знижкою</p>
+
+      <div class="sb-form">
+        <label class="fld">
+          <span class="fld-label">Суб'єкт</span>
+          <select class="fld-in">
+            <option>Студія</option>
+            <option>Практик</option>
+          </select>
+        </label>
+        <label class="fld">
+          <span class="fld-label">Ідентифікатор суб'єкта</span>
+          <input class="fld-in" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Період</span>
+          <select class="fld-in">
+            <option>Місяць</option>
+            <option>Півроку</option>
+            <option>Рік</option>
+          </select>
+        </label>
+        <label class="fld">
+          <span class="fld-label">Референс</span>
+          <input class="fld-in" placeholder="INV-2026-04">
+        </label>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key primary">Виставити</button>
         </div>
       </div>
     </div>

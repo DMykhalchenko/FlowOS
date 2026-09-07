@@ -4027,6 +4027,78 @@
   <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
     <value>the first 200 shown, there are more</value>
   </data>
+  <data name="SubscriptionLedger.InvoicePending" xml:space="preserve">
+    <value>Invoice #{0} · {1} · awaiting confirmation</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoice" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoiceConfirm" xml:space="preserve">
+    <value>Confirm the payment for invoice #{0}, {1}?</value>
+  </data>
+  <data name="SubscriptionLedger.ConfirmInvoiceSubmit" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SubscriptionLedger.IssueInvoice" xml:space="preserve">
+    <value>Issue invoice</value>
+  </data>
+  <data name="SubscriptionLedger.IssueSubmit" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindLabel" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectKindPractitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="SubscriptionLedger.SubjectIdLabel" xml:space="preserve">
+    <value>Subject id</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodLabel" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodMonth" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodSixMonth" xml:space="preserve">
+    <value>Six months</value>
+  </data>
+  <data name="SubscriptionLedger.PeriodYear" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="SubscriptionLedger.ReferenceLabel" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="SubscriptionLedger.ErrSubjectIdInvalid" xml:space="preserve">
+    <value>Enter a valid subject id.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrReferenceRequired" xml:space="preserve">
+    <value>Enter a reference — it identifies which invoice this settles.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceAlreadyOpen" xml:space="preserve">
+    <value>This subject already has an unconfirmed invoice — confirm or wait for it before issuing another.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrTermsNotPublished" xml:space="preserve">
+    <value>No subscription offer is currently published — an invoice cannot be issued yet.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrTermsChanged" xml:space="preserve">
+    <value>The published offer changed while this was open — reopen the form and try again.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceNotFound" xml:space="preserve">
+    <value>This invoice no longer exists.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrInvoiceAlreadyConfirmed" xml:space="preserve">
+    <value>This invoice was already confirmed — possibly by someone else just now.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
+    <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
+  </data>
+  <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
+    <value>Your identity could not be read — sign in again and retry the confirmation.</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Loading your clients…</value>
   </data>
