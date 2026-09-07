@@ -25,11 +25,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// product, served via GET /media/{ref} to the owning tenant, and denied (404) to a foreign
 /// tenant. ShopDbContext runs on EF in-memory so the test needs no container.
 /// </summary>
-public sealed class ShopProductImageEndpointTests : IDisposable
+public sealed class ShopProductImageEndpointTests(ShopMediaWebFactory factory) : IClassFixture<ShopMediaWebFactory>
 {
-    private readonly ShopMediaWebFactory _factory = new();
+    private readonly ShopMediaWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task ProductImage_UploadsServesToOwner_AndIsDeniedToForeignTenant()
@@ -132,7 +131,7 @@ public sealed class ShopProductImageEndpointTests : IDisposable
     }
 }
 
-internal sealed class ShopMediaWebFactory : WebApplicationFactory<Program>
+public sealed class ShopMediaWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _mediaRoot =
         Path.Combine(Path.GetTempPath(), "flowos-shop-media-tests", Guid.NewGuid().ToString("N"));

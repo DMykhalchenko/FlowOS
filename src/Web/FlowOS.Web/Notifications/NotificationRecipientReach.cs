@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
@@ -35,6 +38,36 @@ namespace FlowOS.Web.Notifications;
 /// </remarks>
 public static class NotificationRecipientReach
 {
+    /// <summary>
+    /// Resolves a RecipientRef to the person it names — the same resolution the Telegram and Messenger
+    /// dispatch workers each used to hand-roll privately, and now the one the REQUEST side needs too
+    /// (#5248, so a channel gate can be asked before the row is written, not only after).
+    /// </summary>
+    /// <remarks>
+    /// Both kinds of recipient resolve to the SAME actor, because a binding names a person (#2671):
+    /// <c>actor:&lt;guid&gt;</c> IS the person — the only form a teacher or a host can be addressed by,
+    /// since they hold no CRM client. <c>client:&lt;guid&gt;</c> is the studio's own row for one of its
+    /// customers, resolved THROUGH to the person behind it — a client always has an actor to point at,
+    /// while an actor need not have a client. An erased client has no person to deliver to any more, and
+    /// that is the point of erasing them (#2369); a client with no linked actor (a walk-in never invited
+    /// to the platform) has none either.
+    /// </remarks>
+    public static async Task<PlatformActorId?> ResolveActorAsync(
+        TenantId tenantId,
+        RecipientRef recipient,
+        IClientRepository clients,
+        CancellationToken cancellationToken)
+    {
+        if (recipient.IsActor)
+            return new PlatformActorId(recipient.Id);
+
+        var client = await clients
+            .FindAsync(new ClientId(recipient.Id), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return client is null || client.IsErased ? null : client.LinkedActorId;
+    }
+
     /// <summary>
     /// The Telegram binding that can actually be delivered to, or null. An Active binding with no chat id
     /// is NOT deliverable — the chat id is what the send needs, and a binding can exist without one.

@@ -14,11 +14,20 @@ namespace FlowOS.Tests.Integration.Web;
 /// entitlement fake) and asserts the cell's presence tracks entitlement — the show-but-gate contract the
 /// owner ruled on. GetGroupsAsync only binds loaders, so no DB is queried.
 /// </summary>
-public sealed class ProUpgradeCellTests : IDisposable
+public sealed class ProUpgradeCellTests(ShopGatingWebFactory factory) : IClassFixture<ShopGatingWebFactory>
 {
-    private readonly ShopGatingWebFactory _factory = new();
+    private readonly ShopGatingWebFactory _factory = Fresh(factory);
 
-    public void Dispose() => _factory.Dispose();
+    // The gate knobs are singletons in the host, and the host is now one per class (#5256) — so a test
+    // that sets only IsPro would otherwise inherit whatever the previous [Fact] left in CanGrant. Back
+    // to the declared defaults before each test, which is what a fresh host used to give for free.
+    private static ShopGatingWebFactory Fresh(ShopGatingWebFactory factory)
+    {
+        factory.Entitlement.IsPro = MutableProEntitlementQuery.Default;
+        factory.TrialGrant.CanGrant = MutableProTrialGrantService.Default;
+        return factory;
+    }
+
 
     private static readonly Guid Tenant = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
 

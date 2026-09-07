@@ -37,11 +37,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// which is the exact failure mode we are here to remove.
 /// </para>
 /// </summary>
-public sealed class ActivateTeacherFacetEndpointTests : IDisposable
+public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory factory) : IClassFixture<ActivateTeacherWebFactory>
 {
-    private readonly ActivateTeacherWebFactory _factory = new();
+    private readonly ActivateTeacherWebFactory _factory = factory.ResetPlatformStore();
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task ActivateTeacher_MakesTheTeacherFacetActive_NotMerelyHeld()
@@ -169,7 +168,7 @@ public sealed class ActivateTeacherFacetEndpointTests : IDisposable
     }
 }
 
-internal sealed class ActivateTeacherWebFactory : WebApplicationFactory<Program>
+public sealed class ActivateTeacherWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-activate-teacher-tests", Guid.NewGuid().ToString("N"));

@@ -24,7 +24,7 @@
         <div class="auth-error" role="alert">@ErrorMessage</div>
     }
 
-    @if (_mode == AuthMode.Register && !string.IsNullOrWhiteSpace(Invite))
+    @if (!_codePhase && !string.IsNullOrWhiteSpace(Invite))
     {
         @* #2168 — a person arriving from an invite link is not registering into nothing: they are joining a
            studio that already knows their name. Saying so is what makes the next field feel like an answer. *@
@@ -33,63 +33,77 @@
         </p>
     }
 
+    @* #5236 / DEC-121 — the code step. The number rides a sealed HttpOnly cookie, so this form carries
+       NO hidden copy of it: nothing for a page-source read or a script to find, and step two reads the
+       cookie rather than anything on this page. The number is SHOWN because a person needs to see which
+       one the code went to — their own input, not a secret — and only after it parses. *@
+    @if (_codePhase)
+    {
+        @if (_codeStepPhone is not null)
+        {
+            <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", _codeStepPhone]</p>
+        }
+        @* The way out. The sheet key is gone on this step, so without this the only exit from a code
+           that never arrived is to navigate away by hand. *@
+        <p class="auth-hint auth-hint--action">
+            <a href="/account/sign-in/phone/restart">@Localizer["Register.ChangeNumber"]</a>
+        </p>
+    }
+
     <form id="af" method="post" action="@FormAction" class="auth-fields">
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-        @if (_mode == AuthMode.Register && !string.IsNullOrWhiteSpace(Invite))
+        @if (!string.IsNullOrWhiteSpace(Invite))
         {
             <input type="hidden" name="Invite" value="@Invite" />
         }
 
-        <FlowLineField Label="@Shared["Common.Email"]"
-                       Name="Email"
-                       Type="email"
-                       Autocomplete="email"
-                       Required="true"
-                       autofocus="autofocus"
-                       Value="@_email" />
-
-        @if (_mode == AuthMode.Register)
+        @if (_codePhase)
         {
-            <FlowLineField Label="@Localizer["Register.FullName"]"
-                           Name="FullName"
+            <FlowLineField Label="@Localizer["Register.Code"]"
+                           Name="Code"
                            Type="text"
-                           Autocomplete="name"
+                           Autocomplete="one-time-code"
+                           MaxLength="6"
                            Required="true"
-                           MaxLength="@ProfileDisplayName.MaxLength"
-                           Value="@_fullName" />
-
-            @* #4788 — mandatory, and `type=tel` so a phone keypad opens rather than a full keyboard.
-               The server parses it with the same PhoneNumber value object the settings editor uses. *@
+                           autofocus="autofocus"
+                           inputmode="numeric" />
+        }
+        else
+        {
+            @* DEC-121 — ONE field. The number is the account identifier (DEC-116); email, password,
+               Google and Meta are reserve authenticators and live in the sheet below. `type=tel` so a
+               phone keypad opens, parsed server-side by the same AccountPhoneKey every other door uses. *@
             <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
                            Name="PhoneNumber"
                            Type="tel"
                            Autocomplete="tel"
                            Required="true"
+                           autofocus="autofocus"
                            Value="@_phoneNumber" />
         }
-
-        <FlowLineField Label="@Shared["Common.Password"]"
-                       Name="Password"
-                       Type="password"
-                       Autocomplete="@(_mode == AuthMode.Register ? "new-password" : "current-password")"
-                       Required="true" />
-
-        @* Forgot at the password level — directly under the password, right-aligned, on mobile and
-           desktop alike (#2816). *@
-        @if (_mode == AuthMode.SignIn)
-        {
-            <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
-        }
-
-        @if (_mode == AuthMode.Register)
-        {
-            <FlowLineField Label="@Shared["Common.ConfirmPassword"]"
-                           Name="ConfirmPassword"
-                           Type="password"
-                           Autocomplete="new-password"
-                           Required="true" />
-        }
     </form>
+
+    @* The reserve authenticators' own form, outside the door's form because it posts somewhere else.
+       Rendered only when the sheet's email detail is open — a second set of credential fields sitting
+       in the page while the door is showing would be exactly the surface DEC-121 removed. *@
+    @if (_sheetOpen && _sheetDetail == SheetDetail.Email)
+    {
+        <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
+            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+            <FlowLineField Label="@Shared["Common.Email"]"
+                           Name="Email"
+                           Type="email"
+                           Autocomplete="email"
+                           Required="true"
+                           Value="@_email" />
+            <FlowLineField Label="@Shared["Common.Password"]"
+                           Name="Password"
+                           Type="password"
+                           Autocomplete="current-password"
+                           Required="true" />
+            <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
+        </form>
+    }
 
     @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
        (#2816, owner ruling 2026-07-15). The Forgot link is NOT here — it lives at the password
@@ -102,24 +116,18 @@
     </div>
 
     <AuthDock>
-        <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
-            @if (_mode == AuthMode.SignIn)
-            {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-            }
-            else
-            {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            }
-            <span>@ModeToggleLabel</span>
-        </button>
+        @* DEC-121 — two keys, not three: the Вхід/Реєстрація toggle is gone because the door no longer
+           has two modes to switch between. On the code step even the sheet key goes: a code is in
+           flight, and opening the reserve list from here abandons it silently. *@
+        @if (!_codePhase)
+        {
+            <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@Localizer["Auth.Social"]">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+                <span>@Localizer["Auth.Social"]</span>
+            </button>
+        }
 
-        <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@Localizer["Auth.Social"]">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-            <span>@Localizer["Auth.Social"]</span>
-        </button>
-
-        <button type="submit" form="af" class="adk adk-confirm">
+        <button type="submit" form="@ConfirmFormId" class="adk adk-confirm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             <span>@ConfirmLabel</span>
         </button>
@@ -133,6 +141,14 @@
         <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["Auth.Social"]">
             <div class="auth-sheet-grip" aria-hidden="true"></div>
             <p class="auth-sheet-title">@Localizer["Auth.SocialSheetTitle"]</p>
+
+            @* DEC-121 — email+password is a RESERVE authenticator, listed here beside Google and Meta
+               rather than occupying the door. Picking it swaps these rows for its own fields (the form
+               above), which is what makes this a master-detail rather than a third dock key. *@
+            <button type="button" class="auth-prov" @onclick="ShowEmailDetail">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+                <span>@Localizer["SignIn.ContinueWithEmail"]</span>
+            </button>
 
             @if (_anyProviderConfigured)
             {
@@ -168,7 +184,10 @@
 </div>
 
 @code {
-    private enum AuthMode { SignIn, Register }
+    // DEC-121 — the sheet is a master-detail: a list of reserve authenticators, or the fields of the
+    // one that was picked. There is no AuthMode any more — the door has one mode, and step two decides
+    // whether an attempt was a sign-in or a registration.
+    private enum SheetDetail { List, Email }
 
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
@@ -176,14 +195,8 @@
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
-    [SupplyParameterFromQuery]
-    public string? Mode { get; set; }
-
     [SupplyParameterFromQuery(Name = "email")]
     public string? PrefilledEmail { get; set; }
-
-    [SupplyParameterFromQuery(Name = "fullname")]
-    public string? PrefilledFullName { get; set; }
 
     [SupplyParameterFromQuery(Name = "phone")]
     public string? PrefilledPhoneNumber { get; set; }
@@ -199,26 +212,45 @@
     [SupplyParameterFromQuery(Name = "studio")]
     public string? Studio { get; set; }
 
-    private AuthMode _mode = AuthMode.SignIn;
+    [SupplyParameterFromQuery(Name = "phase")]
+    public string? Phase { get; set; }
+
+    // #5236 — the code step. Not a separate route: the door lives on this surface, and
+    // CompletePhoneSignupPage already established a query-driven phase on one route as the shape.
+    private bool _codePhase => string.Equals(Phase, "code", StringComparison.OrdinalIgnoreCase);
+
+    // #5236 — the PARSED number, never the raw `?phone=` value. Whoever composes the link chooses that
+    // string, and echoing it made this screen assert "we sent a code to <anything>" in the product's own
+    // voice with nothing sent — the same echo class the #5201 comment below says was removed from the
+    // error banner for exactly this reason. Null when it does not parse, and then the line is not
+    // rendered at all: a hint that cannot be truthful is worse than no hint.
+    private string? _codeStepPhone => AccountPhoneKey.TryCreate(PrefilledPhoneNumber ?? string.Empty, out var key)
+        ? key.Value
+        : null;
     private bool _sheetOpen;
+    private SheetDetail _sheetDetail = SheetDetail.List;
     private bool _googleConfigured;
     private bool _facebookConfigured;
     private bool _anyProviderConfigured;
     private string? _email;
-    private string? _fullName;
     private string? _phoneNumber;
 
-    private string PageTitle => _mode == AuthMode.Register
-        ? Localizer["Register.PageTitle"].Value
-        : Localizer["SignIn.PageTitle"].Value;
+    // One title for one door. It says neither "sign in" nor "register", because until the code is
+    // verified the product genuinely does not know which of the two this is — and the person does not
+    // have to decide either.
+    private string PageTitle => Localizer["SignIn.PageTitle"].Value;
 
-    private string FormAction => _mode == AuthMode.Register ? "/account/register" : "/account/login";
-    private string ModeToggleLabel => _mode == AuthMode.Register
-        ? Localizer["Auth.ModeToggleSignIn"].Value
-        : Localizer["Auth.ModeToggleRegister"].Value;
-    private string ConfirmLabel => _mode == AuthMode.Register
-        ? Shared["Common.Register"].Value
-        : Shared["Common.SignIn"].Value;
+    private string FormAction => _codePhase
+        ? "/account/sign-in/phone/confirm"
+        : "/account/sign-in/phone";
+
+    // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
+    private string ConfirmFormId => _sheetOpen && _sheetDetail == SheetDetail.Email ? "af-email" : "af";
+    // "Далі" on the number step, deliberately: the door does not yet know whether this ends in a
+    // sign-in or a registration, and a key that guessed would be wrong half the time.
+    private string ConfirmLabel => _codePhase || (_sheetOpen && _sheetDetail == SheetDetail.Email)
+        ? Shared["Common.SignIn"].Value
+        : Shared["Common.Next"].Value;
 
     // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
     // nowhere in the product and that it did not even link to. A single resx string cannot carry an
@@ -247,11 +279,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (string.Equals(Mode, "register", StringComparison.OrdinalIgnoreCase))
-            _mode = AuthMode.Register;
-
         _email = PrefilledEmail;
-        _fullName = PrefilledFullName;
         _phoneNumber = PrefilledPhoneNumber;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
@@ -260,14 +288,22 @@
         _anyProviderConfigured = _googleConfigured || _facebookConfigured;
     }
 
-    private void ToggleMode()
+    // Closing always returns the sheet to its list: reopening it straight into the email fields would
+    // make the reserve list unreachable for anyone who opened it once by accident.
+    private void ToggleSheet()
     {
-        _mode = _mode == AuthMode.SignIn ? AuthMode.Register : AuthMode.SignIn;
-        _sheetOpen = false;
+        _sheetOpen = !_sheetOpen;
+        if (!_sheetOpen)
+            _sheetDetail = SheetDetail.List;
     }
 
-    private void ToggleSheet() => _sheetOpen = !_sheetOpen;
-    private void CloseSheet() => _sheetOpen = false;
+    private void CloseSheet()
+    {
+        _sheetOpen = false;
+        _sheetDetail = SheetDetail.List;
+    }
+
+    private void ShowEmailDetail() => _sheetDetail = SheetDetail.Email;
 
     private string? ErrorMessage => Error switch
     {
@@ -304,6 +340,19 @@
         // #5201 — the register POST's own rejections. They used to travel as English SENTENCES and reach
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.
+        "register_session_expired" => Localizer["SignIn.Error.RegisterSessionExpired"].Value,
+        // #5236 — the registration code step's own refusals. Reusing the CompletePhoneSignup.* strings
+        // rather than minting a second set: they are the same seven OTP outcomes, in the same resource,
+        // and a duplicate would be one more copy to keep in step with the Ukrainian one. Without these
+        // arms every OTP failure fell to the `_ => null` below and the code step came back with an empty
+        // box and NO message — indistinguishable from the submit having done nothing.
+        "otp_code_required"        => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"].Value,
+        "otp_incorrect"            => Localizer["CompletePhoneSignup.Error.OtpIncorrect"].Value,
+        "otp_expired"              => Localizer["CompletePhoneSignup.Error.OtpExpired"].Value,
+        "otp_already_used"         => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"].Value,
+        "otp_attempts_exceeded"    => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"].Value,
+        "otp_not_found"            => Localizer["CompletePhoneSignup.Error.OtpNotFound"].Value,
+        "otp_send_failed"          => Localizer["CompletePhoneSignup.Error.OtpSendFailed"].Value,
         "register_fields_required" => Localizer["SignIn.Error.RegisterFieldsRequired"].Value,
         "display_name_too_long"    => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
         "password_mismatch"        => Localizer["SignIn.Error.PasswordMismatch"].Value,

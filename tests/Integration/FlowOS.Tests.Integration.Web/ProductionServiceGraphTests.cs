@@ -26,11 +26,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// Removing one line (AddScoped&lt;ISealedVisitConsumptionPort, …&gt;) fails both, naming the port and
 /// each handler that needs it.
 /// </summary>
-public sealed class ProductionServiceGraphTests : IDisposable
+public sealed class ProductionServiceGraphTests(ServiceGraphWebFactory factory) : IClassFixture<ServiceGraphWebFactory>
 {
-    private readonly ServiceGraphWebFactory _factory = new();
+    private readonly ServiceGraphWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public void ProductionServiceCollection_BuildsUnderValidation()
@@ -113,7 +112,7 @@ public sealed class ProductionServiceGraphTests : IDisposable
     }
 }
 
-internal sealed class ServiceGraphWebFactory : WebApplicationFactory<Program>
+public sealed class ServiceGraphWebFactory : WebApplicationFactory<Program>
 {
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {

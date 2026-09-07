@@ -37,11 +37,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// the whole point of the ruling. Hence the added assertion on the person's own avatar after the upload —
 /// a 200 with a well-shaped key would otherwise pass even if nothing had been pointed at it.
 /// </summary>
-public sealed class PractitionerAvatarEndpointTests : IDisposable
+public sealed class PractitionerAvatarEndpointTests(PractitionerAvatarWebFactory factory) : IClassFixture<PractitionerAvatarWebFactory>
 {
-    private readonly PractitionerAvatarWebFactory _factory = new();
+    private readonly PractitionerAvatarWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task UploadAvatar_SetsPlatformScopedRef_OnThePerson_AndServesToOwner_ThenClears()
@@ -126,7 +125,7 @@ public sealed class PractitionerAvatarEndpointTests : IDisposable
         request.Headers.Add(ActorTestAuthHandler.ActorHeader, actorId.ToString());
 }
 
-internal sealed class PractitionerAvatarWebFactory : WebApplicationFactory<Program>
+public sealed class PractitionerAvatarWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "flowos-practitioner-avatar-tests", Guid.NewGuid().ToString("N"));

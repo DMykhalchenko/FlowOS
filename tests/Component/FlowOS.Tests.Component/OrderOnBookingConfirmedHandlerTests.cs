@@ -36,6 +36,36 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     private readonly Guid _slotId = Guid.NewGuid();
     private readonly Guid _clientId = Guid.NewGuid();
 
+    // #5255 — a venue-less (platform-actor-subject) booking carries no TenantId at all. Before the guard
+    // this handler added, the local payload record deserialized the JSON-null TenantId into a
+    // non-nullable GuidValue with no runtime check, and `new TenantId(payload.TenantId.Value)`
+    // null-reference-crashed — which, via OutboxDrainer's one-try-per-message shape, also blocked every
+    // OTHER subscriber of BookingConfirmed (including #5160's Relationships handler) from ever running.
+    [Fact]
+    public async Task VenuelessBookingConfirmed_SkipsWithoutThrowing_NoOrderProvisioned()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, slot: null).HandleAsync(VenuelessMessage(), CancellationToken.None);
+
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private OutboxMessage VenuelessMessage() =>
+        OutboxMessage.For(
+            tenantId: null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                TenantIdOrNull: null,
+                new BookingId(_bookingId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new BookingSlotId(_slotId),
+                MembershipId: null,
+                IsTrial: false,
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
+
     [Fact]
     public async Task PricedBooking_ProvisionsAnOrderForWhatTheClassCosts()
     {
@@ -208,6 +238,36 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
         Assert.Equal(_clientId, Captured(orders).ClientId.Value);
     }
+
+    // #5255 / DEC-119 — a venue-less booking's event serializes TenantId and ClientId as JSON null, and
+    // the handler used to dereference both. The NullReferenceException did not stop at this handler:
+    // OutboxDrainer wraps every subscriber of one message in a single try/catch, so the crash denied the
+    // message to every OTHER BookingConfirmed consumer too and, after MaxAttempts, poisoned it forever.
+    // There is no studio to bill here, so the correct behaviour is to provision nothing and return.
+    [Fact]
+    public async Task VenuelessBooking_ProvisionsNothing_AndDoesNotThrow()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(VenuelessMessage(), CancellationToken.None);
+
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private OutboxMessage VenuelessMessage() =>
+        OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                null,
+                new BookingId(_bookingId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new BookingSlotId(_slotId),
+                null,
+                false,
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
 
     private OutboxMessage Message(Guid? membershipId = null, bool isTrial = false, bool isDiscountedTrial = false) =>
         OutboxMessage.For(

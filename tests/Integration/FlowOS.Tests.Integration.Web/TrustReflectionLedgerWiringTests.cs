@@ -29,11 +29,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// aggregates, real handlers, EF in-memory — not a hand-built fake) and proves the effect actually
 /// reaches the recipient's ledger, not just that the attendance signal was accepted.
 /// </summary>
-public sealed class TrustReflectionLedgerWiringTests : IDisposable
+public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory factory) : IClassFixture<TrustReflectionWebFactory>
 {
-    private readonly TrustReflectionWebFactory _factory = new();
+    private readonly TrustReflectionWebFactory _factory = factory;
 
-    public void Dispose() => _factory.Dispose();
 
     [Fact]
     public async Task IssueAsync_StrengthenedTeacherEdge_MovesRecipientLedgerBalance()
@@ -162,7 +161,7 @@ public sealed class TrustReflectionLedgerWiringTests : IDisposable
     }
 }
 
-internal sealed class TrustReflectionWebFactory : WebApplicationFactory<Program>
+public sealed class TrustReflectionWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-trust-reflection-tests", Guid.NewGuid().ToString("N"));

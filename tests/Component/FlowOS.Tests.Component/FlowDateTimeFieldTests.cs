@@ -4,6 +4,8 @@ using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -301,5 +303,38 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
 
         Assert.Contains("dtf-value--empty", cut.Find(".dtf-value").ClassList);
         Assert.Equal("Оберіть дату", cut.Find(".dtf-value").TextContent.Trim());
+    }
+
+    // #5260 — with no value bound, the popup used to open on `DateTime.Now`, the PROCESS clock, instead
+    // of the studio's. On a real host the two agree almost always (three hours a day in the container,
+    // never on a dev machine in Kyiv), so a test tied to the real wall clock would stay green while the
+    // defect shipped — same trap as #5253's WeekGrid regression and FlowCardTests' sibling fix. Fixing
+    // the studio clock to an instant that crosses the UTC/Kyiv midnight boundary, and asserting against
+    // that fixed month/day rather than "whatever today happens to be", makes the bug fail loudly: the
+    // old code would open on the real current month, not November 2030.
+    [Fact]
+    public void EmptyValue_OpensOnStudioToday_NotTheProcessClockToday()
+    {
+        var studioMidnightPassed = new DateTimeOffset(2030, 11, 14, 22, 30, 0, TimeSpan.Zero); // 00:30 Kyiv, Nov 15
+        var studioClock = new FlowOS.Web.Scheduling.StudioTime(
+            new ConfigurationBuilder().Build(), new FixedClock(studioMidnightPassed));
+
+        // Last registration wins, so this replaces the suite-wide StudioTime for this test only.
+        Services.AddSingleton(studioClock);
+
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, (string?)null)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+
+        var header = cut.Find(".dtf-month").TextContent.Trim();
+        Assert.Contains("2030", header);
+        Assert.Contains(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames[10], header);
+
+        var todayCells = cut.FindAll(".dtf-day--today");
+        Assert.Single(todayCells);
+        Assert.Equal("15", todayCells[0].TextContent.Trim());
     }
 }

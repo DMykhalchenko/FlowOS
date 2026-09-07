@@ -50,31 +50,37 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Assert.DoesNotContain("Continue with Facebook", cut.Markup);
     }
 
+    // DEC-121 — email+password is a RESERVE authenticator and lives in the sheet beside Google and Meta,
+    // not on the door. It was rendered directly here until #5236; the assertion is inverted for the same
+    // reason the door changed, and keeps its positive half so "no email field" cannot pass for a page
+    // that failed to render.
     [Fact]
-    public void SignIn_EmailForm_RendersDirectly_WithoutDetailsDisclosure()
+    public void SignIn_EmailForm_LivesInTheSheet_NotOnTheDoor()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = Render<SignInPage>();
 
-        // No <details> disclosure in the redesigned screen — the email form is always visible.
-        Assert.DoesNotContain("<details", cut.Markup, StringComparison.OrdinalIgnoreCase);
-        Assert.NotNull(cut.Find("input[type='email']"));
-        Assert.NotNull(cut.Find("button[type='submit']"));
+        Assert.Empty(cut.FindAll("input[type='email']"));
+        Assert.NotNull(cut.Find("input[name=PhoneNumber]"));
+
+        OpenSocialSheet(cut);
+        cut.Find(".auth-sheet button.auth-prov").Click();
+
+        Assert.NotNull(cut.Find("input[name=Email]"));
+        Assert.NotNull(cut.Find("input[name=Password]"));
+        // It posts to the sign-in endpoint, not to the door's own two-step route.
+        Assert.Equal("/account/login", cut.Find("form#af-email").GetAttribute("action"));
     }
 
     [Fact]
-    public void SignIn_WithExternalProvider_KeepsEmailFormDirect_AndProviderInSheet()
+    public void SignIn_WithExternalProvider_ShowsItOnlyInsideTheSheet()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google"));
 
         var cut = Render<SignInPage>();
 
-        // Email form stays directly interactive even when an external provider exists (no disclosure).
-        Assert.DoesNotContain("<details", cut.Markup, StringComparison.OrdinalIgnoreCase);
-        Assert.NotNull(cut.Find("input[type='email']"));
-
-        // Providers are not shown until the social sheet is opened.
+        // Providers are not shown until the sheet is opened.
         Assert.DoesNotContain("Continue with Google", cut.Markup);
         OpenSocialSheet(cut);
         Assert.NotNull(cut.Find(".auth-sheet"));
