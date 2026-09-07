@@ -97,6 +97,12 @@
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Вхід через Google недоступний на цій інсталяції.</value>
   </data>
+  <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
+    <value>Вхід через Telegram недоступний на цій інсталяції.</value>
+  </data>
+  <data name="SignIn.Error.TelegramSessionLost" xml:space="preserve">
+    <value>Той вхід через Telegram завершився або відбувся в іншому браузері. Почніть його тут заново.</value>
+  </data>
   <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
     <value>Вхід через Facebook недоступний на цій інсталяції.</value>
   </data>

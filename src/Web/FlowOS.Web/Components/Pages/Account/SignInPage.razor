@@ -318,6 +318,12 @@
         // whether or not this page renders a button for it.
         "google_unavailable"       => Localizer["SignIn.Error.GoogleUnavailable"].Value,
         "facebook_unavailable"     => Localizer["SignIn.Error.FacebookUnavailable"].Value,
+        // #5286 — the Telegram door redirects here with these two, and neither had copy, which under
+        // the `_ => null` arm below meant NO banner at all: a person came back from Telegram to a door
+        // that said nothing. Kept apart rather than collapsed — «unavailable» is nobody's doing and
+        // nothing retries it, «session lost» is recoverable by starting again in this browser.
+        "telegram_unavailable"     => Localizer["SignIn.Error.TelegramUnavailable"].Value,
+        "telegram_session_lost"    => Localizer["SignIn.Error.TelegramSessionLost"].Value,
         "google_no_email"          => Localizer["SignIn.Error.GoogleNoEmail"].Value,
         "google_link_failed"       => Localizer["SignIn.Error.GoogleLinkFailed"].Value,
         "google_create_failed"     => Localizer["SignIn.Error.GoogleCreateFailed"].Value,

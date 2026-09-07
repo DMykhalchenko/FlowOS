@@ -46,6 +46,39 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
         Assert.DoesNotContain("email_not_confirmed", banner.TextContent);
     }
 
+    // #5286 — the Telegram door's two refusals. They redirect here from TelegramSignInEndpoints and had
+    // no copy, so UnrecognisedErrorCode_RendersNoBanner above describes exactly what a person saw after
+    // pressing a Telegram sign-in: nothing. The bogus-code test is this one's control — it proves the
+    // banner is absent for an unknown code, so a banner appearing here is the copy and not a catch-all.
+    [Theory]
+    [InlineData("telegram_unavailable", "not available on this installation")]
+    [InlineData("telegram_session_lost", "Start it again here")]
+    public void ATelegramSignInRefusal_RendersItsOwnMessage(string code, string expected)
+    {
+        var cut = RenderWithError(code);
+
+        var banner = cut.Find(".auth-error");
+        Assert.Contains(expected, banner.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(code, banner.TextContent, StringComparison.Ordinal);
+    }
+
+    // The two must not read alike: «unavailable» is nobody's doing and nothing retries it, «session
+    // lost» is recoverable by starting again in this browser. Asserting each renders SOMETHING would
+    // pass if a later change collapsed them onto one key, which is the way this regresses.
+    [Fact]
+    public void TheTwoTelegramRefusals_DoNotShareAMessage()
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        string Banner(string code)
+        {
+            Services.GetRequiredService<NavigationManager>()
+                .NavigateTo($"http://localhost/account/sign-in?error={code}");
+            return Render<SignInPage>().Find(".auth-error").TextContent;
+        }
+
+        Assert.NotEqual(Banner("telegram_unavailable"), Banner("telegram_session_lost"));
+    }
+
     // The register door forwards its own query here rather than rendering a banner of its own
     // (RegisterPage.razor), so a value delivered through /account/register reaches the same sink.
     [Fact]
