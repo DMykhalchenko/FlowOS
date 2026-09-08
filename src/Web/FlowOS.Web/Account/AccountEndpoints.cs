@@ -612,6 +612,7 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleCompleteProfile(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
         FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
         FlowOS.Web.Student.IStudentClient studentClient,
         IEmailConfirmationMailer confirmationMailer,
@@ -642,6 +643,12 @@ public static class AccountEndpoints
             var emailResult = await userManager.SetEmailAsync(user, email);
             if (!emailResult.Succeeded)
                 return Results.Redirect($"{Gate}&error={ClassifyRegistrationFailure(emailResult)}");
+
+            // SetEmailAsync bumps the SecurityStamp (same as HandleChangeEmail/HandleChangePassword),
+            // so the cookie minted at sign-in — moments earlier, for a phone-door registration — no
+            // longer matches it. Without this, the person is silently signed out at the next periodic
+            // SecurityStampValidator check (#5407: found as the cause of unexplained forced sign-outs).
+            await signInManager.RefreshSignInAsync(user);
 
             // #3665's loop, applied to the door that now collects the address. An address nobody ever
             // sends a token to can never be confirmed, and an UNCONFIRMED address signs nobody in
