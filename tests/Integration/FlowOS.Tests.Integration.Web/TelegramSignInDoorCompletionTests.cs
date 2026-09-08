@@ -317,6 +317,124 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
 
     private static int _callerSeed;
 
+    /// #5397 — the case the door had no path for: an account that ALREADY EXISTS, keyed by this phone,
+    /// with no Telegram authenticator yet. DEC-116/117 make the phone the identifier and Telegram one of
+    /// several authenticators, so this person must be able to add the first one — but sign-in needed a
+    /// binding and registration needed a free key, and an existing account has neither. On prod that
+    /// closed loop locked out every pre-existing account the moment the phone door replaced the email one.
+    ///
+    /// Walked as a person walks it, and deliberately NOT asserted through the repository: a test that
+    /// checked only for a binding row would pass on a door that creates one and still refuses to sign in.
+    [Fact]
+    public async Task AnExistingPhoneKeyedAccount_WithNoBindingYet_IsAdopted_AndSignedIn()
+    {
+        const long telegramUserId = TelegramUserId + 77;
+        const string phone = "+380671230077";
+        var user = await CreateUnboundAccountAsync(phone);
+
+        using var client = NewClient();
+        var started = await client.PostAsync(Start, Empty());
+        var waiting = started.Headers.Location!.OriginalString;
+        var page = await (await client.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var complete = SoleCompleteLink(page);
+        var number = ConfirmationNumberOn(page);
+
+        await PressStartInTelegramAsync(client, CodeOf(waiting), telegramUserId);
+        await SendConfirmationNumberAsync(client, number, telegramUserId);
+
+        // With no binding, the bot asks for the contact rather than signing anyone in — that request is
+        // the branch under test, so assert it happened before answering it.
+        Assert.Contains(_factory.Bot.Sent, m => m.ChatId == telegramUserId);
+        await ShareContactAsync(client, phone, telegramUserId);
+
+        var finished = await client.GetAsync(complete);
+
+        Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
+        Assert.DoesNotContain("error=", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Contains(finished.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+
+        // Signed into the EXISTING account, not a second one silently created beside it — the failure
+        // that would look identical from the browser.
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var found = await users.FindByNameAsync(AccountPhoneKey.Create(phone).Value);
+        Assert.NotNull(found);
+        Assert.Equal(user.Id, found!.Id);
+
+        // …and it lands on the feed rather than the "secure your account" nudge: nothing was registered,
+        // so the code must NOT carry the new-account marker.
+        Assert.DoesNotContain("secure-your-account", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
+    }
+
+    /// #5397 — the deliberately narrow half. An account that already verifies with a DIFFERENT Telegram
+    /// account is a number that has moved between Telegram accounts; adopting it silently would also be
+    /// a takeover path for anyone who acquires a recycled number, so the door refuses until that is
+    /// decided on purpose.
+    [Fact]
+    public async Task AnAccountAlreadyBoundToAnotherTelegramAccount_IsNotAdopted()
+    {
+        const long ownerTelegramId = TelegramUserId + 88;
+        const long strangerTelegramId = TelegramUserId + 89;
+        const string phone = "+380671230088";
+        await CreateBoundAccountAsync(phone, ownerTelegramId);
+
+        using var client = NewClient();
+        var started = await client.PostAsync(Start, Empty());
+        var waiting = started.Headers.Location!.OriginalString;
+        var page = await (await client.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var complete = SoleCompleteLink(page);
+        var number = ConfirmationNumberOn(page);
+
+        await PressStartInTelegramAsync(client, CodeOf(waiting), strangerTelegramId);
+        await SendConfirmationNumberAsync(client, number, strangerTelegramId);
+        await ShareContactAsync(client, phone, strangerTelegramId);
+
+        var finished = await client.GetAsync(complete);
+
+        // No session for the stranger. Asserted as the ABSENCE of an identity cookie rather than as a
+        // status code, because the completion endpoint redirects either way.
+        Assert.DoesNotContain(
+            finished.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    /// An account that exists and is keyed by the phone, with NO Telegram binding — the shape
+    /// <see cref="CreateBoundAccountAsync"/> cannot produce, and the one #5397 is about.
+    private async Task<FlowOSUser> CreateUnboundAccountAsync(string phone)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(phone));
+        user.PhoneNumberConfirmed = true;
+
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        return user;
+    }
+
+    /// The contact as Telegram sends it: `contact.user_id` equals the sender, which is the guarantee
+    /// TelegramVouchedPhone rests on — a contact for somebody else carries a different id and vouches
+    /// for nothing.
+    private async Task ShareContactAsync(HttpClient client, string phone, long telegramUserId)
+    {
+        var payload = string.Concat(
+            "{\"update_id\":2,\"message\":{\"message_id\":2,\"date\":1,",
+            "\"from\":{\"id\":", telegramUserId, ",\"is_bot\":false,\"first_name\":\"P\"},",
+            "\"chat\":{\"id\":", telegramUserId, ",\"type\":\"private\"},",
+            "\"contact\":{\"phone_number\":\"", phone, "\",\"first_name\":\"P\",\"user_id\":", telegramUserId, "}}}");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, Webhook)
+        {
+            Content = new StringContent(payload, Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-Telegram-Bot-Api-Secret-Token", "test-secret");
+
+        var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private async Task<FlowOSUser> CreateBoundAccountAsync(string phone, long telegramUserId)
     {
         using var scope = _factory.Services.CreateScope();
