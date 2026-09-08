@@ -111,7 +111,10 @@ rule rather than making its own**, and it is what shapes both halves:
   work runs **after** the response is written and both branches differ only by the lookup they both
   perform. The queue is **bounded and drops when full**, because these doors are anonymous; a dropped send
   is treated exactly as a failed send already is — logged, never rendered, since surfacing either is what
-  would rebuild the oracle. (Raised in review of #5237, measured and closed in #5249.)
+  would rebuild the oracle. The door itself also gained the rate limit it never had (its SMS sibling has
+  carried one all along): while the send was inline the caller paid for it and throttled themselves, and
+  moving the cost off the request thread is what made that brake load-bearing. (Raised in review of #5237,
+  measured and closed in #5249.)
 - **What the code step renders is parsed, never echoed.** `?phone=` is a query parameter like any other,
   so the code step's "we sent a code to …" line goes through `AccountPhoneKey.TryCreate` and the step is
   not rendered at all for a value that does not parse — the visitor lands back on the phone step. This is

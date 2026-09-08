@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
@@ -62,6 +63,34 @@ public sealed class ForgotPasswordDoorDefersTheSendTests : IClassFixture<ForgotP
         Assert.Equal(email, _factory.Mailer.Calls[0].Email);
     }
 
+    /// The letter must still be written in the language the REQUEST was in. The mailer localizes off the
+    /// ambient culture, which request localization sets per request and a pooled background thread does
+    /// not have — so a deferred send that captures nothing would quietly start writing every letter in
+    /// the process's culture. That is #4681's failure, and this test is what would catch its return: the
+    /// drain deliberately runs under a DIFFERENT culture, so a lost capture cannot pass.
+    [Fact]
+    public async Task TheDeferredLetter_IsWrittenInTheRequestsLanguage_NotTheDrainThreads()
+    {
+        const string email = "culture-survives@flowos.test";
+        await CreateAccountAsync("+380671234903", email);
+
+        using var client = NewClient();
+        await PostAsync(client, email);
+
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+        try
+        {
+            await _factory.DrainDeferredAsync();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        Assert.Equal("uk", Assert.Single(_factory.Mailer.Calls).Culture);
+    }
+
     [Fact]
     public async Task AnUnregisteredAddress_ReachesTheSameAnswer_AndQueuesNothingToDistinguishIt()
     {
@@ -122,11 +151,14 @@ public sealed class ForgotPasswordDoorDefersTheSendTests : IClassFixture<ForgotP
 
 public sealed class RecordingPasswordResetMailer : IPasswordResetMailer
 {
-    public List<(string Email, string Token)> Calls { get; } = [];
+    /// The ambient culture is recorded because the real mailer composes its subject and body through
+    /// `IStringLocalizer`, which reads exactly this — so it is the only thing that decides what language
+    /// the letter is in, and deferring the send is precisely what could lose it.
+    public List<(string Email, string Token, string Culture)> Calls { get; } = [];
 
     public Task<bool> SendAsync(string email, string token, string baseUrl, CancellationToken cancellationToken)
     {
-        Calls.Add((email, token));
+        Calls.Add((email, token, CultureInfo.CurrentUICulture.Name));
         return Task.FromResult(true);
     }
 }
@@ -158,10 +190,24 @@ public sealed class ForgotPasswordDoorWebFactory : WebApplicationFactory<Program
             module => $"ConnectionStrings:{module}",
             _ => (string?)"Host=localhost;Database=test;Username=flowos;Password=flowos_dev");
 
+    /// The door's own rate limit (#5249, 5 per 10 minutes per source) is switched off here through the
+    /// toggle it ships with. Every request in this file comes from one client and so lands in one
+    /// partition, which means the suite would sit exactly at the ceiling and the NEXT test added would
+    /// fail as a 429 — a failure about the limiter, in tests that are about the door. What the limiter
+    /// does is its own question and belongs in its own test.
+    private static readonly Dictionary<string, string?> RateLimitDisabled = new()
+    {
+        ["RateLimiting:AccountPasswordReset:Enabled"] = "false",
+    };
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
-        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+        builder.ConfigureAppConfiguration(config =>
+        {
+            config.AddInMemoryCollection(FakeConnectionStrings);
+            config.AddInMemoryCollection(RateLimitDisabled);
+        });
 
         builder.ConfigureTestServices(services =>
         {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -94,7 +95,8 @@ public static class AccountEndpoints
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
            .AllowAnonymous()
-           .DisableAntiforgery();
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-password-reset");
 
         // #5225/DEC-120 ruling 3 — the SMS half of the same door. Two routes rather than one with a
         // Method parameter, for the reason #5143 already split its own two phases: an SMS send and a
@@ -875,8 +877,18 @@ public static class AccountEndpoints
                 var baseUrl = ResolveAccountBaseUrl(ctx.Request, configuration);
                 var userId = user.Id;
 
+                // The CULTURE is captured here for the same reason the base URL is. The mailer composes
+                // its subject and body through IStringLocalizer, i.e. off the ambient culture, which the
+                // request localization middleware sets per request and a pooled background thread does
+                // not have — so without this the letter that used to arrive in the visitor's language
+                // would arrive in the process's. That is #4681's lesson exactly, and NotificationCulture
+                // is the same instrument it left behind.
+                var culture = CultureInfo.CurrentUICulture.Name;
+
                 deferredWork.Enqueue("account.password_reset_mail", async (services, ct) =>
                 {
+                    using var rendering = NotificationCulture.Render(culture);
+
                     var users = services.GetRequiredService<UserManager<FlowOSUser>>();
                     var deferredUser = await users.FindByIdAsync(userId.ToString());
                     if (deferredUser is null)
@@ -1169,9 +1181,12 @@ public static class AccountEndpoints
         // neither does. The user is re-read by id inside the work's own scope for the same reason.
         var baseUrl = ResolveAccountBaseUrl(request, configuration);
         var userId = userByEmail.Id;
+        var culture = CultureInfo.CurrentUICulture.Name;
 
         deferredWork.Enqueue("account.email_confirmation_mail", async (services, ct) =>
         {
+            using var rendering = NotificationCulture.Render(culture);
+
             var users = services.GetRequiredService<UserManager<FlowOSUser>>();
             var deferredUser = await users.FindByIdAsync(userId.ToString());
             if (deferredUser is null)

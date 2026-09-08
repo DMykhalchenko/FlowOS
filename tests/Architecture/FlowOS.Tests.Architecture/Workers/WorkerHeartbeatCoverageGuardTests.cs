@@ -33,6 +33,28 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         "JwtConfigurationAnnouncer",
     };
 
+    /// <summary>
+    /// Hosted services that loop but have NO CADENCE — they block waiting for something to arrive, so a
+    /// long silence is an idle queue and not a dead worker. A staleness threshold cannot tell those two
+    /// apart, which is the one judgement <c>AddHeartbeatWorker</c> exists to make; declaring such a
+    /// service one-shot would be a plain untruth in a guard whose whole subject is untrue claims.
+    /// <para>
+    /// The liveness question does NOT go away here, and a member of this set owes an answer to it in its
+    /// own terms — not silence. Each entry names how its death becomes visible.
+    /// </para>
+    /// </summary>
+    private static readonly HashSet<string> EventDrivenHostedServices = new(StringComparer.Ordinal)
+    {
+        // #5249 — blocks on a Channel of work the anonymous auth doors hand it. Idle for hours by design.
+        // Reports its own death: DeferredWorkQueue.ExecuteAsync logs Critical if the drain loop ever ends
+        // or faults without a shutdown, which is the only moment the distinction matters — from then on
+        // every mail and code enqueued is discarded and no door will say so.
+        "DeferredWorkQueue",
+    };
+
+    private static bool IsDeclaredUnheartbeatable(Type t) =>
+        OneShotHostedServices.Contains(t.Name) || EventDrivenHostedServices.Contains(t.Name);
+
     private readonly ScopeGraphWebFactory _factory = new();
 
     public void Dispose() => _factory.Dispose();
@@ -43,7 +65,7 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         var covered = Registrations().Select(r => r.WorkerType).ToHashSet();
 
         var uncovered = FlowOsHostedServiceTypes()
-            .Where(t => !covered.Contains(t) && !OneShotHostedServices.Contains(t.Name))
+            .Where(t => !covered.Contains(t) && !IsDeclaredUnheartbeatable(t))
             .Select(t => t.FullName!)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
@@ -51,7 +73,9 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         Assert.True(uncovered.Count == 0,
             "These hosted services have no worker heartbeat, so nothing can tell a running one from a dead "
             + "one. Derive from PeriodicWorker and register with AddHeartbeatWorker<T>(name, interval), or — "
-            + "only if it truly runs once and exits — add it to OneShotHostedServices with the reason:\n  "
+            + "only if it truly runs once and exits — add it to OneShotHostedServices with the reason; a "
+            + "service that loops with no cadence at all goes in EventDrivenHostedServices, which owes a "
+            + "stated answer to how its death becomes visible:\n  "
             + string.Join("\n  ", uncovered));
     }
 
@@ -73,7 +97,7 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         var covered = Registrations().Select(r => r.WorkerType).ToHashSet();
 
         var uncovered = HostedServiceTypesInProductAssemblies()
-            .Where(t => !covered.Contains(t) && !OneShotHostedServices.Contains(t.Name))
+            .Where(t => !covered.Contains(t) && !IsDeclaredUnheartbeatable(t))
             .Select(t => t.FullName!)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();

@@ -26,8 +26,9 @@ namespace FlowOS.BuildingBlocks.Infrastructure.Workers;
 /// surfaced, because surfacing it is what would rebuild the oracle.
 /// </para>
 /// <para>
-/// Two limits stated rather than discovered: work still queued when the host shuts down is lost, and a
-/// send that would have failed anyway fails out here instead. Both are the same class of outcome as the
+/// Two limits stated rather than discovered: work still QUEUED when the host shuts down is lost (an item
+/// already running is not — it finishes on its own token, and the host's ShutdownTimeout bounds it), and
+/// a send that would have failed anyway fails out here instead. Both are the same class of outcome as the
 /// failed send every one of these doors already swallows — the person asks again — and neither is a
 /// reason for a door to answer differently, which is the one thing that would put the bit back.
 /// </para>
