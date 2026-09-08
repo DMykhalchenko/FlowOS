@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #5390/#5181 — this file's markup used the "spd-" prefix, which SpaceDetail.razor.css already owns.
+   Blazor's CSS isolation scopes each .razor.css's rules to only the component that owns the file, so
+   BookingDetail's "spd-shell"/"spd-hero"/"spd-rows" markup matched none of SpaceDetail's scoped rules
+   and rendered as raw browser defaults — silently, since the build is clean and grepping the class name
+   finds it (in the WRONG component's file). Renamed to "bkd-" (free, checked against every other family
+   member's prefix) and given its own copy of the shared shell/hero/rows values, mirroring
+   SpaceDetail.razor.css / SlotDetail.razor.css rather than pointing at either. */
+.bkd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.bkd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.bkd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.bkd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.bkd-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.bkd-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.bkd-rows { display: flex; flex-direction: column; }
+
+/* #5390 — the reason input asked for on «Скасувати» used class="pay-input", defined in zero .razor.css
+   files repo-wide: it rendered as a raw browser-default text box. No box, only a bottom line, matching
+   this sheet's own row rhythm (component-canon §6b). */
+.bkd-input {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 1rem;
+    color: var(--sumi);
+    padding: 5px 2px;
+    line-height: 1.35;
+}
+
+.bkd-input::placeholder { color: var(--sumi-4); }
+
+.bkd-input:focus { border-bottom-color: var(--take); }

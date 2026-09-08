@@ -250,6 +250,9 @@
   <data name="Common.ReasonCode" xml:space="preserve">
     <value>Код причини</value>
   </data>
+  <data name="Common.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
   <data name="Common.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>

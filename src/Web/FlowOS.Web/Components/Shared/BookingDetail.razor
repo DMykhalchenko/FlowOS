@@ -20,11 +20,11 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="spd-shell">
-    <header class="spd-hero">
-        <div class="spd-hero-ctx">@ContextLine</div>
-        <h1 class="spd-hero-title">@ClassTitle</h1>
-        <div class="spd-hero-sub">
+<div class="bkd-shell">
+    <header class="bkd-hero">
+        <div class="bkd-hero-ctx">@ContextLine</div>
+        <h1 class="bkd-hero-title">@ClassTitle</h1>
+        <div class="bkd-hero-sub">
             @(Booking.ClassStartUtc is { } start
                 ? StudioTime.ToDisplay(start).ToString("dddd, d MMMM · HH:mm")
                 : Localizer["Waitlist.UnknownClass"])
@@ -33,9 +33,9 @@
 
     @if (_askingReason)
     {
-        <div class="spd-rows">
-            <input class="pay-input" type="text" maxlength="120"
-                   placeholder="@Shared["Common.ReasonCode"]"
+        <div class="bkd-rows">
+            <input class="bkd-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.Reason"]"
                    value="@_reasonCode"
                    @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
         </div>

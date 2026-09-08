@@ -123,3 +123,26 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-1);
 }
+
+/* #5390 — the reason input asked for on this sheet ("Ви ведете...", cancel-with-reason flows) used
+   class="pay-input", defined in zero .razor.css files repo-wide: it rendered as a raw browser-default
+   text box. No box, only a bottom line, matching this sheet's own row rhythm (component-canon §6b). */
+.sld-input {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 1rem;
+    color: var(--sumi);
+    padding: 5px 2px;
+    line-height: 1.35;
+}
+
+.sld-input::placeholder { color: var(--sumi-4); }
+
+.sld-input:focus { border-bottom-color: var(--take); }

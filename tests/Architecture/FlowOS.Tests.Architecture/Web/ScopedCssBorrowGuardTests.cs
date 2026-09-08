@@ -37,9 +37,9 @@ public sealed class ScopedCssBorrowGuardTests
     // ever suppresses is how a guard quietly stops guarding.
     private static readonly Dictionary<string, string> KnownBorrowers = new(StringComparer.Ordinal)
     {
-        ["BookingDetail"] = "borrows .spd-* from SpaceDetail",
+        // BookingDetail and MembershipDetail drained in #5390: own "bkd-"/"mbd-" prefixes, own
+        // .razor.css, mirroring SpaceDetail.razor.css's shell/hero/rows.
         ["FlowParticipants"] = "borrows from FlowPlate",
-        ["MembershipDetail"] = "borrows .spd-* from SpaceDetail",
         ["OrderDetail"] = "borrows .spd-* from SpaceDetail",
         ["PlatformContentPublicPage"] = "borrows from PublicContentPage",
         ["WaitlistDetail"] = "borrows .spd-* from SpaceDetail",

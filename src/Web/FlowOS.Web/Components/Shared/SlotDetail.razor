@@ -106,8 +106,8 @@
     @if (_askingReason)
     {
         <div class="sld-rows">
-            <input class="pay-input" type="text" maxlength="120"
-                   placeholder="@Shared["Common.ReasonCode"]"
+            <input class="sld-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.Reason"]"
                    value="@_reasonCode"
                    @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
         </div>
