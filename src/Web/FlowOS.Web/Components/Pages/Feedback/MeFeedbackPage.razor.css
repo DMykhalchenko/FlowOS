@@ -90,6 +90,27 @@
     outline: none;
 }
 
+/* Suppress Chrome/Safari autofill's own background/text-colour override — otherwise the browser
+   paints the field with its internal autofill box the moment a value is chosen from the
+   suggestion list, which reads as the field having lost the flat-underline style entirely
+   (same fix as FlowLineField.razor.css's .lf-input:-webkit-autofill, #5426). */
+.mf-field input:-webkit-autofill,
+.mf-field input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
+    box-shadow: 0 0 0 100px var(--paper) inset;
+    -webkit-text-fill-color: var(--sumi);
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+@media (hover: hover) {
+    .mf-field input:-webkit-autofill:hover {
+        -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
+        box-shadow: 0 0 0 100px var(--paper) inset;
+        -webkit-text-fill-color: var(--sumi);
+        transition: background-color 5000s ease-in-out 0s;
+    }
+}
+
 .mf-field.err input,
 .mf-field.err textarea {
     border-bottom-color: var(--ouchre);
