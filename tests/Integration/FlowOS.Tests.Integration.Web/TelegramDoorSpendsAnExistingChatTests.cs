@@ -290,7 +290,7 @@ public sealed class TelegramDoorSpendsAnExistingChatTests : IClassFixture<Telegr
         var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
         var now = DateTimeOffset.UtcNow;
 
-        var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(user.Id), Guid.NewGuid().ToString("N"), now);
+        var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(user.Id), PlatformTelegramBinding.NewCode(), now);
         binding.Activate(telegramUserId: telegramChatId.Value, telegramChatId: telegramChatId.Value, now);
         if (revoked)
             binding.Revoke(now);
