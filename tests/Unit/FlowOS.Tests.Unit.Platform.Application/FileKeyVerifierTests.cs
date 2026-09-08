@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 using Microsoft.Extensions.Options;
@@ -163,6 +164,90 @@ public sealed class FileKeyVerifierTests : IDisposable
         Assert.Null(outcome.SignedAt);
     }
 
+    // #5367 — the PAdES half: FileKeyVerifier detects "%PDF-" and routes through PAdESSignatureExtractor
+    // instead of decoding the artifact as an enveloping CMS container. BuildPAdESPdf constructs a real,
+    // byte-accurate signed PDF fixture (real ByteRange numbers, a real detached CMS signature computed
+    // over exactly the bytes they select) — mirroring how SignEnvelopingCms builds a real CAdES fixture
+    // above, just for the other container shape.
+    [Fact]
+    public async Task VerifyAsync_AValidPAdESSignatureChainedToATrustedCa_ReturnsVerified()
+    {
+        var artifact = BuildPAdESPdf(_leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.True(outcome.IsVerified);
+        Assert.Equal(_leaf.Subject, outcome.CertificateSubject);
+        Assert.False(string.IsNullOrWhiteSpace(outcome.ArtifactStorageRef));
+        Assert.NotNull(outcome.SignedAt);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_APAdESSignatureNotChainedToAnyConfiguredCa_Fails()
+    {
+        var artifact = BuildPAdESPdf(_leaf);
+        using var otherRoot = BuildRoot("CN=Other Root ЦСК PAdES");
+        var verifier = BuildVerifier(otherRoot);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Contains("untrusted_chain", outcome.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_APAdESArtifactWithATamperedByteInsideTheSignedRange_FailsSignatureCheck()
+    {
+        var artifact = BuildPAdESPdf(_leaf);
+        // Index 10 sits inside the fixed "%PDF-1.7\n1 0 obj\n<< /Type ..." prefix — well before the
+        // /Contents hex gap on any fixture size, and well after the "%PDF-" magic bytes IsPdf checks, so
+        // this exercises signature-over-ByteRange-content tamper detection specifically, not the PDF/CMS
+        // dispatch itself.
+        artifact[10] ^= 0xFF;
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+    }
+
+    // Guards the incremental-update/"shadow attack" class against PDF signatures end-to-end (extractor-
+    // level coverage lives in PAdESSignatureExtractorTests): FilesystemSignedArtifactStore persists the
+    // FULL submitted artifact as the durable legal record, so bytes appended after a validly-signed
+    // ByteRange must not verify — otherwise an attacker with any validly-signed PAdES PDF could append a
+    // new, unsigned revision (changed page content, a swapped form value) that rides along as "verified".
+    [Fact]
+    public async Task VerifyAsync_APAdESArtifactWithBytesAppendedAfterTheSignedRange_Fails()
+    {
+        var artifact = BuildPAdESPdf(_leaf);
+        var withTrailingBytes = artifact.Concat("\n%unsigned incremental update\n"u8.ToArray()).ToArray();
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(withTrailingBytes, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_pades_byterange_mismatch", outcome.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_APAdESArtifactWithNoSigningTimeAttribute_FailsRatherThanSubstitutingVerificationTime()
+    {
+        var artifact = BuildPAdESPdf(_leaf, includeSigningTime: false);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_signing_time_missing", outcome.FailureReason);
+        Assert.Null(outcome.SignedAt);
+    }
+
     [Fact]
     public void Provider_IsFileKey()
     {
@@ -227,5 +312,63 @@ public sealed class FileKeyVerifierTests : IDisposable
         var signer = new CmsSigner(signerCertificate) { IncludeOption = X509IncludeOption.EndCertOnly };
         cms.ComputeSignature(signer);
         return cms.Encode();
+    }
+
+    // Builds a byte-accurate PAdES fixture the same two-phase way a real signing tool does: lay out the
+    // file with fixed-width placeholders for /ByteRange and /Contents first (so patching in the real
+    // values afterward never shifts any offset), THEN sign exactly the bytes the placeholders' own
+    // positions select, THEN patch the real ByteRange numbers and the real signature's hex into the
+    // reserved placeholders. PAdESSignatureExtractorTests covers the extraction contract itself in
+    // isolation; this exercises it through FileKeyVerifier.VerifyAsync with a real detached CMS signature.
+    private static byte[] BuildPAdESPdf(X509Certificate2 signerCertificate, bool includeSigningTime = true)
+    {
+        const int ByteRangeFieldWidth = 10;
+        const int ContentsHexCapacity = 8000; // generous headroom over a typical RSA-2048 + one-cert CMS
+
+        const string Prefix =
+            "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n2 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite " +
+            "/SubFilter /adbe.pkcs7.detached /ByteRange [";
+        const string Middle = "] /Contents <";
+        const string Suffix = "> >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
+
+        var byteRangeNumbersOffset = Encoding.Latin1.GetByteCount(Prefix);
+        var byteRangePlaceholder = string.Join(" ", Enumerable.Repeat(new string('0', ByteRangeFieldWidth), 4));
+        var withoutContents = Prefix + byteRangePlaceholder + Middle;
+        var hexStart = Encoding.Latin1.GetByteCount(withoutContents);
+        var full = withoutContents + new string('0', ContentsHexCapacity) + Suffix;
+        var bytes = Encoding.Latin1.GetBytes(full);
+        var hexEnd = hexStart + ContentsHexCapacity;
+
+        var offset1 = 0;
+        var length1 = hexStart;
+        var offset2 = hexEnd;
+        var length2 = bytes.Length - hexEnd;
+
+        var actualByteRange = string.Join(" ", new[] { offset1, length1, offset2, length2 }
+            .Select(n => n.ToString().PadLeft(ByteRangeFieldWidth, '0')));
+        var actualByteRangeBytes = Encoding.Latin1.GetBytes(actualByteRange);
+        Buffer.BlockCopy(actualByteRangeBytes, 0, bytes, byteRangeNumbersOffset, actualByteRangeBytes.Length);
+
+        var signedContent = new byte[length1 + length2];
+        Buffer.BlockCopy(bytes, offset1, signedContent, 0, length1);
+        Buffer.BlockCopy(bytes, offset2, signedContent, length1, length2);
+
+        var cms = new SignedCms(new ContentInfo(signedContent), detached: true);
+        var signer = new CmsSigner(signerCertificate) { IncludeOption = X509IncludeOption.EndCertOnly };
+        if (includeSigningTime)
+            signer.SignedAttributes.Add(new Pkcs9SigningTime(DateTime.UtcNow));
+        cms.ComputeSignature(signer);
+        var cmsDer = cms.Encode();
+
+        var hex = Convert.ToHexString(cmsDer);
+        if (hex.Length > ContentsHexCapacity)
+            throw new InvalidOperationException(
+                $"Test fixture Contents capacity ({ContentsHexCapacity}) is smaller than the real signature ({hex.Length} hex chars) — widen ContentsHexCapacity.");
+        var hexBytes = Encoding.Latin1.GetBytes(hex);
+        Buffer.BlockCopy(hexBytes, 0, bytes, hexStart, hexBytes.Length);
+        // The remaining reserved hex chars stay '0' padding, exactly as a real Adobe-style signing tool
+        // leaves them — SignedCms.Decode reads only the DER SEQUENCE's own declared length and stops.
+
+        return bytes;
     }
 }

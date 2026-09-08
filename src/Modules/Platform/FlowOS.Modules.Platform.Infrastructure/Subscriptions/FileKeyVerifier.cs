@@ -22,10 +22,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 // signature is forged" apart from "we do not implement this algorithm", and conflating the two is more
 // dangerous than either fact alone. Adding ДСТУ 4145 support (Bouncy Castle, which implements it, or an
 // external ЦСК crypto provider) changes this adapter's dependency footprint and is the owner's call, not
-// bundled into this fix. PAdES (a signature embedded inside a PDF) is deliberately NOT implemented here
-// either: it is a different container format needing PDF parsing this repo has no dependency for,
-// tracked as #5367 rather than blocking the CAdES half — the same shape of deferral applies to
-// DiiaSignatureVerifier (#5365) for its own (external) blocker.
+// bundled into this fix. The same shape of deferral applies to DiiaSignatureVerifier (#5365) for its own
+// (external) blocker.
+//
+// PAdES (#5367): a signature embedded inside a PDF's own byte structure rather than an enveloping CMS
+// container. VerifyAsync tells the two apart by magic bytes (IsPdf) and, for a PDF, hands off to
+// PAdESSignatureExtractor to pull out the /ByteRange-selected content and the embedded CMS DER — see that
+// file's header for why no PDF-parsing library was added for this. From there both shapes converge on the
+// exact same SignedCms verification (algorithm allowlist, chain build, tax-id correlation, signing time) —
+// a PAdES signature is still "a CMS SignedData, verified the same way", only detached rather than
+// enveloping, and only its content selection differs.
 public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
 {
     // rsaEncryption and id-ecPublicKey — the two public-key algorithm families .NET's crypto stack
@@ -39,6 +45,8 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
     // option and is experimental-only, SYSLIB5006 — not something to depend on in a shipped test), so the
     // regression coverage for "these two and only these two" lives on the allowlist itself.
     internal static readonly HashSet<string> SupportedPublicKeyAlgorithmOids = ["1.2.840.113549.1.1.1", "1.2.840.10045.2.1"];
+
+    private static readonly byte[] PdfMagic = "%PDF-"u8.ToArray();
 
     private readonly FileKeyVerifierOptions _options;
 
@@ -60,14 +68,29 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
         if (_options.TrustedCertificatesPem.Count == 0)
             return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_trust_store_not_configured"));
 
-        var cms = new SignedCms();
+        SignedCms cms;
         X509Certificate2 signerCertificate;
         bool chainBuilt;
         X509ChainStatus[] chainStatus;
 
         try
         {
-            cms.Decode(signedArtifact);
+            if (IsPdf(signedArtifact))
+            {
+                if (!PAdESSignatureExtractor.TryExtract(signedArtifact, out var signedContent, out var cmsDer, out var extractFailure))
+                    return Task.FromResult(SignatureVerificationOutcome.Failed(extractFailure!));
+
+                // Detached: the content being signed is the PDF's own ByteRange-selected bytes, not
+                // anything embedded in the CMS structure itself — unlike the enveloping CAdES-BES
+                // container below, whose ContentInfo carries the signed bytes inline.
+                cms = new SignedCms(new ContentInfo(signedContent), detached: true);
+                cms.Decode(cmsDer);
+            }
+            else
+            {
+                cms = new SignedCms();
+                cms.Decode(signedArtifact);
+            }
 
             if (cms.SignerInfos.Count == 0 || cms.SignerInfos[0].Certificate is not { } certificate)
                 return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signer_certificate_missing"));
@@ -158,6 +181,8 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
 
         return Task.FromResult(SignatureVerificationOutcome.Verified(signerCertificate.Subject, artifactStorageRef, signedAt));
     }
+
+    private static bool IsPdf(byte[] data) => data.Length >= PdfMagic.Length && data.AsSpan(0, PdfMagic.Length).SequenceEqual(PdfMagic);
 
     private static DateTimeOffset? GetSigningTime(SignedCms cms)
     {
