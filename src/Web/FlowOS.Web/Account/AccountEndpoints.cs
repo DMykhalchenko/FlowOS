@@ -500,6 +500,39 @@ public static class AccountEndpoints
             return Results.Redirect(string.IsNullOrWhiteSpace(pending.ReturnUrl) ? "/me/feed" : pending.ReturnUrl);
         }
 
+        // #5403 — the lookup above sees only accounts KEYED by this number. An account created before
+        // #5135 holds it in PhoneNumber under an email-shaped UserName and is invisible there, so
+        // without this the door creates a SECOND account for a number somebody already holds and signs
+        // the person into the empty one. Already realised on production, and invisible from the
+        // browser: the door succeeds either way.
+        //
+        // Refusing rather than adopting, deliberately. Adoption would mean signing the person in and
+        // migrating the existing account's UserName to the phone key on the strength of an OTP — but
+        // every account this can find had PhoneNumberConfirmed = false on prod, meaning the number is
+        // merely CLAIMED by that account, never proved to be its. Adopting on that evidence hands
+        // whoever controls the number an account they may not own, with its orders, CRM row and
+        // personal data. Refusing is recoverable and says so out loud; the migration those accounts
+        // need is deliberate work, not something a door does opportunistically.
+        var conflicting = await AccountPhoneConflictLookup
+            .FindAsync(userManager, phoneKey, ct)
+            .ConfigureAwait(false);
+
+        if (conflicting is not null)
+        {
+            ctx.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("FlowOS.Web.Account.PhoneDoor")
+                .LogWarning(
+                    "The phone door proved a number already held by account {AccountId}, whose key is not "
+                    + "that number (confirmed: {Confirmed}); refusing rather than creating a second "
+                    + "account. That account predates #5135 and needs its UserName migrated to the phone "
+                    + "key (#5403)",
+                    conflicting.AccountId,
+                    conflicting.Confirmed);
+
+            return Results.Redirect(PhoneDoorUrl(
+                error: "phone_held_by_another_sign_in", returnUrl: pending.ReturnUrl));
+        }
+
         var user = FlowOSUser.CreatePlatformUser(phoneKey, email: null, AttributionCookie.Resolve(ctx));
 
         // TRUE, and the whole point: the code above proved this number, so the account is created with

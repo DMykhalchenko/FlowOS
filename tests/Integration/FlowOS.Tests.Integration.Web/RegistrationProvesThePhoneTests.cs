@@ -203,6 +203,96 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         return match.Value;
     }
 
+    /// #5403 — the case <see cref="AKnownNumber_SignsInInsteadOfCreatingASecondAccount"/> cannot see.
+    /// That test seeds an account KEYED by the number, which `FindByNameAsync` finds. An account made
+    /// before #5135 keeps an email-shaped UserName while still holding the number in PhoneNumber, so it
+    /// is invisible to that lookup while holding the very number the code has just proved — and the
+    /// door then created a SECOND account and signed the person into the empty one. Already realised on
+    /// production.
+    ///
+    /// Asserted by COUNTING accounts, not by reading the redirect: a duplicate is invisible from the
+    /// browser, which is exactly how this shipped and stayed unreported.
+    ///
+    /// Three cases, and the third is the one that matters most. Both confirmation states occur (prod
+    /// carried only the unconfirmed one, so a confirmed-only guard fires on nothing — #5400 shipped
+    /// exactly that and it was inert). The LOCAL-FORMAT case is the #5405 correction: the number is the
+    /// same number, stored as 0XXXXXXXXX, and a guard comparing the canonical SPELLING misses it while
+    /// looking like it works.
+    [Theory]
+    [InlineData("+380681110020", true, false)]
+    [InlineData("+380681110021", false, false)]
+    [InlineData("+380681110022", false, true)]
+    public async Task ANumberHeldByAnEmailKeyedAccount_IsRefusedRatherThanDuplicated(
+        string phone, bool confirmed, bool storedInLocalForm)
+    {
+        var key = AccountPhoneKey.Create(phone);
+        var stored = storedInLocalForm ? "0" + key.Value[4..] : key.Value;
+        var email = $"legacy{key.Value[^4..]}@example.com";
+
+        await SeedEmailKeyedAccountHoldingAsync(email, stored, confirmed);
+
+        // The premise, asserted rather than assumed: the row is NOT keyed by the number, it really
+        // carries the confirmation state this case is about, and it really is stored in the spelling
+        // this case is about. Without this a fixture whose update silently did not stick would make the
+        // guard correctly do nothing, and the test would measure the fixture instead of the door.
+        using (var check = _factory.Services.CreateScope())
+        {
+            var users = check.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var legacy = users.Users.Single(u => u.Email == email);
+            Assert.Equal(email, legacy.UserName);
+            Assert.Equal(stored, legacy.PhoneNumber);
+            Assert.Equal(confirmed, legacy.PhoneNumberConfirmed);
+            Assert.Null(await users.FindByNameAsync(key.Value));
+        }
+
+        Assert.Equal(1, await CountAccountsHoldingAsync(key));
+
+        using var client = NewClient();
+        await Start(client, key.Value);
+        var confirm = await Confirm(client, SoleCodeSentTo(key));
+
+        Assert.Equal(HttpStatusCode.Redirect, confirm.StatusCode);
+        Assert.Contains("error=phone_held_by_another_sign_in", confirm.Headers.Location!.OriginalString);
+
+        // The assertion the browser cannot make: no second account, and nobody signed in.
+        Assert.Equal(1, await CountAccountsHoldingAsync(key));
+        Assert.DoesNotContain(
+            confirm.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    /// The legacy shape, reached by EDITING rather than building: CreatePlatformUser cannot construct a
+    /// non-phone UserName at all, which is #5135 working as intended.
+    private async Task SeedEmailKeyedAccountHoldingAsync(string email, string stored, bool confirmed)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(stored));
+        var created = await users.CreateAsync(user, Password);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.Email = email;
+        user.PhoneNumber = stored;
+        user.PhoneNumberConfirmed = confirmed;
+        var updated = await users.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Description)));
+    }
+
+    // Counts CANONICALLY — every spelling that resolves to this key, plus an account keyed by it —
+    // because a count that only matched the canonical spelling would miss the very row the
+    // local-format case is about and report 0 where the truth is 1.
+    private async Task<int> CountAccountsHoldingAsync(AccountPhoneKey key)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var forms = key.EquivalentStoredForms();
+        return await Task.FromResult(
+            users.Users.Count(u => (u.PhoneNumber != null && forms.Contains(u.PhoneNumber)) || u.UserName == key.Value));
+    }
+
     // One HttpClient per test, with its own caller address (the door and the OTP endpoints are both
     // IP-partitioned) and its own cookie jar — which is what makes the cookie-binding test above a real
     // test rather than an accident of shared state.

@@ -172,6 +172,9 @@
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>Цей номер телефону вже прив'язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
   </data>
+  <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
+    <value>Цей номер уже належить обліковому запису, який входить в інший спосіб. Увійдіть за email і паролем або напишіть нам — ми перевʼяжемо той обліковий запис на ваш номер.</value>
+  </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Створити обліковий запис</value>
   </data>

@@ -100,10 +100,12 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // person, not silently duplicated. The cost of the wider guard is that a stale claim by someone
         // else can block a registration; that failure is loud, logged and fixable, which is exactly what
         // the duplicate it replaces was not.
-        var conflicting = await _userManager.Users
-            .Where(u => u.PhoneNumber == phoneKey.Value)
-            .Select(u => new { u.Id, u.PhoneNumberConfirmed })
-            .FirstOrDefaultAsync(cancellationToken)
+        // #5403 — the check itself moved to AccountPhoneConflictLookup so the phone/OTP door asks the
+        // IDENTICAL question. It was duplicated-by-omission before: this door got the guard in #5401
+        // and that one never had it, so the same defect stayed open at the second door while the first
+        // was reported fixed. #5405 then made the comparison canonical rather than by stored spelling.
+        var conflicting = await AccountPhoneConflictLookup
+            .FindAsync(_userManager, phoneKey, cancellationToken)
             .ConfigureAwait(false);
 
         if (conflicting is not null)
@@ -112,8 +114,8 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
                 "A Telegram sign-in vouched for a number already held by account {AccountId}, whose key is "
                 + "not that number (confirmed: {Confirmed}); refusing rather than creating a second "
                 + "account. That account predates #5135 and needs its UserName migrated to the phone key",
-                conflicting.Id,
-                conflicting.PhoneNumberConfirmed);
+                conflicting.AccountId,
+                conflicting.Confirmed);
             return false;
         }
 

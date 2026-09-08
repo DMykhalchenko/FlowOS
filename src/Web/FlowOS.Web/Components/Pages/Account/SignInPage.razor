@@ -422,6 +422,11 @@
         // canonical phone, unique). Sent to sign-in rather than back to the phone form: retyping a
         // different number is not the fix, since this genuinely IS the person's own number.
         "phone_already_registered" => Localizer["SignIn.Error.PhoneAlreadyRegistered"].Value,
+        // #5403 — NOT the same situation as the line above, which tells a person their number is
+        // someone else's account key. This one fires when the number IS theirs and is already held by
+        // their own account, which signs in another way (an email-shaped UserName from before #5135).
+        // Wording it as "taken" would be a lie to the one person who owns it, so it names the way out.
+        "phone_held_by_another_sign_in" => Localizer["SignIn.Error.PhoneHeldByAnotherSignIn"].Value,
         // #5201 — the register POST's own rejections. They used to travel as English SENTENCES and reach
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.
