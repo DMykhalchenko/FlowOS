@@ -11,8 +11,8 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Platform.Application;
 
 // #4477/#4531 (DEC-093) — the purchase path for the ONE paid tier, priced by BillingPeriod. Creates the
-// subject's Subscription row AT that period and returns the signed hosted-capture request; no domain
-// transition of its own (reuses StartTrial). The Capture-success composition with
+// subject's Subscription row AT that period and returns the signed hosted-capture request — or, for a
+// subject whose subscription has LAPSED, re-arms the row they already have (#5364, BeginResubscription). The Capture-success composition with
 // ReconcileBillingWebhookHandler is proved separately below, exercising the entitlement gate end-to-end.
 public sealed class StartSubscriptionPurchaseHandlerTests
 {
@@ -79,18 +79,77 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
     }
 
+    // #5364 — refused only while Pro is actually LIVE. A subject who holds it has nothing to buy here.
     [Fact]
-    public async Task ASubjectWithAnExistingSubscription_IsRefused()
+    public async Task ASubjectWhoseSubscriptionStillGrantsPro_IsRefused()
     {
-        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-30), TimeSpan.FromDays(14));
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
         var subs = new FakeSubscriptionRepository(existing);
         var handler = Handler(subs);
+
+        Assert.True(existing.GrantsPro(Now)); // the premise, stated rather than assumed
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.already_exists", ex.Message);
         Assert.Single(subs.Stored); // nothing new was added
+    }
+
+    // #5364 — the defect this issue is about, from the handler's side. Every one of these grants nothing,
+    // and each was refused `already_exists` before, which left the subject no path to Pro on ANY surface:
+    // the plans page said they were already subscribed, «Підписка» offered no action, and the handler
+    // refused even a direct call. The row is re-armed at the newly chosen period instead of refused.
+    [Theory]
+    [InlineData("suspended")]
+    [InlineData("cancelled")]
+    [InlineData("trial-expired")]
+    public async Task ALapsedSubject_ReArmsTheSameRow_AtTheNewlyChosenPeriod(string how)
+    {
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-30), TimeSpan.FromDays(14));
+        switch (how)
+        {
+            case "suspended": existing.Activate(Now.AddDays(-20), Now.AddDays(-10)); existing.MarkPastDue(Now.AddDays(-9)); existing.Suspend(Now.AddDays(-8)); break;
+            case "cancelled": existing.Cancel(Now.AddDays(-8)); break;
+            case "trial-expired": existing.ExpireTrial(Now.AddDays(-15)); break;
+        }
+
+        Assert.False(existing.GrantsPro(Now)); // the premise, stated rather than assumed
+
+        var subs = new FakeSubscriptionRepository(existing);
+        var handler = Handler(subs);
+
+        await handler.HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), Now, CancellationToken.None);
+
+        var row = Assert.Single(subs.Stored); // re-armed, never a second row for the same subject
+        Assert.Equal(BillingPeriod.Year, row.Period);
+
+        // It lands on Suspended, NOT on a fresh bridge trial: re-arming is repeatable, so a trial here would
+        // hand out unlimited free Pro a day at a time. The capture callback stays the only door to Pro.
+        Assert.Equal(SubscriptionStatus.Suspended, row.Status);
+        Assert.False(row.GrantsPro(Now));
+        Assert.Null(row.CancelledAt);
+    }
+
+    // The second contract is recorded, and the first is still readable. Without this the resubscription
+    // would either be refused by RecordTermsAcceptance or silently overwrite what the first buyer accepted.
+    [Fact]
+    public async Task ALapsedSubjectsRepurchase_RecordsTheNewAcceptance_AndKeepsTheOriginalOne()
+    {
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-30), TimeSpan.FromDays(14));
+        existing.RecordTermsAcceptance([Offer, RefundPolicy], "the-first-order", Now.AddDays(-30));
+        existing.ExpireTrial(Now.AddDays(-15));
+
+        var subs = new FakeSubscriptionRepository(existing);
+        await Handler(subs).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+
+        var row = Assert.Single(subs.Stored);
+        Assert.Contains(row.AcceptedTerms, d => d.AcceptanceOrderId == "the-first-order");
+        Assert.NotEqual("the-first-order", row.TermsAcceptanceOrderId);
+        Assert.NotEmpty(row.CurrentAcceptedTerms);
+        Assert.All(row.CurrentAcceptedTerms, d => Assert.Equal(row.TermsAcceptanceOrderId, d.AcceptanceOrderId));
     }
 
     // The DoD's own end-to-end requirement: purchasing a period, then the hosted-capture callback

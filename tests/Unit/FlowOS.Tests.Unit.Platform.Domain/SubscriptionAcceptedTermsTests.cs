@@ -51,20 +51,43 @@ public sealed class SubscriptionAcceptedTermsTests
         Assert.Equal(AcceptedLegalDocumentKind.PublicOffer, Assert.Single(accepted.Documents).Kind);
     }
 
-    // The guard that matters: overwriting an acceptance would replace the evidence of one contract with a
-    // different edition, silently. It must refuse rather than look idempotent.
+    // #5364 — the resubscribe decision, asserted from the side that matters: the FIRST buyer's evidence.
+    // A subject who lapses and comes back may accept a newer edition, and this used to be refused outright
+    // (`terms_already_accepted`) precisely so that whoever built the resubscribe path had to choose between
+    // overwriting the first record and keeping both. Keeping both is the choice: the second acceptance is
+    // appended under its own order, the scalars name the current contract, and edition 2 is still there.
     [Fact]
-    public void RecordTermsAcceptance_RefusesASecondAcceptance_RatherThanOverwritingTheFirst()
+    public void RecordTermsAcceptance_UnderANewOrder_AppendsTheSecondContract_WithoutLosingTheFirst()
+    {
+        var subscription = APurchase();
+        subscription.RecordTermsAcceptance([Offer(2)], "order-1", Now);
+
+        subscription.RecordTermsAcceptance([Offer(3)], "order-2", Now.AddDays(1));
+
+        Assert.Equal([2, 3], subscription.AcceptedTerms.Select(d => d.Version).Order());
+        Assert.Equal("order-1", Assert.Single(subscription.AcceptedTerms, d => d.Version == 2).AcceptanceOrderId);
+        Assert.Equal(Now, Assert.Single(subscription.AcceptedTerms, d => d.Version == 2).AcceptedAt);
+
+        // The scalars move forward to the contract in force, and CurrentAcceptedTerms answers with THAT
+        // one alone — the whole reason the history can grow without making "which offer governs" ambiguous.
+        Assert.Equal("order-2", subscription.TermsAcceptanceOrderId);
+        Assert.Equal(Now.AddDays(1), subscription.TermsAcceptedAt);
+        Assert.Equal(3, Assert.Single(subscription.CurrentAcceptedTerms).Version);
+    }
+
+    // Still refused under the SAME order: that is one contract recorded twice, and the second write could
+    // only disagree with the first.
+    [Fact]
+    public void RecordTermsAcceptance_UnderTheSameOrder_IsRefused_RatherThanRecordedTwice()
     {
         var subscription = APurchase();
         subscription.RecordTermsAcceptance([Offer(2)], "order-1", Now);
 
         var error = Assert.Throws<InvalidOperationException>(
-            () => subscription.RecordTermsAcceptance([Offer(3)], "order-2", Now.AddDays(1)));
+            () => subscription.RecordTermsAcceptance([Offer(3)], "order-1", Now.AddDays(1)));
 
         Assert.Equal("platform.subscription.terms_already_accepted", error.Message);
         Assert.Equal(2, Assert.Single(subscription.AcceptedTerms).Version);
-        Assert.Equal("order-1", subscription.TermsAcceptanceOrderId);
     }
 
     [Fact]
