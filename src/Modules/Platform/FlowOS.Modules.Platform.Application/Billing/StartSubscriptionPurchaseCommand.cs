@@ -6,10 +6,11 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 
 // #4477/#4531 (DEC-093) — the purchase path for the one paid tier, priced by BillingPeriod. Creates the
 // subject's Subscription row at the chosen period and returns where the browser must go to enter its card
-// (#5162 — the acquirer is not named here, and the destination is its answer, not this handler's). No new
-// domain transition: Subscription.StartTrial creates the row, and
-// ReconcileBillingWebhookHandler's existing Capture-purpose branch (untouched by this task) attaches the
-// card and Activates it — exactly the same path a card-replacement capture already takes.
+// (#5162 — the acquirer is not named here, and the destination is its answer, not this handler's).
+// Subscription.StartTrial creates the row for a first purchase and Subscription.BeginResubscription re-arms
+// an existing LAPSED one (#5364); either way ReconcileBillingWebhookHandler's existing Capture-purpose branch
+// attaches the card and Activates it — exactly the same path a card-replacement capture already takes, and
+// the only door through which Pro is ever granted.
 //
 // #4890 — this is also the acceptance point: buying a public offer IS accepting it, so the editions in
 // force are snapshotted onto the row in the SAME transaction that creates it.
@@ -53,7 +54,12 @@ public sealed class StartSubscriptionPurchaseHandler
     public async Task<HostedCheckout> HandleAsync(
         StartSubscriptionPurchaseCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false) is not null)
+        // #5364 — the question is "does this subject HOLD Pro right now", not "does a row exist". Those are
+        // different questions and they disagree on exactly the subjects this refusal was stranding: a
+        // Suspended, Cancelled or trial-expired row grants nothing, and refusing it left the subject with no
+        // path to Pro on any surface. Measured on staging, both real studio tenants sat in it.
+        var existing = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false);
+        if (existing is not null && existing.GrantsPro(now))
             throw new InvalidOperationException("platform.subscription.already_exists");
 
         // #4890 — resolved BEFORE the row is created, so a purchase can never be committed without the
@@ -76,9 +82,22 @@ public sealed class StartSubscriptionPurchaseHandler
         // record must be able to say WHICH payment concluded the contract, not merely that one was started.
         var orderId = BillingOrderReference.New(BillingChargePurpose.Capture, command.Subject).ToOrderId();
 
-        var subscription = Subscription.StartTrial(command.Subject, SubscriptionPlan.Pro, command.Period, now, BridgeTrialLength);
+        // A first purchase creates the row on a bridge trial; a repeat purchase re-arms the row the subject
+        // already has. Both then hand off to the acquirer and both are activated by the SAME capture callback
+        // — the difference is only which door the row came through, and neither grants Pro here.
+        Subscription subscription;
+        if (existing is null)
+        {
+            subscription = Subscription.StartTrial(command.Subject, SubscriptionPlan.Pro, command.Period, now, BridgeTrialLength);
+            await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            subscription = existing;
+            subscription.BeginResubscription(command.Period, now);
+        }
+
         subscription.RecordTermsAcceptance(accepted, orderId, now);
-        await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);

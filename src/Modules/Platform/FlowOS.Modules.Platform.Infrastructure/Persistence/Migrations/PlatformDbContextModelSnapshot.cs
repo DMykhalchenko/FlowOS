@@ -1284,6 +1284,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                             NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("id"));
 
+                            b1.Property<string>("AcceptanceOrderId")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("acceptance_order_id");
+
+                            b1.Property<DateTimeOffset>("AcceptedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("accepted_at");
+
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("document_id");
@@ -1307,7 +1317,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("id");
 
-                            b1.HasIndex("subscription_id", "Kind")
+                            b1.HasIndex("subscription_id", "AcceptanceOrderId", "Kind")
                                 .IsUnique();
 
                             b1.ToTable("subscription_accepted_terms", "platform");

@@ -43,8 +43,16 @@ Server-authoritative (`Subscription.Status` + the dates). Each state's read-only
 | **Active**, not cancel-requested | «Pro активна» + «наступне поновлення <date>» from `CurrentPeriodEndsAt` | **cancel** (#4482) |
 | **Trialing/Active, cancel-requested** | «Активна до <date>» from `TrialEndsAt`/`CurrentPeriodEndsAt` — `Status` is UNCHANGED, this is `CancelRequested` on the read model, not a fourth status value | none (undoing the scheduled cancellation is unbuilt) |
 | **PastDue** | prominent `--ouchre` status banner «Оплата не пройшла» (dunning grace, access preserved) | fix-payment unbuilt; cancel is refused here too (`ScheduleCancellation` guards Active/Trialing only — PastDue's last period already lapsed, nothing clean to defer to) |
-| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | restore unbuilt |
-| **Cancelled** (terminal — the finalize sweep has already run) | «Тепер ви на безкоштовному плані» — access is OFF now, not "until" a date | reactivate unbuilt (would be a re-purchase, #4477) |
+| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | **→ plans (#5364)** — the same §6a assist row the no-row state carries |
+| **Cancelled** (terminal — the finalize sweep has already run) | «Тепер ви на безкоштовному плані» — access is OFF now, not "until" a date | **→ plans (#5364)** — the re-purchase this row called unbuilt now exists (`Subscription.BeginResubscription`, re-arming the same row) |
+
+**The assist row's condition is "does not hold Pro", not "has no row" (#5364).** It read `State == Free`,
+which is the no-row case only — so a Suspended or Cancelled subject saw a status line and **nothing to act
+on**. That was one of three surfaces making the same substitution at once: the plans page told them they
+were already subscribed, and `StartSubscriptionPurchaseHandler` refused a direct call with
+`already_exists`. Between them a lapsed studio had no path back to Pro anywhere in the product, and both
+real studio tenants on staging were in exactly that state. `PastDue` is deliberately excluded: Pro is still
+live there and the thing to fix is the card, which its own banner already says.
 
 The state is conveyed by **status line — dot + text** (§4), never a filled pill and **never colour alone** (an icon/glyph + text always accompanies the tone).
 

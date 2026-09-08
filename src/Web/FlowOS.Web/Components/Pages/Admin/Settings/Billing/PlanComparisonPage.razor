@@ -64,10 +64,19 @@
     {
         <div class="pc-sk" aria-busy="true"></div>
     }
-    else if (_currentState != SubscriptionViewState.Free)
+    else if (_holdsPro)
     {
-        @* Already subscribed (any paid tier, or a lapsed/past-due one) — nothing here to purchase; the
-           billing account (state, card, invoices) is the «Підписка» settings tab, not this comparison. *@
+        @* Pro is live right now (Active, PastDue, or a trial still inside its window) — nothing here to
+           purchase; the billing account (state, card, invoices) is the «Підписка» settings tab, not this
+           comparison.
+
+           #5364 — this asked `_currentState != SubscriptionViewState.Free` until it was measured on staging.
+           `Free` is the NO-ROW case, so that condition read "a row exists", not "Pro is live", and the two
+           disagree on exactly the subjects who most need this page: a Suspended, Cancelled or trial-expired
+           row grants nothing and was told it was already subscribed. Combined with the handler's own
+           `already_exists` refusal, a lapsed studio had no path to Pro on any surface at all. The answer is
+           now the SAME one every feature gate reads (Subscription.GrantsPro), carried on the view rather
+           than re-derived here — re-deriving it is what produced the defect. *@
         <div class="pc-soon" role="status">
             <FlowIcon Name="info" Size="20" />
             <p class="pc-soon-text">@Localizer["Plans.AlreadySubscribed"]</p>
@@ -168,7 +177,11 @@
     private TenantId? _tenantId;
     private bool _forbidden;
     private PageState _state = PageState.Loading;
-    private SubscriptionViewState _currentState = SubscriptionViewState.Free;
+    // #5364 — the entitlement, not the row's existence. Defaults to FALSE so a failed read shows the purchase
+    // cards rather than a false "already subscribed": the handler is authoritative and refuses a genuine
+    // double-purchase on its own, so the recoverable side of an unknown is the one that still lets a paying
+    // subject reach checkout.
+    private bool _holdsPro;
     private BillingPeriod? _pendingPeriod;
     private SubscriptionPurchaseResult? _checkout;
     private string? _message;
@@ -194,7 +207,7 @@
         try
         {
             var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
-            _currentState = view.State;
+            _holdsPro = view.GrantsPro;
         }
         catch (Exception ex)
         {

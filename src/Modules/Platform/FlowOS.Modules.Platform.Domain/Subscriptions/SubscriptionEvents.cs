@@ -89,7 +89,15 @@ public sealed record SubscriptionRenewedWithoutCharge(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At,
     DateTimeOffset CurrentPeriodEndsAt, Money Amount, string Reason);
 
-// The buyer accepted the offer (#4890). Raised once, at the moment the purchase is submitted — the act of
+// #5364 — a lapsed subject (Suspended / Cancelled / trial-expired) bought again, re-arming the SAME row at
+// the chosen period. It grants nothing on its own: the row lands on Suspended and only the capture callback
+// turns Pro back on, so this event announces an intent to pay, never an entitlement.
+public sealed record SubscriptionResubscriptionStarted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, SubscriptionPlan Plan,
+    BillingPeriod Period, DateTimeOffset StartedAt);
+
+// The buyer accepted the offer (#4890). Raised once per CONTRACT (#5364 — a resubscription concludes a new
+// one and raises this again, carrying only THAT contract's editions), at the moment the purchase is submitted — the act of
 // paying IS the acceptance of a public offer, so this carries the exact published editions that were in
 // force then, plus the order the payment will settle under, and is the evidence a contract was concluded.
 // Nothing consumes it yet; it exists so a settlement/reporting consumer can be added without re-deriving

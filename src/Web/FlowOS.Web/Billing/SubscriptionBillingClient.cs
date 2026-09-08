@@ -93,7 +93,13 @@ public sealed record SubscriptionBillingView(
     // #4482 — true once ScheduleCancellation has been called but the finalize sweep hasn't run yet: State is
     // still Trialing/Active (full access), but the body must show "active until <date>", not the normal
     // renewal-date copy, per billing-subscription-ux.md's state table.
-    bool CancelRequested);
+    bool CancelRequested,
+    // #5364 — does the subject hold Pro RIGHT NOW (Subscription.GrantsPro, the same answer IProEntitlementQuery
+    // gives every feature gate)? Carried explicitly because it is NOT derivable from State: every surface that
+    // tried to derive it read `State != Free` — i.e. "a row exists" — and so told a Suspended, Cancelled or
+    // trial-expired subject they were already subscribed while every gate treated them as free. Free is the
+    // no-row case, so `State == Free` implies no entitlement, but the converse never held.
+    bool GrantsPro);
 
 // ADR-0014: every operation resolves its repositories from a FRESH IServiceScopeFactory child scope rather
 // than constructor-injecting them, so the «Підписка» body never shares (and races on) the circuit-scoped
@@ -174,7 +180,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
         var subscription = await subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
-            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var (brand, last) = await ResolveCardAsync(scope, subscription.PaymentMethodId, cancellationToken).ConfigureAwait(false);
 
@@ -198,7 +204,8 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
             subscription.CancelledAt,
             brand,
             last,
-            subscription.CancelRequested);
+            subscription.CancelRequested,
+            subscription.GrantsPro(DateTimeOffset.UtcNow));
     }
 
     // The card the subscription will actually charge is the one it points at (PaymentMethodId), not "some
