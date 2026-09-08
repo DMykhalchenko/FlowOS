@@ -9,7 +9,7 @@
    one indicator row among the switchable ones. Multi-facet users see the OTHER held facets below a
    hairline (still #2057's rule: you can't "switch to" the role you're already in — it's the header
    now, not a row); a single-facet user sees no switch section at all, just the header. Then
-   Налаштування, a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
+   Налаштування, a hairline, «Зворотній зв'язок» (#5404), a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
    (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
    Escape, or an invisible full-viewport catch-click behind the panel. *@
 @using FlowOS.Web.Components
@@ -98,6 +98,14 @@
                 <span>@SettingsLabel</span>
             </a>
             <span class="fam-sep" aria-hidden="true"></span>
+            @* #5404 — «Зворотній зв'язок», after Налаштування and before the terminal Sign-out
+               hairline. Renders unconditionally: every authenticated user, in every facet, can leave
+               feedback. See FlowAccountMenu/spec.md. *@
+            <a class="fam-item" role="menuitem" href="/me/feedback" @onclick="Close">
+                <span class="s-crest"><FlowIcon Name="feedback" Size="18" /></span>
+                <span>@FeedbackLabel</span>
+            </a>
+            <span class="fam-sep" aria-hidden="true"></span>
             <form method="post" action="/account/logout" class="fam-signout-form">
                 <button type="submit" class="fam-item fam-item--form" role="menuitem">
                     <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
@@ -114,6 +122,8 @@
 
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
+    // #5404 — the «Зворотній зв'язок» row's label, same required-parameter shape as SettingsLabel.
+    [Parameter, EditorRequired] public string FeedbackLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
     // #2890 — facets the user does NOT hold yet, offered for activation (moved here from «Роль і студії»).

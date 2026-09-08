@@ -172,6 +172,9 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="Nav.Feedback" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
     <value>Studio settings</value>
   </data>
@@ -1368,5 +1371,59 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.privacy.export_ready.Body.Templated" xml:space="preserve">
     <value>Your copy of the data FlowOS holds about you is ready. Download it here: {DownloadUrl} — the link works for seven days and up to five downloads. If anything is missing or unclear, answer this message and a person will help.</value>
+  </data>
+  <!-- #5404 — the authenticated Feedback page (/me/feedback), docs/ui/pages/me/feedback/spec.md.
+       Same wording as the public form's Feedback.* keys (PublicResource), adapted where the
+       authenticated context differs (email hint mentions the account prefill). -->
+  <data name="MeFeedback.PageTitle" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="MeFeedback.Eyebrow" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="MeFeedback.Title" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="MeFeedback.Subtitle" xml:space="preserve">
+    <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
+  </data>
+  <data name="MeFeedback.NameLabel" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
+  <data name="MeFeedback.NamePlaceholder" xml:space="preserve">
+    <value>Margaret</value>
+  </data>
+  <data name="MeFeedback.EmailLabel" xml:space="preserve">
+    <value>Email (optional)</value>
+  </data>
+  <data name="MeFeedback.EmailHint" xml:space="preserve">
+    <value>Prefilled from your account — change it if you'd rather we reply elsewhere.</value>
+  </data>
+  <data name="MeFeedback.MessageLabel" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="MeFeedback.MessagePlaceholder" xml:space="preserve">
+    <value>Tell us what happened, or what could be better</value>
+  </data>
+  <data name="MeFeedback.Submit" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="MeFeedback.Close" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="MeFeedback.DoneTitle" xml:space="preserve">
+    <value>Thank you</value>
+  </data>
+  <data name="MeFeedback.DoneBody" xml:space="preserve">
+    <value>We've received your message. If you left an email, we'll write back.</value>
+  </data>
+  <data name="MeFeedback.ErrorName" xml:space="preserve">
+    <value>That name is too long.</value>
+  </data>
+  <data name="MeFeedback.ErrorEmail" xml:space="preserve">
+    <value>Please enter a valid email.</value>
+  </data>
+  <data name="MeFeedback.ErrorMessage" xml:space="preserve">
+    <value>Please enter a message.</value>
   </data>
 </root>

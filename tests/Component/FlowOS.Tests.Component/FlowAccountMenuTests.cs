@@ -22,6 +22,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
             return Render<FlowAccountMenu>(p => p
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
+                .Add(c => c.FeedbackLabel, "Feedback")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
@@ -37,6 +38,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
             .AddChildContent<FlowAccountMenu>(m => m
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
+                .Add(c => c.FeedbackLabel, "Feedback")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
@@ -110,6 +112,52 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         var settingsLinks = cut.FindAll("a.fam-item").Where(a => a.GetAttribute("href")!.Contains("settings")).ToList();
         Assert.Single(settingsLinks);
         Assert.Equal("/practitioner/settings", settingsLinks[0].GetAttribute("href"));
+    }
+
+    // #5404 — the «Зворотній зв'язок» row: present unconditionally, linking to /me/feedback, after
+    // Settings and before Sign-out.
+    [Fact]
+    public void PanelContains_AFeedbackRow_LinkingToMeFeedback()
+    {
+        var cut = RenderMenu();
+
+        cut.Find(".fam-trigger").Click();
+
+        var feedbackLink = cut.FindAll("a.fam-item").Single(a => a.GetAttribute("href") == "/me/feedback");
+        Assert.Contains("Feedback", feedbackLink.TextContent);
+    }
+
+    // Regression: the icon's interior lines were gated behind a tier check that never fires at this
+    // row's actual Size="18" (sm tier), so it shipped as a blank oval outline. Pins the row's real,
+    // rendered SVG rather than just the icon name — the same class of "assert the shape, not just the
+    // selector matched" gap the icon's own review caught.
+    [Fact]
+    public void FeedbackRow_IconRendersInteriorLines_AtItsActualSize()
+    {
+        var cut = RenderMenu();
+
+        cut.Find(".fam-trigger").Click();
+
+        var feedbackLink = cut.FindAll("a.fam-item").Single(a => a.GetAttribute("href") == "/me/feedback");
+        var svg = feedbackLink.QuerySelector("svg")!;
+        Assert.Equal("18", svg.GetAttribute("width"));
+        Assert.NotEmpty(svg.QuerySelectorAll("line"));
+    }
+
+    [Fact]
+    public void FeedbackRow_RendersBetweenSettingsAndSignOut()
+    {
+        var cut = RenderMenu();
+
+        cut.Find(".fam-trigger").Click();
+
+        var items = cut.FindAll("a.fam-item, form.fam-signout-form").ToList();
+        var settingsIndex = items.FindIndex(e => e.GetAttribute("href")?.Contains("settings") == true);
+        var feedbackIndex = items.FindIndex(e => e.GetAttribute("href") == "/me/feedback");
+        var signOutIndex = items.FindIndex(e => e.TagName == "FORM");
+
+        Assert.True(settingsIndex < feedbackIndex);
+        Assert.True(feedbackIndex < signOutIndex);
     }
 
     [Fact]

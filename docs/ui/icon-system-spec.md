@@ -119,6 +119,8 @@ Shell / nav:
   dashboard        (2×2 grid of rounded squares)
   search, menu, close, chevron (l/r/u/d), back-arrow, plus, filter, more (⋯)
   theme-toggle (sun/▮), settings (gear), share
+  feedback         (speech-bubble outline, tail bottom-left; #5404 —
+                    FlowAccountMenu's «Зворотній зв'язок» row)
 
 Modules (nav + cards):
   CRM / clients     (person + shoulders; Large adds face hint)

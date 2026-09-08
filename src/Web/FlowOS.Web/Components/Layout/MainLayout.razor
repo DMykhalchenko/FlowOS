@@ -48,6 +48,7 @@
                         </span>
                         <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
                                          SettingsLabel="@Localizer["Nav.Settings"]"
+                                         FeedbackLabel="@Localizer["Nav.Feedback"]"
                                          SignOutLabel="@Localizer["Header.SignOut"]"
                                          HeldFacets="_facets"
                                          ActivatableFacets="_activatable"
@@ -246,6 +247,11 @@
     internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
     {
         _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
+        // #5404 — this prefix ALSO covers "me/feedback" ("me/feed" is a literal prefix of it), which is
+        // deliberate rather than accidental: FlowAccountMenu's «Зворотній зв'язок» row is reached from
+        // EVERY facet's header, same shared-surface category as settings/event/notifications below
+        // (#2771/#2222's lesson). A separate `me/feedback` arm was tried here first and was DEAD CODE —
+        // this arm already wins for it — so it is documented on this line instead of duplicated below.
         _ when path.StartsWith("me/feed", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("me/event", StringComparison.OrdinalIgnoreCase) => null,
         // The bell (#2673) is an ACCOUNT-level surface — it counts and shows the PERSON's notifications

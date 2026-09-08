@@ -1,0 +1,135 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/feedback"
+@attribute [Authorize]
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IJSRuntime Js
+@inject NavigationManager Nav
+@implements IDisposable
+
+@* Authenticated Feedback page (#5404) — docs/ui/pages/me/feedback/{spec.md,mockup.html}. Reached
+   from FlowAccountMenu's «Зворотній зв'язок» row. Posts through the SAME /public/feedback endpoint
+   the anonymous /feedback page uses (no domain/backend change — see the spec's "Reuse" section), with
+   a ReturnTo hidden field so the PRG redirect comes back here. The confirm action lives in the
+   shared ShellDock (Close·Save), not a page-local footer button — this page IS inside the shell,
+   unlike the public form, so it uses the ordinary §4a shape rather than that page's standalone
+   adaptation (component-canon.md §4a). *@
+
+<PageTitle>@Localizer["MeFeedback.PageTitle"] — FlowOS</PageTitle>
+
+<div class="mf-shell">
+    @if (Done)
+    {
+        <div class="mf-done" role="status">
+            <div class="mf-done-mark" aria-hidden="true">
+                <FlowIcon Name="check" Size="24" />
+            </div>
+            <h1 class="mf-done-title">@Localizer["MeFeedback.DoneTitle"]</h1>
+            <p class="mf-done-body">@Localizer["MeFeedback.DoneBody"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="mf-head">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
+            <p class="mf-sub">@Localizer["MeFeedback.Subtitle"]</p>
+        </div>
+
+        <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
+            <input type="hidden" name="ReturnTo" value="/me/feedback" />
+
+            <div class="mf-field @(Failed("name") ? "err" : null)">
+                <label for="mf-name">@Localizer["MeFeedback.NameLabel"]</label>
+                <input id="mf-name" name="Name" value="@Name" maxlength="200"
+                       autocomplete="name" placeholder="@Localizer["MeFeedback.NamePlaceholder"]"
+                       aria-describedby="@(Failed("name") ? "mf-name-err" : null)" />
+                @if (Failed("name"))
+                {
+                    <p id="mf-name-err" class="mf-err">@Localizer["MeFeedback.ErrorName"]</p>
+                }
+            </div>
+
+            <div class="mf-field @(Failed("email") ? "err" : null)">
+                <label for="mf-email">@Localizer["MeFeedback.EmailLabel"]</label>
+                <input id="mf-email" name="Email" type="email" value="@Email" maxlength="256"
+                       autocomplete="email"
+                       aria-describedby="mf-email-hint @(Failed("email") ? "mf-email-err" : null)" />
+                @if (Failed("email"))
+                {
+                    <p id="mf-email-err" class="mf-err">@Localizer["MeFeedback.ErrorEmail"]</p>
+                }
+            </div>
+            <p id="mf-email-hint" class="mf-hint">@Localizer["MeFeedback.EmailHint"]</p>
+
+            <div class="mf-field @(Failed("message") ? "err" : null)">
+                <label for="mf-message">@Localizer["MeFeedback.MessageLabel"]</label>
+                <textarea id="mf-message" name="Message" required maxlength="4000" rows="4"
+                          placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
+                          aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
+                @if (Failed("message"))
+                {
+                    <p id="mf-message-err" class="mf-err">@Localizer["MeFeedback.ErrorMessage"]</p>
+                }
+            </div>
+        </form>
+
+        @* The confirm key is NOT drawn here — it is entered into ShellDockState below, the same
+           dock the account-key gate and content-hub editors use, so it renders as the shared bottom
+           dock's Save key instead of a second, page-local footer. *@
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "done")] private string? DoneFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
+    [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
+    [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool Done => DoneFlag == "1";
+
+    private HashSet<string>? _failedFields;
+
+    private bool Failed(string field) =>
+        (_failedFields ??= string.IsNullOrEmpty(Error)
+            ? []
+            : new HashSet<string>(
+                Error.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                StringComparer.Ordinal))
+        .Contains(field);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Prefill only on the FIRST load — a validation-error round-trip already carries the
+        // visitor's own typed value in the query string, which must win over the claim.
+        if (string.IsNullOrEmpty(Email) && string.IsNullOrEmpty(Error) && !Done && AuthState is not null)
+        {
+            var auth = await AuthState;
+            Email = auth.User.FindFirst(ClaimTypes.Email)?.Value;
+        }
+
+        if (!Done)
+        {
+            Dock.Enter(new DockContext(
+                OnSave: EventCallback.Factory.Create(this, SubmitAsync),
+                SaveLabel: Localizer["MeFeedback.Submit"],
+                OnClose: () => Nav.NavigateTo("/calendar"),
+                CloseLabel: Localizer["MeFeedback.Close"]));
+            // Unconditional, same as NewAccountProfilePage: the server-side PRG error round-trip
+            // already covers the required-message case, and live client-side gating buys nothing
+            // here that the public form's own no-JS-required contract doesn't already have.
+            Dock.SetCanSave(true);
+        }
+    }
+
+    // Save submits the REAL form — a native POST is what this page wants (same PRG contract as the
+    // public page), so the dock key clicks the form's own submit rather than posting over an interop
+    // call that would leave the browser here with nothing sent.
+    private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", "mf-form");
+
+    public void Dispose() => Dock.Exit();
+}
