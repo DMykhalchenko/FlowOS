@@ -179,7 +179,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void ListsTheShippedProCapabilities_OnlinePaymentsFirst_NeverShop()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var cut = RenderPage();
 
