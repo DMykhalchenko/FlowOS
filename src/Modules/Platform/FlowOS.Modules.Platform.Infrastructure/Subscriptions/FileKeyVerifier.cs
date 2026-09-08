@@ -102,7 +102,14 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
             && !signerCertificate.Subject.Contains(expectedSigner.TaxIdentifier, StringComparison.OrdinalIgnoreCase))
             return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signer_identity_mismatch"));
 
-        var signedAt = GetSigningTime(cms) ?? DateTimeOffset.UtcNow;
+        // SignedAt is a LEGAL fact — the moment the signer committed to the document, distinct from
+        // VerifiedAt (when FlowOS checked it, set by the caller) — and this container is the only source
+        // for it. Falling back to DateTimeOffset.UtcNow here used to substitute one fact for the other:
+        // "when we happened to verify" silently stood in for "when they signed", with nothing to tell the
+        // two apart downstream. A CAdES-BES signer is not required to include signingTime, so failing
+        // closed is a real, reachable outcome, not a defensive check against something that can't happen.
+        if (GetSigningTime(cms) is not { } signedAt)
+            return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signing_time_missing"));
         var artifactStorageRef = $"filekey/{signerCertificate.Thumbprint}/{Guid.NewGuid():N}";
 
         return Task.FromResult(SignatureVerificationOutcome.Verified(signerCertificate.Subject, artifactStorageRef, signedAt));

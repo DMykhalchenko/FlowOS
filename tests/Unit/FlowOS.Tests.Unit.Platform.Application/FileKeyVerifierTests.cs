@@ -102,6 +102,25 @@ public sealed class FileKeyVerifierTests : IDisposable
         Assert.Equal("platform.signing.filekey_trust_store_not_configured", outcome.FailureReason);
     }
 
+    // SignedAt is a legal fact (the moment the signer committed), distinct from VerifiedAt (when FlowOS
+    // checked it) — a CAdES-BES signer is not required to carry the optional signingTime attribute, and
+    // this container is the only source for that fact. Verification used to substitute
+    // DateTimeOffset.UtcNow here, silently recording "when we verified" as "when they signed". Pinned
+    // fail-closed per review on #5356 (Zenbook, PR #5369).
+    [Fact]
+    public async Task VerifyAsync_ACadesSignatureWithNoSigningTimeAttribute_FailsRatherThanSubstitutingVerificationTime()
+    {
+        var artifact = SignEnvelopingCmsWithoutSigningTime(Document, _leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_signing_time_missing", outcome.FailureReason);
+        Assert.Null(outcome.SignedAt);
+    }
+
     [Fact]
     public void Provider_IsFileKey()
     {
@@ -153,6 +172,17 @@ public sealed class FileKeyVerifierTests : IDisposable
         var cms = new SignedCms(contentInfo, detached: false);
         var signer = new CmsSigner(signerCertificate) { IncludeOption = X509IncludeOption.EndCertOnly };
         signer.SignedAttributes.Add(new Pkcs9SigningTime(DateTime.UtcNow));
+        cms.ComputeSignature(signer);
+        return cms.Encode();
+    }
+
+    // The optional half of CAdES-BES: no Pkcs9SigningTime signed attribute at all — a real ЦСК tool is
+    // free to omit it, so this is a reachable artifact shape, not a synthetic one.
+    private static byte[] SignEnvelopingCmsWithoutSigningTime(byte[] content, X509Certificate2 signerCertificate)
+    {
+        var contentInfo = new ContentInfo(content);
+        var cms = new SignedCms(contentInfo, detached: false);
+        var signer = new CmsSigner(signerCertificate) { IncludeOption = X509IncludeOption.EndCertOnly };
         cms.ComputeSignature(signer);
         return cms.Encode();
     }
