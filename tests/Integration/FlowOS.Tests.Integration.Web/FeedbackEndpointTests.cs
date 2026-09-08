@@ -183,6 +183,63 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         Assert.Equal(permitLimit, await db.FeedbackSubmissions.CountAsync());   // the throttled request persisted nothing
     }
 
+    // #5404 — the authenticated /me/feedback page posts through this SAME endpoint and names its own
+    // return page via a ReturnTo hidden field, so the PRG redirect comes back to the app shell rather
+    // than the public marketing page.
+    [Fact]
+    public async Task Post_WithReturnToMeFeedback_RedirectsThere_OnSuccess()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", ""),
+            new("Message", "Something looks broken in the app"),
+            new("ReturnTo", "/me/feedback"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Post_WithReturnToMeFeedback_RedirectsThere_OnValidationError()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", ""),
+            new("Message", ""),
+            new("ReturnTo", "/me/feedback"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/me/feedback?error=", location);
+    }
+
+    // Never an open redirect: this endpoint is AllowAnonymous with no antiforgery token, so an
+    // unrecognized ReturnTo must fall back to the public page rather than being trusted as-is.
+    [Fact]
+    public async Task Post_WithUnrecognizedReturnTo_FallsBackToThePublicPage()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", ""),
+            new("Message", "A message"),
+            new("ReturnTo", "https://evil.example.com/"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+    }
+
     [Fact]
     public async Task Post_Twice_WithSameContent_PersistsTwoRows_NoDedupe()
     {

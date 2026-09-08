@@ -35,5 +35,6 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 
 ## Discrepancies / backlog
 
+- **#5404 — new `feedback` icon.** A speech-bubble outline (tail bottom-left), generic line-icon style, added for `FlowAccountMenu`'s «Зворотній зв'язок» row. Registered in `FlowIcon.razor`'s switch and in the "Required glyph set" list in `../../icon-system-spec.md` (the actual source-of-truth for the glyph roster — this file documents the component's API/behaviour, not an enumeration of every registered name).
 - Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names — `FlowDock.razor:158-163` (close/guide/check) and `FlowRing.razor:124-130` (lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884) *(citation corrected, canon-rot sweep #2460: the lock/check glyphs are no longer in `SettingsCategoryDrum` — that is now a ~20-line `FlowRing` adapter with no SVG; the raw glyphs moved into `FlowRing`.)*
 - Confirm the `.s-crest` utility is the single source (canon §8) and used for shell/empty-state lead icons. (#1884)

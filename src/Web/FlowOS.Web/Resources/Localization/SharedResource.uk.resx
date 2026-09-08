@@ -172,6 +172,9 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Налаштування</value>
   </data>
+  <data name="Nav.Feedback" xml:space="preserve">
+    <value>Зворотній зв'язок</value>
+  </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
@@ -1349,5 +1352,59 @@ Email: {Email}
   </data>
   <data name="Email.privacy.export_ready.Body.Templated" xml:space="preserve">
     <value>Ваша копія даних, які FlowOS зберігає про вас, готова. Завантажте її тут: {DownloadUrl} — посилання діє сім днів і до п’яти завантажень. Якщо чогось бракує або щось незрозуміло — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
+  <!-- #5404 — авторизована сторінка Feedback (/me/feedback), docs/ui/pages/me/feedback/spec.md.
+       Те саме формулювання, що й у публічної форми (PublicResource, Feedback.*), з підказкою про
+       підстановку email з акаунту. -->
+  <data name="MeFeedback.PageTitle" xml:space="preserve">
+    <value>Зворотний зв'язок</value>
+  </data>
+  <data name="MeFeedback.Eyebrow" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="MeFeedback.Title" xml:space="preserve">
+    <value>Зворотний зв'язок</value>
+  </data>
+  <data name="MeFeedback.Subtitle" xml:space="preserve">
+    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+  </data>
+  <data name="MeFeedback.NameLabel" xml:space="preserve">
+    <value>Ім'я (необов'язково)</value>
+  </data>
+  <data name="MeFeedback.NamePlaceholder" xml:space="preserve">
+    <value>Маргарита</value>
+  </data>
+  <data name="MeFeedback.EmailLabel" xml:space="preserve">
+    <value>Email (необов'язково)</value>
+  </data>
+  <data name="MeFeedback.EmailHint" xml:space="preserve">
+    <value>Підставлено з вашого акаунту — змініть, якщо хочете отримати відповідь на іншу адресу.</value>
+  </data>
+  <data name="MeFeedback.MessageLabel" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="MeFeedback.MessagePlaceholder" xml:space="preserve">
+    <value>Розкажіть, що сталося або що можна покращити</value>
+  </data>
+  <data name="MeFeedback.Submit" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="MeFeedback.Close" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="MeFeedback.DoneTitle" xml:space="preserve">
+    <value>Дякуємо</value>
+  </data>
+  <data name="MeFeedback.DoneBody" xml:space="preserve">
+    <value>Ми отримали ваше повідомлення. Якщо ви залишили email, ми напишемо у відповідь.</value>
+  </data>
+  <data name="MeFeedback.ErrorName" xml:space="preserve">
+    <value>Це ім'я задовге.</value>
+  </data>
+  <data name="MeFeedback.ErrorEmail" xml:space="preserve">
+    <value>Будь ласка, вкажіть коректний email.</value>
+  </data>
+  <data name="MeFeedback.ErrorMessage" xml:space="preserve">
+    <value>Будь ласка, введіть повідомлення.</value>
   </data>
 </root>

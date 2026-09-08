@@ -88,6 +88,7 @@ public sealed class AccountMenuActivationRowTests : FlowOSTestContext
         => Render<FlowAccountMenu>(p => p
             .Add(c => c.AriaLabel, "Account")
             .Add(c => c.SettingsLabel, "Налаштування")
+            .Add(c => c.FeedbackLabel, "Зворотній зв'язок")
             .Add(c => c.SignOutLabel, "Вийти")
             .Add(c => c.HeldFacets, held)
             .Add(c => c.ActivatableFacets, activatable)
