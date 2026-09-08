@@ -59,6 +59,18 @@
                     <span class="pd-row-rt">@StudioTime.ToDisplay(acceptedAt).ToString("d MMM, HH:mm")</span>
                 </div>
             }
+            @* #5388 — a charge settled without a host present — online (Monobank/LiqPay,
+               MarkCompletedByMonobank/MarkCompleted) or in-person POS terminal (MarkPosChargeCompleted,
+               #2872) — carries CompletedAt and no AcceptedAt; only the manual host Accept(method, now)
+               path (cash/POS-without-a-terminal) sets AcceptedAt. Mutually exclusive with the row above:
+               one payment settles through exactly one of the two paths. *@
+            @if (Payment.Payment.CompletedAt is { } completedAt)
+            {
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.CompletedOn"]</span>
+                    <span class="pd-row-rt">@StudioTime.ToDisplay(completedAt).ToString("d MMM, HH:mm")</span>
+                </div>
+            }
             @if (Payment.Payment.RefundedAt is { } refundedAt)
             {
                 <div class="pd-row">

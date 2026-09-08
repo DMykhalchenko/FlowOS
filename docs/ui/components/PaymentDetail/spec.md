@@ -39,7 +39,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 | The payment is… | The sheet shows | The dock offers |
 |---|---|---|
 | **pending** | amount hero + the three payment-method rows (the accept's input) | «Назад» + **«Прийняти»** (primary, gated on a method being chosen) |
-| **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
+| **settled** (accepted · completed without a host present · failed · refunded) | amount hero + a **record** of what happened (accepted-on / completed-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
 | **refund-owed (#3444/#3419)** | amount hero + the refund-owed-on line-row — the obligation is still open; **+ an "awaiting verification" line-row (#3419)** when the last attempt came back ambiguous | «Назад» + **«Повернути»** (the settle action) — stays enabled on an ambiguous outcome, since the obligation is still open and a host may retry |
 
 A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.

@@ -171,6 +171,16 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
     }
 
+    // #5388 — an online (Monobank/LiqPay) payment settles via MarkCompleted*, never Accept, so its record
+    // row must key off CompletedAt, not AcceptedAt — before this fix the settled sheet rendered nothing.
+    [Fact]
+    public void SettledOnlinePayment_ShowsCompletedOnRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: CompletedOnlineItem());
+
+        Assert.NotEmpty(cut.FindAll(".pd-row"));
+    }
+
     [Fact]
     public void Dispose_ExitsTheDock()
     {
@@ -188,6 +198,14 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
             "Vinyasa drop-in", "Pending", DateTimeOffset.UtcNow,
             null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
+
+    // #5388 — an online charge: Status "Completed", CompletedAt set, AcceptedAt null (Accept is the
+    // manual host cash/POS path only).
+    private static PaymentFeedItem CompletedOnlineItem() => new(
+        new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 35000,
+            "Хатха-йога", "Completed", DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow, null, null, "Марта Дорошенко", null, null, null, null, null, "Charge"));
 
     // #3444 — the one settled state with a next move: the obligation still needs a human to settle it.
     private static PaymentFeedItem RefundOwedItem() => new(
