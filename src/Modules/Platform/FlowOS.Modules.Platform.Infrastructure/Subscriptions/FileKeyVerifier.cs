@@ -128,9 +128,20 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
         // prove it belongs to the person THIS request was addressed to. Correlate on the tax id the signer
         // committed to at request time, when one was captured (SigningIdentity.TaxIdentifier is optional —
         // an AccountHolder ФОП signing under their own name carries none). A substring match against the
-        // certificate's Subject DN, where Ukrainian ЦСК practice encodes ІПН/ЄДРПОУ in a SERIALNUMBER
-        // field — format-aware parsing per-ЦСК is a follow-up, not required to close this gap safely: a
-        // mismatch still fails closed.
+        // certificate's Subject DN, on the assumption that Ukrainian ЦСК practice encodes ІПН/ЄДРПОУ in a
+        // SERIALNUMBER field.
+        //
+        // THAT ASSUMPTION IS UNVERIFIED AGAINST A REAL CERTIFICATE (flagged in review on #5356, Zenbook,
+        // PR #5369) — the one real DN this task has seen so far, the official ЦЗО ДСТУ 4145-2002 test
+        // example (Fixtures/czo-dstu4145-cades-bes.p7s in FileKeyVerifierTests), carries
+        // SERIALNUMBER=1058 — four digits, not an ІПН (10) or ЄДРПОУ (8). One test certificate does not
+        // establish real-ЦСК practice either way (it may be a synthetic per-test sequence number rather
+        // than the shape a production cert uses), so this is left as-is rather than "fixed" on a guess —
+        // but it means the identity check may fail a genuine signer today, and that is a fail-closed
+        // (safe) failure mode, not a silent bypass. Needs a real production ЦСК certificate, or
+        // authoritative Ukrainian ЦСК DN-profile documentation, to settle which field actually carries
+        // the tax id before this can be trusted. Format-aware parsing per-ЦСК is a separate follow-up on
+        // top of that.
         if (!string.IsNullOrWhiteSpace(expectedSigner.TaxIdentifier)
             && !signerCertificate.Subject.Contains(expectedSigner.TaxIdentifier, StringComparison.OrdinalIgnoreCase))
             return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signer_identity_mismatch"));

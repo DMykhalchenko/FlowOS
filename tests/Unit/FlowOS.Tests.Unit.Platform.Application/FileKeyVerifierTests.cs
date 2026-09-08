@@ -10,11 +10,13 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Platform.Application;
 
 // #5356 — the acceptance criterion calls for "an integration test against a real or fixture CAdES/PAdES
-// signed artifact and a known qualified-CA chain". No real ЦСК test data is reachable from this repo, so
-// the fixture is generated here: a self-signed root (standing in for an accredited ЦСК) issues a leaf
-// certificate, which signs the artifact into a REAL CAdES-BES (CMS/PKCS#7 SignedData) container — the
-// exact format FileKeyVerifier reads. The signature, the chain build, and the tax-id correlation are all
-// exercised for real; only the root's real-world accreditation is out of reach in a test.
+// signed artifact and a known qualified-CA chain". Most of this suite builds its own fixture: a
+// self-signed root (standing in for an accredited ЦСК) issues a leaf certificate, which signs the
+// artifact into a REAL CAdES-BES (CMS/PKCS#7 SignedData) container — the exact format FileKeyVerifier
+// reads. The signature, the chain build, and the tax-id correlation are all exercised for real; only the
+// root's real-world accreditation is out of reach in a test. One test (below, using
+// Fixtures/czo-dstu4145-cades-bes.p7s) uses an ACTUAL official ЦЗО example instead, for the one case a
+// self-built RSA/EC fixture cannot reach at all: a real ДСТУ 4145-2002 signature.
 public sealed class FileKeyVerifierTests : IDisposable
 {
     private const string TaxId = "1234567890";
@@ -102,21 +104,44 @@ public sealed class FileKeyVerifierTests : IDisposable
         Assert.Equal("platform.signing.filekey_trust_store_not_configured", outcome.FailureReason);
     }
 
-    // A typical accredited-ЦСК КЕП signs with ДСТУ 4145-2002, an algorithm .NET's crypto stack cannot
-    // verify at all (no extensibility model for new signature algorithms — dotnet/runtime#26053). This
-    // pins the allowlist FileKeyVerifier.VerifyAsync checks BEFORE ever calling CheckSignature — so a
-    // certificate on an unsupported algorithm fails as "algorithm not supported", never as
-    // "signature invalid" (the two used to be indistinguishable — review finding on #5356, Zenbook, PR
-    // #5369). Not tested via a constructed ДСТУ 4145 artifact: nothing in this repo's test environment
-    // can build one — DSA isn't supported by CertificateRequest at all (measured — no such constructor
-    // exists), and ML-DSA, .NET's only other non-RSA/EC signing option, is experimental-only (SYSLIB5006),
-    // not something to depend on in a shipped test.
+    // Pins the exact allowlist FileKeyVerifier.VerifyAsync checks BEFORE ever calling CheckSignature — so
+    // a certificate on an unsupported algorithm fails as "algorithm not supported", never as "signature
+    // invalid" (the two used to be indistinguishable — review finding on #5356, Zenbook, PR #5369). See
+    // the next test for the real-world case this allowlist exists for.
     [Fact]
     public void SupportedPublicKeyAlgorithmOids_IsExactlyRsaAndEc()
     {
         Assert.Equal(2, FileKeyVerifier.SupportedPublicKeyAlgorithmOids.Count);
         Assert.Contains("1.2.840.113549.1.1.1", FileKeyVerifier.SupportedPublicKeyAlgorithmOids); // rsaEncryption
         Assert.Contains("1.2.840.10045.2.1", FileKeyVerifier.SupportedPublicKeyAlgorithmOids); // id-ecPublicKey
+    }
+
+    // The real-world case pinned above: a typical accredited-ЦСК КЕП signs with ДСТУ 4145-2002, which
+    // .NET's crypto stack cannot verify at all (no extensibility model for new signature algorithms —
+    // dotnet/runtime#26053). Reproduced against the OFFICIAL ЦЗО example (Fixtures/czo-dstu4145-cades-bes.p7s
+    // — see the file header) rather than a self-built artifact: DSA isn't supported by CertificateRequest
+    // at all (measured — no such constructor exists), and ML-DSA, .NET's only other non-RSA/EC signing
+    // option, is experimental-only (SYSLIB5006). Before the fix, this exact artifact was reported as
+    // `filekey_signature_invalid` — a genuine, valid КЕП read as forged (measured independently by
+    // Zenbook against czo.gov.ua, then reproduced here). The expected OID is read from the fixture
+    // itself, not hardcoded, so this test can't drift from what the artifact actually carries.
+    [Fact]
+    public async Task VerifyAsync_ARealDstu4145CadesArtifactFromCzo_FailsAsAlgorithmNotSupported_NeverAsInvalidSignature()
+    {
+        var artifact = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "czo-dstu4145-cades-bes.p7s"));
+
+        var cms = new SignedCms();
+        cms.Decode(artifact);
+        var expectedOid = cms.SignerInfos[0].Certificate!.PublicKey.Oid.Value;
+
+        var verifier = BuildVerifier(_root); // trust store is irrelevant here — the gate fires before chain building
+        var signer = new SigningIdentity("Тест Тестович", SignerRole.AccountHolder, null);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal($"platform.signing.filekey_algorithm_not_supported:{expectedOid}", outcome.FailureReason);
+        Assert.NotEqual("1.2.840.113549.1.1.1", expectedOid); // sanity: the fixture is not quietly RSA
     }
 
     // SignedAt is a legal fact (the moment the signer committed), distinct from VerifiedAt (when FlowOS

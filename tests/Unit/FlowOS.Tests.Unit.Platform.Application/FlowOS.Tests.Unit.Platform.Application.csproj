@@ -20,6 +20,13 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <!-- #5356 — an official ЦЗО CAdES-BES/ДСТУ 4145-2002 test example (czo.gov.ua/testexamples,
+         CAdES/DSTU/enveloped/CAdES-BES/test.txt.p7s), fetched 2026-09-08. Synthetic subject ("ТЕСТ
+         Тестовий Тест Тестович") — no real PII. FileKeyVerifierTests reads it to regression-test the
+         real-world case System.Security.Cryptography.Pkcs.SignedCms cannot verify. -->
+    <Content Include="Fixtures\czo-dstu4145-cades-bes.p7s" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Application\FlowOS.Modules.Platform.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Domain\FlowOS.Modules.Platform.Domain.csproj" />
     <!-- #3179 — the IProEntitlementQuery impl lives in Platform.Infrastructure; referenced here so its
