@@ -91,6 +91,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<FeedbackSubmission> FeedbackSubmissions => Set<FeedbackSubmission>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
+    public DbSet<DocumentSigningRequest> DocumentSigningRequests => Set<DocumentSigningRequest>();
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
 
@@ -565,6 +566,68 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Ignore(m => m.DomainEvents);
             // A subject has at most one active card-on-file at a time; the unique lookup is by TokenHash.
             b.HasIndex(m => m.TokenHash).HasDatabaseName("ix_billing_payment_methods_token_hash");
+        });
+
+        // #5356/#4507 — the qualified-signature workflow aggregate (DEC-125, marker-less). Several rows
+        // exist per subject over time (one licence contract, N period Acts), so there is no subject-unique
+        // index here the way subscriptions/billing_payment_methods have one.
+        builder.Entity<DocumentSigningRequest>(b =>
+        {
+            b.ToTable("document_signing_requests", "platform");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new DocumentSigningRequestId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.SubscriptionId)
+             .HasConversion(id => id.Value, raw => new SubscriptionId(raw))
+             .HasColumnName("subscription_id");
+            // Same discriminated subject as Subscription/BillingPaymentMethod — a Kind + an opaque Guid,
+            // not an FK (DEC-125).
+            b.ComplexProperty(r => r.Subject, sb =>
+            {
+                sb.Property(x => x.Kind).HasColumnName("subject_kind");
+                sb.Property(x => x.Id).HasColumnName("subject_id");
+            });
+            // Kind is a STRING (DocumentKind's own doc: not append-only-constrained), like
+            // AcceptedLegalDocumentKind above.
+            b.Property(r => r.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(50);
+            b.Property(r => r.DocumentVersion).HasColumnName("document_version");
+            // A nullable-typed property backed by a non-nullable converter — the same shape
+            // Subscription.PaymentMethodId uses above; EF composes the null handling itself.
+            b.Property(r => r.InvoiceId)
+             .HasColumnName("invoice_id")
+             .HasConversion(new ValueConverter<SubscriptionInvoiceId, Guid>(id => id.Value, raw => new SubscriptionInvoiceId(raw)));
+            b.ComplexProperty(r => r.Signer, gb =>
+            {
+                gb.Property(x => x.FullName).HasColumnName("signer_full_name").HasMaxLength(300);
+                // A STRING like SignatureProvider below — SignerRole is a small, human-facing set with no
+                // ordering meaning worth preserving positionally.
+                gb.Property(x => x.Role).HasColumnName("signer_role").HasConversion<string>().HasMaxLength(50);
+                gb.Property(x => x.TaxIdentifier).HasColumnName("signer_tax_identifier").HasMaxLength(20);
+            });
+            // Ordinal, append-only (SigningStatus has no persisted-string remark, unlike the enums above).
+            b.Property(r => r.Status).HasColumnName("status");
+            // A STRING, per SignatureProvider's own doc comment: closed to two members today, but BankID
+            // has been flagged as a possible future IDENTIFICATION addition, and string persistence
+            // sidesteps the append-only-ordinal constraint entirely rather than betting on member order.
+            b.Property(r => r.Provider).HasColumnName("provider").HasConversion<string>().HasMaxLength(50);
+            // Nullable complex property (SignatureProof?, inferred from the CLR type like Discount/
+            // DeliveryLink above): absent until a signature is actually verified (#5356).
+            b.ComplexProperty(r => r.Proof, pb =>
+            {
+                pb.Property(x => x.Provider).HasColumnName("proof_provider").HasConversion<string>().HasMaxLength(50);
+                pb.Property(x => x.CertificateSubject).HasColumnName("proof_certificate_subject").HasMaxLength(1000);
+                pb.Property(x => x.ArtifactStorageRef).HasColumnName("proof_artifact_storage_ref").HasMaxLength(300);
+                pb.Property(x => x.SignedAt).HasColumnName("proof_signed_at");
+                pb.Property(x => x.VerifiedAt).HasColumnName("proof_verified_at");
+            });
+            b.Property(r => r.FailureReason).HasColumnName("failure_reason").HasMaxLength(1000);
+            b.Property(r => r.RequestedAt).HasColumnName("requested_at");
+            b.Property(r => r.ExpiresAt).HasColumnName("expires_at");
+            b.Property(r => r.FinalizedAt).HasColumnName("finalized_at");
+            b.Ignore(r => r.DomainEvents);
+
+            b.HasIndex(r => r.SubscriptionId).HasDatabaseName("ix_document_signing_requests_subscription_id");
         });
 
         // #3180d — the webhook-reconciliation idempotency ledger. Infrastructure bookkeeping (like
