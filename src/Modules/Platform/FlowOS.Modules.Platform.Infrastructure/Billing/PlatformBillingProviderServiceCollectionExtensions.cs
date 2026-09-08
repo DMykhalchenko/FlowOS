@@ -122,7 +122,8 @@ public static class PlatformBillingProviderServiceCollectionExtensions
             // TimeProvider is not registered in every host that composes this module (the selection is
             // testable on its own — that is why it is its own extension), and the cache only needs it to
             // age an entry. Falling back to the system clock keeps the registration self-sufficient.
-            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<IOptions<PlatformBillingOptions>>()));
         services.AddSingleton<IBillingSignatureVerifier>(sp => new MonobankBillingSignatureVerifier(
             sp.GetRequiredService<IMonobankBillingPublicKeyCache>(),
             sp.GetRequiredService<ILogger<MonobankBillingSignatureVerifier>>()));
