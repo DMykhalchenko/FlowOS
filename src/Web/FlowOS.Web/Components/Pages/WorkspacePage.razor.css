@@ -3,33 +3,48 @@
    button-group tone, component-canon §0 — an application of the existing rounded-fill exception, not
    a new one). No per-tile colour: the icon carries the ink, monochrome throughout. */
 
+/* Fills the content field so the grid below can be pushed to its bottom edge.
+   NO dock reserve here: app.css's .flow-content already pads every page in the shell by
+   --dock-fade-h, and this page reserved it a SECOND time until #5387 — which floated the
+   grid roughly a band-height above the band it was already clear of. */
 .ws-shell {
-    max-width: 480px;
-    margin: 0 auto;
-    /* This is content at rest, not a scrolling drum — page-canon §shell reserves the FULL fade band
-       here (the feed alone reserves only the pill's own footprint). */
-    padding: var(--space-4) var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
 }
 
-.ws-eyebrow {
-    font-size: 11px;
-    color: var(--sumi-3);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    margin: 0 0 2px;
-}
-
-.ws-title {
-    font-family: var(--serif);
-    font-size: 20px;
-    font-weight: 600;
-    margin: 0 0 var(--space-4);
-}
-
+/* Bottom-anchored, filled bottom-up (spec.md → Layout, #5387).
+   `wrap-reverse` reverses the cross axis, so the FIRST tile lands in the BOTTOM row next to
+   the dock and later rows stack upward; the last partial row ends up on top, still left-aligned
+   (`justify-content: flex-start` — a centred orphan row reads as a mistake).
+   `margin-top: auto` does the anchoring AND the short-viewport fallback in one: an auto margin
+   resolves to 0 when there is no free space, so a grid too tall to fit lies top-aligned instead
+   of having its first rows pushed above the scroll origin, out of reach.
+   The track is a fixed 74px, not a stretched 1fr: with 1fr the declared gap is not the rendered
+   one — a 54px tile centred in an ~86px column left ~36px between tiles horizontally against
+   14px vertically, i.e. rows tighter than columns, the inverse of what a tile-with-label needs. */
 .ws-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px 4px;
+    --ws-cols: 4;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    column-gap: 8px;
+    row-gap: 44px;
+    width: calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px);
+    margin: auto auto 0;
+}
+
+/* The tile never grows — the column COUNT does (spec.md → Layout). */
+@media (min-width: 600px) {
+    .ws-grid {
+        --ws-cols: 6;
+    }
+}
+
+@media (min-width: 1024px) {
+    .ws-grid {
+        --ws-cols: 8;
+    }
 }
 
 .ws-tile {
@@ -37,6 +52,8 @@
     flex-direction: column;
     align-items: center;
     gap: 5px;
+    width: 74px;
+    flex: 0 0 74px;
     text-decoration: none;
     color: inherit;
 }

@@ -28,19 +28,38 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
 .theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
 
-.top{padding:10px 10px 4px; max-width:420px; margin:0 auto;}
-.eyebrow{font-size:11px;color:var(--sumi-3);letter-spacing:.06em;text-transform:uppercase;margin:0 0 1px;}
-.top h1{font-family:var(--serif);font-size:18px;font-weight:600;margin:0 0 8px;}
-
-.roletabs{display:flex;gap:5px;padding:0 10px 10px;max-width:420px;margin:0 auto;}
+.roletabs{display:flex;gap:5px;padding:10px 10px;max-width:420px;margin:0 auto;}
 .roletabs button{flex:1;border:1px solid var(--line-1);background:transparent;color:var(--sumi-3);font:12px var(--sans);padding:6px 4px;border-radius:10px;cursor:pointer;}
 .roletabs button[aria-pressed="true"]{border-color:var(--take);color:var(--take);background:var(--take-lo);font-weight:600;}
 
-.shell{max-width:420px;margin:0 auto;padding:0 10px;}
-.note{font-size:12px;color:var(--sumi-3);line-height:1.5;padding:0 2px 12px;max-width:40ch;}
+.shell{margin:0 auto;padding:0 16px;}
+.note{font-size:12px;color:var(--sumi-3);line-height:1.5;padding:0 2px 12px;max-width:40ch;margin:0 auto;}
 .note b{color:var(--sumi-2);}
 
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;}
+/* The screen has NO page header (spec.md → Layout): a home screen does not caption
+   itself, and the dock key naming this surface is already lit. The stage below stands
+   in for the content field so the bottom-anchoring is actually visible here. */
+.stage{
+  --cols:4;
+  min-height:64vh;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  /* the reserved dock band: --dock-h (81) + --dock-fade-ramp (72) */
+  padding-bottom:153px;
+}
+@media (min-width:600px){ .stage{--cols:6} }
+@media (min-width:1024px){ .stage{--cols:8} }
+
+/* Fixed 74px track (label field, 20px wider than the tile) rather than a stretched
+   1fr — with 1fr the declared gap is not the gap you see. wrap-reverse puts the FIRST
+   tile in the BOTTOM row, next to the dock, and stacks later rows upward; the last
+   partial row lands on top and stays left-aligned. */
+.grid{
+  display:flex;flex-wrap:wrap-reverse;justify-content:flex-start;
+  column-gap:8px;row-gap:44px;
+  width:calc(var(--cols) * 74px + (var(--cols) - 1) * 8px);
+  margin:0 auto;
+}
+.grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;}
 .tile:active .sq{background:var(--key-press);}
 .tile:focus-visible{outline:none;}
@@ -81,11 +100,6 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 
-<div class="top">
-  <p class="eyebrow">Flow · робочий простір</p>
-  <h1>Воркспейс</h1>
-</div>
-
 <div class="roletabs" role="tablist">
   <button data-role="student" aria-pressed="true" onclick="setRole('student')">Студент</button>
   <button data-role="teacher" aria-pressed="false" onclick="setRole('teacher')">Викладач</button>
@@ -93,8 +107,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </div>
 
 <div class="shell">
-  <p class="note"><b>Воркспейс замінює Стрічку як вхід</b> — «Актуальне» тепер звичайний тайл. Календар/Профіль лишаються в доку, тому тут не дублюються. Порожній екран студента (3 фіди) заповнений його власними, ще не винесеними сторінками — Абонемент, Мої записи, Моя історія, Дисципліни — а не однаковим для всіх набором. У Викладача/Господаря фідів вже достатньо, нічого не додано.</p>
-  <div class="grid" id="grid"></div>
+  <p class="note"><b>Воркспейс замінює Стрічку як вхід</b> — «Актуальне» тепер звичайний тайл, і він стоїть у НИЖНЬОМУ ряду ліворуч, під великим пальцем біля дока. Заголовка сторінки немає: домашній екран себе не підписує, а клавіша дока вже підсвічена. Календар/Профіль лишаються в доку, тому тут не дублюються. Студенту (3 фіди) додано єдину його справді не винесену сторінку — Дисципліни; Викладачу/Господарю не додано нічого.</p>
+  <div class="stage"><div class="grid" id="grid"></div></div>
   <div class="rowcount" id="rowcount"></div>
 </div>
 
@@ -170,15 +184,19 @@ function render(role){
   const grid = document.getElementById('grid');
   grid.innerHTML = feedIds.map(tile).join('') + extraIds.map(tile).join('');
   const total = feedIds.length + extraIds.length;
-  const rows = Math.ceil(total/4);
-  document.getElementById('rowcount').textContent = extraIds.length
-    ? `${feedIds.length} фіди + ${extraIds.length} власні сторінки · ${rows} ${rows===1?'ряд':rows<5?'ряди':'рядів'} @ 4/ряд`
-    : `${feedIds.length} напрямів · ${rows} ${rows===1?'ряд':rows<5?'ряди':'рядів'} @ 4/ряд`;
+  const cols = +getComputedStyle(document.querySelector('.stage')).getPropertyValue('--cols').trim() || 4;
+  const rows = Math.ceil(total/cols);
+  const head = extraIds.length
+    ? `${feedIds.length} фіди + ${extraIds.length} власна сторінка`
+    : `${feedIds.length} напрямів`;
+  document.getElementById('rowcount').textContent =
+    `${head} · ${rows} ${rows===1?'ряд':rows<5?'ряди':'рядів'} @ ${cols}/ряд · заповнення знизу вгору`;
 }
 function setRole(r){
   document.querySelectorAll('.roletabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.role===r));
   render(r);
 }
+addEventListener('resize',()=>{const r=document.querySelector('.roletabs button[aria-pressed="true"]');if(r)render(r.dataset.role);});
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
 render('student');
 </script>

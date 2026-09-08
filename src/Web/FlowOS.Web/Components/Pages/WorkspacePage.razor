@@ -21,10 +21,10 @@
 
 <PageTitle>@Localizer["Workspace.PageTitle"]</PageTitle>
 
+@* No page header (spec.md → Layout, #5387): a home screen does not caption itself, and the dock key
+   naming this surface is already lit while the actor stands on it. Workspace.Eyebrow/Workspace.Title
+   were removed from PublicResource with it; Workspace.PageTitle stays — that one is the browser tab. *@
 <div class="ws-shell">
-    <p class="ws-eyebrow">@Localizer["Workspace.Eyebrow"]</p>
-    <h1 class="ws-title">@Localizer["Workspace.Title"]</h1>
-
     @if (_tiles.Count > 0)
     {
         <div class="ws-grid" role="list">

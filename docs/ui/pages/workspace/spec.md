@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335) |
+| **Status** | shipped (#5335); layout revised (#5387) |
 
 ## What this is
 
@@ -92,16 +92,64 @@ inventing filler for them would reproduce the same mistake in the other directio
 
 ## Layout
 
-- **Mobile: 4 tiles per row.** Squircle tile: 54×54px, `border-radius: 22%`, filled `--paper-1` (no
-  border) — the nav-dock/`FlowPlate` tone plane, not a new fill. Icon: 32px line glyph, `--sumi-2`
-  stroke, 1.6px weight, no fill — monochrome, no per-discipline colour.
+Revised by owner design review 2026-09-08 (#5387), iterated live as an Artifact preview — the same
+process that produced the page originally. The numbers below were **measured on that preview**, not
+computed; where a figure appears it is a rendered measurement at the stated viewport.
+
+- **No page header.** There is no eyebrow and no `<h1>`. A home screen does not caption itself, and
+  the dock key that names this surface is already lit while the actor stands on it — a title would be
+  the surface's name printed twice on one screen, which is the same duplication this page's Content
+  section already rejected once for tiles. Removing it also returns ~105px of vertical field, which is
+  what makes the bottom-anchoring below fit on a phone at all.
+- **Squircle tile: 54×54px at every width, permanently.** `border-radius: 22%`, filled `--paper-1`
+  (no border) — the nav-dock/`FlowPlate` tone plane, not a new fill. Icon: 32px line glyph,
+  `--sumi-2` stroke, 1.6px weight, no fill — monochrome, no per-discipline colour. **The tile never
+  grows**: what changes with viewport is the number of columns, never the tile. Ratified 2026-09-08
+  against the alternative of a one-time 54→72px desktop step.
+- **Fixed 74px column track, not a stretched `1fr`.** Tile centred in the track; `column-gap: 8px`,
+  `row-gap: 44px`. This is a correction, not a preference: the shipped grid used
+  `grid-template-columns: repeat(4, 1fr)` with `gap: 14px 4px`, which *reads* as "columns nearly
+  touching" but is not what renders — the tile is 54px centred in an ~86px column, so the real gap
+  between tiles on a 390px screen is ≈36px horizontally against 14px vertically. A tile-with-label is
+  a vertical object, so rows must breathe more than columns; the shipped grid had it inverted. With a
+  fixed track the declared numbers are the ones you see.
+- **Columns: 4 (<600px) · 6 (<1024px) · 8 (≥1024px), capped at 8.** Grid width is therefore
+  `n·74 + (n−1)·8` → 320 / 476 / 648px, and past the cap the grid simply stops widening and keeps its
+  side fields. Host's 19 tiles land in 3 rows on a wide screen instead of 5. This resolves the
+  "widening the grid on desktop is open follow-up" question the previous revision left open, and it
+  does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
+  a deliberate trade, not an oversight.
+- **The grid is anchored to the BOTTOM of the content field and fills bottom-up.** The first tile in
+  DOM order sits in the **bottom-left**, next to the dock; rows stack upward; the last partial row
+  ends up at the **top** and is **left-aligned**. Implemented with
+  `flex-wrap: wrap-reverse`, which reverses the cross axis so the first line lands at the bottom.
+  Reading order within a row is unchanged (left→right).
+  - **Why bottom-up and not merely bottom-anchored.** The facet that suffers most is Student, which
+    resolves 4 tiles: top-aligned, all four sit in the corner hardest to reach one-handed and
+    farthest from the dock the actor's thumb is already on. Bottom-up puts the FIRST tiles under the
+    thumb for every facet.
+  - **But "first" is not "most frequent" today — see the ordering finding below.** This bullet
+    originally claimed «Актуальне» (rank 0) lands bottom-left. Measured live on 2026-09-08 it does
+    not: the bottom row came back `Досліджуй · Актуальне · Обране · Дисципліни`. The grid receives
+    the RING's fan-out order, not the rank order, so the thumb-nearest tile is whatever the fan-out
+    happens to place first. The layout law above is unaffected; the ergonomic pay-off is only
+    partly collected until the ordering question is settled.
+  - **What this buys, measured.** The bottom row — the one the thumb reaches — sits at an *identical*
+    offset for a 4-tile facet and a 19-tile facet: **0px apart, against 467px when top-aligned**
+    (390×852). The per-facet difference does not vanish; it moves to the **top** edge, which is the
+    edge nobody reaches for. That is the whole argument for the change.
+  - **Horizontal:** the grid is balanced as a block; rows fill left→right and the last partial row
+    stays left. Rows are not centred — a centred orphan row reads as a mistake.
+- **Short-viewport fallback is mandatory.** The offset resolves to `0` (top-aligned) when the block
+  does not fit, exactly as `margin-top: auto` does. A plain bottom-pin would push the top of the grid
+  above the viewport with no way to scroll back to it. Host's 19 tiles at 4 columns still do not fit a
+  667px-tall phone and legitimately fall back — the longest grid loses the bottom-anchoring guarantee,
+  and that is stated rather than hidden.
 - **Label**: single line, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, same rule
   `AssistRow` titles use (#5169) — a wrapping label would change the tile's height, which is exactly
   the row-law reasoning #5169 already established for a different component; reused here rather than
-  re-litigated. Label width matches the tile's own grid-column width (the tile stretches to fill its
-  column; the label is `width: 100%` inside it).
-- **Wide:** same 4-per-row rhythm kept rather than stretched — matches the phone reference the owner
-  named; widening the grid on desktop is open follow-up, not decided here.
+  re-litigated. Label width is the **74px track**, i.e. 20px wider than the tile, which buys back
+  ellipses the tile-width label was spending.
 - No search, no toolbar — this is a scan-and-tap surface, not a filtered list.
 
 ## States
@@ -135,12 +183,58 @@ is not yet designed.
   section originally flagged (mirroring #2230's own scope when it made the *opposite* change,
   calendar→feed), and #5335's acceptance criteria named only the dock key. Whether Workspace should
   also become the post-login landing is still open, for a future Feature.
+- **Layout revised (#5387).** Page header removed, grid bottom-anchored and filled bottom-up,
+  columns 4/6/8 on a fixed 74px track. See *Layout* above for the reasoning and the measurements.
+  Three things this task deliberately did **not** do:
+  - **No group pauses.** Owner ruling 2026-09-08: the grid stays one undivided run for now. Worth
+    recording *why* it is cheap to revisit rather than leaving it as an unexamined default — a
+    ratified grouping source already exists and is already in the page's hands. `FeedGroup.SectionId`
+    arrives populated (the ring sections itself above 7 cells via `FeedGroupPolicy.ArrangeInSections`,
+    so Host/Teacher order is *already* section-ordered), with localized labels
+    `Feed.SectionMoney / SectionPeople / SectionClasses / SectionCommunity`.
+    **`WorkspacePage.LoadAsync` drops the field when it maps `FeedGroup` → `Tile`.** So adding pauses
+    later is a rendering change, not a data one — and it needs no reordering, because the sequence
+    already changes section exactly where a pause would go. Note it is **four** sections, not the
+    three a reader might guess from the tile order: `HostRankOrder` is frequency-ordered, and money
+    and people interleave through it repeatedly.
+  - **Tile growth rejected.** 54px is now permanent (see *Layout*), against a proposed one-time
+    54→72px desktop step.
+  - **Vertical centring rejected in favour of bottom-anchoring.** An optically-centred block was
+    measured first: it put the grid's start 210px apart between the Student and Host facets, on the
+    edge the eye lands on. Bottom-anchoring moves that difference to the top edge instead.
+- **`mockup.html`'s `.note` paragraph was stale and is fixed here.** It still promised Student
+  «Абонемент, Мої записи, Моя історія, Дисципліни» long after #5335 dropped the first three and
+  `EXTRA_IDS` in the same file was reduced to `disciplines` alone. #5381 corrected the *data* in that
+  file and left the *prose* beside it untouched — the same class of drift #5381 itself caught in
+  `FEED_IDS`.
+- **The grid inherits the RING's fan-out order, which a grid cannot use (#5387, measured, NOT
+  fixed here).** `DefaultActiveFeedStore.GetGroupsAsync` returns `FeedGroupPolicy.Arrange(...)` — and
+  `Arrange` is documented in that file as *the ring layout*: centre anchor first, remaining cells
+  alternating outward (`FanOutFromCentre`), which is what makes a **swipe** reach the nearest cells
+  first. A grid has no centre and no swipe, so the fan-out only scrambles the frequency order the
+  rank list encodes. Measured at 390px, Student: DOM order `Досліджуй · Актуальне · Обране ·
+  Дисципліни` against `StudentRankOrder`'s `Актуальне · Обране · Досліджуй`.
+  **This is pre-existing (#5335), not introduced here** — the shipped grid had the same order, where
+  it decided the *top-left* tile instead of the bottom-left one. It matters more now only because the
+  bottom-anchoring above is justified by reach, and reach is worth having for the *most-used*
+  destination rather than an arbitrary one. Fixing it is a one-line re-sort in `WorkspacePage` by
+  `FeedGroupPolicy`'s rank; it was left out of #5387 because it changes what every actor sees first
+  and is therefore an owner call, not a refactor.
 - **Open questions for the owner:**
+  - Should the grid drop the ring's fan-out and use the rank order directly (see the finding above)?
+  - The consent sheet is bottom-anchored too, so on a first visit it now sits **on top of** the grid
+    rather than below it as it did when the grid was top-aligned. It is transient (one dismissal, and
+    it is gone for good), so nothing was changed for it here — but it is the one place this layout
+    collides with an existing surface.
   - Per-tile badge/count (unread, pending) — the ring shows counts today (`FlowFeedGroupBar`'s `cnt`);
     does a workspace tile need the same? The mockup includes an illustrative badge on 3 tiles
     (Клієнти/Черга/Сповіщення) as a sketch, not a ratified treatment.
   - Does `FlowFeedAssist`'s empty-state catalog interact with this page at all, or is it purely a
     ring concern now that the ring is one tap away instead of the landing surface? Not addressed here.
+  - Host's 19 tiles at 4 columns do not fit a 667px-tall phone even without the header, so that facet
+    falls back to top-aligned there and loses the bottom-anchoring guarantee (#5387, stated in
+    *Layout*). Fixing it means either fewer tiles, a smaller row gap, or a scrollable grid — all three
+    are design decisions rather than defects, so none was taken here.
 - Related: `../me/feed/spec.md` (the ring this now sits in front of), #2902/#2904 (ring fan-out),
   #2230 (feed-is-home — the decision this page's dock-key change touches without revising; the
   post-login landing #2230 ratified is still `/me/feed`, see Discrepancies above), #5330 (epic),
