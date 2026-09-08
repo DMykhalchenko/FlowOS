@@ -140,6 +140,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
         Status = PractitionerIntegrationStatus.Degraded;
         DegradeReason = reason;
         Touch();
+        AddDomainEvent(new PractitionerIntegrationDegraded(ActorId, Id, Provider, reason, UpdatedAtUtc));
     }
 
     // Degraded -> Syncing (RetrySyncTriggered).
@@ -151,6 +152,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
         Status = PractitionerIntegrationStatus.Syncing;
         DegradeReason = null;
         Touch();
+        AddDomainEvent(new PractitionerIntegrationSyncRetried(ActorId, Id, Provider, UpdatedAtUtc));
     }
 
     // Connected|Degraded|Failed -> Disconnected (RevokeAccess: user-initiated or GDPR erasure). Idempotent
@@ -180,6 +182,7 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
 
         Status = PractitionerIntegrationStatus.Disconnected;
         Touch();
+        AddDomainEvent(new PractitionerIntegrationDismissed(ActorId, Id, Provider, UpdatedAtUtc));
     }
 
     private void Touch() => UpdatedAtUtc = DateTimeOffset.UtcNow;

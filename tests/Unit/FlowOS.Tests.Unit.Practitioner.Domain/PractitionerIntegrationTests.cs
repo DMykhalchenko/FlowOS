@@ -100,6 +100,21 @@ public sealed class PractitionerIntegrationTests
         Assert.Equal("practitioner_integration.not_failed", ex.Message);
     }
 
+    // #5422 — for symmetry with MarkDegraded/RetrySync.
+    [Fact]
+    public void Dismiss_RaisesADismissedEvent()
+    {
+        var integration = CreateDisconnected();
+        integration.InitiateOAuth();
+        integration.MarkOAuthFailed();
+
+        integration.Dismiss();
+
+        var evt = Assert.Single(integration.DomainEvents.OfType<PractitionerIntegrationDismissed>());
+        Assert.Equal(integration.ActorId, evt.ActorId);
+        Assert.Equal(integration.Id, evt.IntegrationId);
+    }
+
     private static PractitionerIntegration CreateConnected()
     {
         var integration = CreateDisconnected();
@@ -192,6 +207,25 @@ public sealed class PractitionerIntegrationTests
         Assert.Equal(IntegrationFailureReason.RefreshFailed, integration.DegradeReason);
     }
 
+    // #5422 — MarkDegraded raised no domain event, so nothing (an IOutboxEventHandler, and eventually a
+    // practitioner-facing notification) could ever react to a sync going Degraded; the practitioner had
+    // no way to learn about it short of opening Settings themselves. This only adds the event — no
+    // consumer is wired yet.
+    [Fact]
+    public void MarkDegraded_RaisesADegradedEventCarryingTheReason()
+    {
+        var integration = CreateConnected();
+        integration.StartSync();
+
+        integration.MarkDegraded(IntegrationFailureReason.RefreshFailed);
+
+        var evt = Assert.Single(integration.DomainEvents.OfType<PractitionerIntegrationDegraded>());
+        Assert.Equal(integration.ActorId, evt.ActorId);
+        Assert.Equal(integration.Id, evt.IntegrationId);
+        Assert.Equal(PractitionerIntegrationProvider.GoogleCalendar, evt.Provider);
+        Assert.Equal(IntegrationFailureReason.RefreshFailed, evt.Reason);
+    }
+
     [Fact]
     public void RetrySync_FromDegraded_ReturnsToSyncing()
     {
@@ -223,6 +257,22 @@ public sealed class PractitionerIntegrationTests
 
         var ex = Assert.Throws<InvalidOperationException>(integration.RetrySync);
         Assert.Equal("practitioner_integration.not_degraded", ex.Message);
+    }
+
+    // #5422 — for symmetry with MarkDegraded: a subscriber that reacts to a sync going bad should also
+    // be able to react to it recovering.
+    [Fact]
+    public void RetrySync_RaisesASyncRetriedEvent()
+    {
+        var integration = CreateConnected();
+        integration.StartSync();
+        integration.MarkDegraded(IntegrationFailureReason.ProviderError);
+
+        integration.RetrySync();
+
+        var evt = Assert.Single(integration.DomainEvents.OfType<PractitionerIntegrationSyncRetried>());
+        Assert.Equal(integration.ActorId, evt.ActorId);
+        Assert.Equal(integration.Id, evt.IntegrationId);
     }
 
     [Fact]
@@ -305,7 +355,14 @@ public sealed class PractitionerIntegrationTests
     [Fact]
     public void DomainEvents_NeverCarryAnOAuthCredentialTypedProperty()
     {
-        var eventTypes = new[] { typeof(PractitionerIntegrationConnected), typeof(PractitionerIntegrationRevoked) };
+        var eventTypes = new[]
+        {
+            typeof(PractitionerIntegrationConnected),
+            typeof(PractitionerIntegrationRevoked),
+            typeof(PractitionerIntegrationDegraded),
+            typeof(PractitionerIntegrationSyncRetried),
+            typeof(PractitionerIntegrationDismissed),
+        };
 
         foreach (var eventType in eventTypes)
         {
