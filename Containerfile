@@ -120,7 +120,11 @@ RUN apt-get update \
 COPY --from=build /app/publish ./
 
 # Static OCI labels. image.source links the GHCR package to the repo (inherits visibility/access,
-# surfaces it on the repo page); version/revision/created are added per-build by `deploy build`.
+# surfaces it on the repo page). version/revision/created are NOT declared here — each differs on
+# every build, which a LABEL instruction can't express — and are instead passed as --label flags by
+# the staging deploy's container-build step (DeployStepBuilder/OciLabelArgs, flowos-ops#1952),
+# alongside the existing --build-arg VERSION. A `podman build` run by hand, outside that pipeline,
+# will therefore carry only the five labels below.
 LABEL org.opencontainers.image.source="https://github.com/DMykhalchenko/FlowOS" \
       org.opencontainers.image.url="https://github.com/DMykhalchenko/FlowOS" \
       org.opencontainers.image.title="FlowOS Web" \
