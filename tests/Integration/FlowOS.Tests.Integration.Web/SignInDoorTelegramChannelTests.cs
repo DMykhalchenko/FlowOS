@@ -205,6 +205,43 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
         Assert.Single(_factory.Bot.Sent);
     }
 
+    // #5416 — the truly-empty case, distinct from the test above. There, a bound number really CAN
+    // still succeed while SMS is down, so the silence protects a real answer that varies by number.
+    // Here neither channel exists at all: `ResolveActiveTelegramChatIdAsync` returns null for every
+    // number once the bot itself is unconfigured (it never even queries bindings), so a bound number
+    // and an unbound one land in the identical SMS branch and get the identical refusal. That
+    // uniformity is what DEC-122 ruling 7's closing note says is safe to say out loud — "no channel
+    // configured on this stand at all" is a fact about the STAND, not about any number — and this
+    // asserts the door already does, via the `!botConfigured` branch `HandlePhoneDoorSend` has carried
+    // since #5278. What was missing was this test: on prod (12 of 13 accounts, no binding, SMS
+    // unconfigured until flowos-ops#1958) the code path exercised here was never proven to answer with
+    // `otp_unavailable` rather than a `phase=code` screen with nothing behind it.
+    [Fact]
+    public async Task WithNeitherChannelConfigured_TheDoorSaysSoInsteadOfPresentingACodeScreen_ForEveryNumber()
+    {
+        var bound = AccountPhoneKey.Create("+380671234611");
+        var unbound = AccountPhoneKey.Create("+380671234612");
+        await CreateAccountAsync(bound, telegramChatId: 900_011);
+        await CreateAccountAsync(unbound, telegramChatId: null);
+
+        _factory.Bot.IsConfigured = false;
+        _factory.Sms.IsConfigured = false;
+
+        using var client = NewClient();
+        var boundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", bound.Value));
+        var unboundResponse = await PostAsync(client, DoorSend, ("PhoneNumber", unbound.Value));
+
+        foreach (var response in new[] { boundResponse, unboundResponse })
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.DoesNotContain("phase=code", response.Headers.Location!.OriginalString);
+            Assert.Contains("error=otp_unavailable", response.Headers.Location!.OriginalString);
+        }
+
+        Assert.Empty(_factory.Bot.Sent);
+        Assert.Empty(_factory.Sms.Sent);
+    }
+
     // The other half of the same rule: a chat the bot can no longer reach (blocked, or the Telegram
     // account deleted) must not be visible — but is no longer a dead end. This pinned the OLD ruling
     // (no fallback at all) until #5300/DEC-122 ruling 6: the owner settled that ruling 3's prohibition is
