@@ -2751,7 +2751,13 @@
     <value>Пароль, щоб підтвердити</value>
   </data>
   <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
-    <value>Змінити пошту</value>
+    <value>Змінити</value>
+  </data>
+  <data name="SecuritySettings.CancelEmailChange" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="SecuritySettings.ConfirmEmailChange" xml:space="preserve">
+    <value>Підтвердити</value>
   </data>
   <data name="SecuritySettings.EmailNotConfirmed" xml:space="preserve">
     <value>Цю адресу ще не підтверджено.</value>

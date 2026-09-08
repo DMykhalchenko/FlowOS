@@ -114,6 +114,19 @@ not because they mean anything about security. What stays here does so on the ow
   `<FlowLineField Name="Email" Type="email">` pre-filled with the current address and a
   `.sec-edit` submit — the same shape the Password block below already uses inside this component.
 
+  **Header-row trigger + progressive disclosure (FlowOS#5378).** The field and its `.sec-email-head`
+  wrapper hold a `.sec-edit.sec-email-toggle` button (label «Змінити»/«Скасувати», `ToggleEmailEditing`)
+  beside the FlowLineField, at the SAME row as the field rather than trailing the form. Clicking it flips
+  `_emailEditing` and reveals the password-confirm step + `.sec-email-submit` («Підтвердити») below;
+  collapsed by default. **Why:** the password/submit step used to render directly under the *password*
+  field with only the resend note between it and Email, so «Змінити пошту» read as the password field's
+  own button rather than Email's — proximity is what a person reads as ownership, and the button visually
+  belonged to the wrong control (owner's own live screenshot, #5378). The confirm/resend note (below)
+  moved to sit directly under the header row for the same reason, ahead of the now-collapsed password
+  step — see `ShowResendConfirmation` in *Resend confirmation* below, which now also gates the hidden
+  `resend-confirmation` `<form>` itself (previously unconditional) so a confirmed account never carries a
+  live resend endpoint in its markup at all.
+
   **The row asks for the current password, and this is the strictest gate in the section.** It is not
   symmetry with Password below — it is stricter than it looks, because this write moves the **login
   identifier**. Without it, a session an attacker merely holds is a complete and irreversible takeover
@@ -163,11 +176,20 @@ not because they mean anything about security. What stays here does so on the ow
   index and surface as a `DbUpdateException` — a 500 where the person should read «Ця пошта вже зайнята».
   `ClassifyEmailFailure` still nets `DuplicateUserName` to `email_taken` as a backstop.
 
-- **Resend confirmation** (FlowOS#5015) — a line directly UNDER the email row, the same shape as the
-  phone's verification note above it (#4823) and for the same reason: it is a fact about that row.
-  Rendered **only while `EmailConfirmed` is false**; a confirmed address shows a quiet confirmation line
-  and no action. The action is a native POST to `/account/resend-confirmation` — no payload at all, since
-  the address is the signed-in account's own.
+- **Resend confirmation** (FlowOS#5015) — a line directly UNDER the email header row (FlowOS#5378 moved it
+  ahead of the now-collapsed password/submit step so it stays adjacent to the field it's a fact about,
+  rather than trailing after the whole form), the same shape as the phone's verification note above it
+  (#4823) and for the same reason. Gated by `ShowResendConfirmation` (`!string.IsNullOrWhiteSpace(_email)
+  && !_emailConfirmed`) — a confirmed address shows a quiet confirmation line and no action. **The
+  predicate now also gates the hidden `resend-confirmation` `<form>` itself** (FlowOS#5378 — it used to
+  render unconditionally alongside the note; the two could not previously drift apart in practice since
+  they shared one `@if`, but hoisting the hidden form outside `<form class="sec-email">` — to avoid an
+  illegal nested `<form>` once the note moved inside the change-email form — split them into two
+  call sites, so both now read the same computed property rather than duplicating the raw condition).
+  The action is a native POST to `/account/resend-confirmation` — no payload at all, since the address is
+  the signed-in account's own; the button reaches it via an explicit `form="resend-confirmation"`
+  attribute rather than ambient nesting (a `<form>` cannot itself nest inside another, but a button can
+  still explicitly own one that isn't its DOM ancestor).
 
   **It is authenticated, and that is a design decision rather than a convenience.** An anonymous resend
   endpoint necessarily takes an address as input, which makes it both an account-enumeration oracle and a
