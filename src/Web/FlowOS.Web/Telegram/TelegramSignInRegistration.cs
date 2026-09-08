@@ -6,6 +6,7 @@ using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Telegram;
@@ -75,6 +76,27 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // locked out every pre-existing account on prod the moment the phone door replaced the email one.
         if (await _userManager.FindByNameAsync(phoneKey.Value).ConfigureAwait(false) is { } existing)
             return await AdoptAsync(existing, code, telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
+
+        // #5400 — the lookup above sees only accounts KEYED by the phone, which since #5135 means
+        // `UserName`. An account created BEFORE that keeps an email-shaped UserName, and
+        // ActorPhoneVerification (#4788) sets its PhoneNumber without ever renaming it — so such an
+        // account is invisible above while holding the very number Telegram has just vouched for.
+        //
+        // Creating a second account there is worse than refusing. The person lands in an empty account
+        // while their real one still answers to the same number, and NOTHING reports it: there is no
+        // unique constraint on PhoneNumber (#5135 relies on Identity's NormalizedUserName index instead),
+        // and from the browser the sign-in simply succeeds. Refusing is recoverable — the account needs
+        // its UserName migrated to the phone key, and until then this says so out loud.
+        if (await _userManager.Users
+                .AnyAsync(u => u.PhoneNumber == phoneKey.Value && u.PhoneNumberConfirmed, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            _logger.LogWarning(
+                "A Telegram sign-in vouched for a number already CONFIRMED on an account whose key is not "
+                + "that number; refusing rather than creating a second account. That account predates "
+                + "#5135 and needs its UserName migrated to the phone key");
+            return false;
+        }
 
         var user = FlowOSUser.CreatePlatformUser(phoneKey);
         user.PhoneNumberConfirmed = true;

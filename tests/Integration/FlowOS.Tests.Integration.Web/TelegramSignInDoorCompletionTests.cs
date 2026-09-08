@@ -399,6 +399,82 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
             cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
     }
 
+    /// #5400 — the case #5397's lookup cannot see. An account created before #5135 keeps an
+    /// email-shaped UserName, and ActorPhoneVerification (#4788) sets its PhoneNumber without renaming
+    /// it — so it is invisible to FindByNameAsync while holding the very number Telegram vouches for.
+    /// Creating a second account there is worse than refusing: the person lands in an empty account
+    /// while their real one still answers to the same number, and nothing reports it.
+    ///
+    /// Asserted by COUNTING accounts, not by reading the redirect: a duplicate is invisible from the
+    /// browser — the sign-in succeeds either way, which is exactly why this shipped unnoticed.
+    [Fact]
+    public async Task AConfirmedPhoneOnAnEmailKeyedAccount_DoesNotProduceASecondAccount()
+    {
+        const long telegramUserId = TelegramUserId + 99;
+        const string phone = "+380671230099";
+        await CreateEmailKeyedAccountWithConfirmedPhoneAsync("legacy.person@example.com", phone);
+
+        var before = await CountAccountsWithPhoneAsync(phone);
+        Assert.Equal(1, before);
+
+        // The fixture is the premise, so it is asserted rather than assumed: read back from a FRESH
+        // scope that the legacy row really is confirmed and really is not keyed by the phone. A helper
+        // whose Update silently did not stick would make the guard correctly do nothing, and the test
+        // would then be measuring the fixture instead of the code.
+        using (var check = _factory.Services.CreateScope())
+        {
+            var us = check.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var key = AccountPhoneKey.Create(phone).Value;
+            var legacy = us.Users.Single(u => u.PhoneNumber == key);
+            Assert.True(legacy.PhoneNumberConfirmed, "фикстура не применилась: PhoneNumberConfirmed=false");
+            Assert.NotEqual(key, legacy.UserName);
+            Assert.Null(await us.FindByNameAsync(key));
+        }
+
+        using var client = NewClient();
+        var started = await client.PostAsync(Start, Empty());
+        var waiting = started.Headers.Location!.OriginalString;
+        var page = await (await client.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var number = ConfirmationNumberOn(page);
+
+        await PressStartInTelegramAsync(client, CodeOf(waiting), telegramUserId);
+        await SendConfirmationNumberAsync(client, number, telegramUserId);
+        await ShareContactAsync(client, phone, telegramUserId);
+
+        // The whole point: still ONE account holding that number.
+        Assert.Equal(1, await CountAccountsWithPhoneAsync(phone));
+    }
+
+    /// The shape #5135 left behind: the phone lives in PhoneNumber, confirmed, while UserName is still
+    /// the email. Not producible through any door today — only through an account that predates it.
+    private async Task CreateEmailKeyedAccountWithConfirmedPhoneAsync(string email, string phone)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(phone));
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+
+        // Rename AFTER creation, because CreatePlatformUser cannot construct a non-phone key at all
+        // (#5135 made that impossible on purpose) — the legacy row is reached by editing, not building.
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.Email = email;
+        user.PhoneNumber = AccountPhoneKey.Create(phone).Value;
+        user.PhoneNumberConfirmed = true;
+        var updated = await users.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Description)));
+    }
+
+    private async Task<int> CountAccountsWithPhoneAsync(string phone)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var key = AccountPhoneKey.Create(phone).Value;
+        return users.Users.Count(u => u.PhoneNumber == key || u.UserName == key);
+    }
+
     /// An account that exists and is keyed by the phone, with NO Telegram binding — the shape
     /// <see cref="CreateBoundAccountAsync"/> cannot produce, and the one #5397 is about.
     private async Task<FlowOSUser> CreateUnboundAccountAsync(string phone)
