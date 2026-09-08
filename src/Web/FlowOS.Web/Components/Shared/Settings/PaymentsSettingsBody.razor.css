@@ -118,3 +118,19 @@
 .ps-actions-gap {
     gap: 16px;
 }
+
+/* ── One provider inside a multi-provider group (#5368) ──
+   The ONLINE group holds Monobank and LiqPay under a single heading and a single Pro lock, so each
+   provider needs a name of its own — but a quieter one than .ps-grp-head, which is the group's. No
+   rule line and no tonal step: the hairline already belongs to the group, and repeating it here would
+   read as two groups rather than one group with two rails. */
+.ps-sub + .ps-sub {
+    margin-top: 18px;
+}
+
+.ps-sub-head {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-2);
+    padding: 8px 0 2px;
+}

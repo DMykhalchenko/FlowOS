@@ -1,12 +1,23 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Платіжна система category body (#2141/#2347) — per-tenant "bring your own payment provider
    credential", the twin of TelegramSettingsBody's connect/disconnect shape (component-canon
-   §1.3/§2/§4a: tonal-hairline sections + FlowLineField, no boxed .flow-panel cards). One group per
-   provider (Monobank, LiqPay); not-connected shows a credential FlowLineField + Connect, connected
-   shows status line-rows + a masked-only payout editor + Rotate/Disconnect. Never renders
-   CredentialRef/plaintext or a raw IBAN/PAN anywhere (INV-PAY-010, INV-PAY-015) — the query DTO this
-   body reads from has no field for either. Shared verbatim between /admin/settings and
-   /practitioner/settings. *@
+   §1.3/§2/§4a: tonal-hairline sections + FlowLineField, no boxed .flow-panel cards). Not-connected
+   shows a credential FlowLineField + Connect, connected shows status line-rows + a masked-only payout
+   editor + Rotate/Disconnect. Never renders CredentialRef/plaintext or a raw IBAN/PAN anywhere
+   (INV-PAY-010, INV-PAY-015) — the query DTO this body reads from has no field for either. Shared
+   verbatim between /admin/settings and /practitioner/settings.
+
+   #5368 — the groups are ordered by what the studio can act on, not by the provider enum's ordinals:
+   Фіскальні чеки → Час оплати → Пробне заняття → Термінал → Онлайн-оплати. The rails come last because
+   they are the part that costs money; the terminal comes before them because it is free forever
+   (#4337) and is the one rail a studio on the free plan can actually connect.
+
+   And the ONLINE rails are ONE group behind ONE «Розблокувати» (#5368). The lock used to live inside
+   the per-provider loop, so a studio without Pro met the same header, the same intro and the same
+   AssistRow twice in a row — Monobank then LiqPay — because a single decision ("accepting money online
+   is Pro") was being rendered once per provider that decision applies to. A third online acquirer
+   would have made it three. The decision belongs to the RAIL (`PaymentProviderRail.IsOnline`), so it
+   is taken once, and the providers are what sits behind it. *@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
@@ -28,12 +39,100 @@
 }
 else
 {
-    @foreach (var provider in _providers)
-    {
-        var row = _rows[provider];
-        <section class="ps-grp" aria-label="@ProviderLabel(provider)">
-            <div class="ps-grp-head"><span class="lbl">@ProviderLabel(provider)</span><span class="rule" aria-hidden="true"></span></div>
+@* The order is deliberate and is the point of #5368 — see the header note. Each block is a settings
+   group in the shared tonal-hairline shape (component-canon §4a); only the ONLINE group holds more
+   than one thing, because its providers share one entitlement decision. *@
+@* #4545 — studio-only. These write TenantPaymentPolicy / TrialClassPolicy and the billing email, all
+   keyed by tenant, and every handler UPSERTs — so rendering them to a viewer with no tenant let a
+   single dropdown touch create a policy row owned by TenantId(Guid.Empty). Harmless-looking until
+   something reads policies back and finds one belonging to no studio. *@
+@if (Tenant is not null)
+{
+    @* #4304 — where FlowOS's own platform-subscription fiscal receipt (rro_info.delivery_emails) is
+       mailed. FIRST since #5368: it is the studio's own address, it is always editable, and it is the
+       one row here that has nothing to do with any provider. *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.BillingEmailHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.BillingEmailIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_billingEmailMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_billingEmailMessage</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(_billingEmailError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_billingEmailError</p>
+        }
+        <FlowLineField Label="@Shared["PaymentsSettings.BillingEmailLabel"].Value"
+                       Name="billing-contact-email"
+                       Type="email"
+                       Value="@_billingEmailInput"
+                       OnValueChange="@(e => { _billingEmailInput = e.Value?.ToString() ?? string.Empty; _billingEmailMessage = null; })" />
+        <div class="ps-actions">
+            <FlowButton Text="@(_billingEmailBusy ? Shared["PaymentsSettings.BillingEmailSaving"] : Shared["PaymentsSettings.BillingEmailSave"])"
+                        Disabled="@_billingEmailBusy"
+                        Click="SaveBillingEmailAsync" />
+        </div>
+    </section>
 
+    @* #2949 — studio-wide booking payment-timing policy (required/optional/off). *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_timingMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
+        }
+        <FlowSelect Label="@Shared["PaymentsSettings.TimingLabel"].Value"
+                    Name="payment-timing"
+                    Options="TimingOptions"
+                    @bind-Value="_timingValue"
+                    @bind-Value:after="OnTimingChangedAsync" />
+    </section>
+
+    @* #3262/#3643 — provider trial toggle for newcomers. Off/Free/Discounted; Discounted reveals a
+       price field (Feature B). *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_trialMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(_trialError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_trialError</p>
+        }
+        <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
+                    Name="trial-class"
+                    Options="TrialOptions"
+                    @bind-Value="_trialValue" />
+        @if (_trialValue == TrialDiscounted)
+        {
+            <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
+                           Name="trial-price"
+                           Type="text"
+                           inputmode="decimal"
+                           Value="@_trialPriceText"
+                           OnValueChange="@(e => _trialPriceText = e.Value?.ToString() ?? string.Empty)" />
+        }
+        <div class="ps-actions">
+            <FlowButton Text="@(_trialBusy ? Shared["PaymentsSettings.TrialSaving"] : Shared["PaymentsSettings.TrialSave"])"
+                        Disabled="@(_trialBusy || (_trialValue == TrialDiscounted && !TrialPriceValid))"
+                        Click="OnTrialChangedAsync" />
+        </div>
+    </section>
+}
+
+@* In-person rails — PrivatBank's «Термінал» today. NOT gated (owner ruling 2026-08-23 on PR #4340):
+   a card handed over at the desk is «Оплата в студії» in plastic instead of cash, which is the free
+   plan's defining capability, so pricing it would charge for the free plan itself. One group per
+   provider, its own name as the heading — there is one decision per provider here, unlike the online
+   rail below. *@
+@foreach (var provider in _providers.Where(p => !p.IsOnline()))
+{
+    var row = _rows[provider];
+    <section class="ps-grp" aria-label="@ProviderLabel(provider)">
+        <div class="ps-grp-head"><span class="lbl">@ProviderLabel(provider)</span><span class="rule" aria-hidden="true"></span></div>
             @if (!string.IsNullOrWhiteSpace(row.Message))
             {
                 <p class="flow-inline-message @(row.IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@row.Message</p>
@@ -110,21 +209,126 @@ else
                     <button class="ps-row-action destructive" disabled="@row.IsBusy" @onclick="() => DisconnectAsync(provider)">@(row.IsBusy ? Shared["PaymentsSettings.Disconnecting"] : Shared["PaymentsSettings.Disconnect"])</button>
                 </div>
             }
-            else if (!_isPro && provider.IsOnline())
+            else
             {
-                @* #4337 — Free subject, ONLINE provider: the capability stays VISIBLE (header + intro), its
-                   connect action is locked behind Pro (owner decision 2026-08-23, #4333 — «Оплата в студії»
-                   stays available on Free, and PrivatBank's «Термінал» IS paying at the studio, so that
-                   provider is not gated at all — owner ruling on the PR). One AssistRow on the shared row-law (component-canon §6a), the same affordance and
-                   the same destination SubscriptionSettingsBody's own Free state uses in this ring — not a
-                   second upgrade pattern. The masked credential fields are ABSENT rather than rendered
-                   disabled: a dead password input invites pasting a live merchant secret into a control that
-                   cannot save it. The real refusal lives in PaymentProviderConnectionsClient.ConnectAsync. *@
                 <p class="ps-intro">@ConnectIntro(provider)</p>
-                <AssistRow Icon="lock_open"
-                           Title="@Shared["PaymentsSettings.ProLockedTitle"]"
-                           Detail="@Shared["PaymentsSettings.ProLockedDetail"]"
-                           Href="@UpgradeHref" />
+                <FlowLineField Label="@CredentialLabel(provider)"
+                               Name="@($"connect-{provider}")"
+                               Type="password"
+                               Value="@row.CredentialInput"
+                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
+                   #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
+                @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
+                {
+                    <FlowLineField Label="@connectSecondaryLabel"
+                                   Name="@($"connect-{provider}-key")"
+                                   Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                   Value="@row.SecondaryInput"
+                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                }
+                <div class="ps-actions">
+                    <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
+                                Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                Click="@(() => ConnectAsync(provider))" />
+                </div>
+            }
+    </section>
+}
+
+@* Online rails — ONE group, ONE lock (#5368). The entitlement question is about the RAIL, so it is
+   asked once here rather than once per provider inside the loop, which is what produced two identical
+   «Розблокувати Pro» rows in a row for every studio on the free plan.
+
+   An already-connected provider still renders in full even without Pro, and Від'єднати stays enabled:
+   the downgrade law keeps existing data readable and a studio must never be trapped in a provider
+   (#4337). So the lock covers what is NOT connected, and the connected blocks sit above it. *@
+@if (_providers.Any(p => p.IsOnline()))
+{
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.OnlineHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.OnlineHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.OnlineIntro"]</p>
+
+        @foreach (var provider in _providers.Where(p => p.IsOnline() && (_isPro || IsConnected(p))))
+        {
+            var row = _rows[provider];
+            <div class="ps-sub">
+                <div class="ps-sub-head">@ProviderLabel(provider)</div>
+            @if (!string.IsNullOrWhiteSpace(row.Message))
+            {
+                <p class="flow-inline-message @(row.IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@row.Message</p>
+            }
+
+            @if (row.Connection is { Status: "Connected" } connection)
+            {
+                <div class="ps-rows">
+                    <div class="ps-row">
+                        <span class="k">@Shared["PaymentsSettings.State"]</span>
+                        <span class="v">@Shared["PaymentsSettings.StateConnected"]</span>
+                    </div>
+                    <div class="ps-row">
+                        <span class="k">@Shared["PaymentsSettings.Payout"]</span>
+                        <span class="v">@(connection.PayoutMaskedAccountDisplay ?? Shared["PaymentsSettings.PayoutEmpty"].Value)</span>
+                        <button class="ps-row-action" @onclick="() => TogglePayoutEditor(provider)">@Shared[connection.PayoutMaskedAccountDisplay is null ? "PaymentsSettings.PayoutAdd" : "PaymentsSettings.PayoutChange"]</button>
+                    </div>
+                </div>
+
+                @if (row.ShowPayoutEditor)
+                {
+                    <div class="ps-payout-editor">
+                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
+                                       Name="@($"payout-masked-{provider}")"
+                                       Value="@row.PayoutMaskedInput"
+                                       OnValueChange="@(e => row.PayoutMaskedInput = e.Value?.ToString() ?? string.Empty)" />
+                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutRecipientLabel"].Value"
+                                       Name="@($"payout-recipient-{provider}")"
+                                       Value="@row.PayoutRecipientInput"
+                                       OnValueChange="@(e => row.PayoutRecipientInput = e.Value?.ToString() ?? string.Empty)" />
+                        <div class="ps-actions">
+                            <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.PayoutSaving"] : Shared["PaymentsSettings.PayoutSave"])"
+                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput))"
+                                        Click="@(() => SavePayoutAsync(provider))" />
+                        </div>
+                    </div>
+                }
+
+                @if (row.ShowRotateField)
+                {
+                    <div class="ps-rotate-editor">
+                        <FlowLineField Label="@CredentialLabel(provider)"
+                                       Name="@($"rotate-{provider}")"
+                                       Type="password"
+                                       Value="@row.CredentialInput"
+                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                        @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
+                        {
+                            <FlowLineField Label="@rotateSecondaryLabel"
+                                           Name="@($"rotate-{provider}-key")"
+                                           Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                           Value="@row.SecondaryInput"
+                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                        }
+                        <div class="ps-actions">
+                            <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
+                                        Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                        Click="@(() => RotateAsync(provider))" />
+                        </div>
+                    </div>
+                }
+
+                @if (!_isPro && provider.IsOnline())
+                {
+                    @* #4337 — a connection made while Pro keeps working after a downgrade, and Від'єднати stays
+                       enabled (a studio must never be trapped in a provider). But on Free it is a ONE-WAY door:
+                       reconnecting IS connecting, which is the thing this plan cannot do — so the row says so
+                       before the click rather than after it. *@
+                    <p class="ps-intro">@Shared["PaymentsSettings.ProLockedDisconnectFinal"]</p>
+                }
+
+                <div class="ps-actions ps-actions-gap">
+                    <button class="ps-row-action" disabled="@row.IsBusy" @onclick="() => ToggleRotateField(provider)">@Shared["PaymentsSettings.Rotate"]</button>
+                    <button class="ps-row-action destructive" disabled="@row.IsBusy" @onclick="() => DisconnectAsync(provider)">@(row.IsBusy ? Shared["PaymentsSettings.Disconnecting"] : Shared["PaymentsSettings.Disconnect"])</button>
+                </div>
             }
             else
             {
@@ -150,88 +354,23 @@ else
                                 Click="@(() => ConnectAsync(provider))" />
                 </div>
             }
-        </section>
-    }
-
-    @* #2949 — studio-wide booking payment-timing policy (required/optional/off), placed after the
-       per-provider connections. Kept a plain ps-grp section so it reads as one more settings group. *@
-@* #4545 — studio-only, gated like the billing-email group below. These write TenantPaymentPolicy and
-   TrialClassPolicy, both keyed by tenant, and both handlers UPSERT — so rendering them to a viewer with
-   no tenant let a single dropdown touch create a policy row owned by TenantId(Guid.Empty). Harmless-
-   looking until something reads policies back and finds one belonging to no studio. *@
-@if (Tenant is not null)
-{
-    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
-        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="ps-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
-        @if (!string.IsNullOrWhiteSpace(_timingMessage))
-        {
-            <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
-        }
-        <FlowSelect Label="@Shared["PaymentsSettings.TimingLabel"].Value"
-                    Name="payment-timing"
-                    Options="TimingOptions"
-                    @bind-Value="_timingValue"
-                    @bind-Value:after="OnTimingChangedAsync" />
-    </section>
-
-    @* #3262/#3643 — provider trial toggle for newcomers, placed after the payment-timing control as one
-       more settings group. Off/Free/Discounted; Discounted reveals a price field (Feature B). *@
-    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
-        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="ps-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
-        @if (!string.IsNullOrWhiteSpace(_trialMessage))
-        {
-            <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
-        }
-        @if (!string.IsNullOrWhiteSpace(_trialError))
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="status">@_trialError</p>
-        }
-        <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
-                    Name="trial-class"
-                    Options="TrialOptions"
-                    @bind-Value="_trialValue" />
-        @if (_trialValue == TrialDiscounted)
-        {
-            <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
-                           Name="trial-price"
-                           Type="text"
-                           inputmode="decimal"
-                           Value="@_trialPriceText"
-                           OnValueChange="@(e => _trialPriceText = e.Value?.ToString() ?? string.Empty)" />
-        }
-        <div class="ps-actions">
-            <FlowButton Text="@(_trialBusy ? Shared["PaymentsSettings.TrialSaving"] : Shared["PaymentsSettings.TrialSave"])"
-                        Disabled="@(_trialBusy || (_trialValue == TrialDiscounted && !TrialPriceValid))"
-                        Click="OnTrialChangedAsync" />
-        </div>
-    </section>
-
-    @* #4304 — studio instance only (Tenant param set): where FlowOS's own platform-subscription fiscal
-       receipt (LiqPay rro_info.delivery_emails) is mailed. Placed here, not on the read-only «Підписка»
-       tab (docs/ui/pages/admin/settings/spec.md §Фіскальні чеки). *@
-    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
-            <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.BillingEmailHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-            <p class="ps-intro">@Shared["PaymentsSettings.BillingEmailIntro"]</p>
-            @if (!string.IsNullOrWhiteSpace(_billingEmailMessage))
-            {
-                <p class="flow-inline-message flow-inline-message-success" role="status">@_billingEmailMessage</p>
-            }
-            @if (!string.IsNullOrWhiteSpace(_billingEmailError))
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_billingEmailError</p>
-            }
-            <FlowLineField Label="@Shared["PaymentsSettings.BillingEmailLabel"].Value"
-                           Name="billing-contact-email"
-                           Type="email"
-                           Value="@_billingEmailInput"
-                           OnValueChange="@(e => { _billingEmailInput = e.Value?.ToString() ?? string.Empty; _billingEmailMessage = null; })" />
-            <div class="ps-actions">
-                <FlowButton Text="@(_billingEmailBusy ? Shared["PaymentsSettings.BillingEmailSaving"] : Shared["PaymentsSettings.BillingEmailSave"])"
-                            Disabled="@_billingEmailBusy"
-                            Click="SaveBillingEmailAsync" />
             </div>
+        }
+
+        @if (!_isPro && _providers.Any(p => p.IsOnline() && !IsConnected(p)))
+        {
+            @* #4337 — the capability stays VISIBLE (this group's heading and intro are above), its
+               connect action is locked behind Pro. One AssistRow on the shared row-law
+               (component-canon §6a) — the same affordance and the same destination
+               SubscriptionSettingsBody's own free state uses in this ring, not a second upgrade
+               pattern. The masked credential fields are ABSENT rather than rendered disabled: a dead
+               password input invites pasting a live merchant secret into a control that cannot save
+               it. The real refusal lives in PaymentProviderConnectionsClient.ConnectAsync. *@
+            <AssistRow Icon="lock_open"
+                       Title="@Shared["PaymentsSettings.ProLockedTitle"]"
+                       Detail="@Shared["PaymentsSettings.ProLockedDetail"]"
+                       Href="@UpgradeHref" />
+        }
     </section>
 }
 }
@@ -317,6 +456,12 @@ else
     // (Host) policy, and an independent practitioner holds Teacher. The public /pricing page is the plan
     // comparison they can reach.
     private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
+
+    // #5368 — "connected" is what decides whether an online provider renders in full on the free plan and
+    // whether the group still owes a lock. Kept as one predicate rather than repeated inline: the two reads
+    // must never drift, or a studio could meet both a full connect form and the lock that forbids it.
+    private bool IsConnected(PaymentProvider provider)
+        => _rows.TryGetValue(provider, out var row) && row.Connection is { Status: "Connected" };
 
     private bool TrialPriceValid =>
         decimal.TryParse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
