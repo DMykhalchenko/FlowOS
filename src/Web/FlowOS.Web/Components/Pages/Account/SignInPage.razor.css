@@ -304,6 +304,11 @@
     align-items: center;
     gap: 11px;
     width: 100%;
+    /* Two of these rows render as <button>, two as <a> — only the buttons carry UA chrome
+       (border, appearance), which is why the passkey/email rows showed a box the Google/
+       Facebook rows never had. */
+    appearance: none;
+    border: none;
     background: transparent;
     text-decoration: none;
     padding: 12px 6px;
@@ -311,6 +316,7 @@
     font-size: 13.5px;
     font-weight: 500;
     color: var(--sumi);
+    cursor: pointer;
     position: relative;
     transition: color .12s ease;
 }
