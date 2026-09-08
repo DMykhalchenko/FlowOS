@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 
@@ -37,15 +38,18 @@ internal sealed class MonobankBillingPublicKeyCache : IMonobankBillingPublicKeyC
 
     private readonly IHttpClientFactory _clients;
     private readonly TimeProvider _time;
+    private readonly PlatformBillingOptions _options;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private string? _pem;
     private DateTimeOffset _fetchedAt;
 
-    public MonobankBillingPublicKeyCache(IHttpClientFactory clients, TimeProvider time)
+    public MonobankBillingPublicKeyCache(
+        IHttpClientFactory clients, TimeProvider time, IOptions<PlatformBillingOptions> options)
     {
         _clients = clients;
         _time = time;
+        _options = options.Value;
     }
 
     public async Task<string> GetPublicKeyAsync(CancellationToken cancellationToken)
@@ -63,6 +67,7 @@ internal sealed class MonobankBillingPublicKeyCache : IMonobankBillingPublicKeyC
 
             var http = _clients.CreateClient(HttpClientName);
             using var request = new HttpRequestMessage(HttpMethod.Get, "api/merchant/pubkey");
+            request.Headers.Add("X-Token", MerchantToken());
             using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException("platform.billing.public_key_unavailable");
@@ -98,6 +103,11 @@ internal sealed class MonobankBillingPublicKeyCache : IMonobankBillingPublicKeyC
     // The gate is held for the process's lifetime (this is a singleton); disposing it is the container's
     // job on shutdown, and declaring so is what keeps CA1001 honest rather than suppressed.
     public void Dispose() => _gate.Dispose();
+
+    private string MerchantToken()
+        => string.IsNullOrWhiteSpace(_options.MonobankToken)
+            ? throw new InvalidOperationException("platform.billing.provider_not_configured")
+            : _options.MonobankToken;
 
     private sealed record PublicKeyResponse([property: JsonPropertyName("key")] string? Key);
 }
