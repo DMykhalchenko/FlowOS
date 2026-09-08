@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Places;
@@ -93,7 +95,8 @@ public static class AccountEndpoints
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
            .AllowAnonymous()
-           .DisableAntiforgery();
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-password-reset");
 
         // #5225/DEC-120 ruling 3 — the SMS half of the same door. Two routes rather than one with a
         // Method parameter, for the reason #5143 already split its own two phases: an SMS send and a
@@ -852,18 +855,49 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleForgotPassword(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        IPasswordResetMailer mailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
-        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request,
-        CancellationToken cancellationToken)
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request)
     {
         if (!string.IsNullOrWhiteSpace(request.Email))
         {
             var user = await userManager.FindByEmailAsync(request.Email.Trim());
             if (user is not null)
             {
-                var token = await userManager.GeneratePasswordResetTokenAsync(user);
-                await mailer.SendAsync(user.Email!, token, ResolveAccountBaseUrl(ctx.Request, configuration), cancellationToken);
+                // #5249 — the token and the SMTP round-trip used to happen HERE, on the request thread,
+                // and only for an address that exists. That made the response's DURATION the oracle its
+                // BODY was written to deny: measured from outside staging, a median of 0.53s registered
+                // against 0.16s unregistered over seven interleaved pairs, the two sets not overlapping
+                // at all. Everything after the lookup is handed to the deferred queue instead, so this
+                // branch and the empty one now differ by microseconds.
+                //
+                // The base URL is resolved HERE because it is read off the request, which is gone by the
+                // time the work runs. The user is re-read by id inside the work's own scope for the
+                // mirror-image reason: this scope's UserManager is disposed with the request.
+                var baseUrl = ResolveAccountBaseUrl(ctx.Request, configuration);
+                var userId = user.Id;
+
+                // The CULTURE is captured here for the same reason the base URL is. The mailer composes
+                // its subject and body through IStringLocalizer, i.e. off the ambient culture, which the
+                // request localization middleware sets per request and a pooled background thread does
+                // not have — so without this the letter that used to arrive in the visitor's language
+                // would arrive in the process's. That is #4681's lesson exactly, and NotificationCulture
+                // is the same instrument it left behind.
+                var culture = CultureInfo.CurrentUICulture.Name;
+
+                deferredWork.Enqueue("account.password_reset_mail", async (services, ct) =>
+                {
+                    using var rendering = NotificationCulture.Render(culture);
+
+                    var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+                    var deferredUser = await users.FindByIdAsync(userId.ToString());
+                    if (deferredUser is null)
+                        return;
+
+                    var token = await users.GeneratePasswordResetTokenAsync(deferredUser);
+                    await services.GetRequiredService<IPasswordResetMailer>()
+                                  .SendAsync(deferredUser.Email!, token, baseUrl, ct);
+                });
             }
         }
 
@@ -871,7 +905,8 @@ public static class AccountEndpoints
         // failed. The answer the page gives is deliberately independent of whether the address exists and
         // of whether the mail left the building; branching on either would turn this form into an oracle
         // for which addresses are registered. The failure is recorded in the log by the mailer, which is
-        // where an operator can act on it, and is not surfaced here.
+        // where an operator can act on it, and is not surfaced here. Since #5249 the independence covers
+        // the response's DURATION too, which this comment used to be silent about while the code leaked it.
         return Results.Redirect("/account/forgot-password?sent=true");
     }
 
@@ -895,12 +930,8 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleForgotPasswordPhone(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        SendPhoneVerificationCodeHandler sendHandler,
-        IPlatformTelegramBindingRepository telegramBindings,
-        IPlatformTelegramBotSender telegramSender,
-        ILoggerFactory loggerFactory,
-        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneRequest request,
-        CancellationToken cancellationToken)
+        IDeferredWork deferredWork,
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneRequest request)
     {
         // ReturnUrl is read from the form, never declared on the request record — the same trap #2168
         // (`Invite`) and #5205 (`FullName`) each hit on their own door. The form mapper treats a
@@ -919,62 +950,82 @@ public static class AccountEndpoints
         var user = await userManager.FindByNameAsync(phoneKey.Value);
         if (user is not null)
         {
-            try
-            {
-                // #5290/DEC-122 ruling 5 — Telegram verifies for free, SMS costs money. An account created
-                // through the Telegram door (TelegramSignInRegistration) is issued its PlatformTelegramBinding
-                // in the same operation that creates the user, so exactly the population DEC-120 wrote this
-                // SMS branch for is the population where the free channel is already guaranteed. Choose the
-                // channel here, before either send — the SMS command below stays untouched either way.
-                //
-                // An active binding's TelegramChatId is never null (Activate sets both in the same call,
-                // and ListActiveByActorAsync already filters to ActivatedAtUtc != null) — FirstOrDefault
-                // alone is the whole lookup, nothing further to guard against.
-                var activeBindings = await telegramBindings.ListActiveByActorAsync(
-                    PlatformActorId.From(user.Id), cancellationToken);
-                var binding = activeBindings.FirstOrDefault();
+            // #5249 — everything below runs AFTER this response, for the same reason the reset-mail half
+            // of this door defers its SMTP round-trip. A binding lookup plus a Telegram send plus a
+            // possible SMS fallback is work only a REGISTERED number causes, so leaving it on the request
+            // thread put the existence bit into the response's duration — the one question this door's
+            // single constant answer exists to refuse. Enqueuing costs microseconds, so a registered and
+            // an unregistered number now differ by the lookup above, which both of them pay.
+            //
+            // Nothing here needs the request: the number is a value, the actor is an id, and every
+            // service is resolved from the work's OWN scope because this one dies with the response.
+            var actorId = PlatformActorId.From(user.Id);
+            var registeredPhone = phoneKey;
 
-                // #5297 — checked BEFORE minting anything, not just relied on via SendAsync's return
-                // value: an unconfigured bot is a synchronous no-op with no I/O between it and the SMS
-                // fallback's own GetUtcNow(), which is exactly the shape that made two issued codes land
-                // within the same instant and race FindLatestAsync's ordering. The same guard
-                // SendPhoneVerificationCodeHandler already applies to ISmsSender before minting an SMS code.
-                if (binding is not null && telegramSender.IsConfigured)
-                {
-                    var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
-                        binding.TelegramChatId!.Value, phoneKey, sendHandler, telegramSender,
-                        PlatformTelegramReplies.RecoveryCode, cancellationToken);
-
-                    // #5299 — the SMS carries the code Telegram could not deliver, not a fresh one.
-                    // #5297 closed the shape where the fallback minted a SECOND code within the same
-                    // instant, but only for the dominant cause (no bot token); a genuine send failure —
-                    // the person blocked the bot, deleted the account, the API threw — still reaches
-                    // here with a persisted code in hand. Minting another would leave two rows for one
-                    // phone, only one of them delivered, and FindLatestAsync orders by CreatedAtUtc with
-                    // a random-Guid tiebreak: on a tie it can pick the undelivered one, refusing the
-                    // person's real code AND spending one of their five attempts. There is nothing to
-                    // choose between the two codes, so there is no second code.
-                    if (!delivered)
-                        await sendHandler.SendIssuedAsync(otp, cancellationToken);
-                }
-                else
-                {
-                    await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
-                }
-            }
-            catch (InvalidOperationException ex)
+            deferredWork.Enqueue("account.recovery_code", async (services, ct) =>
             {
-                // Logged, never rendered — the treatment a failed reset-mail already gets on the other
-                // half of this door. Surfacing it would answer "does this number have an account",
-                // because a number with no account never reaches this call at all.
-                loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
-                    ex, "Recovery code could not be sent; the door answers as if it had been");
-            }
+                var sendHandler = services.GetRequiredService<SendPhoneVerificationCodeHandler>();
+                var telegramBindings = services.GetRequiredService<IPlatformTelegramBindingRepository>();
+                var telegramSender = services.GetRequiredService<IPlatformTelegramBotSender>();
+                var loggerFactory = services.GetRequiredService<ILoggerFactory>();
+
+                try
+                {
+                    // #5290/DEC-122 ruling 5 — Telegram verifies for free, SMS costs money. An account created
+                    // through the Telegram door (TelegramSignInRegistration) is issued its PlatformTelegramBinding
+                    // in the same operation that creates the user, so exactly the population DEC-120 wrote this
+                    // SMS branch for is the population where the free channel is already guaranteed. Choose the
+                    // channel here, before either send — the SMS command below stays untouched either way.
+                    //
+                    // An active binding's TelegramChatId is never null (Activate sets both in the same call,
+                    // and ListActiveByActorAsync already filters to ActivatedAtUtc != null) — FirstOrDefault
+                    // alone is the whole lookup, nothing further to guard against.
+                    var activeBindings = await telegramBindings.ListActiveByActorAsync(actorId, ct);
+                    var binding = activeBindings.FirstOrDefault();
+
+                    // #5297 — checked BEFORE minting anything, not just relied on via SendAsync's return
+                    // value: an unconfigured bot is a synchronous no-op with no I/O between it and the SMS
+                    // fallback's own GetUtcNow(), which is exactly the shape that made two issued codes land
+                    // within the same instant and race FindLatestAsync's ordering. The same guard
+                    // SendPhoneVerificationCodeHandler already applies to ISmsSender before minting an SMS code.
+                    if (binding is not null && telegramSender.IsConfigured)
+                    {
+                        var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
+                            binding.TelegramChatId!.Value, registeredPhone, sendHandler, telegramSender,
+                            PlatformTelegramReplies.RecoveryCode, ct);
+
+                        // #5299 — the SMS carries the code Telegram could not deliver, not a fresh one.
+                        // #5297 closed the shape where the fallback minted a SECOND code within the same
+                        // instant, but only for the dominant cause (no bot token); a genuine send failure —
+                        // the person blocked the bot, deleted the account, the API threw — still reaches
+                        // here with a persisted code in hand. Minting another would leave two rows for one
+                        // phone, only one of them delivered, and FindLatestAsync orders by CreatedAtUtc with
+                        // a random-Guid tiebreak: on a tie it can pick the undelivered one, refusing the
+                        // person's real code AND spending one of their five attempts. There is nothing to
+                        // choose between the two codes, so there is no second code.
+                        if (!delivered)
+                            await sendHandler.SendIssuedAsync(otp, ct);
+                    }
+                    else
+                    {
+                        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(registeredPhone.Value), ct);
+                    }
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // Logged, never rendered — the treatment a failed reset-mail already gets on the other
+                    // half of this door. Surfacing it would answer "does this number have an account",
+                    // because a number with no account never reaches this call at all.
+                    loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
+                        ex, "Recovery code could not be sent; the door answers as if it had been");
+                }
+            });
         }
 
         // One answer on every path: no account, refused send, or a code on its way. Nothing is sent
         // when no account carries the number, so no message is ever bought for a number nobody
-        // registered — and the form still cannot be used to find out which numbers those are.
+        // registered — and the form still cannot be used to find out which numbers those are. Since
+        // #5249 that holds for how LONG the answer takes as well as for what it says.
         return Results.Redirect(ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl));
     }
 
@@ -1109,22 +1160,42 @@ public static class AccountEndpoints
     // Mail failure is deliberately not surfaced and does not change the answer: the refusal stands either
     // way, and the person can ask for the letter again from the sign-in page. Reporting the send would
     // also turn this door into an oracle for which addresses exist unconfirmed.
-    private static async Task<IResult?> RefuseSignInToAnUnprovenAddressAsync(
+    //
+    // #5249 — the send is deferred here too, and the reason is NOT the one the other two doors have.
+    // This door is not an enumeration oracle and was not measured to be one: it says `email_not_confirmed`
+    // in its own URL, so the unconfirmed case is already distinguishable from the answer itself and the
+    // timing discloses nothing a reader cannot simply see. What deferring buys here is the other half of
+    // the same fact — an SMTP round-trip sat in the middle of an interactive sign-in, holding a person at
+    // a redirect for the outcome of a letter this response neither reports nor acts on.
+    private static IResult? RefuseSignInToAnUnprovenAddress(
         FlowOSUser userByEmail,
-        UserManager<FlowOSUser> userManager,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         HttpRequest request,
         IConfiguration configuration,
-        string? returnUrl,
-        CancellationToken cancellationToken)
+        string? returnUrl)
     {
         if (userByEmail.EmailConfirmed)
             return null;
 
-        var token = await userManager.GenerateEmailConfirmationTokenAsync(userByEmail);
-        await confirmationMailer.SendAsync(
-            userByEmail.Email!, userByEmail.Id.ToString(), token,
-            ResolveAccountBaseUrl(request, configuration), cancellationToken);
+        // Read off the request and off this scope's user while both still exist; the work runs when
+        // neither does. The user is re-read by id inside the work's own scope for the same reason.
+        var baseUrl = ResolveAccountBaseUrl(request, configuration);
+        var userId = userByEmail.Id;
+        var culture = CultureInfo.CurrentUICulture.Name;
+
+        deferredWork.Enqueue("account.email_confirmation_mail", async (services, ct) =>
+        {
+            using var rendering = NotificationCulture.Render(culture);
+
+            var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+            var deferredUser = await users.FindByIdAsync(userId.ToString());
+            if (deferredUser is null)
+                return;
+
+            var token = await users.GenerateEmailConfirmationTokenAsync(deferredUser);
+            await services.GetRequiredService<IEmailConfirmationMailer>().SendAsync(
+                deferredUser.Email!, deferredUser.Id.ToString(), token, baseUrl, ct);
+        });
 
         return Results.Redirect(BuildSignInUrl(returnUrl, "email_not_confirmed"));
     }
@@ -1498,7 +1569,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
         string? returnUrl,
         CancellationToken cancellationToken)
@@ -1541,9 +1612,8 @@ public static class AccountEndpoints
         {
             // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
             // so a refused attempt leaves no provider identity attached.
-            if (await RefuseSignInToAnUnprovenAddressAsync(
-                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
-                    returnUrl, cancellationToken) is { } unproven)
+            if (RefuseSignInToAnUnprovenAddress(
+                    userByEmail, deferredWork, ctx.Request, configuration, returnUrl) is { } unproven)
                 return unproven;
 
             // Link Google identity to existing account.
@@ -1672,7 +1742,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
         string? returnUrl,
         CancellationToken cancellationToken)
@@ -1717,9 +1787,8 @@ public static class AccountEndpoints
         {
             // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
             // so a refused attempt leaves no provider identity attached.
-            if (await RefuseSignInToAnUnprovenAddressAsync(
-                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
-                    returnUrl, cancellationToken) is { } unproven)
+            if (RefuseSignInToAnUnprovenAddress(
+                    userByEmail, deferredWork, ctx.Request, configuration, returnUrl) is { } unproven)
                 return unproven;
 
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
@@ -1747,7 +1816,7 @@ public static class AccountEndpoints
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
         CancellationToken cancellationToken)
@@ -1775,9 +1844,8 @@ public static class AccountEndpoints
         {
             // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
             // so a refused attempt leaves no provider identity attached.
-            if (await RefuseSignInToAnUnprovenAddressAsync(
-                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
-                    request.ReturnUrl, cancellationToken) is { } unproven)
+            if (RefuseSignInToAnUnprovenAddress(
+                    userByEmail, deferredWork, ctx.Request, configuration, request.ReturnUrl) is { } unproven)
                 return unproven;
 
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
@@ -1822,7 +1890,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         UserManager<FlowOSUser> userManager,
         SendPhoneVerificationCodeHandler sendHandler,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupRequest request,
         CancellationToken cancellationToken)
@@ -1856,9 +1924,8 @@ public static class AccountEndpoints
         {
             // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
             // so a refused attempt leaves no provider identity attached.
-            if (await RefuseSignInToAnUnprovenAddressAsync(
-                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
-                    request.ReturnUrl, cancellationToken) is { } unproven)
+            if (RefuseSignInToAnUnprovenAddress(
+                    userByEmail, deferredWork, ctx.Request, configuration, request.ReturnUrl) is { } unproven)
                 return unproven;
 
             // Another request for the same person completed first (double submit, two tabs) — link
@@ -1909,7 +1976,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         VerifyPhoneVerificationCodeHandler verifyHandler,
-        IEmailConfirmationMailer confirmationMailer,
+        IDeferredWork deferredWork,
         IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupConfirmRequest request,
         CancellationToken cancellationToken)
@@ -1948,9 +2015,8 @@ public static class AccountEndpoints
         {
             // #5191 — an unconfirmed address does not open this account. Refuses BEFORE AddLoginAsync,
             // so a refused attempt leaves no provider identity attached.
-            if (await RefuseSignInToAnUnprovenAddressAsync(
-                    userByEmail, userManager, confirmationMailer, ctx.Request, configuration,
-                    request.ReturnUrl, cancellationToken) is { } unproven)
+            if (RefuseSignInToAnUnprovenAddress(
+                    userByEmail, deferredWork, ctx.Request, configuration, request.ReturnUrl) is { } unproven)
                 return unproven;
 
             // Same double-submit race HandleCompletePhoneSignup already guards — nothing new to verify

@@ -2,6 +2,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -46,6 +47,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         _factory.Telegram.IsConfigured = true;
         _factory.TelegramBindings.Bindings.Clear();
         _factory.Clock.FixedNow = null;
+        _factory.Deferred.Clear();
     }
 
     // The regression this task exists for.
@@ -58,6 +60,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
 
         var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
         Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
         Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
 
@@ -86,6 +89,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
 
         var response = await PostAsync(client, "/account/forgot-password/phone/confirm",
             ("PhoneNumber", key.Value), ("Code", "000000"));
@@ -107,7 +111,9 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
 
         var registeredResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", registered.Value));
+        await _factory.DrainDeferredAsync();
         var unregisteredResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", unregistered.Value));
+        await _factory.DrainDeferredAsync();
 
         // Same status and same destination shape — only the echoed number differs, which the caller
         // supplied and therefore already knew.
@@ -125,6 +131,35 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
     // real account" (`auth.phone_otp_incorrect`) are different domain errors, and rendering them
     // differently would make this form an oracle for which numbers are registered. This asserts the two
     // answers are byte-for-byte identical.
+    // #5249 — the anti-enumeration answer collapses the BODY; this collapses the TIME. Measured from
+    // outside staging before the fix, on the email twin of this door: a median of 0.53s for a registered
+    // identifier against 0.16s for an unregistered one over seven interleaved pairs, with no reading of
+    // either set inside the other's range. The existence bit survived in the latency of a door whose
+    // entire purpose is to refuse that question.
+    //
+    // Asserted as SHAPE, never as a duration: a timing assertion in a test suite measures the build
+    // agent, not the door. What the door must do is finish its response having touched neither the
+    // binding repository nor a provider — so a registered and an unregistered number differ by the one
+    // lookup they BOTH perform, and nothing else. The drain is the control that keeps this from passing
+    // on a door that simply stopped sending.
+    [Fact]
+    public async Task TheSendHappensAfterTheResponse_SoBothNumbersCostTheSameLookupAndNothingMore()
+    {
+        var key = AccountPhoneKey.Create("+380671234512");
+        await CreateTelegramOnlyAccountAsync(key);
+
+        using var client = NewClient();
+        var response = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Empty(_factory.Sms.Sent);
+        Assert.Empty(_factory.Telegram.Sent);
+        Assert.Equal(1, _factory.Deferred.PendingCount);
+
+        await _factory.DrainDeferredAsync();
+        Assert.Contains(_factory.Sms.Sent, m => m.To == key.Value);
+    }
+
     [Fact]
     public async Task AWrongCodeAndAnUnregisteredNumber_AreIndistinguishable()
     {
@@ -134,6 +169,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", registered.Value));
+        await _factory.DrainDeferredAsync();
 
         var wrongCode = await PostAsync(client, "/account/forgot-password/phone/confirm",
             ("PhoneNumber", registered.Value), ("Code", "000000"));
@@ -163,6 +199,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
 
         var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
         Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
         Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
 
@@ -198,6 +235,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
 
         Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
         Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
@@ -225,6 +263,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         var sendResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
 
         Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
         Assert.Empty(_factory.Telegram.Sent);
@@ -259,6 +298,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
 
         var stored = Assert.Single(StoredCodesFor(key));
         var texted = SoleCodeSentTo(key);
@@ -290,8 +330,11 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
 
         var bindingResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", withBinding.Value));
+        await _factory.DrainDeferredAsync();
         var noBindingResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", withoutBinding.Value));
+        await _factory.DrainDeferredAsync();
         var unregisteredResponse = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", unregistered.Value));
+        await _factory.DrainDeferredAsync();
 
         Assert.Equal(bindingResponse.StatusCode, noBindingResponse.StatusCode);
         Assert.Equal(bindingResponse.StatusCode, unregisteredResponse.StatusCode);
@@ -318,6 +361,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
 
         using var client = NewClient();
         await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", key.Value));
+        await _factory.DrainDeferredAsync();
         var recovered = await PostAsync(client, "/account/forgot-password/phone/confirm",
             ("PhoneNumber", key.Value), ("Code", SoleCodeSentTo(key)));
 
@@ -344,6 +388,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         using var client = NewClient();
 
         var response = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", "not-a-number"));
+        await _factory.DrainDeferredAsync();
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("error=phone_number_invalid", response.Headers.Location!.OriginalString);
@@ -497,6 +542,17 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
     public CapturingTelegramBotSender Telegram { get; } = new();
     public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
     public SwitchableTimeProvider Clock { get; } = new();
+    public RecordingDeferredWork Deferred { get; } = new();
+
+    /// Runs everything the door deferred, exactly where the real queue would have run it — after the
+    /// response. Holding the work instead of running it inline is what lets these tests assert BOTH
+    /// halves without timing anything: that the response was written with no send behind it, and that
+    /// the send still happens.
+    public async Task DrainDeferredAsync()
+    {
+        using var scope = Services.CreateScope();
+        await Deferred.RunAllAsync(scope.ServiceProvider, CancellationToken.None);
+    }
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings =
         new[]
@@ -549,6 +605,13 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+
+            // #5249 — the door hands its whole send (binding lookup, Telegram, SMS fallback) to
+            // IDeferredWork so the response's DURATION stops answering "does this number have an
+            // account". Held here rather than run, so a test can see what the REQUEST did apart from
+            // what the queue did afterwards.
+            services.RemoveAll<IDeferredWork>();
+            services.AddSingleton<IDeferredWork>(Deferred);
 
             services.RemoveAll<IPlatformTelegramBotSender>();
             services.AddSingleton<IPlatformTelegramBotSender>(Telegram);
@@ -670,4 +733,27 @@ public sealed class FakePlatformTelegramBindingRepository : IPlatformTelegramBin
 
     public Task<PlatformTelegramBinding?> FindActiveByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Not exercised by this door; add a real implementation if a test needs it.");
+}
+
+/// #5249 — holds what a door deferred instead of running it. The real queue runs each item in its own
+/// scope; this one hands the caller's scope to every item for the same reason: the request's scope is
+/// exactly what a deferred item must not depend on.
+public sealed class RecordingDeferredWork : IDeferredWork
+{
+    private readonly List<Func<IServiceProvider, CancellationToken, Task>> _pending = [];
+
+    public int PendingCount => _pending.Count;
+
+    public void Clear() => _pending.Clear();
+
+    public void Enqueue(string name, Func<IServiceProvider, CancellationToken, Task> work) => _pending.Add(work);
+
+    public async Task RunAllAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var pending = _pending.ToList();
+        _pending.Clear();
+
+        foreach (var work in pending)
+            await work(services, cancellationToken);
+    }
 }

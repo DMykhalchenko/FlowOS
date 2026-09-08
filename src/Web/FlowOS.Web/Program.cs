@@ -733,6 +733,14 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
 builder.Services.AddScoped<IEmailConfirmationMailer, EmailConfirmationMailer>();
+
+// #5249 — the queue that carries the mail and SMS sends of the anonymous auth doors off the request
+// thread, so a door's response takes the same time whether or not the identifier it was given exists.
+// One object registered three ways on purpose: it IS the queue, it IS the hosted service draining it,
+// and both halves must be the same instance or the doors would enqueue into a channel nobody reads.
+builder.Services.AddSingleton<DeferredWorkQueue>();
+builder.Services.AddSingleton<IDeferredWork>(sp => sp.GetRequiredService<DeferredWorkQueue>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DeferredWorkQueue>());
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>

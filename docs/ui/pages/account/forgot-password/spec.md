@@ -95,13 +95,26 @@ rule rather than making its own**, and it is what shapes both halves:
   account carries this number* — so rendering it distinctly would make the form an oracle for which
   numbers are registered. `attempts_exceeded` leaks the same fact one step later: an unregistered number
   can never reach it. The collapse therefore covers **all** verify outcomes, not only `not_found`.
-- **The residual the collapse does NOT close: response TIME.** The response *content* is identical, but a
-  registered number costs a `FindByNameAsync` plus a TurboSMS round-trip while an unregistered one returns
-  after the lookup alone. That is still a registration oracle, measurable by anyone who times the two.
-  It is knowingly left open: closing it means either never sending at all (which defeats the door) or a
-  constant-time façade, and both are larger changes than the one that introduced this page. Written down
-  because the section above otherwise reads as though the door is non-oracular outright, and the next
-  person should inherit the limit rather than re-derive it. (Raised in review of #5237.)
+- **Response TIME — the residual the collapse did not close, closed in #5249.** The response *content*
+  was always identical, but a registered number cost a lookup **plus** a send — by #5249 that had grown
+  to a binding lookup, a Telegram send and a possible SMS fallback — while an unregistered one returned
+  after the lookup alone. The existence bit survived in the latency of a door whose entire purpose is to
+  refuse that question.
+  **Measured 2026-09-08 on the email twin of this door** (`POST /account/forgot-password`, from outside
+  staging and through the same CDN a stranger reaches), seven interleaved pairs: **a median of 0.53s for
+  a registered address against 0.16s for an unregistered one, with no reading of either set inside the
+  other's range** — a ratio anyone could read off a stopwatch, needing no statistics. The phone door was
+  deliberately **not** measured, because a measurement here spends real SMS; its shape is the same and its
+  registered branch does strictly more work, which is an inference, not a reading.
+  The fix is neither of the two options this paragraph had ruled too large. The send still happens and
+  there is no constant-time façade: the door hands the whole send to `IDeferredWork` and answers, so the
+  work runs **after** the response is written and both branches differ only by the lookup they both
+  perform. The queue is **bounded and drops when full**, because these doors are anonymous; a dropped send
+  is treated exactly as a failed send already is — logged, never rendered, since surfacing either is what
+  would rebuild the oracle. The door itself also gained the rate limit it never had (its SMS sibling has
+  carried one all along): while the send was inline the caller paid for it and throttled themselves, and
+  moving the cost off the request thread is what made that brake load-bearing. (Raised in review of #5237,
+  measured and closed in #5249.)
 - **What the code step renders is parsed, never echoed.** `?phone=` is a query parameter like any other,
   so the code step's "we sent a code to …" line goes through `AccountPhoneKey.TryCreate` and the step is
   not rendered at all for a value that does not parse — the visitor lands back on the phone step. This is

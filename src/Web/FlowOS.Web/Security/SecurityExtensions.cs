@@ -117,6 +117,14 @@ internal static class SecurityExtensions
         var accountEmailPermitLimit = accountEmailSection.GetValue("PermitLimit", 3);
         var accountEmailWindowMinutes = accountEmailSection.GetValue("WindowMinutes", 10);
 
+        // #5249 — the anonymous password-reset door. Its own section rather than AccountEmail's, which
+        // is authenticated and partitioned per account: this door has no account to partition by, and
+        // #5063's lesson is that one counter serving two jobs gets tuned for one of them.
+        var passwordResetSection = configuration.GetSection("RateLimiting:AccountPasswordReset");
+        var passwordResetEnabled = passwordResetSection.GetValue("Enabled", true);
+        var passwordResetPermitLimit = passwordResetSection.GetValue("PermitLimit", 5);
+        var passwordResetWindowMinutes = passwordResetSection.GetValue("WindowMinutes", 10);
+
         // #5139 — the two anonymous account doors. Same config-driven, toggleable shape as the
         // sections above, but SEPARATE sections on purpose: see the policies for why one counter must
         // not serve both.
@@ -260,6 +268,33 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = accountEmailPermitLimit,
                     Window = TimeSpan.FromMinutes(accountEmailWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5249 — /account/forgot-password, which had no brake at all while its sibling
+            // /account/forgot-password/phone had "phone-otp-send". That asymmetry was survivable while the
+            // door paid for its own SMTP round-trip inline: the cost throttled the caller and fell on
+            // nobody else. #5249 moved the send off the request thread precisely so the door answers in
+            // constant time — which also made enqueuing cheap, and the queue it enqueues into is SHARED
+            // with the recovery-code and confirmation-letter doors and bounded. Without a cap here, one
+            // anonymous source posting one known address in a loop can fill that queue and have everyone
+            // else's mail dropped. The brake belongs on the door that lost its natural one.
+            //
+            // Per SOURCE, since the door is anonymous by definition — an account partition is exactly what
+            // this door refuses to admit it knows. 5 per 10 minutes: a person who did not get the letter
+            // asks again and checks their spam folder; anything past that is a script.
+            options.AddPolicy("account-password-reset", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!passwordResetEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = passwordResetPermitLimit,
+                    Window = TimeSpan.FromMinutes(passwordResetWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });
