@@ -54,6 +54,8 @@ Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) �
 
 No `loading` (nothing is fetched on entry besides the claims-based email prefill, which is synchronous from the already-resolved auth state), no `empty`, no `permission-denied` (the page requires only `[Authorize]`, no facet-specific policy).
 
+**Browser autofill is not a distinct state** — a field the browser fills from its own saved-address suggestions must render identically to `ready`'s default flat-underline look, not the browser's own autofill box (#5426: Chrome/Safari otherwise paint an opaque background over the field the moment a value is picked from the suggestion list, which reads as the field having lost its styling). `MeFeedbackPage.razor.css` neutralises this via `:-webkit-autofill`, the same fix `FlowLineField.razor.css` already ships.
+
 ## Accessibility & mobile (frontend-ux Step 4)
 
 Same bar as the public page: ≤ ~560px column; body/input ≥ 16px (no iOS zoom); touch targets ≥ 44px; AA contrast in both themes (tokens only); status by text + colour, never colour alone; native `<input type="email">`. Verified at 390px and 1440px, both themes.
