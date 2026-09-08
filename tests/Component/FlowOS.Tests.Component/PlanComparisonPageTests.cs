@@ -46,6 +46,11 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             Assert.Contains("1 500 UAH", visible);
             Assert.Contains("8 100 UAH", visible);
             Assert.Contains("15 000 UAH", visible);
+
+            // #5366 — the "full comparison coming soon" notice belongs here, beside the purchase cards
+            // it is actually about; the sibling test on AnyNonFreeState pins that it does NOT show
+            // where there is nothing to purchase.
+            Assert.Contains("coming soon", visible, StringComparison.OrdinalIgnoreCase);
         });
     }
 
@@ -164,6 +169,26 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    // #5366 — the feature list named Shop (removed from Pro's offer by #4894) and omitted online
+    // payments (the gate that actually routes a visitor to this page, #4337), diverging from /pricing's
+    // Pro set in both directions. Pins the corrected, matching set — same two capabilities, online
+    // payments first — so a future edit that reintroduces the mismatch fails here rather than being
+    // found by a third reader (spec §Pro capability list).
+    [Fact]
+    public void ListsTheShippedProCapabilities_OnlinePaymentsFirst_NeverShop()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var names = cut.FindAll(".pc-feature-name").Select(n => n.TextContent).ToArray();
+            Assert.Equal(["Online payments", "Achievements"], names);
+            Assert.DoesNotContain("Shop", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void Free_ShowsRecurringChargeDisclosure_BeforeThePurchaseCta()
     {
@@ -198,6 +223,10 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
             Assert.Contains("already have a subscription", visible);
             Assert.DoesNotContain("pc-plans", cut.Markup);
+            // #5366 — the "full comparison coming soon" notice used to render unconditionally, so it
+            // used to show even to someone offered nothing to buy at all. It is now scoped to the
+            // purchasable branch and must not appear here.
+            Assert.DoesNotContain("coming soon", visible, StringComparison.OrdinalIgnoreCase);
         });
     }
 
