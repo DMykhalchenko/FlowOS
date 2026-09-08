@@ -628,6 +628,12 @@
   <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
     <value>Не можна змінити, поки триває оплата. Спробуйте пізніше.</value>
   </data>
+  <data name="PaymentsSettings.OnlineHeading" xml:space="preserve">
+    <value>Онлайн-оплати</value>
+  </data>
+  <data name="PaymentsSettings.OnlineIntro" xml:space="preserve">
+    <value>Приймайте оплату картками онлайн — під час бронювання, без візиту в студію.</value>
+  </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Розблокувати Pro</value>
   </data>

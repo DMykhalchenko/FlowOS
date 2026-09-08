@@ -74,6 +74,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .grp-head { display:flex; align-items:baseline; gap:10px; padding:16px 0 8px; }
 .grp-head .lbl { font-family:var(--serif); font-size:13px; color:var(--sumi-2); letter-spacing:.02em; }
 .grp-head .rule { flex:1; height:1px; background:linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent); }
+/* #5368 — one provider inside a multi-provider group. Quieter than .grp-head, and no rule line: the
+   hairline belongs to the group, and repeating it would read as two groups rather than two rails. */
+.sub + .sub { margin-top:18px; }
+.sub-head { font-family:var(--sans); font-size:13px; color:var(--sumi-2); padding:8px 0 2px; }
 .grp-intro { margin:2px 0 10px; font-size:12px; color:var(--sumi-3); line-height:1.5; }
 .grp-actions { display:flex; padding:12px 0 4px; }
 
@@ -213,14 +217,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 <!-- #4337 — Free tenant (no Pro entitlement). Accepting money online is Pro (owner decision
      2026-08-23, #4333); «Оплата в студії» stays available on Free, so this is a locked capability,
-     not a missing one. Each NOT-CONNECTED provider group keeps its header + intro (the capability
-     stays visible — packaging-pricing-entitlement-ux.md's locked row: never a dead 403) and replaces
-     the credential fields + Під'єднати with ONE AssistRow → /admin/settings/billing/plans. Only the ONLINE
-     rails lock — PrivatBank's «Термінал» keeps its fields, since paying at the desk is what Free already
-     offers (owner ruling 2026-08-23). The masked
-     credential inputs are ABSENT rather than disabled: a disabled password field invites pasting a
-     live merchant secret into a control that cannot save it. An ALREADY-CONNECTED provider (Monobank
-     here) is untouched on Free — existing data stays readable and Від'єднати must always work. -->
+     not a missing one. The ONLINE rails keep their header + intro (the capability stays visible —
+     packaging-pricing-entitlement-ux.md's locked row: never a dead 403) and replace the credential
+     fields + Під'єднати with ONE AssistRow → /admin/settings/billing/plans. The masked credential
+     inputs are ABSENT rather than disabled: a disabled password field invites pasting a live merchant
+     secret into a control that cannot save it. An ALREADY-CONNECTED provider (Monobank here) is
+     untouched on Free — existing data stays readable and Від'єднати must always work.
+
+     #5368 — the order below reads from what the studio already owns to what it would have to pay for:
+     Фіскальні чеки → Час оплати → Пробне заняття → Термінал → Онлайн-оплати. And the online rails are
+     ONE group behind ONE «Розблокувати»: the entitlement decision belongs to the RAIL, not to each
+     provider on it, so it is taken once instead of repeating an identical lock per acquirer. Until
+     then the provider groups came first in the enum's ordinal order, and a Free studio met two
+     identical dead locks before the one rail it could actually connect. -->
 <div class="state-panel" data-state="payments-free">
   <div class="shell">
     <div class="ring" role="tablist">
@@ -236,33 +245,44 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Приватність</div>
     </div>
 
-    <!-- Connected BEFORE the downgrade — untouched: status rows, payout, rotate, disconnect. -->
+    <!-- #4304 — the studio's own receipt address. First: always editable, and about no provider. -->
     <div class="grp">
-      <div class="grp-head"><span class="lbl">Monobank</span><span class="rule"></span></div>
-      <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub">Під'єднано</div></div></div>
-      <div class="row"><div class="row-body"><div class="row-title">Виплати</div><div class="row-sub">IBAN •• 4821 · ФОП Іванов І.І.</div></div><button class="row-action">Змінити</button></div>
-      <div class="grp-actions" style="gap:16px;">
-        <button class="row-action">Оновити токен</button>
-        <button class="row-action destructive">Від'єднати</button>
+      <div class="grp-head"><span class="lbl">Фіскальні чеки</span><span class="rule"></span></div>
+      <p class="grp-intro">Email, на який FlowOS надсилає фіскальний чек за підписку студії.</p>
+      <div class="lf">
+        <input class="lf-input" type="email" placeholder=" " value="studio@example.com" />
+        <label class="lf-label">Email для чеків</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="grp-actions"><button class="row-action">Зберегти</button></div>
+    </div>
+
+    <!-- #2949 — the studio's own booking rule. Ungated. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Час оплати бронювання</span><span class="rule"></span></div>
+      <p class="grp-intro">Коли клієнт платить за заняття — під час бронювання чи на місці.</p>
+      <div class="lf">
+        <input class="lf-input" placeholder=" " value="Оплата в студії" />
+        <label class="lf-label">Правило оплати</label>
+        <div class="lf-bar"></div>
       </div>
     </div>
 
-    <!-- Not connected on Free — locked. -->
+    <!-- #3262/#3643 — the trial offer. Ungated. -->
     <div class="grp">
-      <div class="grp-head"><span class="lbl">LiqPay</span><span class="rule"></span></div>
-      <p class="grp-intro">Приватний ключ мерчанта LiqPay. Ключ шифрується — після збереження показується лише статус з'єднання.</p>
-      <a class="asr" href="#">
-        <span class="asr-av" aria-hidden="true">🔓</span>
-        <span class="asr-body">
-          <span class="asr-title">Розблокувати Pro</span>
-          <span class="asr-detail">Онлайн-оплата — на Pro</span>
-        </span>
-        <span class="asr-chev" aria-hidden="true">›</span>
-      </a>
+      <div class="grp-head"><span class="lbl">Пробне заняття</span><span class="rule"></span></div>
+      <p class="grp-intro">Перше заняття для новачків — безкоштовно або за зниженою ціною.</p>
+      <div class="lf">
+        <input class="lf-input" placeholder=" " value="Вимкнено" />
+        <label class="lf-label">Пробне заняття</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="grp-actions"><button class="row-action">Зберегти</button></div>
     </div>
 
     <!-- NOT gated (owner ruling 2026-08-23): the Terminal is a card handed over at the desk — «Оплата в
-         студії» in plastic rather than cash — so it keeps its two credential fields on Free. -->
+         студії» in plastic rather than cash — so it keeps its two credential fields on Free, and it sits
+         ABOVE the paid rail because it is the one a Free studio can actually connect. -->
     <div class="grp">
       <div class="grp-head"><span class="lbl">Термінал ПриватБанку</span><span class="rule"></span></div>
       <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал» — merchant ID (clid) і ключ підпису.</p>
@@ -277,6 +297,34 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="lf-bar"></div>
       </div>
       <div class="grp-actions"><button class="row-action">Під'єднати</button></div>
+    </div>
+
+    <!-- #5368 — ONE group, ONE lock. Monobank is already connected (from before the downgrade) and
+         renders in full above the lock; LiqPay is not connected, so it is what the single AssistRow
+         covers. A third online acquirer would join this group, not add a third lock. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Онлайн-оплати</span><span class="rule"></span></div>
+      <p class="grp-intro">Приймайте оплату картками онлайн — під час бронювання, без візиту в студію.</p>
+
+      <div class="sub">
+        <div class="sub-head">Monobank</div>
+        <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub">Під'єднано</div></div></div>
+        <div class="row"><div class="row-body"><div class="row-title">Виплати</div><div class="row-sub">IBAN •• 4821 · ФОП Іванов І.І.</div></div><button class="row-action">Змінити</button></div>
+        <p class="grp-intro">На плані Free це незворотно — під'єднати онлайн-провайдера знову можна лише на Pro.</p>
+        <div class="grp-actions" style="gap:16px;">
+          <button class="row-action">Оновити токен</button>
+          <button class="row-action destructive">Від'єднати</button>
+        </div>
+      </div>
+
+      <a class="asr" href="#">
+        <span class="asr-av" aria-hidden="true">🔓</span>
+        <span class="asr-body">
+          <span class="asr-title">Розблокувати Pro</span>
+          <span class="asr-detail">Онлайн-оплата — на Pro</span>
+        </span>
+        <span class="asr-chev" aria-hidden="true">›</span>
+      </a>
     </div>
   </div>
 </div>

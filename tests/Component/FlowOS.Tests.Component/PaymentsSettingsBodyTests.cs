@@ -64,13 +64,12 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-']").Count));
 
-        var input = cut.FindAll(".ps-grp .lf input.lf-input")[0];
-        await cut.InvokeAsync(() => input.Change("secret-token"));
-
-        var connectButton = cut.FindAll("button").First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => connectButton.Click());
+        // Monobank by name, and its own group's Connect (#5368): index 0 and the page's first "Connect"
+        // were the same control only while Monobank happened to render first.
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!.Change("secret-token"));
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.Monobank).Click());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
         Assert.True(client.ConnectCalled);
@@ -90,13 +89,12 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         // The PrivatBank Terminal group is last (Providers order: Monobank, LiqPay, PrivatBankTerminal),
         // and has two fields. Re-find fresh after each change so no handler goes stale across re-renders.
-        Assert.Equal(2, cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input").Length);
-        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input")[0].Change("4444555566"));    // clid
-        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input")[1].Change("sk_live_abc123")); // signing key
-
-        var connectButton = cut.FindAll("section.ps-grp")[2].QuerySelectorAll("button")
-            .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => connectButton.Click());
+        // Selected by the provider its fields are NAMED for, never by the group's position: #5368 reordered
+        // the groups, and an index would have silently started driving a different provider's form.
+        Assert.Equal(2, GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input").Length);
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[0].Change("4444555566"));    // clid
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[1].Change("sk_live_abc123")); // signing key
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.PrivatBankTerminal).Click());
 
         cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.PrivatBankTerminal, client.LastProvider));
         // Both parts survived as the one encoded credential the connection persists.
@@ -116,14 +114,10 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count));
 
-        // Providers order: Monobank, LiqPay, PrivatBankTerminal — LiqPay's group is index 1, two fields.
-        Assert.Equal(2, cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input").Length);
-        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input")[0].Change("sandbox_private_abc"));   // private key
-        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input")[1].Change("sandbox_i00000000"));    // public key
-
-        var connectButton = cut.FindAll("section.ps-grp")[1].QuerySelectorAll("button")
-            .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => connectButton.Click());
+        Assert.Equal(2, GroupOf(cut, PaymentProvider.LiqPay).QuerySelectorAll("input.lf-input").Length);
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.LiqPay).QuerySelectorAll("input.lf-input")[0].Change("sandbox_private_abc"));   // private key
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.LiqPay).QuerySelectorAll("input.lf-input")[1].Change("sandbox_i00000000"));    // public key
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.LiqPay).Click());
 
         cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.LiqPay, client.LastProvider));
         var decoded = LiqPayCredential.Decode(client.LastCredential!);
@@ -238,12 +232,11 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("2"));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
-        var saveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
-        Assert.True(saveButton.HasAttribute("disabled"));
+        // The TRIAL group's Save, not the page's first (#5368 put the billing-email group above it).
+        Assert.True(TrialSaveButton(cut).HasAttribute("disabled"));
 
         await cut.InvokeAsync(() => cut.Find("input[name='trial-price']").Change("150"));
-        cut.WaitForAssertion(() =>
-            Assert.False(cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal)).HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.False(TrialSaveButton(cut).HasAttribute("disabled")));
 
         await ClickTrialSaveAsync(cut);
 
@@ -304,11 +297,33 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("tenant.invalid_billing_contact_email", cut.Markup, StringComparison.Ordinal);
     }
 
+    // Scoped to the trial group's own section (#5368). It used to take the FIRST "Save" on the page, which
+    // was the trial's only because the trial group happened to come before the billing-email one; the
+    // reorder put billing email first and this helper silently started saving an email address instead.
     private static async Task ClickTrialSaveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+
+    private static AngleSharp.Dom.IElement TrialSaveButton(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.Find("#trial-class").Closest("section.ps-grp")!.QuerySelectorAll("button")
+            .First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
+
+    // #5368 — the element holding ONE provider's controls, found by the provider its inputs are named for.
+    // The online rails now share a group, so a provider is a `.ps-sub` inside it while the in-person
+    // terminal is still a `section.ps-grp` of its own — and neither is at a position a test may rely on.
+    // Always re-queried at the point of use, never captured across a render: a Change re-renders the body
+    // and a held element's event handler is gone by the time it is clicked.
+    private static AngleSharp.Dom.IElement GroupOf(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
     {
-        var saveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => saveButton.Click());
+        var field = cut.Find($"input.lf-input[name^='connect-{provider}']");
+        return field.Closest(".ps-sub") ?? field.Closest("section.ps-grp")!;
     }
+
+    private static AngleSharp.Dom.IElement ConnectButton(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
+        => GroupOf(cut, provider).QuerySelectorAll("button")
+            .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakePaymentProviderConnectionsClient client, TenantId? tenant = null, FakeStudioSettingsClient? studioSettings = null)
@@ -346,21 +361,24 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The groups are still there — locked, not absent. Six `ps-grp` sections: the three provider
-            // groups plus payment-timing (#2949), trial (#3262) and the studio-only billing-email group
-            // (#4304) — none of which is gated: a Free studio still runs «Оплата в студії», still offers a
-            // trial class, and still gets its own platform receipt.
-            Assert.Equal(6, cut.FindAll("section.ps-grp").Count);
+            // The groups are still there — locked, not absent. FIVE `ps-grp` sections since #5368, in the
+            // order a studio can act on them: billing email (#4304), payment-timing (#2949), trial (#3262),
+            // the in-person terminal, and ONE online-rails group. It was six while each online provider
+            // carried its own group and its own lock. None of the first four is gated: a Free studio still
+            // runs «Оплата в студії», still offers a trial class, and still gets its own platform receipt.
+            Assert.Equal(5, cut.FindAll("section.ps-grp").Count);
             // Only the ONLINE rails' connect fields must be gone. `.lf input.lf-input` alone would also
             // catch the billing-email field of the ungated #4304 group and pass for the wrong reason.
             Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-Monobank']"));
             Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
 
-            // Two locks, not three: Monobank and LiqPay are online rails; PrivatBank Terminal is a card
-            // handed over at the desk — the «Оплата в студії» the free plan is defined by (owner ruling
-            // 2026-08-23 on #4340) — so it keeps its two credential fields.
+            // ONE lock (#5368), not one per online provider and not three. The entitlement decision is
+            // about the RAIL — «accepting money online is Pro» — so Monobank and LiqPay sit behind a single
+            // «Розблокувати», and a third online acquirer would not add a third identical row. PrivatBank
+            // Terminal is a card handed over at the desk — the «Оплата в студії» the free plan is defined by
+            // (owner ruling 2026-08-23 on #4340) — so it is outside the group and keeps its two fields.
             var locks = cut.FindAll("section.ps-grp a.asr");
-            Assert.Equal(2, locks.Count);
+            Assert.Single(locks);
             Assert.All(locks, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
             Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
         });
@@ -436,6 +454,33 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5368 — the ORDER is the deliverable, so it is asserted rather than left to the provider enum's
+    // ordinals. It reads outward from what the studio already owns to what it would have to pay for:
+    // its own receipt address, its own booking rules, the free in-person rail, then the paid online one.
+    // Before this the enum decided, and a studio on the free plan opened the tab onto two identical dead
+    // locks (Monobank, then LiqPay) with the one thing it could actually connect pushed below them.
+    [Fact]
+    public void Groups_ReadFromWhatTheStudioOwns_TowardsWhatItWouldPayFor()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            ["Fiscal receipts", "Booking payment", "Trial class for newcomers", "PrivatBank Terminal", "Online payments"],
+            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label")).ToArray()));
+    }
+
+    // The practitioner instance carries no studio groups (#4545/#4304), so its order is the rails alone —
+    // and the terminal still precedes the paid rail.
+    [Fact]
+    public void PractitionerInstance_KeepsTheRailOrder_WithoutTheStudioGroups()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: null);
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            ["PrivatBank Terminal", "Online payments"],
+            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label")).ToArray()));
+    }
+
     // The locked row must lead somewhere the viewer can actually OPEN, or it is the dead 403 the packaging
     // blueprint forbids: /admin/settings/billing/plans inherits the admin area's Host-only policy, and an
     // independent practitioner holds Teacher.
@@ -446,9 +491,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var locks = cut.FindAll("section.ps-grp a.asr");
-            Assert.Equal(2, locks.Count);
-            Assert.All(locks, a => Assert.Equal("/pricing", a.GetAttribute("href")));
+            // ONE lock since #5368 — the online rails share a group and a single «Розблокувати».
+            var lockRow = Assert.Single(cut.FindAll("section.ps-grp a.asr"));
+            Assert.Equal("/pricing", lockRow.GetAttribute("href"));
         });
     }
 
