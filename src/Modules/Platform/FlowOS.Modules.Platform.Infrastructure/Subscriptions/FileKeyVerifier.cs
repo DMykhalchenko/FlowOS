@@ -9,14 +9,37 @@ using Microsoft.Extensions.Options;
 namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 
 // Verifies a file-based КЕП (.dat/.jks/.pfx) qualified signature (#5356): an enveloping CAdES-BES CMS/
-// PKCS#7 SignedData container carrying both the original document bytes and the signer's certificate —
-// System.Security.Cryptography.Pkcs.SignedCms reads this format natively, no external crypto dependency
-// needed. PAdES (a signature embedded inside a PDF) is deliberately NOT implemented here: it is a
-// different container format needing PDF parsing this repo has no dependency for, tracked as #5367 rather
-// than blocking the CAdES half — the same shape of deferral applies to DiiaSignatureVerifier (#5365) for
-// its own (external) blocker.
+// PKCS#7 SignedData container carrying both the original document bytes and the signer's certificate.
+// System.Security.Cryptography.Pkcs.SignedCms parses this CONTAINER natively — but the signature
+// ALGORITHM is a separate question the file header used to conflate with it (review finding on #5356,
+// Zenbook — PR #5369). .NET Core's crypto stack has no extensibility model for new signature algorithms
+// (dotnet/runtime#26053/corefx#29461), so it verifies RSA and ECDSA and nothing else; a typical
+// accredited-ЦСК КЕП signs with ДСТУ 4145-2002 (the national elliptic-curve standard, hashed with
+// ГОСТ 34.311-95 or, in newer profiles, ДСТУ 7564:2014/Купина) — an algorithm this adapter cannot
+// verify at all. SupportedPublicKeyAlgorithmOids below checks the signer certificate's OWN algorithm
+// against what .NET can actually verify, BEFORE attempting cryptographic verification: the alternative
+// — catching whatever CryptographicException an unsupported algorithm throws — cannot tell "this
+// signature is forged" apart from "we do not implement this algorithm", and conflating the two is more
+// dangerous than either fact alone. Adding ДСТУ 4145 support (Bouncy Castle, which implements it, or an
+// external ЦСК crypto provider) changes this adapter's dependency footprint and is the owner's call, not
+// bundled into this fix. PAdES (a signature embedded inside a PDF) is deliberately NOT implemented here
+// either: it is a different container format needing PDF parsing this repo has no dependency for,
+// tracked as #5367 rather than blocking the CAdES half — the same shape of deferral applies to
+// DiiaSignatureVerifier (#5365) for its own (external) blocker.
 public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
 {
+    // rsaEncryption and id-ecPublicKey — the two public-key algorithm families .NET's crypto stack
+    // (CNG on Windows, OpenSSL-backed on Linux) actually implements CMS signature verification for.
+    // A certificate whose PublicKey.Oid is neither is on an algorithm SignedCms.CheckSignature cannot
+    // verify, ДСТУ 4145-2002 included — see the file header for why that must fail as a distinct,
+    // honest outcome rather than as an indistinguishable "invalid signature".
+    // internal, not private: FileKeyVerifierTests pins this exact set directly (InternalsVisibleTo) —
+    // no ДСТУ 4145 test artifact is constructible with only BCL crypto in this repo's test environment
+    // (DSA isn't supported by CertificateRequest at all; ML-DSA is .NET's only other non-RSA/EC signing
+    // option and is experimental-only, SYSLIB5006 — not something to depend on in a shipped test), so the
+    // regression coverage for "these two and only these two" lives on the allowlist itself.
+    internal static readonly HashSet<string> SupportedPublicKeyAlgorithmOids = ["1.2.840.113549.1.1.1", "1.2.840.10045.2.1"];
+
     private readonly FileKeyVerifierOptions _options;
 
     public FileKeyVerifier(IOptions<FileKeyVerifierOptions> options)
@@ -45,11 +68,21 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
         try
         {
             cms.Decode(signedArtifact);
-            cms.CheckSignature(verifySignatureOnly: true);
 
             if (cms.SignerInfos.Count == 0 || cms.SignerInfos[0].Certificate is not { } certificate)
                 return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signer_certificate_missing"));
             signerCertificate = certificate;
+
+            // Checked BEFORE CheckSignature, deliberately: an unsupported algorithm (see the file
+            // header) throws the SAME CryptographicException a tampered signature would, and catching
+            // that generically would report a genuine, valid ДСТУ 4145 КЕП as forged. Decoding the
+            // container never needed the algorithm to be implemented — only verifying it does — so the
+            // certificate (and its own public-key OID) is available here regardless of which one it is.
+            var publicKeyOid = signerCertificate.PublicKey.Oid.Value;
+            if (publicKeyOid is null || !SupportedPublicKeyAlgorithmOids.Contains(publicKeyOid))
+                return Task.FromResult(SignatureVerificationOutcome.Failed($"platform.signing.filekey_algorithm_not_supported:{publicKeyOid}"));
+
+            cms.CheckSignature(verifySignatureOnly: true);
 
             var trustedCertificates = new List<X509Certificate2>(_options.TrustedCertificatesPem.Count);
             try

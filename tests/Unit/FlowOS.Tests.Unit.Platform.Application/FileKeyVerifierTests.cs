@@ -102,6 +102,23 @@ public sealed class FileKeyVerifierTests : IDisposable
         Assert.Equal("platform.signing.filekey_trust_store_not_configured", outcome.FailureReason);
     }
 
+    // A typical accredited-ЦСК КЕП signs with ДСТУ 4145-2002, an algorithm .NET's crypto stack cannot
+    // verify at all (no extensibility model for new signature algorithms — dotnet/runtime#26053). This
+    // pins the allowlist FileKeyVerifier.VerifyAsync checks BEFORE ever calling CheckSignature — so a
+    // certificate on an unsupported algorithm fails as "algorithm not supported", never as
+    // "signature invalid" (the two used to be indistinguishable — review finding on #5356, Zenbook, PR
+    // #5369). Not tested via a constructed ДСТУ 4145 artifact: nothing in this repo's test environment
+    // can build one — DSA isn't supported by CertificateRequest at all (measured — no such constructor
+    // exists), and ML-DSA, .NET's only other non-RSA/EC signing option, is experimental-only (SYSLIB5006),
+    // not something to depend on in a shipped test.
+    [Fact]
+    public void SupportedPublicKeyAlgorithmOids_IsExactlyRsaAndEc()
+    {
+        Assert.Equal(2, FileKeyVerifier.SupportedPublicKeyAlgorithmOids.Count);
+        Assert.Contains("1.2.840.113549.1.1.1", FileKeyVerifier.SupportedPublicKeyAlgorithmOids); // rsaEncryption
+        Assert.Contains("1.2.840.10045.2.1", FileKeyVerifier.SupportedPublicKeyAlgorithmOids); // id-ecPublicKey
+    }
+
     // SignedAt is a legal fact (the moment the signer committed), distinct from VerifiedAt (when FlowOS
     // checked it) — a CAdES-BES signer is not required to carry the optional signingTime attribute, and
     // this container is the only source for that fact. Verification used to substitute
