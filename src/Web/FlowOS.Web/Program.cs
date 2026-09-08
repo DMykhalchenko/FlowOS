@@ -903,6 +903,15 @@ if (applyMigrations)
     // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
     await sp.GetRequiredService<LeasingDbContext>().Database.MigrateAsync();
 
+    // #5405 — bring every stored PhoneNumber to AccountPhoneKey's canonical form. Runs after the
+    // migrations because it is a data fix, and before seeding so a seeded row cannot be measured as
+    // legacy. Idempotent, and conservative: a value the key type refuses, or one whose canonical form
+    // another account already holds, is logged and left for a person.
+    await LegacyPhoneNumberNormalization.RunAsync(
+        sp.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FlowOSUser>>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.LegacyPhoneNumberNormalization"),
+        CancellationToken.None);
+
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);
