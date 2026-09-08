@@ -98,8 +98,8 @@ internal static class PAdESSignatureExtractor
         // correspond to the Contents entry.
         //
         // offset2 + length2 MUST equal the file's own length, not merely stay within it — the caller
-        // (SubmitSignedArtifactHandler) persists the FULL submitted byte array as the durable signed
-        // record, not just the ByteRange-covered slice, so any byte past the signed range is unsigned
+        // (the SubmitSignedArtifactCommand handler) persists the FULL submitted byte array as the durable
+        // signed record, not just the ByteRange-covered slice, so any byte past the signed range is unsigned
         // content that would ride along as if it had been. This is the "incremental-update" / "shadow
         // attack" class against PDF signatures (Mladenov et al., "1 Trillion Dollar Refund: How To Spoof
         // PDF Signatures", CCS 2019): append a new revision after a validly-signed one — new page content,

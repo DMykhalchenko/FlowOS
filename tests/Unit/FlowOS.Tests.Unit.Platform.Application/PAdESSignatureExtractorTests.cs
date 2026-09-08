@@ -104,7 +104,7 @@ public sealed class PAdESSignatureExtractorTests
     }
 
     // Guards against the "incremental-update"/"shadow attack" class against PDF signatures (Mladenov et
-    // al., CCS 2019): SubmitSignedArtifactHandler persists the FULL submitted bytes as the durable signed
+    // al., CCS 2019): the SubmitSignedArtifactCommand handler persists the FULL submitted bytes as the durable signed
     // record, not just the ByteRange-covered slice, so bytes appended after the signed range must be
     // rejected rather than silently accepted as part of "the verified document".
     [Fact]
