@@ -51,8 +51,10 @@ internal sealed class DomainProblemDetailsMiddleware
         }
     }
 
+    // #5417 — moved to DomainErrorLocalizer so the webhook endpoint asks the SAME question. Two copies
+    // of this predicate would drift, and the drift is what let a 422 reach Telegram.
     private static bool IsDomainErrorCode(string message) =>
-        message.Contains('.') && !message.Contains(' ') && !message.Contains('\n');
+        DomainErrorLocalizer.IsDomainErrorCode(message);
 
     private static string? ResolveCulture(HttpContext context)
     {

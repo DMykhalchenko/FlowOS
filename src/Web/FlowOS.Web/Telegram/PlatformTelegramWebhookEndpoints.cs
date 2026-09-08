@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Infrastructure;
+using FlowOS.BuildingBlocks.Application.Errors;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Telegram;
@@ -48,7 +49,31 @@ internal static class PlatformTelegramWebhookEndpoints
 
             using var reader = new StreamReader(request.Body);
             var rawJson = await reader.ReadToEndAsync(ct);
-            await processor.ProcessAsync(rawJson, ct);
+
+            try
+            {
+                await processor.ProcessAsync(rawJson, ct);
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                // #5417 — 200, for the same reason every refusal above is 200, and this is the case that
+                // reason could not reach on its own. A domain error is DETERMINISTIC: redelivering the
+                // identical update produces the identical throw. Answering anything else asks Telegram to
+                // retry forever, and because it delivers IN ORDER that one update then blocks every
+                // later one — from everyone. Production sat exactly there: pending stuck at 1, five
+                // sign-in codes issued and none claimed, no /start reaching the bot at all.
+                //
+                // Without this catch the exception escapes into DomainProblemDetailsMiddleware, which
+                // correctly turns domain errors into RFC 7807 for API callers and maps an unmapped code
+                // to 422. For a webhook, whose caller is a retry machine that reads only the status,
+                // "422 with a helpful body" means "hold the line forever".
+                //
+                // Infrastructure failures are deliberately NOT caught: a database that is briefly down
+                // SHOULD have the update redelivered, and that is what a bubbling exception buys.
+                logger.LogWarning(
+                    ex, "A platform Telegram update could not be processed and will not be retried");
+            }
+
             return Results.Ok();
         }).AllowAnonymous();
 
