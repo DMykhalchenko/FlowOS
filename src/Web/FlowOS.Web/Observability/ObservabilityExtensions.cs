@@ -69,6 +69,31 @@ internal static class ObservabilityExtensions
         return services;
     }
 
+    // #5394 — wraps the raw write two ways: (1) a sink Emit failure repeats on every flush of a
+    // periodic-batching sink (e.g. the OTLP exporter retrying against a dead endpoint for the whole
+    // length of an outage), so without dedup the exact incident this exists to surface floods stderr
+    // instead; (2) SelfLog's own contract is that nothing catches what its callback throws, so a
+    // write failure (a closed stderr, a broken pipe) must not escape onto whatever thread invoked it —
+    // there is nowhere left to report a failure in the failure-reporting path itself.
+    internal static Action<string> BuildSelfLogWriter(Action<string> write)
+    {
+        string? lastMessage = null;
+        return message =>
+        {
+            if (message == lastMessage)
+                return;
+            lastMessage = message;
+            try
+            {
+                write(message);
+            }
+            catch
+            {
+                // See above: this IS the diagnostic channel of last resort.
+            }
+        };
+    }
+
     // The actual log export path (Program.cs's UseSerilog(...) owns ILoggerFactory entirely).
     // Separate config keys from the tracing/metrics exporter above only in that both must be kept
     // in sync by hand — there's no single shared OTel pipeline for logs in this app (#2119).
