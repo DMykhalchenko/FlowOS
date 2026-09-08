@@ -52,6 +52,25 @@ public sealed class PaymentsFeedSourceTests
         Assert.Equal(15000, paymentItem.Payment.AmountKopecks);
     }
 
+    // #5388 — an online (Monobank/LiqPay) payment settles via MarkCompleted*, never Accept, so the view
+    // carries CompletedAt and no AcceptedAt. Before this fix, ToDto hardcoded CompletedAt to null, which
+    // left PaymentDetail's settled sheet with no record of what happened for every such payment.
+    [Fact]
+    public async Task GetAsync_MapsCompletedAt_ForAnOnlineSettledPayment()
+    {
+        var completedAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var completed = View("Хатха-йога", 35000, "Марта Дорошенко", "Completed", completedAt);
+        var client = new FakePaymentClient([completed]);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        var item = Assert.Single(items);
+        var paymentItem = Assert.IsType<PaymentFeedItem>(item);
+        Assert.Equal(completedAt, paymentItem.Payment.CompletedAt);
+        Assert.Null(paymentItem.Payment.AcceptedAt);
+    }
+
     [Fact]
     public async Task GetAsync_EmptyWindow_ReturnsEmpty()
     {
@@ -227,9 +246,9 @@ public sealed class PaymentsFeedSourceTests
         Guid.NewGuid(), $"booking-{Guid.NewGuid():N}", Guid.NewGuid(), description,
         outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко", inFlight);
 
-    private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName, string status) => new(
+    private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName, string status, DateTimeOffset? completedAt = null) => new(
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", amountKopecks, description, status,
-        clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null, null, "Charge");
+        clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", completedAt);
 
     private sealed class FakePaymentClient(
         IReadOnlyList<HostPaymentView> payments,

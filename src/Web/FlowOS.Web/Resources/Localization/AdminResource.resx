@@ -3109,6 +3109,9 @@
   <data name="Payments.AcceptedOn" xml:space="preserve">
     <value>Accepted</value>
   </data>
+  <data name="Payments.CompletedOn" xml:space="preserve">
+    <value>Completed</value>
+  </data>
   <data name="Payments.RefundedOn" xml:space="preserve">
     <value>Refunded</value>
   </data>

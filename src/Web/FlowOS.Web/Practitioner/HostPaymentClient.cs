@@ -56,7 +56,12 @@ public sealed record HostPaymentView(
     DateTimeOffset? RefundedAt,
     string? RefundReason,
     DateTimeOffset? RefundOwedAt,
-    string Kind);
+    string Kind,
+    // #5388 — a payment settled without a host present — online (Monobank/LiqPay) or an in-person POS
+    // terminal charge (#2872) — settles via MarkCompleted*/MarkPosChargeCompleted, never Accept, so it
+    // carries CompletedAt and no AcceptedAt. Omitting it here left PaymentDetail's settled sheet with
+    // nothing to render for every such payment.
+    DateTimeOffset? CompletedAt);
 
 public interface IHostPaymentClient
 {
@@ -239,5 +244,5 @@ public sealed class HostPaymentClient : IHostPaymentClient
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
-        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind);
+        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt);
 }
