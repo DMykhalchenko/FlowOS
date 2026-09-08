@@ -128,14 +128,37 @@
     margin-top: 14px;
 }
 
-.sec-email button {
-    margin: -4px 0 12px;
+/* #5378 — the field and its "Змінити"/"Скасувати" trigger share one row so the action reads as
+   belonging to Email, rather than to whatever control happens to render last inside the form (it used
+   to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button). No
+   ::deep into FlowLineField's own markup needed — the flex row only cares that the field is its first
+   child, not what's inside it. */
+.sec-email-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
 }
 
-/* The reason line belongs to the address row above it, so it sits tight under that row rather than
-   floating between two fields as an equal third thing. */
+.sec-email-head > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sec-email-toggle {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+/* The reason line and the submit step it leads into now follow the confirm/resend row rather than the
+   field directly, since that row moved up to sit tight under Email (component-canon's "a note is a fact
+   about the row above it" placement rule, same as the phone field's verification note). */
 .sec-email-why {
-    margin: -6px 0 10px;
+    margin: 10px 0;
+}
+
+.sec-email-submit {
+    margin-top: 6px;
 }
 
 .sec-email-verify {
@@ -143,7 +166,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    margin: -4px 0 12px;
+    margin: 10px 0 12px;
     font-size: 13px;
     color: var(--sumi-2);
 }
