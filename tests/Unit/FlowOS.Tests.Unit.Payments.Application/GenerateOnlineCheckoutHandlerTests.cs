@@ -110,9 +110,9 @@ public sealed class GenerateOnlineCheckoutHandlerTests
                 Payments, new OrderProvisioner(Orders), new FakeMonobankApiClient(),
                 new OnlineCheckoutCredentialResolver(Connections), Connections));
 
-        public GenerateOnlineCheckoutCommand Command(string orderId = OrderRef) => new(
+        public GenerateOnlineCheckoutCommand Command(string orderId = OrderRef, string? clientDisplayName = null) => new(
             Tenant, Payee, Client, orderId, 10000, "Class",
-            LiqPayCallbackUrl, MonobankWebHookUrl, ReturnUrl);
+            LiqPayCallbackUrl, MonobankWebHookUrl, ReturnUrl, ClientDisplayName: clientDisplayName);
     }
 
     private static Harness NewHarness() => new(new(), new(), new());
@@ -157,6 +157,37 @@ public sealed class GenerateOnlineCheckoutHandlerTests
         var result = await h.Handler.HandleAsync(h.Command(), CancellationToken.None);
 
         Assert.Equal(PaymentProvider.LiqPay, result.Provider);
+    }
+
+    // #5389 — CreateMonobankInvoiceCommand.HandleAsync used to drop ClientDisplayName on the floor: the
+    // command carried no such field, so the resulting Payment always rendered as the generic
+    // Payments.ClientFallback label ("КЛІЄНТ") in PaymentDetail's hero, indistinguishable from the next
+    // client who paid for the same recurring class. Written directly against that claim, the way
+    // OnlyMonobankConnected_DispatchesToMonobank_NotLiqPay above is written against #5047's bug report.
+    [Fact]
+    public async Task OnlyMonobankConnected_ThreadsClientDisplayNameOntoThePayment()
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.Monobank);
+
+        await h.Handler.HandleAsync(h.Command(clientDisplayName: "Олена Коваль"), CancellationToken.None);
+
+        var payment = await h.Payments.FindByProviderOrderRefAsync(Tenant, OrderRef, CancellationToken.None);
+        Assert.Equal("Олена Коваль", payment?.ClientDisplayName);
+    }
+
+    // Same gap existed on the LiqPay branch of this shared command — the two providers must not disagree
+    // on whether the paying client's name survives the checkout.
+    [Fact]
+    public async Task OnlyLiqPayConnected_ThreadsClientDisplayNameOntoThePayment()
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        await h.Handler.HandleAsync(h.Command(clientDisplayName: "Олена Коваль"), CancellationToken.None);
+
+        var payment = await h.Payments.FindByProviderOrderRefAsync(Tenant, OrderRef, CancellationToken.None);
+        Assert.Equal("Олена Коваль", payment?.ClientDisplayName);
     }
 
     [Fact]

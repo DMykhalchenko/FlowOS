@@ -81,6 +81,10 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Contains("/payments/callback", _paymentClient.LastCallbackUrl);
         Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastReturnUrl));
         Assert.EndsWith("/admin/payments", _paymentClient.LastReturnUrl);
+
+        // #5389 — the picked client's name must reach the checkout call, not just the client id: this is
+        // what PaymentDetail's hero renders instead of the generic ClientFallback label.
+        Assert.Equal("Олена Коваль", _paymentClient.LastClientDisplayName);
     }
 
     // #5175 — a direct URL visit bypasses /me/feed's own hiding of the «Новий чек» trigger, so this page
@@ -331,6 +335,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         public string? LastCallbackUrl { get; private set; }
         public string? LastMonobankWebHookUrl { get; private set; }
         public string? LastReturnUrl { get; private set; }
+        public string? LastClientDisplayName { get; private set; }
 
         // #5180 — which rail this fake answers as. The page must render the handoff the RESULT names, so
         // a test that could only ever get a LiqPay result could not tell a working switch from a page
@@ -342,13 +347,15 @@ public sealed class CheckoutPageTests : FlowOSTestContext
 
         public Task<OnlineCheckoutResult> GenerateCheckoutAsync(
             TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description,
-            string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
+            string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, string? clientDisplayName,
+            CancellationToken cancellationToken)
         {
             LastOrderId = orderId;
             LastDescription = description;
             LastCallbackUrl = liqPayCallbackUrl;
             LastMonobankWebHookUrl = monobankWebHookUrl;
             LastReturnUrl = returnUrl;
+            LastClientDisplayName = clientDisplayName;
             return Task.FromResult(Provider == PaymentProvider.Monobank
                 ? OnlineCheckoutResult.FromMonobank(new MonobankInvoiceResult("https://pay.mbnk.biz/inv-1", Guid.NewGuid(), "inv-1"))
                 : OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));

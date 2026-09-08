@@ -15,7 +15,7 @@ public interface IPaymentAdminClient
     // #5180 — returns whichever ONLINE rail the payee actually has Connected, not a LiqPay-shaped result.
     // Two callback URLs because the two rails name different routes with different shapes, and the caller
     // already knows its own base URL (GenerateOnlineCheckoutCommand's own reasoning, #5047).
-    Task<OnlineCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken);
+    Task<OnlineCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, string? clientDisplayName, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of
@@ -57,6 +57,7 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
         string liqPayCallbackUrl,
         string monobankWebHookUrl,
         string returnUrl,
+        string? clientDisplayName,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -66,7 +67,9 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
                 // #4544 — as in PaymentEndpoints: the studio is the payee of a charge it opens itself,
                 // and an existing order's own payee still wins inside the handler.
                 tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(clientId), orderId,
-                amountKopecks, description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl),
+                amountKopecks, description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
+                // #5389 — the host already picked this client via FlowClientPicker before submitting.
+                ClientDisplayName: clientDisplayName),
             cancellationToken).ConfigureAwait(false);
     }
 }

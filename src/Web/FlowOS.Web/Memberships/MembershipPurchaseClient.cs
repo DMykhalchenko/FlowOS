@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -275,13 +276,22 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         var payerClientId = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentPayerResolver>()
             .ResolveFromActorAsync(tenantId, payer, cancellationToken).ConfigureAwait(false);
 
+        // #5389 — the paying client's own name, so PaymentDetail's hero shows who bought the membership
+        // instead of the generic ClientFallback label. Same lookup EventDetailClient's booking checkout
+        // uses; a client with no CRM row yet (should not happen — ResolveClientIdAsync already minted one
+        // via #3735) leaves this null, which Payment.Create already treats as "no name known".
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, payer, cancellationToken).ConfigureAwait(false);
+        var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
+
         return await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
             .HandleAsync(
                 new GenerateOnlineCheckoutCommand(
                     // #4544 — a membership is the studio's own sale (see OrderOnMembershipPurchaseRequestedHandler);
                     // its order is provisioned with the same payee, so this agrees with it rather than racing it.
                     tenantId, ConnectionOwner.Studio(tenantId), payerClientId, orderId, amountKopecks, description,
-                    LiqPayCallbackUrl: callbackUrl, MonobankWebHookUrl: monobankWebHookUrl, ReturnUrl: returnUrl),
+                    LiqPayCallbackUrl: callbackUrl, MonobankWebHookUrl: monobankWebHookUrl, ReturnUrl: returnUrl,
+                    ClientDisplayName: clientDisplayName),
                 cancellationToken).ConfigureAwait(false);
     }
 }

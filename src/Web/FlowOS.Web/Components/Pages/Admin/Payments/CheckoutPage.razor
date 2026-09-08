@@ -181,10 +181,11 @@
             var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId.Value.Value}";
             var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
             var returnUrl = $"{baseUrl}/admin/payments";
+            var clientDisplayName = $"{_selectedClient.FirstName} {_selectedClient.LastName}".Trim();
             _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
                 _tenantId.Value, _selectedClient.Id, _orderId, amountKopecks,
                 description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
-                CancellationToken.None);
+                clientDisplayName, CancellationToken.None);
 
             _isSuccess = true;
             _message = null;

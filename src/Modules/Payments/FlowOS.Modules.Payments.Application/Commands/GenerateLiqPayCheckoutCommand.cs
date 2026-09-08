@@ -24,7 +24,8 @@ public sealed record GenerateLiqPayCheckoutCommand(
     string Description,
     string CallbackUrl,
     string ReturnUrl,
-    bool SaveCard = false);
+    bool SaveCard = false,
+    string? ClientDisplayName = null);
 
 public sealed record LiqPayCheckoutResult(string Data, string Signature, Guid PaymentId);
 
@@ -143,7 +144,8 @@ public sealed class GenerateLiqPayCheckoutHandler
             : LiqPayAttemptReference.NewRetryRef(command.OrderId);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
-            command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay);
+            command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay,
+            clientDisplayName: command.ClientDisplayName);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 
         // #4612 — the duplicate guard above is a READ, so two concurrent FIRST attempts for one booking

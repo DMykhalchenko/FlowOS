@@ -27,7 +27,8 @@ public sealed record GenerateOnlineCheckoutCommand(
     string LiqPayCallbackUrl,
     string MonobankWebHookUrl,
     string ReturnUrl,
-    bool SaveCard = false);
+    bool SaveCard = false,
+    string? ClientDisplayName = null);
 
 // A discriminated result: LiqPay hands back a form-post payload (Data/Signature), monobank a hosted
 // checkout URL to redirect to. Exactly one of the two provider-specific halves is populated — which one is
@@ -71,7 +72,8 @@ public sealed class GenerateOnlineCheckoutHandler
             var monoResult = await _monobank.HandleAsync(
                 new CreateMonobankInvoiceCommand(
                     command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
-                    command.MonobankWebHookUrl, command.ReturnUrl, command.SaveCard),
+                    command.MonobankWebHookUrl, command.ReturnUrl, command.SaveCard,
+                    ClientDisplayName: command.ClientDisplayName),
                 cancellationToken).ConfigureAwait(false);
             return OnlineCheckoutResult.FromMonobank(monoResult);
         }
@@ -79,7 +81,8 @@ public sealed class GenerateOnlineCheckoutHandler
         var liqPayResult = await _liqPay.HandleAsync(
             new GenerateLiqPayCheckoutCommand(
                 command.TenantId, command.Payee, command.ClientId, command.OrderId, command.AmountKopecks,
-                command.Description, command.LiqPayCallbackUrl, command.ReturnUrl, command.SaveCard),
+                command.Description, command.LiqPayCallbackUrl, command.ReturnUrl, command.SaveCard,
+                command.ClientDisplayName),
             cancellationToken).ConfigureAwait(false);
         return OnlineCheckoutResult.FromLiqPay(liqPayResult);
     }
