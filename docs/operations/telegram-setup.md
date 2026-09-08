@@ -149,6 +149,37 @@ Telegram__WebhookBaseUrl=
 
 ---
 
+### Platform bot webhook — single instance, no connect flow, register by hand
+
+Everything above is the **per-studio** bot. The **platform** bot (`Telegram:PlatformBot`,
+ADR-0005/#4823) is different in one way that matters here: it is FlowOS-operated, one
+instance, with no studio-facing "connect" action — so there is no handler that ever calls
+`setWebhook` for it the way `ConnectTelegramBotHandler` does for a studio's bot. Registering
+it is a **manual operator step**, done once per stand (and again whenever `WebhookToken` or
+the bot token is rotated):
+
+```
+curl "https://api.telegram.org/bot<PlatformBot:BotToken>/setWebhook" \
+  -d "url=<Telegram:WebhookBaseUrl>/telegram/platform-webhook/<PlatformBot:WebhookToken>" \
+  -d "secret_token=<PlatformBot:WebhookSecret>"
+```
+
+This was lost silently once already (#5399): after a prod promotion made Telegram the
+only sign-in door besides social login, the webhook was found unregistered days later,
+with no error anywhere — the endpoint answers `200 OK` to every request including an
+unregistered/misrouted one (see `PlatformTelegramWebhookEndpoints`), so a reachability
+probe against it proves nothing about registration.
+
+Since #5399, `/health/deep` runs `platform-telegram-webhook`
+(`PlatformTelegramWebhookHealthCheck`): it calls `getWebhookInfo` and compares the
+registered URL against `{Telegram:WebhookBaseUrl}/telegram/platform-webhook/{WebhookToken}`
+for **this** stand, going `Degraded` — never silently passing — when it is unregistered,
+the API call fails, or the registered URL points at a different stand entirely. Check
+`/health/deep` (or the platform bot row there) after any prod promotion, token rotation,
+or `WebhookBaseUrl` change, rather than assuming the manual step was remembered.
+
+---
+
 ## Step 4 — Linking a Telegram chat to a FlowOS account
 
 A bot can only message a user who has started it; and you must map a Telegram
