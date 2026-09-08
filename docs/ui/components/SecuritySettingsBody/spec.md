@@ -22,29 +22,60 @@ not because they mean anything about security. What stays here does so on the ow
   carve-out reason (security-stamp bump).
 - **Password** and the **linked-provider rows** are literally the sign-in surface.
 
-## Phone number (#3887, instant-apply since #4718; READ-ONLY since #5138)
+## Phone number (#3887, instant-apply since #4718; READ-ONLY since #5138; changeable via SMS OTP since #5408/DEC-126)
 
-- **Phone number — READ-ONLY (FlowOS#5138 — reversed).** It was an editable, instant-apply
+- **Phone number — the FIELD stays READ-ONLY (FlowOS#5138 — reversed), but the account KEY is now
+  changeable through a separate control, below.** The field was once an editable, instant-apply
   `<FlowLineField Name="PhoneNumber" Type="tel">` committing via `UserManager.SetPhoneNumberAsync`, and
-  under DEC-116/DEC-117 it must not be. `FlowOSUser.PhoneNumber` is no longer a contact field: it mirrors
-  the **account key** in `UserName`, and a typed value written into one but not the other leaves the
-  account lying about its own key — one number on screen, another one you sign in with.
+  under DEC-116/DEC-117 it must not be that again. `FlowOSUser.PhoneNumber` is no longer a contact field:
+  it mirrors the **account key** in `UserName`, and a typed value written into one but not the other
+  leaves the account lying about its own key — one number on screen, another one you sign in with.
 
-  **The number changes by proving the new one, not by typing it.** That path already exists and is
-  documented immediately below: the verification line mints a deep link and
-  `ActorPhoneVerification.ConfirmAsync` **replaces** whatever the account carried with the number the
-  channel vouched for. So this row loses nothing a person could do — it loses a way to make an unproven
-  claim, which under DEC-116 could never become the key anyway. A reserve authenticator (email, Google,
-  Meta) signs a person in but grants no right to move the key; that is the invariant #5138 exists for.
+  **#5408/DEC-126 corrected a premise this row was written on.** #5138 believed
+  `ActorPhoneVerification.ConfirmAsync` (the Telegram-webhook confirmation service, wired to the
+  verification note immediately below) was the promised "prove the new one" mechanism — it is not: that
+  service writes only `PhoneNumber`/`PhoneNumberConfirmed`, never `UserName`, so no path ever actually
+  moved the account key. Until #5408 there was **no way at all** to change the number a person signs in
+  with. DEC-126 closed that gap with a **second, independent** mechanism — SMS OTP to the new number,
+  the "Change number" control below — while leaving the Telegram note's own job alone: it still proves
+  liveness/contact of whatever number the account already carries, and does not move the key.
 
-  **The row still renders, and says why it cannot be edited.** A field that silently becomes read-only —
-  or vanishes — is a hidden door, not a closed one (#3842), and this is the case where that bites: when
-  the platform bot is unconfigured the verification line below renders nothing at all, so without a
-  stated reason here the person would face an uneditable number and no visible way to change it.
+  **The row still renders, and says why it cannot be typed into.** A field that silently becomes
+  read-only — or vanishes — is a hidden door, not a closed one (#3842); `PhoneReadOnlyReason` now points
+  at the "Change number" control rather than at Telegram alone, since Telegram is no longer the only door.
 
-  The old behaviour's own rationale is kept here because it explains why the field could not simply stay:
-  `SetPhoneNumberAsync` clears `PhoneNumberConfirmed` (#4788), which was correct for a typed claim and is
-  exactly what made an edit here able to un-prove a key.
+  The old behaviour's own rationale is kept here because it still explains why the field could not simply
+  stay editable: `SetPhoneNumberAsync` clears `PhoneNumberConfirmed` (#4788), which was correct for a
+  typed claim and is exactly what made an edit here able to un-prove a key.
+
+- **"Change number" (#5408/DEC-126) — the actual key-change mechanism, independent of Telegram.** A
+  `.sec-edit.sec-phone-toggle` button beside the phone field (same row-sharing shape as the email row's
+  own header-toggle, `#5378`) reveals a collapsed two-step form, native POST for the same reason
+  Password/Email are (the write bumps the Identity security stamp):
+  1. **Send** — a new `<FlowLineField Name="NewPhoneNumber" Type="tel">` (not `Name="PhoneNumber"` —
+     the disabled current-number field above already uses that name, and two same-named inputs in one
+     DOM is an autofill/selector ambiguity even though the disabled one is never submitted, found in
+     review) plus `CurrentPassword` (`<FlowLineField Name="CurrentPassword" Type="password">`, hidden
+     when the account has no password — same waiver Password/Email give) posts to
+     `/account/change-phone-number`, which also refuses here — before any SMS is sent — a number that
+     already keys another account (found in review: refusing only at confirm would let an authenticated
+     caller cause a real SMS to a stranger's phone before the write was ever refused). Re-authentication
+     is required here, not optional (DEC-126 ruling 3): the OTP round trip alone only proves the caller can
+     receive SMS at a number they typed, which is trivially true of an attacker's own phone under a
+     hijacked session — the SAME takeover shape the email row's own re-authentication comment describes,
+     applied to the field that is actually the account key.
+  2. **Confirm** — shown when the redirect carries `phase=code`, a code-entry
+     `<FlowLineField Name="Code" Type="text" inputmode="numeric">` posts to
+     `/account/change-phone-number/confirm`. **No password field here** — the send step's password check
+     is bound to this step by a sealed, HttpOnly pending-cookie
+     (`FlowOS.Web.Account.PendingAccountKeyPhoneChange`), so asking again would be redundant, and skipping
+     it would NOT reopen the gate the cookie already closes.
+
+  One line of copy (`ChangePhoneNumberWhy`) distinguishes this control from the Telegram note above it —
+  two "verify your phone" affordances sitting next to each other reads as duplication otherwise, and they
+  are not: Telegram proves liveness of the number already on the account; this proves a NEW number and
+  moves the key to it. Independent of the Telegram binding by design (DEC-126 ruling 2): completing this
+  flow never rebinds or revokes `PlatformTelegramBinding`.
 - **Key-gate banner** (#5153) — rendered ABOVE everything else in this body, and only while the
   account-key hard gate is holding this circuit here (`ShellGateState.HardGateActive` with
   `HardGateCategory == "security"`). It says three things in one breath: the rest of the product is
@@ -238,17 +269,24 @@ only the request the browser was actually sending.
 
 | param | code | meaning |
 |---|---|---|
-| `ok` | `phone_number` | phone number changed |
-| `error` | `phone_number_required` | blank submit |
-| `error` | `phone_number_invalid` | failed `PhoneNumber.TryCreate` (8–15 digits) |
+| `ok` | `phone_number_changed` | account-key phone changed via SMS OTP (#5408/DEC-126) |
+| `error` | `phone_number_required` | blank submit (send step) |
+| `error` | `phone_number_invalid` | failed `AccountPhoneKey.TryCreate` (send step) |
+| `error` | `phone_number_unchanged` | submitted the number that already keys the account |
+| `error` | `phone_number_taken` | another account already holds the new number (confirm step) |
+| `error` | `phone_number_change_failed` | the write failed for a reason other than a taken number |
+| `error` | `phone_password_incorrect` | re-authentication failed at the send step |
+| `error` | `phone_change_session_expired` | confirm reached with no/mismatched pending cookie |
+| `error` | `otp_code_required` \| `otp_incorrect` \| `otp_expired` \| `otp_already_used` \| `otp_attempts_exceeded` \| `otp_not_found` \| `otp_unavailable` \| `otp_send_failed` | the OTP round trip itself — same codes `MapOtpErrorCode` already produces for the sign-in door, localized through the shared `CompletePhoneSignup.Error.Otp*` keys rather than a second translation of the same facts |
 
-`/account/update-phone-number` (`HandleUpdatePhoneNumber`) has had no caller since Phone became
-read-only (#5138) — the row it once served is now disabled and fires no change event — but it is left
-untouched by #5323, which only removed the display-name door (`/account/update-display-name`,
-`display_name`/`display_name_required`/`display_name_too_long`/`no_profile`): once Display name moved to
-`personalInfo`, that door's hardcoded `?active=security` redirect target would have silently misdirected
-if ever hit. Both doors are unreachable from the current UI either way, since #4718/#5323 replaced both
-writes with instant-apply calls straight from the Blazor circuit.
+**`/account/update-phone-number` (`HandleUpdatePhoneNumber`) was deleted by #5408/DEC-126.** It had had no
+caller since Phone became read-only (#5138) — the row it once served was disabled and fired no change
+event — and it only ever wrote the *contact* `PhoneNumber` type (`BuildingBlocks.Domain.Contact.PhoneNumber`),
+never the account-key type (`AccountPhoneKey`/`UserName`), so repurposing it for the change-phone flow
+above would have mixed the two phone types. `/account/change-phone-number` + `/confirm` (documented above)
+are its replacement — a different write path entirely, not a revival of this one. The display-name door
+(`/account/update-display-name`, `display_name`/`display_name_required`/`display_name_too_long`/
+`no_profile`) was removed the same way, earlier, in #5323.
 
 ## Passkeys (#5325)
 

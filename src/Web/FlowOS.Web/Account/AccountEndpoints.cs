@@ -122,14 +122,24 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
-        // #3887 — no way anywhere in the product to change the name you're known by or your phone number.
-        // The display-name half (/account/update-display-name) was deleted in #5323: PersonalInfoSettingsBody
-        // has called SetDisplayNameAsync directly from the Blazor circuit since #4718, and this native-POST
-        // door had no caller left — its hardcoded `?active=security` redirect target would have silently
-        // misdirected once Display name moved to the `personalInfo` category.
-        app.MapPost("/account/update-phone-number", HandleUpdatePhoneNumber)
+        // #3887's phone half (/account/update-phone-number) was deleted by #5408/DEC-126: it only ever
+        // wrote the CONTACT PhoneNumber type, never the account-key AccountPhoneKey/UserName, had zero
+        // callers since the row went read-only in #5138, and repurposing it would have mixed the two
+        // phone types. The display-name half was deleted the same way, earlier, in #5323.
+        //
+        // #5408/DEC-126 — the actual key-change door, an authenticated two-step OTP flow mirroring
+        // /account/sign-in/phone's send/confirm split. Native POST for the same reason change-password
+        // and change-email are: SetUserNameAsync bumps the security stamp, so the auth cookie must be
+        // re-issued in the response, which a Blazor circuit cannot do past the handshake.
+        app.MapPost("/account/change-phone-number", HandleChangePhoneNumberStart)
            .RequireAuthorization()
-           .DisableAntiforgery();
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-phone-change");
+
+        app.MapPost("/account/change-phone-number/confirm", HandleChangePhoneNumberConfirm)
+           .RequireAuthorization()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-phone-change-confirm");
 
         // #5015 — native POST for the same reason /account/change-password is one: the write bumps the
         // security stamp, so the auth cookie must be re-issued in the response.
@@ -1510,17 +1520,16 @@ public static class AccountEndpoints
     internal static bool StudentHasNothingToRename(string messageKey)
         => messageKey is DomainErrorCodes.Student.ProfileNotFound;
 
-    // No re-verification step (#3887's DoD leaves that open). SetPhoneNumberAsync also clears
-    // PhoneNumberConfirmed, which is correct: a new number has not been confirmed.
-    //
-    // #4788 made that clearing load-bearing rather than incidental. Phones ARE confirmed now — by a
-    // contact shared with a studio's Telegram bot, the one evidence Telegram vouches for — so this reset
-    // is what keeps a number the person merely TYPED from inheriting the verified status of the one it
-    // replaced. Editing here therefore drops the person back behind the booking gate, by design.
-    private static async Task<IResult> HandleUpdatePhoneNumber(
+    // #5408/DEC-126 — phase one of the account-key phone change: proves password ownership, sends the
+    // OTP to the NEW number, and seals the pending-cookie that is the ONLY thing that lets confirm run
+    // without asking for the password a second time (PendingAccountKeyPhoneChange's own doc comment
+    // explains why that is still safe).
+    private static async Task<IResult> HandleChangePhoneNumberStart(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        [Microsoft.AspNetCore.Mvc.FromForm] UpdatePhoneNumberRequest request,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
+        [Microsoft.AspNetCore.Mvc.FromForm] ChangePhoneNumberRequest request,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -1529,22 +1538,139 @@ public static class AccountEndpoints
 
         const string Back = "/me/settings?active=security";
 
-        var raw = request.PhoneNumber?.Trim();
+        var raw = request.NewPhoneNumber?.Trim();
         if (string.IsNullOrWhiteSpace(raw))
             return Results.Redirect($"{Back}&error=phone_number_required");
 
-        if (!FlowOS.BuildingBlocks.Domain.Contact.PhoneNumber.TryCreate(raw, out var phone))
+        if (!AccountPhoneKey.TryCreate(raw, out var phoneKey))
             return Results.Redirect($"{Back}&error=phone_number_invalid");
 
-        var result = await userManager.SetPhoneNumberAsync(user, phone.Value).ConfigureAwait(false);
-        if (!result.Succeeded)
+        if (string.Equals(phoneKey.Value, user.UserName, StringComparison.Ordinal))
+            return Results.Redirect($"{Back}&error=phone_number_unchanged");
+
+        // Refused BEFORE any SMS goes out, not only at confirm time (found in review, #5408). Without
+        // this, an authenticated caller could type ANY real phone number here — a stranger's, entered
+        // as a nuisance or a social-engineering pretext — and the door would text that person a
+        // genuine FlowOS code, only refusing the write later at confirm. The eventual write already
+        // refuses a taken number (AccountKeyPhoneChangeService), so this adds no new information this
+        // authenticated caller couldn't otherwise learn one step later; it only stops the SMS spend.
+        if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
+            return Results.Redirect($"{Back}&error=phone_number_taken");
+
+        // Re-authentication (DEC-126 ruling 3) — read straight from the form, not a record parameter,
+        // for the same reason HandleChangeEmail does: the form mapper would make a nullable positional
+        // MANDATORY, which is exactly wrong for the passwordless waiver below.
+        var currentPassword = ctx.Request.HasFormContentType
+            ? ctx.Request.Form["CurrentPassword"].ToString()
+            : string.Empty;
+
+        if (await userManager.HasPasswordAsync(user) &&
+            !await userManager.CheckPasswordAsync(user, currentPassword))
         {
-            var reason = string.Join(" ", result.Errors.Select(e => e.Description));
-            return Results.Redirect($"{Back}&error={Uri.EscapeDataString(reason)}");
+            // Its own code, not the email row's "password_incorrect" — that copy specifically names
+            // email ("changing your email needs it"), which is inaccurate here: DEC-116 made the PHONE
+            // the sign-in identifier, not email.
+            return Results.Redirect($"{Back}&error=phone_password_incorrect");
         }
 
-        return Results.Redirect($"{Back}&ok=phone_number");
+        try
+        {
+            // HandleAsync, not IssueAsync+SendIssuedAsync (found in review, #5408): HandleAsync checks
+            // ISmsSender.IsConfigured BEFORE minting a code, matching every other single-channel caller
+            // in this file. This flow never needs the issue/send split — that exists for callers
+            // choosing between Telegram and SMS delivery of the SAME code, which this door never does.
+            // TurboSMS is unconfigured on every stand today (flowos-ops#1866), so the split would have
+            // minted and persisted a row, and spent a rate-limit permit, before failing on every call.
+            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect($"{Back}&error={MapOtpErrorCode(ex.Message)}");
+        }
+
+        ctx.Response.Cookies.Append(
+            PendingAccountKeyPhoneChangeCookie,
+            PendingAccountKeyPhoneChange.Protect(dataProtection, new PendingAccountKeyPhoneChange(user.Id, phoneKey.Value)),
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = ctx.Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromMinutes(15),
+                Path = "/account",
+            });
+
+        return Results.Redirect($"{Back}&phase=code&phone={Uri.EscapeDataString(phoneKey.Value)}");
     }
+
+    // #5408/DEC-126 — phase two: redeem the OTP and move the account key. The pending cookie is what
+    // proves phase one's password check already ran for THIS number in THIS browser; there is
+    // deliberately no second password field here (see PendingAccountKeyPhoneChange's doc comment).
+    private static async Task<IResult> HandleChangePhoneNumberConfirm(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        ChangeAccountKeyPhoneConfirmHandler confirmHandler,
+        IDataProtectionProvider dataProtection,
+        [Microsoft.AspNetCore.Mvc.FromForm] ChangePhoneNumberConfirmRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        var pending = PendingAccountKeyPhoneChange.Unprotect(
+            dataProtection, ctx.Request.Cookies[PendingAccountKeyPhoneChangeCookie]);
+
+        // Absent, tampered, expired, or minted for a DIFFERENT signed-in account (a leftover cookie on a
+        // shared browser) — none of these are partially trustable, so the change starts over rather than
+        // guessing which number or whose password check it belongs to.
+        if (pending is null || pending.ActorId != user.Id)
+        {
+            ClearPendingAccountKeyPhoneChange(ctx);
+            return Results.Redirect($"{Back}&error=phone_change_session_expired");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect($"{Back}&phase=code&phone={Uri.EscapeDataString(pending.PhoneKey)}&error=otp_code_required");
+
+        AccountKeyPhoneChangeResult result;
+        try
+        {
+            result = await confirmHandler.HandleAsync(
+                new ChangeAccountKeyPhoneConfirmCommand(user.Id, pending.PhoneKey, request.Code), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(
+                $"{Back}&phase=code&phone={Uri.EscapeDataString(pending.PhoneKey)}&error={MapOtpErrorCode(ex.Message)}");
+        }
+
+        // The code is spent (or the account key already moved on a success path) — the pending payload
+        // has done its job either way and must not outlive it.
+        ClearPendingAccountKeyPhoneChange(ctx);
+
+        if (result == AccountKeyPhoneChangeResult.PhoneAlreadyTaken)
+            return Results.Redirect($"{Back}&error=phone_number_taken");
+
+        if (result != AccountKeyPhoneChangeResult.Succeeded)
+            return Results.Redirect($"{Back}&error=phone_number_change_failed");
+
+        // SetUserNameAsync already bumped the security stamp (see AccountKeyPhoneChangeService) — this
+        // re-issues THIS browser's auth cookie, or the person who just moved their own key would be
+        // signed out of the session they moved it from.
+        await signInManager.RefreshSignInAsync(user);
+
+        return Results.Redirect($"{Back}&ok=phone_number_changed");
+    }
+
+    private const string PendingAccountKeyPhoneChangeCookie = "flowos_pending_phone_change";
+
+    private static void ClearPendingAccountKeyPhoneChange(HttpContext ctx) =>
+        ctx.Response.Cookies.Delete(PendingAccountKeyPhoneChangeCookie, new CookieOptions { Path = "/account" });
 
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
@@ -2523,7 +2649,8 @@ internal sealed record LoginRequest(string? Email, string? Password, string? Ret
 internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
 
 internal sealed record ChangeEmailRequest(string? Email);
-internal sealed record UpdatePhoneNumberRequest(string? PhoneNumber);
+internal sealed record ChangePhoneNumberRequest(string? NewPhoneNumber);
+internal sealed record ChangePhoneNumberConfirmRequest(string? Code);
 
 // Properties, NOT a positional record: the minimal-API form mapper treats every CONSTRUCTOR parameter
 // as required and answers a missing one with a 400 (`Missing required value for constructor parameter`)

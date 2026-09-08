@@ -114,6 +114,38 @@
     color: var(--take-ink);
 }
 
+/* #5408/DEC-126 — the phone field and its "Змінити номер"/"Скасувати" trigger, same row-sharing shape
+   as .sec-email-head/.sec-email-toggle above and for the same reason: the action must read as
+   belonging to the phone field, not whatever renders last inside this block. */
+.sec-phone-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.sec-phone-head > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sec-phone-toggle {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+.sec-phone-why {
+    margin: 10px 0;
+}
+
+.sec-phone-change {
+    margin-top: 10px;
+}
+
+.sec-phone-submit {
+    margin-top: 6px;
+}
+
 /* ── #5015 — the email row and its confirmed state. Same two rules as the phone pair above, written out
    rather than shared with them: they are two different facts about two different rows, and merging the
    selectors would mean a later change to one silently moving the other.

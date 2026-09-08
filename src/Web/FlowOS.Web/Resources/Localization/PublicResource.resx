@@ -3672,7 +3672,46 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Number verified.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
-    <value>This number can only be changed by proving a new one through Telegram.</value>
+    <value>This field can't be typed into. Use "Change number" below to move your account to a new one.</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumber" xml:space="preserve">
+    <value>Change number</value>
+  </data>
+  <data name="SecuritySettings.CancelPhoneChange" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumberWhy" xml:space="preserve">
+    <value>Telegram above confirms it's really you. Changing the number itself needs a code by SMS.</value>
+  </data>
+  <data name="SecuritySettings.NewPhoneNumber" xml:space="preserve">
+    <value>New phone number</value>
+  </data>
+  <data name="SecuritySettings.SendPhoneChangeCode" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumberCodeSentTo" xml:space="preserve">
+    <value>Code sent to {0}.</value>
+  </data>
+  <data name="SecuritySettings.PhoneChangeCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="SecuritySettings.ConfirmPhoneChange" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberUnchanged" xml:space="preserve">
+    <value>That's already your number.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
+    <value>Another account already uses this number.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
+    <value>The number could not be changed. Please try again.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneChangeSessionExpired" xml:space="preserve">
+    <value>That took too long — start the number change again.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhonePasswordIncorrect" xml:space="preserve">
+    <value>That password is not right. Changing your number needs it, because your number is how you sign in.</value>
   </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Any kind of practice</value>

@@ -3672,7 +3672,46 @@
     <value>Номер підтверджено.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
-    <value>Цей номер можна змінити лише підтвердженням нового через Telegram.</value>
+    <value>Це поле не редагується. Скористайтеся «Змінити номер» нижче, щоб перенести акаунт на новий.</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumber" xml:space="preserve">
+    <value>Змінити номер</value>
+  </data>
+  <data name="SecuritySettings.CancelPhoneChange" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumberWhy" xml:space="preserve">
+    <value>Telegram вище підтверджує, що це справді ви. Для зміни самого номера потрібен код по SMS.</value>
+  </data>
+  <data name="SecuritySettings.NewPhoneNumber" xml:space="preserve">
+    <value>Новий номер телефону</value>
+  </data>
+  <data name="SecuritySettings.SendPhoneChangeCode" xml:space="preserve">
+    <value>Надіслати код</value>
+  </data>
+  <data name="SecuritySettings.ChangePhoneNumberCodeSentTo" xml:space="preserve">
+    <value>Код надіслано на {0}.</value>
+  </data>
+  <data name="SecuritySettings.PhoneChangeCode" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="SecuritySettings.ConfirmPhoneChange" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberUnchanged" xml:space="preserve">
+    <value>Це вже ваш номер.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
+    <value>Цей номер вже використовує інший акаунт.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
+    <value>Не вдалося змінити номер. Спробуйте ще раз.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneChangeSessionExpired" xml:space="preserve">
+    <value>Це тривало задовго — почніть зміну номера знову.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhonePasswordIncorrect" xml:space="preserve">
+    <value>Пароль неправильний. Для зміни номера він потрібен, бо саме номером ви входите.</value>
   </data>
   <data name="Home.ScopeEyebrow" xml:space="preserve">
     <value>Будь-яка практика</value>
