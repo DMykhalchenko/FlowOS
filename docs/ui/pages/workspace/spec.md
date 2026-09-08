@@ -117,6 +117,17 @@ is not yet designed.
   section used to leave open).
 - **`docs/ui/pages/me/feed/mockup.html`'s illustrative dock updated** (this task) to show
   `Воркспейс · Календар · Профіль`, so the two mockups agree.
+- **Icon set replaced (#5381).** 13 of 21 tile glyphs (`WorkspaceTileIcons.cs`) were weak or outright
+  duplicated: `new-students` (Учні) had no glyph of its own and reused `clients`'s path verbatim since
+  #4953, `practitioners` was near-identical to `clients`, `bookings` was a bare checkmark
+  indistinguishable from any generic "done" state, `slots` (Записи) read as an apps/dashboard grid
+  rather than time slots. Replaced with verbatim Lucide (lucide.dev, MIT) path data, re-stroked to this
+  page's 1.6px convention — not hand-retraced. `mockup.html`'s `ICONS` updated to match; also fixed
+  `EXTRA_IDS`/`FEED_IDS` there, which still listed the three dropped Абонемент/Мої записи/Моя історія
+  extras and was missing `new-students` from the Teacher ring (both pre-existing staleness, unrelated
+  to the icon swap, caught only because removing the orphaned icon defs would have broken the mockup).
+  Iterated with the owner live via an Artifact preview before landing, matching this page's own
+  original design process.
 - **`page-canon.md` §1's dock law (line ~26) updated for the dock key only (#5335); the post-login/`/`
   redirect stays untouched.** The dock destination sentence now names Воркспейс as the dock's home
   key. `AccountRedirectTests` (guards `/` and post-login resolving to `/me/feed`) was deliberately

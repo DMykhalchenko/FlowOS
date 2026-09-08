@@ -3,43 +3,57 @@ using Microsoft.AspNetCore.Components;
 
 namespace FlowOS.Web.Feed;
 
-// The Workspace grid's own line-glyph set (docs/ui/pages/workspace/spec.md, mockup.html) — thin
-// mono-line paths traced from the owner-approved Artifact iteration, one per FeedGroupPolicy id plus
-// the page's own "disciplines" extra tile. Kept local to the Workspace feature rather than folded into
-// FlowIcon.razor's shared switch: every path here exists to reproduce the ratified mockup exactly, not
-// to be a general-purpose icon another surface would reach for.
+// The Workspace grid's own line-glyph set (docs/ui/pages/workspace/spec.md, mockup.html), one per
+// FeedGroupPolicy id plus the page's own "disciplines" extra tile. Kept local to the Workspace feature
+// rather than folded into FlowIcon.razor's shared switch: every path here exists to reproduce the
+// ratified mockup exactly, not to be a general-purpose icon another surface would reach for.
 //
-// "new-students" (#4953) has no mockup glyph — the spec/mockup were written before that cell was
-// restored to the Teacher ring, so it reuses the "clients" path (both are a two-person roster) rather
-// than inventing new, unratified line art.
+// 13 glyphs (#5381) are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to Workspace's own
+// 1.6px convention via WorkspacePage.razor.css's `.ws-sq ::deep svg` rule — the geometry itself is
+// unmodified from the library source, not hand-retraced. That includes "new-students", which until
+// #5381 had no glyph of its own and literally reused the "clients" path (#4953's stopgap, both read
+// as a two-person roster) — it now gets Lucide's own user-plus.
 public static class WorkspaceTileIcons
 {
     private static readonly Dictionary<string, string> Paths = new()
     {
-        [FeedGroupPolicy.ActualId] = "<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><path d=\"M12 7.5v5l3.2 2\"/>",
+        // lucide: flame
+        [FeedGroupPolicy.ActualId] = "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
         [FeedGroupPolicy.FavoritesId] = "<path d=\"M12 4.8c1-2 3.6-2.6 5.2-1.2 1.7 1.5 1.7 4 0 6L12 14.5 6.8 9.6c-1.7-2-1.7-4.5 0-6 1.6-1.4 4.2-.8 5.2 1.2z\"/>",
         [FeedGroupPolicy.DiscoverId] = "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M16 16l5 5\"/>",
-        [FeedGroupPolicy.ScheduleId] = "<rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14\" rx=\"1.6\"/><path d=\"M4 10h16M8 3.5v3M16 3.5v3\"/>",
+        // lucide: calendar-days
+        [FeedGroupPolicy.ScheduleId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
         [FeedGroupPolicy.SpacesId] = "<path d=\"M4 20V10l8-6 8 6v10\"/><path d=\"M9 20v-6h6v6\"/>",
-        [FeedGroupPolicy.StudioId] = "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><path d=\"M3.5 20c1-4.2 11-4.2 12 0\"/><path d=\"M17.5 8h5M20 5.5v5\"/>",
+        // lucide: building-2
+        [FeedGroupPolicy.StudioId] = "<path d=\"M10 12h4\"/><path d=\"M10 8h4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>",
         [FeedGroupPolicy.PaymentsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"1.8\"/><path d=\"M3.5 10.5h17\"/><path d=\"M7 15h3\"/>",
-        [FeedGroupPolicy.ClientsId] = "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><path d=\"M3 20c1-4.2 11-4.2 12 0\"/><circle cx=\"18\" cy=\"9.5\" r=\"2.2\"/>",
-        [FeedGroupPolicy.NewStudentsId] = "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><path d=\"M3 20c1-4.2 11-4.2 12 0\"/><circle cx=\"18\" cy=\"9.5\" r=\"2.2\"/>",
-        [FeedGroupPolicy.SlotsId] = "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.3\"/>",
-        [FeedGroupPolicy.BookingsId] = "<path d=\"M20 6L9 17l-5-5\"/>",
-        [FeedGroupPolicy.WaitlistId] = "<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><path d=\"M12 7.8v4.6l3.6 1.8\"/><path d=\"M4 4l2 2M20 4l-2 2\"/>",
+        // lucide: users
+        [FeedGroupPolicy.ClientsId] = "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
+        // lucide: user-plus
+        [FeedGroupPolicy.NewStudentsId] = "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M19 8v6\"/><path d=\"M22 11h-6\"/>",
+        // lucide: calendar-clock
+        [FeedGroupPolicy.SlotsId] = "<path d=\"M16 14v2.2l1.6 1\"/><path d=\"M16 2v3\"/><path d=\"M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338\"/><path d=\"M3 9h5.859\"/><path d=\"M8 2v3\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>",
+        // lucide: calendar-check
+        [FeedGroupPolicy.BookingsId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
+        // lucide: list
+        [FeedGroupPolicy.WaitlistId] = "<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>",
         [FeedGroupPolicy.OrdersId] = "<path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/>",
         [FeedGroupPolicy.ProductsId] = "<path d=\"M12 3l8 4.4v9.2L12 21l-8-4.4V7.4L12 3z\"/><path d=\"M4.4 7.6L12 12l7.6-4.4M12 12v9\"/>",
         [FeedGroupPolicy.MembershipsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M3.5 10.5h17\"/><circle cx=\"7.5\" cy=\"14.5\" r=\"1\"/>",
-        [FeedGroupPolicy.MembershipPlansId] = "<path d=\"M6 4h9l3 3v13H6z\"/><path d=\"M15 4v3h3\"/><path d=\"M9 12h6M9 15.5h6M9 8.5h3\"/>",
-        [FeedGroupPolicy.ContentId] = "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9h8M8 12.5h8M8 16h5\"/>",
+        // lucide: tag
+        [FeedGroupPolicy.MembershipPlansId] = "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
+        // lucide: file-text
+        [FeedGroupPolicy.ContentId] = "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
         [FeedGroupPolicy.NotificationsId] = "<path d=\"M12 3.5c-3 0-5 2.3-5 5.4v3.4L5.2 15.6h13.6L17 12.3V8.9c0-3.1-2-5.4-5-5.4z\"/><path d=\"M9.8 18.4a2.3 2.3 0 004.4 0\"/>",
         [FeedGroupPolicy.AchievementsId] = "<circle cx=\"12\" cy=\"9\" r=\"5.2\"/><path d=\"M8.7 13.6L7 21l5-2.6L17 21l-1.7-7.4\"/>",
-        [FeedGroupPolicy.PractitionersId] = "<circle cx=\"8.5\" cy=\"8\" r=\"2.6\"/><circle cx=\"16\" cy=\"9.2\" r=\"2.2\"/><path d=\"M3 19c.7-3.6 4-5.4 6.7-5.2M21 19c-.5-2.8-2.6-4.4-4.9-4.6\"/>",
-        [FeedGroupPolicy.HostLeasesId] = "<path d=\"M4 10h16M4 10a2 2 0 012-2h12a2 2 0 012 2M8 6v3M16 6v3M4 10v8a2 2 0 002 2h12a2 2 0 002-2v-8\"/><path d=\"M9.5 15h5\"/>",
-        [FeedGroupPolicy.ProUpgradeId] = "<path d=\"M12 3l2.4 5.1 5.6.5-4.3 3.8 1.3 5.5-4.9-3-4.9 3 1.3-5.5-4.3-3.8 5.6-.5z\"/>",
-        // The one genuinely-unsurfaced Student extra (#5335 review) — see WorkspacePage.razor.
-        ["disciplines"] = "<path d=\"M12 3l7.5 7.5-8 8-7.5-7.5V3.5z\"/><circle cx=\"8.4\" cy=\"7.6\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/>",
+        // lucide: id-card
+        [FeedGroupPolicy.PractitionersId] = "<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
+        // lucide: key-round
+        [FeedGroupPolicy.HostLeasesId] = "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
+        // lucide: crown
+        [FeedGroupPolicy.ProUpgradeId] = "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>",
+        // lucide: graduation-cap — the one genuinely-unsurfaced Student extra (#5335 review), see WorkspacePage.razor.
+        ["disciplines"] = "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>",
     };
 
     private static readonly string FallbackPath = "<circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>";
