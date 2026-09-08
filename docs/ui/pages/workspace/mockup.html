@@ -6,11 +6,15 @@
      extended here). Label: single line, ellipsis-truncated (#5169's AssistRow rule, reused). 4 tiles
      per row on mobile, matching the owner's iOS reference.
      Content is real: feed tiles mirror FeedGroupPolicy's per-role rank order
-     (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs); Student's 4 extra tiles are real existing routes
-     (Components/Pages/Student/{MyMembershipPage,MyBookingsPage,MyHistoryPage,DisciplinesSettingsPage})
-     added because Student is the only sparse role (3 feed cells) — Teacher/Host get nothing extra.
+     (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs); Student's one extra tile (Дисципліни,
+     DisciplinesSettingsPage) is the sole genuinely-unsurfaced route — added because Student is the
+     only sparse role (3 feed cells). The other three extras this mockup originally sketched
+     (Абонемент/Мої записи/Моя історія) turned out to be dead-end redirect stubs into /me/profile and
+     /me/feed, dropped in #5335's implementation review; Teacher/Host get nothing extra either way.
      Nav-dock: Воркспейс replaces Стрічка as the home key (owner correction — Workspace exists BECAUSE
-     the ring doesn't page well at 16-19 cells, so keeping both defeats the point). -->
+     the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
+     Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
+     1.6px — see ICONS below for per-glyph source comments. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -103,56 +107,54 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <script>
 // Icon set — thin line glyphs, one per destination (component-canon §7 "no fill" line-icon language,
 // applied without the element-hue coding: monochrome throughout this page, deliberately).
+// 13 glyphs (#5381) are verbatim Lucide (lucide.dev, MIT) path data — geometry unmodified, only the
+// container's stroke-width is overridden to 1.6px below, matching src/Web/FlowOS.Web/Feed/WorkspaceTileIcons.cs.
 const ICONS = {
-  actual:   '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.5v5l3.2 2"/>',
+  actual:   '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>', // lucide: flame
   favorites:'<path d="M12 4.8c1-2 3.6-2.6 5.2-1.2 1.7 1.5 1.7 4 0 6L12 14.5 6.8 9.6c-1.7-2-1.7-4.5 0-6 1.6-1.4 4.2-.8 5.2 1.2z"/>',
   discover: '<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',
-  schedule: '<rect x="4" y="5.5" width="16" height="14" rx="1.6"/><path d="M4 10h16M8 3.5v3M16 3.5v3"/>',
+  schedule: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>', // lucide: calendar-days
   spaces:   '<path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/>',
-  studio:   '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 20c1-4.2 11-4.2 12 0"/><path d="M17.5 8h5M20 5.5v5"/>',
+  studio:   '<path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>', // lucide: building-2
   payments: '<rect x="3.5" y="6.5" width="17" height="12" rx="1.8"/><path d="M3.5 10.5h17"/><path d="M7 15h3"/>',
-  clients:  '<circle cx="9" cy="8.5" r="3"/><path d="M3 20c1-4.2 11-4.2 12 0"/><circle cx="18" cy="9.5" r="2.2"/>',
-  slots:    '<rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/>',
-  bookings: '<path d="M20 6L9 17l-5-5"/>',
-  waitlist: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.8v4.6l3.6 1.8"/><path d="M4 4l2 2M20 4l-2 2"/>',
+  clients:  '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>', // lucide: users
+  'new-students':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>', // lucide: user-plus
+  slots:    '<path d="M16 14v2.2l1.6 1"/><path d="M16 2v3"/><path d="M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338"/><path d="M3 9h5.859"/><path d="M8 2v3"/><circle cx="16" cy="16" r="6"/>', // lucide: calendar-clock
+  bookings: '<path d="M8 2v3"/><path d="M16 2v3"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="2"/>', // lucide: calendar-check
+  waitlist: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>', // lucide: list
   orders:   '<path d="M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z"/><path d="M8.5 7V5.5a3.5 3.5 0 017 0V7"/>',
   products: '<path d="M12 3l8 4.4v9.2L12 21l-8-4.4V7.4L12 3z"/><path d="M4.4 7.6L12 12l7.6-4.4M12 12v9"/>',
   memberships:'<rect x="3.5" y="6.5" width="17" height="12" rx="2"/><path d="M3.5 10.5h17"/><circle cx="7.5" cy="14.5" r="1"/>',
-  plans:    '<path d="M6 4h9l3 3v13H6z"/><path d="M15 4v3h3"/><path d="M9 12h6M9 15.5h6M9 8.5h3"/>',
-  content:  '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
+  plans:    '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>', // lucide: tag
+  content:  '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>', // lucide: file-text
   notifications:'<path d="M12 3.5c-3 0-5 2.3-5 5.4v3.4L5.2 15.6h13.6L17 12.3V8.9c0-3.1-2-5.4-5-5.4z"/><path d="M9.8 18.4a2.3 2.3 0 004.4 0"/>',
   achievements:'<circle cx="12" cy="9" r="5.2"/><path d="M8.7 13.6L7 21l5-2.6L17 21l-1.7-7.4"/>',
-  practitioners:'<circle cx="8.5" cy="8" r="2.6"/><circle cx="16" cy="9.2" r="2.2"/><path d="M3 19c.7-3.6 4-5.4 6.7-5.2M21 19c-.5-2.8-2.6-4.4-4.9-4.6"/>',
-  leases:   '<path d="M4 10h16M4 10a2 2 0 012-2h12a2 2 0 012 2M8 6v3M16 6v3M4 10v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><path d="M9.5 15h5"/>',
-  pro:      '<path d="M12 3l2.4 5.1 5.6.5-4.3 3.8 1.3 5.5-4.9-3-4.9 3 1.3-5.5-4.3-3.8 5.6-.5z"/>',
-  // Student's OWN pages — real routes today (src/Web/.../Pages/Student/*.razor), reachable
-  // currently only from inside settings/profile, not from the ring or the dock. Distinct from
-  // memberships/bookings above, which are the HOST's admin view of OTHER people's memberships/
-  // bookings — these are the student's view of their own.
-  'my-membership':'<rect x="3.5" y="6.5" width="17" height="12" rx="2"/><path d="M3.5 10.5h17"/><circle cx="7.5" cy="14.5" r="1"/><path d="M14 14.5h4"/>',
-  'my-bookings':   '<path d="M4 10h16M4 10a2 2 0 012-2h12a2 2 0 012 2M8 6v3M16 6v3M4 10v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><path d="M9 15l2 2 4-4"/>',
-  history:  '<path d="M4.6 9a8 8 0 118 11.4"/><path d="M4.6 4v5h5"/><path d="M12 8.4v4l2.6 1.6"/>',
-  disciplines:'<path d="M12 3l7.5 7.5-8 8-7.5-7.5V3.5z"/><circle cx="8.4" cy="7.6" r="1.1" fill="currentColor" stroke="none"/>',
+  practitioners:'<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>', // lucide: id-card
+  leases:   '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>', // lucide: key-round
+  pro:      '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>', // lucide: crown
+  disciplines:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>', // lucide: graduation-cap
 };
 const LABEL = {
   actual:'Актуальне', favorites:'Обране', discover:'Досліджуй', schedule:'Розклад', spaces:'Простори',
-  studio:'Студія', payments:'Оплати', clients:'Клієнти', slots:'Записи', bookings:'Бронювання',
+  studio:'Студія', payments:'Оплати', clients:'Клієнти', 'new-students':'Учні', slots:'Записи', bookings:'Бронювання',
   waitlist:'Черга', orders:'Замовлення', products:'Товари', memberships:'Абонементи', plans:'Тарифи',
   content:'Сторінки', notifications:'Сповіщення', achievements:'Досягнення', practitioners:'Практики',
-  leases:'Оренда', pro:'Pro',
-  'my-membership':'Абонемент', 'my-bookings':'Мої записи', history:'Моя історія', disciplines:'Дисципліни',
+  leases:'Оренда', pro:'Pro', disciplines:'Дисципліни',
 };
-// mirrors FeedGroupPolicy.*RankOrder, src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs
+// mirrors FeedGroupPolicy.*RankOrder, src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs (synced #5381 —
+// previously missing "new-students"/Учні, restored to Teacher's ring by #4953 after this mockup shipped)
 const FEED_IDS = {
   student: ['actual','favorites','discover'],
-  teacher: ['actual','schedule','spaces','payments','clients','slots','bookings','waitlist','orders','products','memberships','plans','content','achievements','discover','favorites'],
+  teacher: ['actual','schedule','new-students','spaces','payments','clients','slots','bookings','waitlist','orders','products','memberships','plans','content','achievements','discover','favorites'],
   host: ['actual','payments','clients','slots','studio','bookings','waitlist','orders','products','memberships','plans','content','notifications','achievements','practitioners','discover','favorites','leases','pro'],
 };
 // No generic filler (Календар/Профіль/Налаштування already live on the dock/account menu —
 // repeating them here was the exact duplication the owner flagged and rejected). Student is the
-// only sparse role (3 feed cells), so it alone gets its OWN existing-but-unsurfaced pages added —
+// only sparse role (3 feed cells), so it alone gets its own genuinely-unsurfaced page (Дисципліни) —
 // not a role-agnostic filler set. Teacher/Host already have enough real destinations; nothing added.
-const EXTRA_IDS = { student: ['my-membership','my-bookings','history','disciplines'], teacher: [], host: [] };
+// (Синхронізовано #5381: initial Абонемент/Мої записи/Моя історія extras were dead-end redirect
+// stubs into /me/profile and /me/feed — dropped in #5335's own implementation review, see spec.md.)
+const EXTRA_IDS = { student: ['disciplines'], teacher: [], host: [] };
 const BADGE = { clients: 3, waitlist: 2, notifications: 5 }; // illustrative counts only — open question, see spec
 
 function tile(id){
