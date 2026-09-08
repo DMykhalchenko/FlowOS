@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #5390/#5181 — this file's markup used the "spd-" prefix, which SpaceDetail.razor.css already owns.
+   Blazor's CSS isolation scopes each .razor.css's rules to only the component that owns the file, so
+   MembershipDetail's "spd-shell"/"spd-hero"/"spd-row*" markup matched none of SpaceDetail's scoped
+   rules and rendered as raw browser defaults — silently, since the build is clean and grepping the
+   class name finds it (in the WRONG component's file). Renamed to "mbd-" (free, checked against every
+   other family member's prefix) and given its own copy of the shared shell/hero/row values, mirroring
+   SpaceDetail.razor.css / SlotDetail.razor.css rather than pointing at either. */
+.mbd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.mbd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.mbd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.mbd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.mbd-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.mbd-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mbd-rows { display: flex; flex-direction: column; }
+
+.mbd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+}
+
+.mbd-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.mbd-row:last-child::after { display: none; }
+
+.mbd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+.mbd-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
+.mbd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+
+/* #5390 — the reason input asked for on «Призупинити» used class="pay-input", defined in zero
+   .razor.css files repo-wide: it rendered as a raw browser-default text box. No box, only a bottom
+   line, matching this sheet's own row rhythm (component-canon §6b). */
+.mbd-input {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 1rem;
+    color: var(--sumi);
+    padding: 5px 2px;
+    line-height: 1.35;
+}
+
+.mbd-input::placeholder { color: var(--sumi-3); }
+
+.mbd-input:focus { border-bottom-color: var(--take); }

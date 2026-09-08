@@ -19,29 +19,29 @@
 @inject ILogger<MembershipDetail> Logger
 @implements IDisposable
 
-<div class="spd-shell">
-    <header class="spd-hero">
-        <div class="spd-hero-ctx">@(Membership.ClientDisplayName ?? Localizer["Achievement.UnknownClient"])</div>
-        <h1 class="spd-hero-title">@Membership.PlanName</h1>
-        <div class="spd-hero-sub">@ContextLine</div>
+<div class="mbd-shell">
+    <header class="mbd-hero">
+        <div class="mbd-hero-ctx">@(Membership.ClientDisplayName ?? Localizer["Achievement.UnknownClient"])</div>
+        <h1 class="mbd-hero-title">@Membership.PlanName</h1>
+        <div class="mbd-hero-sub">@ContextLine</div>
     </header>
 
-    <div class="spd-rows">
-        <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-            <span class="spd-row-tx">@Localizer["Membership.ValidUntil"]</span>
+    <div class="mbd-rows">
+        <div class="mbd-row">
+            <span class="mbd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="mbd-row-tx">@Localizer["Membership.ValidUntil"]</span>
             @* #3066 — a membership boundary is a DATE, so it is rendered, not converted. ToLocalTime() ran
                the server's zone over a plain date label: a no-op on the UTC server (invisible), and one day
                EARLIER anywhere west of it. *@
-            <span class="spd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")</span>
+            <span class="mbd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")</span>
         </div>
     </div>
 
     @if (_askingReason)
     {
-        <div class="spd-rows">
-            <input class="pay-input" type="text" maxlength="120"
-                   placeholder="@Shared["Common.ReasonCode"]"
+        <div class="mbd-rows">
+            <input class="mbd-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.Reason"]"
                    value="@_reasonCode"
                    @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
         </div>
