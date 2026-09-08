@@ -18,7 +18,8 @@ public sealed record CreateMonobankInvoiceCommand(
     string WebHookUrl,
     string RedirectUrl,
     bool SaveCard = false,
-    string? WalletId = null);
+    string? WalletId = null,
+    string? ClientDisplayName = null);
 
 public sealed record MonobankInvoiceResult(string PageUrl, Guid PaymentId, string InvoiceId);
 
@@ -91,7 +92,8 @@ public sealed class CreateMonobankInvoiceHandler
             command.SaveCard, command.WalletId, cancellationToken).ConfigureAwait(false);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
-            command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank);
+            command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank,
+            clientDisplayName: command.ClientDisplayName);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 

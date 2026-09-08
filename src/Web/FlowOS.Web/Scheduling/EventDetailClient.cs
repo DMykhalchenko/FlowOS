@@ -721,13 +721,20 @@ public sealed class EventDetailClient : IEventDetailClient
         var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
             .ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
+        // #5389 — the paying client's own name, so PaymentDetail's hero shows who booked instead of the
+        // generic ClientFallback label. `client` was already fetched above for ownership authorization;
+        // reusing it costs nothing here and keeps this in step with the host-manual paths (RecordOfflinePaymentCommand
+        // et al.), which all thread the same FirstName/LastName join.
+        var clientDisplayName = $"{client.FirstName} {client.LastName}".Trim();
+
         // #5047 — against whichever online provider the class's owner actually has Connected, not
         // assumed to be LiqPay.
         return await sp.GetRequiredService<GenerateOnlineCheckoutHandler>().HandleAsync(
             new GenerateOnlineCheckoutCommand(
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
-                detail.PriceKopecks.Value, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl),
+                detail.PriceKopecks.Value, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
+                ClientDisplayName: clientDisplayName),
             cancellationToken).ConfigureAwait(false);
     }
 
