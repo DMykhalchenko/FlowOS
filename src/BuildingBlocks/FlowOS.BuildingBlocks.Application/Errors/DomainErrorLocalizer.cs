@@ -412,6 +412,14 @@ public static class DomainErrorLocalizer
     /// The same test `DomainProblemDetailsMiddleware` uses to recognise a domain rejection: a
     /// dot-namespaced code, not a prose message. Shared so the HTTP net and the circuit's net (#2708)
     /// cannot drift apart on what counts as one.
+    ///
+    /// #5417 — a third caller: PlatformTelegramWebhookEndpoints, which must answer 200 to anything a
+    /// retry cannot fix. Note the strictness is load-bearing rather than incidental: a message like
+    /// `telegram.binding_code_too_long: 19 > 16` carries spaces and therefore does NOT qualify, so an
+    /// exception that appends detail after its code is treated as an unexpected failure rather than a
+    /// domain one. That is a real fork in behaviour, and it is why the middleware's own private copy
+    /// of this predicate was deleted in favour of this one — it had already drifted, which is exactly
+    /// what the paragraph above says must not happen.
     /// </summary>
     public static bool IsDomainErrorCode(string message) =>
         !string.IsNullOrWhiteSpace(message)
