@@ -1037,7 +1037,11 @@ app.UseWhen(
             && !context.Request.Path.StartsWithSegments("/privacy/export")
             && !context.Request.Path.StartsWithSegments("/s")
             && !context.Request.Path.StartsWithSegments("/p")
-            && !context.Request.Path.StartsWithSegments("/pages"),
+            && !context.Request.Path.StartsWithSegments("/pages")
+            // #5375 — Meta reads the handshake's STATUS CODE. Rewriting a 403 into a 302 to an HTML
+            // error page still fails the handshake, but it makes "refused" indistinguishable from
+            // "the app redirected somewhere" in Meta's dashboard and in our own probes.
+            && !context.Request.Path.StartsWithSegments("/messenger/webhook"),
     branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
