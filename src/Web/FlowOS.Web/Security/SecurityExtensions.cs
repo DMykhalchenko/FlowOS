@@ -175,6 +175,22 @@ internal static class SecurityExtensions
         var phoneOtpVerifyPermitLimit = phoneOtpVerifySection.GetValue("PermitLimit", 15);
         var phoneOtpVerifyWindowMinutes = phoneOtpVerifySection.GetValue("WindowMinutes", 15);
 
+        // #5408/DEC-126 — the authenticated account-key phone change. Its OWN counters, partitioned per
+        // ACCOUNT like "account-email" and for the same #5063 reason "phone-otp-send"/"-verify" are
+        // split from each other: this is a different job (an authenticated identifier change) from the
+        // anonymous sign-in/registration OTP doors, and each permit here is a real SMS spend once
+        // TurboSMS is configured (flowos-ops#1866) — a low default on purpose. Send/confirm are their
+        // own sections rather than one, matching phone-otp-send/-verify's own split (cost vs. guessing).
+        var accountPhoneChangeSendSection = configuration.GetSection("RateLimiting:AccountPhoneChangeSend");
+        var accountPhoneChangeSendEnabled = accountPhoneChangeSendSection.GetValue("Enabled", true);
+        var accountPhoneChangeSendPermitLimit = accountPhoneChangeSendSection.GetValue("PermitLimit", 3);
+        var accountPhoneChangeSendWindowMinutes = accountPhoneChangeSendSection.GetValue("WindowMinutes", 1440);
+
+        var accountPhoneChangeConfirmSection = configuration.GetSection("RateLimiting:AccountPhoneChangeConfirm");
+        var accountPhoneChangeConfirmEnabled = accountPhoneChangeConfirmSection.GetValue("Enabled", true);
+        var accountPhoneChangeConfirmPermitLimit = accountPhoneChangeConfirmSection.GetValue("PermitLimit", 15);
+        var accountPhoneChangeConfirmWindowMinutes = accountPhoneChangeConfirmSection.GetValue("WindowMinutes", 15);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -425,6 +441,51 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = phoneOtpVerifyPermitLimit,
                     Window = TimeSpan.FromMinutes(phoneOtpVerifyWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5408/DEC-126 — /account/change-phone-number. Partitioned per ACCOUNT (the endpoint is
+            // authenticated, matching "account-email"'s reasoning exactly), not per IP: an IP partition
+            // would let one person on a shared network spend everyone else's allowance. Low default (3
+            // per day) because each permit is a real SMS spend once TurboSMS is configured.
+            options.AddPolicy("account-phone-change", context =>
+            {
+                var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.User.FindFirst("sub")?.Value
+                    ?? ResolveClientIp(context);
+
+                if (!accountPhoneChangeSendEnabled)
+                    return RateLimitPartition.GetNoLimiter(key);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = accountPhoneChangeSendPermitLimit,
+                    Window = TimeSpan.FromMinutes(accountPhoneChangeSendWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5408/DEC-126 — /account/change-phone-number/confirm. The AGGREGATE already caps guesses
+            // against ONE code at MaxAttempts (PhoneVerificationCode.Verify) — this is the second,
+            // independent brake, matching "phone-otp-verify"'s own reasoning: it caps one ACCOUNT
+            // driving many confirm attempts across many requests, which the per-code ceiling alone
+            // cannot see.
+            options.AddPolicy("account-phone-change-confirm", context =>
+            {
+                var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.User.FindFirst("sub")?.Value
+                    ?? ResolveClientIp(context);
+
+                if (!accountPhoneChangeConfirmEnabled)
+                    return RateLimitPartition.GetNoLimiter(key);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = accountPhoneChangeConfirmPermitLimit,
+                    Window = TimeSpan.FromMinutes(accountPhoneChangeConfirmWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

@@ -6,16 +6,21 @@ namespace FlowOS.Tests.Architecture.Platform;
 /// FlowOS#5138. DEC-116 made <c>FlowOSUser.UserName</c> (the phone number) the account's identifier,
 /// and the task's whole invariant is that a RESERVE authenticator — email/password, Google, Meta — can
 /// sign a person back into an existing account but can never become a second path to change the key.
-/// Changing the number is supposed to require proving a new Telegram binding (DEC-101's revoke-on-
-/// rebind); no such path exists in code yet, so today the invariant holds a simpler way: NOTHING outside
-/// account creation ever assigns <c>UserName</c> at all.
 ///
-/// This is a source-level guard rather than a runtime one because there is no runtime behaviour to
-/// exercise — the "refusal" this locks in is the ABSENCE of a capability, not a check that runs and
-/// rejects an attempt. The guard exists so that whichever future change adds a phone-change path (the
-/// DEC-101/DEC-116 rebind mechanism) is forced to widen this allowlist deliberately, with a reason,
-/// rather than an incidental new `UserName = ...` assignment slipping in unnoticed the way a reserve-auth
-/// bypass of the account key would.
+/// Until #5408/DEC-126, no phone-change path existed in code at all, so the invariant held the simplest
+/// possible way: NOTHING outside account creation ever assigned <c>UserName</c>. #5408/DEC-126 added the
+/// one deliberate exception — <c>AccountKeyPhoneChangeService.ChangeAsync</c>, declared below — which
+/// proves the NEW number by SMS OTP (DEC-117) rather than the Telegram-rebind mechanism DEC-101/DEC-116
+/// originally anticipated, gated by re-authentication so a reserve authenticator still cannot move the
+/// key on its own. This is now the ONLY exception; every other line outside account creation must still
+/// be declared here deliberately, with a reason, the same way this one was.
+///
+/// This remains a source-level guard rather than a runtime one for every OTHER call site: there is no
+/// runtime behaviour to exercise for an absence, and the "refusal" it locks in for the general case is
+/// the ABSENCE of a capability, not a check that runs and rejects an attempt. It exists so that any
+/// FUTURE change adding a second phone-change path is forced to widen this allowlist deliberately,
+/// rather than an incidental new `UserName = ...` assignment slipping in unnoticed the way a
+/// reserve-auth bypass of the account key would.
 /// </summary>
 public sealed class AccountKeyImmutableOutsideCreationGuardTests
 {
@@ -42,6 +47,17 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         // the two object initialisers are textually identical.
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "UserName = phone.Value,", 2),
+
+        // AccountKeyPhoneChangeService.ChangeAsync — #5408/DEC-126. The one deliberate path that may
+        // move UserName after account creation: proving a NEW number by SMS OTP (DEC-117's reserve
+        // channel) for the CURRENTLY AUTHENTICATED account, gated by CurrentPassword
+        // re-authentication (reviewed against DEC-101/DEC-116: this is not a reserve-authenticator
+        // bypass, because the write requires re-proving both the password AND receipt of the new
+        // number — neither alone is treated as sufficient). Independent of PlatformTelegramBinding
+        // (DEC-126 ruling 2): this path never touches the Telegram binding, and Telegram's own
+        // revoke-on-rebind (DEC-101) is unaffected.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/AccountKeyPhoneChangeService.cs",
+            "var result = await _userManager.SetUserNameAsync(user, newPhone.Value).ConfigureAwait(false);", 1),
     };
 
     [Fact]

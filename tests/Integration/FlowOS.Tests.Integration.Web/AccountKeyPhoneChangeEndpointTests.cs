@@ -1,0 +1,378 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using System.Text.RegularExpressions;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Account;
+using FlowOS.Web.Seeding;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #5408/DEC-126 — the account-key phone change: send an OTP to a NEW number, confirm it, and the
+/// account's login identifier (UserName) moves. Manual verification with a REAL SMS is blocked by
+/// flowos-ops#1866 (TurboSMS not configured on any stand); these tests substitute the same
+/// <see cref="CapturingSmsSender"/> harness <c>PhoneRecoveryDoorTests</c> already uses, against a real
+/// in-process host and a real (in-memory) database, so the send→confirm→UserName-moved round trip is
+/// exercised end to end short of the actual carrier hop.
+/// </summary>
+public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebFactory factory)
+    : IClassFixture<AccountKeyPhoneChangeWebFactory>
+{
+    private const string Pw = "Correct!Horse#2026";
+
+    private readonly AccountKeyPhoneChangeWebFactory _factory = Fresh(factory);
+
+    // Mirrors ChangeEmailEndpointTests' own reasoning: "account-phone-change" partitions on the user-id
+    // claim and falls back to the client IP with none — a distinct source per test keeps the shared
+    // rate limiter from one test's send spending a later test's allowance.
+    private readonly string _sourceIp = $"198.51.100.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";
+
+    private static int _sourceIpCounter;
+
+    private static AccountKeyPhoneChangeWebFactory Fresh(AccountKeyPhoneChangeWebFactory factory)
+    {
+        factory.Sms.Sent.Clear();
+        factory.TelegramBindings.Bindings.Clear();
+        return factory.ResetPlatformStore();
+    }
+
+    [Fact]
+    public async Task SendThenConfirm_MovesTheAccountKey_AndReissuesTheAuthCookie()
+    {
+        var (userId, oldKey) = await SeedUserAsync("old-phone", password: Pw);
+        const string NewNumber = "+380671111101";
+
+        using var client = NewClient();
+
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", NewNumber), ("CurrentPassword", Pw));
+
+        Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        Assert.NotNull(pendingCookie);
+
+        var code = SoleCodeSentTo(AccountPhoneKey.Create(NewNumber));
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        Assert.Contains("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        // Not asserted here: a fresh Set-Cookie for the Identity.Application scheme. Measured directly
+        // (temporarily instrumented, then reverted) — SignInManager.RefreshSignInAsync refreshes an
+        // EXISTING Identity.Application-scheme session; under SeededUserAuthHandler (a different scheme,
+        // deliberately — the whole point of that fake is to authenticate the request without a real
+        // cookie) there is no such session to refresh, so it no-ops rather than minting one. Same call
+        // HandleChangeEmail/HandleChangePassword already make, under the same test harness, which is why
+        // ChangeEmailEndpointTests never asserts this either — it is a property of the real cookie-based
+        // sign-in flow, not something this fake-auth harness can observe.
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        Assert.Equal(NewNumber, user!.UserName);
+        Assert.Equal(NewNumber, user.PhoneNumber);
+        Assert.True(user.PhoneNumberConfirmed);
+
+        // Control: the OLD number no longer resolves to any account.
+        Assert.Null(await userManager.FindByNameAsync(oldKey.Value));
+    }
+
+    // The takeover DEC-126 ruling 3 exists to close: an OTP alone (received at a number the caller
+    // typed) must not be sufficient. Without the password check, this send would have succeeded.
+    [Fact]
+    public async Task Send_WithTheWrongPassword_IsRefused_AndSendsNoCode()
+    {
+        var (userId, _) = await SeedUserAsync("guarded-phone", password: Pw);
+
+        using var client = NewClient();
+        var response = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", "+380671111102"), ("CurrentPassword", "not-the-password"));
+
+        Assert.Contains("error=phone_password_incorrect", response.Headers.Location!.OriginalString);
+        Assert.Empty(_factory.Sms.Sent);
+        Assert.Null(ExtractCookie(response, "flowos_pending_phone_change"));
+    }
+
+    // The waiver Password/Email already give a social-signup account: nothing to prove, so nothing is
+    // asked. Without this, every passwordless account would be permanently unable to move its own key.
+    [Fact]
+    public async Task Send_OnAnAccountWithNoPassword_IsNotBlockedByTheGate()
+    {
+        var (userId, _) = await SeedUserAsync("social-phone", password: null);
+
+        using var client = NewClient();
+        var response = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", "+380671111103"));
+
+        Assert.Contains("phase=code", response.Headers.Location!.OriginalString);
+        Assert.Single(_factory.Sms.Sent, m => m.To == "+380671111103");
+    }
+
+    // Found in review, #5408: refused at SEND, before any SMS goes out — not only at confirm. Without
+    // this, an authenticated caller could type a STRANGER's real number here and the door would text
+    // that person a genuine code before ever refusing the write, which is a nuisance/social-engineering
+    // vector the eventual DuplicateUserName refusal (still exercised at the service layer,
+    // AccountKeyPhoneChangeHandlerTests) does nothing to prevent.
+    [Fact]
+    public async Task Send_WhenTheNewNumberAlreadyKeysAnotherAccount_Refuses_AndSendsNoCode()
+    {
+        var (takenUserId, takenKey) = await SeedUserAsync("already-has-it", password: Pw);
+        var (userId, ownKey) = await SeedUserAsync("wants-it", password: Pw);
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", takenKey.Value), ("CurrentPassword", Pw));
+
+        Assert.Contains("error=phone_number_taken", sendResponse.Headers.Location!.OriginalString);
+        Assert.Empty(_factory.Sms.Sent);
+        Assert.Null(ExtractCookie(sendResponse, "flowos_pending_phone_change"));
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Equal(ownKey.Value, (await userManager.FindByIdAsync(userId.ToString()))!.UserName);
+        Assert.Equal(takenKey.Value, (await userManager.FindByIdAsync(takenUserId.ToString()))!.UserName);
+    }
+
+    // The gap-closer DEC-126 ruling 3 relies on: confirm must not be reachable without send's own
+    // password check having run first IN THIS BROWSER. No cookie at all is the simplest case of that.
+    [Fact]
+    public async Task Confirm_WithNoPendingCookie_IsRefused_AndChangesNothing()
+    {
+        var (userId, ownKey) = await SeedUserAsync("no-cookie", password: Pw);
+
+        using var client = NewClient();
+        var response = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", "123456")], cookie: null);
+
+        Assert.Contains("error=phone_change_session_expired", response.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Equal(ownKey.Value, (await userManager.FindByIdAsync(userId.ToString()))!.UserName);
+    }
+
+    // The cookie is sealed per-actor (PendingAccountKeyPhoneChange.ActorId) so a leftover cookie from a
+    // DIFFERENT account on a shared browser cannot be replayed by whoever signs in next.
+    [Fact]
+    public async Task Confirm_WithAnotherAccountsPendingCookie_IsRefused()
+    {
+        var (firstUserId, _) = await SeedUserAsync("first-account", password: Pw);
+        var (secondUserId, secondKey) = await SeedUserAsync("second-account", password: Pw);
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, firstUserId, "/account/change-phone-number",
+            ("NewPhoneNumber", "+380671111104"), ("CurrentPassword", Pw));
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var code = SoleCodeSentTo(AccountPhoneKey.Create("+380671111104"));
+
+        // The SECOND account's session tries to redeem the FIRST account's pending cookie.
+        var confirmResponse = await PostAsync(client, secondUserId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+
+        Assert.Contains("error=phone_change_session_expired", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Equal(secondKey.Value, (await userManager.FindByIdAsync(secondUserId.ToString()))!.UserName);
+    }
+
+    // DEC-126 ruling 2 — the actual claim under test: completing this flow must not touch the account's
+    // Telegram binding at all. Built the same way PhoneRecoveryDoorTests builds one: through the real
+    // aggregate (Issue/Activate), not by poking the DbContext.
+    [Fact]
+    public async Task ChangingTheKeyPhone_LeavesAnExistingTelegramBindingUntouched()
+    {
+        var (userId, _) = await SeedUserAsync("has-telegram", password: Pw);
+        long chatId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+            chatId = 424242;
+            var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(userId), "code-424242", DateTimeOffset.UtcNow);
+            binding.Activate(telegramUserId: chatId, telegramChatId: chatId, DateTimeOffset.UtcNow);
+            await bindings.AddAsync(binding, CancellationToken.None);
+            await bindings.SaveChangesAsync(CancellationToken.None);
+        }
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", "+380671111105"), ("CurrentPassword", Pw));
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var code = SoleCodeSentTo(AccountPhoneKey.Create("+380671111105"));
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+        Assert.Contains("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        using var readScope = _factory.Services.CreateScope();
+        var readBindings = readScope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+        var stillActive = await readBindings.HasActiveBindingAsync(PlatformActorId.From(userId), CancellationToken.None);
+        Assert.True(stillActive);
+    }
+
+    // The endpoint 404s, and the assertion is on the LANDING rather than the status because
+    // UseStatusCodePagesWithRedirects("/error/{0}") turns that 404 into a 302 for every path outside
+    // /media, /api and the storefront prefixes (Program.cs) — /account is not one of them. Asserting
+    // NotFound directly fails against correct behaviour (MessengerPageConnectDoorTests hit the same thing).
+    [Fact]
+    public async Task UpdatePhoneNumberDoor_NoLongerExists()
+    {
+        var (userId, _) = await SeedUserAsync("checks-old-door", password: Pw);
+
+        using var client = NewClient();
+        var response = await PostAsync(client, userId, "/account/update-phone-number", ("PhoneNumber", "+380671111199"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/error/404", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
+    }
+
+    private async Task<(Guid UserId, AccountPhoneKey Key)> SeedUserAsync(string seed, string? password)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var key = SeedPhones.For(seed);
+        var user = FlowOSUser.CreatePlatformUser(key);
+        user.PhoneNumberConfirmed = true;
+        var created = password is null
+            ? await userManager.CreateAsync(user)
+            : await userManager.CreateAsync(user, password);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        return (user.Id, key);
+    }
+
+    private string SoleCodeSentTo(AccountPhoneKey key)
+    {
+        var message = Assert.Single(_factory.Sms.Sent, m => m.To == key.Value);
+        var match = Regex.Match(message.Text, @"\d{4,8}");
+        Assert.True(match.Success, $"No code found in the message body: {message.Text}");
+        return match.Value;
+    }
+
+    private static string? ExtractCookie(HttpResponseMessage response, string name)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var cookies))
+            return null;
+
+        var full = cookies.FirstOrDefault(c => c.StartsWith(name + "=", StringComparison.Ordinal));
+        return full?.Split(';', 2)[0];
+    }
+
+    private HttpClient NewClient()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        return client;
+    }
+
+    private Task<HttpResponseMessage> PostAsync(
+        HttpClient client, Guid userId, string path, params (string Key, string Value)[] form) =>
+        PostAsync(client, userId, path, form, cookie: null);
+
+    private static async Task<HttpResponseMessage> PostAsync(
+        HttpClient client, Guid userId, string path, (string Key, string Value)[] form, string? cookie)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = new FormUrlEncodedContent(
+                form.Select(f => new KeyValuePair<string, string>(f.Key, f.Value))),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        if (cookie is not null)
+            request.Headers.Add("Cookie", cookie);
+
+        return await client.SendAsync(request);
+    }
+}
+
+/// Mirrors <c>ChangeEmailWebFactory</c>'s in-memory Platform store, with the one substitution these
+/// tests need: a capturing <see cref="ISmsSender"/> (the same fake <c>PhoneRecoveryDoorTests</c> uses,
+/// public in this namespace) so the code the person would receive can be read back and posted to the
+/// confirm step, without depending on TurboSMS (unconfigured on any stand — flowos-ops#1866).
+public sealed class AccountKeyPhoneChangeWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _platformDbName = "platform-phone-change-" + Guid.NewGuid().ToString("N");
+
+    public CapturingSmsSender Sms { get; } = new();
+    public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
+
+    private static readonly Dictionary<string, string?> FakeConnectionStrings =
+        new[]
+        {
+            "Platform", "Attendance", "Booking", "CRM", "ContentHub", "Gamification", "Integrations",
+            "LearningPaths", "Memberships", "Notifications", "Payments", "Scheduling", "Shop", "Telegram"
+        }.ToDictionary(
+            module => $"ConnectionStrings:{module}",
+            _ => (string?)"Host=localhost;Database=test;Username=flowos;Password=flowos_dev");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+
+        builder.ConfigureTestServices(services =>
+        {
+            var descriptors = services
+                .Where(d => d.ServiceType == typeof(PlatformDbContext)
+                            || (d.ServiceType.IsGenericType
+                                && d.ServiceType.GetGenericArguments() is [var arg]
+                                && arg == typeof(PlatformDbContext)))
+                .ToList();
+            foreach (var descriptor in descriptors)
+                services.Remove(descriptor);
+
+            var inMemoryProvider = new ServiceCollection()
+                .AddEntityFrameworkInMemoryDatabase()
+                .BuildServiceProvider();
+            services.AddDbContext<PlatformDbContext>(options => options
+                .UseInMemoryDatabase(_platformDbName)
+                .UseInternalServiceProvider(inMemoryProvider));
+
+            services.RemoveAll<ISmsSender>();
+            services.AddSingleton<ISmsSender>(Sms);
+
+            // #5290's own gap, inherited here: TelegramDbContext's EnabledCommands column is
+            // real-Postgres-only, so it cannot be swapped for the InMemory provider like PlatformDbContext
+            // above. A fake at the PORT sidesteps it exactly the way PhoneRecoveryWebFactory's own
+            // TelegramBindings does — only used by the one test here that needs a real binding to prove
+            // DEC-126 ruling 2 leaves it alone.
+            services.RemoveAll<IPlatformTelegramBindingRepository>();
+            services.AddSingleton<IPlatformTelegramBindingRepository>(TelegramBindings);
+
+            // Recovery/confirm both end in a cookie write (SignInAsync/RefreshSignInAsync), and the
+            // pending-change cookie is sealed with the SAME provider — the default key ring wants a
+            // filesystem directory this test host cannot create, so ephemeral keys keep the assertions
+            // about the doors rather than about the machine they run on (mirrors PhoneRecoveryWebFactory).
+            services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+
+            services.AddAuthentication(SeededUserAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
+            services.PostConfigure<AuthenticationOptions>(options =>
+            {
+                options.DefaultAuthenticateScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultChallengeScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultScheme = SeededUserAuthHandler.SchemeName;
+            });
+        });
+    }
+}

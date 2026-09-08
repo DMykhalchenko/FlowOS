@@ -46,13 +46,19 @@
 
 @* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
        (UserName) now; a typed value here that differs from UserName would leave the account lying
-       about its own key. The number changes only by proving a new one through Telegram, immediately
-       below — never by typing it here. OnPhoneNumberChangedAsync/OnValueChange dropped along with the
-       write path: a disabled FlowLineField fires no change event, so wiring one would be dead code. *@
-    <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
-                   Name="PhoneNumber" Type="tel" Autocomplete="tel"
-                   Value="@_phoneNumber"
-                   Disabled="true" />
+       about its own key. Typing into THIS field is still never proof — but #5408/DEC-126 adds a
+       separate, deliberate way to change the key: SMS OTP to a NEW number, below. This field stays
+       disabled and never fires a change event; the two flows are independent buttons, not this row
+       becoming editable. *@
+    <div class="sec-phone-head">
+        <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
+                       Name="PhoneNumber" Type="tel" Autocomplete="tel"
+                       Value="@_phoneNumber"
+                       Disabled="true" />
+        <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
+            @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
+        </button>
+    </div>
 
     @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
        number rather than in its own section: it is a fact about that row, and a person who has just
@@ -92,6 +98,58 @@
            on this page to say why the number can't be typed. A disabled field with no reason next to
            it is a hidden door (#3842), not a closed one. *@
         <p class="sec-phone-verify" role="status">@Localizer["SecuritySettings.PhoneReadOnlyReason"]</p>
+    }
+
+    @* #5408/DEC-126 — CHANGING the key phone, a separate affordance from the Telegram note above.
+       Reuses the email row's header-toggle + progressive-disclosure shape (#5378) rather than a third
+       interaction pattern: `_phoneChangeEditing` reveals a collapsed two-step form, native POST for the
+       same reason Password/Email are (SetUserNameAsync bumps the security stamp).
+
+       One line of copy distinguishes the two phone affordances on purpose — two "verify your phone"
+       controls sitting next to each other reads as duplication otherwise, and they are not: Telegram
+       above proves liveness of whatever number is already on the account, this proves a NEW number by
+       SMS OTP and moves the account key to it. *@
+    @if (_phoneChangeEditing)
+    {
+        <p class="flow-muted sec-phone-why">@Localizer["SecuritySettings.ChangePhoneNumberWhy"]</p>
+
+        @if (PhoneChangePhase == "code")
+        {
+            @* Step two — code entry. The number rides the pending cookie server-side; PendingPhoneNumber
+               here is prefill-only, exactly like the sign-in door's own `phone` query param, and is never
+               trusted as the number the code was sent to. *@
+            <form method="post" action="/account/change-phone-number/confirm" class="sec-phone-change">
+                <p class="flow-muted sec-phone-why">
+                    @Localizer["SecuritySettings.ChangePhoneNumberCodeSentTo", PendingPhoneNumber ?? string.Empty]
+                </p>
+                <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
+                               Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
+                <button type="submit" class="sec-edit sec-phone-submit">
+                    @Localizer["SecuritySettings.ConfirmPhoneChange"]
+                </button>
+            </form>
+        }
+        else
+        {
+            @* Step one — new number + re-authentication (DEC-126 ruling 3). No CurrentPassword field for
+               a passwordless account, the same waiver Password/Email give — see HandleChangePhoneNumberStart. *@
+            @* Name="NewPhoneNumber", not "PhoneNumber" (found in review, #5408) — the disabled current-
+               number field above already uses that name, and Blazor renders both whenever this
+               accordion is open. Two same-named inputs in one DOM is an autofill/selector ambiguity
+               even though the disabled one is never actually submitted. *@
+            <form method="post" action="/account/change-phone-number" class="sec-phone-change">
+                <FlowLineField Label="@Localizer["SecuritySettings.NewPhoneNumber"]"
+                               Name="NewPhoneNumber" Type="tel" Autocomplete="tel" Required="true" />
+                @if (_hasPassword)
+                {
+                    <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                                   Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+                }
+                <button type="submit" class="sec-edit sec-phone-submit">
+                    @Localizer["SecuritySettings.SendPhoneChangeCode"]
+                </button>
+            </form>
+        }
     }
 
     @* #5015 — a live support case: a host registered with a mistyped address and there was no way for her,
@@ -369,6 +427,21 @@
 
     private void ToggleEmailEditing() => _emailEditing = !_emailEditing;
 
+    // #5408/DEC-126 — same shape as _emailEditing above. Also forced open (in OnInitializedAsync) when
+    // the redirect back from HandleChangePhoneNumberStart carries phase=code, or a person who just sent
+    // themselves a code would land back on a collapsed form with no visible way to enter it.
+    private bool _phoneChangeEditing;
+
+    // Also clears PhoneChangePhase (found in review, #5408): without this, a person who sent a code,
+    // then clicked Cancel and Change number again in the SAME page load, saw the code-entry step reopen
+    // instead of the new-number step — the query-string phase never re-supplies itself on a client-side
+    // toggle, so nothing else in this component clears it.
+    private void TogglePhoneChangeEditing()
+    {
+        _phoneChangeEditing = !_phoneChangeEditing;
+        PhoneChangePhase = null;
+    }
+
     // #5378 — shared by the hidden resend form and its visible note so the two can never render out of
     // step with each other (an already-confirmed account should carry neither).
     private bool ShowResendConfirmation => !string.IsNullOrWhiteSpace(_email) && !_emailConfirmed;
@@ -393,10 +466,22 @@
     [SupplyParameterFromQuery(Name = "info")]
     public string? Info { get; set; }
 
+    // #5408/DEC-126 — HandleChangePhoneNumberStart redirects here with phase=code on success; step two
+    // of the change-phone form (above) renders only then.
+    [SupplyParameterFromQuery(Name = "phase")]
+    public string? PhoneChangePhase { get; set; }
+
+    // Prefill-only, exactly like the sign-in door's own `phone` query param — never trusted as the
+    // number a code was actually sent to (that lives server-side, in the pending cookie).
+    [SupplyParameterFromQuery(Name = "phone")]
+    public string? PendingPhoneNumber { get; set; }
+
     private string? StatusMessage => Ok switch
     {
         "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
-        "phone_number" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
+        // #5408/DEC-126 — ok=phone_number_changed. The old ok=phone_number code (HandleUpdatePhoneNumber)
+        // was deleted along with the endpoint that produced it; no live path answers with it any more.
+        "phone_number_changed" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
         // #5015 — the change also clears EmailConfirmed and sends a fresh letter, so the message says
         // BOTH: a person told only "email updated" has no reason to go looking for the letter that is now
         // the only way back through the #4787 booking gate.
@@ -420,6 +505,23 @@
                 "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
                 "phone_number_required" => Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value,
                 "phone_number_invalid"  => Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value,
+                // #5408/DEC-126 — the change-phone-number send/confirm round trip. password_incorrect
+                // below is shared with the email row's own re-authentication gate; the otp_* codes reuse
+                // CompletePhoneSignupPage's own OTP-error copy rather than a second translation of the
+                // same facts (SignInPage already does the same reuse).
+                "phone_number_unchanged"      => Localizer["SecuritySettings.Status.PhoneNumberUnchanged"].Value,
+                "phone_number_taken"          => Localizer["SecuritySettings.Status.PhoneNumberTaken"].Value,
+                "phone_number_change_failed"  => Localizer["SecuritySettings.Status.PhoneNumberChangeFailed"].Value,
+                "phone_change_session_expired" => Localizer["SecuritySettings.Status.PhoneChangeSessionExpired"].Value,
+                "phone_password_incorrect"     => Localizer["SecuritySettings.Status.PhonePasswordIncorrect"].Value,
+                "otp_code_required"     => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"].Value,
+                "otp_incorrect"         => Localizer["CompletePhoneSignup.Error.OtpIncorrect"].Value,
+                "otp_expired"           => Localizer["CompletePhoneSignup.Error.OtpExpired"].Value,
+                "otp_already_used"      => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"].Value,
+                "otp_attempts_exceeded" => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"].Value,
+                "otp_not_found"         => Localizer["CompletePhoneSignup.Error.OtpNotFound"].Value,
+                "otp_unavailable"       => Localizer["CompletePhoneSignup.Error.OtpChannelUnavailable"].Value,
+                "otp_send_failed"       => Localizer["CompletePhoneSignup.Error.OtpSendFailed"].Value,
                 // #5015
                 "email_required"            => Localizer["SecuritySettings.Status.EmailRequired"].Value,
                 "email_invalid"             => Localizer["SecuritySettings.Status.EmailInvalid"].Value,
@@ -451,6 +553,16 @@
     protected override async Task OnInitializedAsync()
     {
         _isError = ErrorCode is not null;
+
+        // #5408/DEC-126 — a person who just sent themselves a code is redirected back with phase=code;
+        // land them on step two open, not a collapsed form with no visible way to enter what they were
+        // just sent. Also opens on a phone_change_* error so the message shows next to the field it's
+        // about, matching how the email row's own errors surface (_emailEditing is NOT auto-opened for
+        // its errors today — that gap is pre-existing and out of scope here).
+        _phoneChangeEditing = PhoneChangePhase == "code" ||
+            (ErrorCode?.StartsWith("phone_", StringComparison.Ordinal) ?? false) ||
+            ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
+                or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed";
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);

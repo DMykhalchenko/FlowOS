@@ -6200,3 +6200,69 @@ broken one (#4788).
   regenerated (`flowos diagram generate Platform`) once `DocumentSigningRequest` lands, so the derived
   class diagram does not silently omit it.
 
+---
+
+## DEC-126
+- Title: The account-key phone changes by proving a NEW number via SMS OTP, re-authenticated by
+  password — decoupled from the Telegram binding, which stays a separate, contact/liveness fact
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-08, via AskUserQuestion on #5408), recorded by QA implementing
+  #5408
+- Supersedes: nothing formally. Sharpens DEC-116's invariant ("the number changes only by proving
+  ownership of the new number through Telegram") which #5408's own investigation found was never
+  actually implemented that way — `ActorPhoneVerification.ConfirmAsync` (the Telegram-webhook
+  confirmation service) writes only `PhoneNumber`/`PhoneNumberConfirmed`, never `UserName`, so no path
+  ever moved the account key at all. It was additionally too narrow once DEC-117 gave FlowOS a second
+  proof channel (SMS). DEC-116's core invariant — a reserve authenticator never gains the power to move
+  the key — is UNCHANGED, and is exactly what this entry's re-authentication requirement (ruling 3
+  below) keeps holding for the new path.
+- Related: #5408 (this task), DEC-101 (Telegram revoke-on-rebind — explicitly NOT invoked by this
+  path), DEC-116 (phone as key, Telegram as sole confirming channel at the time — corrected here),
+  DEC-117 (SMS as a reserve/pull proof channel — the mechanism this path reuses),
+  `AccountKeyImmutableOutsideCreationGuardTests` (the guard this task deliberately widens by exactly one
+  declared line), flowos-ops#1866 (TurboSMS not configured on any stand — blocks live manual
+  verification of this path; verified instead via a captured-SMS integration-test harness)
+- Context: #5138/PR#5198 made the Security-settings phone row READ-ONLY on the premise that
+  `ActorPhoneVerification.ConfirmAsync` (Telegram) was the key-change mechanism DEC-116 promised. It is
+  not: that service is actor-keyed and writes only `PhoneNumber`/`PhoneNumberConfirmed`, never
+  `UserName` — so today there is no way for a person to change the phone number they sign in with at
+  all, which is #5408's own Definition of Done item. Meanwhile DEC-117 (ratified the same day as
+  DEC-116) already gave FlowOS a second, independent proof channel — SMS OTP, built and shipped for the
+  phone/OTP sign-in door (#5147/#5225) and the forgot-password-phone door (#5236) — that proves receipt
+  at a number the person supplies, which is exactly the shape "prove the new number" needs. Two rulings
+  were asked for and given on #5408 directly (owner, via AskUserQuestion, 2026-09-08); a third —
+  re-authentication — follows from applying the same risk analysis `HandleChangeEmail` (#5015) already
+  used for the email row, to a write that is on the account key itself and therefore at least as
+  sensitive.
+- Decision:
+  1. **Proof mechanism.** The account-key phone changes by proving the NEW number via the existing
+     SMS-OTP mechanism (DEC-117), not via Telegram. Telegram binding stays what it is for sign-in and
+     identity/liveness; a separately-entered phone becomes the key once confirmed by SMS OTP.
+  2. **Independence from DEC-101.** Changing the account-key phone this way does NOT rebind or revoke
+     the person's Telegram binding. The two are now two separate facts about the account: the key
+     (`UserName`, proven by SMS OTP under this entry) and the Telegram binding (proven by Telegram,
+     unchanged, still governed by DEC-101's revoke-on-rebind for its OWN replacement).
+  3. **Re-authentication is required, not optional, at the write.** The OTP round trip alone proves the
+     caller can receive SMS at the number they typed — trivially true of an attacker's own phone under a
+     hijacked session — it does not prove the SESSION belongs to the account owner. Those are orthogonal
+     facts, exactly as they are for the email row (#5015: "a session an attacker merely holds is a
+     complete and irreversible takeover with no knowledge of the password at all"). `CurrentPassword`
+     re-authentication (with the same passwordless-account waiver `HandleChangeEmail`/
+     `HandleChangePassword` already give via `HasPasswordAsync`) is required before the write completes,
+     and is bound to the confirm step via a data-protected pending-cookie sealed only after the password
+     check passes — so the confirm endpoint cannot be reached by an attacker who separately obtains a
+     valid `{phone, code}` pair.
+- Impacted Docs: `docs/ui/components/SecuritySettingsBody/spec.md` (phone row's read-only rationale,
+  which cited DEC-116/117 for a mechanism that was never actually wired — corrected in the same change),
+  `tests/Architecture/FlowOS.Tests.Architecture/Platform/AccountKeyImmutableOutsideCreationGuardTests.cs`
+  (one new `DeclaredExceptions` row, citing this entry).
+- Risks if Delayed: none distinct from #5408's own Definition of Done being unmet — there remains no way
+  to change the account's login identifier at all until this ships.
+- Next Action: #5408 implements `IAccountKeyPhoneChange`/`AccountKeyPhoneChangeService`,
+  `/account/change-phone-number` + `/confirm`, the `SecuritySettingsBody` UI, and the guard-test row
+  above. Manual end-to-end verification with a real OTP SMS is blocked by flowos-ops#1866 (TurboSMS not
+  configured on any stand) — verified instead via a fake `ISmsSender` in an integration test exercising
+  the full send→confirm→`UserName`-moved round trip, mirroring `PhoneRecoveryDoorTests`'s own
+  `CapturingSmsSender` harness.
+

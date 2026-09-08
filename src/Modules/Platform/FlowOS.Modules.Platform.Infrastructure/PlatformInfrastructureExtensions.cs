@@ -323,8 +323,12 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Identity.PhoneVerificationCodeRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountPhoneConfirmation,
             FlowOS.Modules.Platform.Infrastructure.Identity.AccountPhoneConfirmationService>();
+        // #5408/DEC-126 — actor-keyed, unlike IAccountPhoneConfirmation above.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountKeyPhoneChange,
+            FlowOS.Modules.Platform.Infrastructure.Identity.AccountKeyPhoneChangeService>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.SendPhoneVerificationCodeHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.VerifyPhoneVerificationCodeHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ChangeAccountKeyPhoneConfirmHandler>();
 
         return services;
     }
