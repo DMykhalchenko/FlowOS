@@ -67,14 +67,14 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
             return false;
         }
 
-        // The key must be free. Telegram vouches for the number, not for the absence of an account
-        // already holding it — someone who registered earlier and then unbound would otherwise get a
-        // duplicate-key failure from the database instead of an answer.
-        if (await _userManager.FindByNameAsync(phoneKey.Value).ConfigureAwait(false) is not null)
-        {
-            _logger.LogInformation("A sign-in registration named a phone key that already has an account");
-            return false;
-        }
+        // #5397 — the key being taken is not a refusal, it is the OTHER case. DEC-116/117 make the phone
+        // the account's identifier and Telegram one of several authenticators, so a person whose account
+        // is keyed by this number and who has never linked Telegram must be able to link it now; there is
+        // no other door that creates that first binding. Refusing here closed the loop instead: sign-in
+        // needs a binding, registration needs a free key, and an existing account has neither — which
+        // locked out every pre-existing account on prod the moment the phone door replaced the email one.
+        if (await _userManager.FindByNameAsync(phoneKey.Value).ConfigureAwait(false) is { } existing)
+            return await AdoptAsync(existing, code, telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
 
         var user = FlowOSUser.CreatePlatformUser(phoneKey);
         user.PhoneNumberConfirmed = true;
@@ -115,6 +115,50 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
 
         await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>#5397 — gives an EXISTING phone-keyed account its first Telegram authenticator, using the
+    /// same evidence a registration uses: a contact shared from this Telegram account, which Telegram
+    /// vouches for, naming the very number the account is keyed by. Nothing is created here, which is the
+    /// whole difference from the path above — so the code resolves WITHOUT
+    /// <see cref="TelegramSignInCode.MarkAsNewAccountRegistration"/> and the browser lands on the feed
+    /// rather than on the "secure your account" nudge an account with authenticators does not need.</summary>
+    private async Task<bool> AdoptAsync(
+        FlowOSUser existing, TelegramSignInCode code, long telegramUserId, long chatId,
+        CancellationToken cancellationToken)
+    {
+        var actorId = PlatformActorId.From(existing.Id);
+
+        // Deliberately narrow: only an account with NO Telegram authenticator yet. An account that
+        // already has one, reached by a DIFFERENT Telegram account (this method is only called when the
+        // caller has no binding of its own), means the number has moved between Telegram accounts. That
+        // may well be legitimate — but adopting silently would also be an account-takeover path for
+        // anyone who acquires a recycled number, and which evidence should settle it is a decision to
+        // take deliberately rather than a branch to fall into. Refused and logged until then.
+        if (await _bindings.HasActiveBindingAsync(actorId, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogWarning(
+                "A Telegram sign-in vouched for a number whose account already verifies with a different "
+                + "Telegram account; not adopting");
+            return false;
+        }
+
+        var now = _clock.GetUtcNow();
+
+        // Activated on creation, for the same reason the registration path states: sharing the contact IS
+        // the proof this Telegram account is theirs.
+        var binding = PlatformTelegramBinding.Issue(actorId, code.Code, now);
+        binding.Activate(telegramUserId, chatId, now);
+        await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
+
+        // Last, as above: spendable only once the binding that gives it meaning exists.
+        code.Resolve(now);
+
+        await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        _logger.LogInformation("An existing phone-keyed account gained its first Telegram authenticator");
         return true;
     }
 }
