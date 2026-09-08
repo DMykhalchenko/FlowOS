@@ -2751,7 +2751,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Password, to confirm</value>
   </data>
   <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
-    <value>Change email</value>
+    <value>Change</value>
+  </data>
+  <data name="SecuritySettings.CancelEmailChange" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SecuritySettings.ConfirmEmailChange" xml:space="preserve">
+    <value>Confirm</value>
   </data>
   <data name="SecuritySettings.EmailNotConfirmed" xml:space="preserve">
     <value>This address is not confirmed yet.</value>

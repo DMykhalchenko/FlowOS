@@ -164,14 +164,27 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         {
             var field = cut.Find("form[action='/account/change-email'] input[name='Email']");
             Assert.Equal("someone@studio.test", field.GetAttribute("value"));
-            // A row you cannot submit is the defect this issue is about, one layer up.
-            Assert.Single(cut.FindAll("form[action='/account/change-email'] button[type='submit']"));
+        });
+
+        // #5378 — the submit step is revealed by the header-row «Змінити» trigger, not rendered up front:
+        // it used to sit directly under the password field, reading as that field's own button rather than
+        // Email's. A row you cannot submit AT ALL is the defect #5015 was filed to fix, one layer up — this
+        // asserts the reveal makes it reachable, not that it renders unconditionally.
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            // :not([form]) excludes the resend note's button, which also renders as a type='submit'
+            // descendant of this form but owns a DIFFERENT one (form="resend-confirmation") explicitly —
+            // an unqualified selector would count it as this form's own and pass even if the real submit
+            // button were missing.
+            Assert.Single(cut.FindAll("form[action='/account/change-email'] button[type='submit']:not([form])"));
         });
     }
 
     // The visible half of the re-authentication gate found in review. The endpoint refuses without it
     // regardless, but a form that does not ASK for the password turns that refusal into a dead button —
-    // the person presses «Змінити пошту» and is told their password is wrong, having been asked for none.
+    // the person presses «Підтвердити» and is told their password is wrong, having been asked for none.
     [Fact]
     public void EmailRow_AsksForTheCurrentPassword_WhenTheAccountHasOne()
     {
@@ -179,6 +192,9 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             userStore: new PhoneCapableUserStore());
 
         var cut = Render<SecuritySettingsBody>();
+
+        // #5378 — the password step is gated behind the same reveal as the submit button above.
+        cut.Find(".sec-email-toggle").Click();
 
         cut.WaitForAssertion(() =>
         {

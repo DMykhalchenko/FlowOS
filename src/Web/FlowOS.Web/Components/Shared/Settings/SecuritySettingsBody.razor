@@ -101,11 +101,47 @@
        UserManager.SetEmailAsync bumps the SecurityStamp, so RefreshSignInAsync is required to keep THIS
        session alive, and re-issuing the auth cookie is a Set-Cookie write a circuit cannot reliably do past
        the handshake. The test for this section is "does the write bump the stamp", not "does it feel
-       important" — see docs/ui/components/SecuritySettingsBody/spec.md. *@
+       important" — see docs/ui/components/SecuritySettingsBody/spec.md.
+
+       #5378 — the change/resend actions used to read EMAIL → why-text → PASSWORD → «Змінити пошту», which
+       put the submit button directly under the PASSWORD field rather than under Email: proximity reads as
+       ownership, and the button visually belonged to the wrong field. The trigger now lives IN the email
+       field's own header row and reveals the password/submit step only on click, so both actions stay
+       anchored to the row they act on instead of trailing after an unrelated field.
+
+       The hidden resend form stays gated by the SAME condition as the note below rather than rendering
+       unconditionally: an already-confirmed account should not carry a live (if inert) resend endpoint in
+       its markup at all — `ShowResendConfirmation` is the one predicate both halves share, so they cannot
+       drift apart. It has to sit here, ahead of `<form class="sec-email">`, rather than nested inside it:
+       a <form> cannot itself nest inside another, and the note's own button reaches it purely via its
+       `form="resend-confirmation"` attribute, not ambient nesting. *@
+    @if (ShowResendConfirmation)
+    {
+        <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
+    }
     <form method="post" action="/account/change-email" class="sec-email">
-        <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
-                       Name="Email" Type="email" Autocomplete="email" Required="true"
-                       Value="@_email" />
+        <div class="sec-email-head">
+            <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
+                           Name="Email" Type="email" Autocomplete="email" Required="true"
+                           Value="@_email" />
+            <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
+                @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
+            </button>
+        </div>
+
+        @* The email's CONFIRMED state and the one way to fix it — a fact about the row directly above, same
+           placement rule as the phone's verification note (#4823). *@
+        @if (ShowResendConfirmation)
+        {
+            <p class="sec-email-verify" role="status">
+                <span>@Localizer["SecuritySettings.EmailNotConfirmed"]</span>
+                <button type="submit" form="resend-confirmation" class="sec-edit">@Localizer["SecuritySettings.ResendConfirmation"]</button>
+            </p>
+        }
+        else if (!string.IsNullOrWhiteSpace(_email) && _emailConfirmed)
+        {
+            <p class="sec-email-verify sec-email-confirmed" role="status">@Localizer["SecuritySettings.EmailConfirmed"]</p>
+        }
 
         @* Re-authentication, and the reason it is stricter here than it looks: this write moves the LOGIN
            IDENTIFIER (UserName follows Email), so without a password a merely-borrowed session is a
@@ -119,37 +155,22 @@
            row up: a 390px shot of the first version showed the two rows reading as one ambiguous pair with
            nothing on screen saying why an address needs a password. A person not told why a control
            appeared assumes it is a mistake — and this control is the difference between a correction and a
-           takeover. *@
-        @if (_hasPassword)
+           takeover.
+
+           #5378 — gated behind _emailEditing (the header-row toggle above): this step is what «Змінити»
+           reveals, so it stays out of the way until someone has actually asked to change the address. *@
+        @if (_emailEditing)
         {
-            <p class="flow-muted sec-email-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
-            <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
-                           Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+            @if (_hasPassword)
+            {
+                <p class="flow-muted sec-email-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
+                <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                               Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+            }
+
+            <button type="submit" class="sec-edit sec-email-submit">@Localizer["SecuritySettings.ConfirmEmailChange"]</button>
         }
-
-        <button type="submit" class="sec-edit">@Localizer["SecuritySettings.ChangeEmail"]</button>
     </form>
-
-    @* The email's CONFIRMED state and the one way to fix it, directly under the row it is a fact about —
-       the same placement rule as the phone's verification note above (#4823).
-       The resend carries no payload: the address is the signed-in account's own, which is what lets the
-       endpoint stay authenticated instead of becoming an enumeration oracle. *@
-    @if (!string.IsNullOrWhiteSpace(_email) && !_emailConfirmed)
-    {
-        @* The form is a sibling and the button references it by id, rather than being nested inside the
-           <p>: <p> takes phrasing content only, so a <form> within it is auto-closed by the parser and the
-           note's markup silently becomes something other than what is written here. Same `form="id"`
-           pattern the auth pages use for their dock keys. *@
-        <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
-        <p class="sec-email-verify" role="status">
-            <span>@Localizer["SecuritySettings.EmailNotConfirmed"]</span>
-            <button type="submit" form="resend-confirmation" class="sec-edit">@Localizer["SecuritySettings.ResendConfirmation"]</button>
-        </p>
-    }
-    else if (!string.IsNullOrWhiteSpace(_email) && _emailConfirmed)
-    {
-        <p class="sec-email-verify sec-email-confirmed" role="status">@Localizer["SecuritySettings.EmailConfirmed"]</p>
-    }
 
 <section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
     <div class="sec-head">
@@ -340,6 +361,17 @@
     private bool _phoneConfirmed;
     private string? _email;
     private bool _emailConfirmed;
+
+    // #5378 — whether the password/submit step is revealed. Starts collapsed so the header-row «Змінити»
+    // trigger is the only thing next to the field until someone actually asks to change it; the resend
+    // note above stays visible regardless, since it is a fact about the row, not part of the edit action.
+    private bool _emailEditing;
+
+    private void ToggleEmailEditing() => _emailEditing = !_emailEditing;
+
+    // #5378 — shared by the hidden resend form and its visible note so the two can never render out of
+    // step with each other (an already-confirmed account should carry neither).
+    private bool ShowResendConfirmation => !string.IsNullOrWhiteSpace(_email) && !_emailConfirmed;
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
