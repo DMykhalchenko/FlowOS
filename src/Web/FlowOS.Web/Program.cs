@@ -95,6 +95,14 @@ using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// #5394 — prod's log stream went silent for two days with no trace of why: Serilog swallows any
+// exception a sink's Emit throws (so one broken sink can't crash the app or block the others) and
+// reports it only through SelfLog, which nothing in this repo ever enabled. Writing straight to
+// stderr rather than through a logger avoids the obvious circularity of diagnosing a dead log
+// pipeline through the log pipeline itself.
+Serilog.Debugging.SelfLog.Enable(
+    ObservabilityExtensions.BuildSelfLogWriter(msg => Console.Error.WriteLine($"[Serilog SelfLog] {msg}")));
+
 builder.Host.UseSerilog((ctx, cfg) =>
 {
     cfg.ReadFrom.Configuration(ctx.Configuration)
@@ -186,6 +194,10 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.DigestDispatchWorke
 // and nobody opening a page is what makes that happen.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>(
     "booking-waitlist-promotion-expiry", FlowOS.Web.Booking.WaitlistPromotionExpiryWorker.SweepInterval);
+// #5394 — an unconditional proof-of-life line for the log pipeline itself, so its absence in
+// Loki/podman logs is the signal rather than something inferred from the silence of business workers.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWorker>(
+    "logging-heartbeat", FlowOS.Web.Observability.LoggingHeartbeatWorker.HeartbeatInterval);
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);
