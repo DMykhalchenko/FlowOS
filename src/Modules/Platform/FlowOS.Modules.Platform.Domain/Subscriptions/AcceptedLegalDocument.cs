@@ -44,6 +44,24 @@ public sealed record AcceptedLegalDocument
     /// <summary>The date that version took legal effect.</summary>
     public DateTimeOffset EffectiveFrom { get; private init; }
 
+    /// <summary>
+    /// The order_id of the purchase this acceptance concluded — the contract it belongs to (#5364).
+    /// Empty until <see cref="Subscription.RecordTermsAcceptance"/> stamps it, because the accepting order
+    /// is minted by the handler and is not knowable to <see cref="Create"/>.
+    /// </summary>
+    /// <remarks>
+    /// This is what turns the owned collection from "the editions this subscription accepted" into "the
+    /// editions accepted under EACH contract this subscription has had". A subject who lapses and
+    /// resubscribes concludes a SECOND contract, potentially under a newer offer edition; without this
+    /// column the second acceptance could only be stored by overwriting the first, which destroys the
+    /// evidence of what the first buyer agreed to. #4890's own guard anticipated exactly this and refused
+    /// a second acceptance so that a future resubscribe path would have to decide — this is that decision.
+    /// </remarks>
+    public string AcceptanceOrderId { get; private init; } = string.Empty;
+
+    /// <summary>When this acceptance was recorded — per contract, not per subscription.</summary>
+    public DateTimeOffset AcceptedAt { get; private init; }
+
     public static AcceptedLegalDocument Create(
         AcceptedLegalDocumentKind kind, Guid documentId, int version, DateTimeOffset effectiveFrom)
     {
@@ -54,4 +72,8 @@ public sealed record AcceptedLegalDocument
 
         return new AcceptedLegalDocument(kind, documentId, version, effectiveFrom);
     }
+
+    // Stamped by the aggregate, never by the caller: the acceptance's contract is the aggregate's to assign.
+    internal AcceptedLegalDocument UnderContract(string orderId, DateTimeOffset acceptedAt)
+        => this with { AcceptanceOrderId = orderId, AcceptedAt = acceptedAt };
 }

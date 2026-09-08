@@ -314,6 +314,11 @@ public static class PlatformInfrastructureExtensions
             client.BaseAddress = new Uri(baseUrl);
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+        // #5355 — the capability question, answered WITHOUT constructing the transport above. A surface
+        // that asks ISmsSender instead would resolve the typed client just to read a bool, and that
+        // resolve can throw on a malformed BaseUrl (see ISmsChannelAvailability).
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability,
+            FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsChannelAvailability>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IPhoneVerificationCodeRepository,
             FlowOS.Modules.Platform.Infrastructure.Identity.PhoneVerificationCodeRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountPhoneConfirmation,

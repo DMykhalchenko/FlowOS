@@ -491,12 +491,21 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 ab.Property(x => x.DocumentId).HasColumnName("document_id");
                 ab.Property(x => x.Version).HasColumnName("version");
                 ab.Property(x => x.EffectiveFrom).HasColumnName("effective_from");
-                // One row per kind per subscription — the aggregate refuses a duplicate kind, this is the
-                // hard backstop, and it is what makes "which offer edition did this buyer accept" a single
-                // answer rather than a list to disambiguate.
-                ab.HasIndex("subscription_id", nameof(AcceptedLegalDocument.Kind)).IsUnique();
+                // #5364 — which CONTRACT this acceptance belongs to. A subject that lapses and resubscribes
+                // concludes a second one, potentially under a newer edition, and both records are kept.
+                ab.Property(x => x.AcceptanceOrderId).HasColumnName("acceptance_order_id").HasMaxLength(200);
+                ab.Property(x => x.AcceptedAt).HasColumnName("accepted_at");
+                // One row per kind per CONTRACT — the aggregate refuses a duplicate kind within an
+                // acceptance, this is the hard backstop, and it is what makes "which offer edition did this
+                // buyer accept for this purchase" a single answer rather than a list to disambiguate. It was
+                // keyed on (subscription_id, kind) until #5364, which is precisely what made a second
+                // acceptance unstorable and so kept a lapsed subject from ever buying again.
+                ab.HasIndex("subscription_id", nameof(AcceptedLegalDocument.AcceptanceOrderId), nameof(AcceptedLegalDocument.Kind)).IsUnique();
             });
             b.Navigation(s => s.AcceptedTerms).HasField("_acceptedTerms").UsePropertyAccessMode(PropertyAccessMode.Field);
+            // A projection over the collection above, not a second one: the terms of the CURRENT contract.
+            // EF would otherwise try to map it as its own navigation and fail to find a relationship (#5364).
+            b.Ignore(s => s.CurrentAcceptedTerms);
             // #5163 — invoices issued for the no-acquirer, bank-transfer settlement path (ADR-0020). Its
             // own explicit Id (not a shadow int like AcceptedLegalDocument's) because a later confirmation
             // must be able to name WHICH invoice it resolves.

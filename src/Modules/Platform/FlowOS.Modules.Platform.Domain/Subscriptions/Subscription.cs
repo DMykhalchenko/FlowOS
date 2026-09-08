@@ -90,7 +90,20 @@ public sealed class Subscription : IHasDomainEvents
     // payment governs" clause makes unenforceable. Null/empty on any subscription created by a path that is
     // not a purchase (the grandfather backfill, an operator-started trial) — that is an honest absence, not
     // a gap to backfill with a guess.
+    //
+    // #5364 — this is now the acceptance history across EVERY contract this subscription has had, not the
+    // one contract it used to be able to have. Each entry names the order it was accepted under
+    // (AcceptedLegalDocument.AcceptanceOrderId); the three scalars below point at the CURRENT one.
+    // CurrentAcceptedTerms is what "which offer does this subscriber hold" means — read that, not this.
     public IReadOnlyList<AcceptedLegalDocument> AcceptedTerms => _acceptedTerms.AsReadOnly();
+
+    // The editions governing the contract in force right now. Empty when nothing was ever accepted (the
+    // grandfather backfill, an operator-started trial) — an honest absence, same as before.
+    public IReadOnlyList<AcceptedLegalDocument> CurrentAcceptedTerms =>
+        TermsAcceptanceOrderId is { } order
+            ? _acceptedTerms.Where(d => d.AcceptanceOrderId == order).ToList().AsReadOnly()
+            : [];
+
     public DateTimeOffset? TermsAcceptedAt { get; private set; }
 
     // The provider order_id the accepting payment settles under — the "каким платежом" half of the record.
@@ -155,6 +168,35 @@ public sealed class Subscription : IHasDomainEvents
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
+    }
+
+    // #5364 — a LAPSED subject buys again. Suspend/ExpireTrial already promise the row is "data preserved,
+    // reactivatable" and Activate already accepts "a lapsed subject resubscribed"; the only thing missing was
+    // the way back IN, because StartSubscriptionPurchaseHandler refused outright whenever a row existed. A
+    // subject with a Suspended, Cancelled, or trial-expired row therefore had no path to Pro on any surface.
+    //
+    // It lands on SUSPENDED, deliberately, and NOT on a fresh bridge trial the way StartTrial does for a
+    // brand-new subject. A bridge trial grants Pro for its length, and a lapsed row can be re-armed as often
+    // as the subject likes — so re-entering the trial would hand out unlimited free Pro a day at a time,
+    // which the one-shot new-subject case cannot do. Suspended grants nothing (GrantsPro is false), which
+    // leaves the CAPTURE callback as the only thing that can turn Pro back on — the same single door every
+    // other activation goes through. Cancelled is included for a second, mechanical reason: AttachPaymentMethod
+    // refuses a Cancelled row outright, so a resubscription that left the status alone would take the money
+    // and then silently fail to attach the card.
+    public void BeginResubscription(BillingPeriod period, DateTimeOffset now)
+    {
+        if (GrantsPro(now))
+            throw new InvalidOperationException("platform.subscription.already_exists");
+
+        Status = SubscriptionStatus.Suspended;
+        Period = period;
+        TrialEndsAt = null;
+        CurrentPeriodEndsAt = null;
+        CancelledAt = null;
+        CancelRequested = false;
+        NextChargeAt = null;
+        ClearInFlightCharge();
+        _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
     }
 
     // A renewal charge failed — enter the dunning grace (billing-ux). Only an Active subscription can go
@@ -323,26 +365,31 @@ public sealed class Subscription : IHasDomainEvents
     // accept and an order to accept it under, while the grandfather backfill and any operator-started trial
     // legitimately have neither, and folding it into StartTrial would force those callers to invent one.
     //
-    // Refused if an acceptance already exists. A second acceptance is not an idempotent no-op — it would
-    // overwrite the evidence of the first contract with a different edition, silently. No path can reach it
-    // today (StartSubscriptionPurchaseHandler refuses a subject that already has a subscription), so this
-    // guard exists to make a future resubscribe path DECIDE how it keeps both records, rather than lose one.
+    // #5364 — the resubscribe path this guard was written for now exists, and the decision it demanded is:
+    // KEEP BOTH. Each acceptance is stamped with the order that concluded it and APPENDED; the scalars move
+    // forward to name the current contract. Overwriting was never an option — a subject who lapses and comes
+    // back six months later may be accepting a NEWER offer edition, and the first buyer's evidence of what
+    // THEY agreed to is not ours to destroy on their way back in.
+    //
+    // Re-accepting under the SAME order is still refused: that is not a new contract, it is the same one
+    // recorded twice, and the second write could only disagree with the first.
     public void RecordTermsAcceptance(
         IReadOnlyCollection<AcceptedLegalDocument> documents, string orderId, DateTimeOffset now)
     {
-        if (TermsAcceptedAt is not null)
-            throw new InvalidOperationException("platform.subscription.terms_already_accepted");
         if (documents.Count == 0)
             throw new InvalidOperationException("platform.subscription.accepted_terms_required");
         if (documents.Select(d => d.Kind).Distinct().Count() != documents.Count)
             throw new InvalidOperationException("platform.subscription.accepted_terms_duplicate_kind");
         if (string.IsNullOrWhiteSpace(orderId))
             throw new InvalidOperationException("platform.subscription.charge_order_required");
+        if (_acceptedTerms.Any(d => d.AcceptanceOrderId == orderId))
+            throw new InvalidOperationException("platform.subscription.terms_already_accepted");
 
-        _acceptedTerms.AddRange(documents);
+        var accepted = documents.Select(d => d.UnderContract(orderId, now)).ToList();
+        _acceptedTerms.AddRange(accepted);
         TermsAcceptedAt = now;
         TermsAcceptanceOrderId = orderId;
-        _domainEvents.Add(new SubscriptionTermsAccepted(Id, Subject, AcceptedTerms, orderId, now));
+        _domainEvents.Add(new SubscriptionTermsAccepted(Id, Subject, accepted, orderId, now));
     }
 
     // #5163 — records that an invoice was sent for bank-transfer settlement, outside any acquirer

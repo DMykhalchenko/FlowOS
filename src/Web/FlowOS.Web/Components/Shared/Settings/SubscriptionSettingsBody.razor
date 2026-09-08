@@ -86,7 +86,12 @@ else
                 }
             }
 
-            @if (view.State == SubscriptionViewState.Free)
+            @* #5364 — the way back in, for anyone who does not hold Pro right now: a subject who never
+               subscribed (Free) AND one whose subscription lapsed (Suspended / Cancelled / trial expired).
+               This asked `State == Free` — i.e. "no row" — so the lapsed half saw a status line and nothing
+               to act on, which is the third side of the dead end #5364 closes. Not shown for PastDue: Pro is
+               still live there and the fix is the card, which its own banner above already says. *@
+            @if (!view.GrantsPro)
             {
                 <a class="sub-assist" href="/admin/settings/billing/plans">
                     <span class="sub-assist-av" aria-hidden="true"><FlowIcon Name="lock_open" Size="16" /></span>

@@ -1258,6 +1258,13 @@
                 return;
             }
 
+            // #5357 / DEC-094 rule 2 — WHO is submitting this create. Threaded into both create calls
+            // below so a practitioner holding a live HostLease grant for this hall gets a slot owned by
+            // THEM (and RentChargeOnScheduleCreatedHandler actually raises the rent). Naming an actor is
+            // not itself a claim of ownership — a studio host has an actor id too — so this is harmless
+            // for every caller with no live grant, exactly as CreateScheduleSlotCommand documents.
+            var createdByActorId = await GetActorIdAsync();
+
             // Series (#2171): Start is the first occurrence; the series client generates N slots sharing
             // one RecurrenceGroupId, advancing per frequency, bounded by a count or an until-date.
             if (IsSeries)
@@ -1292,14 +1299,14 @@
 
                 await ScheduleClient.CreateSlotSeriesAsync(
                     _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                    openForBooking: openForBooking);
+                    openForBooking: openForBooking, createdByActorId: createdByActorId);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                eventType: ToEventType(EffectiveType), openForBooking: openForBooking);
+                eventType: ToEventType(EffectiveType), openForBooking: openForBooking, createdByActorId: createdByActorId);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

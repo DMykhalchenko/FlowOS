@@ -10,10 +10,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #4477/#4531 (DEC-093) — the one-tier, by-period purchase surface. Guards: a Free subject sees the three
-// purchasable period cards and NOT the "already subscribed" notice; any non-Free state (Trialing/Active/
-// PastDue/Suspended/Cancelled) sees the reverse — nothing to purchase, no duplicate subscription can be
-// started from here. A successful purchase start renders the real LiqPay form (data+signature), never a
+// #4477/#4531 (DEC-093) — the one-tier, by-period purchase surface. Guards: a subject who does NOT hold Pro
+// sees the three purchasable period cards and NOT the "already subscribed" notice; one who DOES (Trialing
+// in-window / Active / PastDue) sees the reverse — nothing to purchase, no duplicate subscription can be
+// started from here. #5364 — "does not hold Pro" covers both the Free subject and the LAPSED one
+// (Suspended/Cancelled/trial-expired); this file asserted the opposite for the lapsed half until then, and
+// passed, because the page agreed with it. A successful purchase start renders the real LiqPay form (data+signature), never a
 // client-side "you are now Pro" — this page stays server-authoritative throughout (billing-subscription-ux.md:39).
 public sealed class PlanComparisonPageTests : FlowOSTestContext
 {
@@ -28,7 +30,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_Shows_AllThreePurchasablePeriods_AndNoAlreadySubscribedNotice()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var cut = RenderPage();
 
@@ -46,6 +48,11 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             Assert.Contains("1 500 UAH", visible);
             Assert.Contains("8 100 UAH", visible);
             Assert.Contains("15 000 UAH", visible);
+
+            // #5366 — the "full comparison coming soon" notice belongs here, beside the purchase cards
+            // it is actually about; the sibling test on AnyNonFreeState pins that it does NOT show
+            // where there is nothing to purchase.
+            Assert.Contains("coming soon", visible, StringComparison.OrdinalIgnoreCase);
         });
     }
 
@@ -55,7 +62,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_NamesTheEditionsBeingAccepted_AndLinksToBothInstruments()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.Terms =
         [
             new(AcceptedLegalDocumentKind.PublicOffer, 3),
@@ -87,7 +94,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_WithNothingPublished_WithdrawsThePurchase_NotJustTheLine()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.Terms = [];
 
         var cut = RenderPage();
@@ -111,7 +118,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_WithOnlyOneRequiredInstrumentPublished_WithdrawsThePurchase()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.Terms = [new(AcceptedLegalDocumentKind.PublicOffer, 3)];
 
         var cut = RenderPage();
@@ -131,7 +138,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void Free_WhenTheTermsReadThrows_AlsoWithdrawsThePurchase()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.TermsThrow = new InvalidOperationException("contenthub unreachable");
 
         var cut = RenderPage();
@@ -148,7 +155,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public async Task Purchase_CarriesTheEditionsItDisplayed_IntoTheCommand()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok(HostedCheckout.FormPost(
             "https://acquirer.example/checkout",
             new Dictionary<string, string> { ["data"] = "data", ["signature"] = "sig" }));
@@ -164,12 +171,32 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    // #5366 — the feature list named Shop (removed from Pro's offer by #4894) and omitted online
+    // payments (the gate that actually routes a visitor to this page, #4337), diverging from /pricing's
+    // Pro set in both directions. Pins the corrected, matching set — same two capabilities, online
+    // payments first — so a future edit that reintroduces the mismatch fails here rather than being
+    // found by a third reader (spec §Pro capability list).
+    [Fact]
+    public void ListsTheShippedProCapabilities_OnlinePaymentsFirst_NeverShop()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var names = cut.FindAll(".pc-feature-name").Select(n => n.TextContent).ToArray();
+            Assert.Equal(["Online payments", "Achievements"], names);
+            Assert.DoesNotContain("Shop", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void Free_ShowsRecurringChargeDisclosure_BeforeThePurchaseCta()
     {
         // #4506 — recurringbytoken is unconditional for this purchase path, so the disclosure must
         // always be visible next to the CTA, not only after a purchase is started.
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var cut = RenderPage();
 
@@ -181,15 +208,14 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         });
     }
 
+    // #5364 — the states where Pro is LIVE. Only these have nothing to sell.
     [Theory]
     [InlineData(SubscriptionViewState.Trialing)]
     [InlineData(SubscriptionViewState.Active)]
     [InlineData(SubscriptionViewState.PastDue)]
-    [InlineData(SubscriptionViewState.Suspended)]
-    [InlineData(SubscriptionViewState.Cancelled)]
-    public void AnyNonFreeState_ShowsAlreadySubscribed_NotThePurchaseCards(SubscriptionViewState state)
+    public void WhileProIsLive_ShowsAlreadySubscribed_NotThePurchaseCards(SubscriptionViewState state)
     {
-        _client.View = new SubscriptionBillingView(state, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(state, null, null, null, null, null, false, true);
 
         var cut = RenderPage();
 
@@ -198,6 +224,49 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
             Assert.Contains("already have a subscription", visible);
             Assert.DoesNotContain("pc-plans", cut.Markup);
+            // #5366 — the "full comparison coming soon" notice used to render unconditionally, so it
+            // used to show even to someone offered nothing to buy at all. It is now scoped to the
+            // purchasable branch and must not appear here.
+            Assert.DoesNotContain("coming soon", visible, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    // #5364 — the states where a row EXISTS but grants nothing. This test is the one that was inverted:
+    // its predecessor asserted these two states show "already have a subscription", and it passed, because
+    // the page really did say that. A subject in either had no way to buy Pro on any surface — the page said
+    // they already had it, «Підписка» offered no action, and StartSubscriptionPurchaseHandler refused with
+    // already_exists. A green test is not evidence until it has been seen to fail for the right reason:
+    // revert PlanComparisonPage's `_holdsPro` to `_currentState != Free` and this test must go red.
+    [Theory]
+    [InlineData(SubscriptionViewState.Suspended)]
+    [InlineData(SubscriptionViewState.Cancelled)]
+    public void WhenTheSubscriptionHasLapsed_ShowsThePurchaseCards_NotAlreadySubscribed(SubscriptionViewState state)
+    {
+        _client.View = new SubscriptionBillingView(state, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.DoesNotContain("already have a subscription", visible);
+            Assert.Contains("pc-plans", cut.Markup);
+        });
+    }
+
+    // The read failed, so the entitlement is unknown. The purchase stays reachable: the handler refuses a
+    // genuine double-purchase on its own, whereas a false "already subscribed" is unrecoverable from the UI.
+    [Fact]
+    public void WhenTheSubscriptionReadFails_ShowsThePurchaseCards_RatherThanAFalseAlreadySubscribed()
+    {
+        _client.Throw = true;
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("already have a subscription", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Contains("pc-plans", cut.Markup);
         });
     }
 
@@ -205,7 +274,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void BuyingMonthly_PostsTheAcquirersFieldsToTheAddressItWasHanded_NeverInfersActivationLocally()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok(HostedCheckout.FormPost(
             "https://acquirer.example/checkout",
             new Dictionary<string, string> { ["data"] = "the-data", ["signature"] = "the-sig" }));
@@ -235,7 +304,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void BuyingMonthly_FollowsTheAcquirersMintedPage_WhenTheHandoffIsARedirect()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok(
             HostedCheckout.Redirect("https://pay.acquirer.example/invoice/xyz"));
 
@@ -258,7 +327,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void ThePage_NeverNamesAnAcquirersAddressItself()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Ok(
             HostedCheckout.Redirect("https://pay.acquirer.example/invoice/xyz"));
 
@@ -275,7 +344,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     [Fact]
     public void AFailedPurchaseStart_ShowsTheLocalizedError_NeverTheRawCode()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         _client.PurchaseResult = SubscriptionPurchaseResult.Fail("platform.subscription.already_exists");
 
         var cut = RenderPage();
@@ -306,8 +375,11 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
     private sealed class FakePurchaseClient : ISubscriptionBillingClient
     {
-        public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false);
+        public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false, false);
         public SubscriptionPurchaseResult PurchaseResult { get; set; } = SubscriptionPurchaseResult.Fail("unset");
+
+        // #5364 — the subscription read itself fails, which the page catches and logs.
+        public bool Throw { get; set; }
 
         // #4890 — the editions the acceptance line names. Defaults to both instruments in force, which is
         // the ordinary state; a test that wants the "nothing published" surface sets it empty.
@@ -323,7 +395,9 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             => Task.FromResult(View);
 
         public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
-            => Task.FromResult(View);
+            => Throw
+                ? Task.FromException<SubscriptionBillingView>(new InvalidOperationException("read failed"))
+                : Task.FromResult(View);
 
         // Captured so a test can prove the page carried the editions it DISPLAYED into the purchase —
         // the whole point of the handler's staleness check is that these two are the same list.

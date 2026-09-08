@@ -30,7 +30,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void Free_Renders_FreePlan_And_Unlock_Not_Error_Not_Card()
     {
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var cut = RenderBody();
 
@@ -69,7 +69,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
 
         var cut = RenderBody();
 
@@ -89,7 +89,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.PastDue, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Mastercard", "18", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Mastercard", "18", false, true);
 
         var cut = RenderBody();
 
@@ -113,7 +113,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Cancelled, null,
             new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 7, 22, 12, 0, 0, TimeSpan.Zero), null, null, false);
+            new DateTimeOffset(2026, 7, 22, 12, 0, 0, TimeSpan.Zero), null, null, false, false);
 
         var cut = RenderBody();
 
@@ -133,7 +133,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         // absence of the cancel action must both reflect that leaving is already in motion.
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", CancelRequested: true);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", CancelRequested: true, true);
 
         var cut = RenderBody();
 
@@ -151,7 +151,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
 
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Contains("Cancel subscription", cut.Markup));
@@ -170,7 +170,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     public void ConfirmCancel_Success_ReReadsView_ShowsScheduledState()
     {
         var effectiveAt = new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero);
-        _client.View = new SubscriptionBillingView(SubscriptionViewState.Active, null, effectiveAt, null, "Visa", "50", false);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Active, null, effectiveAt, null, "Visa", "50", false, true);
         _client.CancellationResult = new SubscriptionCancellationResult(true, null);
         // After a successful request the client's OWN state flips — the body must re-read it, not infer it.
         _client.FlipViewToCancelRequestedOnSuccess = true;
@@ -198,7 +198,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
         _client.CancellationResult = new SubscriptionCancellationResult(false, "platform.subscription.cancellation_already_scheduled");
 
         var cut = RenderBody();
@@ -222,7 +222,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
 
         var cut = RenderBody();
 
@@ -252,7 +252,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
 
         var cut = RenderBody(new TenantId(Guid.NewGuid()));
 
@@ -272,7 +272,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null,
-            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false);
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
         _client.CancellationResult = new SubscriptionCancellationResult(true, null);
 
         var cut = RenderBody(new TenantId(Guid.NewGuid()));
@@ -292,7 +292,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     private sealed class FakeSubscriptionBillingClient : ISubscriptionBillingClient
     {
         public SubscriptionBillingView View { get; set; }
-            = new(SubscriptionViewState.Free, null, null, null, null, null, false);
+            = new(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         public Exception? Throw { get; set; }
         public bool TenantPathUsed { get; private set; }
