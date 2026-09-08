@@ -143,6 +143,6 @@
     line-height: 1.35;
 }
 
-.sld-input::placeholder { color: var(--sumi-4); }
+.sld-input::placeholder { color: var(--sumi-3); }
 
 .sld-input:focus { border-bottom-color: var(--take); }

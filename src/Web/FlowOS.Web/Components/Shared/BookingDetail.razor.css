@@ -74,6 +74,6 @@
     line-height: 1.35;
 }
 
-.bkd-input::placeholder { color: var(--sumi-4); }
+.bkd-input::placeholder { color: var(--sumi-3); }
 
 .bkd-input:focus { border-bottom-color: var(--take); }
