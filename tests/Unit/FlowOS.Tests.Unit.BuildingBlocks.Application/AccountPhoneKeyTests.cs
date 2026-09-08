@@ -91,4 +91,62 @@ public sealed class AccountPhoneKeyTests
                  && m.GetParameters().Length == 1
                  && m.GetParameters()[0].ParameterType == typeof(string));
     }
+
+    /// #5403 — the set a database query uses to compare CANONICALLY, since it cannot call TryCreate.
+    /// The property that matters is not the contents of the list but that every member of it
+    /// round-trips: each form must canonicalize back to the key it came from. Asserted that way rather
+    /// than against a hand-written expected list, because a hand-written list is a second definition
+    /// and would drift from TryCompleteUkrainianMobile exactly as the guard drifted from the data.
+    [Theory]
+    [InlineData("+380633401101")]
+    [InlineData("+380671857885")]
+    [InlineData("+380937694539")]
+    public void EveryEquivalentStoredForm_CanonicalizesBackToTheSameKey(string canonical)
+    {
+        var key = AccountPhoneKey.Create(canonical);
+
+        var forms = key.EquivalentStoredForms();
+
+        Assert.Contains(canonical, forms);
+        Assert.All(forms, form =>
+        {
+            Assert.True(AccountPhoneKey.TryCreate(form, out var round), $"'{form}' is not a valid key at all");
+            Assert.Equal(key.Value, round.Value);
+        });
+    }
+
+    /// The local spelling is the whole reason this exists: two production rows were stored that way and
+    /// a canonical-only comparison could not see them.
+    [Fact]
+    public void TheLocalSpelling_IsAmongTheEquivalentForms()
+    {
+        var key = AccountPhoneKey.Create("+380633401101");
+
+        Assert.Contains("0633401101", key.EquivalentStoredForms());
+        Assert.Contains("380633401101", key.EquivalentStoredForms());
+        Assert.Contains("633401101", key.EquivalentStoredForms());
+    }
+
+    /// A key outside the Ukrainian-mobile shape has exactly ONE form, and the reason is sharper than
+    /// "TryCreate refuses to complete it" — which is what this test asserted first, and was wrong.
+    ///
+    /// The Polish national number 501234567 IS accepted by TryCreate: nine digits starting with '5'
+    /// match the Ukrainian mobile SHAPE, so it canonicalizes to +380501234567 — a real Ukrainian
+    /// number belonging to somebody else. That is AccountPhoneKey's own named residual gap (#5144),
+    /// and it is exactly why a foreign key must offer no national spellings: a guard querying for
+    /// "501234567" on behalf of +48501234567 would match a DIFFERENT person's account and refuse
+    /// their sign-in, or worse, report them as the holder of a number they have never had.
+    [Fact]
+    public void AForeignKey_HasOnlyItsOwnCanonicalForm()
+    {
+        var key = AccountPhoneKey.Create("+48501234567");
+
+        Assert.Equal(["+48501234567"], key.EquivalentStoredForms());
+
+        // The hazard, stated as an assertion rather than as prose: the same digits resolve to a
+        // different country's number, so they must never appear in the Polish key's form set.
+        Assert.True(AccountPhoneKey.TryCreate("501234567", out var shapeCollision));
+        Assert.Equal("+380501234567", shapeCollision.Value);
+        Assert.DoesNotContain(shapeCollision.Value, key.EquivalentStoredForms());
+    }
 }

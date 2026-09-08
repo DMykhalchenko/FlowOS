@@ -82,6 +82,40 @@ public readonly record struct AccountPhoneKey
 
     public override string ToString() => Value ?? string.Empty;
 
+    /// <summary>
+    /// Every value that <see cref="TryCreate"/> would canonicalize to THIS key, so a stored column can
+    /// be compared canonically by a database query that cannot call <see cref="TryCreate"/> itself.
+    /// </summary>
+    /// <remarks>
+    /// #5403/#5405. A guard that asks <c>PhoneNumber == key.Value</c> answers a narrower question than
+    /// the one it means: it finds accounts whose number is stored in the canonical SPELLING, not
+    /// accounts holding the number. Two production rows were stored in local form, so that comparison
+    /// missed them — and a miss reads exactly like "nobody holds this number", which is how a door
+    /// written to refuse a duplicate created one instead.
+    ///
+    /// This is the INVERSE of <see cref="TryCompleteUkrainianMobile"/> and must stay that way: the
+    /// forms below are precisely the ones it accepts, so a change there is a change here. Anything
+    /// outside the Ukrainian-mobile shape has exactly one form — its own canonical value — because
+    /// TryCreate refuses to complete it at all.
+    ///
+    /// Separator spellings ("063 340 11 01") are deliberately NOT enumerated: they are unbounded, no
+    /// write path in the product produces one, and #5405 normalizes what history left. This set is
+    /// meant for a SQL <c>IN</c>, so it stays finite and derived rather than guessed.
+    /// </remarks>
+    public IReadOnlyList<string> EquivalentStoredForms()
+    {
+        var canonical = Value ?? string.Empty;
+
+        if (!canonical.StartsWith(UkraineCountryCode, StringComparison.Ordinal))
+            return [canonical];
+
+        var national = canonical[UkraineCountryCode.Length..];
+        if (national.Length != UkraineNationalLength || !IsUkrainianMobilePrefix(national))
+            return [canonical];
+
+        return [canonical, canonical[1..], "0" + national, national];
+    }
+
     // Mirrors phone-format.js's sanitizeDefaultNational + Ukrainian-mobile check exactly (#5144), so
     // a raw form POST that never ran the browser script still canonicalizes to the same key.
     private static bool TryCompleteUkrainianMobile(string digits, out string national)
