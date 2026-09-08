@@ -20,24 +20,38 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
 {
     private const string CacheKey = "platform_telegram_webhook_health";
 
+    /// <summary>
+    /// #5419 — how long a delivery error may be in the past and still count as "now". Telegram retries a
+    /// failing update every minute or two, so an error older than this on a queue that is still non-empty
+    /// means the backlog is being worked through, not that it is jammed.
+    /// </summary>
+    internal static readonly TimeSpan RecentErrorWindow = TimeSpan.FromMinutes(10);
+
+    /// What one getWebhookInfo call tells us. Cached whole, because the delivery half is answered by the
+    /// same call the URL half already makes — the check was throwing these two fields away (#5419).
+    internal sealed record WebhookSnapshot(string? Url, int PendingUpdateCount, DateTime? LastErrorDate, string? LastErrorMessage);
+
     private readonly IOptions<PlatformTelegramBotOptions> _options;
     private readonly IConfiguration _configuration;
     private readonly IMemoryCache _cache;
     private readonly ILogger<PlatformTelegramWebhookHealthCheck> _logger;
     private readonly Func<string, ITelegramBotClient> _botClientFactory;
+    private readonly TimeProvider _clock;
 
     public PlatformTelegramWebhookHealthCheck(
         IOptions<PlatformTelegramBotOptions> options,
         IConfiguration configuration,
         IMemoryCache cache,
         ILogger<PlatformTelegramWebhookHealthCheck> logger,
-        Func<string, ITelegramBotClient>? botClientFactory = null)
+        Func<string, ITelegramBotClient>? botClientFactory = null,
+        TimeProvider? clock = null)
     {
         _options = options;
         _configuration = configuration;
         _cache = cache;
         _logger = logger;
         _botClientFactory = botClientFactory ?? (token => new TelegramBotClient(token));
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(
@@ -63,14 +77,15 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
     internal async Task<HealthCheckResult> CheckAsync(
         string botToken, string expectedUrl, CancellationToken cancellationToken)
     {
-        if (!_cache.TryGetValue(CacheKey, out string? actualUrl))
+        if (!_cache.TryGetValue(CacheKey, out WebhookSnapshot? snapshot) || snapshot is null)
         {
             try
             {
                 var bot = _botClientFactory(botToken);
                 var info = await bot.GetWebhookInfo(cancellationToken);
-                actualUrl = info.Url;
-                _cache.Set(CacheKey, actualUrl, TimeSpan.FromSeconds(60));
+                snapshot = new WebhookSnapshot(
+                    info.Url, info.PendingUpdateCount, info.LastErrorDate, info.LastErrorMessage);
+                _cache.Set(CacheKey, snapshot, TimeSpan.FromSeconds(60));
             }
             catch (Exception ex)
             {
@@ -79,15 +94,34 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
             }
         }
 
-        if (string.IsNullOrEmpty(actualUrl))
+        if (string.IsNullOrEmpty(snapshot.Url))
             return HealthCheckResult.Degraded($"Platform bot webhook not registered — expected {expectedUrl}");
 
-        if (!string.Equals(actualUrl, expectedUrl, StringComparison.Ordinal))
+        if (!string.Equals(snapshot.Url, expectedUrl, StringComparison.Ordinal))
         {
             return HealthCheckResult.Degraded(
-                $"Platform bot webhook points at {actualUrl}, expected {expectedUrl}");
+                $"Platform bot webhook points at {snapshot.Url}, expected {expectedUrl}");
+        }
+
+        // #5419 — registered, correct, and completely stalled is a real state, and it is the one that
+        // took every Telegram door down while every instrument reported healthy. The two fields are
+        // required TOGETHER and neither is sufficient alone: a queue with items and no recent error is
+        // draining normally, and a recent error with an empty queue is a blip that already cleared.
+        // Both at once is Telegram trying, failing, and not getting past it — and because delivery is
+        // ordered, that one update is holding back every later one, from everyone.
+        if (IsDeliveryStalled(snapshot))
+        {
+            return HealthCheckResult.Degraded(
+                $"Platform bot webhook is registered but delivery is stalled: {snapshot.PendingUpdateCount} "
+                + $"update(s) pending, last error {snapshot.LastErrorMessage} at {snapshot.LastErrorDate:O}. "
+                + "Telegram redelivers in order, so this blocks every later update.");
         }
 
         return HealthCheckResult.Healthy();
     }
+
+    internal bool IsDeliveryStalled(WebhookSnapshot snapshot)
+        => snapshot.PendingUpdateCount > 0
+           && snapshot.LastErrorDate is { } lastError
+           && _clock.GetUtcNow() - new DateTimeOffset(lastError, TimeSpan.Zero) <= RecentErrorWindow;
 }

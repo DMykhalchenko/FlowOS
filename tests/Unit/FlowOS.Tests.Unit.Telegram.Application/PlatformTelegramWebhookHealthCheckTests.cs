@@ -20,8 +20,33 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
 
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
 
-    private PlatformTelegramWebhookHealthCheck BuildCheck(Func<string, ITelegramBotClient> factory)
-        => new(null!, null!, _cache, NullLogger<PlatformTelegramWebhookHealthCheck>.Instance, factory);
+    private PlatformTelegramWebhookHealthCheck BuildCheck(
+        Func<string, ITelegramBotClient> factory, TimeProvider? clock = null)
+        => new(null!, null!, _cache, NullLogger<PlatformTelegramWebhookHealthCheck>.Instance, factory, clock);
+
+    // #5419 — a fixed "now" so a test about "recent" is not a test about the wall clock.
+    private static readonly DateTimeOffset Now = new(2026, 9, 8, 20, 0, 0, TimeSpan.Zero);
+
+    private static TimeProvider ClockAt(DateTimeOffset now)
+    {
+        var clock = Substitute.For<TimeProvider>();
+        clock.GetUtcNow().Returns(now);
+        return clock;
+    }
+
+    private PlatformTelegramWebhookHealthCheck CheckSeeing(int pending, DateTime? lastErrorUtc)
+    {
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+            .Returns(new WebhookInfo
+            {
+                Url = ExpectedUrl,
+                PendingUpdateCount = pending,
+                LastErrorDate = lastErrorUtc,
+                LastErrorMessage = lastErrorUtc is null ? null : "Wrong response from the webhook: 422 Unprocessable Entity",
+            });
+        return BuildCheck(_ => botClient, ClockAt(Now));
+    }
 
     private static IConfiguration ConfigurationWithBaseUrl(string? baseUrl)
     {
@@ -143,4 +168,58 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
     }
 
     public void Dispose() => _cache.Dispose();
+
+    /// #5419 — the state that took every Telegram door down while `/health/deep` said Healthy: the
+    /// webhook is registered, points at us, and is not moving. Telegram redelivers in order, so the one
+    /// stuck update holds back every later one, from everyone.
+    [Fact]
+    public async Task Returns_Degraded_when_the_queue_is_pending_and_erroring_now()
+    {
+        var check = CheckSeeing(pending: 1, lastErrorUtc: Now.AddMinutes(-2).UtcDateTime);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Degraded, result.Status);
+        Assert.Contains("stalled", result.Description, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// CONTROL. A backlog on its own is ordinary traffic — updates arrive and are worked through. If this
+    /// went Degraded the check would cry wolf on every busy minute, and an alarm that fires on normal
+    /// operation is worse than none: it is the one people learn to scroll past.
+    [Fact]
+    public async Task Returns_Healthy_when_updates_are_pending_but_nothing_is_failing()
+    {
+        var check = CheckSeeing(pending: 7, lastErrorUtc: null);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Healthy, result.Status);
+    }
+
+    /// CONTROL. An error that already cleared leaves an empty queue behind it. `last_error_date` is
+    /// sticky — Telegram keeps reporting the last failure long after delivery recovered — so reading it
+    /// alone would report a permanent fault from a single blip.
+    [Fact]
+    public async Task Returns_Healthy_when_an_error_is_recent_but_the_queue_has_drained()
+    {
+        var check = CheckSeeing(pending: 0, lastErrorUtc: Now.AddMinutes(-2).UtcDateTime);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Healthy, result.Status);
+    }
+
+    /// CONTROL. Pending plus an OLD error is a backlog being worked through, not a jam: a genuinely
+    /// stuck queue produces a fresh error every minute or two, so the error stops being old.
+    [Fact]
+    public async Task Returns_Healthy_when_the_error_is_older_than_the_window()
+    {
+        var check = CheckSeeing(
+            pending: 3,
+            lastErrorUtc: Now.Add(-PlatformTelegramWebhookHealthCheck.RecentErrorWindow).AddMinutes(-1).UtcDateTime);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Healthy, result.Status);
+    }
 }
