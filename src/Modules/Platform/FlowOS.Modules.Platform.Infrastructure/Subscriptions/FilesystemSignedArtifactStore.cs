@@ -26,8 +26,13 @@ public sealed class FilesystemSignedArtifactStore : ISignedArtifactStore
 
     public async Task PutAsync(string reference, byte[] content, CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(_rootPath);
-        await File.WriteAllBytesAsync(ResolvePath(reference), content, cancellationToken);
+        // #5369 review — the reference carries provider subdirectories (e.g. "filekey/<thumbprint>/<guid>"),
+        // unlike FilesystemPrivacyExportStore's single-segment one this CreateDirectory line was copied
+        // from, so creating only the root leaves the intermediate directories missing and the first real
+        // write throws DirectoryNotFoundException. Create the resolved path's own directory instead.
+        var path = ResolvePath(reference);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, content, cancellationToken);
     }
 
     public async Task<byte[]?> GetAsync(string reference, CancellationToken cancellationToken = default)
