@@ -22,15 +22,33 @@ internal static class MessengerWebhookEndpoints
         // Distinct from DEC-065's HMAC check below, which verifies every subsequent POST delivery.
         app.MapGet(Route, (
             HttpRequest request,
-            IOptions<MetaAppOptions> options) =>
+            IOptions<MetaAppOptions> options,
+            ILogger<MessengerWebhookEndpointsMarker> logger) =>
         {
             var mode = request.Query["hub.mode"].FirstOrDefault();
             var token = request.Query["hub.verify_token"].FirstOrDefault();
             var challenge = request.Query["hub.challenge"].FirstOrDefault();
 
+            // #5375 — an UNSET secret must refuse, not match. MetaAppOptions defaults WebhookVerifyToken
+            // to string.Empty, and ConstantTimeEquals rejects only null — so `ConstantTimeEquals("", "")`
+            // is TRUE, and a caller sending an empty hub.verify_token completed the handshake and got the
+            // challenge echoed back. Measured on staging before this fix: empty token → 200 + the
+            // challenge, wrong token → 403. "Not configured" and "configured to empty" are different
+            // states and this guard was treating them as one.
+            //
+            // Logged at Warning because reaching it means the Meta integration is not configured at all:
+            // Meta echoes back the token whoever set up the subscription typed, so an empty one also
+            // fails every LEGITIMATE handshake. Silence here would leave both halves invisible.
+            if (string.IsNullOrEmpty(options.Value.WebhookVerifyToken))
+            {
+                logger.LogWarning(
+                    "Messenger webhook handshake refused: Meta:WebhookVerifyToken is not configured, so no handshake can succeed.");
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             if (mode != "subscribe" || challenge is null
                 || !ConstantTimeEquals(token, options.Value.WebhookVerifyToken))
-                return Results.Forbid();
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             return Results.Text(challenge, "text/plain");
         });
@@ -51,7 +69,7 @@ internal static class MessengerWebhookEndpoints
             if (!VerifySignature(rawJson, signatureHeader, options.Value.AppSecret))
             {
                 logger.LogWarning("Messenger webhook signature mismatch — request rejected.");
-                return Results.Forbid();
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
             await processor.ProcessAsync(rawJson, ct);
