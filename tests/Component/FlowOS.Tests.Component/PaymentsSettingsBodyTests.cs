@@ -466,7 +466,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(
             ["Fiscal receipts", "Booking payment", "Trial class for newcomers", "PrivatBank Terminal", "Online payments"],
-            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label")).ToArray()));
+            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
     }
 
     // The practitioner instance carries no studio groups (#4545/#4304), so its order is the rails alone —
@@ -478,7 +478,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(
             ["PrivatBank Terminal", "Online payments"],
-            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label")).ToArray()));
+            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
     }
 
     // The locked row must lead somewhere the viewer can actually OPEN, or it is the dead 403 the packaging
