@@ -154,7 +154,7 @@
    field directly, since that row moved up to sit tight under Email (component-canon's "a note is a fact
    about the row above it" placement rule, same as the phone field's verification note). */
 .sec-email-why {
-    margin: 10px 0 10px;
+    margin: 10px 0;
 }
 
 .sec-email-submit {
