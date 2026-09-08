@@ -535,7 +535,7 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
 
         var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
         var now = DateTimeOffset.UtcNow;
-        var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(user.Id), Guid.NewGuid().ToString("N"), now);
+        var binding = PlatformTelegramBinding.Issue(PlatformActorId.From(user.Id), PlatformTelegramBinding.NewCode(), now);
         binding.Activate(telegramUserId, telegramChatId: telegramUserId, now);
 
         await bindings.AddAsync(binding, CancellationToken.None);

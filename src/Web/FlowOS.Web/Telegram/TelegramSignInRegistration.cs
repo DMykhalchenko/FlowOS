@@ -142,7 +142,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
 
         // The binding is created ALREADY ACTIVATED: the person has just proved this Telegram account is
         // theirs by sharing a contact from it, which is the same evidence Activate() records elsewhere.
-        var binding = PlatformTelegramBinding.Issue(actorId, code.Code, now);
+        var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
         binding.Activate(telegramUserId, chatId, now);
         await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
 
@@ -191,7 +191,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
 
         // Activated on creation, for the same reason the registration path states: sharing the contact IS
         // the proof this Telegram account is theirs.
-        var binding = PlatformTelegramBinding.Issue(actorId, code.Code, now);
+        var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
         binding.Activate(telegramUserId, chatId, now);
         await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
 

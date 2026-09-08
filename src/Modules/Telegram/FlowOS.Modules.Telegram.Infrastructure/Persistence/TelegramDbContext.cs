@@ -278,7 +278,8 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.ActorId)
              .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
              .HasColumnName("actor_id");
-            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(16).IsRequired();
+            b.Property(x => x.Code).HasColumnName("code")
+                .HasMaxLength(PlatformTelegramBinding.CodeMaxLength).IsRequired();
             b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
             b.Property(x => x.TelegramChatId).HasColumnName("telegram_chat_id");
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");

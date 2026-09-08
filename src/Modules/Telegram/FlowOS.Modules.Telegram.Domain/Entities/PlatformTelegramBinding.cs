@@ -49,9 +49,43 @@ public sealed class PlatformTelegramBinding : IPlatformOwned
 
     private PlatformTelegramBinding() { }
 
+    /// <summary>
+    /// The mapped width of the <c>code</c> column, and the authority on it — <c>TelegramDbContext</c>
+    /// reads this constant rather than repeating the number (#5411).
+    /// </summary>
+    /// <remarks>
+    /// It is a constant here, and <see cref="Issue"/> enforces it, because the database was the ONLY
+    /// thing enforcing it and the tests do not use the database. The Web integration suite runs on EF's
+    /// in-memory provider, which ignores <c>HasMaxLength</c> entirely, so a caller passing a 19-character
+    /// sign-in code into this 16-character column walked the whole flow green and failed on production
+    /// with <c>22001: value too long for type character varying(16)</c> — on every attempt, from the day
+    /// the sign-in path was written. An invariant only the database knows is invisible to every test that
+    /// does not use one.
+    /// </remarks>
+    public const int CodeMaxLength = 16;
+
+    /// <summary>A fresh binding code, sized to fit <see cref="CodeMaxLength"/> by construction.</summary>
+    /// <remarks>
+    /// 12 random bytes are 16 base64 characters after the padding is trimmed — exactly the column width,
+    /// which is why 12 and not some rounder number. Callers must NOT pass some other code they happen to
+    /// hold: reusing the sign-in code was #5411's defect, and it also copied a live single-use credential
+    /// into a second table for no reason.
+    /// </remarks>
+    public static string NewCode()
+        => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12))
+            .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
     public static PlatformTelegramBinding Issue(PlatformActorId actorId, string code, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
+
+        // Refused HERE rather than by the column, so it fails the same way in every store — including the
+        // in-memory provider the tests use, which is the whole reason #5411 reached production green.
+        if (code.Length > CodeMaxLength)
+        {
+            throw new InvalidOperationException(
+                $"telegram.binding_code_too_long: {code.Length} > {CodeMaxLength}");
+        }
 
         return new PlatformTelegramBinding
         {

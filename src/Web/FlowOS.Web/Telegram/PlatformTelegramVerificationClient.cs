@@ -58,7 +58,7 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
         // A NEW code every time, rather than reusing an unspent one. The codes are short-lived and
         // single-use, and a person who asks again has almost always lost the first link — handing back
         // the same one would hand back a link that may already be seconds from expiring.
-        var binding = PlatformTelegramBinding.Issue(actorId, NewCode(), _clock.GetUtcNow());
+        var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), _clock.GetUtcNow());
 
         await bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
         await bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -70,7 +70,4 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
     // 16 URL-safe characters from a cryptographic RNG. Possession of the code IS the claim that this
     // Telegram account belongs to that person, so it must not be guessable — the same standard
     // TelegramLinkCode's own issuing path holds itself to.
-    private static string NewCode()
-        => Convert.ToBase64String(RandomNumberGenerator.GetBytes(12))
-            .Replace('+', '-').Replace('/', '_').TrimEnd('=');
 }
