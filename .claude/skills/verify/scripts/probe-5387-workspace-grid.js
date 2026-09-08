@@ -2,7 +2,7 @@
 // A screenshot alone cannot settle this: an empty grid and a grid hidden behind the cookie
 // sheet look identical, and "the bottom row does not move between facets" is a claim about
 // two numbers, not about pixels. So measure geometry, per facet, and print it.
-const { connect, setup, nav, sleep, evaluate, clickSelector, fillAndSubmitLogin, passDisciplinesGate, clearCookies } = require('./_cdp.js');
+const { connect, setup, nav, sleep, evaluate, clickSelector, fillAndSubmitLogin, passDisciplinesGate } = require('./_cdp.js');
 
 const READ = `(() => {
   const grid = document.querySelector('.ws-grid');
@@ -59,6 +59,7 @@ async function main() {
   const options = await evaluate(send, `JSON.stringify([...document.querySelectorAll('button.fam-item[role="menuitem"]')].map(b => b.textContent.trim()))`);
   console.log(`\naccount menu opened=${opened} facet options=${options}`);
   const switched = await clickSelector(send, 'button.fam-item[role="menuitem"]');
+  console.log(`facet switch clicked=${switched}`);
   await sleep(2500);
   const other = await read(send, base, 'facet:switched      ');
 
