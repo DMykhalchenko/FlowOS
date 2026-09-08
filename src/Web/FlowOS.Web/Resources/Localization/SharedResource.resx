@@ -628,6 +628,12 @@
   <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
     <value>Can't be changed while a payment is in progress. Try again once it's resolved.</value>
   </data>
+  <data name="PaymentsSettings.OnlineHeading" xml:space="preserve">
+    <value>Online payments</value>
+  </data>
+  <data name="PaymentsSettings.OnlineIntro" xml:space="preserve">
+    <value>Take card payments online — at booking time, without a visit to the studio.</value>
+  </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Unlock Pro</value>
   </data>
