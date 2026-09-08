@@ -78,23 +78,42 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
             return await AdoptAsync(existing, code, telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
 
         // #5400 — the lookup above sees only accounts KEYED by the phone, which since #5135 means
-        // `UserName`. An account created BEFORE that keeps an email-shaped UserName, and
-        // ActorPhoneVerification (#4788) sets its PhoneNumber without ever renaming it — so such an
-        // account is invisible above while holding the very number Telegram has just vouched for.
+        // `UserName`. An account created BEFORE that keeps an email-shaped UserName while still holding
+        // the number in PhoneNumber — set either by ActorPhoneVerification (#4788, which confirms it) or
+        // simply typed at registration (which does not) — so such an account is invisible above while
+        // holding the very number Telegram has just vouched for.
         //
         // Creating a second account there is worse than refusing. The person lands in an empty account
         // while their real one still answers to the same number, and NOTHING reports it: there is no
         // unique constraint on PhoneNumber (#5135 relies on Identity's NormalizedUserName index instead),
         // and from the browser the sign-in simply succeeds. Refusing is recoverable — the account needs
         // its UserName migrated to the phone key, and until then this says so out loud.
-        if (await _userManager.Users
-                .AnyAsync(u => u.PhoneNumber == phoneKey.Value && u.PhoneNumberConfirmed, cancellationToken)
-                .ConfigureAwait(false))
+        //
+        // Deliberately NOT narrowed to PhoneNumberConfirmed, and this is the whole correction: an earlier
+        // version of this guard required it and so fired on NOTHING. Measured on prod 2026-09-08 — all
+        // six accounts carrying a phone under an email-shaped UserName have PhoneNumberConfirmed = false,
+        // INCLUDING the one this defect had already duplicated. The confirmed/unconfirmed distinction is
+        // real but does not change the answer: confirmed means the number is proven to be that account's,
+        // unconfirmed means it is merely claimed and Telegram's evidence outranks the claim — yet in
+        // neither case is "create a second account answering to the same identifier" the right move.
+        // DEC-116/117 make the phone the IDENTIFIER, so an ambiguous identifier must be resolved by a
+        // person, not silently duplicated. The cost of the wider guard is that a stale claim by someone
+        // else can block a registration; that failure is loud, logged and fixable, which is exactly what
+        // the duplicate it replaces was not.
+        var conflicting = await _userManager.Users
+            .Where(u => u.PhoneNumber == phoneKey.Value)
+            .Select(u => new { u.Id, u.PhoneNumberConfirmed })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (conflicting is not null)
         {
             _logger.LogWarning(
-                "A Telegram sign-in vouched for a number already CONFIRMED on an account whose key is not "
-                + "that number; refusing rather than creating a second account. That account predates "
-                + "#5135 and needs its UserName migrated to the phone key");
+                "A Telegram sign-in vouched for a number already held by account {AccountId}, whose key is "
+                + "not that number (confirmed: {Confirmed}); refusing rather than creating a second "
+                + "account. That account predates #5135 and needs its UserName migrated to the phone key",
+                conflicting.Id,
+                conflicting.PhoneNumberConfirmed);
             return false;
         }
 

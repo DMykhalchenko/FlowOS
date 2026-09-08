@@ -400,33 +400,42 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
     }
 
     /// #5400 — the case #5397's lookup cannot see. An account created before #5135 keeps an
-    /// email-shaped UserName, and ActorPhoneVerification (#4788) sets its PhoneNumber without renaming
-    /// it — so it is invisible to FindByNameAsync while holding the very number Telegram vouches for.
-    /// Creating a second account there is worse than refusing: the person lands in an empty account
-    /// while their real one still answers to the same number, and nothing reports it.
+    /// email-shaped UserName while holding the number in PhoneNumber, so it is invisible to
+    /// FindByNameAsync while holding the very number Telegram vouches for. Creating a second account
+    /// there is worse than refusing: the person lands in an empty account while their real one still
+    /// answers to the same number, and nothing reports it.
+    ///
+    /// BOTH confirmation states are exercised, and the unconfirmed one is not a completeness exercise —
+    /// it is the shape that actually exists. Measured on prod 2026-09-08: all six accounts carrying a
+    /// phone under an email-shaped UserName have PhoneNumberConfirmed = false, including the one this
+    /// defect had already duplicated. A guard narrowed to the confirmed case would fire on nothing,
+    /// pass a confirmed-only test, and leave prod exactly as it was.
     ///
     /// Asserted by COUNTING accounts, not by reading the redirect: a duplicate is invisible from the
     /// browser — the sign-in succeeds either way, which is exactly why this shipped unnoticed.
-    [Fact]
-    public async Task AConfirmedPhoneOnAnEmailKeyedAccount_DoesNotProduceASecondAccount()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APhoneHeldByAnEmailKeyedAccount_DoesNotProduceASecondAccount(bool confirmed)
     {
-        const long telegramUserId = TelegramUserId + 99;
-        const string phone = "+380671230099";
-        await CreateEmailKeyedAccountWithConfirmedPhoneAsync("legacy.person@example.com", phone);
+        var telegramUserId = TelegramUserId + (confirmed ? 99 : 98);
+        var phone = confirmed ? "+380671230099" : "+380671230098";
+        await CreateEmailKeyedAccountHoldingPhoneAsync(
+            confirmed ? "legacy.confirmed@example.com" : "legacy.unconfirmed@example.com", phone, confirmed);
 
         var before = await CountAccountsWithPhoneAsync(phone);
         Assert.Equal(1, before);
 
         // The fixture is the premise, so it is asserted rather than assumed: read back from a FRESH
-        // scope that the legacy row really is confirmed and really is not keyed by the phone. A helper
-        // whose Update silently did not stick would make the guard correctly do nothing, and the test
-        // would then be measuring the fixture instead of the code.
+        // scope that the legacy row carries the confirmation state this case is about and really is not
+        // keyed by the phone. A helper whose Update silently did not stick would make the guard
+        // correctly do nothing, and the test would then be measuring the fixture instead of the code.
         using (var check = _factory.Services.CreateScope())
         {
             var us = check.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
             var key = AccountPhoneKey.Create(phone).Value;
             var legacy = us.Users.Single(u => u.PhoneNumber == key);
-            Assert.True(legacy.PhoneNumberConfirmed, "фикстура не применилась: PhoneNumberConfirmed=false");
+            Assert.Equal(confirmed, legacy.PhoneNumberConfirmed);
             Assert.NotEqual(key, legacy.UserName);
             Assert.Null(await us.FindByNameAsync(key));
         }
@@ -445,9 +454,11 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         Assert.Equal(1, await CountAccountsWithPhoneAsync(phone));
     }
 
-    /// The shape #5135 left behind: the phone lives in PhoneNumber, confirmed, while UserName is still
-    /// the email. Not producible through any door today — only through an account that predates it.
-    private async Task CreateEmailKeyedAccountWithConfirmedPhoneAsync(string email, string phone)
+    /// The shape #5135 left behind: the phone lives in PhoneNumber while UserName is still the email.
+    /// Not producible through any door today — only through an account that predates it. Confirmation
+    /// is a parameter because both states occur: ActorPhoneVerification (#4788) confirms, a number typed
+    /// at registration does not, and prod carries only the latter.
+    private async Task CreateEmailKeyedAccountHoldingPhoneAsync(string email, string phone, bool confirmed)
     {
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -462,7 +473,7 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         user.NormalizedUserName = email.ToUpperInvariant();
         user.Email = email;
         user.PhoneNumber = AccountPhoneKey.Create(phone).Value;
-        user.PhoneNumberConfirmed = true;
+        user.PhoneNumberConfirmed = confirmed;
         var updated = await users.UpdateAsync(user);
         Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Description)));
     }
