@@ -391,6 +391,32 @@ practice the way a practitioner profile is, and the listability read has no taxo
 name; a studio with no locality set shows only its name, same degrade-gracefully rule the practitioner
 row's "no disciplines" case already follows.
 
+### Studio row avatar (#5490)
+
+Each studio row carries a **36px `FlowAvatar`**, the same identity mark the practitioner row above
+carries — a studio row rendering no mark at all, next to a practitioner row that does, is a gap, not a
+ratified asymmetry (measured on staging 2026-09-09: 0 of 3 studio rows carried any `<svg>`/`<img>`).
+
+**Squircle, not circle (component-canon §6).** `ProfileEventRow`'s `Focus=Studio` already draws this
+exact distinction — squircle reads as *place*, circle as *person* — and this row reuses it rather than
+inventing a second shape rule: `border-radius: 33%` on the avatar's wrapper (`.pd-row-av--sq`), the same
+value `ProfileEventRow.razor.css`'s `.per-av--sq` uses.
+
+**Fallback: the generated initial, never an empty box (`FirstLetter`, same rule as the practitioner
+row above).** A studio with no logo is the common case on a young platform, so this is not an edge case
+— `FlowAvatar`'s `FirstLetter` is the studio name's first letter, uppercased, identical in shape to the
+practitioner row's own initial fallback. `ImageSrc` is set only when `LogoRef` is present.
+
+**Resolved off the tenant row already read here, not batched separately.** Unlike the practitioner
+avatar (a person-level fact resolved through `IPersonAvatarClient`, a second round trip), `LogoRef`
+lives on `Tenant` itself — `StudioDirectoryListItemDto` carries it straight from the same
+`ListActiveAsync`/listability read `GetListableStudiosAsync` already performs, so there is no additional
+call to batch: the projection is free. `StudioPublicHomeClient.cs` and `PublicScheduleClient.cs`
+already project `Tenant.LogoRef` the same way, for the same reason.
+
+**No discipline aura**, matching the practitioner row's own choice immediately above and for the same
+reason — a studio has no single discipline to derive a hue from in the first place.
+
 ## Supply-side entry (#4966)
 
 **Decision: yes, one affordance, and it is the last thing on the page.** The alternative — leave the

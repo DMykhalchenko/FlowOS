@@ -149,7 +149,9 @@
 /* #5455 — the practitioner row's own avatar. `.pd-row` stays a plain block for the Studios section
    (no avatar there); this modifier lays the avatar and the name/discipline block side by side, same
    shape as the studio front door's own teacher row (StudioPublicHomePage `.sh-teacher`, #5444). */
-.pd-row--person {
+/* #5490 — the studio row shares the practitioner row's avatar+body flex layout. */
+.pd-row--person,
+.pd-row--studio {
     display: flex;
     align-items: center;
     gap: 0.65rem;
@@ -160,6 +162,17 @@
     flex-shrink: 0;
     width: 36px;
     height: 36px;
+}
+
+/* #5490 — studio mark reads as a place, not a person (component-canon §6, same squircle rule
+   ProfileEventRow's Focus=Studio already applies). A visible boundary is required here (unlike the
+   plain `.pd-row-av` above): FlowAvatar paints nothing in the box's corner region, so without this
+   border a squircle clip removes zero visible pixels and reads as no shape at all — the same gap
+   #5487 fixed for ProfileEventRow's own circle/squircle distinction. */
+.pd-row-av--sq {
+    border-radius: 33%;
+    overflow: hidden;
+    border: 1.5px solid var(--sumi-4);
 }
 
 .pd-row-body {
