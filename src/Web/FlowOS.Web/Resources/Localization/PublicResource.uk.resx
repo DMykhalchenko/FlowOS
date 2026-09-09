@@ -2714,6 +2714,12 @@
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Пізніше</value>
   </data>
+  <data name="Auth.BookingContext" xml:space="preserve">
+    <value>Увійдіть, щоб забронювати {0} — {1} · {2}</value>
+  </data>
+  <data name="Auth.BookingContextTitle" xml:space="preserve">
+    <value>«{0}»</value>
+  </data>
   <data name="Auth.InvitedBy" xml:space="preserve">
     <value>{0} запрошує вас приєднатися як {1}</value>
   </data>

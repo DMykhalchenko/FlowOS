@@ -2714,6 +2714,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="Auth.BookingContext" xml:space="preserve">
+    <value>Sign in to book {0} — {1} · {2}</value>
+  </data>
+  <data name="Auth.BookingContextTitle" xml:space="preserve">
+    <value>“{0}”</value>
+  </data>
   <data name="Auth.InvitedBy" xml:space="preserve">
     <value>{0} invites you to join as {1}</value>
   </data>
