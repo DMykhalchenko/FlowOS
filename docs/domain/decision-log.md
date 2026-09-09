@@ -6266,3 +6266,52 @@ broken one (#4788).
   the full send→confirm→`UserName`-moved round trip, mirroring `PhoneRecoveryDoorTests`'s own
   `CapturingSmsSender` harness.
 
+## DEC-127
+- Title: Merging a release PR AUTHORISES a production promotion and never executes one — execution
+  stays an explicit human `flowos pipeline run --type deploy-prod`
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-09, in session with Zenbook), recorded by Zenbook
+- Supersedes: nothing. Closes the second half of flowos-ops#1941, which that issue's own body
+  deferred pending exactly this entry rather than letting it be built as a coding task.
+- Related: flowos-ops#1941 (the ratified "a production release is a pull request" mechanism),
+  flowos-ops#1953 and flowos-ops#1969/PR#1970 (its first half — the release file, `flowos release
+  validate`, and the daemon-driven pre-flight), flowos-ops `docs/runbooks/production-promotion.md`,
+  flowos-ops `src/FlowOS.Ops.Application/GitHub/AutoMergeScope.cs`, `AGENTS.md` → *Production*
+- Context: The owner ratified on 2026-08-29 that a production release should run through git and
+  GitHub («может задействовать гит и гитхаб, например релизить по мерджу определенного пулл
+  реквеста, там и визибилити и трекинг»). That ask splits in two, and only the first half is a
+  mechanism: (1) the repository holds the prod image digest, a release is a PR that changes it, and
+  merging it is the authorisation — which gives the promotion an author, a timestamp, a reviewer,
+  checks and a history; (2) the merge itself *triggers* the promotion. flowos-ops#1941 shipped (1)
+  and deliberately refused to slip (2) in alongside it, because
+  `production-promotion.md` already draws that line in its own words: *"Automating the execution of a
+  decision is not automating the decision; delegating the decision would be a DEC entry, not a side
+  effect of a pipeline type."* This entry is that DEC entry, and it answers **no**.
+- Decision:
+  1. **Merge authorises; it does not execute.** Merging a PR that changes
+     `deploy/flowos/prod/release.json` records that the promotion decision was made, by whom, and
+     against which digest. Production is then promoted by a human running
+     `flowos pipeline run --type deploy-prod` explicitly. This is what runs today, and it is now the
+     decided state rather than the not-yet-built one.
+  2. **No merge-triggered prod deploy.** Nothing analogous to `MainBranchDeployService` (which
+     auto-deploys *staging* on every merge to `main`) is to be built for the prod plan.
+  3. **A future reversal must settle auto-merge in the same entry.** Anyone revisiting this must
+     first say what happens to auto-merge on release-file PRs — exclude them from `AutoMergeScope`,
+     or disarm it for them — because without that clause the entry would ratify something other than
+     what it appears to.
+- Why (the part that is not obvious from outside): `AutoMergeScope` is exactly
+  `DMykhalchenko/flowos-ops` and nothing else, and `deploy/flowos/prod/release.json` lives in that
+  same repository — so a release PR sits **inside** the daemon's auto-merge scope. On this project
+  submitting *any* review (approve, comment, or request-changes) releases the merge gate. Compose
+  those two facts with a merge-triggered promotion and the chain becomes: an agent submits a review →
+  the daemon merges the PR → production is promoted, with no human having pressed anything. **No
+  single step in that chain looks wrong on its own**, which is precisely why it needed a written
+  decision rather than a code comment: each piece is individually correct and already shipped, and
+  the hazard exists only in their composition.
+- Consequences: Option (1) is the status quo, so this entry ships no code — which is the reason it
+  had to be written down at all. A decision *not* to automate is indistinguishable, to the next
+  reader, from an automation nobody got round to; this one had already been proposed twice. The cost
+  accepted is one explicit command per promotion. The thing bought is that the last step before real
+  tenant data changes remains a person deciding, which `AGENTS.md` → *Production* requires
+  independently of this entry ("Promotion is manual, by digest, and is the owner's call").
