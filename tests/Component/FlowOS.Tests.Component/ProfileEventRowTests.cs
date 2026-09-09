@@ -18,9 +18,11 @@ public sealed class ProfileEventRowTests : FlowOSTestContext
             .Add(p => p.Title, "Харитина Мамій")
             .Add(p => p.Trailing, "18:00"));
 
-        var av = cut.Find(".per-av");
-        Assert.DoesNotContain("per-av--sq", av.GetAttribute("class"));
-        Assert.Contains("per-av--fire", av.GetAttribute("class"));
+        // #5483 — the row must actually compose FlowAvatar (component-canon §6), not a hand-rolled span:
+        // the nebula aura gradient ("nbo-…") only renders when FlowAvatar has a discipline → _hasAura.
+        Assert.DoesNotContain("per-av--sq", cut.Find(".per-av").GetAttribute("class"));
+        Assert.Contains("nbo-", cut.Markup);
+        Assert.Equal("Х", cut.Find(".per-av svg").GetAttribute("aria-label"));
         Assert.Equal("Харитина Мамій", cut.Find(".per-title").TextContent);
         Assert.Equal("18:00", cut.Find(".per-when").TextContent);
     }
@@ -33,8 +35,22 @@ public sealed class ProfileEventRowTests : FlowOSTestContext
             .Add(p => p.Element, "wood")
             .Add(p => p.Title, "Sunrise Yoga"));
 
+        // The squircle clip lives on the wrapper — FlowAvatar itself is always a circle (§7).
         Assert.Contains("per-av--sq", cut.Find(".per-av").GetAttribute("class"));
         Assert.Equal("Sunrise Yoga", cut.Find(".per-title").TextContent);
+    }
+
+    [Fact]
+    public void WithAvatarRef_ComposesFlowAvatarPhoto()
+    {
+        // #5483 — AvatarRef must reach FlowAvatar as an SVG <image>, the same photo path every other
+        // avatar-bearing surface uses (component-canon §7), not a dropped parameter.
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Title, "Харитина Мамій")
+            .Add(p => p.AvatarRef, "p.abc123.def456"));
+
+        var img = cut.Find("image");
+        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("href"));
     }
 
     [Fact]
@@ -51,13 +67,15 @@ public sealed class ProfileEventRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void UnknownElement_FallsBackToNeutral()
+    public void UnknownElement_FallsBackToNeutral_NoAura()
     {
+        // An unrecognised element (or none) must reach FlowAvatar as an EMPTY Disciplines dict, not a
+        // synthetic "neutral" key — FlowAvatar spec: empty ⇒ no aura at all, never a grey default.
         var cut = Render<ProfileEventRow>(ps => ps
             .Add(p => p.Element, "plasma")
             .Add(p => p.Title, "X"));
 
-        Assert.Contains("per-av--neutral", cut.Find(".per-av").GetAttribute("class"));
+        Assert.DoesNotContain("nbo-", cut.Markup);
     }
 
     [Fact]

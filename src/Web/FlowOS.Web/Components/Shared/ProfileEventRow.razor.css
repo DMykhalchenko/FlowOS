@@ -16,17 +16,15 @@
     opacity: .7; /* attended events have receded into the past */
 }
 
+/* Composes FlowAvatar (component-canon §6/§7) — the wrapper only clips to shape and carries the
+   Completed grayscale; colour/aura is FlowAvatar's own nebula, driven by the Disciplines param. */
 .per-av {
     width: 36px;
     height: 36px;
     border-radius: 50%;
+    overflow: hidden;
     flex: 0 0 auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    color: var(--sumi);
-    border: 1.5px solid var(--sumi-4);
 }
 
 /* Focus = Studio → squircle: reads as place, not person (component-canon §6). */
@@ -37,14 +35,6 @@
 .per--completed .per-av {
     filter: grayscale(.4);
 }
-
-/* Element tint — one radial fill + border, sharing the discipline hues (never a grey default). */
-.per-av--wood { border-color: var(--wood); background: radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
-.per-av--fire { border-color: var(--fire); background: radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
-.per-av--water { border-color: var(--water); background: radial-gradient(circle, color-mix(in srgb, var(--water) 22%, transparent), transparent 70%); }
-.per-av--earth { border-color: var(--ouchre); background: radial-gradient(circle, color-mix(in srgb, var(--ouchre) 22%, transparent), transparent 70%); }
-.per-av--metal { border-color: var(--sumi-3); background: radial-gradient(circle, color-mix(in srgb, var(--sumi-3) 22%, transparent), transparent 70%); }
-.per-av--neutral { border-color: var(--sumi-4); }
 
 .per-body {
     flex: 1;
