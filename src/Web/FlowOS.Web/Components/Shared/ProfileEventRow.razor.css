@@ -16,8 +16,13 @@
     opacity: .7; /* attended events have receded into the past */
 }
 
-/* Composes FlowAvatar (component-canon §6/§7) — the wrapper only clips to shape and carries the
-   Completed grayscale; colour/aura is FlowAvatar's own nebula, driven by the Disciplines param. */
+/* Composes FlowAvatar (component-canon §6/§7) — colour/aura is FlowAvatar's own nebula, driven by
+   the Disciplines param. The wrapper clips to shape AND carries a visible boundary (matching
+   FlowCard.razor.css:50-61 .fc-av, the sibling this row shares FlowAvatar with): FlowAvatar paints
+   nothing in the box's corner region (its own outer glow/core/filaments all stay within r<50 of a
+   0 0 100 100 viewBox, by ratified design, #1988 — the corner sits at r≈70.7), so a border-radius
+   clip alone removes zero visible pixels. Without this border neither the circle/squircle
+   distinction (#5487) nor an element-less "neutral" avatar has any boundary at all. */
 .per-av {
     width: 36px;
     height: 36px;
@@ -25,6 +30,7 @@
     overflow: hidden;
     flex: 0 0 auto;
     display: flex;
+    border: 1.5px solid var(--sumi-4);
 }
 
 /* Focus = Studio → squircle: reads as place, not person (component-canon §6). */
