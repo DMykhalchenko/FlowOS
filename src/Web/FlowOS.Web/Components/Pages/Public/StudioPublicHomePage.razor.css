@@ -47,10 +47,14 @@
 .sh-mark-img {
     width: 100%;
     height: 100%;
-    /* `contain`, never `cover`: a logo is authored artwork carrying its own margins, and cropping it to
-       fill the slot cuts the mark. This is where a studio's mark parts company with a photograph. */
-    object-fit: contain;
-    padding: 14%;
+    /* `cover`, never `contain` (owner ruling 2026-09-09, #5498 — reverses #4086's "never cover"
+       stance and its 14% padding). The pad-and-contain treatment was written for the mockup's SVG
+       placeholder glyph, which genuinely needs breathing room inside its disc; it carried over
+       unchanged onto the REAL uploaded mark, so every studio's own photo rendered with a baked-in
+       margin no upload-time crop could remove (the crop tool already guarantees the confirmed bytes
+       cover the frame, `CropGeometryTests` — the gap was here, not at upload). The mark now fills
+       its slot exactly like any other photographic asset on this page. */
+    object-fit: cover;
 }
 
 .sh-mark-initial {

@@ -53,11 +53,12 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .avw{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:14px;z-index:1}
 .disc{width:96px;height:96px;border-radius:50%;background:rgba(var(--paper2-rgb),.42);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);display:grid;place-items:center;font-family:'Zen Old Mincho',serif;font-size:34px;color:var(--sumi)}
 .disc.studio{border-radius:26%}
-/* #4086 — the studio's own uploaded mark fills the same slot as the initial disc. `contain`, never
-   `cover`: a logo is authored artwork with its own margins, and cropping to fill would cut it. The
-   sample mark below is a DRAWN STAND-IN for whatever the studio uploads, not a FlowOS asset. */
-.disc.studio.mark{padding:14px;background:rgba(var(--paper2-rgb),.42)}
-.disc.studio.mark svg{width:100%;height:100%;object-fit:contain;color:var(--sumi)}
+/* #4086, reversed by owner ruling 2026-09-09 (#5498) — the studio's own uploaded mark fills the same
+   slot as the initial disc. `cover`, no padding: the mark fills the slot like any other photo on this
+   page, cropping rather than padding. The sample mark below is a DRAWN STAND-IN for whatever the
+   studio uploads, not a FlowOS asset. */
+.disc.studio.mark{background:rgba(var(--paper2-rgb),.42)}
+.disc.studio.mark svg{width:100%;height:100%;object-fit:cover;color:var(--sumi)}
 .name{font-family:'Zen Old Mincho',serif;font-size:23px;color:var(--sumi);line-height:1.1;position:relative;z-index:1}
 .who{font-size:12.5px;color:var(--sumi-2);margin-top:5px;position:relative;z-index:1}.who .d{color:var(--sumi-4);margin:0 5px}
 .meta{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;margin-top:11px;font-size:11.5px;color:var(--sumi-3);position:relative;z-index:1}
