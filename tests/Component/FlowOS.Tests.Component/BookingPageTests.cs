@@ -206,6 +206,33 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
+    // #5446 — the class's own description, full text and unclamped (unlike the classes-listing card):
+    // the visitor already committed to this one class, so nothing is truncated.
+    [Fact]
+    public void Description_RendersInFull_BelowTheStudioName()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            Description: "A gentle morning practice for all levels.");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-desc")));
+        Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
+    }
+
+    [Fact]
+    public void NoDescription_RendersNoBlock()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-slot-desc"));
+    }
+
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
     // photograph the page it opened did not contain. Asserted on the anonymous state because that is the
     // first thing a visitor arriving from a shared link actually sees.

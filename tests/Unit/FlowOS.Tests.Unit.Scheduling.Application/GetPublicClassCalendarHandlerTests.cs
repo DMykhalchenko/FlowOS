@@ -133,6 +133,43 @@ public sealed class GetPublicClassCalendarHandlerTests
         Assert.Equal("/media/slot-cover", result.Single().ImageUrl);
     }
 
+    // #5446 — the studio's own class blurb reaches the public discovery/booking surfaces for the first
+    // time; the projection must carry it straight through from the aggregate.
+    [Fact]
+    public async Task Description_PassesThrough_FromScheduleSlot()
+    {
+        var described = ScheduleSlot.Create(Tenant, "Sunrise flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", Space, description: "A gentle morning practice for all levels.");
+        described.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(described, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal("A gentle morning practice for all levels.", result.Single().Description);
+    }
+
+    [Fact]
+    public async Task Description_IsNull_WhenTheSlotHasNone()
+    {
+        var undescribed = NewSlot("No blurb");
+        undescribed.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(undescribed, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Null(result.Single().Description);
+    }
+
     [Fact]
     public async Task ImageUrl_FallsBackToHallPhoto_WhenSlotHasNoCoverImage()
     {
