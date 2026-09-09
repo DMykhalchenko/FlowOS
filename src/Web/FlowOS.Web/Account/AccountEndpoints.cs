@@ -2621,7 +2621,7 @@ public static class AccountEndpoints
         return "register_failed";
     }
 
-    private static string BuildSignInUrl(string? returnUrl, string error)
+    internal static string BuildSignInUrl(string? returnUrl, string error)
     {
         var url = $"/account/sign-in?error={error}";
         if (!string.IsNullOrWhiteSpace(returnUrl))
