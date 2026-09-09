@@ -67,7 +67,7 @@
 }
 else
 {
-    <div class="pub-shell">
+    <div class="pub-shell @(_sessions.Count > 0 ? "pub-shell--has-cta" : null)">
 
         @* Hero — nebula aura + nebula avatar, centred *@
         <div class="pub-hero">
@@ -157,7 +157,7 @@ else
            announces a hole rather than filling one. *@
         @if (_sessions.Count > 0)
         {
-            <section class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
+            <section id="pub-sessions" class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
                 <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
                 <ul class="pub-sessions">
                     @foreach (var session in _sessions)
@@ -239,6 +239,26 @@ else
         }
 
     </div>
+
+    @* Sticky booking CTA (#5452) — component-canon §4a: standalone foot-action
+       dock, second public instance after ConversionForm (#2635). Present only
+       while there is a session to book; routes to the Sessions region itself,
+       not straight into a booking (choosing a class stays the visitor's step).
+       The href carries the full path, not a bare "#pub-sessions" fragment:
+       Blazor's <base href="/"> resolves a fragment-only relative reference
+       against the SITE ROOT, not the current path, so a bare fragment here
+       would land on "/" (the marketing homepage) instead of staying on this
+       page — measured live (#5452), same latent trap LandingLayout's own
+       "#lp-main" skip link carries on every non-root page (untouched here,
+       out of this task's scope; flagged separately). *@
+    @if (_sessions.Count > 0)
+    {
+        <div class="pub-cta-wrap">
+            <div class="pub-cta">
+                <a class="pub-cta-key" href="@($"/p/{Slug}#pub-sessions")">@Localizer["PractitionerPublic.PrimaryCta"]</a>
+            </div>
+        </div>
+    }
 }
 
 @code {
