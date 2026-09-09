@@ -835,6 +835,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.Directions" xml:space="preserve">
     <value>Get directions</value>
   </data>
+  <data name="StudioClasses.SubscribeToCalendar" xml:space="preserve">
+    <value>Subscribe to calendar</value>
+  </data>
   <data name="Booking.Directions" xml:space="preserve">
     <value>Get directions</value>
   </data>

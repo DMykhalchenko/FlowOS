@@ -511,6 +511,10 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
     }
 
     // #4087

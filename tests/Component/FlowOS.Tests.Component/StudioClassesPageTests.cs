@@ -43,6 +43,15 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
+    // #5456 — a separate helper (rather than growing RenderPageWithNap's positional parameter list, which
+    // every existing call site fills by position ahead of its trailing `params slots`).
+    private IRenderedComponent<StudioClassesPage> RenderPageWithSubscribeUrl(
+        string? subscribeUrl, params PublicClassSlot[] slots)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, subscribeUrl: subscribeUrl));
+        return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+    }
+
     private static PublicClassSlot Slot(
         Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000,
         string? imageUrl = null, string? description = null) =>
@@ -1144,7 +1153,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Action<DateTimeOffset, DateTimeOffset>? onFetch = null,
         // #5454 — lets a test vary what a window returns by (from, to), rather than always the same fixed
         // set: a paging test needs the SECOND window to genuinely differ from the first.
-        Func<DateTimeOffset, DateTimeOffset, PublicClassSlot[]>? slotsPerWindow = null) : IPublicScheduleClient
+        Func<DateTimeOffset, DateTimeOffset, PublicClassSlot[]>? slotsPerWindow = null,
+        // #5456 — null (default) matches "studio has not enabled its feed": no subscribe link renders.
+        string? subscribeUrl = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -1164,6 +1175,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult(nap);
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult(subscribeUrl);
 
         public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
             Guid instructorActorId, CancellationToken cancellationToken)
@@ -1222,5 +1237,33 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             Assert.Equal("true", avatar.GetAttribute("aria-hidden"));
             Assert.Empty(avatar.QuerySelectorAll("a"));
         });
+    }
+
+    // ── #5456 — the public studio calendar subscription link ──
+    //
+    // Read-only, clean-omission: the page never offers to enable a feed on a visitor's behalf, and the
+    // link (when present) carries exactly the URL the read returned — never a bare token, never anything
+    // practitioner-scoped (structurally impossible: the fake, like the real client, has no practitioner
+    // token type in scope for this method at all).
+
+    [Fact]
+    public void ActiveFeed_RendersSubscribeLink_WithTheExactUrlTheReadReturned()
+    {
+        var cut = RenderPageWithSubscribeUrl("https://flowos.in.ua/feeds/ical/AbCdEf123.ics", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.FindAll("a.cls-studio-link").FirstOrDefault(a => a.GetAttribute("href") == "https://flowos.in.ua/feeds/ical/AbCdEf123.ics");
+            Assert.NotNull(link);
+        });
+    }
+
+    [Fact]
+    public void NoActiveFeed_RendersNoSubscribeLink_AndNoEnablePrompt()
+    {
+        var cut = RenderPageWithSubscribeUrl(null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.DoesNotContain(cut.FindAll("a.cls-studio-link"), a => (a.GetAttribute("href") ?? "").Contains("/feeds/ical/", StringComparison.Ordinal));
     }
 }

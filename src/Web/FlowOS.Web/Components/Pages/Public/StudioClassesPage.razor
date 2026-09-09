@@ -106,7 +106,7 @@ else
                 @* #3522 — the header's secondary link row. Directions hangs off the ADDRESS, deliberately
                    not off the map below: the map also needs a platform Maps key, which is configured
                    nowhere, so nesting this there would ship an affordance no environment can show. *@
-                @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null)
+                @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null || _subscribeUrl is not null)
                 {
                     <p class="cls-studio-links">
                         @if (_nap?.GoogleBusinessProfileUrl is not null)
@@ -116,6 +116,13 @@ else
                         @if (DirectionsUrl is { } directionsUrl)
                         {
                             <a class="cls-studio-link" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
+                        }
+                        @* #5456 — the studio's own public feed (ical-feed-blueprint.md § Public surfacing);
+                           omitted entirely, not shown as a disabled/"enable" prompt, when the studio has not
+                           turned its feed on in Settings (canon § Calendar subscription). *@
+                        @if (_subscribeUrl is { } subscribeUrl)
+                        {
+                            <a class="cls-studio-link" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
                         }
                     </p>
                 }
@@ -335,6 +342,9 @@ else
 
     private string? StudioName { get; set; }
     private StudioNapProfile? _nap;
+    // #5456 — the studio's own "Subscribe to calendar" URL, or null when the studio has not enabled its
+    // feed in Settings. Loaded once per Slug, alongside _nap, in OnParametersSetAsync.
+    private string? _subscribeUrl;
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
@@ -604,6 +614,7 @@ else
         {
             StudioName = name;
             _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
+            _subscribeUrl = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, Nav.BaseUri, CancellationToken.None);
             // #4518 — synchronous and non-blocking (GoogleMapsEmbedKeyProbe never awaits network I/O
             // itself): only worth calling when both other MapEmbedUrl inputs are present.
             if (_mapsApiKey is { Length: > 0 } key && _nap?.StreetAddress is { Length: > 0 })

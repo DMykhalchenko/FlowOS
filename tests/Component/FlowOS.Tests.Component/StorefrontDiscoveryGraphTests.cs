@@ -478,6 +478,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(
             string tenantSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeCollaborationClient : ICollaborationClient
