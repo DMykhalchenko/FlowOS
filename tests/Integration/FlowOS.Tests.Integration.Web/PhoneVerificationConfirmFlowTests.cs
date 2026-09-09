@@ -48,7 +48,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         var before = await users.FindByNameAsync(key.Value);
         Assert.False(before!.PhoneNumberConfirmed);
 
-        await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone), CancellationToken.None);
+        await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         var issuedCode = _factory.FakeSender.LastSentText!;
         // The SMS body carries other words around the code; the code is the only run of six digits in it.
         var code = System.Text.RegularExpressions.Regex.Match(issuedCode, @"\d{6}").Value;
@@ -74,7 +74,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         var key = AccountPhoneKey.Create(rawPhone);
         await users.CreateAsync(FlowOSUser.CreatePlatformUser(key));
 
-        await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone), CancellationToken.None);
+        await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             verify.HandleAsync(new VerifyPhoneVerificationCodeCommand(rawPhone, "000000"), CancellationToken.None));
@@ -106,7 +106,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
             await users.CreateAsync(FlowOSUser.CreatePlatformUser(key));
 
             var send = scope.ServiceProvider.GetRequiredService<SendPhoneVerificationCodeHandler>();
-            await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone), CancellationToken.None);
+            await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         }
 
         using (var scope = _factory.Services.CreateScope())
@@ -119,7 +119,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         using (var scope = _factory.Services.CreateScope())
         {
             var repository = scope.ServiceProvider.GetRequiredService<IPhoneVerificationCodeRepository>();
-            var stored = await repository.FindLatestAsync(key, CancellationToken.None);
+            var stored = await repository.FindLatestAsync(key, PhoneOtpPurpose.PhoneOwnership, CancellationToken.None);
 
             Assert.NotNull(stored);
             Assert.Equal(1, stored!.AttemptCount);

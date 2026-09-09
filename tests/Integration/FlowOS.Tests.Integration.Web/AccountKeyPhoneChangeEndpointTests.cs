@@ -97,6 +97,46 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.Null(await userManager.FindByNameAsync(oldKey.Value));
     }
 
+    // #5413 — the reported collision, reproduced end to end through the real HTTP pipeline: this door
+    // mints C1 for the new number (AccountKeyPhoneChange purpose). Before it is confirmed, a STRANGER
+    // drives the anonymous phone-otp door (/account/phone-otp/send, PhoneOwnership purpose — the same
+    // surface the sign-in/recovery doors mint through) for that SAME number and gets a newer C2. Before
+    // the purpose scope, FindLatestAsync(phone) alone returned C2 as "latest for this phone" and
+    // confirming with the legitimate C1 was rejected as auth.phone_otp_incorrect.
+    [Fact]
+    public async Task Confirm_SucceedsWithItsOwnCode_EvenAfterAStrangerMintsANewerPhoneOwnershipCodeForTheSameNumber()
+    {
+        var (userId, _) = await SeedUserAsync("racing-otp", password: Pw);
+        const string NewNumber = "+380671111106";
+
+        using var client = NewClient();
+
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", NewNumber), ("CurrentPassword", Pw));
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var accountKeyChangeCode = SoleCodeSentTo(AccountPhoneKey.Create(NewNumber));
+
+        // Anyone at all — no authentication, no relation to userId — driving the anonymous phone-otp
+        // door for the same number, minting a strictly newer code.
+        var strangerRequest = new HttpRequestMessage(HttpMethod.Post, "/account/phone-otp/send")
+        {
+            Content = new StringContent(
+                $$"""{"PhoneNumber":"{{NewNumber}}"}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        var strangerResponse = await client.SendAsync(strangerRequest);
+        Assert.Equal(HttpStatusCode.OK, strangerResponse.StatusCode);
+        Assert.Equal(2, _factory.Sms.Sent.Count(m => m.To == NewNumber));
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", accountKeyChangeCode)], pendingCookie);
+
+        Assert.Contains("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Equal(NewNumber, (await userManager.FindByIdAsync(userId.ToString()))!.UserName);
+    }
+
     // The takeover DEC-126 ruling 3 exists to close: an OTP alone (received at a number the caller
     // typed) must not be sufficient. Without the password check, this send would have succeeded.
     [Fact]

@@ -13,7 +13,7 @@ public sealed class PhoneVerificationCodeTests
     private static readonly DateTimeOffset Now = new(2026, 9, 5, 10, 0, 0, TimeSpan.Zero);
 
     private static PhoneVerificationCode Issue(string code = "123456") =>
-        PhoneVerificationCode.Issue(Phone, code, Now);
+        PhoneVerificationCode.Issue(Phone, PhoneOtpPurpose.PhoneOwnership, code, Now);
 
     [Fact]
     public void Verify_WithTheCorrectCode_Succeeds()

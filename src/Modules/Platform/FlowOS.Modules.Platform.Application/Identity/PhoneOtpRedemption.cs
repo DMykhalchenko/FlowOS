@@ -15,11 +15,12 @@ internal static class PhoneOtpRedemption
     public static async Task RedeemAsync(
         IPhoneVerificationCodeRepository repository,
         AccountPhoneKey phone,
+        PhoneOtpPurpose purpose,
         string code,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var otp = await repository.FindLatestAsync(phone, cancellationToken).ConfigureAwait(false)
+        var otp = await repository.FindLatestAsync(phone, purpose, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("auth.phone_otp_not_found");
 
         try

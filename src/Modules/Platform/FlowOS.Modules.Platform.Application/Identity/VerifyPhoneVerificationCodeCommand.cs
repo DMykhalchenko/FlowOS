@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
 
@@ -31,7 +32,8 @@ public sealed class VerifyPhoneVerificationCodeHandler
         if (!AccountPhoneKey.TryCreate(command.PhoneNumber, out var phone))
             throw new InvalidOperationException("account.phone_key_invalid");
 
-        await PhoneOtpRedemption.RedeemAsync(_repository, phone, command.Code, _clock, cancellationToken)
+        await PhoneOtpRedemption
+            .RedeemAsync(_repository, phone, PhoneOtpPurpose.PhoneOwnership, command.Code, _clock, cancellationToken)
             .ConfigureAwait(false);
 
         await _confirmation.ConfirmAsync(phone, cancellationToken).ConfigureAwait(false);

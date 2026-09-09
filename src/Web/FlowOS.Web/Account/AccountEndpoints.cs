@@ -401,7 +401,7 @@ public static class AccountEndpoints
             // channel actually delivered stays invisible, preserving the anti-enumeration guarantee this
             // door exists to keep (#5249).
             var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
-                telegramChatId.Value, phoneKey, sendHandler, telegramSender,
+                telegramChatId.Value, phoneKey, PhoneOtpPurpose.PhoneOwnership, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, ct);
 
             if (!delivered)
@@ -424,7 +424,8 @@ public static class AccountEndpoints
         {
             try
             {
-                await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+                await sendHandler.HandleAsync(
+                    new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.PhoneOwnership), ct);
             }
             catch (InvalidOperationException ex)
             {
@@ -1041,8 +1042,8 @@ public static class AccountEndpoints
                     if (binding is not null && telegramSender.IsConfigured)
                     {
                         var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
-                            binding.TelegramChatId!.Value, registeredPhone, sendHandler, telegramSender,
-                            PlatformTelegramReplies.RecoveryCode, ct);
+                            binding.TelegramChatId!.Value, registeredPhone, PhoneOtpPurpose.PhoneOwnership,
+                            sendHandler, telegramSender, PlatformTelegramReplies.RecoveryCode, ct);
 
                         // #5299 — the SMS carries the code Telegram could not deliver, not a fresh one.
                         // #5297 closed the shape where the fallback minted a SECOND code within the same
@@ -1058,7 +1059,8 @@ public static class AccountEndpoints
                     }
                     else
                     {
-                        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(registeredPhone.Value), ct);
+                        await sendHandler.HandleAsync(
+                            new SendPhoneVerificationCodeCommand(registeredPhone.Value, PhoneOtpPurpose.PhoneOwnership), ct);
                     }
                 }
                 catch (InvalidOperationException ex)
@@ -1588,7 +1590,8 @@ public static class AccountEndpoints
             // choosing between Telegram and SMS delivery of the SAME code, which this door never does.
             // TurboSMS is unconfigured on every stand today (flowos-ops#1866), so the split would have
             // minted and persisted a row, and spent a rate-limit permit, before failing on every call.
-            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), ct);
+            await sendHandler.HandleAsync(
+                new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.AccountKeyPhoneChange), ct);
         }
         catch (InvalidOperationException ex)
         {
@@ -2114,7 +2117,8 @@ public static class AccountEndpoints
 
         try
         {
-            await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(phoneKey.Value), cancellationToken);
+            await sendHandler.HandleAsync(
+                new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.PhoneOwnership), cancellationToken);
         }
         catch (InvalidOperationException ex)
         {

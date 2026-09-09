@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -22,7 +23,7 @@ public class AccountKeyPhoneChangeHandlerTests
         var change = new FakeAccountKeyPhoneChange();
         change.RegisterExistingAccount(ActorId, AccountPhoneKey.Create("+380509999999"));
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.AccountKeyPhoneChange), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
 
         var confirmHandler = new ChangeAccountKeyPhoneConfirmHandler(repository, change, FixedClock(Now));
@@ -43,7 +44,7 @@ public class AccountKeyPhoneChangeHandlerTests
         change.RegisterExistingAccount(ActorId, AccountPhoneKey.Create("+380509999999"));
         change.RegisterPhoneTakenByAnotherAccount(AccountPhoneKey.Create(RawPhone));
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.AccountKeyPhoneChange), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
 
         var confirmHandler = new ChangeAccountKeyPhoneConfirmHandler(repository, change, FixedClock(Now));
@@ -73,7 +74,7 @@ public class AccountKeyPhoneChangeHandlerTests
     {
         var repository = new FakePhoneVerificationCodeRepository();
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.AccountKeyPhoneChange), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
         var wrongCode = issuedCode == "000000" ? "111111" : "000000";
         var confirmHandler = new ChangeAccountKeyPhoneConfirmHandler(
@@ -92,6 +93,41 @@ public class AccountKeyPhoneChangeHandlerTests
         var ceilingEx = await Assert.ThrowsAsync<InvalidOperationException>(() => confirmHandler.HandleAsync(
             new ChangeAccountKeyPhoneConfirmCommand(ActorId, RawPhone, issuedCode), CancellationToken.None));
         Assert.Equal("auth.phone_otp_attempts_exceeded", ceilingEx.Message);
+    }
+
+    // #5413 — the reported bug itself, at the handler pair that made it reachable by a STRANGER'S
+    // ordinary traffic: an authenticated user starts an account-key phone change to number N (C1
+    // minted with AccountKeyPhoneChange purpose), then — before confirming — anyone at all drives the
+    // sign-in/recovery door for that SAME number N (C2 minted with PhoneOwnership purpose, newer).
+    // Confirming with C1 must still succeed; before the purpose scope, FindLatestAsync(phone) alone
+    // would return C2 as "latest for this phone" and reject the legitimate C1.
+    [Fact]
+    public async Task Confirm_SucceedsWithItsOwnCode_EvenAfterAnUnrelatedPhoneOwnershipDoorMintsANewerOneForTheSamePhone()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var change = new FakeAccountKeyPhoneChange();
+        change.RegisterExistingAccount(ActorId, AccountPhoneKey.Create("+380509999999"));
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+
+        await sendHandler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.AccountKeyPhoneChange), CancellationToken.None);
+        var accountKeyChangeCode = repository.Stored.Single().Code;
+
+        // A stranger's ordinary sign-in/recovery traffic for the same number, issued AFTER the
+        // account-key-change code — the exact race the issue describes.
+        var later = Now.AddSeconds(1);
+        await sendHandler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
+        Assert.Equal(2, repository.Stored.Count);
+
+        var confirmHandler = new ChangeAccountKeyPhoneConfirmHandler(repository, change, FixedClock(later));
+        var result = await confirmHandler.HandleAsync(
+            new ChangeAccountKeyPhoneConfirmCommand(ActorId, RawPhone, accountKeyChangeCode), CancellationToken.None);
+
+        Assert.Equal(AccountKeyPhoneChangeResult.Succeeded, result);
+        var changed = Assert.Single(change.Changed);
+        Assert.Equal(ActorId, changed.ActorId);
+        Assert.Equal(AccountPhoneKey.Create(RawPhone), changed.Phone);
     }
 
     private static TimeProvider FixedClock(DateTimeOffset now) => new FakeTimeProvider(now);

@@ -436,10 +436,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("phone");
 
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("purpose");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Phone", "CreatedAtUtc")
-                        .HasDatabaseName("ix_phone_verification_codes_phone_created_at");
+                    b.HasIndex("Phone", "Purpose", "CreatedAtUtc")
+                        .HasDatabaseName("ix_phone_verification_codes_phone_purpose_created_at");
 
                     b.ToTable("phone_verification_codes", "platform");
                 });

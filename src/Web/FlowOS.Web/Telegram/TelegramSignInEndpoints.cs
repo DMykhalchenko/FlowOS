@@ -188,7 +188,7 @@ internal static class TelegramSignInEndpoints
         try
         {
             var (_, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
-                chatId.Value, phoneKey, sendHandler, telegramSender,
+                chatId.Value, phoneKey, PhoneOtpPurpose.PhoneOwnership, sendHandler, telegramSender,
                 PlatformTelegramReplies.VerificationCode, cancellationToken).ConfigureAwait(false);
 
             // No SMS fallback here, unlike the door's SMS alternative (#5300/ruling 6): this branch is

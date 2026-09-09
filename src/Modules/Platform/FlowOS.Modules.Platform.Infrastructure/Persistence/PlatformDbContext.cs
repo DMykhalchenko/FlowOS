@@ -281,15 +281,23 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasColumnName("phone")
              .HasMaxLength(20);
             b.Property(c => c.Code).HasColumnName("code").HasMaxLength(6);
+            // #5413 — string, not the default int/ordinal mapping: this column has no prior stored
+            // history to preserve ordinal positions for, and a string needs no append-only discipline
+            // as further purposes are added (AGENTS.md's enum-persistence rule).
+            b.Property(c => c.Purpose)
+             .HasConversion<string>()
+             .HasColumnName("purpose")
+             .HasMaxLength(32);
             b.Property(c => c.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(c => c.ExpiresAtUtc).HasColumnName("expires_at_utc");
             b.Property(c => c.ConsumedAtUtc).HasColumnName("consumed_at_utc");
             b.Property(c => c.AttemptCount).HasColumnName("attempt_count");
 
-            // FindLatestAsync orders by CreatedAtUtc DESC for every lookup — the one query this table
-            // exists to serve.
-            b.HasIndex(nameof(PhoneVerificationCode.Phone), nameof(PhoneVerificationCode.CreatedAtUtc))
-             .HasDatabaseName("ix_phone_verification_codes_phone_created_at");
+            // FindLatestAsync filters by (Phone, Purpose) and orders by CreatedAtUtc DESC — the one
+            // query this table exists to serve (#5413 added Purpose to the key so two flows can hold
+            // independent live codes for the same phone number).
+            b.HasIndex(nameof(PhoneVerificationCode.Phone), nameof(PhoneVerificationCode.Purpose), nameof(PhoneVerificationCode.CreatedAtUtc))
+             .HasDatabaseName("ix_phone_verification_codes_phone_purpose_created_at");
         });
 
         // #4617 — the automated answer to a DataExport request. Platform-scoped like the request it

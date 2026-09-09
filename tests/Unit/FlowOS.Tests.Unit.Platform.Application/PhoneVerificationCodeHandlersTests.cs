@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -16,7 +17,7 @@ public class PhoneVerificationCodeHandlersTests
         var sender = new FakeSmsSender();
         var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
 
-        await handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
 
         var stored = Assert.Single(repository.Stored);
         var sent = Assert.Single(sender.Sent);
@@ -31,7 +32,7 @@ public class PhoneVerificationCodeHandlersTests
             new FakePhoneVerificationCodeRepository(), new FakeSmsSender(), FixedClock(Now));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand("not-a-phone"), CancellationToken.None));
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand("not-a-phone", PhoneOtpPurpose.PhoneOwnership), CancellationToken.None));
 
         Assert.Equal("account.phone_key_invalid", ex.Message);
     }
@@ -44,7 +45,7 @@ public class PhoneVerificationCodeHandlersTests
         var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None));
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None));
 
         Assert.Equal("auth.sms_provider_not_configured", ex.Message);
         Assert.Empty(repository.Stored);
@@ -58,7 +59,7 @@ public class PhoneVerificationCodeHandlersTests
         var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None));
+            () => handler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None));
 
         Assert.Equal("auth.phone_otp_send_failed", ex.Message);
         // The row is still persisted — a transient send failure does not erase the fact a code exists;
@@ -76,7 +77,7 @@ public class PhoneVerificationCodeHandlersTests
         var repository = new FakePhoneVerificationCodeRepository();
         var sender = new FakeSmsSender();
         var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
-        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), CancellationToken.None);
+        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), PhoneOtpPurpose.PhoneOwnership, CancellationToken.None);
 
         await handler.SendIssuedAsync(otp, CancellationToken.None);
 
@@ -96,7 +97,7 @@ public class PhoneVerificationCodeHandlersTests
         var repository = new FakePhoneVerificationCodeRepository();
         var sender = new FakeSmsSender();
         var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
-        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), CancellationToken.None);
+        var otp = await handler.IssueAsync(AccountPhoneKey.Create(RawPhone), PhoneOtpPurpose.PhoneOwnership, CancellationToken.None);
         otp.Verify(otp.Code, Now);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -114,7 +115,7 @@ public class PhoneVerificationCodeHandlersTests
         var phone = AccountPhoneKey.Create(RawPhone);
         confirmation.RegisterExistingAccount(phone);
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
 
         var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
@@ -131,7 +132,7 @@ public class PhoneVerificationCodeHandlersTests
         var repository = new FakePhoneVerificationCodeRepository();
         var confirmation = new FakeAccountPhoneConfirmation(); // no account registered — registration door
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
 
         var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
@@ -161,7 +162,7 @@ public class PhoneVerificationCodeHandlersTests
         var confirmation = new FakeAccountPhoneConfirmation();
         confirmation.RegisterExistingAccount(AccountPhoneKey.Create(RawPhone));
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         var issuedCode = repository.Stored.Single().Code;
         var wrongCode = issuedCode == "000000" ? "111111" : "000000";
 
@@ -183,7 +184,7 @@ public class PhoneVerificationCodeHandlersTests
         const string otherPhone = "+380509876543";
         var repository = new FakePhoneVerificationCodeRepository();
         var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
-        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(otherPhone), CancellationToken.None);
+        await sendHandler.HandleAsync(new SendPhoneVerificationCodeCommand(otherPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
         var codeForOtherPhone = repository.Stored.Single().Code;
 
         var verifyHandler = new VerifyPhoneVerificationCodeHandler(

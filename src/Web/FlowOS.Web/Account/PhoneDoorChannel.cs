@@ -68,12 +68,13 @@ internal static class PhoneDoorChannel
     internal static async Task<(PhoneVerificationCode Code, bool Delivered)> SendVerificationCodeViaTelegramAsync(
         long chatId,
         AccountPhoneKey phone,
+        PhoneOtpPurpose purpose,
         SendPhoneVerificationCodeHandler sendHandler,
         IPlatformTelegramBotSender telegramSender,
         Func<string, string> composeMessage,
         CancellationToken cancellationToken)
     {
-        var otp = await sendHandler.IssueAsync(phone, cancellationToken);
+        var otp = await sendHandler.IssueAsync(phone, purpose, cancellationToken);
 
         return (otp, await telegramSender.SendAsync(chatId, composeMessage(otp.Code), cancellationToken));
     }
