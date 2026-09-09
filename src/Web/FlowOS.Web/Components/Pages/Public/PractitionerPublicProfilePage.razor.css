@@ -343,3 +343,72 @@
     object-fit: cover;
     display: block;
 }
+
+/* ── Sticky booking CTA (#5452) ───────────────────────────────────
+   component-canon §4/§4a: a lone persistent action cannot render as a
+   full-width bar (§4's Grouped-actions row bans that shape whether it
+   holds one action or several) and cannot render as bold/glow text either
+   (§3). This is the second public instance of §4a's standalone foot-action
+   dock (after ConversionForm, #2635) — generalized from a form's SUBMIT
+   trigger to a page's PERSISTENT one, because a fixed element overlaying
+   scrolling content needs a background plate for legibility that a plain
+   in-flow primary action (§3 alone, no dock — see #5449) does not. Bounded
+   width, --dock-blurred tonal plate, one take-coloured NORMAL-weight key.
+   Present only while the Sessions region has content (#4087); routes to
+   the Sessions region itself, not straight into a booking — choosing a
+   class stays the visitor's step, same principle as the studio front
+   door's CTA. */
+
+.pub-cta-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom));
+    pointer-events: none;
+}
+
+.pub-cta {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 448px;
+    display: flex;
+    padding: 6px;
+    background: var(--dock);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 16px;
+}
+
+.pub-cta-key {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--take-ink);
+    font: 15px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pub-cta-key:active {
+    background: var(--key-press);
+}
+
+.pub-cta-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* Reserve room so the last in-flow region never sits under the fixed dock. */
+.pub-shell--has-cta {
+    padding-bottom: calc(64px + max(16px, env(safe-area-inset-bottom)));
+}

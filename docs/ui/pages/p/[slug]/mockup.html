@@ -12,6 +12,7 @@
   --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
   --take:#5e7a3f; --take-lo:rgba(94,122,63,.14); --take-glow:rgba(94,122,63,.30); --take-ink:#4c6432;
   --el:#b6852f; --ai:#3a5466; --ai-ink:#2c4150; --sel:#e3d8bf; --key-press:rgba(42,38,32,.07);
+  --dock:rgba(220,205,178,.55);
   --paper1-rgb:238,229,211; --paper2-rgb:243,236,221;
 }
 .t-dark{
@@ -20,6 +21,7 @@
   --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
   --take:#88a55f; --take-lo:rgba(136,165,95,.16); --take-glow:rgba(136,165,95,.30); --take-ink:#a2c184;
   --el:#ca9a4e; --ai:#6a8aa0; --ai-ink:#8fb3c9; --sel:#2c2820; --key-press:rgba(235,226,207,.06);
+  --dock:rgba(44,40,32,.55);
   --paper1-rgb:32,29,23; --paper2-rgb:40,36,29;
 }
 body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;color:#fff;padding:26px 18px 60px}
@@ -84,12 +86,21 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-page-row .ch,.pub-session-row .ch,.pub-studio-row .ch{margin-left:auto;color:var(--sumi-3)}
 .pub-session-info{display:flex;flex-direction:column;gap:2px}
 .pub-session-meta{font-size:12px;color:var(--sumi-3)}
+
+/* Sticky booking CTA (#5452) — component-canon §4a standalone foot-action dock,
+   second public instance after ConversionForm. Mockup uses position:absolute
+   against .dev (position:relative) rather than :fixed, since this page shows
+   several device frames side by side — the shipped page uses :fixed against
+   the real viewport (PractitionerPublicProfilePage.razor.css .pub-cta-wrap). */
+.pub-cta-wrap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px 16px;pointer-events:none}
+.pub-cta{pointer-events:auto;width:100%;max-width:280px;display:flex;padding:6px;background:var(--dock);backdrop-filter:blur(12px);border-radius:16px}
+.pub-cta-key{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:12px;border:none;border-radius:12px;background:transparent;color:var(--take-ink);font:15px 'Zen Kaku Gothic New',sans-serif;text-decoration:none}
 </style>
 </head>
 <body>
 <div class="head">
   <h1>Публічна сторінка практика — /p/{slug}</h1>
-  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів.</p>
+  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів. Липка CTA «Записатись на заняття» (#5452) — обмежена шириною dock-плита (component-canon §4a), без bold/glow, присутня лише поки список «Заняття» непорожній.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Без Довіри/tier:</b> сторінка ніколи не показує баланс чи щабель (trust-economy.md §7). <b>Follow</b> — це підписка на видимість, не сигнал довіри, і не показує лічильник підписників.</div>
@@ -132,6 +143,11 @@ function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}
 function studios(list){if(!list||!list.length)return '';
   return `<div class="pub-studios"><div class="pub-studios-eb">Студії</div>${list.map(studioRow).join('')}</div>`;}
 
+// Sticky CTA (#5452) — present only while there are sessions to book; routes
+// in-page to the Заняття list, not straight into a booking.
+function cta(list){if(!list||!list.length)return '';
+  return `<div class="pub-cta-wrap"><div class="pub-cta"><span class="pub-cta-key">Записатись на заняття</span></div></div>`;}
+
 function page(opts){return `<div class="pub-shell">`+
   hero(opts.initial,opts.name,opts.disc,opts.bio)+
   plate(opts.showFollow,opts.following)+
@@ -139,7 +155,8 @@ function page(opts){return `<div class="pub-shell">`+
   studios(opts.studios)+
   (opts.gallery?gallery(opts.gallery):'')+
   pages(opts.pages)+
-  `</div>`;}
+  `</div>`+
+  cta(opts.sessions);}
 
 function mob(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}
 function web(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}

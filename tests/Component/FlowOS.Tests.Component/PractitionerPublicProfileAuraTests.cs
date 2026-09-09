@@ -3,9 +3,13 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,12 +21,14 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 {
     private readonly FakePublicProfileClient _client = new();
     private readonly FakePersonAvatarClient _avatars = new();
+    private readonly FakePublicScheduleClient _schedule = new();
 
     public PractitionerPublicProfileAuraTests()
     {
         Services.AddSingleton<IPractitionerClient>(_client);
         Services.AddSingleton<IPersonAvatarClient>(_avatars);
         Services.AddSingleton<IFollowClient>(new NullFollowClient());
+        Services.AddSingleton<IPublicScheduleClient>(_schedule);
     }
 
     private sealed class NullFollowClient : IFollowClient
@@ -145,6 +151,63 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-av-wrap")));
         Assert.Empty(cut.FindAll("image"));
+    }
+
+    // #5452 — component-canon §4a's standalone foot-action dock, the sticky
+    // "Book a session" CTA: present only while there is a session to book.
+    [Fact]
+    public void StickyCta_Present_WhenSessionsExist()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+            Guid.NewGuid(), "synteza", "Синтез", "Hatha ранкова",
+            DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)));
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-cta"));
+            // #5452 — the href carries the full path, not a bare fragment: Blazor's <base href="/">
+            // resolves a fragment-only relative reference against the site root, not this page.
+            Assert.Equal("/p/slug#pub-sessions", cut.Find(".pub-cta-key").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void StickyCta_Absent_WhenNoSessions()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-shell")));
+        Assert.Empty(cut.FindAll(".pub-cta"));
+    }
+
+    private sealed class FakePublicScheduleClient : IPublicScheduleClient
+    {
+        public List<PublicPractitionerSessionDto> Sessions { get; } = [];
+
+        public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>((null, []));
+
+        public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+            Guid instructorActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>(Sessions);
+
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
+            string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PublicSlotLookup> GetSlotDetailAsync(
+            string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<StudioNapProfile?> GetStudioNapProfileAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>

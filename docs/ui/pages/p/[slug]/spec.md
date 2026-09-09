@@ -124,14 +124,16 @@ hard rule for this page:
 [section "Sessions": vertical ClassCard list]      ← bookable sessions
 [section "Where I teach": studio labels]           ← collaborating studios
 [spacer]
-[STICKY bottom CTA — "Book a session" full-width, glow, safe-area]
+[STICKY bottom CTA — "Book a session", bounded-width dock-plate (component-canon §4a), safe-area — present only while the Sessions region has content]
 ```
 
 Component reuse (all from `archetypes.md` §3): `ClassCard` for each session,
-`tier-trust` badge for the trust signal, sticky `FlowButton` primary for the CTA,
-hero **sun-disc** motif behind the avatar (§3.6). New component this page
-introduces: **discipline-tag chip** (pill, `--r-pill`, from the `discipline-tag`
-icon family §2.3) — register it in `component-catalog.md` when built.
+`tier-trust` badge for the trust signal, a standalone foot-action dock-plate for
+the CTA (component-canon §4a's `ConversionForm` precedent, generalized — not
+`FlowButton`, never full-width), hero **sun-disc** motif behind the avatar
+(§3.6). New component this page introduces: **discipline-tag chip** (pill,
+`--r-pill`, from the `discipline-tag` icon family §2.3) — register it in
+`component-catalog.md` when built.
 
 Desktop enhancement (§4.2): two-column — sticky profile/hero left, sessions +
 studios right. CTA returns to bounded width.
@@ -150,7 +152,7 @@ studios right. CTA returns to bounded width.
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
-| Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |
+| Primary CTA | "Book a session" — a standalone foot-action dock-plate (component-canon §4a) that scrolls the Sessions region into view; the row itself, not the CTA, routes into `/s/{tenantSlug}/book/{slotId}` (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly). Absent entirely when Sessions has none. | — |
 
 ### Сторінки — why this region, and why not a toolbar key (#3720)
 
@@ -262,7 +264,7 @@ practitioner's upcoming **Intents (Намір)**, folding them into the follower
 |-------|---------|-----------|
 | Loading | Initial fetch | Shell + hero skeleton + session-list skeleton. Transient motion only (loading-and-progress-spec.md); respects reduced-motion. |
 | Ready | Profile Active, sessions available | Full layout, sticky CTA enabled. |
-| No sessions | Profile Active, no upcoming bookable sessions | Sessions section shows empty state ("No upcoming sessions — check back soon"); CTA disabled or replaced with a follow/notify affordance (reserved, not implemented). |
+| No sessions | Profile Active, no upcoming bookable sessions | Sessions section shows empty state ("No upcoming sessions — check back soon"); CTA absent (same posture as the Sessions region itself — no heading, no disabled control). |
 | Pre-Намір / not found | Slug resolves to a profile that is Draft, Suspended, or non-existent | Public page does **not** render profile data — a real navigation never reaches it: **#3719** — `PublicSurfaceExistenceMiddleware` resolves the same Active check BEFORE the request reaches this page and answers with the shared public-404 body + a real `404` status (was `200`) itself. Do not leak existence of a non-discoverable profile. |
 | Suspended | Profile `Suspended` after being public | Treated as not found publicly (404, both body and status — #3719); no partial render. |
 | Partial failure | Profile loads, sessions read fails | Render hero + about; sessions section shows an inline "couldn't load sessions" state; CTA disabled. Page never hard-fails on a session-read error. |
@@ -301,7 +303,8 @@ discoverable, and the page must not confirm it exists.
   `practitioner-infrastructure-spec.md`).
 - Build the page as Tenant-Mobile archetype (§4.1) with Tenant-Desktop enhancement.
 - Add the **discipline-tag chip** component to `component-catalog.md`.
-- ~~Wire session actions into `/book/{sessionId}`.~~ **Done (#4087)** — Sessions region rows link to `/s/{tenantSlug}/book/{slotId}`; the sticky primary CTA and `ClassCard` reuse are still open.
+- ~~Wire session actions into `/book/{sessionId}`.~~ **Done (#4087)** — Sessions region rows link to `/s/{tenantSlug}/book/{slotId}`; `ClassCard` reuse is still open.
+- ~~Build the sticky bottom "Book a session" CTA.~~ **Done (#5452)** — standalone foot-action dock-plate (component-canon §4a), present only while Sessions has content.
 - ~~Reserve a follow/notify affordance for the no-sessions state (no implementation).~~ **Done (#2189)** — Follow/Unfollow toggle in the `pub-plate` toolbar (see *Follow action* above).
 - Add `/p/{slug}` share + Open Graph metadata.
 
