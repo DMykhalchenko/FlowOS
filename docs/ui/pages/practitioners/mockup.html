@@ -72,6 +72,10 @@ body { margin:0; font-family: var(--sans); }
 .pd-disc--earth { color:var(--earth-ink, #705325); }
 .pd-disc--metal { color:var(--metal-ink, #5b5750); }
 .pd-disc--water { color:var(--water-ink, #425669); }
+/* #5491 — count cap of 10, not a line clamp (chips are discrete + coloured, not flowing text like
+   .pf-discs — see spec.md § Discipline list is capped). The overflow affix names a count, not a
+   discipline: plain ink, no element colour. */
+.pd-disc-more { color:var(--sumi-2); }
 
 .pd-more { display:block; margin:24px auto 0; min-height:44px; background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; }
 .pd-skel { height:62px; border-bottom:1px solid var(--line); }
@@ -158,6 +162,17 @@ body { margin:0; font-family: var(--sans); }
         <span class="pd-row-body">
           <span class="pd-row-name">Taras Hrytsenko</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
+        </span>
+      </a>
+      <!-- #5491 — capped, not unbounded: 12 disciplines on this practitioner, first 10 rendered, then
+           one plain-ink +2 affix (no element colour — it names a count, not a discipline). -->
+      <a class="pd-row pd-row--person" href="/p/iryna-shevchuk">
+        <span class="pd-row-av" aria-hidden="true">I</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Iryna Shevchuk</span>
+          <span class="pd-row-disc">
+            <span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span><span class="pd-disc pd-disc--wood">Hatha</span><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--fire">Aikido</span><span class="pd-disc pd-disc--earth">Pilates</span><span class="pd-disc pd-disc--earth">Barre</span><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--metal">Sound Bath</span><span class="pd-disc pd-disc--water">Yin</span><span class="pd-disc-more">+2</span>
+          </span>
         </span>
       </a>
       <button class="pd-more">Show more</button>

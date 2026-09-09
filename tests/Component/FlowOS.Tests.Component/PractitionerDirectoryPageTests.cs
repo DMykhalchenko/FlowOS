@@ -148,6 +148,40 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-disc--wood")));
     }
 
+    // #5491 — a row must remain a row: an uncapped discipline list rendered every chip the practitioner
+    // had (measured on staging: 36 of 37), pushing the name below a wall of text. Fixture deliberately
+    // exceeds the cap (12 > RowDisciplineCap=10), so a test that merely counts SOME chips for a small
+    // fixture cannot pass — the issue's own regression-test requirement.
+    [Fact]
+    public void DisciplineList_CapsAt10_AndStatesTheOverflowCount()
+    {
+        var twelve = Enumerable.Range(1, 12).Select(i => ($"Discipline{i}", "Wood")).ToArray();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", twelve)];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(10, cut.FindAll(".pd-row-disc .pd-disc").Count);
+            Assert.Equal("+2", cut.Find(".pd-disc-more").TextContent);
+        });
+        // The overflow affix names a count, not a discipline — no element modifier class.
+        Assert.DoesNotContain("pd-disc--", cut.Find(".pd-disc-more").GetAttribute("class"));
+    }
+
+    // A practitioner at exactly the cap must render every chip and no overflow affix at all.
+    [Fact]
+    public void DisciplineList_AtExactlyTheCap_RendersNoOverflowAffix()
+    {
+        var ten = Enumerable.Range(1, 10).Select(i => ($"Discipline{i}", "Wood")).ToArray();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ten)];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(10, cut.FindAll(".pd-row-disc .pd-disc").Count));
+        Assert.Empty(cut.FindAll(".pd-disc-more"));
+    }
+
     // #4118 — the discipline filter migrated onto DisciplineMultiSelect (native checkbox rows), so the
     // aria-pressed-string regression class this test used to guard cannot recur here (checkboxes use
     // the DOM `checked` property, not aria-pressed). The same regression class is still guarded for the
