@@ -253,9 +253,11 @@ else
         {
             <p class="bk-membership-covers">@Localizer["Booking.MembershipCovers"]</p>
         }
-        @* #2950 — payment-timing step. Off / no online provider / free class → pay at the studio (a plain
-           booking). Optional → the student picks. Required → online prepay only, no pay-at-studio option. *@
-        @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
+        @* #2950/#5451 — payment-timing step. Off / no online provider both collapse to StudioOnly, but a
+           priced class still states its price here — the confirm screen is the commitment, and a card one
+           click earlier already showed this amount. Optional → the student also picks. Required → online
+           prepay only, no pay-at-studio option. A free class (IsPriced false) shows nothing, unchanged. *@
+        @if (IsPriced && !_hasMembership)
         {
             <div class="bk-pay-step">
                 <p class="bk-pay-price">@Localizer["Booking.PriceLabel", PriceDisplay]</p>
@@ -270,7 +272,7 @@ else
                                 @onclick="@(() => _payChoice = PayChoice.Studio)">@Localizer["Booking.PayAtStudio"]</button>
                     </div>
                 }
-                else
+                else if (PayFlow == BookingPayFlow.OnlineRequired)
                 {
                     <p class="bk-pay-required">@Localizer["Booking.PrepayRequired"]</p>
                 }

@@ -283,15 +283,20 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
-        bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay)
+        bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
+        bool providerConnected = true)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
 
         // Optional pay-timing + a connected online provider so BookingPayFlow.Choice is resolved and the
         // pre-confirm price row (bk-pay-price) actually renders — under the default (Off) test fixture the
-        // row is gated off entirely, which would make this fix untestable.
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments(connectedProvider));
+        // row is gated off entirely, which would make this fix untestable. `providerConnected: false`
+        // (#5451) forces the StudioOnly collapse the other way — via NoProvider rather than a free class —
+        // so a priced class's price row can be asserted under that cause too.
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(providerConnected
+            ? new ConnectedOptionalPayments(connectedProvider)
+            : new DisconnectedOptionalPayments());
         Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
@@ -491,6 +496,31 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
     }
 
+    // #5451 — the reported defect: a priced class whose pay-timing collapses to StudioOnly (here, because
+    // no online provider is connected) reached Ready with no price stated anywhere, though the schedule
+    // card one click earlier already showed it. The confirm screen is the commitment and must say at least
+    // as much as the card that led to it.
+    [Fact]
+    public void StudioOnlyCollapse_StillShowsPrice_ButNoPayChoiceControls()
+    {
+        var cut = RenderReady(trialPolicy: null, providerConnected: false);
+
+        Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
+        Assert.Contains("350 ₴", cut.Markup);
+        Assert.Empty(cut.FindAll(".bk-pay-options"));
+        Assert.Empty(cut.FindAll(".bk-pay-required"));
+    }
+
+    // Confirm needs no pay-method choice under StudioOnly — same as the membership case, but here because
+    // the resolver itself decided there is nothing to choose between, not because a membership overrode it.
+    [Fact]
+    public void StudioOnlyCollapse_ConfirmIsEnabledWithoutPickingAPayMethod()
+    {
+        var cut = RenderReady(trialPolicy: null, providerConnected: false);
+
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+    }
+
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
@@ -560,6 +590,37 @@ public sealed class BookingPageTests : FlowOSTestContext
                     Guid.NewGuid(), connected.ToString(), "Connected", 1,
                     null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
             ]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Optional);
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #5451 — no online provider connected at all, whatever the policy: `BookingPaymentFlowResolver`
+    // collapses this to StudioOnly via NoProvider, the same terminal flow a policy of Off produces, but for
+    // a different reason. Used to prove the price row survives the StudioOnly collapse regardless of which
+    // of the resolver's three causes produced it — not only the ClassNotPriced one, where showing no price
+    // is correct.
+    private sealed class DisconnectedOptionalPayments : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([]);
 
         public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult(PaymentTimingPolicy.Optional);
