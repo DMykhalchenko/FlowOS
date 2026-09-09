@@ -144,6 +144,14 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
    not ours.
 
+   > **Canon (#5449).** This is the page's *only* action, not a group — so it does not route
+   > through component-canon §4's FlowPlate/bottom-sheet resolution (nothing to group, nothing
+   > to defer). It is governed by §3 alone: take-coloured text, **NORMAL weight**, no fill, no
+   > glow, no underline — and, per §4's own solo-action clause, never dressed as a full-width
+   > button (`display:block`, padding, `border-radius`, bold). The shipped `.sh-cta` was
+   > `font-weight: 600` and full-width/padded/rounded, which read as a filled button on the live
+   > page while violating both rules at once; it renders as plain primary text now.
+   >
    > **Booking gate (#3745, owner ruling 2026-08-06).** `Tenant.BookingOpensAtUtc` (null = always
    > open) gates whether the studio accepts a booking at all — independent of any slot's own
    > `BookingOpen` status. While gated, the CTA reads **«Переглянути розклад»**

@@ -64,10 +64,12 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .meta span{display:inline-flex;align-items:center;gap:4px}.meta svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7}
 .meta .mlink{color:var(--take-ink);cursor:pointer}
 
-/* primary public CTA (Public-Marketing archetype) — lit key, thumb zone */
+/* primary public CTA (Public-Marketing archetype), thumb zone — §3's one primary action: take-coloured
+   text, NORMAL weight, no fill, no glow, no underline (#5449 — this rule superseded the "lit key" fill
+   + glow + underline this block used to draw, and the mockup had not caught up). Single action, so no
+   FlowPlate/bottom-sheet routing either (component-canon §4's solo-action clause). */
 .cta{display:flex;justify-content:center;padding:14px 20px 6px;position:relative;z-index:1}
-.cta .book{display:inline-flex;align-items:center;gap:9px;padding:12px 26px;border-radius:13px;background:var(--take-lo);color:var(--take);font-size:15px;font-weight:700;text-shadow:0 0 10px var(--take-glow);cursor:pointer;position:relative}
-.cta .book::after{content:'';position:absolute;left:18%;right:18%;bottom:6px;height:1.5px;border-radius:1px;background:var(--take);box-shadow:0 0 7px var(--take-glow)}
+.cta .book{display:inline-flex;align-items:center;gap:9px;padding:12px 14px;color:var(--take);font-size:15px;font-weight:400;cursor:pointer;position:relative}
 .cta .book svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2}
 
 /* gallery drum (horizontal) */
