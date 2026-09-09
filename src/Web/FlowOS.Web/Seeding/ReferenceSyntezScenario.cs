@@ -42,6 +42,14 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
     public string Name => "reference-syntez";
 
+    // #5353 — ReferenceTenantOptions.Required throws BY DESIGN when this deployment's staging compose
+    // never forwarded Studios:ReferenceTenant, but SeedRunner's default catch logged that at Error and
+    // moved on, so the stand came up green with an incomplete reference studio and the only trace was a
+    // log line nobody reads on staging (no Loki/alerting there — see rules.yaml). This scenario is the
+    // one the "reference" profile exists to deliver, so its own failure means the profile failed, not
+    // that one fixture among many did.
+    public bool FailFast => true;
+
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenantRepository = services.GetRequiredService<ITenantRepository>();
