@@ -578,7 +578,8 @@ public static class AccountEndpoints
         {
             try
             {
-                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(pending.InviteToken!, actorId), ct);
+                await acceptInvitation.HandleAsync(
+                    new AcceptClientInvitationCommand(pending.InviteToken!, actorId, phoneKey.Value), ct);
             }
             catch (InvalidOperationException)
             {

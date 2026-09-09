@@ -59,7 +59,8 @@ internal static class InvitationEndpoints
         // Signed in: the handshake is the whole of it — no new account, no second identity.
         try
         {
-            await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id)), ct);
+            var phone = user is { PhoneNumberConfirmed: true } ? user.PhoneNumber : null;
+            await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id), phone), ct);
         }
         catch (InvalidOperationException ex)
         {

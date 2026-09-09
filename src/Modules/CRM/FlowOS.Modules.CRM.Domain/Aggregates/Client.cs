@@ -224,16 +224,24 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
     // DEC-032: links an existing unlinked tenant-local client to a platform actor.
     // Idempotent when called with the same actor. Rejects relinking to a different actor.
-    public void Link(PlatformActorId actorId)
+    //
+    // #5503: `phone` is the actor's own confirmed platform number, backfilled onto the CRM record only
+    // when this Client has none of its own — a self-registered client usually has nothing here, since
+    // nobody at the studio ever typed a number in. A studio-entered Phone is left untouched: it is the
+    // studio's field to edit from here on (see ResolveOrCreateLinkedClientCommand), and a stale platform
+    // number is worse than a field this fix declines to touch. Not re-synced on every re-link, deliberately
+    // — see the issue for why a live read-through was rejected in favour of a one-time copy.
+    public void Link(PlatformActorId actorId, string? phone = null)
     {
         if (IsErased)
             throw new InvalidOperationException("crm.client_erased");
-        if (LinkedActorId == actorId)
-            return;
-        if (LinkedActorId is not null)
+        if (LinkedActorId is not null && LinkedActorId != actorId)
             throw new InvalidOperationException("crm.client_already_linked_to_different_actor");
 
         LinkedActorId = actorId;
+
+        if (string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(phone))
+            Phone = NormalizePhone(phone);
     }
 
     public void Erase(DateTimeOffset now)

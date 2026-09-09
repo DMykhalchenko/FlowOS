@@ -315,6 +315,39 @@ public sealed class ClientTests
         Assert.Equal("crm.client_erased", ex.Message);
     }
 
+    // #5503 — a self-registered client links to an account that already has a confirmed phone,
+    // while the CRM record itself (studio never typed one in) has none. A test that sets
+    // Client.Phone directly passes today and proves nothing about this case.
+    [Fact]
+    public void Link_ClientWithNoPhone_BackfillsFromActor()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.Link(PlatformActorId.New(), "+380501234567");
+
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
+    [Fact]
+    public void Link_ClientWithOwnPhone_DoesNotOverwriteIt()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", "+380501111111", gdprConsentGiven: true);
+
+        client.Link(PlatformActorId.New(), "+380502222222");
+
+        Assert.Equal("+380501111111", client.Phone);
+    }
+
+    [Fact]
+    public void Link_NoActorPhone_LeavesClientPhoneNull()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.Link(PlatformActorId.New());
+
+        Assert.Null(client.Phone);
+    }
+
     [Fact]
     public void Erase_ClearsLinkedActorId()
     {
