@@ -208,6 +208,10 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>

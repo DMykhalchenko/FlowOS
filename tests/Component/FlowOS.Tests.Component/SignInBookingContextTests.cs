@@ -171,6 +171,10 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
     }
 
     private sealed class FixedSlotScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
@@ -197,5 +201,9 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
     }
 }

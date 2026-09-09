@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Feeds;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -10,6 +12,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -113,6 +116,16 @@ public interface IPublicScheduleClient
 
     Task<StudioNapProfile?> GetStudioNapProfileAsync(
         string tenantSlug, CancellationToken cancellationToken);
+
+    // #5456 — the studio's own "Subscribe to calendar" link, reusing the Studio feed
+    // (TenantFeedToken) the Settings surface already manages (ical-feed-blueprint.md § Public
+    // surfacing on the studio discovery page). Deliberately resolves GetTenantFeedTokenForActorHandler
+    // directly rather than depending on IPublicCalendarFeedClient (the Settings body's client, which
+    // bundles Enable/Regenerate/Disable in the same interface) — an anonymous public page must have no
+    // compile-time path to those, not merely an unexercised one. Null when the tenant does not resolve
+    // or has not enabled its feed; this method never provisions a token.
+    Task<string?> GetStudioFeedSubscribeUrlAsync(
+        string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken);
 }
 
 public sealed class PublicScheduleClient : IPublicScheduleClient
@@ -123,8 +136,13 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     // resolves everything it needs from it, so the tenant lookup and the slot/booking reads it composes
     // share a single DbContext within the call.
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<PublicScheduleClient> _logger;
 
-    public PublicScheduleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public PublicScheduleClient(IServiceScopeFactory scopeFactory, ILogger<PublicScheduleClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
 
     public async Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
         string tenantSlug, CancellationToken cancellationToken)
@@ -311,5 +329,39 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc,
             tenant.LogoRef);
+    }
+
+    // #5456 — read-only status lookup, same handler PublicCalendarFeedClient.GetStudioStatusAsync reads
+    // for the Settings body; the URL format mirrors PublicCalendarFeedClient.ToStatus exactly (the
+    // blueprint's own "URL structure" contract, not a value owned by either class).
+    public async Task<string?> GetStudioFeedSubscribeUrlAsync(
+        string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
+            return null;
+
+        // #5456/review — the subscribe link is a clean-omission affordance (IcalFeedEndpoints.HandleAsync
+        // carries the same idiom): if the Integrations read is unavailable, the whole public schedule page
+        // must still render, just without this link, not fail the render pipeline.
+        TenantFeedTokenStatusDto status;
+        try
+        {
+            status = await sp.GetRequiredService<GetTenantFeedTokenForActorHandler>()
+                .HandleAsync(new GetTenantFeedTokenForActorQuery(tenant.Id, FeedKind.PublicCalendar), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Public schedule: feed token lookup unavailable for tenant {TenantSlug}", tenantSlug);
+            return null;
+        }
+
+        return status is { IsActive: true, SubscribeToken: { } token }
+            ? $"{webhookBaseUrl.TrimEnd('/')}/feeds/ical/{token}.ics"
+            : null;
     }
 }

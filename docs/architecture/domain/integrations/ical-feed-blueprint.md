@@ -180,6 +180,53 @@ on it without surfacing the reason for exclusion.
 
 ---
 
+## Public surfacing on the studio discovery page (#5456)
+
+Until now the Studio feed above was reachable only from the authenticated Settings surface
+(`PublicCalendarFeedSettingsBody` — see *Feed lifecycle*), so a visitor to the studio's own public
+schedule (`/s/{Slug}/classes`) had no route to it at all: the token existed, but nothing handed it
+over on the page a visitor who wants the timetable actually lands on.
+
+**This adds no new feed type and no new URL shape.** The public page surfaces the *same* Studio feed
+row defined above (`TenantId`-scoped, opaque `feedToken`, `/feeds/ical/{token}.ics`) — not a
+practitioner-style actor-keyed token, and not a third kind.
+
+**The privacy question this section exists to settle: is the Studio feed's token an "actor
+identifier"?** No. ADR-0016 (`docs/adr/0016-what-can-be-followed.md`) settles, as an owner ruling,
+that a studio is **not** an actor in FlowOS's constitutional sense — "an actor is a HUMAN — teacher,
+student, host… A studio is not an actor. It is a place where people practise." `TenantFeedToken`
+resolves to a `TenantId`, i.e. a place, never a `PlatformActorId`. So reusing it on a fully public,
+anonymous, crawlable page does not publish a personal credential the way the practitioner row's
+`PlatformActorId`-keyed token would if handled the same way — there is no person behind the studio
+token to identify. `TenantFeedTokenTests` already asserts structurally that `TenantFeedToken` never
+carries an `ActorId` property, independent of this decision.
+
+**Read-only, and structurally so — not by convention.** The Settings body's mutating operations
+(Enable/Regenerate/Disable) carry no authorization check inside their own command handlers; the guard
+is entirely at the authenticated page boundary (`[Authorize]` on the Settings pages). A public,
+anonymous page must therefore never be given a reference to anything that *can* call
+Enable/Regenerate/Disable — trusting "the anonymous page just won't call it" is exactly the kind of
+invisible defect this repo's guard-test culture exists to prevent (see AGENTS.md → *Evidence*). The
+public read (`IPublicScheduleClient.GetStudioFeedSubscribeUrlAsync`) resolves
+`GetTenantFeedTokenForActorHandler` directly — a read-only Application-layer type that has no mutating
+sibling reachable from it — rather than depending on `IPublicCalendarFeedClient` (the Settings body's
+client), which bundles the mutating methods in the same interface. The anonymous composition root
+therefore has no compile-time path to Enable/Regenerate/Disable at all, not merely an unexercised one.
+
+**Presence: clean omission, matching this page's existing convention** (Map, Directions, the trial
+mark, the cover image — see `pages/s/[Slug]/classes/spec.md`). The affordance renders only when the
+studio has already enabled its feed (`IsActive`); an anonymous visitor is never offered an "enable"
+action and no token is provisioned on their behalf — enabling remains a Host-only decision made in
+Settings, unchanged by this section.
+
+**Discrepancy, not fixed here.** The sequence diagram above ("student visits practitioner public
+page → page includes 'Subscribe to calendar' button + iCal URL") describes a *practitioner*-page
+affordance that was never implemented — `/p/{Slug}` carries no such button today, confirmed against
+code 2026-09-09. Flagged here so this section is not read as reconciling it; the practitioner-side gap
+is unclaimed, separate work.
+
+---
+
 ## Error and degraded-state handling
 
 | Failure | Behaviour | Subscriber visibility |

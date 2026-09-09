@@ -153,6 +153,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
 
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
         public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
             Guid instructorActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PublicPractitionerSessionDto>>([]);
@@ -587,6 +591,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);
+
+        public Task<string?> GetStudioFeedSubscribeUrlAsync(
+            string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
 
         public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
             Guid instructorActorId, CancellationToken cancellationToken)

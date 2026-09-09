@@ -237,6 +237,33 @@ The same affordance, same presence rule and same destination construction appear
 (`/s/{Slug}/book/{SlotId}` → its spec's *Directions* section) so a visitor on the confirm step does
 not have to navigate back to find where they are going.
 
+## Calendar subscription (#5456)
+
+Until now the studio's own iCal feed (`docs/architecture/domain/integrations/ical-feed-blueprint.md`
+§ *Feed ownership*) was reachable only from the authenticated Settings surface — a visitor to this
+page, who is exactly who wants the timetable in their own calendar app, had no route to it. Measured
+on prod 2026-09-09: no calendar subscription of any kind on the public schedule.
+
+- **No new feed type, no new URL.** This surfaces the *same* Studio feed (`TenantId`-scoped, opaque
+  `feedToken`, `/feeds/ical/{token}.ics`) the Settings body already manages — see the blueprint's own
+  new § *Public surfacing on the studio discovery page* for the privacy reasoning (a studio is not an
+  actor, ADR-0016, so this token identifies no person) and the read-only enforcement.
+- **Read**: `IPublicScheduleClient.GetStudioFeedSubscribeUrlAsync(slug, webhookBaseUrl, ct)` → `string?`
+  — the full subscribe URL when the studio has enabled its feed, else `null`. No new query root: it
+  resolves the tenant the same way every other read on this page does, then reads
+  `GetTenantFeedTokenForActorHandler` (Integrations module) — the same handler the Settings body reads,
+  never the mutating Enable/Regenerate/Disable siblings, which this client does not reference at all.
+- **Presence — clean omission**, the same posture as the Map, Directions and Trial-mark sections above:
+  no affordance, no "enable this" prompt, when the studio has not turned its feed on in Settings. This
+  page never provisions a token on an anonymous visitor's behalf; enabling stays a Host-only action.
+- **Placement**: the header's secondary link row (`.cls-studio-links`), the same row and the same
+  weight as the GBP link and Directions (13px, `--take`, plain text-link) — a third quiet affordance in
+  the identity block, never a button, never competing with a card's book affordance. Present in every
+  view, since it belongs to the studio identity, not to any one period or slot.
+- **No personal token or actor identifier ever reaches this page.** The read returns only the studio's
+  own `TenantId`-scoped token already resolved server-side into a URL; no token value, actor id, or
+  practitioner-scoped feed is ever passed to or rendered by this component.
+
 ## Views (component inventory)
 
 - **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: an optional leading cover thumbnail (§ *Cover image*) beside a text column of time range · title · teacher (#3635) · footer line (price · capacity state · book/waitlist affordance) — inert and imageless when cancelled.
@@ -393,6 +420,7 @@ No mutation states — booking happens on the child route.
 - Not-found + empty-with-action + loading-skeleton states.
 - Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
 - Filters (#5454): each dimension in isolation narrows the rendered set in agenda, week and month; two filters combined narrow by AND, not OR; a filter/combination matching nothing in the active period renders the existing period-scoped empty state (`WeekEmpty`/`MonthEmpty`/agenda empty-with-action), not a blank grid and not new copy; clearing a filter («Усі») restores the full period's slots; a dimension with only one distinct value in the loaded window renders no trigger; a card's book link carries no filter-related query string in any filtered state; the JSON-LD `ServiceList` is identical with and without an active filter; changing period preserves the active filter selection.
+- Calendar subscription (#5456): a studio with an active feed renders one subscribe link in the header row, pointing at the exact URL the read returns (an opaque `.ics` URL, never a bare token or a practitioner-scoped one); a studio with no active feed (`GetStudioFeedSubscribeUrlAsync` → `null`) renders no link and no "enable" prompt; the link's presence is independent of the GBP link and Directions (each renders or omits on its own condition).
 
 ## Slice plan (#2846 → S1–S3, proposed)
 
