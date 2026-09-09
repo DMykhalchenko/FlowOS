@@ -57,7 +57,7 @@
                     <div class="mn-card @(notification.IsRead ? "mn-card--read" : "")">
                         <button type="button" class="mn-card-open" @onclick="() => OnOpenAsync(notification)">
                             <span class="mn-card-header">
-                                <span class="mn-template">@LabelResolver.Label(notification.TemplateKey)</span>
+                                <span class="mn-template">@LabelResolver.Label(notification.TemplateKey, notification.LabelParameters)</span>
                             </span>
                             @* #3672 — the delivery state, stated. This row used to carry the channel NAME on
                                its own, which a reader takes as «we sent you this on Telegram» — and it read

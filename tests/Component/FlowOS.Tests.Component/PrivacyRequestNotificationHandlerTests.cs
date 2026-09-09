@@ -139,7 +139,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
         var secondAdmin = Guid.NewGuid();
         var requestId = Guid.NewGuid();
         var handler = new DataExportRequestedNotificationHandler(
-            AnAlerter(request, AdminsAre(firstAdmin, secondAdmin)));
+            AnAlerter(request, AdminsAre(firstAdmin, secondAdmin)), AddressIs());
 
         await handler.HandleAsync(
             ARequestedMessage(Guid.NewGuid(), requestId, PrivacyRequestType.DataExport), CancellationToken.None);
@@ -167,7 +167,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
         var (request, attempted, _) = BuildNotifications();
         var admin = Guid.NewGuid();
         var subject = Guid.NewGuid();
-        var handler = new AccountDeletionRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)));
+        var handler = new AccountDeletionRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)), AddressIs());
 
         await handler.HandleAsync(
             ARequestedMessage(subject, Guid.NewGuid(), PrivacyRequestType.AccountDeletion), CancellationToken.None);
@@ -178,13 +178,48 @@ public sealed class PrivacyRequestNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.DeletionRequested, a.TemplateKey));
     }
 
+    // #5502 — the arrival alert used to carry no parameters at all (`parameters: null`, hardcoded), so
+    // every downstream template — email and in-app alike — could only ever render its identity-free
+    // fallback text. The requester's email, resolved as-of-now the same way the subject's OWN completion
+    // notice already reads it, is what lets those templates stop saying «Хтось».
+    [Fact]
+    public async Task Arrival_CarriesTheRequestersEmail_WhenTheAccountStillResolves()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var admin = Guid.NewGuid();
+        var handler = new DataExportRequestedNotificationHandler(
+            AnAlerter(request, AdminsAre(admin)), AddressIs("olena@example.com"));
+
+        await handler.HandleAsync(
+            ARequestedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.DataExport), CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal("olena@example.com", a.ParameterValues));
+    }
+
+    [Fact]
+    public async Task Arrival_CarriesNoParameters_WhenTheAccountNoLongerResolves()
+    {
+        // Degrades exactly like every other resolver here: an absent address is not a reason to fail the
+        // alert, only a reason for the template to fall back to its static, name-free text.
+        var (request, attempted, _) = BuildNotifications();
+        var admin = Guid.NewGuid();
+        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)), AddressIs());
+
+        await handler.HandleAsync(
+            ARequestedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.DataExport), CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal(string.Empty, a.ParameterValues));
+    }
+
     [Fact]
     public async Task Arrival_WithNoRoleHolders_RequestsNothingAndDoesNotThrow()
     {
         // An environment where nobody holds the role has nobody to tell. Retrying cannot grant it, so the
         // handler must complete — a throw here would jam the outbox row forever.
         var (request, attempted, _) = BuildNotifications();
-        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre()));
+        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre()), AddressIs());
 
         await handler.HandleAsync(
             ARequestedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.DataExport), CancellationToken.None);
@@ -198,7 +233,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
         var (request, attempted, _) = BuildNotifications();
         var admin = Guid.NewGuid();
         var requestId = Guid.NewGuid();
-        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)));
+        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)), AddressIs());
         var message = ARequestedMessage(Guid.NewGuid(), requestId, PrivacyRequestType.DataExport);
 
         await handler.HandleAsync(message, CancellationToken.None);
@@ -430,11 +465,11 @@ public sealed class PrivacyRequestNotificationHandlerTests
         var untold = PrivacyRequest.Request(subject, PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
         await new DataExportRequestedNotificationHandler(
-                AnAlerter(request, AdminsAre(Guid.NewGuid()), RepositoryHolding(told)))
+                AnAlerter(request, AdminsAre(Guid.NewGuid()), RepositoryHolding(told)), AddressIs())
             .HandleAsync(ARequestedMessage(subject.Value, told.Id.Value, PrivacyRequestType.DataExport), CancellationToken.None);
 
         await new DataExportRequestedNotificationHandler(
-                AnAlerter(request, AdminsAre(), RepositoryHolding(untold)))
+                AnAlerter(request, AdminsAre(), RepositoryHolding(untold)), AddressIs())
             .HandleAsync(ARequestedMessage(subject.Value, untold.Id.Value, PrivacyRequestType.DataExport), CancellationToken.None);
 
         Assert.NotNull(told.AdministratorsAlertedAtUtc);
@@ -473,10 +508,10 @@ public sealed class PrivacyRequestNotificationHandlerTests
 
         Assert.Equal(
             typeof(DataExportRequested).FullName,
-            new DataExportRequestedNotificationHandler(AnAlerter(request, admins)).EventType);
+            new DataExportRequestedNotificationHandler(AnAlerter(request, admins), AddressIs()).EventType);
         Assert.Equal(
             typeof(AccountDeletionRequested).FullName,
-            new AccountDeletionRequestedNotificationHandler(AnAlerter(request, admins)).EventType);
+            new AccountDeletionRequestedNotificationHandler(AnAlerter(request, admins), AddressIs()).EventType);
         Assert.Equal(
             typeof(PrivacyRequestCompleted).FullName,
             new PrivacyRequestCompletedNotificationHandler(request, AddressIs(), NullLogger<PrivacyRequestCompletedNotificationHandler>.Instance).EventType);
@@ -534,7 +569,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
     public async Task AnArrivalWithNoRequestId_IsRefusedByName()
     {
         var (request, _, _) = BuildNotifications();
-        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre(Guid.NewGuid())));
+        var handler = new DataExportRequestedNotificationHandler(AnAlerter(request, AdminsAre(Guid.NewGuid())), AddressIs());
         var payload = JsonSerializer.Serialize(new { ActorId = new { Value = Guid.NewGuid() } });
         var message = OutboxMessage.For(null, handler.EventType, payload, DateTimeOffset.UtcNow);
 

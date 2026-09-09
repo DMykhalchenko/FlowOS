@@ -802,8 +802,14 @@
   <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
     <value>Хтось записався на ваше заняття</value>
   </data>
+  <data name="Notifications.Type.BookingHostNotified.Templated" xml:space="preserve">
+    <value>{Name} записався(лася) на {ClassName}</value>
+  </data>
   <data name="Notifications.Type.BookingHostCancelled" xml:space="preserve">
     <value>Хтось скасував запис на ваше заняття</value>
+  </data>
+  <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
+    <value>{Name} скасував(ла) запис на {ClassName}</value>
   </data>
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>Неоплачене бронювання на вашому занятті скасовано</value>
@@ -811,8 +817,14 @@
   <data name="Notifications.Type.PrivacyExportRequested" xml:space="preserve">
     <value>Хтось попросив копію своїх даних</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportRequested.Templated" xml:space="preserve">
+    <value>{Name} попросив(ла) копію своїх даних</value>
+  </data>
   <data name="Notifications.Type.PrivacyDeletionRequested" xml:space="preserve">
     <value>Хтось попросив видалити акаунт</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRequested.Templated" xml:space="preserve">
+    <value>{Name} попросив(ла) видалити акаунт</value>
   </data>
   <data name="Notifications.Type.PrivacyExportCompleted" xml:space="preserve">
     <value>Ваш запит на копію даних виконано</value>
@@ -843,6 +855,9 @@
   </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Хтось надіслав відгук через публічну форму</value>
+  </data>
+  <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
+    <value>{Name} надіслав(ла) відгук через публічну форму</value>
   </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
@@ -1063,11 +1078,17 @@
   <data name="Email.privacy.export_requested.Body" xml:space="preserve">
     <value>Хтось попросив у FlowOS копію своїх даних. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, хто і коли попросив, і записати, що ви зробили.</value>
   </data>
+  <data name="Email.privacy.export_requested.Body.Templated" xml:space="preserve">
+    <value>{Name} попросив(ла) у FlowOS копію своїх даних. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, коли, і записати, що ви зробили.</value>
+  </data>
   <data name="Email.privacy.deletion_requested.Subject" xml:space="preserve">
     <value>Запит на видалення акаунта чекає на відповідь</value>
   </data>
   <data name="Email.privacy.deletion_requested.Body" xml:space="preserve">
     <value>Хтось попросив FlowOS видалити свій акаунт. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, хто і коли попросив, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Body.Templated" xml:space="preserve">
+    <value>{Name} попросив(ла) FlowOS видалити свій акаунт. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, коли, і записати, що ви зробили.</value>
   </data>
   <data name="Email.privacy.export_completed.Subject" xml:space="preserve">
     <value>Ваш запит на копію даних виконано</value>

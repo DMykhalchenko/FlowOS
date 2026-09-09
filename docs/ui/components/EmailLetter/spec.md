@@ -177,7 +177,9 @@ implementation detail: *the sentence and the header land together or neither doe
 
 All 20 emails the product sends. Every key appears exactly once. Counts measured on `main`
 2026-08-17: 18 keys in `SharedResource.resx` (42 entries = 18 Subject + 18 Body + 6 `.Body.Templated`)
-plus 2 in `PublicResource.resx`.
+plus 2 in `PublicResource.resx`. **Updated 2026-09-09 (#5502):** `privacy.export_requested` and
+`privacy.deletion_requested` gained a `.Body.Templated` each (44 entries now: 18 Subject + 18 Body + 8
+`.Body.Templated`) — the key count and the other four Templated bodies are unchanged.
 
 | Mood | Template key | Source | Notes |
 |---|---|---|---|
@@ -194,8 +196,8 @@ plus 2 in `PublicResource.resx`.
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is a parameter (`{DeadlineAt}`) since #4143; carries the fact block |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
 | | `collaboration.invited` | Shared | route of **its own** (`/practitioner/collaborations`) rather than via the `booking`/`waitlist` catch-all — as, since #4135, the two `payment.host_*` keys also have |
-| **5 ЧЕРГА** | `privacy.export_requested` | Shared | |
-| | `privacy.deletion_requested` | Shared | |
+| **5 ЧЕРГА** | `privacy.export_requested` | Shared | prose names the requester (`{Name}`, resolved as-of-now, degrading to "Someone" when the account no longer resolves) since #5502; still **no fact block** — the mood rule above, not an oversight |
+| | `privacy.deletion_requested` | Shared | same as above (`{Name}`), same reason |
 | | `privacy.export_pending_reminder` | Shared | |
 | | `privacy.deletion_pending_reminder` | Shared | |
 | | `payment.host_over_settled` | Shared | facts exist (`{Price}`, `{Name}`) but the mood suppresses the block — the unresolved credit lives in the order, not the letter |
