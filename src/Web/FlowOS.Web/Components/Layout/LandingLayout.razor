@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Navigation
 
 @* #4129 — this layout carries NO data-theme of its own. It used to force a flat washi light on
    anonymous visitors (#1990/#2233), which is not what either report asked for: #2233's own words
@@ -18,7 +19,11 @@
    The auth keys are anonymous-only: «Увійти»/«Почати» say nothing to a signed-in visitor who is
    halfway through a booking, which is a real state on this layout ([Authorize] on /s/.../book). *@
 <div class="lp-root">
-    <a class="lp-skip" href="#lp-main">@Localizer["PublicHeader.SkipToContent"]</a>
+    @* #5468 — the href carries the current path, not a bare "#lp-main" fragment. App.razor's
+       <base href="/"> is the document base a fragment-only reference resolves against, so on
+       /p/{slug} the browser read this link as /#lp-main and navigated to the marketing homepage:
+       a skip-to-content control that left the page it was meant to skip into. *@
+    <a class="lp-skip" href="@SkipHref">@Localizer["PublicHeader.SkipToContent"]</a>
     <header class="lp-nav washi-surface">
         <div class="lp-nav-inner">
             <a class="lp-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
@@ -42,15 +47,28 @@
             </nav>
         </div>
     </header>
-    <main id="lp-main">
+    @* tabindex="-1" makes the landmark programmatically focusable without putting it in the tab
+       order — skip-link.js focuses it on activation, because Blazor's same-page hash handling
+       preventDefault()s the browser's own fragment behaviour and only scrolls (#5468). *@
+    <main id="lp-main" tabindex="-1">
         @Body
     </main>
 </div>
 
 @code {
+    private const string MainLandmarkId = "lp-main";
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private bool _authenticated;
+
+    // Computed per render, never cached in a field: the layout instance is REUSED across a
+    // client-side navigation between two pages that share it, so a stale copy of this string IS the
+    // bug, one navigation later. The router re-renders the layout with the new @Body on every such
+    // navigation, which is what keeps this fresh — measured on a live click, /p/{slug} → /practitioners.
+    // PathAndQuery drops any fragment the current URL already carries, so activating the link twice
+    // does not accumulate one.
+    private string SkipHref => $"{new Uri(Navigation.Uri).PathAndQuery}#{MainLandmarkId}";
 
     protected override async Task OnInitializedAsync()
     {
