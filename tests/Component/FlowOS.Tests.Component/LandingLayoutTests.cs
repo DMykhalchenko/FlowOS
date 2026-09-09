@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -54,11 +55,79 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     [Fact]
     public void Wraps_The_Body_In_The_Skip_Link_Target()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/p/mira");
+
         var cut = RenderLayout(authenticated: false);
 
         // The skip link is useless without the landmark it names — assert the pair, not the link.
-        Assert.Equal("#lp-main", cut.Find("a.lp-skip").GetAttribute("href"));
+        Assert.Equal("/p/mira#lp-main", cut.Find("a.lp-skip").GetAttribute("href"));
         Assert.Contains("Page body", cut.Find("main#lp-main").TextContent);
+    }
+
+    // #5468 — a bare "#lp-main" is resolved against App.razor's <base href="/">, not against the
+    // current path, so on every non-root public page the skip link navigated to the marketing
+    // homepage instead of jumping to the landmark below it. The href has to name the page it is on.
+    [Theory]
+    [InlineData("http://localhost/p/mira", "/p/mira#lp-main")]
+    [InlineData("http://localhost/s/aikido-kyiv?lang=uk", "/s/aikido-kyiv?lang=uk#lp-main")]
+    [InlineData("http://localhost/practitioners#lp-main", "/practitioners#lp-main")]
+    [InlineData("http://localhost/", "/#lp-main")]
+    public void SkipLink_StaysOnTheCurrentPage(string url, string expected)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Equal(expected, cut.Find("a.lp-skip").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void SkipLink_FollowsClientSideNavigation()
+    {
+        // The layout instance is reused across routes under the same layout, so a href computed once
+        // at first render would keep pointing at whichever public page the visitor happened to enter
+        // on — the same broken destination this bug is about, one navigation later. The router
+        // re-renders the layout with the new @Body on such a navigation; this reproduces that pair
+        // (navigate, then re-render) rather than a mechanism of its own.
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("http://localhost/practitioners");
+
+        var cut = RenderLayout(authenticated: false);
+        Assert.Equal("/practitioners#lp-main", cut.Find("a.lp-skip").GetAttribute("href"));
+
+        navigation.NavigateTo("http://localhost/p/mira");
+        cut.FindComponent<LandingLayout>().Render(parameters => parameters
+            .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Another page body"))));
+
+        Assert.Equal("/p/mira#lp-main", cut.Find("a.lp-skip").GetAttribute("href"));
+        Assert.Contains("Another page body", cut.Find("main#lp-main").TextContent);
+    }
+
+    // #5468, the other half. Landing on the right URL is not the same as skipping: Blazor intercepts
+    // a same-page hash click, calls preventDefault() and only scrollIntoView()s, so the browser's own
+    // fragment behaviour — which moves the sequential-focus starting point — never runs. Measured
+    // live before the fix: after Enter on the link, focus was still ON the link and the next Tab
+    // landed back on the nav's wordmark. skip-link.js moves focus; tabindex="-1" is what lets it,
+    // without putting <main> into the tab order.
+    [Fact]
+    public void SkipLink_Target_IsProgrammaticallyFocusable()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Equal("-1", cut.Find("main#lp-main").GetAttribute("tabindex"));
+    }
+
+    [Fact]
+    public void App_LoadsTheScriptThatMovesFocusIntoTheLandmark()
+    {
+        // The JS half is load-bearing and invisible from this render: without it the link scrolls and
+        // skips nothing, which no assertion on the layout's own markup can see.
+        var app = File.ReadAllText(RepoFile("src/Web/FlowOS.Web/Components/App.razor"));
+        var script = File.ReadAllText(RepoFile("src/Web/FlowOS.Web/wwwroot/js/skip-link.js"));
+
+        Assert.Contains("js/skip-link.js", app);
+        Assert.Contains("a.lp-skip", script);
+        Assert.Contains(".focus()", script);
     }
 
     [Fact]
@@ -101,19 +170,22 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.DoesNotContain("HeadContent", layoutSource);
     }
 
-    private static string FindLandingLayoutSourcePath()
+    private static string FindLandingLayoutSourcePath() =>
+        RepoFile("src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
+
+    private static string RepoFile(string relativePath)
     {
         var current = AppContext.BaseDirectory;
         while (!string.IsNullOrWhiteSpace(current))
         {
-            var candidate = Path.Combine(current, "src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
+            var candidate = Path.Combine(current, relativePath);
             if (File.Exists(candidate))
                 return candidate;
 
             current = Directory.GetParent(current)?.FullName ?? string.Empty;
         }
 
-        throw new InvalidOperationException("Could not locate LandingLayout.razor.");
+        throw new InvalidOperationException($"Could not locate {relativePath}.");
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
