@@ -75,7 +75,7 @@
     }
 
     <form id="af" method="post" action="@FormAction" class="auth-fields">
-        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+        <input type="hidden" name="ReturnUrl" value="@_effectiveReturnUrl" />
         @if (!string.IsNullOrWhiteSpace(Invite))
         {
             <input type="hidden" name="Invite" value="@Invite" />
@@ -193,7 +193,7 @@
             @if (_sheetDetail == SheetDetail.Email)
             {
                 <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
-                    <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+                    <input type="hidden" name="ReturnUrl" value="@_effectiveReturnUrl" />
                     <FlowLineField Label="@Shared["Common.Email"]"
                                    Name="Email"
                                    Type="email"
@@ -221,7 +221,7 @@
                and this is the one place that can tell whether the authenticator exists. Server-side that
                is unknowable, which is why this is the only control here rendered dark and revealed. *@
             <button type="button" class="auth-prov" hidden data-passkey-optional data-passkey="sign-in"
-                    data-return-url="@ReturnUrl">
+                    data-return-url="@_effectiveReturnUrl">
                 <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
                 <span>@Localizer["SignIn.ContinueWithPasskey"]</span>
             </button>
@@ -321,6 +321,16 @@
     private BookingContext? _bookingContext;
     private string? _resolvedReturnUrl;
 
+    // #5523, found in review (Zenbook) — ReturnUrl is [SupplyParameterFromQuery], so under
+    // InteractiveServer it is RE-SUPPLIED on every SetParametersAsync, not just the first. Assigning to
+    // it directly (as OnInitializedAsync used to) is exactly the mistake #5448's own comment on
+    // OnParametersSetAsync already names for a different field: "an initialize-only load reads whatever
+    // the first render happened to carry and never sees a later value" — here it is worse, because the
+    // property is reset FROM the query on every later parameterization, silently discarding the default
+    // the moment any event triggers a re-render. This field is what the markup actually reads; ReturnUrl
+    // itself is never written to.
+    private string? _effectiveReturnUrl;
+
     private bool _sheetOpen;
     private SheetDetail _sheetDetail = SheetDetail.List;
     private bool _googleConfigured;
@@ -380,10 +390,13 @@
         }
     }
 
+    // #5523 — the default lands here too (GoogleChallengeUrl/FacebookChallengeUrl), deliberately:
+    // Google and Meta are reserve authenticators exactly like email/password under DEC-116, so a person
+    // who resolves this refusal through either one still lands where the number actually gets adopted.
     private string GoogleChallengeUrl =>
-        $"/account/google-challenge?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
+        $"/account/google-challenge?returnUrl={Uri.EscapeDataString(_effectiveReturnUrl ?? string.Empty)}";
     private string FacebookChallengeUrl =>
-        $"/account/facebook-challenge?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
+        $"/account/facebook-challenge?returnUrl={Uri.EscapeDataString(_effectiveReturnUrl ?? string.Empty)}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -397,15 +410,13 @@
         // go find on their own. Opened directly to it instead, the way HandleChangePhoneNumberStart's
         // own sibling controls are reached today: zero extra navigation.
         //
-        // ReturnUrl is defaulted to Settings' Security tab ONLY when the door carried none of its own —
-        // a booking ReturnUrl (#5448) is a real errand and must not be clobbered by a page that cannot
-        // tell the two apart from the query string alone.
+        // The ReturnUrl default itself is computed in OnParametersSetAsync (_effectiveReturnUrl) — this
+        // only decides whether the sheet starts open, which is a one-time initial-render decision and
+        // does not share ReturnUrl's re-supplied-on-every-render hazard.
         if (string.Equals(Error, "phone_held_by_another_sign_in", StringComparison.Ordinal))
         {
             _sheetOpen = true;
             _sheetDetail = SheetDetail.Email;
-            if (string.IsNullOrWhiteSpace(ReturnUrl))
-                ReturnUrl = "/me/settings?active=security";
         }
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
@@ -414,12 +425,29 @@
         _anyProviderConfigured = _googleConfigured || _facebookConfigured;
     }
 
+    // #5523 — computed on EVERY parameterization, not just the first: ReturnUrl is
+    // [SupplyParameterFromQuery] and Blazor re-supplies it (from the query, so back to whatever the URL
+    // says — usually nothing) on every SetParametersAsync under InteractiveServer, not only the initial
+    // load. A default written once in OnInitializedAsync would silently revert the moment any event
+    // triggers a re-render — recomputing here is what makes the default survive. Booking a real errand
+    // (#5448) is still never clobbered: the default applies only when ReturnUrl itself carries none.
+    private string? ComputeEffectiveReturnUrl() =>
+        string.Equals(Error, "phone_held_by_another_sign_in", StringComparison.Ordinal)
+            && string.IsNullOrWhiteSpace(ReturnUrl)
+            ? "/me/settings?active=security"
+            : ReturnUrl;
+
     // #5448 — resolved here rather than in OnInitializedAsync because ReturnUrl is a QUERY parameter: an
     // initialize-only load reads whatever the first render happened to carry and never sees a later value.
     // Guarded on the url itself so a re-parameterization that did not change it costs no second read.
     protected override async Task OnParametersSetAsync()
     {
-        // The code step never renders the line, so it never pays for the lookup either.
+        // Computed unconditionally, unlike the booking-context lookup below: the hidden ReturnUrl field
+        // renders in BOTH phases (the form wraps the code step too), so a code-phase-only computation
+        // would leave the code step posting the query's raw, un-defaulted value.
+        _effectiveReturnUrl = ComputeEffectiveReturnUrl();
+
+        // The code step never renders the booking-context line, so it never pays for the lookup either.
         if (_codePhase)
             return;
 

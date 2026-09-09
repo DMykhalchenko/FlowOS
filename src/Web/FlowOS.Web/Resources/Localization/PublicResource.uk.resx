@@ -3749,6 +3749,9 @@
   <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
     <value>Цей номер вже використовує інший акаунт.</value>
   </data>
+  <data name="SecuritySettings.Status.PhoneConfirmedByAnotherAccount" xml:space="preserve">
+    <value>Цей номер уже підтверджено на іншому акаунті. Напишіть нам, і ми обʼєднаємо їх.</value>
+  </data>
   <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
     <value>Не вдалося змінити номер. Спробуйте ще раз.</value>
   </data>

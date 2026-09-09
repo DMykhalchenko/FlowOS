@@ -3749,6 +3749,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
     <value>Another account already uses this number.</value>
   </data>
+  <data name="SecuritySettings.Status.PhoneConfirmedByAnotherAccount" xml:space="preserve">
+    <value>This number is already confirmed on another account. Write to us and we will merge them.</value>
+  </data>
   <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
     <value>The number could not be changed. Please try again.</value>
   </data>

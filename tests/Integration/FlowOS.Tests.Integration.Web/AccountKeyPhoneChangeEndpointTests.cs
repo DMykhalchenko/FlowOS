@@ -350,8 +350,10 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
     // AccountKeyPhoneChangeService requires the target number to be unfamiliar to the account, it
     // succeeds because Identity's own NormalizedUserName uniqueness check is the only thing standing
     // between "unclaimed" and "already somebody's key", and a merely-claimed number was never anybody's
-    // key. The negative half is asserted FIRST and is the one that matters: the claim alone, unconfirmed,
-    // must not have moved anything before the OTP is proved.
+    // key. The genuine negative half — a claim that is never proved cannot obtain the key — is its own
+    // test below (ClaimAloneWithoutProvingIt_...); the block right here is only the seed fixture's own
+    // premise, read back rather than assumed (found in review, Zenbook: asserting the fixture's state
+    // is not the same claim as asserting a failed attempt changed nothing).
     [Fact]
     public async Task AnEmailKeyedAccountWithAnUnconfirmedClaimedNumber_CanProveItAndAdoptItAsTheKey()
     {
@@ -390,6 +392,41 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
 
         // No manual SQL — the phone door would now resolve and sign this account in on that number.
         Assert.Equal(after.Id, (await users.FindByNameAsync(ClaimedNumber))!.Id);
+    }
+
+    // #5523's DoD, verbatim: "cannot obtain the key WITHOUT proving it". Found in review (Zenbook) —
+    // the sibling test above asserts the seed fixture's own pre-state, written moments earlier by
+    // SeedEmailKeyedAccountHoldingAsync; delete the guard under test there and it still passes. This is
+    // the actual control: a WRONG code on the exact same legacy account must leave it exactly as
+    // unkeyed as it started, not merely "not equal to the claimed number".
+    [Fact]
+    public async Task ClaimAloneWithoutProvingIt_CannotObtainTheKey()
+    {
+        const string Email = "legacy-unproven@example.com";
+        const string ClaimedNumber = "+380671111151";
+        var userId = await SeedEmailKeyedAccountHoldingAsync(Email, ClaimedNumber, Pw);
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", ClaimedNumber), ("CurrentPassword", Pw));
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+
+        // The real code was minted and sent — SoleCodeSentTo would find it — but this attempt guesses
+        // instead, exactly the shape of someone who merely CLAIMS the number without controlling it.
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", "000000")], pendingCookie);
+
+        Assert.Contains("error=", confirmResponse.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var after = await users.FindByIdAsync(userId.ToString());
+
+        Assert.Equal(Email, after!.UserName);
+        Assert.Equal(ClaimedNumber, after.PhoneNumber);
+        Assert.False(after.PhoneNumberConfirmed);
+        Assert.Null(await users.FindByNameAsync(ClaimedNumber));
     }
 
     // The endpoint 404s, and the assertion is on the LANDING rather than the status because
