@@ -359,7 +359,11 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380681119" + Random.Shared.Next(100, 999)));
+        var user = FlowOSUser.CreatePlatformUser(
+            // A throwaway key this helper immediately renames away from. It must be UNIQUE, not
+            // unpredictable — Random.Shared is neither needed nor allowed here (CA5394, and CI builds
+            // warnings-as-errors), so it counts instead of guessing.
+            AccountPhoneKey.Create($"+38068111{9000 + Interlocked.Increment(ref _sharerSeed):D4}"));
         var created = await users.CreateAsync(user, Password);
         Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
 
@@ -494,6 +498,8 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         client.DefaultRequestHeaders.Add("CF-Connecting-IP", $"198.51.100.{Interlocked.Increment(ref _callerSeed) % 250 + 1}");
         return client;
     }
+
+    private static int _sharerSeed;
 
     private static int _callerSeed;
 
