@@ -534,6 +534,11 @@
         // their own account, which signs in another way (an email-shaped UserName from before #5135).
         // Wording it as "taken" would be a lie to the one person who owns it, so it names the way out.
         "phone_held_by_another_sign_in" => Localizer["SignIn.Error.PhoneHeldByAnotherSignIn"].Value,
+        // #5520 — a THIRD situation, and the reason it is not folded into the line above: there the
+        // number is held by one account that signs in another way, and the way out is that other sign-in.
+        // Here it is held by TWO, so "sign in the other way" would send the person round a loop — the
+        // door genuinely cannot choose, and saying so is the only honest copy.
+        "phone_split_across_accounts" => Localizer["SignIn.Error.PhoneSplitAcrossAccounts"].Value,
         // #5201 — the register POST's own rejections. They used to travel as English SENTENCES and reach
         // the banner through the echo arm below; they are codes now, so the arm could go and Ukrainian
         // finally gets these five messages in Ukrainian.

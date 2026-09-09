@@ -2,6 +2,7 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Web.Account;
 
@@ -56,6 +57,25 @@ public sealed class ActorPhoneVerification : IActorPhoneVerification
 
         if (user.PhoneNumberConfirmed && user.PhoneNumber == verifiedPhone)
             return true;
+
+        // #5520 — refuse to write a number that is ANOTHER account's key. Without this the remarks above
+        // are true and still insufficient: the evidence really is the sharer's, but "this number is mine"
+        // and "this number is not already somebody's account key" are two claims, and Telegram vouches
+        // only for the first. Writing it anyway manufactures a CONFIRMED split — two accounts, both
+        // proving the same identifier — which the sign-in doors then refuse (#5520), and a phone-keyed
+        // account has no password to fall back on. So the write would hand any sharer a way to lock the
+        // rightful owner out of their only key. Refusing costs the sharer a support conversation;
+        // allowing it costs somebody else their account.
+        if (AccountPhoneKey.TryCreate(verifiedPhone, out var key)
+            && await _userManager.FindByNameAsync(key.Value).ConfigureAwait(false) is { } keyed
+            && keyed.Id != user.Id)
+        {
+            _logger.LogWarning(
+                "Phone verification for actor {ActorId} vouched for a number that is account "
+                + "{KeyedAccountId}'s own key; refusing to confirm it onto a second account (#5520)",
+                actorId, keyed.Id);
+            return false;
+        }
 
         // Assigned directly rather than through SetPhoneNumberAsync, which resets PhoneNumberConfirmed —
         // correct for a typed number, wrong for this one, and the two writes would race each other.

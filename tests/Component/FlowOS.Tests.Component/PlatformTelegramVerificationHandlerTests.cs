@@ -42,7 +42,7 @@ public sealed class PlatformTelegramVerificationHandlerTests
         var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
         signInRegistration
             .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(false));
+            .Returns(Task.FromResult(TelegramSignInOutcome.NotARegistration));
 
         var handler = new PlatformTelegramVerificationHandler(
             bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
@@ -301,7 +301,7 @@ public sealed class PlatformTelegramVerificationHandlerTests
         var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
         signInRegistration
             .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(true));
+            .Returns(Task.FromResult(TelegramSignInOutcome.Completed));
 
         var handler = new PlatformTelegramVerificationHandler(
             bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),

@@ -67,6 +67,13 @@ internal static class PlatformTelegramReplies
     internal const string NothingToConfirm =
         "Зараз немає входу, який чекає на підтвердження. Поверніться до FlowOS і почніть спочатку.";
 
+    // #5520 — one number, two accounts. The bot cannot choose between them and must not: picking
+    // would bind Telegram to whichever account happened to be keyed by the number, and Telegram is
+    // exactly the authenticator the person would then be told to use.
+    internal const string SplitAcrossAccounts =
+        "Цей номер зараз належить двом обліковим записам, тож ми не можемо самі обрати, у який вас "
+        + "впустити — це вирішує людина, а не бот. Напишіть нам, ми обʼєднаємо їх і збережемо все ваше.";
+
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
 }

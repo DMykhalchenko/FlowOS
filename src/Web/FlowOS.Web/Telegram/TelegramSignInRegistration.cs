@@ -16,10 +16,28 @@ namespace FlowOS.Web.Telegram;
 /// Telegram module must not reference Platform identity, so the host composes this.
 public interface ITelegramSignInRegistration
 {
-    /// <summary>Creates the account this Telegram user claimed a code for and resolves that code.
-    /// Returns false when there was no claim to complete — which is the ORDINARY case for a contact
-    /// shared by someone who is merely verifying a phone, not registering.</summary>
-    Task<bool> TryCompleteAsync(long telegramUserId, long chatId, string vouchedPhone, CancellationToken cancellationToken);
+    /// <summary>Creates the account this Telegram user claimed a code for and resolves that code.</summary>
+    /// <remarks>
+    /// #5520 — this used to return <c>bool</c>, and the refusal added for a split number had to borrow
+    /// <c>false</c>, which the caller reads as "not a registration" and answers by running ORDINARY phone
+    /// verification. That verification confirms the vouched number onto the bound account — so a refusal
+    /// expressed as <c>false</c> refused nothing and wrote the disputed number down as proved. Three
+    /// outcomes, because there are three: carry on, done, and stop.
+    /// </remarks>
+    Task<TelegramSignInOutcome> TryCompleteAsync(long telegramUserId, long chatId, string vouchedPhone, CancellationToken cancellationToken);
+}
+
+public enum TelegramSignInOutcome
+{
+    /// There was no claim to complete — the ORDINARY case for a contact shared by someone merely
+    /// verifying a phone. The caller carries on with verification.
+    NotARegistration,
+
+    /// The account was created or adopted and the code resolved; the person is signed in.
+    Completed,
+
+    /// Refused, and the caller must STOP rather than fall through to verification.
+    Refused,
 }
 
 public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
@@ -50,12 +68,12 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         _logger = logger;
     }
 
-    public async Task<bool> TryCompleteAsync(
+    public async Task<TelegramSignInOutcome> TryCompleteAsync(
         long telegramUserId, long chatId, string vouchedPhone, CancellationToken cancellationToken)
     {
         var code = await _codes.FindClaimedUnresolvedAsync(telegramUserId, cancellationToken).ConfigureAwait(false);
         if (code is null)
-            return false;
+            return TelegramSignInOutcome.NotARegistration;
 
         // The number Telegram vouched for is the key, and it must be canonical BEFORE anything is
         // created — an account whose key could not be parsed would be an account nobody can sign into.
@@ -65,7 +83,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         {
             _logger.LogWarning(
                 "Telegram vouched for a number that is not a usable account key; registration not completed");
-            return false;
+            return TelegramSignInOutcome.NotARegistration;
         }
 
         // #5397 — the key being taken is not a refusal, it is the OTHER case. DEC-116/117 make the phone
@@ -75,7 +93,41 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // needs a binding, registration needs a free key, and an existing account has neither — which
         // locked out every pre-existing account on prod the moment the phone door replaced the email one.
         if (await _userManager.FindByNameAsync(phoneKey.Value).ConfigureAwait(false) is { } existing)
-            return await AdoptAsync(existing, code, telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
+        {
+            // #5520 — the SAME question the guard below asks, asked before adopting, because a split that
+            // already exists never reaches it: this branch returns first. Fixing only the phone/OTP door
+            // would repeat this file's own history — #5401 gave this door the create-path guard and the
+            // other door went without it for weeks, which is the "duplicated by omission" the comment
+            // below is about. One door short is how that happened; it is not happening twice.
+            //
+            // Adopting into one of two accounts answering to one identifier is the worst available move:
+            // it would bind Telegram to whichever the key happens to name, and Telegram is precisely the
+            // authenticator the person would then be told to use.
+            var split = await AccountPhoneConflictLookup
+                .FindAsync(_userManager, phoneKey, excluding: existing.Id, cancellationToken)
+                .ConfigureAwait(false);
+
+            // Gated on CONFIRMED, and that is the whole difference between a split and a stale claim.
+            // Confirmed means the other account PROVED this number. Unconfirmed means it merely typed it
+            // — and Telegram has just vouched for the person holding it, which outranks a claim. Refusing
+            // on an unconfirmed claim would let anyone lock the rightful owner out of their only key by
+            // typing their number into a registration form, and a phone-keyed account has no password to
+            // fall back on (DEC-116). Same claim-versus-proof rule the create path below states.
+            if (split is { Confirmed: true })
+            {
+                _logger.LogWarning(
+                    "A Telegram sign-in vouched for a number held by BOTH account {ResolvedAccountId} "
+                    + "(keyed by it) and account {OtherAccountId}, which has CONFIRMED it. Refusing to "
+                    + "adopt either; the pair needs a deliberate merge (#5520)",
+                    existing.Id,
+                    split.AccountId);
+                return TelegramSignInOutcome.Refused;
+            }
+
+            return await AdoptAsync(existing, code, telegramUserId, chatId, cancellationToken).ConfigureAwait(false)
+                ? TelegramSignInOutcome.Completed
+                : TelegramSignInOutcome.NotARegistration;
+        }
 
         // #5400 — the lookup above sees only accounts KEYED by the phone, which since #5135 means
         // `UserName`. An account created BEFORE that keeps an email-shaped UserName while still holding
@@ -105,7 +157,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // and that one never had it, so the same defect stayed open at the second door while the first
         // was reported fixed. #5405 then made the comparison canonical rather than by stored spelling.
         var conflicting = await AccountPhoneConflictLookup
-            .FindAsync(_userManager, phoneKey, cancellationToken)
+            .FindAsync(_userManager, phoneKey, excluding: null, cancellationToken)
             .ConfigureAwait(false);
 
         if (conflicting is not null)
@@ -116,7 +168,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
                 + "account. That account predates #5135 and needs its UserName migrated to the phone key",
                 conflicting.AccountId,
                 conflicting.Confirmed);
-            return false;
+            return TelegramSignInOutcome.NotARegistration;
         }
 
         var user = FlowOSUser.CreatePlatformUser(phoneKey);
@@ -128,7 +180,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
             _logger.LogWarning(
                 "Creating an account from a Telegram sign-in failed: {Errors}",
                 string.Join("; ", created.Errors.Select(e => e.Description)));
-            return false;
+            return TelegramSignInOutcome.NotARegistration;
         }
 
         // Human-first Student, like every other sign-up door (#3225) — not a studio. Display name is the
@@ -158,7 +210,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
 
         await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        return TelegramSignInOutcome.Completed;
     }
 
     /// <summary>#5397 — gives an EXISTING phone-keyed account its first Telegram authenticator, using the

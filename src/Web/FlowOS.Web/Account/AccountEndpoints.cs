@@ -505,6 +505,48 @@ public static class AccountEndpoints
         var existing = await userManager.FindByNameAsync(phoneKey.Value);
         if (existing is not null)
         {
+            // #5520 — the same question the create path below asks, asked here too, because a SPLIT that
+            // already exists is invisible to the create path: it never runs. Measured on prod 2026-09-09,
+            // one number carried both a phone-keyed shell and the person's real email-keyed account, and
+            // this branch signed them into the shell — silently, with their Telegram binding, email,
+            // password and history sitting on the other account. Nothing anywhere reported it; the door
+            // succeeded, so the browser had nothing to show and the person read it as "the code never
+            // came".
+            //
+            // The pair could only be created before #5403's guard existed (it landed 2026-09-08 20:38
+            // +0300; the prod pair was created 18:45 the same evening), so this is not a second guard
+            // against the same hole — the hole is shut. It is the case that guard cannot reach: the
+            // damage it now prevents was already done, and nothing was watching for it.
+            //
+            // Refusing rather than adopting, for exactly the reason the create path states below: which
+            // of the two accounts is the person's is not a question a door can answer from an OTP. But
+            // the error is its OWN code rather than reusing phone_held_by_another_sign_in, because the
+            // remedy differs — that one asks for a UserName migration, this one for a merge, and giving
+            // both the same words would hide the difference from whoever reads the logs next.
+            var split = await AccountPhoneConflictLookup
+                .FindAsync(userManager, phoneKey, excluding: existing.Id, ct)
+                .ConfigureAwait(false);
+
+            // Gated on CONFIRMED. Confirmed means the other account PROVED this number; unconfirmed means
+            // it merely typed it, and the OTP just spent above outranks a claim. Refusing on a claim
+            // would let anyone lock the rightful owner out of their ONLY key — a phone-keyed account has
+            // no password to fall back on (DEC-116) — by typing their number into a registration form.
+            if (split is { Confirmed: true })
+            {
+                ctx.RequestServices.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("FlowOS.Web.Account.PhoneDoor")
+                    .LogWarning(
+                        "The phone door resolved account {ResolvedAccountId} by its key, but account "
+                        + "{OtherAccountId} has CONFIRMED it too. Refusing rather than signing into one "
+                        + "of two accounts answering to one identifier; the pair needs a deliberate "
+                        + "merge (#5520)",
+                        existing.Id,
+                        split.AccountId);
+
+                return Results.Redirect(PhoneDoorUrl(
+                    error: "phone_split_across_accounts", returnUrl: pending.ReturnUrl));
+            }
+
             // The number resolves to an account — so this was a SIGN-IN, and the person never had to
             // declare which of the two they were doing.
             await signInManager.SignInAsync(existing, isPersistent: false);
@@ -525,7 +567,7 @@ public static class AccountEndpoints
         // personal data. Refusing is recoverable and says so out loud; the migration those accounts
         // need is deliberate work, not something a door does opportunistically.
         var conflicting = await AccountPhoneConflictLookup
-            .FindAsync(userManager, phoneKey, ct)
+            .FindAsync(userManager, phoneKey, excluding: null, ct)
             .ConfigureAwait(false);
 
         if (conflicting is not null)
@@ -1157,6 +1199,26 @@ public static class AccountEndpoints
             // no code was ever sent, which means no account carries this number, and
             // `auth.phone_otp_attempts_exceeded` leaks the same fact one step later — an unregistered
             // number can never reach it. So the collapse covers all of them, not only the obvious one.
+            return Results.Redirect(codeStep);
+        }
+
+        // #5520 — the THIRD door that signs a person in on a proved number, and it has to ask the same
+        // question as the other two: guarding the sign-in door while leaving this one open is not a
+        // narrower fix, it is a working bypass of it. Same CONFIRMED gate, same reason.
+        var recoverySplit = await AccountPhoneConflictLookup
+            .FindAsync(userManager, phoneKey, excluding: user.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (recoverySplit is { Confirmed: true })
+        {
+            ctx.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("FlowOS.Web.Account.PhoneRecovery")
+                .LogWarning(
+                    "Phone recovery resolved account {ResolvedAccountId} by its key, but account "
+                    + "{OtherAccountId} has confirmed that number too. Refusing (#5520)",
+                    user.Id,
+                    recoverySplit.AccountId);
+
             return Results.Redirect(codeStep);
         }
 
