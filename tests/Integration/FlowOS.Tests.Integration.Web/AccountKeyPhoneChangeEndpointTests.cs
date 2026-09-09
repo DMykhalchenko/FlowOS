@@ -193,6 +193,79 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.Equal(takenKey.Value, (await userManager.FindByIdAsync(takenUserId.ToString()))!.UserName);
     }
 
+    // Zenbook's question on #5523's review, verified rather than argued from the code alone (per
+    // AGENTS.md → Evidence): AccountKeyPhoneChangeService sets PhoneNumber/PhoneNumberConfirmed on the
+    // tracked entity BEFORE calling SetUserNameAsync, unlike ActorPhoneVerification.ConfirmAsync (#5520),
+    // which the sharer-vouches-a-number path now explicitly refuses to write onto another account's key.
+    // The two fields here are NOT written through that guard — they are written through Identity's own
+    // SetUserNameAsync, which is exactly why this needs its own proof: does a validation failure on the
+    // USERNAME half also leave the PHONE half unwritten?
+    //
+    // It does, and by construction rather than accident: SetUserNameAsync's own UpdateUserAsync runs
+    // ValidateUserAsync (which is what raises DuplicateUserName) BEFORE calling Store.UpdateAsync — so a
+    // failing username validation never reaches SaveChanges at all, and the PhoneNumber/PhoneNumberConfirmed
+    // already assigned on the SAME tracked entity are still only in-memory when this returns. That is the
+    // "one persisting UpdateAsync call" the service's own comment names: three fields, one SaveChanges,
+    // so a rejection of any one of them rejects all three together.
+    //
+    // The race this simulates: Account B starts a change to a number that is free AT SEND TIME (passing
+    // HandleChangePhoneNumberStart's own pre-check), and only BETWEEN send and confirm does a different
+    // account (Account A) claim that number as ITS key — exactly the shape #5520 protects the SIGN-IN
+    // doors against, asked here of the WRITE door instead.
+    [Fact]
+    public async Task Confirm_WhenTheTargetNumberIsClaimedByAnotherAccountBetweenSendAndConfirm_WritesNeitherFieldOnTheCaller()
+    {
+        var (userId, ownKey) = await SeedUserAsync("racing-write", password: Pw);
+        const string ContestedNumber = "+380671111160";
+
+        // The BEFORE snapshot, read back rather than assumed from the seed call: SeedUserAsync always
+        // confirms the account's OWN number (it has to, to make the account phone-keyed at all), so
+        // "PhoneNumberConfirmed" is true on B before the race starts — asserting it stays FALSE afterward
+        // would pass or fail for the wrong reason. What must not move is this exact snapshot.
+        using (var before = _factory.Services.CreateScope())
+        {
+            var precheck = await before.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>()
+                .FindByIdAsync(userId.ToString());
+            Assert.Equal(ownKey.Value, precheck!.PhoneNumber);
+            Assert.True(precheck.PhoneNumberConfirmed);
+        }
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", ContestedNumber), ("CurrentPassword", Pw));
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var code = SoleCodeSentTo(AccountPhoneKey.Create(ContestedNumber));
+
+        // Somebody else claims the SAME number as their own key while B's code sits unconfirmed —
+        // seeded directly, the same way AccountKeyPhoneChangeEndpointTests' own SeedUserAsync would, to
+        // land it between B's send and confirm without driving a second HTTP round trip.
+        var (_, contestedKey) = await SeedUserAsync("claims-it-first", password: Pw, phone: ContestedNumber);
+        Assert.Equal(ContestedNumber, contestedKey.Value);
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+
+        Assert.Contains("error=phone_number_taken", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var after = await userManager.FindByIdAsync(userId.ToString());
+
+        // The claim under test: B's own record is EXACTLY what it was before the race, not merely
+        // "not the contested number". A partial write that left PhoneNumber/PhoneNumberConfirmed at
+        // their prior (correct, confirmed) values would pass a "!= ContestedNumber" check while still
+        // having executed a write nobody asked for and nothing refused.
+        Assert.Equal(ownKey.Value, after!.UserName);
+        Assert.Equal(ownKey.Value, after.PhoneNumber);
+        Assert.True(after.PhoneNumberConfirmed);
+
+        // Control: the OTHER account still legitimately holds the number, untouched by B's failed attempt.
+        var stillKeyed = await userManager.FindByNameAsync(ContestedNumber);
+        Assert.NotNull(stillKeyed);
+        Assert.True(stillKeyed!.PhoneNumberConfirmed);
+    }
+
     // The gap-closer DEC-126 ruling 3 relies on: confirm must not be reachable without send's own
     // password check having run first IN THIS BROWSER. No cookie at all is the simplest case of that.
     [Fact]
@@ -335,12 +408,13 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.StartsWith("/error/404", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
-    private async Task<(Guid UserId, AccountPhoneKey Key)> SeedUserAsync(string seed, string? password)
+    private async Task<(Guid UserId, AccountPhoneKey Key)> SeedUserAsync(
+        string seed, string? password, string? phone = null)
     {
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var key = SeedPhones.For(seed);
+        var key = phone is null ? SeedPhones.For(seed) : AccountPhoneKey.Create(phone);
         var user = FlowOSUser.CreatePlatformUser(key);
         user.PhoneNumberConfirmed = true;
         var created = password is null
