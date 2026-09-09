@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -10,8 +11,28 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepository
 {
     private readonly PractitionerDbContext _db;
+    private readonly IInternalActorDirectory _internalActors;
 
-    public EfPractitionerProfileRepository(PractitionerDbContext db) => _db = db;
+    public EfPractitionerProfileRepository(PractitionerDbContext db, IInternalActorDirectory internalActors)
+    {
+        _db = db;
+        _internalActors = internalActors;
+    }
+
+    // #5423 — the platform's own accounts carry ordinary profiles, so every LIST read here has to exclude
+    // them; a service account is not a practitioner anyone can book.
+    //
+    // The exclusion lives at the repository rather than in each handler because there are four list reads
+    // and they do not share a caller — the directory, the sitemap, the feed's discipline rows and its
+    // undeclared-teacher fallback each arrive by their own route. A rule enforced at four call sites is a
+    // rule that holds until the fifth is written.
+    //
+    // The single-profile reads (FindAsync/FindByActorAsync/FindBySlugAsync) are deliberately NOT filtered:
+    // they answer "who is this", asked by something that already holds the identifier — an operator
+    // opening the moderation route, or the account itself. Blanking those would hide the account from the
+    // very surfaces used to manage it.
+    private async Task<IReadOnlyList<PlatformActorId>> InternalActorsAsync(CancellationToken cancellationToken)
+        => [.. await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false)];
 
     public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken)
         => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -31,7 +52,10 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     public async Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
         string disciplineName, int skip, int take, CancellationToken cancellationToken)
     {
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
+
         var profiles = await _db.PractitionerProfiles
+            .Where(p => !internalActors.Contains(p.ActorId))
             .OrderBy(p => p.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -54,8 +78,12 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     {
         if (actorIds.Count == 0) return [];
 
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
+
         return await _db.PractitionerProfiles
-            .Where(p => actorIds.Contains(p.ActorId) && p.Status == PractitionerStatus.Active)
+            .Where(p => actorIds.Contains(p.ActorId)
+                        && !internalActors.Contains(p.ActorId)
+                        && p.Status == PractitionerStatus.Active)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
@@ -66,8 +94,10 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         // provider throws — the defect that made /sitemap.xml answer 500 for as long as #3658 lasted.
         // The property itself IS the column and projects fine; `.Value` is read in memory afterwards.
         // `Status` has no converter, so that half of the predicate runs in SQL.
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
+
         var rows = await _db.PractitionerProfiles
-            .Where(p => p.Status == PractitionerStatus.Active)
+            .Where(p => p.Status == PractitionerStatus.Active && !internalActors.Contains(p.ActorId))
             .Select(p => new { p.ActorId, p.Slug })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -96,8 +126,10 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         // Disciplines is stored as JSONB — EF Core cannot translate .Contains() on a
         // captured IReadOnlyList inside a JSONB-owned collection query. Load active
         // profiles first, then apply discipline/element filters in memory.
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
+
         var active = await _db.PractitionerProfiles
-            .Where(p => p.Status == PractitionerStatus.Active)
+            .Where(p => p.Status == PractitionerStatus.Active && !internalActors.Contains(p.ActorId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -171,6 +172,28 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.DoesNotContain($"{BaseUrl}/p/kateryna-suspended", _locations);
     }
 
+    // #5423 — the two halves of this pair must be read together; either alone passes for the wrong reason.
+    [Fact]
+    public void Does_not_advertise_a_practitioner_profile_belonging_to_an_internal_account()
+    {
+        // A service account that went through onboarding is Active and correctly slugged, so every filter
+        // the sitemap had before this change waved it through. #4859/#4888 shipped a manual suspension
+        // path for exactly this and the accounts were still public a week later — a remedy that needs
+        // someone to remember it is not one.
+        Assert.DoesNotContain($"{BaseUrl}/p/flowos-harness", _locations);
+    }
+
+    [Fact]
+    public void Still_advertises_a_real_person_whose_address_shares_the_service_accounts_domain()
+    {
+        // THE NEGATIVE CASE, and the reason the marker exists at all. This profile's account is
+        // `host@flowos.in.ua` — the shape of the reference studio's host on production, a real person at
+        // the same domain as two service accounts. Any implementation that reaches for the address
+        // instead of the marker hides them, and hiding a real teacher is a worse defect than the one
+        // being fixed. This assertion is what makes that regression impossible to reintroduce quietly.
+        Assert.Contains($"{BaseUrl}/p/oksana-host", _locations);
+    }
+
     [Fact]
     public void Does_not_advertise_an_actor_page_whose_author_is_not_active()
         => Assert.DoesNotContain($"{BaseUrl}/p/borys-draft/pages/chernetka-avtora", _locations);
@@ -192,11 +215,22 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         var annaActor = PlatformActorId.New();
         var borysActor = PlatformActorId.New();
 
+        // #5423 — the accounts behind the internal/real pair below. Both are real rows in AspNetUsers on
+        // the same email domain; the ONLY difference between them is the marker, which is the whole claim
+        // under test. The actor id IS the account id, which is what lets a mark on the account reach a
+        // profile in another module.
+        var harnessActor = await AddAccountAsync(
+            world, "browser-tests@flowos.in.ua", "+380501110001", internalReason: "E2E browser harness");
+        var hostActor = await AddAccountAsync(
+            world, "host@flowos.in.ua", "+380501110002", internalReason: null);
+
         await using (var practitioner = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>()))
         {
             practitioner.PractitionerProfiles.Add(ActiveProfile(annaActor, "Anna Yoga", "anna-yoga"));
             practitioner.PractitionerProfiles.Add(DraftProfile(borysActor, "Borys Draft", "borys-draft"));
             practitioner.PractitionerProfiles.Add(SuspendedProfile("Kateryna Suspended", "kateryna-suspended"));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(harnessActor, "FlowOS Harness", "flowos-harness"));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(hostActor, "Oksana Host", "oksana-host"));
             await practitioner.SaveChangesAsync();
         }
 
@@ -229,6 +263,22 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
 
             await platformPages.SaveChangesAsync();
         }
+    }
+
+    // #5423 — a real account row, marked or not, returning the actor id its profile is keyed by.
+    private static async Task<PlatformActorId> AddAccountAsync(
+        ScenarioWorld world, string email, string phone, string? internalReason)
+    {
+        await using var platform = new PlatformDbContext(world.OptionsFor<PlatformDbContext>());
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(phone), email);
+        if (internalReason is not null)
+            user.MarkInternal(internalReason);
+
+        platform.Users.Add(user);
+        await platform.SaveChangesAsync();
+
+        return PlatformActorId.From(user.Id);
     }
 
     private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));

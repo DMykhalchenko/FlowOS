@@ -235,4 +235,61 @@ public sealed class FlowOSUserTests
 
         Assert.Equal("nina@example.com", user.Email);
     }
+
+    // #5423 — the marker that says an account is not a person.
+
+    [Fact]
+    public void NewUser_IsNotInternal()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        Assert.Null(user.InternalAccountReason);
+        Assert.False(user.IsInternal);
+    }
+
+    [Fact]
+    public void MarkInternal_RecordsTheReasonAndMarksTheAccount()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "browser-tests@flowos.in.ua");
+
+        user.MarkInternal("E2E browser harness");
+
+        Assert.Equal("E2E browser harness", user.InternalAccountReason);
+        Assert.True(user.IsInternal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MarkInternal_WithoutAReason_Throws(string blank)
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "browser-tests@flowos.in.ua");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkInternal(blank));
+
+        Assert.Equal("user.internal_account_reason_required", ex.Message);
+        Assert.False(user.IsInternal);
+    }
+
+    [Fact]
+    public void ClearInternal_ReturnsTheAccountToBeingSomeones()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "contacts@flowos.in.ua");
+        user.MarkInternal("public contact mailbox");
+
+        user.ClearInternal();
+
+        Assert.Null(user.InternalAccountReason);
+        Assert.False(user.IsInternal);
+    }
+
+    // The account this whole design exists to NOT catch: a real person whose address sits on the same
+    // domain as the service accounts. Nothing about the address may mark them.
+    [Fact]
+    public void AnAccountOnTheServiceDomain_IsNotInternalByVirtueOfItsAddress()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "syntez@flowos.in.ua");
+
+        Assert.False(user.IsInternal);
+    }
 }

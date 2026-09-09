@@ -344,6 +344,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("InternalAccountReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("internal_account_reason");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -388,6 +393,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InternalAccountReason")
+                        .HasDatabaseName("ix_aspnetusers_internal_account_reason")
+                        .HasFilter("internal_account_reason IS NOT NULL");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()

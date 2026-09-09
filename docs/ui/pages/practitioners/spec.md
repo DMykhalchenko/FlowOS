@@ -60,7 +60,9 @@ a Web-layer client exactly as `/p/{Slug}` and `/s/{Slug}/classes` do:
 - **Platform-scoped, not tenant-scoped** (`PractitionerDbContext` has no `TenantId` filter —
   `PractitionerProfile` is `IPlatformOwned`), which is what makes a cross-studio directory legitimate
   at all. Only `Status == Active` profiles are returned
-  (`EfPractitionerProfileRepository.SearchAsync:44`).
+  (`EfPractitionerProfileRepository.SearchAsync:44`), and since #5423 profiles belonging to an
+  **internal account** are excluded too — in the same SQL predicate, not afterwards, so the candidate
+  window is not silently under-filled the way the Studios section's is (*Discrepancies / backlog*).
 
 ### What the page deliberately does NOT use
 
@@ -334,6 +336,12 @@ measurement: on production 2026-09-02 the catalog listed **3** practitioner prof
 service accounts. A catalog is the evidence a teacher uses to judge whether the platform is real, and
 this one is thin precisely because supply has no funnel. Sending them away to find one elsewhere
 assumes they will look.
+
+**Since #5423 the catalog no longer lists service accounts at all**, which sharpens that measurement
+rather than retiring it: of the 3 profiles counted on 2026-09-02, the 2 internal ones are now excluded
+by `IInternalActorDirectory` (see `docs/architecture/authorization-model.md` → *Internal accounts*), so
+the catalog a visiting teacher judges the platform by is thinner still. The argument for a supply-side
+affordance is the stronger for it — the rows that remain are all real people.
 
 **Shape.** A single closing strip after BOTH sections: one line of copy and one secondary key. Not a
 banner, not a sticky CTA, not a card, and not a new route.

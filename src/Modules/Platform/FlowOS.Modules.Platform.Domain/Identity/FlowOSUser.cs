@@ -68,6 +68,28 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // semantics and gates no booking/enrollment path.
     public SocialMediaLink? SocialMediaLink { get; private set; }
 
+    // #5423 — THIS ACCOUNT IS NOT A PERSON. Null for everyone real, which is almost every row; a
+    // non-empty reason means the platform itself operates this account (the E2E harness, an operator
+    // login, the mailbox behind a public address).
+    //
+    // It is one nullable field rather than a bool beside a reason because the pair has an unusable
+    // fourth state — marked internal with no reason given — and a marker nobody can explain is how the
+    // next person talks themselves into removing it. Presence IS the mark.
+    //
+    // It is NOT derived from the address, deliberately. `syntez@flowos.in.ua` is the reference studio's
+    // host: a real person on the same domain as two service accounts. A domain rule would hide them,
+    // which is worse than the defect it would fix, and this field exists so nobody has to reach for one.
+    //
+    // It is also NOT `Status.Suspended`. Suspension is a moderation ACTION someone must remember to
+    // take, and #4859/#4888 shipped exactly that path — the same two accounts were still public a week
+    // after it merged. This says what the account IS, so every listing surface can exclude it without
+    // anyone intervening.
+    public string? InternalAccountReason { get; private set; }
+
+    // Reading nothing else about the account: an internal account is internal because it is operated by
+    // the platform, not because of its address, its roles, or its profile status.
+    public bool IsInternal => InternalAccountReason is not null;
+
     private FlowOSUser() { }
 
     // #5135 — THE PHONE IS THE ACCOUNT KEY, and the email is not (DEC-116/DEC-117). `UserName` carries
@@ -164,6 +186,21 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     // The retention ends with the purpose that justified it.
     public void ClearFacebookDeauthorization() => DeauthorizedFacebookUserId = null;
+
+    // #5423 — a blank reason would be a mark nobody can account for, which is the one shape this field
+    // is designed not to have. Same argument as SetAvatar's empty ref: the verb refuses it rather than
+    // storing a sentinel.
+    public void MarkInternal(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("user.internal_account_reason_required");
+
+        InternalAccountReason = reason;
+    }
+
+    // An account can stop being the platform's — a mailbox handed to a real person, say. Clearing is its
+    // own verb so the intent is in the call.
+    public void ClearInternal() => InternalAccountReason = null;
 
     // #4789 — additive-only: no presence requirement, well-formedness is the VO's own job.
     public void SetSocialMediaLink(SocialMediaLink link) => SocialMediaLink = link;
