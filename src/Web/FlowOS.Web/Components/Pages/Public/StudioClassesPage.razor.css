@@ -503,7 +503,14 @@
         flex-shrink: 0;
     }
 
+    /* #5470 code review — `position: relative` + a z-index ABOVE `.cls-filter-catch` (60): a
+       non-positioned element always paints below a positioned one in the same stacking context
+       regardless of DOM order, so with no position/z-index here the OPEN filter's full-viewport catch
+       painted over every OTHER filter's trigger — clicking Discipline while Instructor was open hit
+       the catch first (closing Instructor) instead of opening Discipline, reading as unresponsive. */
     .cls-filter-trigger {
+        position: relative;
+        z-index: 62;
         display: flex;
         align-items: center;
         gap: 6px;
