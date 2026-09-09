@@ -124,7 +124,7 @@ hard rule for this page:
 [section "Sessions": vertical ClassCard list]      ← bookable sessions
 [section "Where I teach": studio labels]           ← collaborating studios
 [spacer]
-[STICKY bottom CTA — "Book a session", bounded-width dock-plate (component-canon §4a), safe-area — present only while the Sessions region has content]
+[STICKY bottom CTA — "Записатись: <soonest session>", bounded-width dock-plate (component-canon §4a), safe-area — present only while the Sessions region has content; books that session (#5495)]
 ```
 
 Component reuse (all from `archetypes.md` §3): `ClassCard` for each session,
@@ -152,7 +152,53 @@ studios right. CTA returns to bounded width.
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
-| Primary CTA | "Book a session" — a standalone foot-action dock-plate (component-canon §4a) that scrolls the Sessions region into view; the row itself, not the CTA, routes into `/s/{tenantSlug}/book/{slotId}` (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly). Absent entirely when Sessions has none. | — |
+| Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
+
+### Primary CTA — why it books the soonest session instead of scrolling (#5495)
+
+Owner ruling, 2026-09-09: *«Кнопка "Записатись на заняття" просто якорит список занятий. Т.е
+бесполезна. Нужно довести ее до состояния где она действительно инициирует запись.»*
+
+**The reasoning that is struck through above was defended by an analogy that does not hold.** Measured
+in the code, not inferred:
+
+| Page | CTA | What it does |
+|---|---|---|
+| `/s/{Slug}` | `StudioPublicHomePage.razor` | `<a href="/s/{Slug}/classes">` — **navigates** to a separate list page |
+| `/p/{Slug}` | `PractitionerPublicProfilePage.razor` (before this change) | `<a href="/p/{Slug}#pub-sessions">` — **anchors** into a region of the page already on screen |
+
+Both honoured «choosing the class stays the visitor's step». Only one of them was an action: the studio
+CTA takes the visitor somewhere they were not, the practitioner CTA moved the scroll position on a page
+they were already reading. **The shared principle was never what separated the two — the absence of a
+`/p/{Slug}/sessions` list page was**, and citing the studio CTA as the precedent hid that.
+
+What the reversal does, and what it does **not** concede:
+
+- **It books the soonest session.** The Sessions projection is already `OrderBy(StartUtc)` and capped at
+  20 (`GetUpcomingClassesByInstructorAsync`), so the pick is its first row — no new query, no new
+  surface.
+- **The pick is never silent.** «Записатись на заняття» above a list of ten of them is the trap the
+  ruling names; the label carries the session it books, so the CTA cannot promise more than it does.
+  This is the whole reason option 1 was survivable — a one-tap CTA that does not say *which* class
+  would have replaced a useless button with a dishonest one.
+- **The visitor still chooses — one step later, not never.** `/s/{tenantSlug}/book/{slotId}` is a
+  detail-and-confirm page, not a completed booking, and the full Sessions list stays directly beneath
+  the CTA for anyone who wanted Thursday. The old principle survives; what changed is that the CTA now
+  *starts* the flow rather than pointing at it.
+
+Rejected, and why, so neither is re-proposed:
+
+- **A booking sheet listing the sessions** — it would duplicate, in an overlay, the list already sitting
+  a few hundred pixels below it **on the same page**. A sheet earns its cost where the content is not
+  already on screen; here it is.
+- **Relabelling to «Переглянути заняття»** — honest, and the cheapest option, but it describes a
+  non-action. The ruling above asks for an action.
+
+**`s/[Slug]` is deliberately NOT changed here.** Its CTA is already navigation, and giving a studio's
+front door a "book the soonest class" key is a decision about a different surface with states this page
+has no equivalent for — the `#3745` booking-acceptance gate and the "no bookable slots, but classes
+exist" row, both of which that spec resolves by keeping the CTA and changing its words. Tracked as
+**#5511**; until it is ruled on, the two storefronts diverge knowingly rather than silently.
 
 ### Сторінки — why this region, and why not a toolbar key (#3720)
 
@@ -263,7 +309,7 @@ practitioner's upcoming **Intents (Намір)**, folding them into the follower
 | State | Trigger | Behaviour |
 |-------|---------|-----------|
 | Loading | Initial fetch | Shell + hero skeleton + session-list skeleton. Transient motion only (loading-and-progress-spec.md); respects reduced-motion. |
-| Ready | Profile Active, sessions available | Full layout, sticky CTA enabled. |
+| Ready | Profile Active, sessions available | Full layout, sticky CTA enabled — labelled with, and routing into, the soonest session (#5495). |
 | No sessions | Profile Active, no upcoming bookable sessions | Sessions section shows empty state ("No upcoming sessions — check back soon"); CTA absent (same posture as the Sessions region itself — no heading, no disabled control). |
 | Pre-Намір / not found | Slug resolves to a profile that is Draft, Suspended, or non-existent | Public page does **not** render profile data — a real navigation never reaches it: **#3719** — `PublicSurfaceExistenceMiddleware` resolves the same Active check BEFORE the request reaches this page and answers with the shared public-404 body + a real `404` status (was `200`) itself. Do not leak existence of a non-discoverable profile. |
 | Suspended | Profile `Suspended` after being public | Treated as not found publicly (404, both body and status — #3719); no partial render. |
@@ -305,6 +351,7 @@ discoverable, and the page must not confirm it exists.
 - Add the **discipline-tag chip** component to `component-catalog.md`.
 - ~~Wire session actions into `/book/{sessionId}`.~~ **Done (#4087)** — Sessions region rows link to `/s/{tenantSlug}/book/{slotId}`; `ClassCard` reuse is still open.
 - ~~Build the sticky bottom "Book a session" CTA.~~ **Done (#5452)** — standalone foot-action dock-plate (component-canon §4a), present only while Sessions has content.
+- ~~Make the CTA initiate a booking rather than scroll to the list.~~ **Done (#5495)** — routes into the soonest session and names it in the label; see *Primary CTA — why it books the soonest session instead of scrolling* above. `s/[Slug]`'s own CTA left to **#5511**.
 - ~~Reserve a follow/notify affordance for the no-sessions state (no implementation).~~ **Done (#2189)** — Follow/Unfollow toggle in the `pub-plate` toolbar (see *Follow action* above).
 - Add `/p/{slug}` share + Open Graph metadata.
 

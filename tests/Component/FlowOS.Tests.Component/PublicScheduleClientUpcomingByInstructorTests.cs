@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #5495 — GetUpcomingClassesByInstructorAsync's ORDER is now load-bearing, and nothing asserted it.
+// The practitioner page's sticky CTA books `_sessions[0]` and prints that session's own date-time in
+// its label, so a list that arrives in any other order does not fail: it books the wrong class and
+// says the wrong time, with equal confidence, and no test or exception anywhere notices.
+//
+// The repository is deliberately made to return the slots in the WRONG order — that is what a
+// database with no ORDER BY does, and returning them already sorted would let this test pass with the
+// client's own OrderBy deleted.
+public sealed class PublicScheduleClientUpcomingByInstructorTests
+{
+    [Fact]
+    public async Task UpcomingClasses_AreOrderedByStart_EvenWhenTheRepositoryIsNot()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", "syntez");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        instructor.LinkActor(actor);
+
+        var inThreeDays = Slot(tenant.Id, instructor.Id, "Пізня", DateTimeOffset.UtcNow.AddDays(3));
+        var tomorrow = Slot(tenant.Id, instructor.Id, "Найближча", DateTimeOffset.UtcNow.AddDays(1));
+        var inTwoDays = Slot(tenant.Id, instructor.Id, "Середня", DateTimeOffset.UtcNow.AddDays(2));
+
+        using var harness = new Harness(tenant, [inThreeDays, tomorrow, inTwoDays], instructor);
+
+        var sessions = await harness.Client.GetUpcomingClassesByInstructorAsync(actor.Value, CancellationToken.None);
+
+        // The positive control lives in the same assertion: three rows came back, so an ordering that
+        // "matches" cannot be a list the harness never populated.
+        Assert.Equal(["Найближча", "Середня", "Пізня"], sessions.Select(s => s.Title));
+        Assert.Equal(tomorrow.Id.Value, sessions[0].SlotId);
+    }
+
+    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId instructorId, string title, DateTimeOffset start)
+    {
+        var slot = ScheduleSlot.Create(
+            tenantId, title, new TimeRange(start, start.AddHours(1)),
+            capacity: 10, "yoga", hallId: null, instructorId: instructorId);
+        // Create() leaves a slot Draft, and the public projection only carries BookingOpen ones.
+        slot.OpenBooking(silent: true);
+        return slot;
+    }
+
+    // Same shape as PublicScheduleClientInstructorTests' harness (ADR-0014 — the client resolves
+    // everything from a child scope, so the doubles go through a real ServiceProvider).
+    private sealed class Harness : IDisposable
+    {
+        private readonly ServiceProvider _provider;
+
+        public PublicScheduleClient Client { get; }
+
+        public Harness(Tenant tenant, IReadOnlyList<ScheduleSlot> slots, StudioInstructor instructor)
+        {
+            var tenants = Substitute.For<ITenantRepository>();
+            tenants.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult(((TenantId)call[0]) == tenant.Id ? tenant : null));
+
+            var slotRepository = Substitute.For<IScheduleSlotRepository>();
+            slotRepository.GetAllBookingOpenByDateRangeAsync(
+                    Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult(slots));
+
+            var instructors = Substitute.For<IStudioInstructorRepository>();
+            instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>([instructor]));
+
+            var trialPolicies = Substitute.For<ITenantTrialPolicyRepository>();
+            trialPolicies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<TenantTrialPolicy?>(null)!);
+
+            var services = new ServiceCollection();
+            services.AddScoped(_ => tenants);
+            services.AddScoped(_ => slotRepository);
+            services.AddScoped(_ => instructors);
+            services.AddScoped(_ => trialPolicies);
+            services.AddScoped<GetPublicOpenSlotsHandler>();
+            services.AddScoped<GetTrialClassPolicyQueryHandler>();
+
+            _provider = services.BuildServiceProvider();
+            Client = new PublicScheduleClient(
+                _provider.GetRequiredService<IServiceScopeFactory>(),
+                NullLogger<PublicScheduleClient>.Instance);
+        }
+
+        public void Dispose() => _provider.Dispose();
+    }
+}

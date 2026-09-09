@@ -352,10 +352,15 @@
    scrolling content needs a background plate for legibility that a plain
    in-flow primary action (§3 alone, no dock — see #5449) does not. Bounded
    width, --dock-blurred tonal plate, one take-coloured NORMAL-weight key.
-   Present only while the Sessions region has content (#4087); routes to
-   the Sessions region itself, not straight into a booking — choosing a
-   class stays the visitor's step, same principle as the studio front
-   door's CTA. */
+   Present only while the Sessions region has content (#4087). #5495 —
+   what the key TARGETS is no longer the Sessions region: it routes into
+   the soonest session's booking page and names that session in its own
+   label, so the plate must hold a data-derived string of roughly
+   «Записатись: 23 лист., 18:30» rather than a fixed caption. Measured at
+   both widths: 0 overflow, so no ellipsis rule is carried here — a longer
+   label shape would need one. The old caption's reasoning (an anchor, on
+   the same principle as the studio front door's CTA) is reversed and
+   written up in docs/ui/pages/p/[slug]/spec.md. */
 
 .pub-cta-wrap {
     position: fixed;

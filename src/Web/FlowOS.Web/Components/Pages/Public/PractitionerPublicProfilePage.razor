@@ -243,20 +243,24 @@ else
 
     @* Sticky booking CTA (#5452) — component-canon §4a: standalone foot-action
        dock, second public instance after ConversionForm (#2635). Present only
-       while there is a session to book; routes to the Sessions region itself,
-       not straight into a booking (choosing a class stays the visitor's step).
-       The href carries the full path, not a bare "#pub-sessions" fragment:
-       Blazor's <base href="/"> resolves a fragment-only relative reference
-       against the SITE ROOT, not the current path, so a bare fragment here
-       would land on "/" (the marketing homepage) instead of staying on this
-       page — measured live (#5452), same latent trap LandingLayout's own
-       "#lp-main" skip link carries on every non-root page (untouched here,
-       out of this task's scope; flagged separately). *@
-    @if (_sessions.Count > 0)
+       while there is a session to book.
+
+       #5495 reversed what it does: it no longer anchors into the Sessions
+       region (an anchor moves the scroll position of a page the visitor is
+       already reading — the owner's ruling called that useless), it routes into
+       the SOONEST session's booking page. The label carries that session's own
+       date-time, in the same format the row's meta line opens with, so the pick
+       is visible rather than silent and the CTA is matchable by eye against the
+       row it books. Choosing another day is still one scroll away, and
+       /s/{slug}/book/{slotId} confirms before it books — the "the visitor
+       chooses" principle the anchor was defending survives one step later
+       rather than being discarded. Reasoning in full: the page spec's
+       "Primary CTA — why it books the soonest session instead of scrolling". *@
+    @if (NextSession is { } next)
     {
         <div class="pub-cta-wrap">
             <div class="pub-cta">
-                <a class="pub-cta-key" href="@($"/p/{Slug}#pub-sessions")">@Localizer["PractitionerPublic.PrimaryCta"]</a>
+                <a class="pub-cta-key" href="@($"/s/{next.TenantSlug}/book/{next.SlotId}")">@Localizer["PractitionerPublic.PrimaryCta", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]</a>
             </div>
         </div>
     }
@@ -284,6 +288,13 @@ else
     // Sessions / Where I teach (#4087) — the FlowPlate's Заняття/Студії keys were reserved-disabled
     // placeholders with no data binding since page creation; these replace them with real content.
     private IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> _sessions = [];
+
+    // #5495 — the CTA books the SOONEST session, which is the first row of a list that
+    // GetUpcomingClassesByInstructorAsync already returns OrderBy(StartUtc). Deliberately no re-sort
+    // and no second query here; if that ordering ever moves, this CTA starts booking the wrong class
+    // and its label still reads as if it were right.
+    private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession =>
+        _sessions.Count > 0 ? _sessions[0] : null;
     private IReadOnlyList<CollaborationDto> _studios = [];
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
