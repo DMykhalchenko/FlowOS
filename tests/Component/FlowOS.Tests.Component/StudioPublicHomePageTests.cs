@@ -165,11 +165,60 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
+            // #5462 — the `<a>` is the whole row now (it carries `.sh-teacher`, avatar included), not
+            // just the name, so the name assertion is scoped to `.sh-teacher-name` inside it.
             var link = cut.Find("a[href='/p/testova-praktykynia']");
-            Assert.Equal("Тестова Практикиня", link.TextContent);
+            Assert.Equal("Тестова Практикиня", link.QuerySelector(".sh-teacher-name")!.TextContent);
 
             Assert.Contains("Олена", cut.Markup);
-            Assert.DoesNotContain(cut.FindAll("a.sh-teacher-name"), a => a.TextContent == "Олена");
+            Assert.DoesNotContain(cut.FindAll("a"), a => a.TextContent.Contains("Олена"));
+        });
+    }
+
+    // #5462 — the row's own tap target. `.sh-teacher` used to sit on the `<li>` while a linked row's
+    // `<a>` stayed inline-block around the name alone, so the real hit area was text-height, not the
+    // 44px row the CSS min-height promised. Fixed by moving the row layout onto the `<a>`/`<span>`
+    // itself — proven here structurally: the avatar sits INSIDE the anchor, not beside it.
+    [Fact]
+    public void TeacherRow_AnchorWrapsTheWholeRow_NotJustTheName()
+    {
+        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
+
+        var cut = RenderPage(teachers: [linked]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("a.sh-teacher");
+            Assert.NotNull(link.QuerySelector(".sh-teacher-av"));
+            Assert.NotNull(link.QuerySelector(".sh-teacher-name"));
+        });
+    }
+
+    // #5462 — the avatar slot itself (spec → region 6, "the avatar slot"): AvatarUrl renders a photo
+    // at that href; its absence renders the generated initial. Two teachers in the same render, one
+    // per direction, so neither branch can pass by a fixture that happens to render both.
+    [Fact]
+    public void TeacherAvatar_WithAnAvatarUrl_RendersThePhoto_WithoutOneRendersTheInitial()
+    {
+        var withPhoto = new StudioPublicTeacher(Guid.NewGuid(), "Марго", null, "/media/margo.jpg", null);
+        var withoutPhoto = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
+
+        var cut = RenderPage(teachers: [withPhoto, withoutPhoto]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sh-teacher-av");
+            Assert.Equal(2, rows.Count);
+
+            var photoSlot = rows[0];
+            var img = photoSlot.QuerySelector("image");
+            Assert.NotNull(img);
+            Assert.Equal("/media/margo.jpg", img!.GetAttribute("href"));
+            Assert.Null(photoSlot.QuerySelector("text"));
+
+            var initialSlot = rows[1];
+            Assert.Null(initialSlot.QuerySelector("image"));
+            Assert.Equal("О", initialSlot.QuerySelector("text")!.TextContent);
         });
     }
 

@@ -231,12 +231,14 @@ a.pub-fd-row:focus-visible {
     font-weight: 600;
 }
 
+/* #5462 — moved off the `<li>` onto the `<a>`/`<span>` row itself (same shape as `.sh-page` below):
+   the 44px min-height is the tap-target rule, and it has to sit on the element a finger actually
+   hits. The `<li>` used to carry this while the linked row's own `<a>` stayed inline-block and
+   text-height, so the real hit area was a fraction of the visible row. */
 .sh-teacher {
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    /* 44px minimum touch target (#5444) — the row shrank to fit the name alone before the avatar
-       gave it a reason to hold a fixed height. */
     min-height: 2.75rem;
     padding: 0.5rem 0.9rem;
     border-radius: 0.625rem;
@@ -251,20 +253,23 @@ a.pub-fd-row:focus-visible {
     height: 36px;
 }
 
-/* #3728 — a linked teacher's name is an `<a>` to `/p/{slug}`; strip the default link chrome so it
+.sh-teacher-name {
+    flex: 1 1 auto;
+}
+
+/* #3728 — a linked teacher's row is an `<a>` to `/p/{slug}`; strip the default link chrome so it
    reads the same as the unlinked `<span>` fallback next to it. */
-a.sh-teacher-name {
-    display: inline-block;
+a.sh-teacher {
     color: var(--sumi, #2a2620);
     text-decoration: none;
 }
 
-a.sh-teacher-name:focus-visible {
+a.sh-teacher:focus-visible {
     text-decoration: underline;
 }
 
 @media (hover: hover) {
-    a.sh-teacher-name:hover {
+    a.sh-teacher:hover {
         text-decoration: underline;
     }
 }
