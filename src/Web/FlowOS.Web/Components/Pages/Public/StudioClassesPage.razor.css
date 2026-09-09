@@ -481,6 +481,129 @@
         }
     }
 
+    /* ══════════ #5454 — filter row (teacher / discipline / hall) ══════════
+       Present in EVERY view, mobile included (unlike the switcher below, which is desktop-only) — canon
+       § Filters. Trigger = the same canon Select shape DisciplineMultiSelect's trigger uses (line + small
+       label above, no box); panel = the same catch/panel bool-flip idiom (FlowAccountMenu/
+       DisciplineMultiSelect), reimplemented locally rather than importing that component: this page is
+       the Tenant-Mobile public archetype (no FlowDock, no Radzen, no auth-coupled shared chrome), and the
+       shared component pulls in multi-select/search machinery this single-select row does not need. */
+    .cls-filters {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .cls-filters::-webkit-scrollbar { display: none; }
+
+    .cls-filter {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .cls-filter-trigger {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 6px 12px;
+        border-radius: 100px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        background: var(--paper-2, #f3ecdd);
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .cls-filter-trigger.has-val {
+        border-color: var(--take, #5e7a3f);
+    }
+
+    .cls-filter-trigger:focus-visible,
+    .cls-filter-trigger.cls-filter-open {
+        outline: 2px solid var(--take, #5e7a3f);
+        outline-offset: 2px;
+    }
+
+    .cls-filter-label {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        color: var(--sumi-3, #6b6558);
+    }
+
+    .cls-filter-val {
+        font-size: 13.5px;
+        color: var(--sumi, #2a2620);
+        font-weight: 600;
+    }
+
+    .cls-filter-trigger svg {
+        width: 14px;
+        height: 14px;
+        stroke: var(--sumi-3, #6b6558);
+        stroke-width: 2;
+        flex-shrink: 0;
+        transition: transform .15s;
+    }
+
+    .cls-filter-trigger.cls-filter-open svg {
+        transform: rotate(180deg);
+    }
+
+    .cls-filter-catch {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: transparent;
+        border: none;
+        cursor: default;
+    }
+
+    .cls-filter-panel {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 61;
+        min-width: 200px;
+        max-height: 280px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        background: var(--paper-1, #efe7d6);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+    }
+
+    .cls-filter-row {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 11px 14px;
+        border: none;
+        border-bottom: 1px solid var(--line-1, rgba(42,38,32,.08));
+        background: none;
+        font-family: inherit;
+        font-size: 14.5px;
+        text-align: left;
+        color: var(--sumi-2, #4a4438);
+        cursor: pointer;
+    }
+
+    .cls-filter-panel .cls-filter-row:last-child { border-bottom: none; }
+
+    @media (hover: hover) {
+        .cls-filter-row:hover { background: var(--paper-2, #f3ecdd); }
+    }
+
+    .cls-filter-row--on {
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
     /* ══════════ #2846 S3 — view switcher + week/month grids ══════════
        Only the active view is rendered (StudioClassesPage), so no view-hiding is needed here. The switcher
        is hidden on mobile so the page is agenda-locked there; the week/month grids get their grid layout

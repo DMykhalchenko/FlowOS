@@ -892,16 +892,267 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains(hrefs, h => h?.StartsWith("https://www.google.com/maps/dir/") == true);
     }
 
+    // ── #5454: filters (teacher / discipline / hall) ──
+
+    private static PublicClassSlot SlotWith(
+        Guid id, Guid? instructorId = null, string? instructorName = null, string? discipline = null, string? hallName = null) =>
+        new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 0, PublicClassStatus.Open, 50_000, InstructorName: instructorName, InstructorId: instructorId,
+            Discipline: discipline, HallName: hallName);
+
+    [Fact]
+    public void SingleDistinctValuePerDimension_RendersNoFilterRow()
+    {
+        // The reference tenant's own shape: one teacher, one discipline, one hall — the issue's own
+        // "costs nothing today" framing, verified as zero-row rather than a disabled/greyed row.
+        var adaId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa", "Studio A"),
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa", "Studio A"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-filters"));
+        Assert.Empty(cut.FindAll(".cls-filter"));
+    }
+
+    [Fact]
+    public void TwoInstructors_RendersInstructorFilter_ThatNarrowsToOneTeacher()
+    {
+        var adaId = Guid.NewGuid();
+        var graceId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace"),
+            SlotWith(Guid.NewGuid(), graceId, "Grace Hopper"));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        Assert.Single(cut.FindAll(".cls-filter"));
+
+        cut.Find(".cls-filter-trigger").Click();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-filter-row").Count)); // Усі + 2 teachers
+
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Contains("Ada Lovelace", cut.Markup);
+        Assert.DoesNotContain("Grace Hopper", cut.Markup);
+    }
+
+    [Fact]
+    public void ClearingFilter_ViaAll_RestoresEveryCard()
+    {
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Ada Lovelace"),
+            SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Trim() == "All").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+    }
+
+    [Fact]
+    public void TwoFilters_CombineByAnd_NotOr()
+    {
+        var adaId = Guid.NewGuid();
+        var graceId = Guid.NewGuid();
+        // Ada teaches Vinyasa and Yin; Grace teaches only Vinyasa — Ada+Yin should match exactly one card.
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa"),
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Yin"),
+            SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", "Vinyasa"));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-card").Count));
+        Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + discipline (both have >1 distinct value)
+
+        cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count)); // Ada's two
+
+        cut.FindAll(".cls-filter-trigger")[1].Click(); // discipline
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Yin")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card"))); // Ada AND Yin
+    }
+
+    // A combination that matches nothing reuses the same period-scoped empty state — no blank grid, no
+    // new copy (canon § Filters → "Matches nothing").
+    [Fact]
+    public void FilterCombinationMatchingNothing_ShowsThePeriodEmptyState_NotABlankGrid()
+    {
+        var adaId = Guid.NewGuid();
+        var graceId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", hallName: "Studio A"),
+            SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", hallName: "Studio B"));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + hall
+
+        cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+
+        cut.FindAll(".cls-filter-trigger")[1].Click(); // hall — Ada never taught in Studio B
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio B")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-empty")));
+        Assert.Empty(cut.FindAll(".cls-card"));
+        Assert.Single(cut.FindAll(".cls-empty-action")); // the existing empty state's one next action, reused
+    }
+
+    [Fact]
+    public void ChangingPeriod_PreservesTheActiveFilter()
+    {
+        var adaId = Guid.NewGuid();
+        var graceId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotToday(adaId, 10, 3, PublicClassStatus.Open) with { InstructorId = adaId, InstructorName = "Ada Lovelace" },
+            SlotToday(graceId, 10, 3, PublicClassStatus.Open) with { InstructorId = graceId, InstructorName = "Grace Hopper" });
+
+        SwitchTo(cut, 0); // Week
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cls-filter-val").TextContent));
+
+        cut.FindAll(".cls-page-btn")[1].Click(); // next week
+
+        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cls-filter-val").TextContent));
+    }
+
+    // Regression (found in review before this landed): paging into a period whose distinct-value count
+    // for the active filter's dimension drops to ≤1 must CLEAR the stale key, not silently keep
+    // excluding slots behind a trigger that has quietly disappeared.
+    [Fact]
+    public void PagingIntoAPeriodWhereTheFilteredTeacherNoLongerTeaches_ClearsTheStaleFilter()
+    {
+        var adaId = Guid.NewGuid();
+        var graceId = Guid.NewGuid();
+
+        // A slot inside whatever WINDOW is currently being requested (`from`), not anchored to "today" —
+        // paging changes which week is fetched, and a fixed-today slot would fall outside every window
+        // except the first, making every filtered week render zero rows regardless of the app's own
+        // behaviour. `to - from == 7 days` identifies a week fetch (vs. the agenda's own initial fetch).
+        DateTimeOffset? firstWeekFrom = null;
+        PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
+        {
+            if (to - from != TimeSpan.FromDays(7)) return [];
+            var start = from.AddDays(1).AddHours(10);
+            if (firstWeekFrom is null)
+            {
+                firstWeekFrom = from;
+                return
+                [
+                    SlotWith(adaId, adaId, "Ada Lovelace") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                    SlotWith(graceId, graceId, "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                ];
+            }
+            // Week two: only Grace teaches — the instructor dimension drops to a single distinct value.
+            var graceOnlyId = Guid.NewGuid();
+            return [SlotWith(graceOnlyId, graceId, "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) }];
+        }
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], slotsPerWindow: SlotsFor));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+
+        SwitchTo(cut, 0); // Week
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+
+        cut.FindAll(".cls-page-btn")[1].Click(); // next week — only Grace teaches here
+
+        // The trigger disappears (one distinct teacher left)...
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-filter")));
+        // ...and Grace's class renders — the stale "Ada" key must not still be excluding it (the week row
+        // itself carries no teacher name, so the count is the assertion, not the row's text).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+    }
+
+    // The narrower case the review also flagged: the trigger STAYS visible (still >1 distinct value),
+    // but the previously-selected key is no longer among the new period's options. The label must not
+    // silently read "Усі" while still excluding slots behind the stale key.
+    [Fact]
+    public void PagingIntoAPeriodWhereTheFilteredHallIsAbsent_ButAnotherHallRemains_ClearsTheStaleFilter()
+    {
+        // See the sibling test above for why slots are built window-relative rather than "today".
+        DateTimeOffset? firstWeekFrom = null;
+        PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
+        {
+            if (to - from != TimeSpan.FromDays(7)) return [];
+            var start = from.AddDays(1).AddHours(10);
+            if (firstWeekFrom is null)
+            {
+                firstWeekFrom = from;
+                return
+                [
+                    SlotWith(Guid.NewGuid(), hallName: "Studio A") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                    SlotWith(Guid.NewGuid(), hallName: "Studio B") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                ];
+            }
+            // Week two: Studio A is gone, but Studio C shows up — still 2 distinct halls, so the trigger
+            // survives, but the previously-selected "Studio A" key names nothing in this window.
+            return
+            [
+                SlotWith(Guid.NewGuid(), hallName: "Studio B") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                SlotWith(Guid.NewGuid(), hallName: "Studio C") with { StartUtc = start, EndUtc = start.AddHours(1) },
+            ];
+        }
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], slotsPerWindow: SlotsFor));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+
+        SwitchTo(cut, 0); // Week
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio A")).Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+
+        cut.FindAll(".cls-page-btn")[1].Click(); // next week — Studio A is gone, Studio B + C remain
+
+        // The trigger survives (still 2 distinct halls) and must read "All" — not the stale "Studio A" —
+        // and both of the new window's classes must render, not zero.
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-week-row").Count));
+        Assert.Single(cut.FindAll(".cls-filter"));
+        Assert.Equal("All", cut.Find(".cls-filter-val").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".has-val"));
+    }
+
+    [Fact]
+    public void BookLink_CarriesNoFilterState_WhenAFilterIsActive()
+    {
+        var adaId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotWith(adaId, Guid.NewGuid(), "Ada Lovelace"),
+            SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
+
+        cut.Find(".cls-filter-trigger").Click();
+        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
+        var href = cut.Find("a.cls-book-btn").GetAttribute("href");
+        Assert.Equal($"/s/demo-studio/book/{adaId}", href);
+        Assert.DoesNotContain("?", href);
+    }
+
     private sealed class FakePublicScheduleClient(
         PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null, TrialClassPolicyResult? trial = null,
-        Action<DateTimeOffset, DateTimeOffset>? onFetch = null) : IPublicScheduleClient
+        Action<DateTimeOffset, DateTimeOffset>? onFetch = null,
+        // #5454 — lets a test vary what a window returns by (from, to), rather than always the same fixed
+        // set: a paging test needs the SECOND window to genuinely differ from the first.
+        Func<DateTimeOffset, DateTimeOffset, PublicClassSlot[]>? slotsPerWindow = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         {
             onFetch?.Invoke(from, to);
+            var windowSlots = slotsPerWindow?.Invoke(from, to) ?? slots;
             return Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>, TrialClassPolicyResult)>(
-                resolves ? ("Demo Studio", slots, trial ?? TrialClassPolicyResult.Disabled) : (null, [], TrialClassPolicyResult.Disabled));
+                resolves ? ("Demo Studio", windowSlots, trial ?? TrialClassPolicyResult.Disabled) : (null, [], TrialClassPolicyResult.Disabled));
         }
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(

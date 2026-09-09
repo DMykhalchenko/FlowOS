@@ -907,6 +907,18 @@
   <data name="StudioClasses.ShowLess" xml:space="preserve">
     <value>Показати менше</value>
   </data>
+  <data name="StudioClasses.FilterInstructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="StudioClasses.FilterDiscipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="StudioClasses.FilterHall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="StudioClasses.FilterAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
   <data name="StudioShop.PageTitleSuffix" xml:space="preserve">
     <value> — Магазин</value>
   </data>

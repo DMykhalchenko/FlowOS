@@ -208,4 +208,106 @@ public sealed class GetPublicClassCalendarHandlerTests
 
         Assert.Null(result.Single().ImageUrl);
     }
+
+    // #5454 — the filter row's read contract: InstructorId, Discipline (the raw slug — the view resolves
+    // the display label), and HallName all carry straight through with no new query.
+
+    [Fact]
+    public async Task InstructorId_PassesThrough_AlongsideInstructorName()
+    {
+        var instructor = StudioInstructor.Create(Tenant, "Ada Lovelace");
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, default);
+
+        var slot = ScheduleSlot.Create(Tenant, "Vinyasa flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Vinyasa", Space, instructorId: instructor.Id);
+        slot.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(slot, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, instructors, new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        var projected = result.Single();
+        Assert.Equal(instructor.Id.Value, projected.InstructorId);
+        Assert.Equal("Ada Lovelace", projected.InstructorName);
+    }
+
+    [Fact]
+    public async Task InstructorId_IsNull_WhenTheSlotHasNoInstructor()
+    {
+        var bare = NewSlot("No teacher assigned");
+        bare.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(bare, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Null(result.Single().InstructorId);
+    }
+
+    [Fact]
+    public async Task Discipline_PassesThrough_AsTheRawSlug()
+    {
+        var slot = NewSlot("Morning Hatha"); // NewSlot's discipline is "Hatha"
+        slot.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(slot, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal("Hatha", result.Single().Discipline);
+    }
+
+    [Fact]
+    public async Task HallName_PassesThrough_ResolvedFromTheSameHallLookup()
+    {
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(hall, default);
+
+        var slot = ScheduleSlot.Create(Tenant, "Evening flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", hall.Id);
+        slot.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(slot, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), halls);
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal("Studio A", result.Single().HallName);
+    }
+
+    [Fact]
+    public async Task HallName_IsNull_WhenTheSlotHasNoHall()
+    {
+        // NewSlot always carries Space (a hall) — build one with none instead.
+        var noHall = ScheduleSlot.Create(Tenant, "Outdoor session", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", hallId: null);
+        noHall.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(noHall, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Null(result.Single().HallName);
+    }
 }
