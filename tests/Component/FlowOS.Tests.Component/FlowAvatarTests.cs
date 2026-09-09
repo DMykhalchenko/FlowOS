@@ -105,8 +105,14 @@ public sealed class FlowAvatarTests : FlowOSTestContext
         => Assert.True(Math.Abs(expected - actual) < tolerance,
             $"expected {expected} within {tolerance}, got {actual}");
 
+    // isIconSize is a STRICT `Size < IconSizeThreshold` (36), and it now selects the core ratio as well
+    // as nebula complexity — a `<` → `<=` typo would silently revert every Size=36 consumer
+    // (PractitionerDirectoryPage, StudioPublicHomePage ×2, PractitionerDetail) back to the small core.
+    // 36 and 35 pin both sides of that inequality so the boundary itself is covered, not just interior
+    // points either side of it (review finding on PR #5486, flowos-devops).
     [Theory]
-    [InlineData(48)]   // FlowCard / directory rows
+    [InlineData(36)]   // PractitionerDirectoryPage / StudioPublicHomePage / PractitionerDetail rows — exactly at the threshold
+    [InlineData(48)]   // FlowCard
     [InlineData(64)]   // PractitionerDetail header
     [InlineData(140)]  // profile hero
     public void UnspecifiedCorePortion_ResolvesToTheLargeDefault_AtOrAboveIconThreshold(int size)
@@ -119,12 +125,14 @@ public sealed class FlowAvatarTests : FlowOSTestContext
         AssertClose(48.875, OuterCoreRadius(cut));
     }
 
-    [Fact]
-    public void UnspecifiedCorePortion_StaysAtTheSmallLegacyDefault_BelowIconThreshold()
+    [Theory]
+    [InlineData(35)]  // IconSizeThreshold - 1 — the boundary's other side
+    [InlineData(32)]
+    public void UnspecifiedCorePortion_StaysAtTheSmallLegacyDefault_BelowIconThreshold(int size)
     {
         var cut = Render<FlowAvatar>(p => p
             .Add(c => c.FirstLetter, "D")
-            .Add(c => c.Size, 32)); // < IconSizeThreshold (36)
+            .Add(c => c.Size, size)); // < IconSizeThreshold (36)
 
         // CorePortion=0.30 → coreR=15 → outer = min(15*1.15, 49) = 17.25.
         AssertClose(17.2, OuterCoreRadius(cut));
