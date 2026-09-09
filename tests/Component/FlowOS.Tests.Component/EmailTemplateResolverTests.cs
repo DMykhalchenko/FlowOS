@@ -65,6 +65,31 @@ public sealed class EmailTemplateResolverTests
         Assert.Throws<InvalidOperationException>(() => resolver.Resolve("booking.invented"));
     }
 
+    // #5502 — the requester's email used to never reach this template at all (the alerter passed
+    // `parameters: null`), so the body could only ever render "Someone asked...". Exercised the same way
+    // as the booking trio above: present substitutes, absent degrades to the static, name-free Body.
+    [Fact]
+    public void Resolve_PrivacyExportRequested_ParametersPresent_SubstitutesRequesterName()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve(
+            "privacy.export_requested", new Dictionary<string, string> { ["Name"] = "olena@example.com" });
+
+        Assert.Equal("olena@example.com asked FlowOS for a copy of their data.", body);
+    }
+
+    [Fact]
+    public void Resolve_PrivacyExportRequested_NoParameters_DegradesToStaticBody()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve("privacy.export_requested");
+
+        Assert.Equal("Someone asked FlowOS for a copy of their data.", body);
+        Assert.DoesNotContain('{', body);
+    }
+
     // Mirrors the SharedResource resx shape closely enough to exercise the resolver's real lookup keys
     // without pulling in the full localization host.
     private sealed class FakeLocalizer : IStringLocalizer<SharedResource>
@@ -76,6 +101,9 @@ public sealed class EmailTemplateResolverTests
             ["Email.booking.host_notified.Body.Templated"] = "{Name} just booked a spot in {ClassName}. See the details in FlowOS.",
             ["Email.booking.confirmed.Subject"] = "Your booking is confirmed",
             ["Email.booking.confirmed.Body"] = "Your place is confirmed. See the details in FlowOS.",
+            ["Email.privacy.export_requested.Subject"] = "A data export request is waiting",
+            ["Email.privacy.export_requested.Body"] = "Someone asked FlowOS for a copy of their data.",
+            ["Email.privacy.export_requested.Body.Templated"] = "{Name} asked FlowOS for a copy of their data.",
         };
 
         public LocalizedString this[string name] =>

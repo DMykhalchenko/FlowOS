@@ -802,8 +802,14 @@
   <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
     <value>Someone booked your class</value>
   </data>
+  <data name="Notifications.Type.BookingHostNotified.Templated" xml:space="preserve">
+    <value>{Name} booked a spot in {ClassName}</value>
+  </data>
   <data name="Notifications.Type.BookingHostCancelled" xml:space="preserve">
     <value>Someone cancelled a booking on your class</value>
+  </data>
+  <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
+    <value>{Name} cancelled their booking on {ClassName}</value>
   </data>
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>An unpaid hold on your class expired</value>
@@ -811,8 +817,14 @@
   <data name="Notifications.Type.PrivacyExportRequested" xml:space="preserve">
     <value>Someone asked for their data</value>
   </data>
+  <data name="Notifications.Type.PrivacyExportRequested.Templated" xml:space="preserve">
+    <value>{Name} asked for a copy of their data</value>
+  </data>
   <data name="Notifications.Type.PrivacyDeletionRequested" xml:space="preserve">
     <value>Someone asked to delete their account</value>
+  </data>
+  <data name="Notifications.Type.PrivacyDeletionRequested.Templated" xml:space="preserve">
+    <value>{Name} asked to delete their account</value>
   </data>
   <data name="Notifications.Type.PrivacyExportCompleted" xml:space="preserve">
     <value>Your data export is done</value>
@@ -843,6 +855,9 @@
   </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Someone sent feedback through the public form</value>
+  </data>
+  <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
+    <value>{Name} sent feedback through the public form</value>
   </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>A payment for your class arrived</value>
@@ -1065,11 +1080,19 @@
   <data name="Email.privacy.export_requested.Body" xml:space="preserve">
     <value>Someone asked FlowOS for a copy of their data. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see who asked, when, and to record what you did.</value>
   </data>
+  <!-- #5502 — used only when the account still resolves to an email; a request whose account is gone by
+       the time this fires degrades to the static Body above. -->
+  <data name="Email.privacy.export_requested.Body.Templated" xml:space="preserve">
+    <value>{Name} asked FlowOS for a copy of their data. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see when, and to record what you did.</value>
+  </data>
   <data name="Email.privacy.deletion_requested.Subject" xml:space="preserve">
     <value>An account deletion request is waiting</value>
   </data>
   <data name="Email.privacy.deletion_requested.Body" xml:space="preserve">
     <value>Someone asked FlowOS to delete their account. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see who asked, when, and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.deletion_requested.Body.Templated" xml:space="preserve">
+    <value>{Name} asked FlowOS to delete their account. The law allows one month from the day they asked. Open the privacy requests queue in FlowOS to see when, and to record what you did.</value>
   </data>
   <data name="Email.privacy.export_completed.Subject" xml:space="preserve">
     <value>Your data export is done</value>

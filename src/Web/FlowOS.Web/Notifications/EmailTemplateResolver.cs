@@ -26,6 +26,13 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["payment.host_received"] = ["Name", "Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
 
+        // #5502 — the requester's email, resolved as-of-now by the arrival handler
+        // (`PrivacyRequestArrivedNotificationHandler`). Missing exactly when the account no longer
+        // resolves, same as every other key here: the static Body below is what a replay or a deleted
+        // account falls back to.
+        [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
+        [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
+
         // #4143 — the ВІКНО mood's one deadline, pre-formatted by WaitlistPromotedNotificationHandler.
         ["telegram.waitlist.promoted"] = ["DeadlineAt"],
 

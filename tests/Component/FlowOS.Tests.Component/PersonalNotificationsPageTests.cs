@@ -78,6 +78,48 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #5502 — the RENDERED headline, end to end through the real localizer and the real component, not
+    // just the resolver call in isolation: `LabelParameters` is where `NotificationDto.From` already puts
+    // the booker's name, and this is the first surface that ever reads it back out.
+    [Fact]
+    public void ABookingHostNotification_WithABookersName_NamesThemInTheHeadline()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.host_notified",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false,
+                LabelParameters: new Dictionary<string, string> { ["Name"] = "Olena", ["ClassName"] = "Yoga" })
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Olena booked a spot in Yoga", cut.Markup);
+            Assert.DoesNotContain("Someone booked your class", cut.Markup);
+        });
+    }
+
+    // The degrade path: a notification requested before this parameter existed, or one whose booking
+    // never resolved a name, must still read exactly as it always did.
+    [Fact]
+    public void ABookingHostNotification_WithNoName_StillShowsTheGenericHeadline()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.host_notified",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Someone booked your class", cut.Markup));
+    }
+
     // #3711 — a failed-for-good Messenger notification states WHY, in a human sentence, not just that
     // delivery to "Messenger" failed. The failure code has a real localized message, so it must appear.
     [Fact]

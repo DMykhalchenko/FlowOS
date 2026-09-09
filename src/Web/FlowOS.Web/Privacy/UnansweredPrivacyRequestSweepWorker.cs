@@ -130,6 +130,7 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
                         request.Id,
                         templateKey,
                         ReminderCorrelationKey(request, now),
+                        parameters: null,
                         cancellationToken).ConfigureAwait(false))
                 {
                     alerted++;
