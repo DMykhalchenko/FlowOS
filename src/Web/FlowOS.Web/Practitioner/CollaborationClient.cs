@@ -79,10 +79,17 @@ public sealed class CollaborationClient : ICollaborationClient
             .ToList();
     }
 
+    // #5496 — the public page (the only caller) renders every row with no display cap of its own
+    // (unlike Sessions, one collaboration is a single 44px line, and a practitioner's active-studio
+    // count is structurally small); this read-side ceiling exists so an unbounded collaboration count
+    // still cannot grow the page without bound. Same ceiling as GetUpcomingClassesByInstructorAsync's
+    // Sessions cap, for symmetry — not a measured limit of its own.
+    private const int ActiveCollaborationsCap = 20;
+
     public async Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         var all = await GetOwnCollaborationsAsync(actorId, cancellationToken).ConfigureAwait(false);
-        return all.Where(c => c.Status == nameof(CollaborationStatus.Active)).ToList();
+        return all.Where(c => c.Status == nameof(CollaborationStatus.Active)).Take(ActiveCollaborationsCap).ToList();
     }
 
     public async Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)

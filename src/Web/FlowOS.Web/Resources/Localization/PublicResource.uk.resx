@@ -1297,6 +1297,9 @@
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Записатись: {0}</value>
   </data>
+  <data name="PractitionerPublic.ShowMoreSessions" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування акаунту</value>
   </data>

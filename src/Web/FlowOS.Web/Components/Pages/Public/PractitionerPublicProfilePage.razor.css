@@ -254,6 +254,34 @@
     outline-offset: -2px;
 }
 
+/* #5496 — the "show more" key that reveals rows beyond SessionsInitialCap. Same shape as
+   PractitionerDirectoryPage's .pd-more: bare text key, 44px touch target, no border/background. */
+.pub-sessions-more {
+    display: block;
+    min-height: 44px;
+    width: 100%;
+    margin: 0;
+    padding: 0 16px;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+    text-align: left;
+    color: var(--take-ink);
+    font: 14px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pub-sessions-more:hover {
+        background: var(--key-press, rgba(42, 38, 32, .07));
+    }
+}
+
+.pub-sessions-more:focus-visible {
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: -2px;
+}
+
 /* ── Gallery ───────────────────────────────────────────────────── */
 
 .pub-gallery-section {
