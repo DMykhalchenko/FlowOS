@@ -232,18 +232,29 @@ else
                            to give it, so no aura — spec → region 6, "the avatar slot"). Always aria-hidden:
                            the row's own name text right beside it already carries the accessible identity,
                            linked or not, so the avatar is decorative here rather than a second, redundant
-                           announcement of a single initial. *@
-                        <li class="sh-teacher">
-                            <span class="sh-teacher-av" aria-hidden="true">
-                                <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
-                            </span>
+                           announcement of a single initial.
+                           #5462 — the 44px tap target belongs to the thing a finger hits: `.sh-teacher`
+                           carries the row layout on the `<a>`/`<span>` itself (same shape as `.sh-page`
+                           below), not on the `<li>` — the anchor fills the row instead of sitting
+                           text-height inside it. *@
+                        <li>
                             @if (teacher.ProfileSlug is { } slug)
                             {
-                                <a class="sh-teacher-name" href="/p/@slug">@teacher.DisplayName</a>
+                                <a class="sh-teacher" href="/p/@slug">
+                                    <span class="sh-teacher-av" aria-hidden="true">
+                                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                                    </span>
+                                    <span class="sh-teacher-name">@teacher.DisplayName</span>
+                                </a>
                             }
                             else
                             {
-                                <span class="sh-teacher-name">@teacher.DisplayName</span>
+                                <span class="sh-teacher">
+                                    <span class="sh-teacher-av" aria-hidden="true">
+                                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                                    </span>
+                                    <span class="sh-teacher-name">@teacher.DisplayName</span>
+                                </span>
                             }
                         </li>
                     }

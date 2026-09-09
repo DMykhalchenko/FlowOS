@@ -58,9 +58,12 @@
         <circle cx="50" cy="50" r="@_coreOuterStr" fill="url(#nbc-@_uid)" />
         @if (!string.IsNullOrEmpty(ImageSrc))
         {
-            @* #5444 — lazy-loaded, same as every other public-surface photo (e.g. the studio mark's
-               own `<img loading="lazy">`); explicit x/y/width/height above already fix the box, so
-               there is no layout shift to guard against, only the network cost to defer. *@
+            @* #5444/#5462 — `loading`/`decoding` are inert here: `loading` is an `<img>`/`<iframe>`
+               attribute, and `<image>` is a different element that shares its name — measured against
+               a live dev server through raw CDP (an eager `<img>` and a lazy HTML `<img>` as controls,
+               #5462), the SVG `<image>` fired immediately regardless of the attribute. Kept as harmless
+               future-proofing, not an active defer mechanism; explicit x/y/width/height above already
+               fix the box either way, so there is no layout shift to guard against. *@
             <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
                    preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)"
                    loading="lazy" decoding="async" />
