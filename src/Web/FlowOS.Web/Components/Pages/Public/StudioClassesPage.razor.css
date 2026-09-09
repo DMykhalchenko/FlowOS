@@ -206,10 +206,17 @@
         .cls-empty-action:hover { text-decoration: underline; }
     }
 
+    /* margin-bottom, not a container gap: the day-groups are a plain @foreach with no flex wrapper
+       (mockup.html's own .cls-day-group rule, never carried over into the shipped CSS — #5510). */
     .cls-day-group {
         display: flex;
         flex-direction: column;
         gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .cls-day-group:last-child {
+        margin-bottom: 0;
     }
 
     /* --sumi-2, not --sumi-3 (#3438): measured live on the public dark paper, --sumi-3 is 3.78:1 —
