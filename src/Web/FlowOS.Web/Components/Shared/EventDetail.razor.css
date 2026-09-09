@@ -334,7 +334,7 @@ a.ev-hero-studio:focus-visible,
 
 /* #2847 — reschedule candidate rows. Same "the chosen row reads chosen, the dock confirms" law as the
    pay-timing options above; a two-line row (class · when) so the picker names a real slot, not a GUID. */
-.ev-resched-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
+.ev-resched-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
 .ev-resched-opt {
     width: 100%; appearance: none; background: none; border: 0; cursor: pointer;
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -374,7 +374,7 @@ a.ev-hero-studio:focus-visible,
     margin: 0 0 2px;
 }
 
-.ev-signup { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.ev-signup { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; overflow-x: hidden; }
 
 .ev-signup-row {
     display: flex; align-items: center; gap: 12px;
@@ -408,7 +408,7 @@ a.ev-hero-studio:focus-visible,
 .ev-reach:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ev-reach:active { background: var(--paper-deep); }
 
-.ev-roster { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.ev-roster { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; overflow-x: hidden; }
 
 .ev-roster-row {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -494,7 +494,7 @@ a.ev-hero-studio:focus-visible,
 .ev-walkin-field::-webkit-search-decoration { appearance: none; -webkit-appearance: none; }
 .ev-walkin-field:focus-visible { outline: none; border-bottom-color: var(--sumi); }
 
-.ev-walkin-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 40vh; overflow-y: auto; }
+.ev-walkin-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 40vh; overflow-y: auto; overflow-x: hidden; }
 .ev-walkin-row {
     appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 15px;
     color: var(--sumi); text-align: left; width: 100%; padding: 12px 4px; min-height: 44px;

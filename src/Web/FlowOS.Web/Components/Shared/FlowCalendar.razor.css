@@ -270,6 +270,7 @@
    Wide: the master-detail side column. */
 .fcal-panel {
     overflow-y: auto;
+    overflow-x: hidden;
     animation: fcal-sheet-in .18s ease;
 }
 

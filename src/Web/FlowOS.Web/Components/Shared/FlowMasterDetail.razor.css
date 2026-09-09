@@ -86,6 +86,7 @@
         z-index: 1;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
         background: var(--paper-2);
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
@@ -146,5 +147,6 @@
            this flex child shrink below its content so overflow-y actually engages. */
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
     }
 }

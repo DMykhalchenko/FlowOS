@@ -21,6 +21,7 @@
            honest about what it needs; when the sum genuinely does not fit, this scrolls instead of clipping. */
         max-height: 100dvh;
         overflow-y: auto;
+        overflow-x: hidden;
         /* Bottom clearance so the centred form never sits under the floating action dock — and, while the
            consent notice is up, under the notice either (#3930). The card is centred in 100dvh and the page
            does not scroll, so it cannot move out from under fixed chrome the way a scrolling page does: the
