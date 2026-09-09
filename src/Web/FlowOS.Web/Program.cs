@@ -117,6 +117,9 @@ builder.Host.UseSerilog((ctx, cfg) =>
 });
 
 builder.Services.AddPlatformInfrastructure(builder.Configuration);
+// #5421 — AddPlatformInfrastructure registers the social providers; this decides what the person sees
+// when one of them refuses the token exchange. Without it the refusal is an unhandled exception.
+builder.Services.AddSocialAuthRemoteFailureHandling();
 builder.Services.AddIntegrationsInfrastructure(builder.Configuration);
 builder.Services.AddSchedulingInfrastructure(builder.Configuration);
 builder.Services.AddBookingInfrastructure(builder.Configuration);

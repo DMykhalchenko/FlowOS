@@ -76,6 +76,7 @@ The platform key is held in server-side configuration/secrets (same secret-manag
 
 - Expired/revoked tokens move the connection to a "needs reconnect" state with full data preserved; dependent features degrade gracefully (e.g. calendar sync pauses, not data loss).
 - Rate-limit/quota errors from Google back off and retry; persistent failure raises an observable alert.
+- A **rejected client secret** (`invalid_client` from the token endpoint) is a stand-configuration failure, not a per-tenant one: it breaks the same OAuth client for every user at once, and it is invisible until an exchange is attempted, because a rotated or deleted secret is well-formed and still authorizes the redirect. Sign-in and Link Google return the person to the door they came from with a stated error rather than a 500 (#5421, `SocialAuthRemoteFailure`); the remedy is always to re-mint the secret in the Google console and redeploy the stand — never a code change. Prod ran with a rejected secret from 2026-09-02 to 2026-09-09 with no surface saying so: both clients' secrets were rotated in the console that evening and never propagated, and because sign-in and calendar sync share one OAuth client, one rotation took out both.
 
 ## Follow-Up Implementation Tasks
 
