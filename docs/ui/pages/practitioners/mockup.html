@@ -57,12 +57,15 @@ body { margin:0; font-family: var(--sans); }
 
 /* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
 .pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
-/* Practitioner rows only (#5455) — Studios rows below stay plain .pd-row (no avatar exists for a
-   studio). 36px FlowAvatar, aria-hidden — the row's own name text carries the accessible identity.
-   Simplified here to a flat initial disc: the mockup is a static approximation, not a render of the
-   real nebula (see component-canon §7 / FlowAvatar/mockup.html for the actual aura). */
-.pd-row--person { display:flex; align-items:center; gap:.65rem; }
+/* Practitioner AND studio rows (#5455, studio avatar added #5490) both carry a 36px FlowAvatar,
+   aria-hidden — the row's own name text carries the accessible identity. Simplified here to a flat
+   initial disc: the mockup is a static approximation, not a render of the real nebula (see
+   component-canon §7 / FlowAvatar/mockup.html for the actual aura). */
+.pd-row--person, .pd-row--studio { display:flex; align-items:center; gap:.65rem; }
 .pd-row-av { flex-shrink:0; width:36px; height:36px; border-radius:50%; background:var(--paper-2); color:var(--sumi-2); display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-size:14px; }
+/* #5490 — studio mark reads as a place, not a person (component-canon §6): squircle, not circle,
+   the same distinction ProfileEventRow's Focus=Studio already draws. */
+.pd-row-av--sq { border-radius:33%; }
 .pd-row-body { flex:1 1 auto; min-width:0; }
 .pd-row-name { font-size:var(--text-base); display:block; }
 .pd-row-disc { margin-top:4px; display:flex; flex-wrap:wrap; gap:10px; }
@@ -179,13 +182,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -227,13 +236,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -274,9 +289,12 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -308,13 +326,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -342,13 +366,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -378,13 +408,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -413,13 +449,19 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row" href="/s/sunrise-yoga/classes">
-          <span class="pd-row-name">Sunrise Yoga Studio</span>
-          <span class="pd-row-loc">Kyiv</span>
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Sunrise Yoga Studio</span>
+            <span class="pd-row-loc">Kyiv</span>
+          </span>
         </a>
-        <a class="pd-row" href="/s/riverside-pilates/classes">
-          <span class="pd-row-name">Riverside Pilates</span>
-          <span class="pd-row-loc">Lviv</span>
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+          <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
+          <span class="pd-row-body">
+            <span class="pd-row-name">Riverside Pilates</span>
+            <span class="pd-row-loc">Lviv</span>
+          </span>
         </a>
         <button class="pd-more">Show more</button>
       </div>

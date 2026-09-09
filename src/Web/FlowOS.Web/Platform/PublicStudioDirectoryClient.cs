@@ -11,7 +11,11 @@ namespace FlowOS.Web.Platform;
 public sealed record StudioDirectoryListItemDto(
     string Name,
     string Slug,
-    string? AddressLocality);
+    string? AddressLocality,
+    // #5490 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef), same convention as
+    // StudioPublicHomeClient/PublicScheduleClient's own projection of it. Resolved straight off the
+    // Tenant row already read here, so batching costs nothing beyond adding the column to the select.
+    string? LogoRef = null);
 
 public interface IPublicStudioDirectoryClient
 {
@@ -94,7 +98,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             return ([], hasMore);
 
         var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
-        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality)).ToList(), hasMore);
+        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef)).ToList(), hasMore);
     }
 
     // #3888 — unpaged, same shape as GetAllListableStudiosAsync: the option list a filter offers must

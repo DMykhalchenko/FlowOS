@@ -117,7 +117,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var slots = cut.FindAll(".pd-row-av");
+            // #5490 — Studios now renders its own `.pd-row-av` too (same class, its own avatar), so this
+            // scopes to the Practitioners section only, same convention as PractitionerRows above.
+            var slots = cut.FindAll(".pd-row-av").Where(e => e.Closest(".pd-section") is null).ToList();
             Assert.Equal(2, slots.Count);
 
             var photoSlot = slots[0];
@@ -574,6 +576,40 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         // A studio with no locality set shows only its name — the row must not blow up or show an
         // empty <span>.
         Assert.Single(cut.FindAll(".pd-row-loc"));
+    }
+
+    // #5490 — a studio row carries its own avatar, squircle-clad (component-canon §6: place, not
+    // person), same shape as the practitioner row's own RowAvatar test above. A logo-less studio must
+    // render the generated initial, never an empty box.
+    [Fact]
+    public void Studios_RowAvatar_WithALogo_RendersThePhoto_WithoutOneRendersTheInitial()
+    {
+        _discover.Results = [];
+        _studios.Items =
+        [
+            new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv", "t.logo123"),
+            new StudioDirectoryListItemDto("Riverside Pilates", "riverside-pilates", null),
+        ];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var slots = cut.FindAll(".pd-section .pd-row-av");
+            Assert.Equal(2, slots.Count);
+
+            Assert.Contains("pd-row-av--sq", slots[0].GetAttribute("class"));
+            var photoSlot = slots[0];
+            var img = photoSlot.QuerySelector("image");
+            Assert.NotNull(img);
+            Assert.Equal("/media/t.logo123", img!.GetAttribute("href"));
+            Assert.Null(photoSlot.QuerySelector("text"));
+
+            Assert.Contains("pd-row-av--sq", slots[1].GetAttribute("class"));
+            var initialSlot = slots[1];
+            Assert.Null(initialSlot.QuerySelector("image"));
+            Assert.Equal("R", initialSlot.QuerySelector("text")!.TextContent);
+        });
     }
 
     [Fact]

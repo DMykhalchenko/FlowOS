@@ -203,12 +203,22 @@
                    /classes because when this section shipped the bare /s/{slug} route did not exist;
                    #3629 built it and nothing repointed the row, so all 12 listed studios skipped the
                    page that says what the studio is. *@
-                <a class="pd-row" href="@($"/s/{studio.Slug}")">
-                    <span class="pd-row-name">@studio.Name</span>
-                    @if (!string.IsNullOrWhiteSpace(studio.AddressLocality))
-                    {
-                        <span class="pd-row-loc">@studio.AddressLocality</span>
-                    }
+                @* #5490 — the studio's own logo, squircle-clad (component-canon §6: squircle reads as
+                   place, not person — the same distinction ProfileEventRow's Focus=Studio already draws).
+                   FirstLetter is the generated-initial fallback so a logo-less studio never renders an
+                   empty box, mirroring the practitioner row's own FirstLetter/ImageSrc rule above. *@
+                <a class="pd-row pd-row--studio" href="@($"/s/{studio.Slug}")">
+                    <span class="pd-row-av pd-row-av--sq" aria-hidden="true">
+                        <FlowAvatar FirstLetter="@Initial(studio.Name)"
+                                    ImageSrc="@StudioLogoSrc(studio.LogoRef)" Size="36" />
+                    </span>
+                    <span class="pd-row-body">
+                        <span class="pd-row-name">@studio.Name</span>
+                        @if (!string.IsNullOrWhiteSpace(studio.AddressLocality))
+                        {
+                            <span class="pd-row-loc">@studio.AddressLocality</span>
+                        }
+                    </span>
                 </a>
             }
 
@@ -383,6 +393,9 @@
 
     private string? AvatarSrc(Guid actorId) =>
         _avatars.TryGetValue(actorId, out var mediaRef) ? $"/media/{mediaRef}" : null;
+
+    private static string? StudioLogoSrc(string? logoRef) =>
+        string.IsNullOrEmpty(logoRef) ? null : $"/media/{logoRef}";
 
     private Task ReloadAsync() => LoadAsync(showSkeleton: true);
 
