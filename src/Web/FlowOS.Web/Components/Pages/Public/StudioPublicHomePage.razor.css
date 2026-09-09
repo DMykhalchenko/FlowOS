@@ -84,13 +84,18 @@
     margin-inline-start: 0.5rem;
 }
 
-/* The primary action sits in the thumb zone on mobile and never hides. */
+/* The primary action sits in the thumb zone on mobile and never hides. Single action on this
+   page, so it is component-canon §3's one primary action — take-coloured, NORMAL weight, no
+   fill, no glow, no underline — never the full-width/padded/bordered button geometry §4 also
+   forbids for a solo CTA (#5449). Centred, generously sized/padded for a comfortable tap target,
+   but plain inline text, not a boxed button. */
 .sh-cta {
-    display: block;
-    padding: 0.9rem 1.25rem;
-    border-radius: 0.75rem;
+    display: inline-block;
+    align-self: center;
+    padding: 0.6rem 0.5rem;
     text-align: center;
-    font-weight: 600;
+    font-size: 1.0625rem;
+    font-weight: 400;
     text-decoration: none;
 }
 
@@ -333,5 +338,11 @@ a.sh-teacher:focus-visible {
     .sh-hero,
     .sh-cta {
         grid-column: 1 / -1;
+    }
+
+    /* Grid items stretch by default — keep the solo CTA a plain centred inline link, not a
+       full-width grid cell reading as a button (#5449). */
+    .sh-cta {
+        justify-self: center;
     }
 }
