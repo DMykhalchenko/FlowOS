@@ -19,6 +19,13 @@ body { margin:0; font-family: var(--sans); }
 .state-panel.is-active { display:block; }
 .bk-slot-card { border:1px solid var(--line-1); border-radius:var(--r-lg); padding:20px; margin-bottom:20px; background:var(--paper-1); }
 .bk-slot-card.is-confirmed { border-color:var(--take); }
+/* #5445 — the full-bleed cover band: negative margins cancel the card's 20px padding so the photo meets
+   the card's edges, clipped by the card's own radius. Fixed 16:9 so nothing under it moves while the
+   image loads. Schematic stand-in here (a mockup ships no photography); the shipped page renders a real
+   <img src="{ImageUrl}">. A slot with NO cover renders no band at all — no placeholder tile and no
+   reserved height, deliberately unlike EventDetail's hero (see the classes spec § Cover image). */
+.bk-slot-card { overflow:hidden; }
+.bk-slot-cover { aspect-ratio:16/9; margin:-20px -20px 12px; background:var(--paper-2); border-bottom:1px solid var(--line-1); display:grid; place-items:center; color:var(--sumi-3); font-size:12px; }
 .bk-slot-card strong { display:block; font-family:var(--serif); font-size:var(--text-lg); margin-bottom:4px; }
 .bk-slot-meta { color:var(--sumi-3); font-size:12px; margin:2px 0; }
 /* #3522 — the Get-directions deep link, in every state the card renders in. --take marks it as the
@@ -55,6 +62,7 @@ body { margin:0; font-family: var(--sans); }
 
     <div class="state-panel is-active" data-state="ready">
       <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
@@ -66,6 +74,7 @@ body { margin:0; font-family: var(--sans); }
 
     <div class="state-panel" data-state="pending">
       <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
@@ -80,6 +89,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="failure">
       <div class="banner" role="alert">This class is already full.</div>
       <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
@@ -91,6 +101,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="success">
       <div class="success-check">✓</div>
       <div class="bk-slot-card is-confirmed">
+        <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
@@ -109,6 +120,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="returned">
       <div class="success-check">✓</div>
       <div class="bk-slot-card is-confirmed">
+        <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>

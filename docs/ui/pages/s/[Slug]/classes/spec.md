@@ -98,6 +98,55 @@ discipline field — enforcement of the one-attempt-per-discipline rule stays ex
 (`Booking.cs:152`, unchanged) — so the mark is the same for every priced row on the page, regardless
 of the row's own discipline.
 
+## Cover image (#5445)
+
+`PublicClassSlot.ImageUrl` — the slot's own cover, else its hall's photo, else nothing
+(`GetAvailableSlotsHandler.ImageUrl`, #3884) — has been on this projection since #3884 and reached
+exactly one place: the page's `og:image`/`twitter:image`. So a link to this schedule shared into a
+messenger rendered a photograph **the page itself did not contain**. Measured on prod 2026-09-09: not
+one `img` element on any card, in any view.
+
+**The agenda card carries it as a leading 72×72 thumbnail, not a band.** The size follows the
+surface's job. This page is *scanned* — a visitor reads down a day looking for a class and a time —
+and a full-width 16:9 band per row turns a six-class day into six screens, which costs the visitor
+the side-by-side comparison the list exists to give them. The conversion surface one navigation later
+([`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md) → *Component inventory*) is where the
+photograph gets its full width, because there the visitor has already chosen and is deciding whether
+to come. One projection field, two sizes, and the rule for which is which is the surface's job, not
+the field's.
+
+| State | Condition | Rendering |
+|---|---|---|
+| **Photo** | `ImageUrl is not null` **and** not `Cancelled` | leading 72×72 thumbnail in the card's own row, `object-fit: cover` (a photograph, croppable — unlike the studio logo above, which is authored artwork and gets `contain`), 10px radius inside the card's 12px, `loading="lazy"` + `decoding="async"` |
+| **None** | `ImageUrl is null` | **nothing** — no placeholder tile, no empty frame, no reserved column; the card renders exactly as it does today |
+| **Cancelled** | `Status == Cancelled` | no image, whatever `ImageUrl` holds — the same inert-card rule that already drops the price |
+
+**Absence is omission, not a placeholder**, and this deliberately disagrees with `EventDetail`'s hero
+band (`.ev-hero-photo--empty`, #2095), which always renders and shows a placeholder tile when there
+is no photo. That is right for one hero above the fold, where the band is a stable landmark whose
+absence would move everything under it. It is wrong for a list: a studio that has uploaded nothing
+would render a column of identical grey squares, and a page that looks broken is worse than a page
+with no photography. Same shape of reasoning as the empty-week rule below — an absent thing is best
+shown by not being there.
+
+**A fixed box, so nothing moves.** The 72×72 is reserved by CSS before the image resolves, so a slow
+photo cannot shift the title beside it — the rule `.cls-map`'s aspect box already follows for the
+lazy embed.
+
+**`alt=""` on both new surfaces, deliberately.** The class's title sits in text beside the thumbnail
+here and directly under the band on the booking card, so an alt would restate it — and on an agenda
+it restates it once per row, announcing «Обкладинка заняття» twenty times ahead of the twenty names
+that actually differ. The image is adornment for a thing already named, which is the decorative case.
+This page's own studio logo (#4086) is `alt=""` for exactly that reason. `EventDetail`'s hero keeps
+its `Detail.CoverImageAlt` — arguably wrong on the same argument, but that surface is not in this
+task's scope and is left alone rather than changed in passing.
+
+**The week row and the month cell get no image**, and this is not an omission to be backfilled later:
+a week column is ~1/7 of the viewport and a month cell is a density number: there is no size at which
+a photograph is legible there, and a thumbnail small enough to fit would be decoration that pushes out
+the price and the capacity state the canon requires those views to show identically. The month's
+tap-day panel renders the **agenda** card, so it gets the thumbnail for free.
+
 ## Booking gate (#3745, owner ruling 2026-08-06)
 
 Independent of any slot's own `ScheduleSlotStatus` (which this page already reads via
@@ -180,7 +229,7 @@ not have to navigate back to find where they are going.
 
 ## Views (component inventory)
 
-- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: time range · title · price · capacity state · book/waitlist affordance (or inert when cancelled).
+- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: an optional leading cover thumbnail (§ *Cover image*) beside a text column of time range · title · teacher (#3635) · footer line (price · capacity state · book/waitlist affordance) — inert and imageless when cancelled.
 - **Week** (desktop default, ≥ the tablet breakpoint) — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Collapses to **agenda** below the breakpoint (CSS, never `if(IsMobile)`).
 - **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). Collapses to agenda on mobile.
 - **View switcher** — a `FlowSegmented` (Тиждень · Місяць · Список/Agenda), desktop only; mobile is agenda-locked. No dock (public surface).
@@ -239,6 +288,7 @@ No mutation states — booking happens on the child route.
 - Each capacity state (Spots left / Filling up / Full · join waitlist / Cancelled) renders as text + colour; cancelled card is inert (no book link).
 - Price (#3391): a priced slot renders its formatted amount on the agenda card AND the week row; `PriceKopecks == 0` and `PriceKopecks == null` both render «Безкоштовно»; a cancelled slot renders no price. The projection carries the price through from `ScheduleSlot.PriceKopecks` (a query-level test, since the page cannot show what the read does not return).
 - Structured data (#3963): the `ServiceList` in the head carries `Offer.price` + `priceCurrency: UAH` for a priced class and `0.00` for a free one; a repeated title collapses to one `Service`, and one split across two prices becomes an `AggregateOffer` spanning both; a cancelled slot appears nowhere in it, and an all-cancelled window emits no `ServiceList`. The price is invariant-formatted under a comma-decimal culture (a schema-level test, since the page renders identically either way).
+- Cover image (#5445): an agenda card whose slot carries `ImageUrl` renders one `img` pointing at it; a slot with `ImageUrl == null` renders **no** `img` and no placeholder element; a **cancelled** slot renders none even when `ImageUrl` is set; the week row and the month cell render none in either case.
 - Mobile width collapses week/month to agenda (CSS-driven; assert the agenda list renders and the switcher is hidden).
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
@@ -256,7 +306,7 @@ No mutation states — booking happens on the child route.
 - #3763 — the honest line now also names the space's own opening date, not only booking's.
 - The blueprint's "Implemented today → Public read endpoints" table is stale (the calendar/slots HTTP endpoints don't exist); reconciling that doc is epic #2845 AC 1 (sibling task), noted here so the read contract above is understood as **to be built**, not merely wired.
 - Waitlist join UX (the "Full" state's affordance) is owned by the booking flow doc (`booking-flow-waitlist-availability.md`); this page only routes into it.
-- **The mockup's card is not the shipped card's shape** (pre-#3391 drift, recorded here rather than silently extended). `mockup.html` draws `.cls-card` as two columns — title left, right-aligned stacked meta — while the shipped card is time/title/footer stacked with a **horizontal** footer, which is the "footer line" the *Price* section above describes. #3391's price was authored into the mockup's older shape, so the mockup is locally consistent and globally stale. A drifted mockup is trusted and therefore misleads (the same rule AGENTS.md states for stale diagrams) — reconcile it in the next change that touches this card's layout.
+- ~~**The mockup's card is not the shipped card's shape**~~ **RESOLVED (#5445)** — the debt this line recorded ("reconcile it in the next change that touches this card's layout") was discharged by the change that added the cover thumbnail, which is exactly such a change. `mockup.html`'s `.cls-card` now draws the shipped anatomy: the optional leading thumbnail, then a text column of time · title · teacher, then the horizontal footer line carrying price · capacity · book affordance. The pre-#3391 two-column shape, and the teacher line (#3635) the mockup never gained at all, are both gone.
 - ~~**`--sumi-3` fails AA on this surface, and three of this card's own meta lines still use it.**~~ **RESOLVED (#3438)** — `.cls-spots`/`.cls-spots--full` (12px), `.cls-card-time` (11px), `.cls-day-label` (11px), and the same pattern on the week/month grid (`.cls-week-dow`, `.cls-week-time`, `.cls-month-dow-cell`) moved to `--sumi-2`, matching `.cls-price--free`'s existing #3391 fix. The scan itself was also fixed: `AccessibilityTests`/`BrowserProfiles.ApplyPublicSurfaceThemeAsync` now sets the `flowos-theme` cookie + localStorage before navigating, so a `Theme.Dark` public-page case actually reaches `.lp-root`'s real dark state instead of silently re-photographing light (the mechanism gap the `#3393` regression escaped through).
 - ~~**The studio avatar initial and book-button label sit under AA on `--take` in light theme (3.70:1); the empty-state link and today-markers sit under AA on `--paper` (3.60:1).**~~ **RESOLVED (#3493)** — measured while fixing #3438. Two distinct token swaps, both reusing existing tokens rather than new colours: (1) `--ink-on-take`-on-fill contexts (`.cls-studio-avatar`, `.cls-book-btn`, `.cls-month-num--today`) moved their background from `--take` to `--take-dark` (== `--take-hi`, 4.71:1 with `--ink-on-take`), the same pattern `Home.razor.css`'s `.lp-btn-primary` already used; (2) `--take`-as-text contexts (`.cls-empty-action`, `.cls-week-daynum--today .cls-week-dom`, `.cls-month-density`) moved to `--take-ink`, the text-safe darkened variant already defined in `radzen-theme.css` for exactly this case (5.11:1 on light `--paper`). Neither theme's button fill changed — dark theme's `--take` already cleared AA (6.49:1).
 - ~~**The JSON-LD `ServiceList` omits the price it now has.**~~ **RESOLVED (#3963)** — each `Service` now carries an `offers` node built from the same `PublicClassSlot.PriceKopecks` the card renders (`JsonLdSchemas.ServiceList`), so the two cannot disagree. Three decisions worth keeping, because each had a plausible alternative that would have shipped a false statement: a **free** class (`null` or `0`, one state per *Price* above) is a zero-priced `Offer`, matching «Безкоштовно» rather than omitting the field, which would read as *price unknown*; one title run at **two prices** — a weekday and a weekend rate — becomes an `AggregateOffer` with `lowPrice`/`highPrice`, because picking either one is a false claim about the other; and the price is written **invariant** (`888.00`), since a comma separator under a `uk-UA` request is unparseable to a crawler and nothing on the page would look wrong.

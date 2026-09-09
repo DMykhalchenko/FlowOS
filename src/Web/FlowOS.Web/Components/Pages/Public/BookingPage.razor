@@ -106,6 +106,7 @@ else if (_state == BookState.SignInRequired)
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
+            @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
@@ -139,6 +140,7 @@ else if (_state == BookState.Success)
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
+                @SlotCover
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
@@ -165,6 +167,7 @@ else if (_state == BookState.Returned)
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
+                @SlotCover
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
@@ -182,6 +185,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
        stays at script-src 'self', no inline script, no auto-navigate on render. *@
     <div class="bk-shell">
         <div class="bk-slot-card">
+            @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
@@ -212,6 +216,7 @@ else
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
+            @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
@@ -305,6 +310,22 @@ else
     // state, and a link that appears on three of four states would read as a bug, not a decision. The
     // Success and Returned states are where it matters most: right after «Заброньовано» is when the
     // student actually needs to get there, and the alternative is navigating back to look for it.
+    // #5445 — the slot's cover (its own, else its hall's photo — PublicSlotDetail.ImageUrl, #3884), which
+    // until now reached only this page's og:image: a link shared into a messenger showed a photograph the
+    // page it opened did not contain. Full width here, unlike the 72px thumbnail on the schedule this
+    // visitor came from — this is the conversion surface, and on a funnel with no ratings and no reviews
+    // what the room looks like is the strongest evidence there is (canon → the classes spec § Cover image).
+    // No image renders no band: no placeholder tile, no reserved height, deliberately unlike EventDetail's
+    // hero. alt="" because the title directly under it names the class.
+    private RenderFragment SlotCover => @<text>
+        @if (Slot is not null && !string.IsNullOrWhiteSpace(Slot.ImageUrl))
+        {
+            <div class="bk-slot-cover">
+                <img src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" />
+            </div>
+        }
+    </text>;
+
     private RenderFragment DirectionsAction => @<text>
         @if (DirectionsUrl is { } url)
         {

@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | **mixed** (#3794) — loading and the not-found/already-started refusals are anonymous browsing, same as every sibling public route (`/p/{slug}`, `/s/{slug}/classes`, `/pages/…`); only a genuinely bookable slot requires sign-in, at which point the page redirects to `/account/sign-in?returnUrl=…` itself. The attribute is now `[AllowAnonymous]`, not `[Authorize]` — this app has a **default authorization policy requiring an authenticated user unless a page opts out** (the same reason `StudioClassesPage.razor` and every other anonymous route in this facet carries `[AllowAnonymous]`), so removing `[Authorize]` alone does nothing: without `[AllowAnonymous]`, `AuthorizeRouteView`'s own `NotAuthorized` branch (`RedirectToSignIn.razor`) still redirects an anonymous visitor before this component's code ever runs — caught live (#3794): the component test suite passed with this omission, because it renders `BookingPage` directly and never exercises `AuthorizeRouteView`; only a real request against a running server showed the redirect firing with the component's own `OnParametersSetAsync` never reached. Page-canon §8's "browsing is anonymous; booking is the conversion point" still holds; what changed is *where* the wall sits, not that it exists. |
 | **Archetype** | Tenant-Mobile (conversion surface, cf. `archetypes.md` "booking flow") |
-| **Mockup** | *(none yet — closest visual canon is `pages/me/event/[SlotId]/mockup.html`, page-canon §8a)* |
+| **Mockup** | [`mockup.html`](mockup.html) — the five card-bearing states; the field said *(none yet)* until #5445, after the file had existed for some time |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -62,6 +62,28 @@ every booking on this page settles to the studio's own connection and the studio
 ## Component inventory
 
 Slot summary card (`bk-slot-card` — time · title · studio name · **directions** · availability) reused across all four render states with a `--confirmed` modifier for the success state.
+
+**Cover band (#5445).** The card opens with a full-bleed 16:9 photograph — `PublicSlotDetail.ImageUrl`,
+the slot's own cover else its hall's photo (`GetAvailableSlotsHandler.ImageUrl`, #3884) — clipped to the
+card's own radius, `object-fit: cover`, lazy-loaded, `alt=""`. Until #5445 that field reached only this
+page's `og:image`, so a link shared into a messenger showed a photograph the page it opened did not
+contain; this is the conversion surface of a funnel that has no ratings and no reviews to argue with, so
+what the room actually looks like is the strongest evidence it has.
+
+**Full width here, a 72×72 thumbnail on the schedule it came from** — the rule and its reasoning are
+stated once, in the classes page's spec (`docs/ui/pages/s/[Slug]/classes/spec.md` → *Cover image*), and
+followed rather than restated here, the same arrangement *Directions* below uses. Two things are this
+page's own:
+
+- **It renders in every state the card renders in**, including Success, Returned and PayRedirect — the
+  card is one component, and a student looking at «Заброньовано» is being shown the place they just
+  committed to going.
+- **Absent is absent.** `ImageUrl is null` renders no band, no placeholder tile and no reserved height —
+  the card is exactly what it is today. This is the one point where the band deliberately differs from
+  `EventDetail`'s otherwise identical hero (`.ev-hero-photo--empty`, #2095), which keeps a placeholder;
+  the reasoning is in the classes spec's section, and it applies to a single card as much as to a list —
+  a grey tile above a class the studio simply never photographed states nothing and costs a screen of
+  height at the moment the visitor is deciding.
 
 **Directions (#3522, TRC-GOOGLE-MAPS-005).** A «Прокласти маршрут» link inside the slot card, directly under the studio name, deep-linking to `https://www.google.com/maps/dir/?api=1&destination=<street>, <locality>`. Construction, presence rule and the reasoning for a deep link over the Directions API are defined once in the classes page's spec (`docs/ui/pages/s/[Slug]/classes/spec.md` → *Directions*) — this page follows it rather than restating it, so the two cannot drift.
 
