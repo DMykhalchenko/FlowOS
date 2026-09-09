@@ -85,6 +85,8 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-page-row .ch,.pub-session-row .ch,.pub-studio-row .ch{margin-left:auto;color:var(--sumi-3)}
 .pub-session-info{display:flex;flex-direction:column;gap:2px}
 .pub-session-meta{font-size:12px;color:var(--sumi-3)}
+/* #5496 — the "show more" key that appears once a busy practitioner's list exceeds the 5-row cap. */
+.pub-sessions-more{display:block;width:100%;min-height:44px;padding:0 16px;background:none;border:none;border-top:1px solid var(--line);text-align:left;color:var(--take-ink);font:14px 'Zen Kaku Gothic New',sans-serif;cursor:pointer}
 
 /* Sticky booking CTA (#5452) — component-canon §4a standalone foot-action dock,
    second public instance after ConversionForm. Mockup uses position:absolute
@@ -135,8 +137,13 @@ function pages(list){if(!list||!list.length)return '';
   return `<div class="pub-pages"><div class="pub-pages-eb">Сторінки</div>${list.map(pageRow).join('')}</div>`;}
 
 function sessionRow(s){return `<div class="pub-session-row">${I.schedule}<div class="pub-session-info"><span>${s.title}</span><span class="pub-session-meta">${s.when} · ${s.studio}</span></div><span class="ch">›</span></div>`;}
+// #5496 — capped to 5 visible rows; "Показати ще" appears once a busy practitioner's list runs past
+// the cap, revealing the rest of the already-fetched list (no second query — see spec.md → Sessions cap).
+const SESSIONS_CAP=5;
 function sessions(list){if(!list||!list.length)return '';
-  return `<div class="pub-sessions"><div class="pub-sessions-eb">Заняття</div>${list.map(sessionRow).join('')}</div>`;}
+  const visible=list.slice(0,SESSIONS_CAP);
+  const more=list.length>SESSIONS_CAP?`<button type="button" class="pub-sessions-more">Показати ще</button>`:'';
+  return `<div class="pub-sessions"><div class="pub-sessions-eb">Заняття</div>${visible.map(sessionRow).join('')}${more}</div>`;}
 
 function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}</span><span class="ch">›</span></div>`;}
 function studios(list){if(!list||!list.length)return '';

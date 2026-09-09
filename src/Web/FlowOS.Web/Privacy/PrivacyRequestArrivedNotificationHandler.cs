@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Web.Platform;
 
 namespace FlowOS.Web.Privacy;
 
@@ -25,8 +27,13 @@ namespace FlowOS.Web.Privacy;
 public abstract class PrivacyRequestArrivedNotificationHandler : IOutboxEventHandler
 {
     private readonly PrivacyRequestAdminAlerter _alerter;
+    private readonly IActorAddressResolver _addresses;
 
-    protected PrivacyRequestArrivedNotificationHandler(PrivacyRequestAdminAlerter alerter) => _alerter = alerter;
+    protected PrivacyRequestArrivedNotificationHandler(PrivacyRequestAdminAlerter alerter, IActorAddressResolver addresses)
+    {
+        _alerter = alerter;
+        _addresses = addresses;
+    }
 
     public abstract string EventType { get; }
 
@@ -45,11 +52,22 @@ public abstract class PrivacyRequestArrivedNotificationHandler : IOutboxEventHan
 
         var requestId = new PrivacyRequestId(payload.RequestId.Value);
 
+        // #5502 — the requester's email, the same identifying attribute the operator queue already shows
+        // (`PrivacyRequestQueueItem.SubjectEmail`), not a display name most actor types never have. Read
+        // AS OF NOW, same as `PrivacyRequestCompletedNotificationHandler`/`PrivacyRequestRejectedNotification
+        // Handler` already do for the subject's own copy — the account may be gone by the time this fires,
+        // and a missing address degrades to the template's static, name-free text.
+        var email = await _addresses.ResolveEmailAsync(new PlatformActorId(payload.ActorId.Value), cancellationToken)
+            .ConfigureAwait(false);
+        IReadOnlyDictionary<string, string>? parameters = !string.IsNullOrWhiteSpace(email)
+            ? new Dictionary<string, string> { ["Name"] = email }
+            : null;
+
         // The request id alone, deliberately: this is the ONE alert that says "this just arrived", and a
         // redelivery of it must collide with the row the first attempt wrote. The reminders carry a
         // window in their key precisely because they are not this.
         await _alerter
-            .AlertAsync(requestId, TemplateKey, requestId.Value.ToString(), cancellationToken)
+            .AlertAsync(requestId, TemplateKey, requestId.Value.ToString(), parameters, cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -23,7 +23,13 @@ public sealed record NotificationDto(
     // is lifted out of Parameters: the bag also holds RecipientAddress, personal data held for the
     // delivery window (#3915), and exposing the whole bag to a page would put it on a read path that has
     // no business seeing it.
-    string? TargetRoute = null)
+    string? TargetRoute = null,
+    // #5502 — the free-form template data (Name, ClassName, …) a surface may hand to
+    // `INotificationLabelResolver.Label` so the headline can name the subject instead of saying
+    // «Хтось»/"Someone" — mirrors the email/messenger resolvers, which already substitute from this same
+    // bag. RecipientAddress and TargetRoute are excluded: one is personal data scoped to the delivery
+    // window (#3915), the other is not template data at all (#4139) — this is everything ELSE.
+    IReadOnlyDictionary<string, string>? LabelParameters = null)
 {
     // #3672 — the question a surface actually has: is this delivery over, and did it fail?
     //
@@ -53,5 +59,8 @@ public sealed record NotificationDto(
         n.FailureCode,
         // #3942's lesson applies to every read of Parameters, not only the entity's own: a pre-#3890 row
         // can materialize with a null bag, so this is asked defensively rather than dereferenced.
-        n.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute));
+        n.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute),
+        n.Parameters?
+            .Where(p => p.Key is not (NotificationParameterKeys.RecipientAddress or NotificationParameterKeys.TargetRoute))
+            .ToDictionary(p => p.Key, p => p.Value));
 }

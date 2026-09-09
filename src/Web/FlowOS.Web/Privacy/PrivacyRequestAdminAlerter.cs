@@ -46,10 +46,11 @@ public sealed class PrivacyRequestAdminAlerter
         PrivacyRequestId requestId,
         string templateKey,
         string correlationKey,
+        IReadOnlyDictionary<string, string>? parameters,
         CancellationToken cancellationToken)
     {
         var reached = await _alerter
-            .AlertAsync(templateKey, correlationKey, $"Privacy request {requestId.Value}", parameters: null, cancellationToken)
+            .AlertAsync(templateKey, correlationKey, $"Privacy request {requestId.Value}", parameters, cancellationToken)
             .ConfigureAwait(false);
 
         if (reached)

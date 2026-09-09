@@ -17,7 +17,7 @@ namespace FlowOS.Web.Notifications;
 /// never its raw key.
 internal interface INotificationLabelResolver
 {
-    string Label(string templateKey);
+    string Label(string templateKey, IReadOnlyDictionary<string, string>? parameters = null);
 }
 
 internal sealed class NotificationLabelResolver : INotificationLabelResolver
@@ -82,6 +82,26 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [NudgeTemplateKeys.HostInviteClients] = "Notifications.Nudge.InviteClients",
         };
 
+    // #5502 — the labels above that say «Хтось»/"Someone" and can name the subject instead once the
+    // notification carries the parameter(s) — mirrors `EmailTemplateResolver.RequiredParameters` exactly:
+    // present substitutes through `<sharedKey>.Templated`, missing (or, for the one caller that may write
+    // the "—" unknown-sender sentinel, that sentinel itself) degrades to the static label above. A raw
+    // dotted key still never reaches the UI (§8) — this only ever swaps one localized string for another.
+    private static readonly IReadOnlyDictionary<string, string[]> RequiredParameters =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["booking.host_notified"] = ["Name", "ClassName"],
+            ["booking.host_cancelled"] = ["Name", "ClassName"],
+            [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
+            [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
+
+            // #4171 — Name is ALWAYS present here (FeedbackSubmissionNotificationHandler writes "—" for an
+            // anonymous submitter, so the structured email details block never loses a row), which is
+            // exactly why the "—" sentinel below is checked rather than mere presence: an anonymous
+            // submission must still read as the generic label, not "— sent feedback".
+            [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name"],
+        };
+
     private readonly IStringLocalizer<SharedResource> _shared;
     private readonly IStringLocalizer<AdminResource> _admin;
 
@@ -93,13 +113,13 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         _admin = admin;
     }
 
-    public string Label(string templateKey)
+    public string Label(string templateKey, IReadOnlyDictionary<string, string>? parameters = null)
     {
         if (string.IsNullOrWhiteSpace(templateKey))
             return _shared["Notifications.GenericTitle"].Value;
 
         if (DispatchedTypeLabelKeys.TryGetValue(templateKey, out var sharedKey))
-            return _shared[sharedKey].Value;
+            return Substitute(sharedKey, templateKey, parameters);
 
         var descriptor = NotificationTemplates.All.FirstOrDefault(t => t.Key == templateKey);
         if (descriptor is not null)
@@ -107,4 +127,32 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
 
         return _shared["Notifications.GenericTitle"].Value;
     }
+
+    private string Substitute(string sharedKey, string templateKey, IReadOnlyDictionary<string, string>? parameters)
+    {
+        var label = _shared[sharedKey].Value;
+
+        if (!RequiredParameters.TryGetValue(templateKey, out var required))
+            return label;
+
+        if (parameters is null || required.Any(key => !HasRealValue(parameters, key)))
+            return label;
+
+        // A separate key rather than overwriting the label above — that string must stay parameter-free
+        // forever, because it is exactly what a missing key or an unmapped culture falls back to.
+        var templated = _shared[$"{sharedKey}.Templated"];
+        if (templated.ResourceNotFound)
+            return label;
+
+        var text = templated.Value;
+        foreach (var key in required)
+            text = text.Replace("{" + key + "}", parameters[key], StringComparison.Ordinal);
+
+        return text;
+    }
+
+    // "—" is the same unknown-sender placeholder FeedbackSubmissionNotificationHandler writes for an
+    // anonymous submitter — treated as absent here, never as a name to render.
+    private static bool HasRealValue(IReadOnlyDictionary<string, string> parameters, string key) =>
+        parameters.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) && value != "—";
 }

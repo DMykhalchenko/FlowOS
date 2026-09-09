@@ -15,8 +15,10 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 //
 // DisplayName/Phone (#5017) are the actor's own StudentProfile/PractitionerProfile.DisplayName and
 // confirmed platform phone, resolved by the CALLER (Web composition root) — CRM never reaches into
-// Relationships or Identity itself. Only step 3 (a brand-new Client) uses them; steps 1-2 resolve an
-// existing record whose own name/phone are the studio's to edit from here on.
+// Relationships or Identity itself. Step 3 (a brand-new Client) uses both to name and reach the record.
+// Step 2 (an existing tenant-local record) passes Phone into Link too (#5503) — Client.Link backfills it
+// only when the record has no phone of its own, so a studio-typed number is never overwritten. DisplayName
+// is not passed to step 2: the studio's own name for an existing record stays theirs to edit.
 public sealed record ResolveOrCreateLinkedClientCommand(
     TenantId TenantId,
     PlatformActorId ActorId,
@@ -50,7 +52,7 @@ public sealed class ResolveOrCreateLinkedClientHandler
 
         if (byEmail is not null)
         {
-            byEmail.Link(command.ActorId);
+            byEmail.Link(command.ActorId, command.Phone);
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return byEmail.Id;
         }
