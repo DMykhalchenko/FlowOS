@@ -11,7 +11,8 @@ public sealed record AccountPhoneConflict(Guid AccountId, bool Confirmed);
 
 /// <summary>
 /// #5403 — the one definition of "somebody already holds this number", shared by every door that can
-/// create a phone-keyed account.
+/// create a phone-keyed account, and — since #5520 — by the sign-in path that resolves an EXISTING
+/// one. Both need the same question; only the account to exclude differs.
 /// </summary>
 /// <remarks>
 /// Both doors need the same question answered and were answering it separately, which is how they came
@@ -41,9 +42,16 @@ public sealed record AccountPhoneConflict(Guid AccountId, bool Confirmed);
 /// </remarks>
 public static class AccountPhoneConflictLookup
 {
+    /// <param name="excluding">
+    /// An account to leave out of the answer. The create path passes none — no account is keyed by the
+    /// number yet, so every match is somebody else. The SIGN-IN path passes the phone-keyed account it
+    /// just resolved, because that account holds the number too and would otherwise match itself,
+    /// turning "somebody else also holds this" into "always yes" (#5520).
+    /// </param>
     public static async Task<AccountPhoneConflict?> FindAsync(
         UserManager<FlowOSUser> userManager,
         AccountPhoneKey phoneKey,
+        Guid? excluding,
         CancellationToken cancellationToken)
     {
         // A SQL `IN` over the spellings that canonicalize to this key, rather than one equality on the
@@ -53,6 +61,12 @@ public static class AccountPhoneConflictLookup
 
         var match = await userManager.Users
             .Where(u => u.PhoneNumber != null && forms.Contains(u.PhoneNumber))
+            .Where(u => excluding == null || u.Id != excluding)
+            // Ordered so the answer is REPRODUCIBLE. Three accounts can hold one number (ConfirmAsync
+            // overwrites PhoneNumber with whatever Telegram vouched, with no uniqueness check), and an
+            // unordered FirstOrDefault would let two doors name two different accounts for the same
+            // split — in the very log line a merge is driven from.
+            .OrderBy(u => u.Id)
             .Select(u => new { u.Id, u.PhoneNumberConfirmed })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

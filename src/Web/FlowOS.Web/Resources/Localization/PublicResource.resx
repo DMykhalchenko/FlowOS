@@ -172,6 +172,9 @@
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>This phone number is already linked to another account. Try signing in with that account instead.</value>
   </data>
+  <data name="SignIn.Error.PhoneSplitAcrossAccounts" xml:space="preserve">
+    <value>This number currently belongs to two accounts, so we cannot pick which one to let you into — that is a person's decision, not a door's. Write to us and we will merge them, keeping everything of yours.</value>
+  </data>
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
     <value>This number already belongs to an account that signs in a different way. Sign in with your email and password, or write to us and we will move that account to your number.</value>
   </data>

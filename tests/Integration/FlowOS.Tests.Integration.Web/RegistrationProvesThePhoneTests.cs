@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -259,6 +260,197 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         Assert.DoesNotContain(
             confirm.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
             c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    /// #5520 — the pair that ALREADY EXISTS, which is the one case #5403's guard cannot reach: it runs
+    /// on the CREATE path, and a split never gets there. FindByNameAsync resolves the phone-keyed
+    /// account and the door signs the person in before any conflict question is asked.
+    ///
+    /// Measured on prod 2026-09-09: one number carried both a phone-keyed shell and the person's real
+    /// email-keyed account, and the door signed them into the shell — while their email, password and
+    /// activated Telegram binding sat on the other account. It SUCCEEDED, so nothing reported it and the
+    /// person read it as "the code never came".
+    ///
+    /// The fixture seeds the pair directly instead of driving the door twice, deliberately: since #5403
+    /// the door can no longer produce one. That is the point — this asserts the case the guard cannot
+    /// reach, not the case it prevents.
+    [Fact]
+    public async Task ANumberHeldByBothAPhoneKeyedAndAnEmailKeyedAccount_IsRefusedRatherThanSigningIntoEither()
+    {
+        var key = AccountPhoneKey.Create("+380681110023");
+        var email = $"split{key.Value[^4..]}@example.com";
+
+        // Order matters and mirrors what actually happened on prod: the email-keyed account existed
+        // first (2026-09-03), the phone-keyed shell was created five days later. It is also the only
+        // order that BUILDS — SeedEmailKeyedAccountHolding mints through CreatePlatformUser, which keys
+        // by the phone before renaming, so seeding the shell first makes that temporary key collide.
+        await SeedEmailKeyedAccountHoldingAsync(email, key.Value, confirmed: true);
+        await SeedPhoneKeyedAccountAsync(key);
+
+        // The premise, asserted rather than assumed: this really is a SPLIT — one account keyed by the
+        // number AND another holding it. A fixture that built only one of the two would leave the door
+        // correctly signing someone in, and the test would pass for the wrong reason.
+        Assert.Equal(2, await CountAccountsHoldingAsync(key));
+        using (var check = _factory.Services.CreateScope())
+        {
+            var users = check.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            Assert.NotNull(await users.FindByNameAsync(key.Value));
+            Assert.Equal(email, users.Users.Single(u => u.Email == email).UserName);
+        }
+
+        using var client = NewClient();
+        await Start(client, key.Value);
+        var confirm = await Confirm(client, SoleCodeSentTo(key));
+
+        Assert.Equal(HttpStatusCode.Redirect, confirm.StatusCode);
+
+        // Its OWN code, not the create path's: that one's remedy is a UserName migration, this one's is
+        // a merge, and one word for both would hide the difference from whoever reads the logs.
+        Assert.Contains("error=phone_split_across_accounts", confirm.Headers.Location!.OriginalString);
+
+        // The assertions the browser cannot make: nobody was signed in, and the door resolved nothing
+        // on its own — which of the two accounts is the person's is not a question an OTP can answer.
+        Assert.Equal(2, await CountAccountsHoldingAsync(key));
+        Assert.DoesNotContain(
+            confirm.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    /// #5520 — the source of a CONFIRMED split, closed at the write rather than only handled at the
+    /// doors. ActorPhoneVerification overwrites an account's number with whatever Telegram vouched for,
+    /// deliberately and for good reasons — but "this number is mine" and "this number is not already
+    /// somebody's account key" are two claims, and Telegram vouches only for the first.
+    ///
+    /// This matters BECAUSE of the guard added in this change, not despite it: once the doors refuse a
+    /// confirmed split, an unchecked write here becomes a way to lock the rightful owner out of an
+    /// account whose only key is that number. The refusal below is what stops the guard from being a
+    /// weapon.
+    [Fact]
+    public async Task ConfirmingANumberThatIsAnotherAccountsKey_IsRefused_ButAFreeNumberIsConfirmed()
+    {
+        var taken = AccountPhoneKey.Create("+380681110026");
+        var free = AccountPhoneKey.Create("+380681110027");
+
+        await SeedPhoneKeyedAccountAsync(taken);
+        var sharer = await SeedEmailKeyedSharerAsync($"sharer{taken.Value[^4..]}@example.com");
+
+        using var scope = _factory.Services.CreateScope();
+        var phones = scope.ServiceProvider.GetRequiredService<IActorPhoneVerification>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        Assert.False(await phones.ConfirmAsync(sharer, taken.Value, CancellationToken.None));
+
+        // The refusal did not merely return false — it wrote nothing. Asserting the return alone would
+        // pass for a method that refused after already overwriting the number.
+        var after = await users.FindByIdAsync(sharer.ToString());
+        Assert.NotEqual(taken.Value, after!.PhoneNumber);
+
+        // The control, and the reason the refusal means something: the SAME call on a number nobody is
+        // keyed by still confirms. Without it, a method that refused everything would pass above.
+        Assert.True(await phones.ConfirmAsync(sharer, free.Value, CancellationToken.None));
+        var confirmed = await users.FindByIdAsync(sharer.ToString());
+        Assert.Equal(free.Value, confirmed!.PhoneNumber);
+        Assert.True(confirmed.PhoneNumberConfirmed);
+    }
+
+    /// An account that shares a contact: email-keyed, carrying no number of its own yet.
+    private async Task<Guid> SeedEmailKeyedSharerAsync(string email)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380681119" + Random.Shared.Next(100, 999)));
+        var created = await users.CreateAsync(user, Password);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.Email = email;
+        user.PhoneNumber = null;
+        user.PhoneNumberConfirmed = false;
+        var updated = await users.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Description)));
+        return user.Id;
+    }
+
+    /// #5520 — the control for the refusal above, and the rule it enforces: the guard fires on a PROVED
+    /// second holder, never on a claimed one.
+    ///
+    /// Without this the guard is a lock-out. A phone-keyed account has no password (DEC-116 — email and
+    /// password are added later, from settings), so its ONLY key is the number; refusing its sign-in
+    /// because some other account merely typed that number would hand any stranger a way to lock the
+    /// rightful owner out, permanently, from a registration form. Confirmed means proved; unconfirmed
+    /// means claimed, and the OTP this person just spent outranks a claim.
+    [Fact]
+    public async Task ANumberOnlyCLAIMEDByAnotherAccount_StillSignsTheKeyHolderIn()
+    {
+        var key = AccountPhoneKey.Create("+380681110025");
+        var email = $"claim{key.Value[^4..]}@example.com";
+
+        await SeedEmailKeyedAccountHoldingAsync(email, key.Value, confirmed: false);
+        await SeedPhoneKeyedAccountAsync(key);
+
+        using var client = NewClient();
+        await Start(client, key.Value);
+        var confirm = await Confirm(client, SoleCodeSentTo(key));
+
+        Assert.Equal(HttpStatusCode.Redirect, confirm.StatusCode);
+        Assert.DoesNotContain("error=", confirm.Headers.Location!.OriginalString);
+
+        // Signed in — the positive half. Asserting only the absence of an error would also pass for a
+        // door that redirected somewhere harmless without authenticating anyone.
+        Assert.Contains(
+            confirm.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    /// #5520 — the new primitive both doors now share, tested where it is decided rather than twice
+    /// through two front doors. `excluding` is what makes the sign-in question answerable at all: on the
+    /// CREATE path nothing is keyed by the number yet, so every match is somebody else; on the SIGN-IN
+    /// path the resolved account holds the number too and would match ITSELF, turning "does somebody else
+    /// hold this" into "always yes" — a guard that refuses every sign-in.
+    ///
+    /// Both directions are asserted in one test on purpose. Either alone passes for the wrong reason: the
+    /// exclusion alone passes if the lookup finds nothing at all, and the inclusion alone passes if it
+    /// excludes nothing.
+    [Fact]
+    public async Task TheConflictLookup_ExcludesTheNamedAccount_AndStillFindsTheOtherHolder()
+    {
+        var key = AccountPhoneKey.Create("+380681110024");
+        var email = $"split{key.Value[^4..]}@example.com";
+
+        await SeedEmailKeyedAccountHoldingAsync(email, key.Value, confirmed: true);
+        await SeedPhoneKeyedAccountAsync(key);
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var phoneKeyed = await users.FindByNameAsync(key.Value);
+        var emailKeyed = users.Users.Single(u => u.Email == email);
+        Assert.NotNull(phoneKeyed);
+
+        // Excluding the phone-keyed account still finds the email-keyed holder — this is the split.
+        var seenFromSignIn = await AccountPhoneConflictLookup.FindAsync(
+            users, key, excluding: phoneKeyed!.Id, CancellationToken.None);
+        Assert.NotNull(seenFromSignIn);
+        Assert.Equal(emailKeyed.Id, seenFromSignIn!.AccountId);
+
+        // Excluding the email-keyed one finds the phone-keyed one — so the exclusion really is an
+        // exclusion of the named account, not a filter that happens to drop one shape.
+        var mirrored = await AccountPhoneConflictLookup.FindAsync(
+            users, key, excluding: emailKeyed.Id, CancellationToken.None);
+        Assert.NotNull(mirrored);
+        Assert.Equal(phoneKeyed.Id, mirrored!.AccountId);
+    }
+
+    /// The half the door still builds normally: an account KEYED by the number. CreatePlatformUser sets
+    /// both UserName and PhoneNumber from the key, so nothing needs editing here — unlike its
+    /// email-keyed sibling below.
+    private async Task SeedPhoneKeyedAccountAsync(AccountPhoneKey key)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var created = await users.CreateAsync(FlowOSUser.CreatePlatformUser(key), Password);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
     }
 
     /// The legacy shape, reached by EDITING rather than building: CreatePlatformUser cannot construct a

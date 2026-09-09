@@ -148,11 +148,24 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
         // self-share (IsSelfSharedContact), which is what makes this number international by definition.
         var vouchedPhone = TelegramVouchedPhone.ToInternational(update.ContactPhoneNumber)!;
 
-        if (await _signInRegistration
-                .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, vouchedPhone, cancellationToken)
-                .ConfigureAwait(false))
+        var outcome = await _signInRegistration
+            .TryCompleteAsync(update.FromUserId!.Value, update.ChatId!.Value, vouchedPhone, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (outcome == TelegramSignInOutcome.Completed)
         {
             await _sender.SendAsync(update.ChatId!.Value, PlatformTelegramReplies.SignedIn, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        // #5520 — a refusal must STOP here. Falling through would run ordinary verification, and that
+        // CONFIRMS the vouched number onto the bound account — so the branch that just declined to pick
+        // between two accounts holding this number would write it down as proved on a third. The person
+        // would be told «Verified» while the sign-in they were actually attempting never resolved.
+        if (outcome == TelegramSignInOutcome.Refused)
+        {
+            await _sender.SendAsync(update.ChatId!.Value, PlatformTelegramReplies.SplitAcrossAccounts, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
