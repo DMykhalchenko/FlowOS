@@ -36,6 +36,28 @@
         border-radius: 14px;
         background: var(--paper-2, #f3ecdd);
         border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        /* #5445 — so the cover band's top corners are clipped by the card's own radius rather than
+           needing their own; the card has no overflowing children otherwise. */
+        overflow: hidden;
+    }
+
+    /* #5445 — the cover band. Full-bleed: negative margins cancel the card's 20px padding so the photo
+       meets the card's edges, which is what makes it read as the card's own face rather than a picture
+       pasted inside it. A fixed 16:9 box (the same ratio EventDetail's hero and this facet's map embed
+       use) reserves its height before the image resolves, so nothing under it moves. `cover`, because a
+       class photo is croppable. Absent ImageUrl renders no element at all — no placeholder tile and no
+       reserved height, deliberately unlike EventDetail's hero (see the classes spec § Cover image). */
+    .bk-slot-cover {
+        aspect-ratio: 16 / 9;
+        margin: -20px -20px 0;
+        background: var(--paper-1, #efe7d6);
+    }
+
+    .bk-slot-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }
 
     .bk-slot-card--confirmed {
