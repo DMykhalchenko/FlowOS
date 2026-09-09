@@ -107,8 +107,11 @@ Identical in kind to `pages/p/[Slug]/spec.md`, and it is a hard rule, not a pref
 
 ## Page regions
 
-Order is the reading order on mobile; the web variant keeps hero · CTA · gallery in the left column and
-moves **every row region** — Розклад, Абонементи, Викладачі, Сторінки — into the second one. (This line
+Order is the reading order on mobile; the web variant keeps hero · CTA · **Про студію** · gallery in the
+left column and moves **every row region** — Розклад, Абонементи, Викладачі, Сторінки — into the second
+one. Про студію goes with the identity half and not with the rows because it is a paragraph, not a row:
+it belongs beside the name and the mark that the reader is already looking at (verified at 1440, both
+themes, #5447). (This line
 read "the last two" from #3629 until #3730; the mockup has stacked three there since #3720.)
 
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
