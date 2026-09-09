@@ -274,6 +274,31 @@ threshold checks all happen in the booking flow / Booking context, not here.
 
 ---
 
+## Share action (#2450, decision recorded #5494)
+
+The `pub-plate` toolbar's emphasized action (`pub-ak-prim`) is **«Поділитись»**. The
+owner's ruling (Telegram, 2026-09-09) was *either a real share, or remove the
+action* — resolved as **a real share**, which already shipped this way since #2450:
+
+- **Mechanism** (`wwwroot/js/share.js`, `shareOrCopy`): `navigator.share()` — the
+  OS share sheet — where the platform offers it (mobile browsers primarily).
+  Desktop browsers largely lack it, so the same call falls back to
+  `navigator.clipboard.writeText(url)` there. Neither available → the click does
+  nothing further; nothing was promised, so nothing fails visibly.
+- **Feedback**: only the clipboard-fallback path needs in-page confirmation — the
+  button label swaps to `PractitionerPublic.ActionShareCopied` for 2s
+  (`_justCopied`) then reverts. A native OS share sheet (`'shared'`/`'cancelled'`
+  result) is its own confirmation and gets no additional page feedback.
+- **Placement unchanged**: still the toolbar's one primary key; Follow remains the
+  equal secondary (see *Follow action* below). No alternative was ever built, so
+  there is nothing to decide about what would replace Share as emphasized.
+- **Social links are a separate surface, not a Share variant**: outbound links to
+  the practitioner's own accounts (Instagram/Telegram/etc.) link *away*; Share is
+  about *this* page. They need a profile field, an editor, validation, and a canon
+  list of supported networks that do not exist yet — scoped separately: #5514.
+
+---
+
 ## Follow action (#2189, TRC-FOLLOW-001)
 
 The `pub-plate` quick-actions toolbar carries a **Follow / Unfollow** toggle
