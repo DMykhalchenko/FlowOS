@@ -141,6 +141,27 @@
     }
 }
 
+/* #5455 — the practitioner row's own avatar. `.pd-row` stays a plain block for the Studios section
+   (no avatar there); this modifier lays the avatar and the name/discipline block side by side, same
+   shape as the studio front door's own teacher row (StudioPublicHomePage `.sh-teacher`, #5444). */
+.pd-row--person {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.pd-row-av {
+    display: flex;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+}
+
+.pd-row-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .pd-row-name {
     font-size: var(--text-base);
     display: block;

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
@@ -7,6 +8,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Items = [new StudioDirectoryListItemDto("Unrelated Studio", "unrelated-studio", null)],
     };
+    private readonly FakePersonAvatarClient _avatars = new();
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
@@ -48,6 +51,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Services.AddSingleton<IDisciplineTaxonomyReader>(new StubTaxonomyReader());
         Services.AddSingleton<IDiscoverClient>(_discover);
         Services.AddSingleton<IPublicStudioDirectoryClient>(_studios);
+        Services.AddSingleton<IPersonAvatarClient>(_avatars);
     }
 
     [Fact]
@@ -64,6 +68,43 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
         Assert.Equal("/p/olena-kravets", PractitionerRows(cut)[0].GetAttribute("href"));
         Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].GetAttribute("href"));
+    }
+
+    // #5455 — the row's own avatar, resolved through IPersonAvatarClient by actor id (the same seam
+    // PractitionerPublicProfilePage already uses), never a query per row. Two practitioners in the
+    // same render, one per direction (same shape as StudioPublicHomePageTests'
+    // TeacherAvatar_WithAnAvatarUrl_RendersThePhoto_WithoutOneRendersTheInitial), so neither branch
+    // can pass by a fixture that happens to render both. FlowAvatar's photo variant is an SVG
+    // <image href="…">, never an HTML <img src="…"> (component-canon §7 / FlowAvatar spec).
+    [Fact]
+    public void RowAvatar_WithAnAvatar_RendersThePhoto_WithoutOneRendersTheInitial()
+    {
+        var withAvatar = Guid.NewGuid();
+        var withoutAvatar = Guid.NewGuid();
+        _avatars.Faces[withAvatar] = "p.avatar123";
+        _discover.Results =
+        [
+            Result("Olena Kravets", "olena-kravets", withAvatar, ("Vinyasa", "Wood")),
+            Result("Andriy Bondar", "andriy-bondar", withoutAvatar, ("Qigong", "Fire")),
+        ];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var slots = cut.FindAll(".pd-row-av");
+            Assert.Equal(2, slots.Count);
+
+            var photoSlot = slots[0];
+            var img = photoSlot.QuerySelector("image");
+            Assert.NotNull(img);
+            Assert.Equal("/media/p.avatar123", img!.GetAttribute("href"));
+            Assert.Null(photoSlot.QuerySelector("text"));
+
+            var initialSlot = slots[1];
+            Assert.Null(initialSlot.QuerySelector("image"));
+            Assert.Equal("A", initialSlot.QuerySelector("text")!.TextContent);
+        });
     }
 
     // #3757 — the catalog was the one public-surface page with no sharing tags at all: a link to
@@ -620,8 +661,13 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
     private static PractitionerSearchResultReadModel Result(
         string displayName, string slug, params (string Name, string Element)[] disciplines) =>
+        Result(displayName, slug, Guid.NewGuid(), disciplines);
+
+    private static PractitionerSearchResultReadModel Result(
+        string displayName, string slug, Guid actorId, params (string Name, string Element)[] disciplines) =>
         new(Guid.NewGuid(), displayName, slug,
-            [.. disciplines.Select(d => new DisciplineSearchItemDto(d.Name, d.Element))]);
+            [.. disciplines.Select(d => new DisciplineSearchItemDto(d.Name, d.Element))],
+            actorId);
 
     private sealed class StubTaxonomyReader : IDisciplineTaxonomyReader
     {
@@ -709,5 +755,25 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<ListableStudioRef>>(
                 Items.Select(item => new ListableStudioRef(TenantId.New(), item.Slug)).ToList());
         }
+    }
+
+    // #5455 — same shape as PractitionerPublicProfileAuraTests' own fake: GetManyAsync only returns
+    // the actor ids that actually have a face, matching the real client's "absent key = no photo" rule.
+    private sealed class FakePersonAvatarClient : IPersonAvatarClient
+    {
+        public Dictionary<Guid, string> Faces { get; } = [];
+
+        public Task<string?> GetAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(Faces.GetValueOrDefault(actorId.Value));
+
+        public Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
+            IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                actorIds.Where(a => Faces.ContainsKey(a.Value)).ToDictionary(a => a.Value, a => Faces[a.Value]));
+
+        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
     }
 }
