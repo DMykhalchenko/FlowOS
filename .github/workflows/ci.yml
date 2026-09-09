@@ -97,7 +97,19 @@ jobs:
       - name: Install shfmt
         # ubuntu-latest ships shellcheck but not shfmt, and dev.ps1's shell lint THROWS when either
         # tool is missing rather than skipping — same reasoning as the PSScriptAnalyzer step above.
-        run: sudo apt-get update && sudo apt-get install -y shfmt
+        # Workaround: a bare `apt-get update` refreshes every source the runner image ships, including
+        # third-party repos this step never touches (Google's chrome-stable) — a transient hash-sum
+        # mismatch there reds this step and, with it, the only required check on main (flowos-ops#1977;
+        # measured on three independent PRs/branches the same afternoon, not a one-off flake).
+        # `Dir::Etc::sourceparts=-` is NOT the fix: on this runner image Ubuntu's own repo lives in
+        # /etc/apt/sources.list.d/ubuntu.sources (deb822), same directory as google-chrome.sources — so
+        # blanking sourceparts wholesale would also drop the archive shfmt itself needs. Instead, drop
+        # only the file(s) that actually reference the flaky repo, by content rather than by a filename
+        # that could be `.list` or `.sources` depending on the image.
+        run: |
+          grep -l 'dl\.google\.com/linux/chrome' /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null | xargs -r sudo rm -f || true
+          sudo apt-get update
+          sudo apt-get install -y shfmt
 
       - name: Install ruff
         # ubuntu-latest ships Python and pipx but not ruff itself, and dev.ps1's python lint THROWS
