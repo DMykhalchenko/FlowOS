@@ -31,7 +31,10 @@ public sealed record PublicSlotDetail(
     string? Discipline = null,
     // #3884 — the slot's own cover image, or its hall's photo, or nothing: og:image/twitter:image on
     // BookingPage read this, the same fallback chain GetAvailableSlotsHandler.ImageUrl resolves.
-    string? ImageUrl = null);
+    string? ImageUrl = null,
+    // #5446 — the studio's own class blurb, straight off ScheduleSlot.Description; null = no description,
+    // and BookingPage renders nothing rather than a placeholder.
+    string? Description = null);
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -203,7 +206,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
                 ? (await sp.GetRequiredService<IHallRepository>().FindAsync(hallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl
                 : null);
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl);
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

@@ -58,8 +58,12 @@
         <circle cx="50" cy="50" r="@_coreOuterStr" fill="url(#nbc-@_uid)" />
         @if (!string.IsNullOrEmpty(ImageSrc))
         {
+            @* #5444 — lazy-loaded, same as every other public-surface photo (e.g. the studio mark's
+               own `<img loading="lazy">`); explicit x/y/width/height above already fix the box, so
+               there is no layout shift to guard against, only the network cost to defer. *@
             <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
-                   preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)" />
+                   preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)"
+                   loading="lazy" decoding="async" />
         }
         else
         {

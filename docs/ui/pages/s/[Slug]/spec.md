@@ -319,6 +319,20 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 7. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
+
+   > **#5444 — the avatar slot.** Every row leads with a **36px `FlowAvatar`**, the row-scaled
+   > instance of the one avatar (`component-canon.md` §7): `ImageSrc` is `StudioPublicTeacher
+   > .AvatarUrl` when the teacher has one, `FirstLetter` the teacher's own initial otherwise — no
+   > `Disciplines` (this page has none to give it), so the fallback is the plain soft-edged core +
+   > initial, no nebula aura, the same "generated initial disc" every other avatar slot on this
+   > page (`.sh-mark`) falls back to when its source image is absent. `AvatarUrl` is already a
+   > rendered `/media/{ref}` path (`StudioInstructorClient`, same as `StudioInstructor`'s own
+   > admin-side row) — no ref-to-URL composition happens here. The image sits in the avatar's own
+   > fixed 36×36 box, so nothing shifts as it resolves; the slot is `aria-hidden`, linked or not —
+   > the row's own name text sits right beside it and already carries the accessible identity, so
+   > the avatar (whose own label would be a single initial) stays decorative rather than a second,
+   > redundant announcement. The row keeps its existing 44px minimum tap target — the avatar sits
+   > inside it, not instead of it.
 8. **Сторінки** (#3720, extended #4085) — the studio's **published** Content Hub pages, one row each
    (title only), leading to `/pages/{Slug}/{PageSlug}` — **and, filling whatever slots remain up to
    the region's bound, the studio's instructors' own published pages**, leading to

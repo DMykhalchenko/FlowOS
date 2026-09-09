@@ -110,6 +110,7 @@ else if (_state == BookState.SignInRequired)
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
+            @DescriptionBlock
             @DirectionsAction
             @if (IsPriced)
             {
@@ -144,6 +145,7 @@ else if (_state == BookState.Success)
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
+                @DescriptionBlock
                 @DirectionsAction
             </div>
             @if (_payRefusalKey is not null)
@@ -171,6 +173,7 @@ else if (_state == BookState.Returned)
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
+                @DescriptionBlock
                 @DirectionsAction
             </div>
             <p class="bk-pay-status" role="status">@PaymentStatusText</p>
@@ -189,6 +192,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
+            @DescriptionBlock
             @DirectionsAction
         </div>
         <p class="bk-pay-prompt">@Localizer["Booking.ReservedPayPrompt", PriceDisplay]</p>
@@ -220,6 +224,7 @@ else
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
+            @DescriptionBlock
             @DirectionsAction
             @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
                #3767 — a Discounted-mode trial gets its own wording: "free trial" is false the moment the
@@ -330,6 +335,17 @@ else
         @if (DirectionsUrl is { } url)
         {
             <a class="bk-slot-directions" href="@url" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Directions"]</a>
+        }
+    </text>;
+
+    // #5446 — the class's own description, full text and unclamped (unlike the classes-listing card): a
+    // visitor here already committed to this one class, so there is no discovery-density reason to
+    // truncate what they specifically asked to read. Absent renders nothing, no placeholder. Rendered in
+    // every state the card renders in, same reasoning as DirectionsAction above.
+    private RenderFragment DescriptionBlock => @<text>
+        @if (Slot?.Description is { } description && !string.IsNullOrWhiteSpace(description))
+        {
+            <div class="bk-slot-desc">@description</div>
         }
     </text>;
 

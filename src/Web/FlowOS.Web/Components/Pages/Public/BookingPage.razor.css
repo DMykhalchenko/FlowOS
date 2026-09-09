@@ -87,6 +87,17 @@
         color: var(--sumi-3, #897e6c);
     }
 
+    /* #5446 — the class's own description, full text and unclamped: this page shows one slot the visitor
+       already chose, so there is no discovery-density reason to truncate it (contrast the 2-line clamp on
+       the classes-listing card). Absent renders nothing, no empty block ships. */
+    .bk-slot-desc {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--sumi-2, #574f43);
+        white-space: pre-line;
+    }
+
     /* #3522 — the Get-directions deep link inside the slot card. Its own block so it clears the studio
        name rather than running on from it, and a ≥44px hit area (canon touch-target rule) achieved with
        vertical padding + a negative margin, so the card's height is unchanged. --take-ink, not the

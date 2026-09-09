@@ -232,8 +232,23 @@ a.pub-fd-row:focus-visible {
 }
 
 .sh-teacher {
-    padding: 0.6rem 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    /* 44px minimum touch target (#5444) — the row shrank to fit the name alone before the avatar
+       gave it a reason to hold a fixed height. */
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
     border-radius: 0.625rem;
+}
+
+/* #5444 — the row's leading FlowAvatar. Fixed 36×36 box so nothing shifts as the image resolves;
+   flex-shrink:0 so a long teacher name never compresses it. */
+.sh-teacher-av {
+    display: flex;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
 }
 
 /* #3728 — a linked teacher's name is an `<a>` to `/p/{slug}`; strip the default link chrome so it

@@ -901,6 +901,12 @@
   <data name="StudioClasses.Tomorrow" xml:space="preserve">
     <value>Завтра</value>
   </data>
+  <data name="StudioClasses.ShowMore" xml:space="preserve">
+    <value>Показати більше</value>
+  </data>
+  <data name="StudioClasses.ShowLess" xml:space="preserve">
+    <value>Показати менше</value>
+  </data>
   <data name="StudioShop.PageTitleSuffix" xml:space="preserve">
     <value> — Магазин</value>
   </data>
@@ -2713,6 +2719,12 @@
   </data>
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Пізніше</value>
+  </data>
+  <data name="Auth.BookingContext" xml:space="preserve">
+    <value>Увійдіть, щоб забронювати {0} — {1} · {2}</value>
+  </data>
+  <data name="Auth.BookingContextTitle" xml:space="preserve">
+    <value>«{0}»</value>
   </data>
   <data name="Auth.InvitedBy" xml:space="preserve">
     <value>{0} запрошує вас приєднатися як {1}</value>
