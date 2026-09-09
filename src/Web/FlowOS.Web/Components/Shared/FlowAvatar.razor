@@ -103,13 +103,23 @@
     [Parameter] public bool Ambient { get; set; }
     /// Довіра (0..1) → nebula saturation/brightness. Never rendered as a number.
     [Parameter] public double Trust { get; set; } = 0.75;
-    /// #2812 — core (photo/initial) size as a fraction of the avatar radius. Default 0.30 is the ratified
-    /// §7 small core inside a discipline nebula (everywhere). The profile hero passes a large value so the
-    /// photo fills the circle and the aura recedes to an edge halo — a deliberate profile-only deviation.
-    [Parameter] public double CorePortion { get; set; } = DefaultCorePortion;
+    /// #5481 — core (photo/initial) size as a fraction of the avatar radius. `null` (the ordinary case)
+    /// resolves to a size-appropriate default: `DefaultCorePortion` (0.85) at/above `IconSizeThreshold`,
+    /// `IconCorePortion` (0.30) below it — the component picks this from `Size` itself rather than each
+    /// call site remembering the right literal. Pass an explicit value only to deviate from that default.
+    [Parameter] public double? CorePortion { get; set; }
 
     private const string Fallback = "sumi-4";
-    private const double DefaultCorePortion = 0.30;
+    // #5481 — everyday default: the core fills nearly the whole circle, the nebula recedes to an edge
+    // halo (canon §7 core:nebula ratio). This is the former profile-hero-only override; it is now the
+    // ordinary default at/above icon size, not a deviation.
+    private const double DefaultCorePortion = 0.85;
+    // Below IconSizeThreshold: keeps the core small so the #4006 dominant-colour swatch stays legible.
+    private const double IconCorePortion = 0.30;
+    // Fixed reference point the font-size scale is computed against — NOT "whichever CorePortion is
+    // currently in effect". Keeping this constant means the initial's size-to-core relationship doesn't
+    // shift just because DefaultCorePortion above was retuned.
+    private const double FontSizeBaselinePortion = 0.30;
     private double _coreR = 15.0;   // core radius in the 0..100 viewBox — set from CorePortion (50 * portion)
 
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
@@ -126,8 +136,11 @@
 
     protected override void OnParametersSet()
     {
-        _coreR = 50.0 * CorePortion;
-        _fontSizeStr = (18.0 * CorePortion / DefaultCorePortion).ToString("F0", CultureInfo.InvariantCulture); // scale the initial with the core (18 fits the default 30-unit core)
+        var isIconSize = !Ambient && Size < IconSizeThreshold;
+        var effectiveCorePortion = CorePortion ?? (isIconSize ? IconCorePortion : DefaultCorePortion);
+
+        _coreR = 50.0 * effectiveCorePortion;
+        _fontSizeStr = (18.0 * effectiveCorePortion / FontSizeBaselinePortion).ToString("F0", CultureInfo.InvariantCulture); // scale the initial with the core (18 fits the 30-unit baseline)
         _coreRStr = _coreR.ToString("F1", CultureInfo.InvariantCulture);
         _coreOuterStr = Math.Min(_coreR * 1.15, 49.0).ToString("F1", CultureInfo.InvariantCulture); // clamp inside the 0..100 viewBox
         var img = _coreR * 2;
@@ -145,7 +158,6 @@
         _o0 = (0.12 + 0.18 * Trust).ToString("F3", CultureInfo.InvariantCulture);
         _o1 = (0.16 + 0.22 * Trust).ToString("F3", CultureInfo.InvariantCulture);
 
-        var isIconSize = !Ambient && Size < IconSizeThreshold;
         var nebula = NebulaCache.GetOrBuild(NebulaCacheKey(disc, isIconSize), () => BuildNebula(disc, isIconSize));
         _filaments = nebula.Filaments;
         _haze = nebula.Haze;

@@ -93,6 +93,75 @@ public sealed class FlowAvatarTests : FlowOSTestContext
         Assert.NotEmpty(haze);
     }
 
+    // #5481 — canon §7 core:nebula ratio: the core (photo/initial) fills nearly the whole circle at
+    // everyday sizes, the nebula recedes to a thin edge halo. CorePortion is now resolved by the
+    // component itself from Size, not hardcoded per call site — these assert the resolution, not a
+    // literal caller-supplied value.
+    private static double OuterCoreRadius(IRenderedComponent<FlowAvatar> cut)
+        => double.Parse(cut.Find("circle[fill^='url(#nbc']").GetAttribute("r")!,
+            System.Globalization.CultureInfo.InvariantCulture);
+
+    private static void AssertClose(double expected, double actual, double tolerance = 0.05)
+        => Assert.True(Math.Abs(expected - actual) < tolerance,
+            $"expected {expected} within {tolerance}, got {actual}");
+
+    // isIconSize is a STRICT `Size < IconSizeThreshold` (36), and it now selects the core ratio as well
+    // as nebula complexity — a `<` → `<=` typo would silently revert every Size=36 consumer
+    // (PractitionerDirectoryPage, StudioPublicHomePage ×2, PractitionerDetail) back to the small core.
+    // 36 and 35 pin both sides of that inequality so the boundary itself is covered, not just interior
+    // points either side of it (review finding on PR #5486, flowos-devops).
+    [Theory]
+    [InlineData(36)]   // PractitionerDirectoryPage / StudioPublicHomePage / PractitionerDetail rows — exactly at the threshold
+    [InlineData(48)]   // FlowCard
+    [InlineData(64)]   // PractitionerDetail header
+    [InlineData(140)]  // profile hero
+    public void UnspecifiedCorePortion_ResolvesToTheLargeDefault_AtOrAboveIconThreshold(int size)
+    {
+        var cut = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Size, size));
+
+        // CorePortion=0.85 → coreR=42.5 → outer = min(42.5*1.15, 49) = 48.875, clamped by the viewBox.
+        AssertClose(48.875, OuterCoreRadius(cut));
+    }
+
+    [Theory]
+    [InlineData(35)]  // IconSizeThreshold - 1 — the boundary's other side
+    [InlineData(32)]
+    public void UnspecifiedCorePortion_StaysAtTheSmallLegacyDefault_BelowIconThreshold(int size)
+    {
+        var cut = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Size, size)); // < IconSizeThreshold (36)
+
+        // CorePortion=0.30 → coreR=15 → outer = min(15*1.15, 49) = 17.25.
+        AssertClose(17.2, OuterCoreRadius(cut));
+    }
+
+    [Fact]
+    public void ExplicitCorePortion_OverridesTheSizeBasedDefault()
+    {
+        var cut = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.Size, 48) // would otherwise resolve to the large 0.85 default
+            .Add(c => c.CorePortion, 0.30));
+
+        AssertClose(17.2, OuterCoreRadius(cut));
+    }
+
+    [Fact]
+    public void UnspecifiedCorePortion_ResolvesToTheLargeDefault_ForAPhotoAvatarToo()
+    {
+        var cut = Render<FlowAvatar>(p => p
+            .Add(c => c.FirstLetter, "D")
+            .Add(c => c.ImageSrc, "/media/x.jpg")
+            .Add(c => c.Size, 48));
+
+        var image = cut.Find("image");
+        var width = double.Parse(image.GetAttribute("width")!, System.Globalization.CultureInfo.InvariantCulture);
+        AssertClose(85.0, width); // coreR*2 = 42.5*2
+    }
+
     // #4015 — the nebula seed was built from string.GetHashCode(), which .NET randomizes per PROCESS,
     // so an identical person rendered a different nebula after every restart despite the "deterministic
     // per person" contract (avatar-nebula-ring.md, TRC-AVATAR-001). StableHash replaces it with a fixed
