@@ -137,10 +137,31 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    >
    > **The mask is a MASK, not a crop** (`FlowUpload` → `CropShape.Square`): the stored bytes stay
    > square, so one asset serves both this squircle and the classes page's circle, and still renders
-   > correctly anywhere it is later shown unmasked. `object-fit: contain` on a transparent ground,
-   > **never `cover`** — a logo is authored artwork with its own margins, and cropping to fill would cut
-   > the mark. This is the one place a studio image differs from a photo: a hall photo may be cropped,
-   > a mark may not.
+   > correctly anywhere it is later shown unmasked.
+   >
+   > **`object-fit: cover`, no padding — reverses the original "never `cover`" stance (owner ruling
+   > 2026-09-09, #5498, supersedes the paragraph below).** The mark now fills its slot exactly like any
+   > other photographic asset on this page, cropping rather than padding when the uploaded square's
+   > content doesn't reach the frame's own edges. Reported live (staging, 2026-09-09): a studio's
+   > uploaded mark rendered visibly smaller than its 96px slot, with a plain-colour margin on every
+   > side. The upload-time crop was cleared of blame first — `FlowUpload`'s `CropShape.Square` step
+   > geometrically guarantees the confirmed bytes always *cover* the destination frame
+   > (`crop-geometry.js`'s `cover()` floor, `CropGeometryTests`), so no pipeline stage could have padded
+   > a freshly-cropped mark. The actual cause was `.sh-mark-img`'s own `padding: 14%` — carried over,
+   > unchanged, from the mockup's placeholder **SVG glyph** styling (`.disc.studio.mark`), which
+   > genuinely needed breathing room around an icon. Applied to a real uploaded photo instead of an
+   > icon, the same padding baked a margin into every studio's mark. The `contain`/never-`cover` choice
+   > below was real and reasoned, but for an icon-shaped placeholder, not for the photographic asset
+   > this slot actually renders once a studio uploads one.
+   >
+   > ~~`object-fit: contain` on a transparent ground, **never `cover`** — a logo is authored artwork with
+   > its own margins, and cropping to fill would cut the mark. This is the one place a studio image
+   > differs from a photo: a hall photo may be cropped, a mark may not.~~ **Superseded above.** An
+   > authored logo with real transparent margins is now cropped to the frame exactly like any other
+   > studio photo — the owner's ruling accepts that trade for every mark, not only photographic ones,
+   > since distinguishing the two at upload time (considered and declined, #5498) is materially more
+   > work for a case that mainly means "frame the logo with more margin before uploading it" if a studio
+   > wants breathing room preserved.
    >
    > **Decorative, not an action.** The mark carries `aria-hidden` and no link — the studio's name sits
    > directly below it and is the accessible identity. A mark that navigates somewhere would be a second
