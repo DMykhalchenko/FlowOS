@@ -18,7 +18,11 @@ html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#241f16;--sumi
 body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:28px 22px;display:flex;flex-wrap:wrap;gap:48px}
 h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 18px;max-width:340px;line-height:1.5}
 .tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
-.col{max-width:340px}
+/* #5475 — the 280px floor is the COMPONENT's own (`.dms { min-width: min(280px, 100%) }`), carried
+   here on the demo column because this page has no .dms root: the panels below render statically,
+   not absolutely-positioned against one. A consumer that lays the control out as a flex item sizes it
+   to max-content — the uppercase label — and the panel, pinned left:0;right:0, inherits that. */
+.col{max-width:340px;min-width:min(280px,100%)}
 
 /* ── Trigger (Dropdown mode, closed) — canon Select: line + chevron, label above, no box ── */
 .dms-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--sumi-3);display:block;margin-bottom:4px}
@@ -36,7 +40,9 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .dms-search svg{position:absolute;left:14px;bottom:13px;width:15px;height:15px;stroke:var(--sumi-3);fill:none;stroke-width:1.7}
 .dms-all{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-1);flex-shrink:0;font-size:14px;color:var(--sumi-2)}
 .dms-all input[type=checkbox]{accent-color:var(--take);width:17px;height:17px}
-.dms-rows{overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--take) 45%,transparent) transparent}
+/* #5475 — overflow-x is stated: CSS computes an unspecified axis from `visible` to `auto` once the
+   other one is not `visible`, so a horizontal scrollbar appears with nobody authoring it. */
+.dms-rows{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--take) 45%,transparent) transparent}
 .dms-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;min-height:44px;font-family:inherit;font-size:14.5px;color:var(--sumi-2);background:transparent;border-bottom:1px solid var(--line-1)}
 .dms-row:last-child{border-bottom:none}
 .dms-row input[type=checkbox]{accent-color:var(--take);width:17px;height:17px;cursor:pointer}
@@ -46,6 +52,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .dms-dot.earth{background:var(--earth)}
 .dms-dot.metal{background:var(--metal)}
 .dms-dot.water{background:var(--water)}
+.dms-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .dms-row.on{font-weight:600;color:var(--sumi)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
@@ -82,13 +89,13 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
     <div class="dms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Пошук дисципліни"></div>
     <label class="dms-all"><input type="checkbox"><span>Обрати всі</span></label>
     <div class="dms-rows">
-      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span>Hatha</span></label>
-      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot water"></span><span>Yin</span></label>
-      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span>Vinyasa</span></label>
-      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot fire"></span><span>Ashtanga</span></label>
-      <label class="dms-row"><input type="checkbox"><span class="dms-dot fire"></span><span>Kundalini</span></label>
-      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span>Медитація</span></label>
-      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span>Pranayama</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span class="dms-name">Hatha</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot water"></span><span class="dms-name">Yin</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span class="dms-name">Vinyasa</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot fire"></span><span class="dms-name">Ashtanga</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot fire"></span><span class="dms-name">Kundalini</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span class="dms-name">Медитація</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot metal"></span><span class="dms-name">Pranayama</span></label>
     </div>
   </div>
 </div>
@@ -98,9 +105,9 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
   <p class="sub">No trigger, no collapse — the panel content is the whole step. Same checkbox+dot rows.</p>
   <div class="dms-panel" style="border-radius:0;background:transparent">
     <div class="dms-rows" style="max-height:none;overflow:visible">
-      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span>Hatha</span></label>
-      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span>Vinyasa</span></label>
-      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot earth"></span><span>Медитація</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot wood"></span><span class="dms-name">Hatha</span></label>
+      <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span class="dms-name">Vinyasa</span></label>
+      <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot earth"></span><span class="dms-name">Медитація</span></label>
     </div>
   </div>
 </div>

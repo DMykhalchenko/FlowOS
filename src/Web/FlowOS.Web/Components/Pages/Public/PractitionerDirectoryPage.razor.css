@@ -43,6 +43,11 @@
 .pd-filter {
     margin: 0 0 24px;
     display: flex;
+
+    /* FlowOS#5475 — the select now carries a 280px floor width (canon §2), which at 390px leaves the
+       clear button no room beside it on one line. It drops below instead of forcing a horizontal scroll
+       on the page; on desktop the row is unchanged, both still fit. */
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
 }
