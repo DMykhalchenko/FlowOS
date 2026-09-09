@@ -894,11 +894,26 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
     // ── #5454: filters (teacher / discipline / hall) ──
 
-    private static PublicClassSlot SlotWith(
-        Guid id, Guid? instructorId = null, string? instructorName = null, string? discipline = null, string? hallName = null) =>
+    // #5470 code review — a hall filter keyed by HallId, not HallName (Hall.Create/Update enforce no
+    // per-tenant name uniqueness). Most tests below only care about distinct-by-NAME collapsing, so a
+    // hallId not explicitly given is derived deterministically from the name (stable across repeated
+    // calls, same as production's real hall identity persisting across paged windows) — the tests that
+    // exercise the fix itself (TwoHalls_SharingADisplayName below) pass explicit, distinct ids instead.
+    private readonly Dictionary<string, Guid> _hallIdsByName = [];
+
+    private Guid? HallIdFor(string? hallName) =>
+        hallName is null
+            ? null
+            : _hallIdsByName.TryGetValue(hallName, out var existing)
+                ? existing
+                : _hallIdsByName[hallName] = Guid.NewGuid();
+
+    private PublicClassSlot SlotWith(
+        Guid id, Guid? instructorId = null, string? instructorName = null, string? discipline = null,
+        string? hallName = null, Guid? hallId = null) =>
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 0, PublicClassStatus.Open, 50_000, InstructorName: instructorName, InstructorId: instructorId,
-            Discipline: discipline, HallName: hallName);
+            Discipline: discipline, HallName: hallName, HallId: hallId ?? HallIdFor(hallName));
 
     [Fact]
     public void SingleDistinctValuePerDimension_RendersNoFilterRow()
@@ -1003,6 +1018,33 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-empty")));
         Assert.Empty(cut.FindAll(".cls-card"));
         Assert.Single(cut.FindAll(".cls-empty-action")); // the existing empty state's one next action, reused
+    }
+
+    // #5470 code review — two distinct halls sharing a display name (Hall.Create/Update enforce no
+    // per-tenant name uniqueness) must render as TWO filter rows, not collapse into one, and selecting
+    // either must not match the other's slots. Before the fix, the hall filter matched on HallName
+    // alone and this scenario silently merged both rooms under one chip.
+    [Fact]
+    public void TwoHalls_SharingADisplayName_RenderAsDistinctRows_AndDoNotMergeWhenFiltered()
+    {
+        var studioAId = Guid.NewGuid();
+        var studioBId = Guid.NewGuid();
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioAId) with { Title = "Room 1 class" },
+            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioBId) with { Title = "Room 2 class" });
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        Assert.Single(cut.FindAll(".cls-filter")); // hall is the only dimension with >1 distinct value
+
+        cut.Find(".cls-filter-trigger").Click();
+        // Усі + 2 halls — same-named halls must NOT collapse into one row.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-filter-row").Count));
+
+        cut.FindAll(".cls-filter-row")[1].Click(); // the first named "Studio" row = studioAId
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Contains("Room 1 class", cut.Markup);
+        Assert.DoesNotContain("Room 2 class", cut.Markup);
     }
 
     [Fact]

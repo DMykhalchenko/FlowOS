@@ -292,6 +292,31 @@ public sealed class GetPublicClassCalendarHandlerTests
         Assert.Equal("Studio A", result.Single().HallName);
     }
 
+    // #5470 code review — HallId is the stable filter key alongside HallName (two halls in the same
+    // tenant can share a display name; Hall.Create/Update enforce no uniqueness on it), same reasoning
+    // as InstructorId alongside InstructorName.
+    [Fact]
+    public async Task HallId_PassesThrough_AlongsideHallName()
+    {
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(hall, default);
+
+        var slot = ScheduleSlot.Create(Tenant, "Evening flow", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", hall.Id);
+        slot.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(slot, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), halls);
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal(hall.Id.Value, result.Single().HallId);
+    }
+
     [Fact]
     public async Task HallName_IsNull_WhenTheSlotHasNoHall()
     {
@@ -309,5 +334,6 @@ public sealed class GetPublicClassCalendarHandlerTests
             _ => Task.FromResult(0), default);
 
         Assert.Null(result.Single().HallName);
+        Assert.Null(result.Single().HallId);
     }
 }

@@ -66,7 +66,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.Description,
                 slot.InstructorId?.Value,
                 slot.Discipline,
-                slot.HallId is { } hallId && namesByHallId.TryGetValue(hallId.Value, out var hallName) ? hallName : null));
+                slot.HallId is { } hallId && namesByHallId.TryGetValue(hallId.Value, out var hallName) ? hallName : null,
+                slot.HallId?.Value));
         }
 
         return result;
@@ -110,8 +111,15 @@ public sealed record PublicClassSlot(
     Guid? InstructorId = null,
     // #5454 — the taxonomy SLUG, straight off ScheduleSlot.Discipline (same value the free-trial
     // eligibility check already reads via PublicSlotDetail.Discipline). The view resolves it to a
-    // display label via IDisciplineTaxonomyReader — never shown to a visitor as the raw slug.
+    // display label via DisciplineDisplayName.Resolve — which, like every other caller of that shared
+    // helper, falls back to the raw slug itself only if the platform taxonomy no longer contains it
+    // (a renamed or removed entry against stale slot data); this is not a new gap introduced here.
     string? Discipline = null,
     // #5454 — the hall's display name, resolved the same way ImageUrl's hall-photo fallback already is;
     // null = no hall on the slot, or the hall record is gone (same absence rule as InstructorName).
-    string? HallName = null);
+    string? HallName = null,
+    // #5470 code review — a stable filter key alongside HallName, same reasoning as InstructorId
+    // alongside InstructorName: `Hall.Create`/`Update` enforce no per-tenant name uniqueness, so two
+    // distinct halls sharing a display name would otherwise merge under one filter chip and match
+    // slots from both rooms.
+    Guid? HallId = null);

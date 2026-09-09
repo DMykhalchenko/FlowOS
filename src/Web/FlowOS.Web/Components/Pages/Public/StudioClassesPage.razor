@@ -378,14 +378,29 @@ else
     // were not in, so the week view rendered no columns at all. One page, one clock.
     private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
 
+    // #5470 code review — cached, not a live getter: the week/month grids call SlotsOn twice per cell
+    // (the empty-check guard, then the render loop) plus once more for the selected day, so a getter
+    // that re-ran `_slots.Where(MatchesFilters)` on every read paid the whole filter pass repeatedly on
+    // exactly the interaction (a filter click) this feature exists to make feel instant. Rebuilt once
+    // per state change that can alter the result — RebuildFilteredCache(), called from
+    // RecomputeFilterOptions (after `_slots` changes) and from SelectFilter (after a filter key changes).
+    private List<IGrouping<DateOnly, PublicClassSlot>> _agendaGroups = [];
+    private Dictionary<DateOnly, List<PublicClassSlot>> _slotsByDay = [];
+
     // The loaded window grouped by STUDIO-local day (#3058 — a wrong frame moves a row to another day, not
     // merely an hour), ascending. #5454 — grouped from the FILTERED set: the read stays the full,
     // unfiltered window (canon § Filters, state), narrowing happens only in what renders.
-    private List<IGrouping<DateOnly, PublicClassSlot>> AgendaGroups =>
-        FilteredSlots.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+    private List<IGrouping<DateOnly, PublicClassSlot>> AgendaGroups => _agendaGroups;
 
     private List<PublicClassSlot> SlotsOn(DateOnly day) =>
-        FilteredSlots.Where(s => LocalDay(s) == day).OrderBy(s => s.StartUtc).ToList();
+        _slotsByDay.TryGetValue(day, out var slots) ? slots : [];
+
+    private void RebuildFilteredCache()
+    {
+        var filtered = _slots.Where(MatchesFilters).ToList();
+        _agendaGroups = filtered.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ToList());
+    }
 
     // ── #5454: filters (canon § Filters) ──
     //
@@ -397,7 +412,7 @@ else
 
     private string? _filterInstructorKey;   // InstructorId, as a string (a stable key; two teachers can share a name).
     private string? _filterDisciplineKey;   // Discipline SLUG — never the display label.
-    private string? _filterHallKey;         // HallName — the only hall field this projection carries.
+    private string? _filterHallKey;         // HallId, as a string (a stable key; two halls can share a name — #5470 code review).
     private FilterKind? _openFilter;
 
     // Distinct values PRESENT IN THE LOADED WINDOW (not the platform taxonomy) — in-view filtering only.
@@ -414,7 +429,7 @@ else
     private bool MatchesFilters(PublicClassSlot slot) =>
         (_filterInstructorKey is null || slot.InstructorId?.ToString() == _filterInstructorKey) &&
         (_filterDisciplineKey is null || string.Equals(slot.Discipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)) &&
-        (_filterHallKey is null || string.Equals(slot.HallName, _filterHallKey, StringComparison.Ordinal));
+        (_filterHallKey is null || slot.HallId?.ToString() == _filterHallKey);
 
     private static List<(string Key, string Label)> DistinctOptions(IEnumerable<(string Key, string Label)> raw) =>
         raw.Distinct().OrderBy(o => o.Label, StringComparer.Ordinal).ToList();
@@ -440,10 +455,8 @@ else
             .Select(slug => (Key: slug, Label: DisciplineDisplayName.Resolve(slug, taxonomy))));
 
         _hallFilterOptions = DistinctOptions(_slots
-            .Where(s => !string.IsNullOrWhiteSpace(s.HallName))
-            .Select(s => s.HallName!)
-            .Distinct(StringComparer.Ordinal)
-            .Select(name => (Key: name, Label: name)));
+            .Where(s => s.HallId is not null && !string.IsNullOrWhiteSpace(s.HallName))
+            .Select(s => (Key: s.HallId!.Value.ToString(), Label: s.HallName!)));
 
         if (_filterInstructorKey is not null && !_instructorFilterOptions.Any(o => o.Key == _filterInstructorKey))
             _filterInstructorKey = null;
@@ -451,6 +464,8 @@ else
             _filterDisciplineKey = null;
         if (_filterHallKey is not null && !_hallFilterOptions.Any(o => o.Key == _filterHallKey))
             _filterHallKey = null;
+
+        RebuildFilteredCache();
     }
 
     private void ToggleFilter(FilterKind kind) => _openFilter = _openFilter == kind ? null : kind;
@@ -465,6 +480,7 @@ else
             case FilterKind.Hall: _filterHallKey = key; break;
         }
         _openFilter = null;
+        RebuildFilteredCache();
     }
 
     private void OnFilterKeyDown(KeyboardEventArgs e)
