@@ -202,7 +202,26 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > value, a migration, and an admin surface (Налаштування → Профіль). It buys a studio that
    > has published nothing at all — the pre-booking-window case this epic keeps meeting — a front
    > door that still says what it is.
-4. **Gallery** — the studio's own published images (drum), the same component as `/p/{slug}`.
+4. **Gallery** — the studio's own published images (drum), the same shared component as the profile
+   drum (component-canon §6a/§6d, `Gallery.razor`).
+
+   > **Domain grounding — where the images come from (#5453).** Platform carries no dedicated
+   > tenant-level gallery field the way `PractitionerProfile.GalleryRefs` does, and adding one would be
+   > new stored state, not the read this task scoped. `Hall.PhotoUrl` is the one photographic asset a
+   > studio already publishes about itself — the real rooms this front door's own purpose asks for —
+   > and it is already a render-ready `/media/{ref}` src (#3328), the same shape
+   > `GetAvailableSlotsQuery.HallPhotoUrlsAsync` composes for slot cards. One entry per hall that has a
+   > photo; a hall with none contributes nothing, and a studio with no halls at all (or none
+   > photographed) renders no region — the same absence rule every other optional region here follows.
+   >
+   > **Correction to this region's own line above.** "The same component as `/p/{slug}`" was checked
+   > against the live practitioner page while building this region and found not to hold:
+   > `PractitionerPublicProfilePage.razor` hand-rolls its own `.pub-gallery` grid — plain `<img>` tiles,
+   > no scroll-snap drum, no `.scroll-chrome-none`, no depth ladder — never `<Gallery>`. Only `Profile`
+   > (the authenticated own/peer view, `Components/Shared/Profile.razor`) and its edit body call the
+   > real component today. This page's own Gallery region below is therefore the first PUBLIC surface
+   > that renders the canonical drum; `/p/{slug}` migrating onto it is a separate, pre-existing gap this
+   > task did not create and does not fix.
 5. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
    and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
 
@@ -487,6 +506,15 @@ merely renders whatever those acts already made public.
   lower-risk for a bug fix, but it leaves the discipline field and the drift itself unresolved.
   Migrating this region onto `PublicClassSlot` (closing the drift and landing #3635's discipline
   field) is still a separate task.
+- **#5453 (fixed here) — the Gallery region (this page).** Built for the first time: `Hall.PhotoUrl`
+  composed through the existing `GetHallsQuery`, no new stored state. See the region's own domain-
+  grounding note above for the sourcing decision.
+- **`/p/{slug}` does not actually call `Gallery.razor`**, despite region 4's own line above having
+  claimed "the same component" — found while building this region against the live practitioner
+  page. `PractitionerPublicProfilePage.razor` hand-rolls a plain `.pub-gallery` grid with none of the
+  drum's canon (no scroll-snap, no depth ladder, no `.scroll-chrome-none`); only the authenticated
+  `Profile` view uses the real component. Migrating `/p/{slug}` onto `<Gallery>` is a separate task
+  this one did not create and does not fix.
 - #3745 — booking-acceptance gate (`Tenant.BookingOpensAtUtc`): CTA/Розклад rows/honest string, above.
 - #3763 — the honest string now also names the space's own opening, not only booking's: same field,
   one combined sentence (above).

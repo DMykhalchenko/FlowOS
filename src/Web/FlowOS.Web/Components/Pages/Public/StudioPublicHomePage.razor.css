@@ -345,4 +345,21 @@ a.sh-teacher:focus-visible {
     .sh-cta {
         justify-self: center;
     }
+
+    /* #5453 — spec (Page regions): "the web variant keeps hero · CTA · Про студію · gallery in the
+       left column and moves every row region ... into the second one." With two consecutive
+       left-column items (Про студію, Gallery) now possible, plain auto-placement can no longer be
+       trusted to keep the row regions in column 2 — grid's sparse packing fills whichever column
+       has room next, not "the column this section belongs to" (verified against the CSS Grid
+       auto-placement algorithm: a second col-1-pinned item shifts the cursor so a later
+       fully-auto item can land back in col 1). `.sh-section` defaults to column 2 — true of every
+       row region (Розклад/Абонементи/Викладачі/Сторінки) — and `.sh-col-left` (Про студію, the
+       Gallery wrap) is the explicit exception, not the default. */
+    .sh-section {
+        grid-column: 2;
+    }
+
+    .sh-col-left {
+        grid-column: 1;
+    }
 }

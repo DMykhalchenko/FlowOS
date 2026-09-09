@@ -58,7 +58,22 @@ public sealed record StudioPublicHome(
     // #5447 — the studio's own words about what this place is (`Tenant.About`). Null is the ordinary
     // state and renders no region at all; appended with a default at the tail, per this file's own
     // convention, so existing construction sites keep compiling.
-    string? About = null);
+    string? About = null,
+    // #5453 — the studio's own published images (spec → Gallery). Platform carries no dedicated
+    // tenant-level gallery field (unlike PractitionerProfile.GalleryRefs), and adding one would be new
+    // stored state, not the read this issue scopes. `Hall.PhotoUrl` is the one photographic asset a
+    // studio already publishes about itself — the real rooms the front door's own language asks for
+    // ("the real room, the real people, the real schedule") — and it is already a render-ready
+    // "/media/{ref}" src (#3328), the same shape GetAvailableSlotsQuery.HallPhotoUrlsAsync composes for
+    // slot cards. One entry per hall that has a photo; a hall with none contributes nothing, and a
+    // studio with no halls at all (or none photographed) renders no region — same absence rule every
+    // other optional region on this page follows. Nullable, not an empty-default list, to match this
+    // record's own convention for a trailing optional (About, Trial, LogoRef above) — a positional
+    // default must be a compile-time constant, which a collection literal is not.
+    IReadOnlyList<string>? GalleryImages = null)
+{
+    public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
+}
 
 public interface IStudioPublicHomeClient
 {
@@ -140,6 +155,13 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         var trial = await sp.GetRequiredService<GetTrialClassPolicyQueryHandler>().HandleAsync(
             new GetTrialClassPolicyQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
 
+        // #5453 — the Gallery region. GetHallsQuery already exists and is DI-registered (VenuesPage,
+        // HostCalendarClient read it the same way); no new query, no new stored state — see the
+        // GalleryImages doc comment above for why halls are the source.
+        var halls = await sp.GetRequiredService<GetHallsHandler>().HandleAsync(
+            new GetHallsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
+        var galleryImages = halls.Where(h => h.PhotoUrl is not null).Select(h => h.PhotoUrl!).ToList();
+
         return new StudioPublicHome(
             tenant.Name,
             tenant.Slug,
@@ -154,6 +176,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.BookingOpensAtUtc,
             tenant.LogoRef,
             trial,
-            tenant.About?.Text);
+            tenant.About?.Text,
+            galleryImages);
     }
 }

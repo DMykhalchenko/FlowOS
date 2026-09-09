@@ -3251,6 +3251,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.AboutHeading" xml:space="preserve">
     <value>About the studio</value>
   </data>
+  <data name="StudioHome.Gallery" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="StudioHome.GalleryPhotoAlt" xml:space="preserve">
+    <value>Photo of {0}</value>
+  </data>
   <data name="StudioHome.ScheduleHeading" xml:space="preserve">
     <value>Schedule</value>
   </data>

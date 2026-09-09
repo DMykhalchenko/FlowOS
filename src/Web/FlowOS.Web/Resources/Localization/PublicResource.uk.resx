@@ -3251,6 +3251,12 @@
   <data name="StudioHome.AboutHeading" xml:space="preserve">
     <value>Про студію</value>
   </data>
+  <data name="StudioHome.Gallery" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="StudioHome.GalleryPhotoAlt" xml:space="preserve">
+    <value>Фото {0}</value>
+  </data>
   <data name="StudioHome.ScheduleHeading" xml:space="preserve">
     <value>Розклад</value>
   </data>
