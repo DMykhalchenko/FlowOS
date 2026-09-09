@@ -81,6 +81,41 @@
         line-height: 1.2;
     }
 
+    /* #5450 — who teaches, between the title and the studio name: who, then where. One step darker than
+       the studio line (--sumi-2, not --sumi-3) because a person is more identifying than a venue name,
+       and the same 13px the schedule row's own teacher line uses. No line ships when the slot names no
+       instructor — the rule is in the fragment, not here. */
+    .bk-slot-teacher {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        line-height: 1.3;
+        color: var(--sumi-2, #574f43);
+    }
+
+    /* A link ONLY when the teacher has an Active public profile. --take-ink, not --take: the same
+       text-safe green the directions link uses for the same AA reason (#3393, 3.6:1 at 13px on the
+       public paper). The 44px hit area is bought with padding and cancelled with a negative margin so
+       the card's height is unchanged, same technique as .bk-slot-directions below. */
+    .bk-slot-teacher-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -14px 0;
+        color: var(--take-ink, #4b6132);
+    }
+
+    @media (hover: hover) {
+        .bk-slot-teacher-link:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .bk-slot-teacher-link:focus-visible {
+        outline: 2px solid var(--take, #6e8c4a);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
     .bk-slot-studio {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;

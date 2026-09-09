@@ -109,6 +109,7 @@ else if (_state == BookState.SignInRequired)
             @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
+            @InstructorBlock
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @DescriptionBlock
             @DirectionsAction
@@ -144,6 +145,7 @@ else if (_state == BookState.Success)
                 @SlotCover
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
+                @InstructorBlock
                 <div class="bk-slot-studio">@Slot.StudioName</div>
                 @DescriptionBlock
                 @DirectionsAction
@@ -172,6 +174,7 @@ else if (_state == BookState.Returned)
                 @SlotCover
                 <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
+                @InstructorBlock
                 <div class="bk-slot-studio">@Slot.StudioName</div>
                 @DescriptionBlock
                 @DirectionsAction
@@ -191,6 +194,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
+            @InstructorBlock
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @DescriptionBlock
             @DirectionsAction
@@ -223,6 +227,7 @@ else
             @SlotCover
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
+            @InstructorBlock
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @DescriptionBlock
             @DirectionsAction
@@ -335,6 +340,28 @@ else
         @if (DirectionsUrl is { } url)
         {
             <a class="bk-slot-directions" href="@url" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Directions"]</a>
+        }
+    </text>;
+
+    // #5450 — who teaches, directly under the title and above the studio name: who, then where — the
+    // same order the schedule row one click earlier already uses (#3635). A slot that names no
+    // instructor, or whose roster entry is gone, renders no line at all rather than a placeholder.
+    // The name is a link ONLY when the teacher has an Active public profile (InstructorProfileSlug is
+    // non-null exactly then, resolved in GetSlotDetailAsync) — never a dead link, same rule as #3728.
+    // Rendered in every state the card renders in, same reasoning as DirectionsAction above.
+    private RenderFragment InstructorBlock => @<text>
+        @if (Slot?.InstructorName is { } instructorName && !string.IsNullOrWhiteSpace(instructorName))
+        {
+            <div class="bk-slot-teacher">
+                @if (Slot.InstructorProfileSlug is { } instructorSlug)
+                {
+                    <a class="bk-slot-teacher-link" href="@($"/p/{instructorSlug}")">@instructorName</a>
+                }
+                else
+                {
+                    @instructorName
+                }
+            </div>
         }
     </text>;
 

@@ -4,6 +4,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -34,7 +36,15 @@ public sealed record PublicSlotDetail(
     string? ImageUrl = null,
     // #5446 — the studio's own class blurb, straight off ScheduleSlot.Description; null = no description,
     // and BookingPage renders nothing rather than a placeholder.
-    string? Description = null);
+    string? Description = null,
+    // #5450 — who teaches. Null when the slot names no instructor, or when its roster entry has since
+    // been removed: the card then renders no line at all, the same rule AvailableSlotDto.InstructorName
+    // states (#3635) — a public page must not invent a name.
+    string? InstructorName = null,
+    // #5450 — the instructor's public practitioner slug, and ONLY when that profile is Active: the name
+    // links to /p/{slug} then and is plain text otherwise, so this page never renders a dead link (the
+    // same live rule EventDetail #4801 and the front door's teachers region #3728 hold to).
+    string? InstructorProfileSlug = null);
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -206,7 +216,29 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
                 ? (await sp.GetRequiredService<IHallRepository>().FindAsync(hallId, tenant.Id, cancellationToken).ConfigureAwait(false))?.PhotoUrl
                 : null);
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description);
+        // #5450 — who teaches, and whether their name leads anywhere. Same two-step resolution
+        // StudioPublicHomeClient performs for the front door's teachers region, for one instructor
+        // rather than a roster: the roster entry for the display name, and the practitioner profile
+        // behind its linked actor for the slug — the slug only when that profile is Active, so the
+        // page renders a link exactly when there is a live page at the other end of it.
+        string? instructorName = null;
+        string? instructorProfileSlug = null;
+        if (slot.InstructorId is { } instructorId)
+        {
+            var instructor = await sp.GetRequiredService<IStudioInstructorRepository>()
+                .FindAsync(instructorId, tenant.Id, cancellationToken).ConfigureAwait(false);
+            instructorName = instructor?.DisplayName;
+
+            if (instructor?.LinkedActorId is { } linkedActorId)
+            {
+                var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                    .FindByActorAsync(linkedActorId, cancellationToken).ConfigureAwait(false);
+                if (profile is { Status: PractitionerStatus.Active })
+                    instructorProfileSlug = profile.Slug.Value;
+            }
+        }
+
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

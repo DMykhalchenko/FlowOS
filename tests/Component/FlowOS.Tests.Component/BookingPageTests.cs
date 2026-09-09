@@ -233,6 +233,55 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
     }
 
+    // #5450 — who teaches. The name is a LINK exactly when the teacher has an Active public profile
+    // (PublicSlotDetail.InstructorProfileSlug is non-null only then, resolved in GetSlotDetailAsync), so
+    // the page never renders a dead link — the same rule #3728 and #4801 hold to.
+    [Fact]
+    public void InstructorWithActiveProfile_RendersTheNameAsALinkToThatProfile()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            InstructorName: "Ada Lovelace", InstructorProfileSlug: "ada-lovelace");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-teacher")));
+        var link = cut.Find(".bk-slot-teacher a");
+        Assert.Equal("/p/ada-lovelace", link.GetAttribute("href"));
+        Assert.Equal("Ada Lovelace", link.TextContent);
+    }
+
+    // An instructor with no linked actor, or one whose practitioner profile is not Active, resolves no
+    // slug — the name is still stated, as plain text. Naming the teacher is the point; linking is the
+    // bonus that has to lead somewhere.
+    [Fact]
+    public void InstructorWithoutAProfile_RendersTheNameAsPlainTextNotALink()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            InstructorName: "Ada Lovelace");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-teacher")));
+        Assert.Equal("Ada Lovelace", cut.Find(".bk-slot-teacher").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".bk-slot-teacher a"));
+    }
+
+    // A slot with no instructor, or one whose roster entry has been removed, renders NO line — not an
+    // empty block and not a placeholder (AvailableSlotDto.InstructorName's rule, #3635).
+    [Fact]
+    public void SlotWithNoInstructor_RendersNoTeacherLineAtAll()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-slot-teacher"));
+    }
+
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
     // photograph the page it opened did not contain. Asserted on the anonymous state because that is the
     // first thing a visitor arriving from a shared link actually sees.
