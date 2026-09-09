@@ -231,14 +231,41 @@
         gap: 8px;
     }
 
+    /* #5445 — the card became a row when it gained a cover thumbnail; its text is the column that used
+       to be the card itself. min-width:0 on the body so a long title shrinks instead of pushing the
+       thumbnail off the card. A card with no image is a one-child row and reads exactly as before —
+       the gap only applies between siblings, so nothing is reserved for an absent photo. */
     .cls-card {
         display: flex;
-        flex-direction: column;
-        gap: 6px;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
         padding: 14px 16px;
         border-radius: 12px;
         background: var(--paper-2, #f3ecdd);
         border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .cls-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* A fixed 72×72 box, reserved before the image resolves, so a slow photo cannot shift the title
+       beside it (the rule .cls-map's aspect box already follows for the lazy embed). `cover`, not
+       `contain` as the studio logo above uses: this is a photograph and croppable, not authored artwork
+       with its own margins. 10px inside the card's 12px, the usual nested-radius step. */
+    .cls-card-cover {
+        flex: 0 0 72px;
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        object-fit: cover;
+        display: block;
+        background: var(--paper-1, #efe7d6);
     }
 
     .cls-card--urgent {

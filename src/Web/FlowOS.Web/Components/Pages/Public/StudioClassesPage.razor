@@ -513,28 +513,41 @@ else
             var urgent = !cancelled && !Started(slot) && available <= FillingUpThreshold;
         }
         <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
-            <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
-            <div class="cls-card-title">@slot.Title</div>
-            @* #3635 — who teaches. Rendered only when the projection can name them: a class with no
-               instructor, or one whose roster entry is gone, shows nothing rather than a placeholder. *@
-            @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
+            @* #5445 — the cover the projection has carried since #3884 and no card ever rendered (it reached
+               only og:image, so a shared link showed a photo the page itself did not contain). A leading
+               thumbnail, not a band: this page is scanned, and a 16:9 row would turn a six-class day into
+               six screens — the full width belongs on the booking page one navigation later (canon
+               § Cover image). alt="" because the title beside it already names the class. A slot with no
+               image, and a cancelled slot whatever its image, render nothing at all here: no placeholder
+               tile, no empty frame, no reserved column. *@
+            @if (!cancelled && !string.IsNullOrWhiteSpace(slot.ImageUrl))
             {
-                <div class="cls-card-teacher">@slot.InstructorName</div>
+                <img class="cls-card-cover" src="@slot.ImageUrl" alt="" loading="lazy" decoding="async" />
             }
-            @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
-            @if (!string.IsNullOrWhiteSpace(slot.Description))
-            {
-                var expanded = _expandedDescriptions.Contains(slot.Id);
-                var showToggle = slot.Description.Length > DescriptionExcerptThreshold;
-                <div class="cls-card-desc @(expanded ? "cls-card-desc--expanded" : "")">@slot.Description</div>
-                @if (showToggle)
+            <div class="cls-card-body">
+                <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
+                <div class="cls-card-title">@slot.Title</div>
+                @* #3635 — who teaches. Rendered only when the projection can name them: a class with no
+                   instructor, or one whose roster entry is gone, shows nothing rather than a placeholder. *@
+                @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
                 {
-                    <button type="button" class="cls-desc-toggle" @onclick="() => ToggleDescription(slot.Id)">
-                        @(expanded ? Localizer["StudioClasses.ShowLess"] : Localizer["StudioClasses.ShowMore"])
-                    </button>
+                    <div class="cls-card-teacher">@slot.InstructorName</div>
                 }
-            }
-            <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
+                @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
+                @if (!string.IsNullOrWhiteSpace(slot.Description))
+                {
+                    var expanded = _expandedDescriptions.Contains(slot.Id);
+                    var showToggle = slot.Description.Length > DescriptionExcerptThreshold;
+                    <div class="cls-card-desc @(expanded ? "cls-card-desc--expanded" : "")">@slot.Description</div>
+                    @if (showToggle)
+                    {
+                        <button type="button" class="cls-desc-toggle" @onclick="() => ToggleDescription(slot.Id)">
+                            @(expanded ? Localizer["StudioClasses.ShowLess"] : Localizer["StudioClasses.ShowMore"])
+                        </button>
+                    }
+                }
+                <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
+            </div>
         </div>
     </text>;
 

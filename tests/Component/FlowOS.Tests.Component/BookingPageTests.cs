@@ -233,6 +233,40 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
     }
 
+    // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
+    // photograph the page it opened did not contain. Asserted on the anonymous state because that is the
+    // first thing a visitor arriving from a shared link actually sees.
+    [Fact]
+    public void SlotWithCover_RendersTheCoverBandOnTheSlotCard()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, "/media/cover-1");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-cover")));
+        var img = cut.Find(".bk-slot-cover img");
+        Assert.Equal("/media/cover-1", img.GetAttribute("src"));
+        Assert.Equal("lazy", img.GetAttribute("loading"));
+        // Decorative — the class's title sits directly under the band (canon → the classes spec § Cover image).
+        Assert.Equal("", img.GetAttribute("alt"));
+    }
+
+    // No cover renders no band: no placeholder tile and no reserved height, deliberately unlike
+    // EventDetail's hero, which keeps one because it is a landmark above the fold rather than a face.
+    [Fact]
+    public void SlotWithoutCover_RendersNoBandAndNoPlaceholder()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-card")));
+        Assert.Empty(cut.FindAll(".bk-slot-cover"));
+        Assert.Empty(cut.FindAll(".bk-slot-card img"));
+    }
+
     // Discovery-graph edge (page-canon §6, StorefrontDiscoveryGraphCoverageTests → EdgesOwed["BookingPage.razor"],
     // #3794): a visitor who lands here — from any state, not just a successful booking — must have a way
     // back to the studio's schedule. Checked in the AlreadyStarted refusal specifically, since that is the

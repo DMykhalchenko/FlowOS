@@ -44,9 +44,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     private static PublicClassSlot Slot(
-        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000, string? description = null) =>
+        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000,
+        string? imageUrl = null, string? description = null) =>
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            capacity, booked, status, priceKopecks, Description: description);
+            capacity, booked, status, priceKopecks, InstructorName: null, ImageUrl: imageUrl, Description: description);
 
     [Fact]
     public void SpotsLeft_ShowsAvailableCount_AndBookLink()
@@ -292,6 +293,45 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: null));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+    }
+
+    // #5445 — the cover the projection has carried since #3884 and no card rendered: it reached only
+    // og:image, so a link shared into a messenger showed a photograph the page itself did not contain.
+    [Fact]
+    public void SlotWithCover_RendersTheImage_OnTheAgendaCard()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: "/media/cover-1"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        var img = cut.Find("img.cls-card-cover");
+        Assert.Equal("/media/cover-1", img.GetAttribute("src"));
+        Assert.Equal("lazy", img.GetAttribute("loading"));
+        // Decorative: the title beside it already names the class, so an alt would repeat it once per
+        // row — twenty identical announcements ahead of the twenty names that differ (canon § Cover image).
+        Assert.Equal("", img.GetAttribute("alt"));
+    }
+
+    // Absence is omission, not a placeholder: a studio that has uploaded nothing must not render a column
+    // of identical grey squares, which reads as broken rather than as unphotographed (canon § Cover image).
+    [Fact]
+    public void SlotWithoutCover_RendersNoImageAndNoPlaceholder()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: null));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-card-cover"));
+        Assert.Empty(cut.FindAll(".cls-card img"));
+    }
+
+    // The same inert-card rule that already drops the price: a cancelled class is not on offer, and a
+    // photograph of it is an invitation.
+    [Fact]
+    public void CancelledSlot_ShowsNoCover_EvenWhenItHasOne()
+    {
+        var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, imageUrl: "/media/cover-1"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        Assert.Empty(cut.FindAll(".cls-card-cover"));
     }
 
     [Fact]
