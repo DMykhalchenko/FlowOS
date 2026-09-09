@@ -5,7 +5,10 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="per @_focusClass @(Completed ? "per--completed" : "")" role="listitem">
-    <span class="per-av @_squircleClass per-av--@_element" aria-hidden="true">@_initial</span>
+    <div class="per-av @_squircleClass">
+        <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines"
+                    ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")" Size="36" />
+    </div>
     <div class="per-body">
         @if (!string.IsNullOrEmpty(Context))
         {
@@ -38,6 +41,9 @@
     /// Avatar glyph (first letter) when no photo.
     [Parameter] public string Initial { get; set; } = "?";
 
+    /// Optional photo ref; else the Initial glyph (FlowAvatar, component-canon §7).
+    [Parameter] public string? AvatarRef { get; set; }
+
     [Parameter] public string? Context { get; set; }
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
@@ -57,7 +63,7 @@
 
     private string EffectiveCompletedLabel => CompletedLabel ?? Localizer["ProfileSocial.AttendedMark"];
 
-    private string _element = "neutral";
+    private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private string _initial = "?";
     private string _focusClass = "per--teacher";
     private string _squircleClass = string.Empty;
@@ -65,7 +71,11 @@
     protected override void OnParametersSet()
     {
         var e = Element?.ToLowerInvariant();
-        _element = e is not null && Array.IndexOf(Elements, e) >= 0 ? e : "neutral";
+        // Empty Disciplines ⇒ FlowAvatar renders a neutral core with no aura (FlowAvatar spec) — never a
+        // synthetic "neutral" key, which is not a discipline colour token.
+        _disciplines = e is not null && Array.IndexOf(Elements, e) >= 0
+            ? new Dictionary<string, double> { [e] = 1.0 }
+            : new Dictionary<string, double>();
         _initial = string.IsNullOrEmpty(Initial) ? "?" : Initial[..1].ToUpperInvariant();
         _focusClass = Focus == ProfileEventFocus.Studio ? "per--studio" : "per--teacher";
         _squircleClass = Focus == ProfileEventFocus.Studio ? "per-av--sq" : string.Empty;

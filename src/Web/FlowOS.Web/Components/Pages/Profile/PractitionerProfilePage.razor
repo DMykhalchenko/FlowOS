@@ -108,6 +108,7 @@ else
                             <ProfileEventRow Focus="TaughtFocus"
                                              Element="@e.DisciplineElement"
                                              Initial="@RowInitial(RowEssence(e))"
+                                             AvatarRef="@RowAvatarRef(e)"
                                              Context="@RowContext(e)"
                                              Title="@RowEssence(e)"
                                              Detail="@RowDate(e.StartUtc)"
@@ -178,6 +179,10 @@ else
     private string RowEssence(ProfileEventItemDto e) => _isHost
         ? (string.IsNullOrWhiteSpace(e.InstructorDisplayName) ? e.StudioName : e.InstructorDisplayName)
         : e.StudioName;
+
+    // The photo follows the same subject as the essence — the instructor's for a host's teacher-focus
+    // row, the studio's for a teacher's own studio-focus row (spec.md → Discrepancies, #2460).
+    private string? RowAvatarRef(ProfileEventItemDto e) => _isHost ? e.InstructorPhotoUrl : e.StudioPhotoUrl;
 
     private string? RowContext(ProfileEventItemDto e) => _isHost
         ? JoinDot(e.HallName, e.Title)
