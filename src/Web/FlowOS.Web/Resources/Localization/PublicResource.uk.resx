@@ -3302,6 +3302,42 @@
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
+  <data name="PractitionerPublic.SocialHeading" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
+    <value>{0} у {1} (відкриється в новій вкладці)</value>
+  </data>
+  <data name="SocialNetwork.Instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="SocialNetwork.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="SocialNetwork.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="SocialNetwork.TikTok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="SocialNetwork.YouTube" xml:space="preserve">
+    <value>YouTube</value>
+  </data>
+  <data name="SocialNetwork.Viber" xml:space="preserve">
+    <value>Viber</value>
+  </data>
+  <data name="SocialNetwork.Website" xml:space="preserve">
+    <value>Сайт</value>
+  </data>
+  <data name="ProfileSocialEdit.Hint" xml:space="preserve">
+    <value>Впишіть нік (@maria) або повне посилання. Viber і Сайт приймають лише повне посилання. Порожнє поле — прибрати.</value>
+  </data>
+  <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
+    <value>Це не схоже ні на нік, ні на посилання {0}.</value>
+  </data>
+  <data name="ProfileSocialEdit.Saved" xml:space="preserve">
+    <value>Збережено.</value>
+  </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>

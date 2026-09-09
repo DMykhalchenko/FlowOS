@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
 | **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
-| **Status** | live — ships **Основне** (handle/slug **#5129** + bio #2773 + city/location **#2823**) + **Галерея** (#2324) categories |
+| **Status** | live — ships **Основне** (handle/slug **#5129** + bio #2773 + city/location **#2823**) + **Соцмережі** (**#5514**) + **Галерея** (#2324) categories |
 
 ## Purpose
 
@@ -21,12 +21,15 @@ Reached from the **single «Редагувати» button** on `/practitioner/pr
 
 ## Component inventory
 
-`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowLineField` for the **public handle** (#5129) + a `FlowTextarea` for bio + a `PlaceSuggestField` for the city (#3886), dock-Save persists them via `SetSlugAsync` + `SetBioAsync` + `SetLocationAsync`, blank clears bio; #2823) · `ProfileGalleryEditBody` (`gallery`).
+`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowLineField` for the **public handle** (#5129) + a `FlowTextarea` for bio + a `PlaceSuggestField` for the city (#3886), dock-Save persists them via `SetSlugAsync` + `SetBioAsync` + `SetLocationAsync`, blank clears bio; #2823) · `ProfileSocialLinksEditBody` (`social` = «Соцмережі», **#5514** — one `FlowLineField` per network in the
+canon order Instagram · Telegram · Facebook · TikTok · YouTube · Viber · Сайт, all batched into the same
+dock Save via `SetSocialLinksAsync`; an emptied field clears that network, an unparsable one is refused on
+its own row and the Save is refused as a whole) · `ProfileGalleryEditBody` (`gallery`).
 
 ## Behaviour
 
 - `[SupplyParameterFromQuery(Name = "active")]` defaults to `"bio"` (the first, primary category) — the same pre-activation pattern `SettingsPage.razor` uses, so a deep link (from `Profile.razor` or the `/practitioner/media-library` redirect) can pre-select a category.
-- `_categories` is a plain list (`bio`, `gallery` today) so future categories (Фото/name-handle/Дисципліни, if ever built here) extend it without reshaping the page.
+- `_categories` is a plain list (`bio`, `social`, `gallery` today) so future categories (Фото/name-handle/Дисципліни, if ever built here) extend it without reshaping the page.
 - No hard gate, no `ShellGateState` interaction — unlike `/practitioner/settings`, this page has no onboarding-blocking category.
 
 ## Handle (public URL) — «Основне», #5129
@@ -71,11 +74,40 @@ hierarchy, not habit.
   the warning had vanished with it — an error message that is true about the save and false about
   what the save did.
 
+
+## Соцмережі — handle or URL, and why refusal is per-row (#5514)
+
+The public region this feeds, the fixed network list, and why rows render a label rather than a brand
+mark are all decided in [`../../../p/[slug]/spec.md`](../../../p/%5Bslug%5D/spec.md) → *Соцмережі*. Why
+this category exists at all rather than seven more fields in «Основне» is in
+[`../../../../components/Profile/spec.md`](../../../../components/Profile/spec.md) → *«Соцмережі» is a
+FIFTH category*. What is specified here is the editor's behaviour:
+
+- **One `FlowLineField` per network, always all seven, in canon order.** Present-but-empty rather than
+  add-a-row: the set is fixed and small, so a blank field already says «you can put Instagram here» —
+  which an «+ додати мережу» key would have to say in a second step, and would introduce a
+  dynamic-list pattern §4a does not have.
+- **Both input forms are accepted** — the handle (`@maria`, or bare `maria`) and any URL on that
+  network's own host. Viber and Сайт take an absolute URL only. The value is **normalized to the absolute
+  URL at the write**, so what is stored is always linkable and the public page parses nothing.
+- **Refusal is per-row and the Save is refused as a whole.** An unparsable value shows
+  `.flow-inline-message-error` under its own field (which network is wrong is the one thing the
+  practitioner needs to know) and no field is written — a partial Save of a batch form would leave the
+  body showing values that are not what is stored. Same posture as «Основне»'s slug guard: the domain is
+  the authority, the field-level message is how it is said.
+- **Blank clears.** Emptying a row removes that network on Save, and clearing every row leaves the public
+  region absent entirely. There is no confirm step: the value is self-declared, unverified, and
+  re-typeable in seconds.
+- **States**: loading (the profile fetch, one `aria-busy` line), a group-level inline message for the
+  write outcome, and per-field error lines as above. No availability check exists or could — nothing
+  about an off-platform handle is knowable from here, and a tick that implied otherwise would be the
+  verification claim the public spec forbids.
+
 ## Required states (page-canon §8)
 
 Delegated entirely to the active category body — see `../media-library/spec.md`'s Required states section for `ProfileGalleryEditBody`'s own loading/empty/error/max-reached states. This page itself has no loading/error state of its own (no data fetch at this level).
 
-`ProfileBioEditBody`'s own states: **loading** (the profile fetch, one `aria-busy` line), **error /
+`ProfileSocialLinksEditBody`'s own states are listed in its section above. `ProfileBioEditBody`'s own states: **loading** (the profile fetch, one `aria-busy` line), **error /
 success** (one inline message line, `role="alert"` / `role="status"`), and — added by #5129 — the
 handle's four availability states above (**checking · free · taken · invalid**, `aria-live="polite"`)
 plus the **changed-handle warning**. The availability states are advisory: the authority is the domain

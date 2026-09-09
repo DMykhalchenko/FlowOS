@@ -322,6 +322,123 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
+    // #5514 — Соцмережі. The region is the LAST one on the page, renders the network's NAME (never a
+    // brand mark), carries an `open_in_new` mark instead of the chevron its on-platform siblings use, and
+    // is absent entirely when nothing is set. Canon: docs/ui/pages/p/[slug]/spec.md → Соцмережі.
+    [Fact]
+    public void SocialLinks_RenderOneLabelledRowPerConfiguredNetwork()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks =
+            [
+                new SocialLinkDto("Instagram", "https://instagram.com/daria"),
+                new SocialLinkDto("Telegram", "https://t.me/daria"),
+            ]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".pub-social-row");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal(["Instagram", "Telegram"], rows.Select(r => r.QuerySelector(".pub-social-title")!.TextContent.Trim()));
+            Assert.Equal(
+                ["https://instagram.com/daria", "https://t.me/daria"],
+                rows.Select(r => r.GetAttribute("href")));
+        });
+    }
+
+    // The control for the assertion above: the same page, the same render path, nothing configured — so a
+    // passing "renders two rows" cannot be an artefact of the region rendering unconditionally.
+    [Fact]
+    public void SocialRegion_AbsentEntirely_WhenNoNetworkIsSet()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-aura--earth"));
+            Assert.Empty(cut.FindAll(".pub-social-section"));
+            Assert.Empty(cut.FindAll(".pub-social-row"));
+        });
+    }
+
+    // An unset network must not appear as a placeholder row — the page shows what the practitioner
+    // published, not the shape of the form they published it through.
+    [Fact]
+    public void UnsetNetworks_AreNotRenderedAsEmptyRows()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Viber", "https://viber.click/380671112233")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = Assert.Single(cut.FindAll(".pub-social-row"));
+            Assert.Equal("Viber", row.QuerySelector(".pub-social-title")!.TextContent.Trim());
+            Assert.DoesNotContain("Instagram", cut.Markup);
+            Assert.DoesNotContain("TikTok", cut.Markup);
+        });
+    }
+
+    // The row leaves the site, and three things say so together: target, rel and the trailing glyph.
+    // `rel="me"` is also the whole of the identity claim — it is what a brand mark would otherwise have
+    // carried to a machine.
+    [Fact]
+    public void SocialRow_OpensOffPlatform_AndCarriesTheIdentityRel()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = Assert.Single(cut.FindAll(".pub-social-row"));
+            Assert.Equal("_blank", row.GetAttribute("target"));
+            var rel = row.GetAttribute("rel")!;
+            Assert.Contains("me", rel.Split(' '));
+            Assert.Contains("noopener", rel);
+            Assert.NotEmpty(row.QuerySelectorAll(".pub-social-ext svg"));
+            Assert.Empty(row.QuerySelectorAll(".pub-social-chevron"));
+        });
+    }
+
+    // Placement is the decision this region's canon spends most of its words on: everything else routes
+    // deeper into FlowOS, this routes off it, so it goes last. Asserted on document order rather than on
+    // CSS, which would not fail if the markup moved.
+    [Fact]
+    public void SocialRegion_RendersAfterEveryOnPlatformRegion()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            GalleryRefs = ["photo-1"],
+            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var sections = cut.FindAll(".pub-shell section")
+                .Select(e => e.ClassName ?? string.Empty)
+                .ToList();
+
+            Assert.NotEmpty(sections);
+            Assert.Contains(sections, c => c.Contains("pub-gallery-section"));
+            Assert.EndsWith("pub-social-section", sections[^1]);
+        });
+    }
+
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
             [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], [], null);
@@ -359,6 +476,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)

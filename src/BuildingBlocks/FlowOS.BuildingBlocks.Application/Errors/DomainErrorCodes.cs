@@ -236,6 +236,13 @@ public static class DomainErrorCodes
         public const string SlugFormatInvalid = "practitioner.slug_format_invalid";
         public const string SlugAlreadyTaken = "practitioner.slug_already_taken";
 
+        // #5514 — one of the seven «Соцмережі» rows could not be resolved into an absolute URL: neither a
+        // handle for a network that has a handle namespace, nor a URL on that network's own host. The
+        // editor already refuses per row using the same value object, so this is the backstop for a write
+        // that reached the handler another way — but it still needs a localizer entry, or the host renders
+        // «Error: practitioner.social_link_invalid» at the person.
+        public const string SocialLinkInvalid = "practitioner.social_link_invalid";
+
         // #2818 — the owner-declared practice-start year.
         public const string PracticeSinceInFuture = "practitioner.practice_since_in_future";
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";

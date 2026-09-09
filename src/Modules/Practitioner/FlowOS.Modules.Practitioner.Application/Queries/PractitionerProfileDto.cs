@@ -18,7 +18,10 @@ public sealed record PractitionerProfileDto(
     int? PracticeSinceYear = null,
     // #3310 — which gallery ref the practitioner designated as their default (null = undesignated, the
     // drum then opens on its middle tile). Same trailing-and-defaulted reason as PracticeSinceYear.
-    string? DefaultGalleryRef = null)
+    string? DefaultGalleryRef = null,
+    // #5514 — what the «Соцмережі» category pre-fills its seven rows from. Same trailing-and-defaulted
+    // reason as the two fields above.
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -34,7 +37,12 @@ public sealed record PractitionerProfileDto(
         profile.Bio?.Text,
         profile.CreatedAtUtc,
         profile.PracticeSince?.Year,
-        profile.DefaultGalleryItem?.Key);
+        profile.DefaultGalleryItem?.Key,
+        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);
+
+// #5514 — `Network` is the SocialNetwork member NAME, not its ordinal, for the same reason the column is:
+// the canon order this list arrives in may gain a member without renumbering what is already stored.
+public sealed record SocialLinkDto(string Network, string Url);

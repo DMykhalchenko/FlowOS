@@ -78,11 +78,15 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-gallery-item .gt{width:100%;height:100%;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2))}
 
 .web .body{padding:0}
-.pub-pages,.pub-sessions,.pub-studios{margin-top:18px}
-.pub-pages-eb,.pub-sessions-eb,.pub-studios-eb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);padding:0 16px 6px}
-.pub-page-row,.pub-session-row,.pub-studio-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sumi)}
-.pub-page-row svg,.pub-session-row svg,.pub-studio-row svg{width:16px;height:16px;fill:none;stroke:var(--sumi-3);stroke-width:1.6}
+.pub-pages,.pub-sessions,.pub-studios,.pub-social{margin-top:18px}
+.pub-pages-eb,.pub-sessions-eb,.pub-studios-eb,.pub-social-eb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);padding:0 16px 6px}
+.pub-page-row,.pub-session-row,.pub-studio-row,.pub-social-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sumi)}
+.pub-page-row svg,.pub-session-row svg,.pub-studio-row svg,.pub-social-row svg{width:16px;height:16px;fill:none;stroke:var(--sumi-3);stroke-width:1.6}
 .pub-page-row .ch,.pub-session-row .ch,.pub-studio-row .ch{margin-left:auto;color:var(--sumi-3)}
+/* #5514 — the outbound mark sits where the chevron sits, and is deliberately a different glyph: this
+   row leaves the site. */
+.pub-social-row .ext{margin-left:auto;display:flex;color:var(--sumi-3)}
+.pub-social-row .ext svg{width:15px;height:15px}
 .pub-session-info{display:flex;flex-direction:column;gap:2px}
 .pub-session-meta{font-size:12px;color:var(--sumi-3)}
 /* #5496 — the "show more" key that appears once a busy practitioner's list exceeds the 5-row cap. */
@@ -101,7 +105,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 <body>
 <div class="head">
   <h1>Публічна сторінка практика — /p/{slug}</h1>
-  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів. Липка CTA (#5452) — обмежена шириною dock-плита (component-canon §4a), без bold/glow, присутня лише поки список «Заняття» непорожній. <b>#5495</b> — вона більше не якорить список, а веде у запис на <b>найближче</b> заняття (<code>/s/{tenantSlug}/book/{slotId}</code>) і <b>називає його в лейблі</b> («Записатись: 10 вер., 09:00» — той самий формат <code>d MMM, HH:mm</code>, що й мета-рядок заняття), щоб вибір не був мовчазним; сам список лишається нижче для будь-якого іншого дня. CTA студійної вітрини <code>s/[Slug]</code> свідомо не змінено — це #5511.</p>
+  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів. Липка CTA (#5452) — обмежена шириною dock-плита (component-canon §4a), без bold/glow, присутня лише поки список «Заняття» непорожній. <b>#5495</b> — вона більше не якорить список, а веде у запис на <b>найближче</b> заняття (<code>/s/{tenantSlug}/book/{slotId}</code>) і <b>називає його в лейблі</b> («Записатись: 10 вер., 09:00» — той самий формат <code>d MMM, HH:mm</code>, що й мета-рядок заняття), щоб вибір не був мовчазним; сам список лишається нижче для будь-якого іншого дня. CTA студійної вітрини <code>s/[Slug]</code> свідомо не змінено — це #5511. <b>#5514</b> — останній регіон <b>«Соцмережі»</b>: власні акаунти практика (Instagram · Telegram · Facebook · TikTok · YouTube · Viber · Сайт), рядок = <b>назва мережі</b> (не бренд-логотип: іконосистема — тонка моно-лінія на <code>currentColor</code>, а сторінка не має кольорів поза мапою стихій) і мітка <code>open_in_new</code> замість шеврона, бо рядок веде <b>геть зі сайту</b>. Тому й останній: усі інші регіони ведуть углиб FlowOS. Відсутній цілком, коли не задано жодного посилання.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Без Довіри/tier:</b> сторінка ніколи не показує баланс чи щабель (trust-economy.md §7). <b>Follow</b> — це підписка на видимість, не сигнал довіри, і не показує лічильник підписників.</div>
@@ -114,7 +118,8 @@ const I={
   plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
   share:'<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-3.9M8.6 13.5l6.8 3.9"/></svg>',
-  doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>'};
+  doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>',
+  open_in_new:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>'};
 
 function pubbar(){return `<div class="pub">${LOGO}<span class="sp"></span><span class="signin">Увійти ›</span></div><div class="pub-edge"></div>`;}
 function nebula(){return `radial-gradient(ellipse 50% 40% at 30% 34%, rgba(94,122,63,.30) 0%, transparent 65%),radial-gradient(ellipse 40% 34% at 70% 30%, rgba(178,90,66,.25) 0%, transparent 65%),radial-gradient(ellipse 44% 36% at 52% 70%, rgba(74,96,117,.25) 0%, transparent 65%)`;}
@@ -145,6 +150,13 @@ function sessions(list){if(!list||!list.length)return '';
   const more=list.length>SESSIONS_CAP?`<button type="button" class="pub-sessions-more">Показати ще</button>`:'';
   return `<div class="pub-sessions"><div class="pub-sessions-eb">Заняття</div>${visible.map(sessionRow).join('')}${more}</div>`;}
 
+// #5514 — Соцмережі: the network's NAME as the label (no brand glyph — icon-system.md is thin
+// mono-line/currentColor and the page admits no colour outside the mastery map), and an `open_in_new`
+// mark instead of a chevron, because this row leaves the site.
+function socialRow(s){return `<div class="pub-social-row"><span>${s}</span><span class="ext">${I.open_in_new}</span></div>`;}
+function social(list){if(!list||!list.length)return '';
+  return `<div class="pub-social"><div class="pub-social-eb">Соцмережі</div>${list.map(socialRow).join('')}</div>`;}
+
 function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}</span><span class="ch">›</span></div>`;}
 function studios(list){if(!list||!list.length)return '';
   return `<div class="pub-studios"><div class="pub-studios-eb">Студії</div>${list.map(studioRow).join('')}</div>`;}
@@ -162,6 +174,7 @@ function page(opts){return `<div class="pub-shell">`+
   studios(opts.studios)+
   (opts.gallery?gallery(opts.gallery):'')+
   pages(opts.pages)+
+  social(opts.social)+
   `</div>`+
   cta(opts.sessions);}
 
@@ -169,10 +182,10 @@ function mob(theme,label,opts){return `<div class="col"><div class="cl">${label}
 function web(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Синтез'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики']}) +
+  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Синтез'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube']}) +
   mob('light','和紙 · авторизований, ще не стежить, без занять/студій/«Про себе»/сторінок (#4087 — відсутні цілком, не вимкнені кнопки)',{initial:'О',name:'Олег Кравець',disc:'Ashtanga · Mysore',bio:null,showFollow:true,following:false,gallery:0}) +
-  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики']}) +
-  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'13 вер., 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю']});
+  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube','Сайт']}) +
+  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'13 вер., 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю'],social:['Instagram','Telegram']});
 </script>
 </body>
 </html>

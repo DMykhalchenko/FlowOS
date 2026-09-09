@@ -344,6 +344,65 @@
     outline-offset: -2px;
 }
 
+/* Соцмережі (#5514) — the same row law as Сторінки/Заняття/Студії above; the one intentional
+   difference is the trailing mark, an `open_in_new` glyph instead of a chevron, because this row
+   leaves the site. Spec: docs/ui/pages/p/[slug]/spec.md → Соцмережі. */
+.pub-social-section {
+    padding: 20px 0 0;
+}
+
+.pub-social-heading {
+    margin: 0 0 6px;
+    padding: 0 16px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #6a6153);
+}
+
+.pub-social {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-social-title {
+    flex: 1 1 auto;
+}
+
+.pub-social-ext {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    color: var(--sumi-3, #6a6153);
+}
+
+.pub-social-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi, #2a2620);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .pub-social-row:hover {
+        background: var(--key-press, rgba(42, 38, 32, .07));
+    }
+}
+
+.pub-social-row:focus-visible {
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: -2px;
+}
+
 .pub-gallery {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

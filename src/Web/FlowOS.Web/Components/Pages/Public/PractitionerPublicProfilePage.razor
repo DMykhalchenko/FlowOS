@@ -254,6 +254,38 @@ else
             </section>
         }
 
+
+        @* Соцмережі (#5514) — the practitioner's own accounts elsewhere. LAST region on purpose: every
+           other one routes deeper into FlowOS (a booking, a studio front door, a hosted page) and this
+           one routes off the platform, so a visitor who came to book meets the booking first.
+
+           The row renders the network's NAME, not a brand mark: the icon system is thin mono-line on
+           `currentColor` in three optical tiers, and this page admits no element colour outside the
+           mastery map — six brand logos would be neither. `rel="me"` carries the identity claim to the
+           machines that would have read a logo. The trailing glyph is `open_in_new` rather than the
+           chevron its three sibling regions use, because this row leaves the site and the affordance
+           says so before the tap. Absent entirely when nothing is set. Spec: docs/ui/pages/p/[slug]/spec.md
+           → Соцмережі. *@
+        @if (Profile.SocialLinks is { Count: > 0 } socialLinks)
+        {
+            <section class="pub-social-section" aria-label="@Localizer["PractitionerPublic.SocialHeading"]">
+                <h2 class="pub-social-heading">@Localizer["PractitionerPublic.SocialHeading"]</h2>
+                <ul class="pub-social">
+                    @foreach (var social in socialLinks)
+                    {
+                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        <li>
+                            <a class="pub-social-row" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                               aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
+                                <span class="pub-social-title">@networkLabel</span>
+                                <span class="pub-social-ext" aria-hidden="true"><FlowIcon Name="open_in_new" Size="16" /></span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
     </div>
 
     @* Sticky booking CTA (#5452) — component-canon §4a: standalone foot-action

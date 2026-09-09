@@ -37,6 +37,10 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken);
     // #2818 — null year clears the practice-start declaration.
     Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken);
+    // #5514 — the whole «Соцмережі» category in one commit: a network absent from the dictionary, or
+    // present with a blank value, is cleared. Every value is parsed before anything is written, so a
+    // batch with one bad row writes none of them.
+    Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
     // #3310 — a null itemRef un-designates the default photo (the drum falls back to its middle tile).
@@ -145,6 +149,16 @@ public sealed class PractitionerClient : IPractitionerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerBioHandler>();
         return await handler.HandleAsync(new SetPractitionerBioCommand(actorId, bio), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> SetSocialLinksAsync(
+        PlatformActorId actorId,
+        IReadOnlyDictionary<SocialNetwork, string?> links,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerSocialLinksHandler>();
+        return await handler.HandleAsync(new SetPractitionerSocialLinksCommand(actorId, links), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)

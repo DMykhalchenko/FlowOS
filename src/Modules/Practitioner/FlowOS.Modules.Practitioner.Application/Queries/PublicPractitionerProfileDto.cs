@@ -13,7 +13,12 @@ public sealed record PublicPractitionerProfileDto(
     IReadOnlyList<string> GalleryRefs,
     // The practitioner's «Про себе» bio (#2773) — the one field a bio exists FOR: read by a prospective
     // student on the public profile. Null when unset.
-    string? Bio)
+    string? Bio,
+    // #5514 — the practitioner's own accounts elsewhere, already in canon render order (the aggregate
+    // holds them sorted), each an absolute URL the page links without parsing. Trailing + defaulted for
+    // the same reason PractitionerProfileDto's own late fields are: the positional test fakes stay valid.
+    // Null and empty mean the same thing to the page — the region is absent either way.
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null)
 {
     public static PublicPractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -22,5 +27,6 @@ public sealed record PublicPractitionerProfileDto(
         profile.Slug.Value,
         profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
-        profile.Bio?.Text);
+        profile.Bio?.Text,
+        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
 }

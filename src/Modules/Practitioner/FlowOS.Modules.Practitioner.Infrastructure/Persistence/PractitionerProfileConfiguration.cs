@@ -99,6 +99,22 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
             v => v.Aggregate(0, (h, d) => HashCode.Combine(h, d.GetHashCode())),
             v => (IReadOnlyCollection<PractitionerDiscipline>)v.ToList()));
 
+        // #5514 — the practitioner's own social links, same jsonb shape as the two collections above.
+        // The network is written BY NAME, never by ordinal: a name survives a member being inserted into
+        // SocialNetwork's canon order, an ordinal would silently relabel every stored row.
+        var socialProp = b.Property(x => x.SocialLinks)
+         .HasConversion(
+             links => JsonSerializer.Serialize(
+                 links.Select(l => new { Network = l.Network.ToString(), l.Url }).ToArray(),
+                 JsonOptions),
+             json => DeserializeSocialLinks(json))
+         .HasColumnName("social_links")
+         .HasColumnType("jsonb");
+        socialProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<PractitionerSocialLink>>(
+            (a, b) => a != null && b != null && a.SequenceEqual(b),
+            v => v.Aggregate(0, (h, l) => HashCode.Combine(h, l.GetHashCode())),
+            v => (IReadOnlyCollection<PractitionerSocialLink>)v.ToList()));
+
         b.Ignore(x => x.DomainEvents);
 
         b.HasIndex(nameof(PractitionerProfile.ActorId))
@@ -118,6 +134,30 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         return result;
     }
 
+    // A row whose network name is no longer known, or whose URL no longer parses, is DROPPED rather than
+    // failing the whole profile read: this is decorative, unverified, self-declared data on an aggregate
+    // that also carries the practitioner's identity, and one bad link must not make the profile
+    // unloadable. Nothing else on this page behaves differently when a link is missing.
+    private static IReadOnlyCollection<PractitionerSocialLink> DeserializeSocialLinks(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
+            return [];
+
+        var raw = JsonSerializer.Deserialize<SocialLinkJson[]>(json, JsonOptions)!;
+        var result = new List<PractitionerSocialLink>(raw.Length);
+        foreach (var l in raw)
+        {
+            if (Enum.TryParse<SocialNetwork>(l.Network, out var network)
+                && PractitionerSocialLink.TryCreate(network, l.Url, out var link))
+            {
+                result.Add(link);
+            }
+        }
+
+        result.Sort((a, b) => a.Network.CompareTo(b.Network));
+        return result;
+    }
+
     private static IReadOnlyCollection<MediaRef> DeserializeGallery(string json)
     {
         if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
@@ -125,6 +165,12 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
 
         var keys = JsonSerializer.Deserialize<string[]>(json, JsonOptions)!;
         return keys.Where(k => !string.IsNullOrWhiteSpace(k)).Select(MediaRef.From).ToList();
+    }
+
+    private sealed class SocialLinkJson
+    {
+        public string Network { get; set; } = null!;
+        public string Url { get; set; } = null!;
     }
 
     private sealed class DisciplineJson
