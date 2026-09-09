@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888 |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977) |
 
 ## Purpose
 
@@ -226,11 +226,72 @@ difference between a directory and a toy. Parsed on `OnParametersSetAsync`, writ
 visitor must press Back through. The search field's own text is **not** persisted to the URL — it only
 narrows which chips are visible, and is not part of the selection state.
 
+## Filter bar (#5488)
+
+**Decision: the two filters share one row from desktop up, plain `flex-wrap`, no explicit
+breakpoint.** Before this task `.pd-location` and `.pd-filter` were two full-width blocks, stacked
+unconditionally at every viewport — measured on staging 2026-09-09: `.pd-location` at `y=170 h=44`,
+`.pd-filter` at `y=234 h=62`, both 600px wide at 1440/1280 and 350px at 390. They read as two
+unrelated controls stacked by accident rather than one filter bar, which was the visual defect —
+misleading given the locality chips already narrow **both** sections while the discipline select
+narrows Practitioners only (*Location filter* below), a relationship the accidental stacking did
+nothing to clarify and arguably obscured further.
+
+Both now sit inside `.pd-filterbar` (`display:flex; flex-wrap:wrap; align-items:flex-start;
+column-gap:16px; row-gap:12px`), each with its own bottom margin removed (the wrapper owns it). No
+`min-width` media query decides the split: the row shares a line whenever the two controls' real
+rendered content fits inside it, and falls back to stacked whenever it doesn't — the same mechanism
+that already governs whether `.pd-filter`'s own Clear button sits beside or below the discipline
+select (#5475, below). This is what "degrade by wrapping, not by squeezing" (this task's own
+constraint) means in practice: neither control is ever shrunk below its own floor width to force a
+fit; the row breaks instead.
+
+**Verified live** (not from the CSS — the DoD `flowos-cdp` raw-CDP measurement, not a visual
+guess), against the real component with today's 4 staging localities (Дніпро/Київ/Львів/Одеса,
+296px combined) and the discipline select at its correctly-floored 280px:
+
+| Width | Result |
+|---|---|
+| 1440, 1280 | One row — combined content ≈592px against a 600px content column (`.pd-shell` max-width 640px, minus padding). Confirmed with a filter active too (Clear button visible). |
+| 390 | Stacked — `.pd-filter`'s own 280px floor alone already exceeds the 350px content column, so the two can never share a line there; matches this task's own stated constraint. |
+
+No horizontal page scroll (`documentElement.scrollWidth == clientWidth`) at any measured width, in
+either state.
+
+**A hidden dependency this task's own live check caught, and future edits to either filter must not
+reintroduce: `.pd-filter` needs its own explicit `min-width: min(280px, 100%)`, not just
+`DisciplineMultiSelect`'s (`.dms`, component-canon §2).** Before #5488, `.pd-filter` was a full-width
+block, giving `.dms`'s `100%` term a definite 600px to resolve against. Once `.pd-filter` became a
+flex ITEM of `.pd-filterbar` instead — sized to its own content, indefinite until the flex layout
+settles it — `.dms`'s `100%` term had nothing definite to resolve against and silently dropped out of
+the `min()`, collapsing the select to its unfloored ~152px (measured live before the fix; a CSS-only
+read of `.dms`'s own rule would not have caught this, since that rule is unchanged and still correct
+in isolation). Repeating the same `min-width` expression on `.pd-filter` breaks the circularity: its
+own width becomes definite first, so `.dms`'s `100%` against it is no longer indefinite either.
+
+**Consequence, decided rather than left as a surprise: `.pd-filter`'s own Clear button (#5475) can now
+wrap below the discipline select at desktop widths too, not only at 390px, whenever a filter is
+active.** Sharing the row with `.pd-location` leaves `.pd-filter` only ~280–300px of its own width
+(not the former full 600px), which is enough for the select alone but not for the select **and** the
+Clear button side by side once the locality row's own chip count is real. Verified live: at 1440/1280
+with a locality selected, the select and Clear both still render on the shared filter-bar row's line,
+but Clear drops to its own line beneath the select rather than beside it. This is judged an acceptable
+trade — Clear is a secondary affordance, already documented (#5475) as willing to wrap under exactly
+this kind of width pressure at 390px; #5488 just widens which viewports can produce that pressure.
+
+**The relationship between the two filters is not made less clear by sharing a row — if anything the
+opposite, and that was the point.** Reading them left-to-right as one bar (locality, then discipline)
+is at least as suggestive of "these narrow the catalog together" as the old accidental stack was, and
+does not by itself claim the two filters are interchangeable or that either fully determines the
+other — that distinction still lives in copy and behaviour (*Location filter* below), unchanged by
+this layout task.
+
 ## Location filter (#3888)
 
-Sits **above** `.pd-filter`, not inside it — the discipline filter narrows Practitioners only (see
-above); location narrows **both** sections, because a practitioner has no location of its own and is
-found through the studio it collaborates with (see *Domain grounding — location filter* below).
+Sits **above** `.pd-filter` on narrow widths, **beside** it from desktop up (*Filter bar* above) — the
+discipline filter narrows Practitioners only (see above); location narrows **both** sections, because
+a practitioner has no location of its own and is found through the studio it collaborates with (see
+*Domain grounding — location filter* below).
 
 **Shape: a single-select chip row, no search field.** Reuses `.pd-chip` verbatim (no element colour
 applies to a locality — it carries no Wu Xing signal). Rejected alternatives, and why:

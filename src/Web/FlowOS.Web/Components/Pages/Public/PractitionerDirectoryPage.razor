@@ -41,40 +41,48 @@
         <p class="pd-sub">@Localizer["Directory.Subtitle"]</p>
     </header>
 
-    @if (_localities.Count > 0)
-    {
-        @* #3888 — narrows BOTH sections, so it sits above the discipline filter (which narrows
-           Practitioners only). Single-select chips sourced from listable-tenant localities: a
-           locality that maps to zero results can never appear here (spec.md → Location filter). *@
-        <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
-            @foreach (var locality in _localities)
+    @* #5488 — location and discipline share one row from desktop up (docs/ui/pages/practitioners/spec.md
+       → Filter bar): they read as two unrelated controls stacked by accident otherwise, even though
+       the locality chips already narrow both sections below. Plain flex-wrap, no breakpoint — the row
+       shares itself whenever the two filters' real content fits, and wraps back to stacked whenever it
+       doesn't (390px today; a longer locality list tomorrow), never squeezing either one. *@
+    <div class="pd-filterbar">
+        @if (_localities.Count > 0)
+        {
+            @* #3888 — narrows BOTH sections, so it sits above (now: beside) the discipline filter
+               (which narrows Practitioners only). Single-select chips sourced from listable-tenant
+               localities: a locality that maps to zero results can never appear here (spec.md →
+               Location filter). *@
+            <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
+                @foreach (var locality in _localities)
+                {
+                    <button type="button"
+                            class="pd-chip"
+                            aria-pressed="@Pressed(IsLocalitySelected(locality))"
+                            @onclick="() => ToggleLocality(locality)">
+                        @locality
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="pd-filter">
+            @* #4118 — DisciplineMultiSelect (Dropdown mode), reversing #4110's defer-not-migrate ruling
+               now that a collapsible dropdown shape is deliberately wanted for this filter. Its own
+               element-colour dot is the grouping signal (docs/product/avatar-nebula-ring.md § Wu Xing
+               suppression rule — element names never appear as visible text or ARIA labels); its own
+               search field replaces the page's former bespoke one. *@
+            <DisciplineMultiSelect Mode="DisciplineMultiSelectMode.Dropdown"
+                                    Entries="_taxonomy"
+                                    Selected="_selectedDisciplines"
+                                    OnToggle="ToggleDiscipline"
+                                    OnToggleAll="ToggleAllDisciplines"
+                                    Label="@Localizer["Directory.FilterByDiscipline"]" />
+            @if (HasFilter)
             {
-                <button type="button"
-                        class="pd-chip"
-                        aria-pressed="@Pressed(IsLocalitySelected(locality))"
-                        @onclick="() => ToggleLocality(locality)">
-                    @locality
-                </button>
+                <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
             }
         </div>
-    }
-
-    <div class="pd-filter">
-        @* #4118 — DisciplineMultiSelect (Dropdown mode), reversing #4110's defer-not-migrate ruling
-           now that a collapsible dropdown shape is deliberately wanted for this filter. Its own
-           element-colour dot is the grouping signal (docs/product/avatar-nebula-ring.md § Wu Xing
-           suppression rule — element names never appear as visible text or ARIA labels); its own
-           search field replaces the page's former bespoke one. *@
-        <DisciplineMultiSelect Mode="DisciplineMultiSelectMode.Dropdown"
-                                Entries="_taxonomy"
-                                Selected="_selectedDisciplines"
-                                OnToggle="ToggleDiscipline"
-                                OnToggleAll="ToggleAllDisciplines"
-                                Label="@Localizer["Directory.FilterByDiscipline"]" />
-        @if (HasFilter)
-        {
-            <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
-        }
     </div>
 
     @if (_loading)
