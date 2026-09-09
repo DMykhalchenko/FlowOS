@@ -221,6 +221,78 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pub-cta"));
     }
 
+    // #5496 — a busy practitioner's Sessions region stops at 5 rows on first render (measured on
+    // staging: 10 rows already ran 804px against a 900px viewport) and offers "show more" instead.
+    [Fact]
+    public void SessionsList_CapsAtFiveRows_AndShowsTheMoreKey()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        for (var i = 0; i < 8; i++)
+        {
+            _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+                Guid.NewGuid(), "synteza", "Синтез", $"Class {i}",
+                DateTimeOffset.UtcNow.AddDays(i + 1), DateTimeOffset.UtcNow.AddDays(i + 1).AddHours(1)));
+        }
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(5, cut.FindAll(".pub-session-row").Count);
+            Assert.NotEmpty(cut.FindAll(".pub-sessions-more"));
+        });
+    }
+
+    // The other half: clicking "show more" reveals the rest of the already-fetched list, with no
+    // second query — FakePublicScheduleClient.GetUpcomingClassesByInstructorAsync is not re-invoked
+    // by this test, only the render is re-asserted after the click.
+    [Fact]
+    public void SessionsList_ShowMore_RevealsTheRest()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        for (var i = 0; i < 8; i++)
+        {
+            _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+                Guid.NewGuid(), "synteza", "Синтез", $"Class {i}",
+                DateTimeOffset.UtcNow.AddDays(i + 1), DateTimeOffset.UtcNow.AddDays(i + 1).AddHours(1)));
+        }
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-sessions-more")));
+
+        cut.Find(".pub-sessions-more").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(8, cut.FindAll(".pub-session-row").Count);
+            Assert.Empty(cut.FindAll(".pub-sessions-more"));
+        });
+    }
+
+    // The cap bounds the LIST, not the CTA: the sticky CTA must still book the true soonest session
+    // even when it sits outside the 5 visible rows (it never does today, since it's always the first
+    // row — this guards against VisibleSessions ever leaking into NextSession by accident).
+    [Fact]
+    public void StickyCta_StillBooksTheSoonestSession_WhenSessionsListIsCapped()
+    {
+        var soonest = Guid.NewGuid();
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+            soonest, "synteza", "Синтез", "Hatha ранкова",
+            DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)));
+        for (var i = 0; i < 7; i++)
+        {
+            _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+                Guid.NewGuid(), "synteza", "Синтез", $"Class {i}",
+                DateTimeOffset.UtcNow.AddDays(i + 2), DateTimeOffset.UtcNow.AddDays(i + 2).AddHours(1)));
+        }
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-cta-key").GetAttribute("href")));
+    }
+
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
     {
         public List<PublicPractitionerSessionDto> Sessions { get; } = [];

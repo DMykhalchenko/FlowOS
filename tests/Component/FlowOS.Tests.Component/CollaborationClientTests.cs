@@ -102,6 +102,47 @@ public sealed class CollaborationClientTests
         Assert.True(await client.IsIndependentAsync(actorId, CancellationToken.None));
     }
 
+    // #5496 — the public page (the only caller of GetActiveCollaborationsAsync) renders every row it
+    // gets back with no display fold of its own, unlike Sessions; this read-side cap is what stops an
+    // unbounded collaboration count from growing "Де викладала" without bound.
+    [Fact]
+    public async Task GetActiveCollaborationsAsync_CapsAtTwenty()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var repository = new FakeStudioCollaborationRepository();
+        for (var i = 0; i < 25; i++)
+        {
+            var collaboration = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
+            collaboration.Accept();
+            await repository.AddAsync(collaboration, CancellationToken.None);
+        }
+
+        var client = BuildClient(repository, new FakeTenantRepository());
+
+        var result = await client.GetActiveCollaborationsAsync(actorId, CancellationToken.None);
+
+        Assert.Equal(20, result.Count);
+    }
+
+    [Fact]
+    public async Task GetActiveCollaborationsAsync_ExcludesNonActive_RegardlessOfCap()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var repository = new FakeStudioCollaborationRepository();
+        var invited = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
+        await repository.AddAsync(invited, CancellationToken.None);
+        var active = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
+        active.Accept();
+        await repository.AddAsync(active, CancellationToken.None);
+
+        var client = BuildClient(repository, new FakeTenantRepository());
+
+        var result = await client.GetActiveCollaborationsAsync(actorId, CancellationToken.None);
+
+        var single = Assert.Single(result);
+        Assert.Equal(active.Id.Value, single.Id);
+    }
+
     // #2325 — an accepted invite raises a NotificationRequest (Email channel, "actor:<guid>" RecipientRef,
     // the first cross-module notification trigger in this codebase, mirrors PractitionerScheduleClient/
     // #1904's direct-composition pattern). A real RequestNotificationHandler is wired here (not a double —

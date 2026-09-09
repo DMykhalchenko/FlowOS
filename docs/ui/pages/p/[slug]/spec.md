@@ -149,8 +149,8 @@ studios right. CTA returns to bounded width.
 **Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140"` — the same profile-hero size `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token. **#5481** — the call site no longer pins `CorePortion="0.85"`: that value is now `FlowAvatar`'s own default at/above icon size (canon §7 core:nebula ratio), not a profile-hero-only deviation.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
 | Gallery | The practitioner's own photo grid (`.pub-gallery-section`, see `components/Gallery/spec.md`), immediately after the hero/FlowPlate cluster and ahead of the two bookable-content lists below (#4763 — #4087 inserted Sessions/Where I teach before it instead of after, which read as booking content outranking the practitioner's own identity photos). Absent entirely when `GalleryRefs` is empty. | profile projection (`PublicPractitionerProfileDto.GalleryRefs`) |
-| Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
-| Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
+| Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Capped to 5 visible rows with a "show more" key beyond that (#5496, below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
+| Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
 | Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
 
@@ -262,6 +262,43 @@ Session availability uses the washi indicator rule (`archetypes.md` §3.2,
 available, `--ouchre` filling up, `--sumi-3` full/closed. A full session shows the
 `ClassCard` full state (opacity .5, disabled book button) and offers waitlist
 where the booking flow supports it.
+
+### Sessions cap — display cap, not query cap (#5496)
+
+Owner ruling, 2026-09-09: *«стоит ограничить количество показываемых занятий, остальное под скролл»*.
+
+**Measured** on staging (`/p/demo-vykladach`, 1440×900): the Sessions region rendered 10
+`.pub-session-row` items at **804px tall against a 900px viewport** — already close to a full screen
+before anything else on the page is counted, and unbounded, since nothing capped the render.
+
+**Cap chosen: 5 rows visible on first render, "show more" reveals the rest.** Rejected: an inner
+`overflow-y` scroll container. The reason is the sticky CTA this same page already ships (#5452/#5495):
+its whole job is to scroll the page **to** this region. If the region became its own scroll container,
+landing on it via the CTA would hand the visitor a second, different scroll gesture immediately after
+the first one — two nested scrolls on a phone, which is exactly the interaction this page's canon
+avoids elsewhere (see *Primary CTA* above). A cap + "show more" key adds one tap instead of a second
+scroll axis, and needs no new query: `GetUpcomingClassesByInstructorAsync` already fetches and
+`OrderBy(StartUtc)`s up to 20 sessions, so "show more" reveals rows already in memory
+(`PractitionerPublicProfilePage.VisibleSessions`) rather than re-fetching.
+
+**The cap is applied where the sessions are read (rendered), not hidden in CSS.** `VisibleSessions`
+slices the in-memory list before the `@foreach` runs — a capped render never lays out the rows it
+isn't showing, unlike a `max-height`/`overflow:hidden` approach that would still pay to render every
+row and only clip the paint.
+
+**The Primary CTA is unaffected — it still books the true soonest session**, not the soonest of the
+*visible* 5: `NextSession` reads `_sessions[0]` (the full fetched list), never `VisibleSessions`. The
+cap only bounds what the Sessions **list** shows; it does not change what the sticky CTA books (#5495).
+
+**«Де викладала» (Where I teach) was checked for the same unbounded shape in the same pass** — it
+had the same absence of a cap (`ICollaborationClient.GetActiveCollaborationsAsync` returned every
+Active collaboration, no `Take`). It gets a **read-level cap only (20, matching the Sessions ceiling
+for symmetry)**, not a display fold: a collaboration row is a single 44px line, not a multi-line card,
+and a practitioner's *active* studio count is structurally small (bounded by how many concurrent
+collaborations are realistic, not by anything this page controls) — so the visual-overcrowding problem
+this task exists to fix does not manifest there today. The read cap exists so an unbounded
+collaboration count still cannot grow the page without bound in the future; if that ever changes, this
+region gets the same cap + "show more" treatment Sessions has.
 
 ---
 

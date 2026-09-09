@@ -155,13 +155,22 @@ else
 
         @* Sessions (#4087) — upcoming bookable classes across every studio this practitioner teaches
            at. Absent entirely when there are none, same posture as Сторінки below: an empty heading
-           announces a hole rather than filling one. *@
+           announces a hole rather than filling one.
+
+           #5496 — the region is capped to SessionsInitialCap rows on first render (measured on
+           staging: 10 rows already ran 804px against a 900px viewport). A cap + "show more" key was
+           chosen over an inner overflow-y specifically because the sticky CTA (#5452/#5495) scrolls
+           the page TO this region — turning it into its own scroll container would hand the visitor a
+           second, different scroll gesture right after the first one landed them here. "Show more"
+           reveals the rest of the already-fetched list (no second query — the read is still the one
+           GetUpcomingClassesByInstructorAsync cap at 20); the slice happens in VisibleSessions, not in
+           CSS, so a capped render never pays to lay out rows it isn't showing. *@
         @if (_sessions.Count > 0)
         {
             <section id="pub-sessions" class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
                 <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
                 <ul class="pub-sessions">
-                    @foreach (var session in _sessions)
+                    @foreach (var session in VisibleSessions)
                     {
                         <li>
                             <a class="pub-session-row" href="@($"/s/{session.TenantSlug}/book/{session.SlotId}")">
@@ -189,6 +198,12 @@ else
                         </li>
                     }
                 </ul>
+                @if (!_sessionsExpanded && _sessions.Count > SessionsInitialCap)
+                {
+                    <button type="button" class="pub-sessions-more" @onclick="() => _sessionsExpanded = true">
+                        @Localizer["PractitionerPublic.ShowMoreSessions"]
+                    </button>
+                }
             </section>
         }
 
@@ -289,10 +304,19 @@ else
     // placeholders with no data binding since page creation; these replace them with real content.
     private IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> _sessions = [];
 
+    // #5496 — rows beyond this stay off the initial render; "show more" reveals the rest of the
+    // already-fetched list (spec.md → Sessions cap). Chosen against the measured 10-row/804px case:
+    // 5 rows keeps the region well under a phone viewport while still showing more than one option.
+    private const int SessionsInitialCap = 5;
+    private bool _sessionsExpanded;
+    private IEnumerable<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> VisibleSessions =>
+        _sessionsExpanded ? _sessions : _sessions.Take(SessionsInitialCap);
+
     // #5495 — the CTA books the SOONEST session, which is the first row of a list that
     // GetUpcomingClassesByInstructorAsync already returns OrderBy(StartUtc). Deliberately no re-sort
     // and no second query here; if that ordering ever moves, this CTA starts booking the wrong class
-    // and its label still reads as if it were right.
+    // and its label still reads as if it were right. Reads from _sessions (the full fetched list), not
+    // VisibleSessions — the display cap must never change which session the CTA books.
     private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession =>
         _sessions.Count > 0 ? _sessions[0] : null;
     private IReadOnlyList<CollaborationDto> _studios = [];
@@ -352,6 +376,7 @@ else
         _avatarRef = avatarRef;
         _pages = pages;
         _sessions = sessions;
+        _sessionsExpanded = false;
         _studios = studios;
 
         var css = NebulaCss;
