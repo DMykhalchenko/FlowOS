@@ -17,6 +17,25 @@
    `.forgot-hint`: Blazor scopes component CSS, so a class taken from another component carries no
    rules here and would render as unstyled body text. Same treatment as that rule, so the funnel reads
    as one surface. */
+/* #5448 — the interstitial context line: the first thing on the door when the visitor came from a
+   booking. Its own rule rather than .auth-hint's, and this is not a cosmetic distinction — it carries the
+   REASON the person is on this page, so it reads a step above a hint and well below the error banner.
+   (.auth-invite, the sibling line #2168 added, has no rule at all — see the page spec's Discrepancies.) */
+.auth-context {
+    margin: 0 0 18px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2, #574f43);
+    text-align: center;
+}
+
+/* The class title carries the emphasis the mockup gives it: it is the one word the visitor came for. */
+.auth-context b {
+    font-weight: 600;
+    color: var(--sumi, #33302b);
+}
+
 .auth-hint {
     margin: 0;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);

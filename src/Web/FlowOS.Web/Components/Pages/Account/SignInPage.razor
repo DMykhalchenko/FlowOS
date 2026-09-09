@@ -12,11 +12,15 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Account
+@using FlowOS.Web.Scheduling
 @using FlowOS.Modules.Platform.Application.Identity
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ISmsChannelAvailability SmsChannel
+@inject IPublicScheduleClient PublicSchedule
+@inject StudioTime StudioTime
+@inject ILogger<SignInPage> Logger
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
@@ -32,6 +36,24 @@
            studio that already knows their name. Saying so is what makes the next field feel like an answer. *@
         <p class="auth-invite" role="status">
             @Localizer["Auth.InvitedBy", Studio ?? string.Empty, Invited ?? string.Empty]
+        </p>
+    }
+
+    @* #5448 — a wall reached from a booking names the class. The visitor pressed «Увійти та забронювати»
+       on /s/{slug}/book/{slotId} and arrives here with that route as ?returnUrl; without this line the door
+       reads as if the site simply wants an account, at the one step where losing the thread costs most.
+       Every word is read back from the slot — the query supplies a slug and an id to LOOK UP and nothing
+       that is rendered (#5201/#5236) — and it names only what that route already shows the same anonymous
+       visitor. An unresolvable or non-booking returnUrl renders nothing at all. *@
+    @if (!_codePhase && _bookingContext is { } booking)
+    {
+        @* The title is emphasised, and the locale's own quotation marks travel WITH it (Auth.BookingContextTitle)
+           rather than being spelled in the razor: the mockup bolds «…» including the quotes, and which quotes
+           those are is a per-locale answer. Composed by splitting the formatted sentence on the placeholder so
+           the line stays one localizable sentence and no markup is ever taken from a resource. *@
+        var line = ComposeBookingLine(booking);
+        <p class="auth-context" role="status">
+            @line.Before<b>@line.Title</b>@line.After
         </p>
     }
 
@@ -287,6 +309,18 @@
     private string? _codeStepPhone => AccountPhoneKey.TryCreate(PrefilledPhoneNumber ?? string.Empty, out var key)
         ? key.Value
         : null;
+    // #5448 — what the booking route the visitor came from is about. Pre-formatted rather than the DTO:
+    // the page may name the class, its start and the studio and nothing else on that card, and holding the
+    // whole detail here would leave the price and the seat count one property access away from the markup.
+    private sealed record BookingContext(string Title, string When, string StudioName);
+
+    // Stands in for the title while the sentence is formatted, so the emphasised fragment can be spliced
+    // back in as markup. Not a character a resource string or a class title can contain.
+    private const string TitleSlot = "\uE000";
+
+    private BookingContext? _bookingContext;
+    private string? _resolvedReturnUrl;
+
     private bool _sheetOpen;
     private SheetDetail _sheetDetail = SheetDetail.List;
     private bool _googleConfigured;
@@ -360,6 +394,79 @@
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
         _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
         _anyProviderConfigured = _googleConfigured || _facebookConfigured;
+    }
+
+    // #5448 — resolved here rather than in OnInitializedAsync because ReturnUrl is a QUERY parameter: an
+    // initialize-only load reads whatever the first render happened to carry and never sees a later value.
+    // Guarded on the url itself so a re-parameterization that did not change it costs no second read.
+    protected override async Task OnParametersSetAsync()
+    {
+        // The code step never renders the line, so it never pays for the lookup either.
+        if (_codePhase)
+            return;
+
+        if (string.Equals(_resolvedReturnUrl, ReturnUrl, StringComparison.Ordinal))
+            return;
+
+        // Captured BEFORE the await: Blazor does not wait for one SetParametersAsync to finish before it
+        // starts the next, so two resolutions can complete out of order and leave the line describing a
+        // returnUrl the page no longer has. A late answer for a url that has moved on is discarded.
+        var resolving = ReturnUrl;
+        var context = await ResolveBookingContextAsync(resolving);
+        if (!string.Equals(resolving, ReturnUrl, StringComparison.Ordinal))
+            return;
+
+        _resolvedReturnUrl = resolving;
+        _bookingContext = context;
+    }
+
+    // Splits the formatted sentence on the placeholder so the class title can carry the emphasis the
+    // mockup gives it, while the sentence itself stays one localizable string and no markup is ever taken
+    // from a resource. The locale's own quotation marks travel with the title (Auth.BookingContextTitle),
+    // because which quotes those are is a per-locale answer. A resource that lost its {0} degrades to an
+    // empty emphasis rather than dropping the title.
+    private (string Before, string Title, string After) ComposeBookingLine(BookingContext booking)
+    {
+        var title = Localizer["Auth.BookingContextTitle", booking.Title].Value;
+        var line = Localizer["Auth.BookingContext", TitleSlot, booking.When, booking.StudioName].Value;
+        var at = line.IndexOf(TitleSlot, StringComparison.Ordinal);
+
+        return at < 0
+            ? (line, string.Empty, string.Empty)
+            : (line.Substring(0, at), title, line.Substring(at + TitleSlot.Length));
+    }
+
+    // Null for every returnUrl this door cannot vouch for — absent, not a booking route, a crafted value,
+    // a slug/slot pair that resolves to nothing, a slot whose time has passed (GetSlotDetailAsync answers
+    // all of those with a null Detail) — and then the page renders exactly as it did before #5448. A line
+    // that cannot be truthful is worse than no line.
+    private async Task<BookingContext?> ResolveBookingContextAsync(string? returnUrl)
+    {
+        if (!BookingReturnUrl.TryParseBooking(returnUrl, out var tenantSlug, out var slotId))
+            return null;
+
+        PublicSlotLookup lookup;
+        try
+        {
+            lookup = await PublicSchedule.GetSlotDetailAsync(tenantSlug, slotId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // AccountLayout carries no ErrorBoundary, so an unguarded throw here takes the whole door
+            // down — including the OAuth branches, which need no database at all. A decorative line is
+            // never worth that: the page renders exactly as it did before #5448 and the failure is logged.
+            Logger.LogWarning(ex, "Booking context lookup failed for returnUrl {ReturnUrl}", returnUrl);
+            return null;
+        }
+
+        if (lookup.Detail is not { } slot)
+            return null;
+
+        // The studio's zone, never the server's — #3058's rule, and this line renders an instant.
+        return new BookingContext(
+            slot.Title,
+            StudioTime.ToDisplay(slot.StartUtc).ToString("dddd, d MMMM, HH:mm"),
+            slot.StudioName);
     }
 
     // Closing always returns the sheet to its list: reopening it straight into the email fields would
