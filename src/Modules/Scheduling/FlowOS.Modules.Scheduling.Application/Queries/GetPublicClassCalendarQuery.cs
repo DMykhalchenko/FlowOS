@@ -58,7 +58,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                 slot.Capacity, booked, status, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
-                GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId)));
+                GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
+                slot.Description));
         }
 
         return result;
@@ -93,4 +94,7 @@ public sealed record PublicClassSlot(
     long? PriceKopecks,
     string? InstructorName = null,
     // #3884 — the slot's own cover image, or its hall's photo, or nothing: see GetAvailableSlotsHandler.ImageUrl.
-    string? ImageUrl = null);
+    string? ImageUrl = null,
+    // #5446 — the studio's own class blurb, straight off ScheduleSlot.Description; null = no description,
+    // and the view renders nothing rather than a placeholder (same absence rule as InstructorName/ImageUrl).
+    string? Description = null);

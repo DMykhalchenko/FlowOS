@@ -329,12 +329,20 @@ else
     private DateOnly? _selectedDay;
     private string[] _viewLabels = [];
 
+    // #5446 — agenda cards whose description the visitor has expanded past the 2-line clamp.
+    private readonly HashSet<Guid> _expandedDescriptions = [];
+
     // #2846 — the agenda discovery window: the next 30 days. Week/month load their own visible period.
     private const int AgendaWindowDays = 30;
 
     // «Filling up» threshold: at or below this many open spots the card warms to urgency. One named constant
     // (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
     private const int FillingUpThreshold = 2;
+
+    // #5446 — a description at or under this length never shows the expand toggle, even if it happens to
+    // wrap past the 2-line clamp at a narrow width: this is a length check, not a live layout measurement
+    // (no client-side script on this static page).
+    private const int DescriptionExcerptThreshold = 140;
 
     // #5253 — STUDIO today, not the server process's today. This page places every slot on its studio
     // day (SlotDay below, #3058) but used to anchor the week/month grid and the «сьогодні/завтра»
@@ -513,9 +521,28 @@ else
             {
                 <div class="cls-card-teacher">@slot.InstructorName</div>
             }
+            @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
+            @if (!string.IsNullOrWhiteSpace(slot.Description))
+            {
+                var expanded = _expandedDescriptions.Contains(slot.Id);
+                var showToggle = slot.Description.Length > DescriptionExcerptThreshold;
+                <div class="cls-card-desc @(expanded ? "cls-card-desc--expanded" : "")">@slot.Description</div>
+                @if (showToggle)
+                {
+                    <button type="button" class="cls-desc-toggle" @onclick="() => ToggleDescription(slot.Id)">
+                        @(expanded ? Localizer["StudioClasses.ShowLess"] : Localizer["StudioClasses.ShowMore"])
+                    </button>
+                }
+            }
             <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
         </div>
     </text>;
+
+    private void ToggleDescription(Guid slotId)
+    {
+        if (!_expandedDescriptions.Add(slotId))
+            _expandedDescriptions.Remove(slotId);
+    }
 
     private RenderFragment WeekRow(PublicClassSlot slot) => @<text>
         @{ var wCancelled = slot.Status == PublicClassStatus.Cancelled; }

@@ -44,9 +44,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     private static PublicClassSlot Slot(
-        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000) =>
+        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000, string? description = null) =>
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            capacity, booked, status, priceKopecks);
+            capacity, booked, status, priceKopecks, Description: description);
 
     [Fact]
     public void SpotsLeft_ShowsAvailableCount_AndBookLink()
@@ -66,6 +66,50 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--urgent")));
         Assert.Single(cut.FindAll(".cls-spots--urgent"));
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FillingId}");
+    }
+
+    // #5446 — the class's own description on the agenda card: short text renders with no toggle, absent
+    // renders no block at all (no empty div, no placeholder copy).
+    [Fact]
+    public void ShortDescription_Renders_WithNoExpandToggle()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, description: "A gentle flow."));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc")));
+        Assert.Equal("A gentle flow.", cut.Find(".cls-card-desc").TextContent);
+        Assert.Empty(cut.FindAll(".cls-desc-toggle"));
+    }
+
+    [Fact]
+    public void LongDescription_ClampsWithAToggle_ThatExpandsAndCollapsesInPlace()
+    {
+        var longText = new string('a', 141);
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, description: longText));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc")));
+        Assert.Empty(cut.FindAll(".cls-card-desc--expanded"));
+        var toggle = cut.Find(".cls-desc-toggle");
+        Assert.Equal("Show more", toggle.TextContent.Trim());
+
+        toggle.Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc--expanded")));
+        Assert.Equal("Show less", cut.Find(".cls-desc-toggle").TextContent.Trim());
+
+        cut.Find(".cls-desc-toggle").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-card-desc--expanded")));
+        Assert.Equal("Show more", cut.Find(".cls-desc-toggle").TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoDescription_RendersNoBlock_AndNoPlaceholder()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-card-desc"));
+        Assert.Empty(cut.FindAll(".cls-desc-toggle"));
     }
 
     [Fact]

@@ -67,6 +67,16 @@ Placement: on the card's footer line with the capacity state — price first (it
 
 The month day-cell aggregate shows density only, not price; the price appears in the tap-day agenda panel, which renders the same agenda card.
 
+## Description (#5446)
+
+A class's own description — authored by the studio on `CreateScheduleSlotCommand`/`UpdateScheduleSlotCommand` and already rendered on the member-facing event detail (`EventDetailClient`) — reaches this discovery card for the first time. Until now the public schedule showed a title, a time, a price and a seat count and nothing about what the class actually is or who it is for — measured on prod 2026-09-09 as the largest single content gap in the public funnel.
+
+- **Read**: **new** `PublicClassSlot.Description` (`string?`, trailing optional — matching the `InstructorName`/`ImageUrl` precedent so no positional-record construction site breaks), projected straight from `ScheduleSlot.Description` by `GetPublicClassCalendarHandler`. No new query, no domain change: the aggregate already stores it.
+- **Placement**: **agenda card only** (`.cls-card-desc`), between the teacher line and the footer line (price · capacity · book affordance) — the same row the teacher name occupies when present. **Not shown on the week row or the month day-cell aggregate**, consistent with those two views already omitting the teacher name; a visitor who wants the description reaches it via agenda directly, or via the month grid's tap-day drill, which renders the same agenda card.
+- **Truncation**: clamped to **2 lines** (`-webkit-line-clamp: 2`, the same clamp `Profile.razor.css`'s bio line already uses — no new CSS pattern). A description longer than a **140-character** threshold (`DescriptionExcerptThreshold`, a named constant beside the existing `FillingUpThreshold`) gets a **«Показати більше» / «Показати менше»** inline toggle (`StudioClasses.ShowMore`/`StudioClasses.ShowLess`) that expands/collapses the same block in place — no navigation, no second copy of the text, no animation (static per Rule 0). A description at or under the threshold never shows the toggle, even if it happens to wrap past 2 lines at a narrow width: the gate is a length check, not a live layout measurement, since this is a static server-rendered page with no client-side measurement script.
+- **Absent** (`null`, matching `ScheduleSlot.Description`'s own "null = no description" contract): renders **nothing** — no empty block, no placeholder copy. The same absence rule the *Price* section above states for `PriceKopecks`.
+- **Plain text only.** Rendered as an ordinary Razor expression (`@slot.Description`), never wrapped in `MarkupString` — Blazor HTML-encodes interpolated text by default, so an author-supplied field carries no markup onto the page without extra code. No bespoke sanitizer is added or needed.
+
 ## Trial offer mark (#4903)
 
 A studio may configure a first-class offer (`TenantTrialPolicy`, Payments module) — `Free` or

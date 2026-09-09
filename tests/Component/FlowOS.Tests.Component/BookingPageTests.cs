@@ -206,6 +206,33 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
+    // #5446 — the class's own description, full text and unclamped (unlike the classes-listing card):
+    // the visitor already committed to this one class, so nothing is truncated.
+    [Fact]
+    public void Description_RendersInFull_BelowTheStudioName()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            Description: "A gentle morning practice for all levels.");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-desc")));
+        Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
+    }
+
+    [Fact]
+    public void NoDescription_RendersNoBlock()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-slot-desc"));
+    }
+
     // Discovery-graph edge (page-canon §6, StorefrontDiscoveryGraphCoverageTests → EdgesOwed["BookingPage.razor"],
     // #3794): a visitor who lands here — from any state, not just a successful booking — must have a way
     // back to the studio's schedule. Checked in the AlreadyStarted refusal specifically, since that is the
