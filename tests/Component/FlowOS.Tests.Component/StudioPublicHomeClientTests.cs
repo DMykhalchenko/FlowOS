@@ -343,6 +343,42 @@ public sealed class StudioPublicHomeClientTests
         Assert.Empty(page.Plans);
     }
 
+    // #5453 — Gallery. GalleryImages is not a stored tenant field (unlike Teachers/Plans, which read
+    // their own aggregates); it is composed from the tenant's Hall.PhotoUrl, the one photographic asset a
+    // studio already publishes about itself. A hall with no photo contributes nothing — the control below
+    // seeds one alongside a photographed hall in the SAME fixture, so "only photographed halls appear"
+    // cannot be explained by a client that dropped every hall.
+    [Fact]
+    public async Task GalleryImages_ComesFromPhotographedHalls_AndExcludesHallsWithNoPhoto()
+    {
+        var tenant = ActiveTenant();
+        var photographed = Hall.Create(tenant.Id, "Головний зал", 20, photoUrl: "/media/hall-main.jpg");
+        var unphotographed = Hall.Create(tenant.Id, "Малий зал", 8);
+
+        using var harness = Build(tenant, halls: [photographed, unphotographed]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var shown = Assert.Single(page.GalleryImagesOrEmpty);
+        Assert.Equal("/media/hall-main.jpg", shown);
+    }
+
+    // A studio with no halls yet (or none photographed) is an ordinary pre-launch state, not an error —
+    // the client hands back an empty list, matching the null-default the record carries for every
+    // existing construction site (About/Trial/LogoRef follow the same convention).
+    [Fact]
+    public async Task NoPhotographedHalls_IsAnEmptyList_NotNull()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.NotNull(page.GalleryImages);
+        Assert.Empty(page.GalleryImagesOrEmpty);
+    }
+
     private static Tenant ActiveTenant()
     {
         var tenant = Tenant.Create(TenantId.New(), "Синтез", Slug);
@@ -363,7 +399,8 @@ public sealed class StudioPublicHomeClientTests
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, int>? confirmed = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
-        IReadOnlyList<MembershipPlan>? plans = null) => new(tenant, slots, roster, confirmed, profiles, plans);
+        IReadOnlyList<MembershipPlan>? plans = null,
+        IReadOnlyList<Hall>? halls = null) => new(tenant, slots, roster, confirmed, profiles, plans, halls);
 
     // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
     // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
@@ -384,7 +421,8 @@ public sealed class StudioPublicHomeClientTests
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, int>? confirmed,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
-            IReadOnlyList<MembershipPlan>? plans)
+            IReadOnlyList<MembershipPlan>? plans,
+            IReadOnlyList<Hall>? halls)
         {
             Tenants = Substitute.For<ITenantRepository>();
             Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -404,9 +442,9 @@ public sealed class StudioPublicHomeClientTests
             instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>(roster ?? []));
 
-            var halls = Substitute.For<IHallRepository>();
-            halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult<IReadOnlyList<Hall>>([]));
+            var hallRepository = Substitute.For<IHallRepository>();
+            hallRepository.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<Hall>>(halls ?? []));
 
             var bookings = Substitute.For<IBookingRepository>();
             bookings.CountConfirmedForSlotAsync(
@@ -443,7 +481,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => slotRepository);
             services.AddScoped(_ => instructors);
-            services.AddScoped(_ => halls);
+            services.AddScoped(_ => hallRepository);
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => practitionerProfiles);
             services.AddScoped(_ => membershipPlans);
@@ -452,6 +490,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped<GetStudioInstructorsHandler>();
             services.AddScoped<GetMembershipPlansHandler>();
             services.AddScoped<GetTrialClassPolicyQueryHandler>();
+            services.AddScoped<GetHallsHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());

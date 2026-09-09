@@ -123,10 +123,25 @@ else
            no markdown and no links — the same restraint `.pub-bio` keeps on `/p/{slug}`. *@
         @if (!string.IsNullOrWhiteSpace(_home.About))
         {
-            <section class="sh-section">
+            <section class="sh-section sh-col-left">
                 <h2 class="sh-section-title">@Localizer["StudioHome.AboutHeading"]</h2>
                 <p class="sh-about">@_home.About</p>
             </section>
+        }
+
+        @* #5453 — Gallery: the studio's own published images (drum), the same shared component the
+           profile drum uses (component-canon §6a). Renders ONLY when at least one hall has a photo —
+           no heading, no empty state — the same silent-absence rule About/Сторінки/Абонементи follow:
+           a studio that has photographed nothing has no honest gallery to show. No section eyebrow
+           either way (§4: "a gallery needs no 'Галерея' label") — Gallery.razor's own root carries the
+           `.scroll-chrome-none` opt-out, so nothing here re-declares scrollbar styling. *@
+        @if (_home.GalleryImagesOrEmpty.Count > 0)
+        {
+            <div class="sh-gallery-wrap sh-col-left">
+                <Gallery Items="_home.GalleryImagesOrEmpty"
+                         Label="@Localizer["StudioHome.Gallery"]"
+                         Alt="@Localizer["StudioHome.GalleryPhotoAlt", _home.Name]" />
+            </div>
         }
 
         <section class="sh-section">

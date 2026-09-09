@@ -25,11 +25,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
-        TrialClassPolicyResult? trial = null, string? about = null,
+        TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -395,14 +395,69 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-about")));
     }
 
+    // ── #5453 — Gallery ──
+    //
+    // The region did not exist before this change, so the absence assertion below carries its own
+    // control the same way the About tests above do: `.gallery` (the shared Gallery.razor drum) must be
+    // findable when the client supplies photos, or "absent when there are none" is a claim about a
+    // selector that matches nothing anywhere.
+
+    [Fact]
+    public void GalleryImages_RenderTheSharedDrum_WithLazyLoadedPhotos()
+    {
+        var cut = RenderPage(
+            about: "Простір для щоденної практики на Подолі.",
+            galleryImages: ["/media/hall-1.jpg"],
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var img = cut.Find(".gallery-img");
+            Assert.Equal("/media/hall-1.jpg", img.GetAttribute("src"));
+            Assert.Equal("lazy", img.GetAttribute("loading"));
+
+            // Reading order: region 4, after Про студію (region 3) and before Розклад (region 5) —
+            // spec → Page regions. A region that renders in the wrong place still satisfies every
+            // "is it there" assertion, so position is asserted explicitly, the same discipline the
+            // About test above uses.
+            var markup = cut.Markup;
+            Assert.True(markup.IndexOf("sh-about", StringComparison.Ordinal)
+                < markup.IndexOf("gallery-img", StringComparison.Ordinal));
+            Assert.True(markup.IndexOf("gallery-img", StringComparison.Ordinal)
+                < markup.IndexOf("Ранкова практика", StringComparison.Ordinal));
+        });
+    }
+
+    [Fact]
+    public void NoGalleryImages_RendersNoRegionAtAll()
+    {
+        var cut = RenderPage(galleryImages: null, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".gallery"));
+            Assert.Empty(cut.FindAll(".sh-gallery-wrap"));
+            // Control: the page itself rendered. Without this the assertion above passes for a blank page.
+            Assert.NotNull(cut.Find("a.sh-cta"));
+        });
+    }
+
+    [Fact]
+    public void EmptyGalleryImages_RendersNoRegionAtAll_SameAsNull()
+    {
+        var cut = RenderPage(galleryImages: [], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-gallery-wrap")));
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
-        string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null) : IStudioPublicHomeClient
+        string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
