@@ -206,6 +206,15 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  raw => string.IsNullOrEmpty(raw) ? (Email?)null : Email.Create(raw))
              .HasColumnName("billing_contact_email")
              .HasMaxLength(320);
+            // #5447 — nullable StudioAbout VO, same conversion shape as BillingContactEmail above.
+            // Free text with the VO's own bound, so the column length and StudioAbout.MaxLength are
+            // one number in two places on purpose: the database refuses what the aggregate refuses.
+            b.Property(t => t.About)
+             .HasConversion(
+                 about => about == null ? null : about.Value.Text,
+                 raw => string.IsNullOrEmpty(raw) ? (StudioAbout?)null : new StudioAbout(raw))
+             .HasColumnName("about")
+             .HasMaxLength(StudioAbout.MaxLength);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

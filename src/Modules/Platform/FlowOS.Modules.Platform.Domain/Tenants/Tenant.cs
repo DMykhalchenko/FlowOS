@@ -46,6 +46,11 @@ public sealed class Tenant : IHasDomainEvents
     // every tenant alike.
     public string? LogoRef { get; private set; }
 
+    // #5447 — what this studio is, in the studio's own words, for its public front door. Null is the
+    // ordinary state and renders no region at all; see `docs/ui/pages/s/[Slug]/spec.md` → Про студію
+    // for why this is a stored field rather than an excerpt of a content page.
+    public StudioAbout? About { get; private set; }
+
     // #3745 — the booking-acceptance gate. Null (default, every existing tenant) = booking has always been
     // open; a value in the future = the public storefront shows the schedule but refuses every booking path
     // (server-side, not merely a hidden button) until this moment passes. A date rather than a bool: the
@@ -181,6 +186,16 @@ public sealed class Tenant : IHasDomainEvents
 
         BillingContactEmail = parsed;
     }
+
+    // Blank clears it, the same convention SetBillingContactEmail above follows: a studio that deletes
+    // what it wrote goes back to having written nothing, which is a legitimate state the page renders
+    // by rendering no region — not an invalid one.
+    public void SetAbout(string? about)
+    {
+        About = string.IsNullOrWhiteSpace(about) ? null : new StudioAbout(about);
+    }
+
+    public void ClearAbout() => About = null;
 
     public void SetGoogleSignInEnabled(bool enabled)
     {

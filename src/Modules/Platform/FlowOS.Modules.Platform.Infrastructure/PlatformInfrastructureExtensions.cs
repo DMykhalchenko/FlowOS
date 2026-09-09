@@ -141,6 +141,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetTenantBookingGateHandler>();
         services.AddScoped<SetTenantLogoHandler>();
         services.AddScoped<SetBillingContactEmailHandler>();
+        services.AddScoped<SetStudioAboutHandler>();
         services.AddScoped<GetNearbyTenantsHandler>();
 
         services.AddScoped<IPlaceCharacteristicsRepository, PlaceCharacteristicsRepository>();

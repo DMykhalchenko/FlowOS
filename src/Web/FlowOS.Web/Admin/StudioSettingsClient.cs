@@ -27,7 +27,10 @@ public sealed record StudioSettingsDto(
     string? LogoRef = null,
     // #4304 — where FlowOS's own platform-subscription fiscal receipt is mailed (LiqPay rro_info
     // delivery_emails). Null is the common, legitimate "no receipt emailed yet" state.
-    string? BillingContactEmail = null);
+    string? BillingContactEmail = null,
+    // #5447 — the studio's own words about what this place is, shown on `/s/{slug}`. Null is the
+    // ordinary state (every studio, the day the field ships) and renders no region at all.
+    string? About = null);
 
 public interface IStudioSettingsClient
 {
@@ -51,6 +54,10 @@ public interface IStudioSettingsClient
 
     // #4304 — null (or blank) clears, same convention as SetLogoAsync's null ref.
     Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken);
+
+    // #5447 — null (or blank) clears: a studio that empties the field has written nothing, which is what
+    // the public front door renders as no region rather than as an empty one.
+    Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -85,7 +92,15 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.Coordinates?.Latitude,
             tenant.Coordinates?.Longitude,
             tenant.LogoRef,
-            tenant.BillingContactEmail?.Value);
+            tenant.BillingContactEmail?.Value,
+            tenant.About?.Text);
+    }
+
+    public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetStudioAboutHandler>();
+        await handler.HandleAsync(new SetStudioAboutCommand(tenantId, about), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)

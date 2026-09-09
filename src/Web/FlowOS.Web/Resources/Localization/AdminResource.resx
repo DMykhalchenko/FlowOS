@@ -2113,6 +2113,18 @@
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Google Business Profile</value>
   </data>
+  <data name="StudioSettings.AboutHeading" xml:space="preserve">
+    <value>About the studio</value>
+  </data>
+  <data name="StudioSettings.AboutIntro" xml:space="preserve">
+    <value>A sentence or two about what this place is. It is shown on your public page, above the schedule.</value>
+  </data>
+  <data name="StudioSettings.AboutLabel" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="StudioSettings.AboutHint" xml:space="preserve">
+    <value>Up to {0} characters. Leave it empty and the section simply does not appear.</value>
+  </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Google Business Profile</value>
   </data>

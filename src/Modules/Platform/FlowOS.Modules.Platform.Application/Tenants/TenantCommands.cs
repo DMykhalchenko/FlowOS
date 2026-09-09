@@ -14,6 +14,10 @@ public sealed record SetTenantBookingGateCommand(TenantId TenantId, DateTimeOffs
 // #4304 — blank clears (same convention as Tenant.SetBillingContactEmail itself).
 public sealed record SetBillingContactEmailCommand(TenantId TenantId, string? Email);
 
+// #5447 — blank clears (same convention as SetBillingContactEmailCommand above): a studio that empties
+// the field has written nothing, and the front door renders no region rather than an empty one.
+public sealed record SetStudioAboutCommand(TenantId TenantId, string? About);
+
 // #4086 — a null LogoRef CLEARS the studio's mark. One command for both directions because they are one
 // decision made in one control ("this is our logo" / "it is not any more"), and splitting them would put
 // the choice of verb on every caller for no invariant's sake.

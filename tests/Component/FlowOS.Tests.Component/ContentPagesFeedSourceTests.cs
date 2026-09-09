@@ -139,5 +139,6 @@ public sealed class ContentPagesFeedSourceTests
         public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken ct) => throw new NotSupportedException();
         public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
         public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken ct) => throw new NotSupportedException();
     }
 }

@@ -2113,6 +2113,18 @@
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>
+  <data name="StudioSettings.AboutHeading" xml:space="preserve">
+    <value>Про студію</value>
+  </data>
+  <data name="StudioSettings.AboutIntro" xml:space="preserve">
+    <value>Речення-два про те, що це за місце. Показуємо на публічній сторінці, над розкладом.</value>
+  </data>
+  <data name="StudioSettings.AboutLabel" xml:space="preserve">
+    <value>Про студію</value>
+  </data>
+  <data name="StudioSettings.AboutHint" xml:space="preserve">
+    <value>До {0} символів. Якщо лишити порожнім — розділу просто не буде.</value>
+  </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>
