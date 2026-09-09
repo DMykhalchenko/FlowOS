@@ -158,21 +158,38 @@ not because they mean anything about security. What stays here does so on the ow
   `resend-confirmation` `<form>` itself (previously unconditional) so a confirmed account never carries a
   live resend endpoint in its markup at all.
 
-  **The row asks for the current password, and this is the strictest gate in the section.** It is not
-  symmetry with Password below — it is stricter than it looks, because this write moves the **login
-  identifier**. Without it, a session an attacker merely holds is a complete and irreversible takeover
-  with no knowledge of the password at all: POST the attacker's address → `UserName` moves with it →
-  `UpdateSecurityStampAsync` signs the **owner** out of every other session while `RefreshSignInAsync`
-  keeps the attacker in → the owner can no longer sign in, because the address they know is no longer the
-  user name → password reset now delivers to the attacker. Every step but the first already existed; the
-  first is the one this row would otherwise have added. Found in review of FlowOS#5015, before merge — the
-  first draft asked only for an active session while `change-password` demanded `CurrentPassword`, an
-  asymmetry that was **inverted**: the weaker gate sat in front of the stronger capability.
+  **The row asks for the current password when the account has one — this protects the RESERVE
+  authenticator, not the login identifier (FlowOS#5154, ratified by the owner 2026-09-06, replacing the
+  reasoning below in full).** The original justification — that this write moves the **login
+  identifier**, because `UserName` followed `Email` — no longer holds ANY form here: since FlowOS#5135
+  the account key is the phone, `UserName` carries it, and `Email` is a contact field that does not move
+  the key. That old reasoning is retired, not merely superseded; it must not be read as still-true
+  background for the gate below.
+
+  The gate's actual justification is DEC-120: a reserve authenticator — **email + password** — is what
+  gets a person back into the account when the phone itself (not just the Telegram binding) is lost, and
+  it is the only way back in that case. Taking over the email on a session an attacker merely holds would
+  hand the attacker that reserve path — not the account's key, but still its one fallback — which is
+  worth a password precisely when the account actually has one to check. **This is FlowOS#5154's chosen
+  option (в): the gate is conditional on the reserve being real** — not (а) unconditional, and not (б)
+  universal because email is always a fallback. (б) was the initial recommendation, but stopped being
+  coherent once DEC-120 (2026-09-06) made the reserve authenticator explicitly **optional**: a
+  Telegram-only account can have no email at all, and a gate protecting a reserve that does not exist
+  would guard an empty room.
 
   An account with **no** password is asked for none — the same split `HandleChangePassword` makes between
-  `ChangePasswordAsync` and `AddPasswordAsync`. A social-signup user has nothing to prove, the provider and
-  the session *are* the credential, and demanding a password would lock them out of their own address
-  permanently — which is the exact shape of defect this issue exists to fix.
+  `ChangePasswordAsync` and `AddPasswordAsync`. Under (в) this is not a special case carved out of a
+  universal rule; it is the ordinary case where there is nothing to protect: no password means the
+  email+password reserve was never configured, so there is no reserve path for a takeover to inherit. A
+  social-signup or Telegram-only account has nothing to prove, and demanding a password would lock them
+  out of their own address permanently — the exact shape of defect FlowOS#5015 fixed and FlowOS#5154 was
+  careful not to reintroduce.
+
+  **Consistent with #5138's own boundary, stated as one rule covering both sides:** a reserve
+  authenticator may never touch the key (#5138 — the phone/Telegram binding is untouchable through any
+  reserve-authenticator flow), and a reserve authenticator is protected only while it is actually
+  configured as one (#5154 — this gate). Neither side borrows the other's justification: the key is
+  protected because it is the key, the reserve is protected only when it exists.
 
   Three things then happen on one successful write, and none of them is optional:
 
@@ -183,8 +200,8 @@ not because they mean anything about security. What stays here does so on the ow
     existed to prevent, produced by the old rule. `HandleLogin` is unchanged and needed no change:
     `PasswordSignInAsync` resolves by user name (`FindByNameAsync`), and now resolves a phone.
 
-    The re-authentication above stays regardless. The address no longer moves the login identifier, but
-    it still receives password-reset mail, so taking it over is still worth a password.
+    The re-authentication above stays regardless, for the reserve-authenticator reason stated above — not
+    because the address still moves a login identifier, which it no longer does.
   - **`EmailConfirmed` clears**, because `UserManager.SetEmailAsync` clears it — the same clear-on-edit
     the phone row inherits from `SetPhoneNumberAsync` (#4788), and for the same reason: an address the
     person merely typed has not been proven. Per #4787 this drops them back behind the booking/enrollment
