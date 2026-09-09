@@ -11,7 +11,10 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 // Both halves happen or neither does: the invitation is spent and the client is linked in one SaveChanges,
 // because a spent invitation with an unlinked client is an invitation that can never be used again for a
 // client who was never joined — the worst of both.
-public sealed record AcceptClientInvitationCommand(string Token, PlatformActorId ActorId);
+// Phone (#5503): the actor's own confirmed platform number, resolved by the CALLER — same rule as
+// ResolveOrCreateLinkedClientCommand.Phone. Client.Link backfills it onto the Client only when the
+// record has none of its own.
+public sealed record AcceptClientInvitationCommand(string Token, PlatformActorId ActorId, string? Phone = null);
 
 public sealed record AcceptedInvitation(TenantId TenantId, Guid ClientId);
 
@@ -42,7 +45,7 @@ public sealed class AcceptClientInvitationHandler
         // and a Client.Link that succeeded against an invitation that then threw would leave the person
         // joined to a studio that never invited them.
         invitation.Accept(command.ActorId, DateTimeOffset.UtcNow);
-        client.Link(command.ActorId);
+        client.Link(command.ActorId, command.Phone);
 
         await _invitations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
