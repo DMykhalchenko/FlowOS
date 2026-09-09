@@ -75,6 +75,13 @@ body { margin:0; font-family: var(--sans); }
 /* #3518 — schematic stand-in for the live Maps Embed API iframe (a mockup does not make a real Google
    Maps call); the shipped page renders an actual <iframe>, see spec.md → Map. */
 .cls-map-mock { width:100%; aspect-ratio:16/9; border-radius:12px; background:var(--paper-1); border:1px solid var(--line-1); display:flex; align-items:center; justify-content:center; color:var(--sumi-3); font-size:12px; margin-bottom:24px; }
+/* #5454 — the filter row: present in EVERY view (agenda/week/month), a dimension renders no trigger when
+   the loaded window has only one distinct value (see spec.md → Filters). This studio has two teachers
+   in the window, so the trigger shows here; a single-teacher studio would render no row at all. */
+.cls-filters { display:flex; gap:10px; margin-bottom:16px; overflow-x:auto; }
+.cls-filter-trigger { display:flex; align-items:center; gap:6px; min-height:44px; padding:6px 12px; border-radius:100px; border:1px solid var(--line-1); background:var(--paper-2); font:inherit; white-space:nowrap; cursor:pointer; }
+.cls-filter-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--sumi-3); }
+.cls-filter-val { font-size:13.5px; font-weight:600; color:var(--sumi); }
 </style>
 </head>
 <body>
@@ -95,6 +102,10 @@ body { margin:0; font-family: var(--sans); }
         <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio</p><p class="studio-links"><a class="studio-link" href="#">View on Google Maps</a><a class="studio-link" href="#">Прокласти маршрут</a></p></div>
       </div>
       <div class="cls-map-mock">Embedded map (rendered only with a tenant address + platform Maps key)</div>
+      <div class="cls-filters">
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Teacher</span><span class="cls-filter-val">All</span></button>
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Discipline</span><span class="cls-filter-val">All</span></button>
+      </div>
       <div class="cls-day-group">
         <div class="cls-day-label">Today</div>
         <div class="cls-cards">
@@ -166,6 +177,10 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- #2846 S3 — Week view (desktop default; collapses to agenda on mobile). Same four capacity states. -->
     <div class="state-panel" data-state="week">
+      <div class="cls-filters">
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Teacher</span><span class="cls-filter-val">All</span></button>
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Discipline</span><span class="cls-filter-val">All</span></button>
+      </div>
       <div class="seg-row"><button class="on">Week</button><button>Month</button><button>List</button></div>
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;">
         <span style="font-family:var(--serif);font-weight:600;">2 – 8 Jun</span>
@@ -183,6 +198,10 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- #2846 S3 — Month view: §5 day-cell density grid; tapping a day opens that day's agenda (not shown). -->
     <div class="state-panel" data-state="month">
+      <div class="cls-filters">
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Teacher</span><span class="cls-filter-val">All</span></button>
+        <button class="cls-filter-trigger"><span class="cls-filter-label">Discipline</span><span class="cls-filter-val">All</span></button>
+      </div>
       <div class="seg-row"><button>Week</button><button class="on">Month</button><button>List</button></div>
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;">
         <span style="font-family:var(--serif);font-weight:600;">June 2026</span>

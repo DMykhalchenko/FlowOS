@@ -2,6 +2,7 @@
 @page "/s/{Slug}/classes"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
@@ -15,6 +16,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IConfiguration Configuration
 @inject FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe MapsKeyProbe
+@inject IDisciplineTaxonomyReader Taxonomy
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -145,6 +147,30 @@ else
         @if (_nap is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc })
         {
             <p class="cls-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</p>
+        }
+
+        @* #5454 — the filter row, present in EVERY view (unlike the switcher below, which is desktop-only:
+           filters are not hidden on mobile, since agenda-on-mobile is exactly the surface a second-teacher
+           schedule needs narrowing on). Built from distinct values in the CURRENTLY LOADED window, not the
+           platform taxonomy — in-view filtering only (canon § Filters). A dimension with only one distinct
+           value renders no trigger; a studio with one teacher and one discipline (the reference tenant
+           today) renders no row at all. *@
+        @if (_instructorFilterOptions.Count > 1 || _disciplineFilterOptions.Count > 1 || _hallFilterOptions.Count > 1)
+        {
+            <div class="cls-filters">
+                @if (_instructorFilterOptions.Count > 1)
+                {
+                    @FilterTrigger(FilterKind.Instructor, Localizer["StudioClasses.FilterInstructor"].Value, _instructorFilterOptions, _filterInstructorKey)
+                }
+                @if (_disciplineFilterOptions.Count > 1)
+                {
+                    @FilterTrigger(FilterKind.Discipline, Localizer["StudioClasses.FilterDiscipline"].Value, _disciplineFilterOptions, _filterDisciplineKey)
+                }
+                @if (_hallFilterOptions.Count > 1)
+                {
+                    @FilterTrigger(FilterKind.Hall, Localizer["StudioClasses.FilterHall"].Value, _hallFilterOptions, _filterHallKey)
+                }
+            </div>
         }
 
         @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
@@ -353,12 +379,134 @@ else
     private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
 
     // The loaded window grouped by STUDIO-local day (#3058 — a wrong frame moves a row to another day, not
-    // merely an hour), ascending.
+    // merely an hour), ascending. #5454 — grouped from the FILTERED set: the read stays the full,
+    // unfiltered window (canon § Filters, state), narrowing happens only in what renders.
     private List<IGrouping<DateOnly, PublicClassSlot>> AgendaGroups =>
-        _slots.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        FilteredSlots.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
 
     private List<PublicClassSlot> SlotsOn(DateOnly day) =>
-        _slots.Where(s => LocalDay(s) == day).OrderBy(s => s.StartUtc).ToList();
+        FilteredSlots.Where(s => LocalDay(s) == day).OrderBy(s => s.StartUtc).ToList();
+
+    // ── #5454: filters (canon § Filters) ──
+    //
+    // Component-local state, never the URL query string: this matches the view switcher's own existing
+    // precedent (no SupplyParameterFromQuery anywhere on this page) and structurally removes the leak
+    // the task's DoD forbids — a card's book link and the JSON-LD ServiceList are both built from _slots
+    // (the unfiltered read) and never see FilteredSlots or the filter keys below.
+    private enum FilterKind { Instructor, Discipline, Hall }
+
+    private string? _filterInstructorKey;   // InstructorId, as a string (a stable key; two teachers can share a name).
+    private string? _filterDisciplineKey;   // Discipline SLUG — never the display label.
+    private string? _filterHallKey;         // HallName — the only hall field this projection carries.
+    private FilterKind? _openFilter;
+
+    // Distinct values PRESENT IN THE LOADED WINDOW (not the platform taxonomy) — in-view filtering only.
+    // Cached fields, recomputed once per window load (RecomputeFilterOptions, called from LoadWindowAsync)
+    // rather than live getters: the markup reads each list twice per render (once in the `@if` count
+    // guard, once again as the FilterTrigger argument), and a getter would re-scan `_slots` — plus
+    // re-fetch the taxonomy for the discipline list — on every one of those reads.
+    private List<(string Key, string Label)> _instructorFilterOptions = [];
+    private List<(string Key, string Label)> _disciplineFilterOptions = [];
+    private List<(string Key, string Label)> _hallFilterOptions = [];
+
+    private IEnumerable<PublicClassSlot> FilteredSlots => _slots.Where(MatchesFilters);
+
+    private bool MatchesFilters(PublicClassSlot slot) =>
+        (_filterInstructorKey is null || slot.InstructorId?.ToString() == _filterInstructorKey) &&
+        (_filterDisciplineKey is null || string.Equals(slot.Discipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)) &&
+        (_filterHallKey is null || string.Equals(slot.HallName, _filterHallKey, StringComparison.Ordinal));
+
+    private static List<(string Key, string Label)> DistinctOptions(IEnumerable<(string Key, string Label)> raw) =>
+        raw.Distinct().OrderBy(o => o.Label, StringComparer.Ordinal).ToList();
+
+    // Recomputes the three option lists from the just-loaded `_slots`, then drops any active filter key
+    // that no longer names one of them — a stale key would otherwise keep silently excluding slots after
+    // paging into a period (or switching view) where that value no longer applies, invisibly (the
+    // trigger for a dimension with ≤1 remaining distinct value disappears entirely) or misleadingly (a
+    // trigger that stays visible would show «Усі» — its fallback for an unmatched key — while still
+    // filtering, contradicting its own `has-val` accent). Must run AFTER _slots is reassigned and BEFORE
+    // any render reads the option lists or MatchesFilters.
+    private void RecomputeFilterOptions()
+    {
+        _instructorFilterOptions = DistinctOptions(_slots
+            .Where(s => s.InstructorId is not null && !string.IsNullOrWhiteSpace(s.InstructorName))
+            .Select(s => (Key: s.InstructorId!.Value.ToString(), Label: s.InstructorName!)));
+
+        var taxonomy = Taxonomy.GetAll();
+        _disciplineFilterOptions = DistinctOptions(_slots
+            .Where(s => !string.IsNullOrWhiteSpace(s.Discipline))
+            .Select(s => s.Discipline!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(slug => (Key: slug, Label: DisciplineDisplayName.Resolve(slug, taxonomy))));
+
+        _hallFilterOptions = DistinctOptions(_slots
+            .Where(s => !string.IsNullOrWhiteSpace(s.HallName))
+            .Select(s => s.HallName!)
+            .Distinct(StringComparer.Ordinal)
+            .Select(name => (Key: name, Label: name)));
+
+        if (_filterInstructorKey is not null && !_instructorFilterOptions.Any(o => o.Key == _filterInstructorKey))
+            _filterInstructorKey = null;
+        if (_filterDisciplineKey is not null && !_disciplineFilterOptions.Any(o => o.Key == _filterDisciplineKey))
+            _filterDisciplineKey = null;
+        if (_filterHallKey is not null && !_hallFilterOptions.Any(o => o.Key == _filterHallKey))
+            _filterHallKey = null;
+    }
+
+    private void ToggleFilter(FilterKind kind) => _openFilter = _openFilter == kind ? null : kind;
+    private void CloseFilter() => _openFilter = null;
+
+    private void SelectFilter(FilterKind kind, string? key)
+    {
+        switch (kind)
+        {
+            case FilterKind.Instructor: _filterInstructorKey = key; break;
+            case FilterKind.Discipline: _filterDisciplineKey = key; break;
+            case FilterKind.Hall: _filterHallKey = key; break;
+        }
+        _openFilter = null;
+    }
+
+    private void OnFilterKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseFilter();
+    }
+
+    private RenderFragment FilterTrigger(FilterKind kind, string label, List<(string Key, string Label)> options, string? selected) => @<text>
+        @{
+            var open = _openFilter == kind;
+            var selectedLabel = selected is null
+                ? Localizer["StudioClasses.FilterAll"].Value
+                : options.FirstOrDefault(o => o.Key == selected) is { Label: { } l } ? l : Localizer["StudioClasses.FilterAll"].Value;
+        }
+        <div class="cls-filter">
+            <button type="button"
+                    class="cls-filter-trigger @(open ? "cls-filter-open" : "") @(selected is not null ? "has-val" : "")"
+                    aria-haspopup="true" aria-expanded="@(open ? "true" : "false")"
+                    @onclick="() => ToggleFilter(kind)">
+                <span class="cls-filter-label">@label</span>
+                <span class="cls-filter-val">@selectedLabel</span>
+                @FilterChevron
+            </button>
+            @if (open)
+            {
+                <div class="cls-filter-catch" @onclick="CloseFilter" aria-hidden="true"></div>
+                <div class="cls-filter-panel" role="dialog" aria-label="@label" @onkeydown="OnFilterKeyDown">
+                    <button type="button" class="cls-filter-row @(selected is null ? "cls-filter-row--on" : "")" @onclick="() => SelectFilter(kind, null)">@Localizer["StudioClasses.FilterAll"]</button>
+                    @foreach (var opt in options)
+                    {
+                        <button type="button" class="cls-filter-row @(selected == opt.Key ? "cls-filter-row--on" : "")" @onclick="() => SelectFilter(kind, opt.Key)">@opt.Label</button>
+                    }
+                </div>
+            }
+        </div>
+    </text>;
+
+    // Same glyph as DisciplineMultiSelect's own trigger chevron (component-canon §2 Select shape).
+    private static readonly MarkupString FilterChevron = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">" +
+        "<path d=\"M6 9l6 6 6-6\"/></svg>");
 
     private DateOnly LocalDay(PublicClassSlot slot) =>
         DateOnly.FromDateTime(StudioTime.ToDisplay(slot.StartUtc).DateTime);
@@ -439,6 +587,13 @@ else
         _view = PublicCalendarView.Agenda;
         _viewIndex = 2;
         _selectedDay = null;
+        // #5454 — reset on a fresh Slug (a new studio's window has different teachers/disciplines/halls);
+        // OnViewChanged/Prev·NextWeek/Month never call this, so paging and the switcher preserve the
+        // active filter, per canon § Filters → Interaction with period nav/the view switcher.
+        _filterInstructorKey = null;
+        _filterDisciplineKey = null;
+        _filterHallKey = null;
+        _openFilter = null;
 
         var name = await LoadWindowAsync();
         if (name is null)
@@ -470,6 +625,9 @@ else
         var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
         _slots = slots;
         _trial = trial;
+        // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
+        // gets its option lists refreshed and any now-stale filter key cleared from this one place.
+        RecomputeFilterOptions();
         return name;
     }
 

@@ -272,6 +272,95 @@ not have to navigate back to find where they are going.
 
 So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card + its capacity-state derivation** (one shared `CapacityState` helper so agenda row, week row and month tap-day panel show the states identically) and copy only the §5 month-grid CSS law. The 3-way view switcher is a page-owned `FlowSegmented` (`Тиждень · Місяць · Список`) — **not** `FlowCalendar`'s internal 2-way toggle. Responsive collapse to agenda below the tablet breakpoint is CSS-only (never `if(IsMobile)`), the switcher hidden on mobile. Select/tap deep-links to `/s/{Slug}/book/{SlotId}`; cancelled cells are inert.
 
+## Filters (#5454)
+
+A studio's schedule is filed by teacher, discipline and hall from the day it has more than one of
+each — filed as real but not urgent for the reference tenant (one teacher, one discipline), which is
+exactly why it costs nothing today and starts mattering at the second teacher.
+
+**1. What can be filtered — all three, no domain change.** `ScheduleSlot` already carries
+`Discipline` (`string?`) and `HallId` (`HallId?`); `Hall.Name` is already resolved inside
+`GetPublicClassCalendarHandler` for the cover-image fallback (`photoUrlsByHallId`). Both are a
+straight, trailing-optional projection addition to `PublicClassSlot` — the same shape #5446
+(`Description`) already used, not a new query and not a domain change:
+
+- **New** `PublicClassSlot.InstructorId` (`Guid?`) alongside the existing `InstructorName` — a
+  filter needs a stable key, and two instructors sharing a display name would otherwise merge under
+  one filter chip. Sourced from `slot.InstructorId?.Value`, the same value `InstructorName` is
+  already keyed by.
+- **New** `PublicClassSlot.Discipline` (`string?`) — the taxonomy **slug**, straight off
+  `slot.Discipline`. Display label resolved at render time via `IDisciplineTaxonomyReader` (already
+  used by `DisciplineMultiSelect`/settings; `BuildingBlocks`, no new module reference) —
+  `NameUk ?? Name` — never the raw slug shown to a visitor.
+- **New** `PublicClassSlot.HallName` (`string?`) — resolved from the same `hallNamesById` dict
+  pattern as `photoUrlsByHallId` (add a name dict beside the existing photo one in
+  `GetPublicClassCalendarHandler`, one extra `.ToDictionary` over the same `tenantHalls` read — no
+  new repository call).
+
+No filter is added for anything not already true of `ScheduleSlot` — this stays within the domain as
+it exists.
+
+**2. Filter control — one row of three independent single-select triggers**, not the form-context
+`Chips`/`DisciplineMultiSelect` pattern (component-canon, those are multi-select, form-hosted). A
+visitor narrows to *one* teacher, discipline or hall at a time, and the three dimensions combine by
+AND (e.g. Ada Lovelace + Vinyasa together). Each trigger reuses the canon **Select shape** already
+named for `DisciplineMultiSelect`'s trigger (line + chevron, small label above, no box — §0 flatten
+law) and the same no-JS-interop bool-flip panel idiom (`FlowAccountMenu`/`CreateMenu`/
+`DisciplineMultiSelect`: a bool flips, a full-viewport catch-click + Escape + re-click close it, no
+portaling). The panel content is a flat list of single-select rows built from the **distinct values
+present in the currently-loaded window** (not the full platform taxonomy — in-view filtering only)
+plus an **«Усі»** row at the top that clears that one dimension. A dimension with only one distinct
+value in the window renders no trigger at all — for the reference tenant today, none of the three
+triggers render, which is the correct zero-cost behaviour the issue asks for.
+
+- **Placement, all views**: the filter row sits directly under the studio header (below the map/
+  directions block when present, above `.cls-period-nav`/the view switcher) — one row, present in
+  **every** view including agenda-on-mobile. Unlike the `FlowSegmented` view switcher (desktop-only,
+  §*Views*), filters are not hidden on mobile: the mobile-only agenda default is exactly the surface
+  where a second-teacher schedule needs narrowing most.
+- **Mobile**: the three triggers sit in a single horizontally-scrollable row (`overflow-x: auto`,
+  no visible scrollbar chrome per Rule 0/§2's tonal-only law) rather than wrapping — three short
+  labels fit most widths without scrolling; scrolling is the overflow case, not the default one.
+- **Desktop**: the same row, same triggers, left-aligned above the switcher; no new breakpoint
+  behaviour beyond what the row's own contents need.
+- **Interaction with the view switcher**: independent controls, same row-group visually adjacent but
+  not coupled — switching Agenda ⇄ Week ⇄ Month preserves the active filter selection.
+- **Interaction with period nav**: filters are orthogonal to period navigation. Prev/next
+  week/month (and the agenda's own rolling window) change *which slots are loaded*; the active
+  filter then narrows *which of those* render. Changing period never resets an active filter, and
+  changing a filter never resets period position.
+
+**3. State: component-local, not the URL query string.** This matches the page's own existing
+precedent — the agenda/week/month view switcher is already `@code`-local state, not
+`SupplyParameterFromQuery` — and it structurally removes the leak this task's DoD forbids (filter
+state must never reach `/s/{Slug}/book/{SlotId}` or the JSON-LD `ServiceList`) rather than relying on
+a rule to strip query params from those two call sites every time. Concretely:
+`GetPublicClassCalendarAsync` is always called for the **full, unfiltered** window (exactly as
+today); filtering is a client-side `Where` applied only to what the three view components render;
+the `ServiceList` builder (§*Behaviour* step 4) reads the same unfiltered list it already does today
+and is untouched by this feature; every card's book link is built from `slot.Id` alone, carrying no
+filter state by construction. A shareable "link to a teacher's classes" would need query-string state
+instead and is left as a follow-up, not bundled into this task.
+
+**4. "Matches nothing" — reuse, never invent copy.** A filter (or filter combination) that leaves
+zero slots in the current period reuses the **same period-scoped empty states §*Views* already
+defines** — `StudioClasses.WeekEmpty`/`StudioClasses.MonthEmpty`/the agenda's empty-with-action
+state — with no new copy keys: "no classes match" and "no classes this period" are the same
+visitor-facing fact (nothing to show right now), and the existing states already carry period-scoped
+phrasing plus the one relevant next action (paging, or the studio link). No new "clear filters"
+affordance is added as a fourth action — the existing per-trigger **«Усі»** row already clears one
+dimension, and that stays the single source of filter-clearing.
+
+- A filter narrowing a **week or month grid** to fewer, but not zero, matching days behaves exactly
+  as an ordinary sparse period does today — a day column/cell with no matching slots renders empty
+  by the existing per-day/per-cell rule; only the *whole-period-empty* case is messaged, per the
+  existing §*Views* rule.
+
+**5. New read-model fields (summary).** `PublicClassSlot` gains three trailing-optional fields —
+`InstructorId` (`Guid?`), `Discipline` (`string?`), `HallName` (`string?`) — sourced entirely from
+data `GetPublicClassCalendarHandler` already reads or one dictionary-lookup away from data it already
+reads (`_halls`, already injected). No new query, no new domain member, no cross-module reference.
+
 ## Behaviour
 
 1. Resolve studio by `Slug`; `null` name → not-found branch (unchanged).
@@ -303,6 +392,7 @@ No mutation states — booking happens on the child route.
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
 - Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
+- Filters (#5454): each dimension in isolation narrows the rendered set in agenda, week and month; two filters combined narrow by AND, not OR; a filter/combination matching nothing in the active period renders the existing period-scoped empty state (`WeekEmpty`/`MonthEmpty`/agenda empty-with-action), not a blank grid and not new copy; clearing a filter («Усі») restores the full period's slots; a dimension with only one distinct value in the loaded window renders no trigger; a card's book link carries no filter-related query string in any filtered state; the JSON-LD `ServiceList` is identical with and without an active filter; changing period preserves the active filter selection.
 
 ## Slice plan (#2846 → S1–S3, proposed)
 
