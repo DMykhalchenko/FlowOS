@@ -12,6 +12,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -194,7 +195,9 @@ public sealed class PublicScheduleClientInstructorTests
             services.AddScoped(_ => halls);
 
             _provider = services.BuildServiceProvider();
-            Client = new PublicScheduleClient(_provider.GetRequiredService<IServiceScopeFactory>());
+            Client = new PublicScheduleClient(
+                _provider.GetRequiredService<IServiceScopeFactory>(),
+                NullLogger<PublicScheduleClient>.Instance);
         }
 
         public void Dispose() => _provider.Dispose();

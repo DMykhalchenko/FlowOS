@@ -12,6 +12,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -135,8 +136,13 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     // resolves everything it needs from it, so the tenant lookup and the slot/booking reads it composes
     // share a single DbContext within the call.
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<PublicScheduleClient> _logger;
 
-    public PublicScheduleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public PublicScheduleClient(IServiceScopeFactory scopeFactory, ILogger<PublicScheduleClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
 
     public async Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
         string tenantSlug, CancellationToken cancellationToken)
@@ -338,9 +344,21 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (tenant is null)
             return null;
 
-        var status = await sp.GetRequiredService<GetTenantFeedTokenForActorHandler>()
-            .HandleAsync(new GetTenantFeedTokenForActorQuery(tenant.Id, FeedKind.PublicCalendar), cancellationToken)
-            .ConfigureAwait(false);
+        // #5456/review — the subscribe link is a clean-omission affordance (IcalFeedEndpoints.HandleAsync
+        // carries the same idiom): if the Integrations read is unavailable, the whole public schedule page
+        // must still render, just without this link, not fail the render pipeline.
+        TenantFeedTokenStatusDto status;
+        try
+        {
+            status = await sp.GetRequiredService<GetTenantFeedTokenForActorHandler>()
+                .HandleAsync(new GetTenantFeedTokenForActorQuery(tenant.Id, FeedKind.PublicCalendar), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Public schedule: feed token lookup unavailable for tenant {TenantSlug}", tenantSlug);
+            return null;
+        }
 
         return status is { IsActive: true, SubscribeToken: { } token }
             ? $"{webhookBaseUrl.TrimEnd('/')}/feeds/ical/{token}.ics"

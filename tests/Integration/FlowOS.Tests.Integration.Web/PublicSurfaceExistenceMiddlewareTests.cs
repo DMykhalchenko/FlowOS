@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.Integrations.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -84,6 +85,10 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         // StudioPublicHomeClient/PublicScheduleClient → GetTrialClassPolicyQueryHandler), same reason
         // as MembershipsDbContext above — its table must exist even though nothing here asserts on it.
         await MigrateAsync(new PaymentsDbContext(Options<PaymentsDbContext>(connectionString)));
+        // #5456 — same reason: StudioClassesPage now reads IntegrationsDbContext (feed subscribe URL,
+        // PublicScheduleClient.GetStudioFeedSubscribeUrlAsync → GetTenantFeedTokenForActorHandler)
+        // from the same request path — its table must exist even though nothing here asserts on it.
+        await MigrateAsync(new IntegrationsDbContext(Options<IntegrationsDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -439,6 +444,9 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             // #4903 — same reason: the trial-offer mark reads PaymentsDbContext from the same request
             // path (front door + class list).
             Repoint<PaymentsDbContext>(services);
+            // #5456 — same reason: StudioClassesPage now reads the public feed subscribe URL via
+            // IntegrationsDbContext (GetTenantFeedTokenForActorHandler) from the same request path.
+            Repoint<IntegrationsDbContext>(services);
         });
     }
 
