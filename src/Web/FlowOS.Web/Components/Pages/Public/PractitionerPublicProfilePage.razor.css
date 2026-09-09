@@ -151,8 +151,6 @@
     color: var(--take-ink);
 }
 
-.pub-ak-prim span { text-shadow: 0 0 6px var(--take-glow); }
-
 /* ── Sessions / Where I teach (#4087) ─────────────────────────────── */
 
 .pub-sessions-section,
