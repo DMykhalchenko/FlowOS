@@ -390,6 +390,24 @@
         _email = PrefilledEmail;
         _phoneNumber = PrefilledPhoneNumber;
 
+        // #5523 — the way OUT of this refusal is "sign in with email and password, then adopt the
+        // number from Settings", and the person is standing on this exact door when they hit it. The
+        // email sheet already existed (DEC-121 — email/password is a reserve authenticator one tap
+        // behind the phone field); left closed, the copy below points at a control the person has to
+        // go find on their own. Opened directly to it instead, the way HandleChangePhoneNumberStart's
+        // own sibling controls are reached today: zero extra navigation.
+        //
+        // ReturnUrl is defaulted to Settings' Security tab ONLY when the door carried none of its own —
+        // a booking ReturnUrl (#5448) is a real errand and must not be clobbered by a page that cannot
+        // tell the two apart from the query string alone.
+        if (string.Equals(Error, "phone_held_by_another_sign_in", StringComparison.Ordinal))
+        {
+            _sheetOpen = true;
+            _sheetDetail = SheetDetail.Email;
+            if (string.IsNullOrWhiteSpace(ReturnUrl))
+                ReturnUrl = "/me/settings?active=security";
+        }
+
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
         _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);

@@ -269,6 +269,56 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.True(stillActive);
     }
 
+    // #5523 — the way OUT of the phone door's `phone_held_by_another_sign_in` refusal, and the proof
+    // that it needs no new write mechanism. An account created before #5135 keeps an email-shaped
+    // UserName while PhoneNumber merely CLAIMS a number the phone door will not adopt automatically
+    // (AccountEndpoints.HandlePhoneDoorConfirm's own comment names this exact migration as the remedy).
+    // This is the SAME send→confirm round trip DEC-126 built for a brand-new number: nothing in
+    // AccountKeyPhoneChangeService requires the target number to be unfamiliar to the account, it
+    // succeeds because Identity's own NormalizedUserName uniqueness check is the only thing standing
+    // between "unclaimed" and "already somebody's key", and a merely-claimed number was never anybody's
+    // key. The negative half is asserted FIRST and is the one that matters: the claim alone, unconfirmed,
+    // must not have moved anything before the OTP is proved.
+    [Fact]
+    public async Task AnEmailKeyedAccountWithAnUnconfirmedClaimedNumber_CanProveItAndAdoptItAsTheKey()
+    {
+        const string Email = "legacy-claim@example.com";
+        const string ClaimedNumber = "+380671111150";
+        var userId = await SeedEmailKeyedAccountHoldingAsync(Email, ClaimedNumber, Pw);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var before = await userManager.FindByIdAsync(userId.ToString());
+            Assert.Equal(Email, before!.UserName);
+            Assert.Equal(ClaimedNumber, before.PhoneNumber);
+            Assert.False(before.PhoneNumberConfirmed);
+            Assert.Null(await userManager.FindByNameAsync(ClaimedNumber));
+        }
+
+        using var client = NewClient();
+
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", ClaimedNumber), ("CurrentPassword", Pw));
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var code = SoleCodeSentTo(AccountPhoneKey.Create(ClaimedNumber));
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+        Assert.Contains("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        using var readScope = _factory.Services.CreateScope();
+        var users = readScope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var after = await users.FindByIdAsync(userId.ToString());
+        Assert.Equal(ClaimedNumber, after!.UserName);
+        Assert.Equal(ClaimedNumber, after.PhoneNumber);
+        Assert.True(after.PhoneNumberConfirmed);
+
+        // No manual SQL — the phone door would now resolve and sign this account in on that number.
+        Assert.Equal(after.Id, (await users.FindByNameAsync(ClaimedNumber))!.Id);
+    }
+
     // The endpoint 404s, and the assertion is on the LANDING rather than the status because
     // UseStatusCodePagesWithRedirects("/error/{0}") turns that 404 into a 302 for every path outside
     // /media, /api and the storefront prefixes (Program.cs) — /account is not one of them. Asserting
@@ -299,6 +349,30 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
 
         return (user.Id, key);
+    }
+
+    // The pre-#5135 legacy shape, reached by EDITING rather than building: CreatePlatformUser cannot
+    // construct a non-phone UserName at all. Mirrors RegistrationProvesThePhoneTests' own helper of the
+    // same shape — built phone-keyed by the claimed number itself, then renamed off it, so the account
+    // ends up exactly where the four production rows sit: UserName=email, PhoneNumber=claimedNumber,
+    // PhoneNumberConfirmed=false.
+    private async Task<Guid> SeedEmailKeyedAccountHoldingAsync(string email, string claimedNumber, string password)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(claimedNumber), email);
+        var created = await userManager.CreateAsync(user, password);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.PhoneNumber = claimedNumber;
+        user.PhoneNumberConfirmed = false;
+        var updated = await userManager.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("|", updated.Errors.Select(e => e.Description)));
+
+        return user.Id;
     }
 
     private string SoleCodeSentTo(AccountPhoneKey key)
