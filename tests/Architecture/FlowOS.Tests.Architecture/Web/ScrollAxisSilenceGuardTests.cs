@@ -1,0 +1,125 @@
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Web;
+
+// #5476 — CSS computes an unspecified `overflow-x` from `visible` to `auto` the moment `overflow-y`
+// is set to `auto`/`scroll`, so every one-axis scroll box silently gains a second, unauthored axis: a
+// horizontal scrollbar nobody wrote, waiting for content one pixel too wide. The defect is the
+// SILENCE, not any particular value — this guard requires every such rule to state its horizontal
+// axis explicitly, so the next reader sees a decision instead of a browser default.
+//
+// #5475 fixed the one reported instance (DisciplineMultiSelect's `.dms-rows`) via its own
+// component-scoped guard (`DisciplineMultiSelectPanelWidthGuardTests`), landing in a separate,
+// not-yet-merged PR. `.dms-rows` stays a declared exception here until that PR merges, at which point
+// it satisfies this rule too and the exception can be deleted rather than renewed.
+public sealed class ScrollAxisSilenceGuardTests
+{
+    private static readonly Regex OverflowYAutoOrScroll =
+        new(@"overflow-y\s*:\s*(auto|scroll)\b", RegexOptions.Compiled);
+
+    // Presence alone is not enough: `overflow-x: auto|scroll` NAMES the property while reproducing
+    // the exact defect (a second scroll axis), and `overflow-x: visible` is worse — CSS silently
+    // recomputes a `visible` overflow-x back to `auto` whenever overflow-y isn't `visible` too (the
+    // root mechanism #5476 is about), so a rule can spell the property out and still get the bug.
+    // Only `hidden`/`clip` actually declare "this axis does not scroll" (#5478's own convention).
+    private static readonly Regex OverflowXDecided =
+        new(@"overflow-x\s*:\s*(hidden|clip)\b", RegexOptions.Compiled);
+
+    // Pending FlowOS#5478 (fixes `.dms-rows` under its own component-scoped guard).
+    private static readonly string[] DeclaredExceptions =
+    [
+        "DisciplineMultiSelect.razor.css",
+    ];
+
+    [Fact]
+    public void EveryOneAxisScrollBox_DeclaresItsHorizontalOverflowExplicitly()
+    {
+        var repoRoot = FindRepoRoot();
+        var componentsRoot = Path.Combine(repoRoot, "src", "Web", "FlowOS.Web", "Components");
+        var cssFiles = Directory.GetFiles(componentsRoot, "*.razor.css", SearchOption.AllDirectories);
+
+        Assert.True(cssFiles.Length > 0, $"No .razor.css files found under {componentsRoot}.");
+
+        var silentRules = new List<string>();
+
+        foreach (var file in cssFiles)
+        {
+            var fileName = Path.GetFileName(file);
+            if (DeclaredExceptions.Contains(fileName))
+                continue;
+
+            var css = StripComments(File.ReadAllText(file));
+            foreach (var block in ExtractRuleBlocks(css))
+            {
+                if (OverflowYAutoOrScroll.IsMatch(block) && !OverflowXDecided.IsMatch(block))
+                    silentRules.Add($"{Path.GetRelativePath(repoRoot, file)}: {Truncate(block)}");
+            }
+        }
+
+        Assert.True(silentRules.Count == 0,
+            "The following rules set `overflow-y: auto|scroll` without an `overflow-x: hidden|clip` " +
+            "decision, so the browser silently gives them a second, unauthored scroll axis (#5476). A " +
+            "surface that genuinely wants both axes to scroll should use the `overflow: auto` " +
+            "shorthand instead of a separate `overflow-x: auto|scroll`, which is indistinguishable " +
+            "from the defect this guard exists to catch:\n" +
+            string.Join('\n', silentRules));
+    }
+
+    // Strips `/* ... */` comments before scanning — CalendarPage.razor.css's own comment prose
+    // ("overflow-y:auto engages") reads as a real declaration to a naive text match otherwise, and
+    // that file declares no such property itself (it engages FlowMasterDetail's, ::deep, from a
+    // sibling file already covered by its own scan).
+    private static readonly Regex CssComment = new(@"/\*.*?\*/", RegexOptions.Compiled | RegexOptions.Singleline);
+
+    private static string StripComments(string css) => CssComment.Replace(css, " ");
+
+    // Mirrors the line-based sweep from #5476's own repro script rather than a full brace-depth parse:
+    // any line opening a `{` restarts the accumulator at that selector, so a rule nested inside
+    // `@media` is isolated at the INNER selector, not merged with sibling rules sharing the same
+    // media block (a real brace-depth parse would wrongly let an unrelated sibling's `overflow-x`
+    // satisfy a different rule's missing one).
+    private static IEnumerable<string> ExtractRuleBlocks(string css)
+    {
+        var inBlock = false;
+        var buf = new System.Text.StringBuilder();
+        foreach (var line in css.Split('\n'))
+        {
+            if (line.Contains('{'))
+            {
+                inBlock = true;
+                buf.Clear();
+            }
+
+            if (inBlock)
+                buf.Append(line).Append(' ');
+
+            if (line.Contains('}'))
+            {
+                if (inBlock)
+                    yield return buf.ToString();
+                inBlock = false;
+            }
+        }
+    }
+
+    private static string Truncate(string block)
+    {
+        var flat = block.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        return flat.Length > 80 ? flat[..80] + "…" : flat;
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

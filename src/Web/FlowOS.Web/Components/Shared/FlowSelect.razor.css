@@ -72,6 +72,7 @@
     right: 0;
     max-height: 264px;
     overflow-y: auto;
+    overflow-x: hidden;
     margin: 0;
     padding: 4px;
     list-style: none;

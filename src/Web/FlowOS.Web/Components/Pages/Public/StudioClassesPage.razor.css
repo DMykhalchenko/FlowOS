@@ -570,6 +570,7 @@
         min-width: 200px;
         max-height: 280px;
         overflow-y: auto;
+        overflow-x: hidden;
         display: flex;
         flex-direction: column;
         border-radius: 14px;
