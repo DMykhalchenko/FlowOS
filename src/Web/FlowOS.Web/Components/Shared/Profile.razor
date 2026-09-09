@@ -274,9 +274,10 @@
             ? blend
             : new Dictionary<string, double> { [PrimaryElement] = 1.0 };
 
+    // #5481 — CorePortion left unset: 0.85 is now FlowAvatar's own default at this size, not an override.
     private RenderFragment AvatarVisual => @<FlowAvatar FirstLetter="@Initial"
         ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
-        Disciplines="@AuraWeights" Practice="@Practice" Size="140" CorePortion="0.85" />;
+        Disciplines="@AuraWeights" Practice="@Practice" Size="140" />;
 
     // These go into PlaceSuggestField's `InputAttributes`, whose value type is `object`. A bare
     // `@OnLocationKey` there is a METHOD GROUP conversion to object — CS8974 — because Razor only builds

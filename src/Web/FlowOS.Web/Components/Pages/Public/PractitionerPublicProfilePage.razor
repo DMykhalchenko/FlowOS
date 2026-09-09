@@ -76,15 +76,16 @@ else
             {
                 <div class="pub-aura pub-aura--@entry.element" aria-hidden="true"></div>
             }
-            @* #3947 — Size=140/CorePortion=0.85 matches the profile-hero variant canon (Profile/spec.md
-               §7, #2812): the photo is composited by FlowAvatar itself via ImageSrc, the same call
-               Profile.razor's own-profile hero makes, instead of a hand-rolled <img> overlay sized
-               independently — that duplication is exactly how this hero and the own-profile hero drifted
-               to two different pixel sizes with no shared source of truth. *@
+            @* #3947 — Size=140 matches the profile-hero variant canon (Profile/spec.md §7, #2812): the
+               photo is composited by FlowAvatar itself via ImageSrc, the same call Profile.razor's
+               own-profile hero makes, instead of a hand-rolled <img> overlay sized independently — that
+               duplication is exactly how this hero and the own-profile hero drifted to two different
+               pixel sizes with no shared source of truth. #5481 — CorePortion is left unset: 0.85 is now
+               FlowAvatar's own default at this size, not an override this call site needs to pin. *@
             <div class="pub-av-wrap">
                 <FlowAvatar FirstLetter="@Initials"
                             ImageSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
-                            Disciplines="@DisciplineWeights" Size="140" CorePortion="0.85" />
+                            Disciplines="@DisciplineWeights" Size="140" />
             </div>
             <h1 class="pub-name">@Profile.DisplayName</h1>
             <div class="pub-who">
