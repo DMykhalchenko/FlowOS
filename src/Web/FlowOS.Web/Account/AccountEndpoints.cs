@@ -1336,21 +1336,18 @@ public static class AccountEndpoints
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
-        // RE-AUTHENTICATION, and it is not optional here (found in review of #5015, before merge).
+        // RE-AUTHENTICATION, and it is conditional on HasPasswordAsync — not on the write rewriting a
+        // login identifier, which since #5135 it no longer does (#5154, ratified 2026-09-06, replacing
+        // the original #5015 justification in full — see SecuritySettingsBody/spec.md for the argument).
         //
-        // The first draft of this handler asked only for an active session, while HandleChangePassword
-        // above demands CurrentPassword — an inverted asymmetry, because by the design below THIS write is
-        // the one that rewrites the LOGIN IDENTIFIER. Without the check, a session an attacker holds and no
-        // password at all is a complete, irreversible account takeover: POST here with their own address →
-        // UserName moves with it → UpdateSecurityStampAsync signs the OWNER out of every other session
-        // while RefreshSignInAsync keeps the attacker in → the owner can no longer sign in, because the
-        // address they know is no longer the user name → password reset now delivers to the attacker. Every
-        // step after the first already existed; the first is the one this feature would have added.
-        //
-        // A person with NO password is the same case HandleChangePassword answers with AddPasswordAsync:
-        // there is nothing to prove, because the password is not what secures the account — the social
-        // provider and this session are. Demanding one would lock every social-signup user out of their own
-        // address permanently, which is the shape of defect this whole issue is about.
+        // What this check actually protects is the RESERVE authenticator (DEC-120): email+password is
+        // the way back into the account when the phone itself, not just the Telegram binding, is lost. A
+        // session an attacker merely holds could otherwise take over that one fallback — not the account
+        // key — which is worth a password precisely when the account has one to check. An account with NO
+        // password never had that reserve configured, so there is nothing here for a takeover to inherit;
+        // it is the same split HandleChangePassword makes between ChangePasswordAsync and AddPasswordAsync,
+        // and demanding a password from it would lock a social-signup or Telegram-only account out of its
+        // own address permanently — the exact defect #5015 fixed and #5154 was careful not to reintroduce.
         // Read straight from the form rather than as a record parameter, for the reason #2168 records at
         // HandleRegister above: the form mapper does not honour a C# optional-parameter default, so a
         // nullable positional on the request record makes the field MANDATORY — and the account that omits
@@ -1366,23 +1363,15 @@ public static class AccountEndpoints
             return Results.Redirect($"{Back}&error=password_incorrect");
         }
 
-        // UserName MOVES WITH Email. HandleLogin above calls PasswordSignInAsync(request.Email, …), which
-        // resolves the account by USER NAME (FindByNameAsync), and CreatePlatformUser sets UserName = email
-        // at registration. Writing Email alone would leave the person signing in with the address they just
-        // replaced — and nothing would say so, because this screen would have already reported success.
-        //
-        // Committed by ONE UpdateAsync, which normalizes the address and runs the UserValidator (unique
-        // user name always — the key, untouched here; email uniqueness is the explicit check above, since
-        // RequireUniqueEmail is off).
-        // #5135 — THE USER NAME NO LONGER MOVES. It carries the account KEY, which is the phone, so
-        // writing the email into it would destroy the key and leave the person unable to sign in by
-        // either — the exact defect the old "UserName moves with Email" rule existed to prevent, now
-        // caused by that same rule. `PasswordSignInAsync` resolves by user name and is unchanged; it
-        // simply resolves a phone now.
-        //
-        // With the key no longer moving, this write is an ordinary contact-field edit rather than a
-        // rewrite of the login identifier. The re-authentication above stays regardless: the address
-        // still receives password-reset mail, so taking it over is still worth a password.
+        // #5135 — UserName does NOT move with Email. It used to, and had to, while CreatePlatformUser set
+        // UserName = email at registration; writing Email alone would then have left the person signing in
+        // with the address they just replaced. Since DEC-116/DEC-117 the account key is the phone, and
+        // UserName carries it — so moving the address into it would destroy the key and leave the person
+        // unable to sign in by either, the very failure the old rule existed to prevent, now caused by that
+        // same rule. HandleLogin needed no change: PasswordSignInAsync resolves by user name and now simply
+        // resolves a phone. Committed by ONE UpdateAsync, which normalizes the address and runs the
+        // UserValidator (unique user name always — the key, untouched here; email uniqueness is the
+        // explicit check above, since RequireUniqueEmail is off).
         //
         // Duplicate address is now OUR check, and it has to be: `RequireUniqueEmail` is off (it makes an
         // optional email impossible — see PlatformInfrastructureExtensions), so Identity's validator no
