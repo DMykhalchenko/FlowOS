@@ -30,9 +30,13 @@ body { margin:0; font-family: var(--sans); }
 .bk-slot-meta { color:var(--sumi-3); font-size:12px; margin:2px 0; }
 /* #5450 — who teaches, directly under the title and above the studio: who, then where — the same order
    the schedule row one click earlier already uses. A link only when the teacher has an Active public
-   profile; plain text otherwise, and no line at all when the slot names no instructor. */
+   profile; plain text otherwise, and no line at all when the slot names no instructor. --take-ink, not
+   --take: the text-safe green, for the AA reason the directions link states (#3393). When it IS a link
+   the ROW carries a 44px touch target (`--link`), the way the front door's teacher row does — never the
+   directions link's negative-margin trick, which between two text lines would overflow into the title. */
 .bk-slot-teacher { font-size:13px; color:var(--sumi-2); margin:2px 0; }
-.bk-slot-teacher a { color:var(--take); text-decoration:none; }
+.bk-slot-teacher--link { display:flex; align-items:center; min-height:44px; }
+.bk-slot-teacher-link { color:var(--take-ink, #4b6132); text-decoration:none; }
 /* #3522 — the Get-directions deep link, in every state the card renders in. --take marks it as the
    one actionable thing in an otherwise informational card; no key, no script, no CSP change. */
 .bk-slot-directions { display:inline-block; color:var(--take); font-size:13px; text-decoration:none; margin-top:6px; }
@@ -69,7 +73,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher"><a href="#">Ada Lovelace</a></p>
+        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
@@ -82,7 +86,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher"><a href="#">Ada Lovelace</a></p>
+        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
@@ -98,7 +102,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher"><a href="#">Ada Lovelace</a></p>
+        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
@@ -111,7 +115,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="bk-slot-card is-confirmed">
         <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher"><a href="#">Ada Lovelace</a></p>
+        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
@@ -131,7 +135,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="bk-slot-card is-confirmed">
         <div class="bk-slot-cover">cover photo</div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher"><a href="#">Ada Lovelace</a></p>
+        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>

@@ -92,15 +92,27 @@
         color: var(--sumi-2, #574f43);
     }
 
-    /* A link ONLY when the teacher has an Active public profile. --take-ink, not --take: the same
-       text-safe green the directions link uses for the same AA reason (#3393, 3.6:1 at 13px on the
-       public paper). The 44px hit area is bought with padding and cancelled with a negative margin so
-       the card's height is unchanged, same technique as .bk-slot-directions below. */
+    /* The ROW carries the 44px touch target, and only when the name is actually a link — the same shape
+       the front door's own teacher row uses (`.sh-teacher`, #5444), and deliberately NOT
+       .bk-slot-directions's min-height-plus-negative-margin trick below. That link is the card's last
+       flex item, so its overflowing hit box has nothing above it; this one sits BETWEEN the title and
+       the studio name, and a 44px box on a 17px line would push ~13px into the title above it. The title
+       is earlier in tree order, so it would lose hit-testing: tapping the bottom of the class name would
+       navigate to the teacher's profile. The margin here is exactly the card's 6px gap, so the row grows
+       into its own space and overlaps neither neighbour. */
+    .bk-slot-teacher--link {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -6px 0;
+    }
+
+    /* --take-ink, not --take: the same text-safe green .bk-slot-directions uses, for the same reason
+       (#3393 — --take measures 3.6:1 at 13px on the public paper, under AA). */
     .bk-slot-teacher-link {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        margin: -14px 0;
         color: var(--take-ink, #4b6132);
     }
 

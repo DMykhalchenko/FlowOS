@@ -352,7 +352,7 @@ else
     private RenderFragment InstructorBlock => @<text>
         @if (Slot?.InstructorName is { } instructorName && !string.IsNullOrWhiteSpace(instructorName))
         {
-            <div class="bk-slot-teacher">
+            <div class="bk-slot-teacher @(Slot.InstructorProfileSlug is null ? "" : "bk-slot-teacher--link")">
                 @if (Slot.InstructorProfileSlug is { } instructorSlug)
                 {
                     <a class="bk-slot-teacher-link" href="@($"/p/{instructorSlug}")">@instructorName</a>
@@ -730,7 +730,9 @@ else
             // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
             // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
             // payment's order id, so the charge is traceable to exactly this booking.
-            // #3006 — PublicSlotDetail carries no instructor, so this asks Scheduling directly rather than
+            // #3006 — a DIFFERENT question from the instructor NAME the card renders (#5450 put that on
+            // PublicSlotDetail): this asks whether the BOOKER is the slot's instructor, actor-to-actor, which
+            // is Scheduling's to answer and not a field a public DTO should carry. Asks Scheduling rather than
             // widening the DTO for one boolean the page never renders.
             var bookerIsSlotInstructor = await IsSlotInstructor.HandleAsync(
                 new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
