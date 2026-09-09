@@ -203,7 +203,7 @@ public class SeedingTests
     // behaviour this file already tests above (one failing does not stop the rest).
     [Fact]
     public void ISeedScenario_DefaultFailFast_IsFalse()
-        => Assert.False(new RecordingScenario("content-hub-showcase").FailFast);
+        => Assert.False(((ISeedScenario)new RecordingScenario("content-hub-showcase")).FailFast);
 
     [Fact]
     public async Task SeedRunner_FailFastScenarioThrows_AbortsRemainingScenarios()
@@ -251,6 +251,6 @@ public class SeedingTests
         public string Name { get; } = name;
         public bool FailFast { get; } = failFast;
         public Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
-            => throw new InvalidOperationException($"{name} seed: boom");
+            => throw new InvalidOperationException($"{Name} seed: boom");
     }
 }
