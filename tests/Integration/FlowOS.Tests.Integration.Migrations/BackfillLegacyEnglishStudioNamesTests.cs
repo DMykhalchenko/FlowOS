@@ -48,13 +48,19 @@ public sealed class BackfillLegacyEnglishStudioNamesTests(SharedPostgresContaine
         await using (var ctx = new PlatformDbContext(Options()))
             await ctx.GetService<IMigrator>().MigrateAsync(BeforeBackfillMigration);
 
+        // The fixture rows are inserted with RAW SQL, naming only the columns that exist at
+        // BeforeBackfillMigration — deliberately, and not through ctx.Tenants.Add. EF writes every column
+        // the CURRENT Tenant model maps, while the schema here is three months older, so the two drift
+        // apart the moment anyone adds a column to the aggregate: #5447's tenants.about broke this test
+        // with `42703: column "about" of relation "tenants" does not exist`, on a change that has nothing
+        // to do with studio names, and every future column would have done the same. A migration test's
+        // fixture has to speak the schema version it is testing.
         await using (var ctx = new PlatformDbContext(Options()))
         {
-            ctx.Tenants.Add(Tenant.Create(legacySimple, "Симба's Studio", "legacy-simple"));
-            ctx.Tenants.Add(Tenant.Create(legacyMultiWord, "Синтез Йога's Studio", "legacy-multi-word"));
-            ctx.Tenants.Add(Tenant.Create(alreadyCorrect, "Студія «Вже Виправлена»", "already-correct"));
-            ctx.Tenants.Add(Tenant.Create(unrelatedName, "Йога Студіо Хрещатик", "unrelated"));
-            await ctx.SaveChangesAsync();
+            await InsertLegacyTenantAsync(ctx, legacySimple, "Симба's Studio", "legacy-simple");
+            await InsertLegacyTenantAsync(ctx, legacyMultiWord, "Синтез Йога's Studio", "legacy-multi-word");
+            await InsertLegacyTenantAsync(ctx, alreadyCorrect, "Студія «Вже Виправлена»", "already-correct");
+            await InsertLegacyTenantAsync(ctx, unrelatedName, "Йога Студіо Хрещатик", "unrelated");
         }
 
         await using (var ctx = new PlatformDbContext(Options()))
@@ -70,6 +76,17 @@ public sealed class BackfillLegacyEnglishStudioNamesTests(SharedPostgresContaine
         Assert.Equal("Йога Студіо Хрещатик", await NameOfAsync(read, unrelatedName));
     }
 
+    // id, name and status are the only columns this schema version requires without a default; slug
+    // defaults to '' and is set here because the test's rows must be distinguishable. status 1 = Active.
+    private static Task InsertLegacyTenantAsync(PlatformDbContext ctx, TenantId id, string name, string slug) =>
+        ctx.Database.ExecuteSqlRawAsync(
+            """insert into platform.tenants (id, name, slug, status) values ({0}, {1}, {2}, 1)""",
+            id.Value, name, slug);
+
+    // Raw for the same reason the insert above is: an EF read materializes a Tenant, so it SELECTs every
+    // column the current model maps — `select t.about …` against a schema that has no such column yet.
+    // The assertion is about one column, so it reads one column.
     private static async Task<string> NameOfAsync(PlatformDbContext ctx, TenantId id) =>
-        (await ctx.Tenants.AsNoTracking().FirstAsync(t => t.Id == id)).Name;
+        await ctx.Database.SqlQueryRaw<string>(
+            """select name as "Value" from platform.tenants where id = {0}""", id.Value).SingleAsync();
 }
