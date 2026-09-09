@@ -206,6 +206,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();
 
+        // #5423 — which accounts are the platform's own, for every surface that lists people.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IInternalActorDirectory,
+            FlowOS.Modules.Platform.Infrastructure.Identity.InternalActorDirectory>();
+
         // #3185 — one-time Pro cutover backfill: grandfathers existing Shop/Gamification studios into a Pro
         // trial. The Web composition root enumerates the affected subjects (cross-schema) and calls this.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>();

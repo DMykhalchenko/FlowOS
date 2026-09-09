@@ -38,6 +38,37 @@ operational tasks (e.g. managing bookings, recording presence). Host staff:
 Tenant self-configuration (studio settings, notifications) is a mode within the Host
 facet; it is not a separate studio admin role.
 
+#### Internal accounts — an actor that is not a person (#5423)
+
+Everything above assumes an actor is a person; `IPlatformOwned` states it outright ("a
+`PlatformActorId` is, per ADR-0016, a PERSON"). The platform also operates accounts of its own —
+an E2E test harness, an operator login, the mailbox behind a public address — and those accounts
+sign in, complete onboarding and acquire ordinary `StudentProfile` and `PractitionerProfile` rows
+like anyone else. Until #5423 nothing recorded the difference, so every surface that lists people
+listed them: on production 2026-09-08, three of them, one appearing in the public practitioner
+catalog.
+
+- **`FlowOSUser.InternalAccountReason`** carries the mark. Presence *is* the mark — there is no
+  separate boolean, so "internal for no stated reason" cannot be expressed.
+- **The address is never the rule.** `syntez@flowos.in.ua` is the reference studio's host: a real
+  person on the same domain as two service accounts. A naming or domain convention would hide
+  them, which is a worse defect than the one it fixes. `SitemapEndpointTests` keeps that case as a
+  standing assertion so the shortcut cannot be reintroduced quietly.
+- **It is not a role and not a status.** A role is authorization or a facet, and a human operator
+  holds `PlatformAdmin` too. `Status.Suspended` is a moderation *action* someone must remember to
+  take — #4859/#4888 shipped exactly that path, and the same accounts were still public a week
+  later. The mark says what the account *is*, so exclusion needs nobody's intervention.
+- **Modules read it through `IInternalActorDirectory`** (`BuildingBlocks.Application`), because
+  the mark lives on Platform's aggregate and no business module may reference Platform. Same shape
+  and same reason as `IProEntitlementQuery`; it adds no edge to the module dependency graph.
+
+**Discovery surfaces exclude internal accounts; relationship surfaces do not.** The practitioner
+catalog, the sitemap and the feed's discovery rows are the platform *offering* people to a viewer,
+and a service account has no business being offered. A follower list or a teacher's student list is
+derived from edges that actually exist — hiding one there would leave the list disagreeing with its
+own count and would conceal a real relationship rather than a listing artefact. If a service
+account has formed edges, the fix is to remove the edges, not to hide them.
+
 ### Dimension 2 — Platform Authorization Roles (infra rights, no trust)
 
 Platform roles grant cross-tenant or platform-scoped operational rights. These are the

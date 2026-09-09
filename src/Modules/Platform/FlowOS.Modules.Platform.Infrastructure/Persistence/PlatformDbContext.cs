@@ -151,6 +151,17 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .IsUnique()
              .HasFilter("\"NormalizedEmail\" IS NOT NULL")
              .HasDatabaseName("ix_aspnetusers_normalized_email_unique");
+            // #5423 — presence marks an account the platform itself operates. Indexed FILTERED, because
+            // the only question ever asked of it is "which accounts are internal": every people-listing
+            // read calls IInternalActorDirectory, and without this the answer is a sequential scan of
+            // every user on the platform to find a handful of rows. The filter keeps the index the size
+            // of the answer rather than the size of the table.
+            b.Property(u => u.InternalAccountReason)
+             .HasColumnName("internal_account_reason")
+             .HasMaxLength(256);
+            b.HasIndex(u => u.InternalAccountReason)
+             .HasFilter("internal_account_reason IS NOT NULL")
+             .HasDatabaseName("ix_aspnetusers_internal_account_reason");
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,
