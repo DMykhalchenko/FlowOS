@@ -36,12 +36,12 @@ public sealed class PhoneVerificationCodeRepositoryTests
         var phone = AccountPhoneKey.Create("+380671234598");
         var tiedInstant = DateTimeOffset.UtcNow;
 
-        var lowerId = PhoneVerificationCode.Issue(phone, "111111", tiedInstant);
+        var lowerId = PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.PhoneOwnership, "111111", tiedInstant);
         await repo.AddAsync(lowerId, CancellationToken.None);
         db.Entry(lowerId).Property(nameof(PhoneVerificationCode.Id)).CurrentValue =
             Guid.Parse("00000000-0000-0000-0000-000000000001");
 
-        var higherId = PhoneVerificationCode.Issue(phone, "222222", tiedInstant);
+        var higherId = PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.PhoneOwnership, "222222", tiedInstant);
         await repo.AddAsync(higherId, CancellationToken.None);
         db.Entry(higherId).Property(nameof(PhoneVerificationCode.Id)).CurrentValue =
             Guid.Parse("00000000-0000-0000-0000-000000000002");
@@ -52,9 +52,40 @@ public sealed class PhoneVerificationCodeRepositoryTests
         // ThenByDescending(Id) fails to reproduce, rather than something insertion order alone explains.
         await repo.SaveChangesAsync(CancellationToken.None);
 
-        var result = await repo.FindLatestAsync(phone, CancellationToken.None);
+        var result = await repo.FindLatestAsync(phone, PhoneOtpPurpose.PhoneOwnership, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal("222222", result!.Code);
+    }
+
+    // #5413 — the defect itself: FindLatestAsync used to be keyed on Phone alone, so a code minted for
+    // one flow could be shadowed, as "latest for this phone", by an unrelated code a DIFFERENT flow
+    // mints for the same number afterward. Two independent purposes must be able to hold live codes
+    // for the same phone at once without either one seeing the other's row.
+    [Fact]
+    public async Task FindLatestAsync_IsScopedByPurpose_SoADifferentFlowsNewerCodeNeverShadowsIt()
+    {
+        using var db = CreateDb();
+        var repo = new PhoneVerificationCodeRepository(db);
+        var phone = AccountPhoneKey.Create("+380671234599");
+        var earlier = DateTimeOffset.UtcNow;
+        var later = earlier.AddSeconds(1);
+
+        var accountKeyChangeCode = PhoneVerificationCode.Issue(
+            phone, PhoneOtpPurpose.AccountKeyPhoneChange, "111111", earlier);
+        await repo.AddAsync(accountKeyChangeCode, CancellationToken.None);
+
+        // A newer code for the SAME phone, minted afterward by an unrelated flow (e.g. someone else's
+        // ordinary sign-in traffic for a number they don't yet own) — this must not become "latest" for
+        // the account-key-change purpose.
+        var phoneOwnershipCode = PhoneVerificationCode.Issue(
+            phone, PhoneOtpPurpose.PhoneOwnership, "222222", later);
+        await repo.AddAsync(phoneOwnershipCode, CancellationToken.None);
+        await repo.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repo.FindLatestAsync(phone, PhoneOtpPurpose.AccountKeyPhoneChange, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("111111", result!.Code);
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Web.Account;
 
@@ -34,7 +35,8 @@ public static class PhoneOtpEndpoints
         try
         {
             await handler.HandleAsync(
-                new SendPhoneVerificationCodeCommand(request.PhoneNumber ?? string.Empty), cancellationToken);
+                new SendPhoneVerificationCodeCommand(request.PhoneNumber ?? string.Empty, PhoneOtpPurpose.PhoneOwnership),
+                cancellationToken);
         }
         catch (InvalidOperationException ex)
         {

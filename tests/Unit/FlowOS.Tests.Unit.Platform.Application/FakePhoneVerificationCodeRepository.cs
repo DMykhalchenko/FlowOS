@@ -16,9 +16,10 @@ internal sealed class FakePhoneVerificationCodeRepository : IPhoneVerificationCo
         return Task.CompletedTask;
     }
 
-    public Task<PhoneVerificationCode?> FindLatestAsync(AccountPhoneKey phone, CancellationToken cancellationToken)
+    public Task<PhoneVerificationCode?> FindLatestAsync(
+        AccountPhoneKey phone, PhoneOtpPurpose purpose, CancellationToken cancellationToken)
         => Task.FromResult(_stored
-            .Where(c => c.Phone == phone)
+            .Where(c => c.Phone == phone && c.Purpose == purpose)
             .OrderByDescending(c => c.CreatedAtUtc)
             .FirstOrDefault());
 

@@ -4,7 +4,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
 
-public sealed record SendPhoneVerificationCodeCommand(string PhoneNumber);
+public sealed record SendPhoneVerificationCodeCommand(string PhoneNumber, PhoneOtpPurpose Purpose);
 
 public sealed class SendPhoneVerificationCodeHandler
 {
@@ -30,7 +30,7 @@ public sealed class SendPhoneVerificationCodeHandler
         if (!_sender.IsConfigured)
             throw new InvalidOperationException("auth.sms_provider_not_configured");
 
-        var otp = await IssueAsync(phone, cancellationToken).ConfigureAwait(false);
+        var otp = await IssueAsync(phone, command.Purpose, cancellationToken).ConfigureAwait(false);
 
         await SendIssuedAsync(otp, cancellationToken).ConfigureAwait(false);
     }
@@ -84,10 +84,11 @@ public sealed class SendPhoneVerificationCodeHandler
     /// has: a process death between issuing and sending leaves an orphan row that simply expires unused,
     /// never a code the person actually received that Verify can't find.
     /// </summary>
-    public async Task<PhoneVerificationCode> IssueAsync(AccountPhoneKey phone, CancellationToken cancellationToken)
+    public async Task<PhoneVerificationCode> IssueAsync(
+        AccountPhoneKey phone, PhoneOtpPurpose purpose, CancellationToken cancellationToken)
     {
         var now = _clock.GetUtcNow();
-        var otp = PhoneVerificationCode.Issue(phone, PhoneVerificationCode.GenerateCode(), now);
+        var otp = PhoneVerificationCode.Issue(phone, purpose, PhoneVerificationCode.GenerateCode(), now);
 
         await _repository.AddAsync(otp, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

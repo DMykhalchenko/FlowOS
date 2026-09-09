@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
 
@@ -30,8 +31,12 @@ public sealed class ChangeAccountKeyPhoneConfirmHandler
             throw new InvalidOperationException("account.phone_key_invalid");
 
         // Throws the same auth.phone_otp_* codes VerifyPhoneVerificationCodeHandler does, including the
-        // wrong-code-still-counts-against-the-ceiling behaviour — see PhoneOtpRedemption.
-        await PhoneOtpRedemption.RedeemAsync(_repository, phone, command.Code, _clock, cancellationToken)
+        // wrong-code-still-counts-against-the-ceiling behaviour — see PhoneOtpRedemption. Scoped to its
+        // own PhoneOtpPurpose (#5413) so a code minted for this flow can never be shadowed by a newer
+        // one an unrelated PhoneOwnership door (sign-in, forgot-password-phone) mints for the same
+        // number in the meantime.
+        await PhoneOtpRedemption
+            .RedeemAsync(_repository, phone, PhoneOtpPurpose.AccountKeyPhoneChange, command.Code, _clock, cancellationToken)
             .ConfigureAwait(false);
 
         return await _change.ChangeAsync(command.ActorId, phone, cancellationToken).ConfigureAwait(false);

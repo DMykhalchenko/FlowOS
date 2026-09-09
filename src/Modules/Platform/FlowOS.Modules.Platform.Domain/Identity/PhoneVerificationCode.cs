@@ -34,6 +34,15 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
     // number and accept a match against a differently-formatted one.
     public AccountPhoneKey Phone { get; private set; }
 
+    // #5413 — which door this code was minted for. FindLatestAsync used to be keyed on Phone alone,
+    // shared by every caller (sign-in/registration, forgot-password-phone, complete-phone-signup, and
+    // the account-key-change confirm), so a code minted for one flow could be superseded — as "latest
+    // for this phone" — by an unrelated code a DIFFERENT flow minted for the same number a moment
+    // later. The legitimate code was then rejected as auth.phone_otp_incorrect and burned one of five
+    // attempts. Purpose scopes the lookup to the flow that actually issued the code, so two flows can
+    // hold live, independent codes for the same phone without one clobbering the other.
+    public PhoneOtpPurpose Purpose { get; private set; }
+
     public string Code { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset ExpiresAtUtc { get; private set; }
@@ -42,7 +51,8 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
 
     private PhoneVerificationCode() { }
 
-    public static PhoneVerificationCode Issue(AccountPhoneKey phone, string code, DateTimeOffset now)
+    public static PhoneVerificationCode Issue(
+        AccountPhoneKey phone, PhoneOtpPurpose purpose, string code, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
 
@@ -50,6 +60,7 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
         {
             Id = Guid.NewGuid(),
             Phone = phone,
+            Purpose = purpose,
             Code = code,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(Lifetime),

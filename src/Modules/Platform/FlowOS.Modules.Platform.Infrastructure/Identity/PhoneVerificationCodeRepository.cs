@@ -24,9 +24,10 @@ public sealed class PhoneVerificationCodeRepository : IPhoneVerificationCodeRepo
     // first place (IsConfigured checked before minting, same file); this tiebreaker is the cheap backstop
     // for the residual case (a genuine send failure, not merely an unconfigured bot) where a tie is
     // vanishingly unlikely but was previously unbounded rather than merely rare.
-    public Task<PhoneVerificationCode?> FindLatestAsync(AccountPhoneKey phone, CancellationToken cancellationToken) =>
+    public Task<PhoneVerificationCode?> FindLatestAsync(
+        AccountPhoneKey phone, PhoneOtpPurpose purpose, CancellationToken cancellationToken) =>
         _context.PhoneVerificationCodes
-            .Where(c => c.Phone == phone)
+            .Where(c => c.Phone == phone && c.Purpose == purpose)
             .OrderByDescending(c => c.CreatedAtUtc)
             .ThenByDescending(c => c.Id)
             .FirstOrDefaultAsync(cancellationToken);
