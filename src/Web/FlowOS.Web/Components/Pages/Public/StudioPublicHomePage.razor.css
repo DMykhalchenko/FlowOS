@@ -203,6 +203,17 @@ a.pub-fd-row:focus-visible {
     opacity: 0.75;
 }
 
+/* #5497 — seats always opens its own line: title · when · price is line 1, seats is line 2,
+   deterministically. Left to `flex-wrap`'s content-width heuristic alone, the row wraps at
+   390-834px (2 lines) but collapses to 1 congested line at 560-760px once title+when+price
+   happen to fit the row's own width there — three different shapes for the same row across the
+   viewport range, with no breakpoint behind any of the transitions (component-canon §6d flat
+   line-row law names the row shape, not a line count, so this is a code-level consistency fix,
+   not a canon change). */
+.pub-fd-seats {
+    flex-basis: 100%;
+}
+
 /* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
    visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
 .pub-fd-price {
