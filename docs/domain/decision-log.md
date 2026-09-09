@@ -6297,18 +6297,39 @@ broken one (#4788).
   2. **No merge-triggered prod deploy.** Nothing analogous to `MainBranchDeployService` (which
      auto-deploys *staging* on every merge to `main`) is to be built for the prod plan.
   3. **A future reversal must settle auto-merge in the same entry.** Anyone revisiting this must
-     first say what happens to auto-merge on release-file PRs — exclude them from `AutoMergeScope`,
-     or disarm it for them — because without that clause the entry would ratify something other than
-     what it appears to.
-- Why (the part that is not obvious from outside): `AutoMergeScope` is exactly
-  `DMykhalchenko/flowos-ops` and nothing else, and `deploy/flowos/prod/release.json` lives in that
-  same repository — so a release PR sits **inside** the daemon's auto-merge scope. On this project
-  submitting *any* review (approve, comment, or request-changes) releases the merge gate. Compose
-  those two facts with a merge-triggered promotion and the chain becomes: an agent submits a review →
-  the daemon merges the PR → production is promoted, with no human having pressed anything. **No
-  single step in that chain looks wrong on its own**, which is precisely why it needed a written
-  decision rather than a code comment: each piece is individually correct and already shipped, and
-  the hazard exists only in their composition.
+     first say what happens to auto-merge on release-file PRs. Note which mechanism actually has to
+     be addressed: **GitHub's native auto-merge**, which the daemon arms unconditionally and which
+     merges on branch protection alone — not `AutoMergeScope`, which governs only the daemon's own
+     merge path and is never consulted on the path these PRs actually take. Excluding release files
+     from `AutoMergeScope` would look like a fix and change nothing. Without this clause the entry
+     would ratify something other than what it appears to.
+- Why (the part that is not obvious from outside): a release PR merges **by itself, on green CI,
+  with no review anywhere in the loop.** The daemon arms GitHub's *native* auto-merge on every freshly
+  opened PR — the owner's standing instruction (flowos-ops#1832), unconditional by design — and
+  native auto-merge answers to branch protection alone. It consults neither `AutoMergeReviewGate`
+  (the review checkpoint restored in flowos-ops#746), nor the daemon's own CI run table, nor
+  `@flowos hold`, nor the head-sha pin; `GitHubIssueService.ArmAutoMergeMutation`'s own header says
+  so, and flowos-ops#1824 → #1830 track the gap (with #1837/#1844 landing two guards on that path).
+  So the chain under a merge-triggered promotion is: **CI goes green → GitHub merges the PR →
+  production is promoted**, with no human or peer in it at any point.
+
+  Measured 2026-09-09 on the two PRs opened while this entry was being written — including the one
+  carrying this entry:
+
+  | PR | opened | native auto-merge armed | merged | first review |
+  |---|---|---|---|---|
+  | flowos-ops#1970 | 07:15:04Z | 07:16:22Z | **07:20:27Z** | 07:51Z — *31 min after the merge* |
+  | FlowOS#5433 | 07:36:48Z | 07:36:50Z | 07:55:27Z | 07:48:58Z |
+
+  flowos-ops#1970 merged with **zero reviews in existence**, 5m23s after opening. (An earlier version
+  of this entry attributed the merge to a submitted review, because the review and the merge were
+  read as adjacent in time and never compared. They were half an hour apart. Corrected in FlowOS#5435
+  — and note that the step which stayed invisible was the merge having already happened, which is
+  this entry's own thesis applied to its own author.)
+
+  **No single step in that chain looks wrong on its own**, which is precisely why it needed a written
+  decision rather than a code comment: each piece is individually correct, deliberate and already
+  shipped, and the hazard exists only in their composition.
 - Consequences: Option (1) is the status quo, so this entry ships no code — which is the reason it
   had to be written down at all. A decision *not* to automate is indistinguishable, to the next
   reader, from an automation nobody got round to; this one had already been proposed twice. The cost
