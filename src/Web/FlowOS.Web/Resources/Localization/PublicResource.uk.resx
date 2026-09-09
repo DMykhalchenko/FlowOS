@@ -3233,6 +3233,9 @@
   <data name="StudioHome.PrimaryCtaPreview" xml:space="preserve">
     <value>Переглянути розклад</value>
   </data>
+  <data name="StudioHome.AboutHeading" xml:space="preserve">
+    <value>Про студію</value>
+  </data>
   <data name="StudioHome.ScheduleHeading" xml:space="preserve">
     <value>Розклад</value>
   </data>

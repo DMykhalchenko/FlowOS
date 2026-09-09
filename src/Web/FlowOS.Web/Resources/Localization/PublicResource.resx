@@ -3233,6 +3233,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PrimaryCtaPreview" xml:space="preserve">
     <value>View schedule</value>
   </data>
+  <data name="StudioHome.AboutHeading" xml:space="preserve">
+    <value>About the studio</value>
+  </data>
   <data name="StudioHome.ScheduleHeading" xml:space="preserve">
     <value>Schedule</value>
   </data>

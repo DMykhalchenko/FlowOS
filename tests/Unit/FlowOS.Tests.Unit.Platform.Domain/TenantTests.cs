@@ -447,4 +447,88 @@ public sealed class TenantTests
 
         Assert.Equal("t.9f2c.a71b", tenant.LogoRef);
     }
+
+    // ── #5447 — the studio's own words about itself ──
+    //
+    // Absence is a null About, never an empty one: the public front door renders no region at all for a
+    // studio that has written nothing, and «written nothing» must be one state in the aggregate rather
+    // than two indistinguishable ones (null and "") that render the same only by the page's own luck.
+
+    [Fact]
+    public void SetAbout_StoresTheTrimmedText()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetAbout("  Простір для щоденної практики.  ");
+
+        Assert.Equal("Простір для щоденної практики.", tenant.About!.Value.Text);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetAbout_Blank_ClearsIt(string? blank)
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetAbout("Простір для щоденної практики.");
+
+        tenant.SetAbout(blank);
+
+        Assert.Null(tenant.About);
+    }
+
+    [Fact]
+    public void ClearAbout_ReturnsTheStudioToHavingWrittenNothing()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetAbout("Простір для щоденної практики.");
+
+        tenant.ClearAbout();
+
+        Assert.Null(tenant.About);
+    }
+
+    [Fact]
+    public void SetAbout_RefusesTextPastTheBound()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => tenant.SetAbout(new string('a', StudioAbout.MaxLength + 1)));
+
+        Assert.Equal("tenant.about_too_long", error.Message);
+    }
+
+    [Fact]
+    public void SetAbout_AcceptsTextExactlyAtTheBound()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetAbout(new string('a', StudioAbout.MaxLength));
+
+        Assert.Equal(StudioAbout.MaxLength, tenant.About!.Value.Text.Length);
+    }
+
+    // The About is settled by its own verb, so a studio-settings save must not disturb it — the same
+    // guarantee the logo row above has, and for the same reason: a text edit that silently dropped what
+    // the studio wrote about itself would be invisible until someone looked at the public page.
+    [Fact]
+    public void UpdateStudioSettings_LeavesTheAboutUntouched()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetAbout("Простір для щоденної практики.");
+
+        tenant.UpdateStudioSettings(
+            "owner@studio.com",
+            "вул. Хрещатик, 1",
+            "Київ",
+            null,
+            null,
+            "UTC",
+            null,
+            Now);
+
+        Assert.Equal("Простір для щоденної практики.", tenant.About!.Value.Text);
+    }
 }

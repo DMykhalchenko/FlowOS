@@ -114,6 +114,21 @@ else
            it refuses server-side, so the CTA reads as a look, not an ask (syntez-rnd copy, #3745). *@
         <a class="sh-cta" href="/s/@Slug/classes">@(_home.IsBookingOpen ? Localizer["StudioHome.PrimaryCta"] : Localizer["StudioHome.PrimaryCtaPreview"])</a>
 
+        @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
+           everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
+           before being told what the place was; this is the answer. It renders ONLY when the studio has
+           written something — no heading, no empty state — the same silent-absence rule Сторінки and
+           Абонементи follow: an empty "about us" announces a hole instead of filling one, and the page
+           has nothing honest to put there. Plain text, line breaks preserved (`white-space: pre-line`),
+           no markdown and no links — the same restraint `.pub-bio` keeps on `/p/{slug}`. *@
+        @if (!string.IsNullOrWhiteSpace(_home.About))
+        {
+            <section class="sh-section">
+                <h2 class="sh-section-title">@Localizer["StudioHome.AboutHeading"]</h2>
+                <p class="sh-about">@_home.About</p>
+            </section>
+        }
+
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
             @* #3745/#3763, same gate as StudioClassesPage — the opening-date line must show whether or

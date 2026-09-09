@@ -99,6 +99,20 @@ public sealed class SetBillingContactEmailHandler
     }
 }
 
+public sealed class SetStudioAboutHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetStudioAboutHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetStudioAboutCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetAbout(command.About);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class SetTenantLogoHandler
 {
     private readonly ITenantRepository _repository;

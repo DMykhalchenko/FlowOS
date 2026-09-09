@@ -177,6 +177,53 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
     }
 
+    // #5447 — the About row. It is on the same inline-saving tab as the fields above, so it must commit
+    // on the change that leaves it: a studio that typed a paragraph and walked away must not lose it.
+    // Asserted through the client rather than through the textarea's own value, because a two-way bind
+    // updates the field while saving nothing — which is exactly the shape this test was written against.
+    [Fact]
+    public void EditingTheAbout_SavesItself_AndReachesTheClient()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea[name=studio-about]")));
+
+        cut.Find("textarea[name=studio-about]").Change("Простір для щоденної практики.");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_settingsClient.SetAboutCalled);
+            Assert.Equal("Простір для щоденної практики.", _settingsClient.LastSetAbout);
+        });
+    }
+
+    // Emptying the field clears it rather than storing "" — the public page renders no region for null,
+    // and a blank string reaching the client would be a second way to say the same thing.
+    [Fact]
+    public void ClearingTheAbout_SendsNullNotBlank()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            About: "Простір для щоденної практики.");
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea[name=studio-about]")));
+
+        cut.Find("textarea[name=studio-about]").Change("   ");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_settingsClient.SetAboutCalled);
+            Assert.Null(_settingsClient.LastSetAbout);
+        });
+    }
+
     // #2943 — auto-save legibility. A row that saves itself with no acknowledgement read as «nothing
     // saved» (owner reported it on staging). A successful commit now shows a quiet «Збережено» via the
     // shared flow-inline-message-success affordance — without reintroducing a «Зберегти» submit dock.
@@ -901,6 +948,19 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             if (Settings is not null)
                 Settings = Settings with { BillingContactEmail = email };
+            return Task.CompletedTask;
+        }
+
+        // #5447 — records what the surface saved, so a test can assert the field reached the client at all.
+        public string? LastSetAbout { get; private set; }
+        public bool SetAboutCalled { get; private set; }
+
+        public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
+        {
+            SetAboutCalled = true;
+            LastSetAbout = about;
+            if (Settings is not null)
+                Settings = Settings with { About = about };
             return Task.CompletedTask;
         }
     }

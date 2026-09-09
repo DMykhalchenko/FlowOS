@@ -25,11 +25,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
-        TrialClassPolicyResult? trial = null,
+        TrialClassPolicyResult? trial = null, string? about = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -295,14 +295,65 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("4 spots left", cut.Find(".pub-fd-seats").TextContent));
     }
 
+    // ── #5447 — Про студію ──
+    //
+    // The region did not exist before this change, so every absence assertion here carries its control in
+    // the positive test above it: `.sh-about` must be findable when the studio wrote something, or "absent
+    // when unset" is a claim about a selector that matches nothing anywhere.
+
+    [Fact]
+    public void AboutText_RendersAsItsOwnRegion_AboveTheSchedule()
+    {
+        var cut = RenderPage(about: "Простір для щоденної практики на Подолі.", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Простір для щоденної практики на Подолі.", cut.Find(".sh-about").TextContent.Trim());
+
+            // Reading order is the point of the region, not a detail of it: the studio says what it is
+            // after the CTA and before the page says when you can come. Asserted on position, because a
+            // region that renders in the wrong place still satisfies every "is it there" assertion.
+            var markup = cut.Markup;
+            Assert.True(markup.IndexOf("sh-cta", StringComparison.Ordinal)
+                < markup.IndexOf("sh-about", StringComparison.Ordinal));
+            Assert.True(markup.IndexOf("sh-about", StringComparison.Ordinal)
+                < markup.IndexOf("Ранкова практика", StringComparison.Ordinal));
+        });
+    }
+
+    [Fact]
+    public void NoAboutText_RendersNoRegionAtAll_NotAnEmptyOne()
+    {
+        var cut = RenderPage(about: null, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".sh-about"));
+            // No heading either — an empty "about us" announces a hole instead of filling one.
+            Assert.DoesNotContain("Про студію", cut.Markup);
+            // Control: the page itself rendered. Without this the assertions above pass for a blank page.
+            Assert.NotNull(cut.Find("a.sh-cta"));
+        });
+    }
+
+    // Blank-but-present is the same state as unset for the reader, and the tenant stores it as null —
+    // but a DTO can still carry whitespace from a construction site that did not go through the domain.
+    [Fact]
+    public void WhitespaceAbout_IsTreatedAsUnset()
+    {
+        var cut = RenderPage(about: "   \n  ", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-about")));
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
-        string? logoRef = null, TrialClassPolicyResult? trial = null) : IStudioPublicHomeClient
+        string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

@@ -105,6 +105,16 @@
     font-size: 1.125rem;
 }
 
+/* #5447 — Про студію. Body text and not a row: it is a paragraph a person wrote, so it gets reading
+   measure and keeps the line breaks they typed (`pre-line` — the field stores plain text, never markup).
+   `max-width` in ch rather than px so the measure follows the type size on both widths. */
+.sh-about {
+    margin: 0;
+    max-width: 62ch;
+    line-height: 1.62;
+    white-space: pre-line;
+}
+
 .sh-empty {
     margin: 0;
     opacity: 0.7;

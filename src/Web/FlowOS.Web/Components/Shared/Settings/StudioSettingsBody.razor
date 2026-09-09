@@ -15,6 +15,7 @@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Components
@@ -259,6 +260,26 @@
             </div>
         </section>
 
+        @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
+           line-field because it is a paragraph a person writes, the same shape and the same bound the
+           practitioner's «Про себе» uses (ProfileBioEditBody) — the two public pages are one design. *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.AboutHeading"]">
+            <div class="ssb-grp-head">
+                <span class="lbl">@Localizer["StudioSettings.AboutHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.AboutIntro"]</p>
+            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
+               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
+               saving nothing — the value would survive the tab and vanish with the circuit. *@
+            <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
+                          Name="studio-about"
+                          Rows="6"
+                          Value="@_about"
+                          OnValueChange="@(e => OnField(v => _about = v, e))" />
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.AboutHint", StudioAbout.MaxLength]</p>
+        </section>
+
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.DisciplinesHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.DisciplinesHeading"]</span>
@@ -318,6 +339,7 @@
     private string _addressLocality = string.Empty;
     private string _telephone = string.Empty;
     private string _gbpUrl = string.Empty;
+    private string _about = string.Empty;
     private string _timeZone = "UTC";
     private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _disciplines = [];
@@ -509,6 +531,7 @@
             _addressLocality = _settings.AddressLocality ?? string.Empty;
             _telephone = _settings.Telephone ?? string.Empty;
             _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
+            _about = _settings.About ?? string.Empty;
             _timeZone = _settings.TimeZoneId;
             _latitude = _settings.Latitude;
             _longitude = _settings.Longitude;
@@ -813,6 +836,11 @@
                 _latitude,
                 _longitude,
                 CancellationToken.None);
+
+            // Its own call rather than another parameter on UpdateAsync: About is a nullable value the
+            // three other callers of that command do not carry, and adding it with a default is exactly
+            // how #3519's coordinates were silently wiped. Blank clears, per SetAboutAsync's contract.
+            await SettingsClient.SetAboutAsync(_tenantId.Value, NullIfBlank(_about), CancellationToken.None);
 
             await LoadAsync();
         });

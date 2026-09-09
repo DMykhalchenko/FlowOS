@@ -61,6 +61,13 @@ the same sections the mobile variant stacks below the fold.
 - The fields the page shows about the studio itself — `Name`, `Slug`, `Status`,
   `AddressLocality` — are the ones `Tenant` actually carries today (verified in #3610 while
   ruling on listing consent).
+- **The studio's own words about itself are `Tenant.About` (#5447)** — a `StudioAbout` value
+  object on the tenant, free text, length-bounded, absent when unset (there is no "empty about";
+  clearing is `ClearAbout()`, never `SetAbout("")`). It mirrors `PractitionerProfile.Bio` /
+  `PractitionerBio` field-for-field, deliberately: `/p/{slug}` and `/s/{slug}` are the same page
+  in two voices, and its About row (`pages/p/[slug]/spec.md` → *About*) already reads a **profile
+  field**, absent with no empty box. See *Where the text comes from* below for why this is a
+  stored field and not an excerpt.
 - **Teachers** come from `StudioInstructor` (Scheduling), which already carries an avatar
   (`AddStudioInstructorAvatarUrl`). A teacher row links to that person's `/p/{slug}` when the
   instructor is a platform actor with a public page, and is a plain row when they are not —
@@ -100,8 +107,11 @@ Identical in kind to `pages/p/[Slug]/spec.md`, and it is a hard rule, not a pref
 
 ## Page regions
 
-Order is the reading order on mobile; the web variant keeps hero · CTA · gallery in the left column and
-moves **every row region** — Розклад, Абонементи, Викладачі, Сторінки — into the second one. (This line
+Order is the reading order on mobile; the web variant keeps hero · CTA · **Про студію** · gallery in the
+left column and moves **every row region** — Розклад, Абонементи, Викладачі, Сторінки — into the second
+one. Про студію goes with the identity half and not with the rows because it is a paragraph, not a row:
+it belongs beside the name and the mark that the reader is already looking at (verified at 1440, both
+themes, #5447). (This line
 read "the last two" from #3629 until #3730; the mockup has stacked three there since #3720.)
 
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
@@ -150,8 +160,42 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > (`StudioHome.PrimaryCtaPreview`) instead — same target (`/s/{Slug}/classes`), a different
    > promise: the page cannot offer to book what the server refuses. `syntez` carries the gate
    > until 28.08.
-3. **Gallery** — the studio's own published images (drum), the same component as `/p/{slug}`.
-4. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
+3. **Про студію (#5447)** — the studio's own sentence or two about what this place is, from
+   `Tenant.About`. Third, between the CTA and everything that follows: the hero answers *what is
+   this and where*, the CTA offers the action, and this answers *what kind of place is this* —
+   the question a visitor arriving from an Instagram bio actually carries, and the one the page
+   used to answer with a schedule. Absent entirely when the field is unset: no heading, no empty
+   state, the Сторінки rule. Plain text, line breaks preserved, no markdown, no links, no CTA —
+   the same restraint `.pub-bio` keeps on `/p/{slug}`.
+
+   > **Where the text comes from — the open question #5447 was filed to settle.** Two candidates
+   > were on the table: a `Tenant` field of its own, or an excerpt of a designated content page.
+   > **It is a field**, on three grounds.
+   >
+   > *Canon symmetry.* `/p/{slug}`'s About row already reads `PractitionerProfile.Bio` — a
+   > profile field, rendered when set and absent when not. The two public pages are deliberately
+   > the same language (§*Purpose*); sourcing the studio's half from a different mechanism would
+   > make them speak two.
+   >
+   > *An excerpt would make the product guess.* Nothing designates a studio's About page today,
+   > and the only order this page has over a studio's pages is `UpdatedAt` descending
+   > (`PublicContentClient.ListPublishedPagesAsync`) — so "excerpt the first one" means a
+   > «Правила відвідування» edited yesterday becomes the studio's self-description. Introducing an
+   > explicit designation is itself a new stored value with an admin surface, so it buys none of
+   > the cheapness that made the excerpt attractive, and it spends it on a weaker guarantee. That
+   > is the same failure the Абонементи rule already refuses: the product making a claim on the
+   > studio's behalf from a value that does not mean what it is being read to mean (#3416).
+   >
+   > *An excerpt cannot be edited where it is read.* A studio changing what its front door says
+   > about it would be editing a content page's first paragraph to move a sentence on a different
+   > page — a coupling nobody can see from either end.
+   >
+   > What the field costs is stated plainly, because it is the argument's weak side: a new stored
+   > value, a migration, and an admin surface (Налаштування → Профіль). It buys a studio that
+   > has published nothing at all — the pre-booking-window case this epic keeps meeting — a front
+   > door that still says what it is.
+4. **Gallery** — the studio's own published images (drum), the same component as `/p/{slug}`.
+5. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
    and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
 
    > **Gated (#3745).** While `Tenant.BookingOpensAtUtc` is in the future, a row is not a link:
@@ -204,7 +248,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > No mark while the tenant's policy is unconfigured or disabled — same absence rule
    > `classes/spec.md` states. Gated rows (booking not yet open, above) still carry
    > it: the offer is informational, same posture the rest of this region takes.
-5. **Абонементи** (#3730) — the studio's **active** `MembershipPlan`s, one row each: name · what it
+6. **Абонементи** (#3730) — the studio's **active** `MembershipPlan`s, one row each: name · what it
    grants · price · a «Придбати» affordance, each row leading to `/s/{Slug}/buy/{PlanId}`. Placed
    directly after Розклад because the two are one question asked twice — the schedule says what a
    single visit costs, this says what coming regularly costs — and a visitor who has just read
@@ -272,7 +316,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > `MembershipGrantOnSettlementHandler`'s anchor with its own issue. Selling now against a
    > purchase-day window is the one option that should not be taken.
 
-6. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
+7. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
 
@@ -289,7 +333,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > the avatar (whose own label would be a single initial) stays decorative rather than a second,
    > redundant announcement. The row keeps its existing 44px minimum tap target — the avatar sits
    > inside it, not instead of it.
-7. **Сторінки** (#3720, extended #4085) — the studio's **published** Content Hub pages, one row each
+8. **Сторінки** (#3720, extended #4085) — the studio's **published** Content Hub pages, one row each
    (title only), leading to `/pages/{Slug}/{PageSlug}` — **and, filling whatever slots remain up to
    the region's bound, the studio's instructors' own published pages**, leading to
    `/p/{ActorSlug}/pages/{PageSlug}`. Last, because it answers *read more about us* — the question a
@@ -375,6 +419,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **tenant suspended / setup incomplete** | Same public 404, same mechanism. A suspended studio is not a broken page; it is a studio that is not there right now, and the visitor is not owed its operational state. |
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
 | **no published content pages** (#3720, extended #4085) | The **Сторінки** region does not render — no heading, no empty message — only when **both** sources resolve nothing: the studio has published no tenant page, **and** none of its Active-linked instructors has a published page of their own. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
+| **no About text** (#5447) | The **Про студію** region does not render — no heading, no empty message — when `Tenant.About` is unset. The same rule Сторінки and Абонементи follow, for the same reason: an empty "about us" announces a hole rather than filling one, and the page has nothing honest to put there. This is the ordinary state for every studio the day the field ships, so the region must degrade to nothing without disturbing the reading order around it. |
 | **no active membership plans** (#3730) | The **Абонементи** region does not render — no heading, no empty message, the same rule Сторінки follows and for a sharper version of the same reason. A studio with no plans on sale may be a studio that sells them at the desk, or one that does not sell them at all, and the page **cannot tell which**. «Абонемент оформлюється у студії» — #3642's own pre-feature copy — would be the product making a commercial claim on the studio's behalf that it has no field to check. Absence-of-a-value pressed into service as a meaning is the #3416 trap; the honest rendering of "we do not know" is to say nothing. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |
 | **booking not yet open, plans on sale (#3730)** | The Абонементи region renders in full — names, terms, prices — with no «Придбати» affordance and no row link, for the validity-window reason in *Page regions* above. Distinct from *no active membership plans*: there is something to sell and the studio is not open to sell it into yet. |

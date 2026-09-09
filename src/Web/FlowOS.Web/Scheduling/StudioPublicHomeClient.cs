@@ -54,7 +54,11 @@ public sealed record StudioPublicHome(
     // sites keep compiling) reads the same as a disabled policy — a tenant that never configured one, or
     // a construction site that never asked — GetTrialClassPolicyQuery's own remark: absence means no
     // offer, not "ask again".
-    TrialClassPolicyResult? Trial = null);
+    TrialClassPolicyResult? Trial = null,
+    // #5447 — the studio's own words about what this place is (`Tenant.About`). Null is the ordinary
+    // state and renders no region at all; appended with a default at the tail, per this file's own
+    // convention, so existing construction sites keep compiling.
+    string? About = null);
 
 public interface IStudioPublicHomeClient
 {
@@ -149,6 +153,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc,
             tenant.LogoRef,
-            trial);
+            trial,
+            tenant.About?.Text);
     }
 }

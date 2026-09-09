@@ -512,6 +512,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
                 IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true,
                 BillingContactEmail: BillingContactEmail));
 
+        public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)
         {
             SetBillingContactEmailCalled = true;
