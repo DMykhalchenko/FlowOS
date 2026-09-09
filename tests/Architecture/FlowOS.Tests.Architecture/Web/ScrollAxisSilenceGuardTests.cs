@@ -8,10 +8,14 @@ namespace FlowOS.Tests.Architecture.Web;
 // SILENCE, not any particular value — this guard requires every such rule to state its horizontal
 // axis explicitly, so the next reader sees a decision instead of a browser default.
 //
-// #5475 fixed the one reported instance (DisciplineMultiSelect's `.dms-rows`) via its own
-// component-scoped guard (`DisciplineMultiSelectPanelWidthGuardTests`), landing in a separate,
-// not-yet-merged PR. `.dms-rows` stays a declared exception here until that PR merges, at which point
-// it satisfies this rule too and the exception can be deleted rather than renewed.
+// #5482 — THIS GUARD HAS NO EXCEPTION LIST, deliberately. It shipped with one entry
+// (`DisciplineMultiSelect.razor.css`, pending #5478's component-scoped fix), and #5478 had in fact
+// already merged when this guard landed — so the exception was stale on arrival and nobody could see
+// it, because a skipped file and a clean file report identically. It was also keyed on the FILE, not
+// the rule, so it silently excluded every future one-axis rule in that file too. If a surface really
+// must scroll both ways, it says `overflow: auto` and this guard is satisfied by the rule itself;
+// there is no case left that needs an allowlist. Do not reintroduce one — an exception that outlives
+// its reason turns a green guard into an unexamined surface, which is the decay #5476 exists to stop.
 public sealed class ScrollAxisSilenceGuardTests
 {
     private static readonly Regex OverflowYAutoOrScroll =
@@ -24,12 +28,6 @@ public sealed class ScrollAxisSilenceGuardTests
     // Only `hidden`/`clip` actually declare "this axis does not scroll" (#5478's own convention).
     private static readonly Regex OverflowXDecided =
         new(@"overflow-x\s*:\s*(hidden|clip)\b", RegexOptions.Compiled);
-
-    // Pending FlowOS#5478 (fixes `.dms-rows` under its own component-scoped guard).
-    private static readonly string[] DeclaredExceptions =
-    [
-        "DisciplineMultiSelect.razor.css",
-    ];
 
     [Fact]
     public void EveryOneAxisScrollBox_DeclaresItsHorizontalOverflowExplicitly()
@@ -44,10 +42,6 @@ public sealed class ScrollAxisSilenceGuardTests
 
         foreach (var file in cssFiles)
         {
-            var fileName = Path.GetFileName(file);
-            if (DeclaredExceptions.Contains(fileName))
-                continue;
-
             var css = StripComments(File.ReadAllText(file));
             foreach (var block in ExtractRuleBlocks(css))
             {
