@@ -192,6 +192,47 @@ public class SeedingTests
         Assert.Equal(1, scenario.Calls);
     }
 
+    // #5353 — ReferenceSyntezScenario.FailFast must stay true: it is the one thing that turns
+    // ReferenceTenantOptions.Required's documented "fail loudly" intent back on, past SeedRunner's
+    // default swallow. A regression here would silently reopen the bug this issue is about.
+    [Fact]
+    public void ReferenceSyntezScenario_IsFailFast()
+        => Assert.True(new ReferenceSyntezScenario().FailFast);
+
+    // The control: an ordinary scenario stays resilient by default, so most fixtures keep the
+    // behaviour this file already tests above (one failing does not stop the rest).
+    [Fact]
+    public void ISeedScenario_DefaultFailFast_IsFalse()
+        => Assert.False(new RecordingScenario("content-hub-showcase").FailFast);
+
+    [Fact]
+    public async Task SeedRunner_FailFastScenarioThrows_AbortsRemainingScenarios()
+    {
+        var failing = new ThrowingScenario("reference-syntez", failFast: true);
+        var next = new RecordingScenario("demo-bookable-stand");
+        var runner = new SeedRunner([failing, next], NullLogger<SeedRunner>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runner.RunAsync("Staging", "reference", EmptyProvider(), CancellationToken.None));
+
+        Assert.Equal(0, next.Calls);
+    }
+
+    // The control for the test above: a non-fail-fast scenario throwing must still be swallowed and
+    // the run must still complete, exactly as it did before #5353 — only fail-fast scenarios change.
+    [Fact]
+    public async Task SeedRunner_NonFailFastScenarioThrows_RunsRemainingScenariosAndCompletes()
+    {
+        var failing = new ThrowingScenario("demo-bookable-stand", failFast: false);
+        var next = new RecordingScenario("content-hub-showcase");
+        var runner = new SeedRunner([failing, next], NullLogger<SeedRunner>.Instance);
+
+        var ex = await Record.ExceptionAsync(
+            () => runner.RunAsync("Staging", "multi-tenant", EmptyProvider(), CancellationToken.None));
+
+        Assert.Null(ex);
+    }
+
     private static IServiceProvider EmptyProvider() => new ServiceCollection().BuildServiceProvider();
 
     private sealed class RecordingScenario(string name) : ISeedScenario
@@ -203,5 +244,13 @@ public class SeedingTests
             Calls++;
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class ThrowingScenario(string name, bool failFast) : ISeedScenario
+    {
+        public string Name { get; } = name;
+        public bool FailFast { get; } = failFast;
+        public Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+            => throw new InvalidOperationException($"{name} seed: boom");
     }
 }

@@ -70,9 +70,19 @@ internal sealed class SeedRunner
             {
                 await scenario.SeedAsync(services, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!scenario.FailFast)
             {
                 _logger.LogError(ex, "Seed scenario '{Scenario}' failed; remaining scenarios will still run.", name);
+            }
+            catch (Exception ex)
+            {
+                // #5353 — a fail-fast scenario failing means the profile that explicitly named it cannot
+                // deliver what it promised. Logged at Error (same level the swallowed path used, so a
+                // reader grepping for it finds it either way) and rethrown: on staging, where no
+                // log-based alerting exists to catch the swallowed version, a loud boot failure is the
+                // only way this ever reaches anyone.
+                _logger.LogError(ex, "Seed scenario '{Scenario}' failed and is fail-fast; aborting the seed run.", name);
+                throw;
             }
         }
 
