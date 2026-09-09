@@ -283,14 +283,27 @@ remain correct for fills and hairlines and are wrong here.
 | State | Behaviour |
 |---|---|
 | **initial loading** | Row skeletons at the final row height — the filter bar is already interactive above them (zero layout shift when results land). |
-| **ready** | A window-honest result count (`.pd-count`, see *Result count* below), then result rows — each carrying its own avatar (*Row avatar* below) — newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. |
+| **ready** | Result rows — each carrying its own avatar (*Row avatar* below) — in newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. A window-honest result count precedes them as a **visually-hidden** screen-reader announcement only (`.pd-count.sr-only`, see *Result count* below; the visible line was retired by #5489). |
 | **empty (no filter)** | "No practitioners have published a profile yet." No action offered — a visitor cannot fix this. |
 | **empty (filtered)** | "No practitioners match this filter." + a **Clear filter** key, which is the one relevant next move. Distinct copy from the unfiltered case: the two are different facts about the world. |
 | **error** | Inline message + **Try again** (re-runs the same query); the filter bar stays usable. |
 | **background refresh** | Re-filtering swaps rows without a full skeleton flash: skeletons only on first load. |
 | **unauthorized / forbidden / tenant** | N/A — the surface is anonymous and platform-scoped. Stating this is the point; a public page with a 403 branch is a page someone mis-scoped. |
 
-## Result count (#4965)
+## Result count (#4965, ~~visible~~ retired #5489)
+
+> **RETIRED as a VISIBLE line (owner ruling, 2026-09-09, #5489).** «6 викладачів» above the list does
+> not earn its place at the top of the page — that is the whole reason, and it is sufficient. Nothing
+> below was found wrong: #4965's window-honest reasoning is intact and is why the **announcement**
+> survives. The count is no longer rendered as visible text; it remains as a **visually-hidden
+> `aria-live` region** (`.sr-only`), because the two audiences are not in the same position — a sighted
+> visitor sees the rows change under a filter, while for a screen-reader user that change is otherwise
+> **silent**. Deleting the element outright would have been an accessibility regression wearing the
+> costume of a tidy-up. `Directory.Count.*` / `Directory.CountAtLeast.*` and the plural helper stay in
+> use, unchanged.
+>
+> A visible total is not what returns if this is revisited: `SearchPractitionersAsync` reads
+> `pageSize+1` and has no total-count query, so any exact "N results" figure needs that query first.
 
 **Decision: window-honest, not a total.** `SearchPractitionersAsync` deliberately reads `pageSize+1`
 to answer "is there more?" without a total-count read (*Domain grounding* above) — adding one to
@@ -303,9 +316,10 @@ disclaims. So the ready state states what it actually knows:
 - **The window is overfull** (`_hasMore == true`): `Directory.CountAtLeast.*`, an explicit "N+"
   (e.g. "24+ practitioners") — a lower bound, stated as one, never rounded up into a false total.
 
-Rendered as `.pd-count`, one line above the result rows, in the **Practitioners** section only —
-`aria-live="polite"` so a re-filter's new count is announced the same way the row swap already is
-(*Required states* → background refresh). Plural-correct for both locales via the shared Slavic
+Rendered in the **Practitioners** section only, as a **visually-hidden** (`.sr-only`) `aria-live="polite"`
+region ahead of the result rows — ~~one visible line above the result rows~~ (#5489, above) — so a
+re-filter's new count is announced the same way the row swap already is (*Required states* →
+background refresh). Plural-correct for both locales via the shared Slavic
 three-form helper (`ProfileMetaFormatter.Plural`, already used by the Profile hero and Discover's
 `PractitionerDetail`) rather than a second copy of the one/few/many rule.
 
