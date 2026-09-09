@@ -843,7 +843,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
     .AddDbContextCheck<LeasingDbContext>("leasing-db", tags: ["ready", "deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"])
-    .AddCheck<FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck>("platform-telegram-webhook", tags: ["deep"])
+    .AddCheck<FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck>(
+        FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck.CheckName, tags: ["deep"])
     .AddCheck<FlowOS.Web.Legal.LegalDocumentPublicationHealthCheck>("legal-document-publication", tags: ["deep"]);
 
 var app = builder.Build();

@@ -18,7 +18,20 @@ namespace FlowOS.Modules.Telegram.Infrastructure;
 /// check would not have caught that.
 public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
 {
-    private const string CacheKey = "platform_telegram_webhook_health";
+    /// The name this check is registered under (`Program.cs`) — shared so <see
+    /// cref="PlatformTelegramWebhookMonitorWorker"/> can ask <c>HealthCheckService</c> for this one entry
+    /// by name rather than duplicating the literal. <c>AddCheck&lt;T&gt;</c> does not make T resolvable
+    /// via plain <c>GetService&lt;T&gt;</c> — only via the health check pipeline — so the worker goes
+    /// through <c>HealthCheckService</c> rather than injecting this type directly (#5430).
+    public const string CheckName = "platform-telegram-webhook";
+
+    internal const string CacheKey = "platform_telegram_webhook_health";
+
+    /// <summary>
+    /// #5430 — when the queue first became non-empty, tracked ACROSS calls (unlike <see cref="CacheKey"/>,
+    /// which is a 60s throttle on the Telegram API call itself). Cleared the moment the queue drains.
+    /// </summary>
+    internal const string PendingSinceCacheKey = "platform_telegram_webhook_pending_since";
 
     /// <summary>
     /// #5419 — how long a delivery error may be in the past and still count as "now". Telegram retries a
@@ -103,13 +116,35 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
                 $"Platform bot webhook points at {snapshot.Url}, expected {expectedUrl}");
         }
 
+        // #5430 — track how long the queue has stayed non-empty, independent of the 60s API-call
+        // throttle above: a stall that outlasts RecentErrorWindow makes LastErrorDate go stale even
+        // though nothing has actually recovered, and reading only the most recent sample let a stalled
+        // queue read Healthy for as long as the stall ran (#5419's own control test codified this gap
+        // rather than covering it). Cleared the instant the queue drains, so an ordinary backlog that
+        // comes and goes never accumulates a false "since".
+        DateTimeOffset? pendingSince = null;
+        if (snapshot.PendingUpdateCount > 0)
+        {
+            if (!_cache.TryGetValue(PendingSinceCacheKey, out DateTimeOffset since))
+            {
+                since = _clock.GetUtcNow();
+                _cache.Set(PendingSinceCacheKey, since);
+            }
+
+            pendingSince = since;
+        }
+        else
+        {
+            _cache.Remove(PendingSinceCacheKey);
+        }
+
         // #5419 — registered, correct, and completely stalled is a real state, and it is the one that
         // took every Telegram door down while every instrument reported healthy. The two fields are
         // required TOGETHER and neither is sufficient alone: a queue with items and no recent error is
         // draining normally, and a recent error with an empty queue is a blip that already cleared.
         // Both at once is Telegram trying, failing, and not getting past it — and because delivery is
         // ordered, that one update is holding back every later one, from everyone.
-        if (IsDeliveryStalled(snapshot))
+        if (IsDeliveryStalled(snapshot, pendingSince))
         {
             return HealthCheckResult.Degraded(
                 $"Platform bot webhook is registered but delivery is stalled: {snapshot.PendingUpdateCount} "
@@ -120,8 +155,26 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
         return HealthCheckResult.Healthy();
     }
 
-    internal bool IsDeliveryStalled(WebhookSnapshot snapshot)
-        => snapshot.PendingUpdateCount > 0
-           && snapshot.LastErrorDate is { } lastError
-           && _clock.GetUtcNow() - new DateTimeOffset(lastError, TimeSpan.Zero) <= RecentErrorWindow;
+    internal bool IsDeliveryStalled(WebhookSnapshot snapshot, DateTimeOffset? pendingSince)
+    {
+        if (snapshot.PendingUpdateCount <= 0)
+            return false;
+
+        // Fast signal: a fresh delivery error alongside a non-empty queue.
+        // #5430 — `LastErrorDate` arrives from Telegram.Bot as a bare `DateTime`. Its `Kind` is `Utc`
+        // with the client version in use today, but nothing here is entitled to assume that stays true:
+        // `new DateTimeOffset(DateTime)` throws for `Kind == Local`, and the try/catch above wraps only
+        // the API call, not this comparison — so a serializer change would turn a reliability check into
+        // an unhandled failure. `SpecifyKind` removes the dependency at no cost.
+        if (snapshot.LastErrorDate is { } lastError)
+        {
+            var lastErrorUtc = new DateTimeOffset(DateTime.SpecifyKind(lastError, DateTimeKind.Utc));
+            if (_clock.GetUtcNow() - lastErrorUtc <= RecentErrorWindow)
+                return true;
+        }
+
+        // Slow signal: the queue has stayed non-empty longer than a normal backlog ever takes to drain,
+        // even though the most recent sample's error has gone stale — the case #5430 found unhandled.
+        return pendingSince is { } since && _clock.GetUtcNow() - since > RecentErrorWindow;
+    }
 }

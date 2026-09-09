@@ -70,6 +70,27 @@ reaches the Aspire dashboard with no further wiring):
 without a heartbeat — checked twice over, once from the real composition root and once from the types,
 because a conditionally-registered hosted service is absent from the first population.
 
+## A `deep` check needs an active reader, not just a route (#5430)
+
+A `deep`-tagged check is computed only when something calls `/health/deep`. Prod deliberately never
+scrapes it (see *Exposure and Security* above), so a check registered there and nowhere else is
+computed by nobody: `PlatformTelegramWebhookHealthCheck` (#5419) reported a real, ongoing Telegram
+delivery stall correctly for months, and nothing in prod ever read the answer.
+
+Tagging such a check `ready` is not automatically the fix — a degraded third-party integration
+should not usually fail the whole readiness probe and pull the instance out of rotation. Where that
+tradeoff is wrong, give the check its own clock instead: a small `PeriodicWorker` (see *Background
+Worker Liveness* above) that calls `HealthCheckService.CheckHealthAsync` for that one check by name
+and **throws** when it is not `Healthy`. `PeriodicWorker.TickAsync` already logs a failing tick at
+`Error`, which the prod Loki rule matching a literal `"@l":"Error"` substring already reads — so the
+signal reaches an active consumer with no new alerting infrastructure.
+`PlatformTelegramWebhookMonitorWorker` is the first instance of this shape.
+
+One DI trap this pattern runs into: `AddCheck<T>()` does **not** make `T` resolvable via a plain
+`GetService<T>()` — only the health-check pipeline can construct it. A worker that wants to reuse an
+existing check must go through `HealthCheckService.CheckHealthAsync(predicate, ct)` and read the named
+entry out of the `HealthReport`, not inject the check type into its own constructor.
+
 ## Migration State (#4975)
 
 `/health/migrations` answers one question: **does the running image carry migrations the database has
