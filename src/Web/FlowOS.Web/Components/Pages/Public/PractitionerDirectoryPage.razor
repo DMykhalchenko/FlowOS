@@ -112,7 +112,12 @@
         @* #4965 — window-honest, not a total: SearchPractitionersAsync reads pageSize+1 to answer
            "is there more" and has no total-count read (spec.md → Result count). Exact count when the
            window holds everything; "N+" when more exist beyond it. *@
-        <p class="pd-count" aria-live="polite">@ResultCountText</p>
+        @* #5489 — the count is no longer SEEN (owner ruling: it does not earn its place at the top of
+           the page), but it is still ANNOUNCED. A sighted visitor watches the rows change under a
+           filter; for a screen-reader user that change is otherwise silent, so deleting the element
+           outright would have been an accessibility regression wearing the costume of a tidy-up.
+           #4965's window-honest wording is unchanged and is exactly what gets announced. *@
+        <p class="pd-count sr-only" aria-live="polite">@ResultCountText</p>
         @foreach (var practitioner in _results)
         {
             @* #5455 — the row's own 36px FlowAvatar (component-canon §7), same decorative-and-linked

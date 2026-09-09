@@ -70,6 +70,31 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].GetAttribute("href"));
     }
 
+    // #5489 — the owner retired the VISIBLE count («6 викладачів» does not earn the top of the page),
+    // but not the ANNOUNCEMENT: a sighted visitor watches rows change under a filter, while for a
+    // screen-reader user that change is otherwise silent. Both halves are asserted here because each
+    // one alone is satisfied by the wrong outcome — "`.pd-count` exists" passes if it is visible again,
+    // and "`.pd-count` is not visible" passes if it was deleted outright, which is the accessibility
+    // regression this element exists to prevent. #4965's window-honest wording is what gets announced.
+    [Fact]
+    public void ResultCount_IsAnnouncedToScreenReaders_ButNotSeen()
+    {
+        _discover.Results =
+        [
+            Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood")),
+            Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
+        ];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
+
+        var count = cut.Find(".pd-count");
+        Assert.Contains("sr-only", count.ClassList);
+        Assert.Equal("polite", count.GetAttribute("aria-live"));
+        Assert.Contains("2", count.TextContent);
+    }
+
     // #5455 — the row's own avatar, resolved through IPersonAvatarClient by actor id (the same seam
     // PractitionerPublicProfilePage already uses), never a query per row. Two practitioners in the
     // same render, one per direction (same shape as StudioPublicHomePageTests'

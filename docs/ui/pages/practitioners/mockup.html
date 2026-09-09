@@ -83,7 +83,8 @@ body { margin:0; font-family: var(--sans); }
 .pd-skel-bar--sm { width:28%; height:10px; margin:0; }
 .pd-note { color:var(--sumi-2); font-size:var(--text-sm); }
 /* Result count (#4965) — window-honest, not a total: see spec.md § Result count. */
-.pd-count { margin:0 0 12px; color:var(--sumi-2); font-size:var(--text-sm); }
+/* #5489 — the visible count is retired (owner ruling). It survives only as a visually-hidden
+   aria-live announcement in the app; a mockup shows what is SEEN, so it shows nothing here. */
 .pd-key { background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; min-height:44px; padding:0; }
 
 /* Studios section (#3610) — its own heading + rows, no filter, no discipline tags. */
@@ -135,7 +136,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">24+ practitioners</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -210,7 +210,6 @@ body { margin:0; font-family: var(--sans); }
         </button>
         <button class="pd-clear">Clear</button>
       </div>
-      <p class="pd-count">2 practitioners</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -265,7 +264,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -445,7 +443,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -481,7 +478,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -522,7 +518,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
@@ -556,7 +551,6 @@ body { margin:0; font-family: var(--sans); }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
-      <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
         <span class="pd-row-av" aria-hidden="true">O</span>
         <span class="pd-row-body">
