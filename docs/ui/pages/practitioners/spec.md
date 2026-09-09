@@ -158,6 +158,18 @@ the vocabulary must not face an empty page demanding a choice. The page's own `.
 `DisciplineMultiSelect`'s own select-all checkbox additionally offers "select every discipline"
 explicitly, a distinct action from clearing back to the implicit "show everything" state.
 
+**The filter row wraps, and the control is bounded, not full-width (FlowOS#5475).** `.pd-filter` is a
+flex row holding the select and `.pd-clear`, and the select had **no width of its own** — so as a flex
+item it sized to `max-content`, whose widest line is the uppercase label `ФІЛЬТР ЗА ДИСЦИПЛІНОЮ` rather
+than its value. The panel is pinned to that root, so it opened **152px wide on every viewport** —
+narrower than its own option rows, showing 37 disciplines through a 140px window with a scrollbar on
+both axes. The floor width now lives on the component (`min-width: min(280px, 100%)`, component-canon
+§2), which is the only place that can hold it for every call site. Two consequences are this page's:
+the select is **280px, not the row's full 600px** — the proportion rule's own answer for a
+single-value trigger — and `.pd-filter` carries `flex-wrap: wrap`, because at 390px a 280px select and
+the clear button no longer share a line. The clear button drops below rather than forcing a horizontal
+scroll on the page (measured: `documentElement` 390→390 with the filter active).
+
 The component's internal search filters the **loaded taxonomy client-side** (37 static entries, not a
 network call), which is a different thing from the practitioner search itself: `SearchPractitionersQuery`
 still has no free-text name predicate, so there remains no way to search practitioners *by name* — only

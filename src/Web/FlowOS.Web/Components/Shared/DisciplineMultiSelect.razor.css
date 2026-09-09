@@ -7,6 +7,14 @@
 
 .dms {
     position: relative;
+
+    /* FlowOS#5475 — a floor width, because this control has no width of its own and the panel is pinned
+       `left:0;right:0` to this root. Placed as a FLEX item (PractitionerDirectoryPage's .pd-filter) it
+       sizes to max-content, and its widest line is not the trigger's value but the uppercase .dms-label
+       above it: that shipped as a 152px panel listing 37 disciplines through a 140px window, on 1280,
+       1440 and 390 alike. A panel may never be narrower than one of its own option rows (canon §2). The
+       `100%` half keeps the floor from overflowing a container narrower than 280px. */
+    min-width: min(280px, 100%);
 }
 
 /* ── Trigger (Dropdown mode) — §2 Select: line + chevron, small label above, no box ── */
@@ -186,6 +194,11 @@
 
 .dms-rows {
     overflow-y: auto;
+
+    /* FlowOS#5475 — stated, not inherited. CSS computes an unspecified overflow axis from `visible` to
+       `auto` as soon as the other one is not `visible`, so the horizontal scrollbar this panel shipped
+       with was authored nowhere. A name too long for the row wraps (.dms-name below) instead. */
+    overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }
@@ -222,6 +235,12 @@
 
 .dms-name {
     flex: 1;
+
+    /* FlowOS#5475 — a flex item's `min-width: auto` floors it at min-content (the longest word), which
+       would push the row wider than the panel and reopen the horizontal scroll the rule above closes.
+       Released here so an over-long discipline name wraps within the row rather than clipping. */
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .dms-row.dms-on .dms-name {
