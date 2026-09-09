@@ -26,13 +26,33 @@
     margin: 4px 0 0;
 }
 
-/* Location filter (#3888) — sits ABOVE .pd-filter: it narrows BOTH sections, the discipline chips
-   below narrow Practitioners only. Reuses .pd-chip verbatim, no element colour applies. */
+/* #5488 — the shared row for both filters (docs/ui/pages/practitioners/spec.md → Filter bar). Plain
+   flex-wrap, no explicit breakpoint: the two share a line whenever their real rendered content fits
+   (desktop, today's 4 localities) and fall back to stacked whenever it doesn't (measured: 390px, where
+   `.pd-filter`'s own 280px floor alone already exceeds the 350px content column). Wrapping is what
+   "degrade by wrapping, not by squeezing" (the issue's own words) means in practice — neither child is
+   ever shrunk below its own floor. */
+.pd-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+
+    /* flex-start, not center: .pd-filter can grow taller than .pd-location on its own (its Clear
+       button wrapping below `.dms`, see below) — centering would then float the shorter location row
+       toward that taller block's midpoint instead of keeping both controls level at the top. */
+    align-items: flex-start;
+    column-gap: 16px;
+    row-gap: 12px;
+    margin: 0 0 24px;
+}
+
+/* Location filter (#3888) — sits ABOVE .pd-filter on narrow widths, BESIDE it from desktop up (#5488):
+   it narrows BOTH sections, the discipline chips narrow Practitioners only. Reuses .pd-chip verbatim,
+   no element colour applies. Own margin now lives on .pd-filterbar. */
 .pd-location {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 0 0 20px;
+    margin: 0;
 }
 
 /* #4118 — the discipline filter is DisciplineMultiSelect (Dropdown mode), superseding #4007's
@@ -41,12 +61,24 @@
    dimensions (discipline + locality) in one action, which is a page-level affordance the component
    itself has no reason to know about. */
 .pd-filter {
-    margin: 0 0 24px;
+    margin: 0;
     display: flex;
 
-    /* FlowOS#5475 — the select now carries a 280px floor width (canon §2), which at 390px leaves the
-       clear button no room beside it on one line. It drops below instead of forcing a horizontal scroll
-       on the page; on desktop the row is unchanged, both still fit. */
+    /* FlowOS#5475's floor (component-canon §2's `min-width: min(280px, 100%)`, on `.dms` itself) is
+       repeated here, on `.pd-filter`. #5488 made this necessary, not redundant: once `.pd-filter` is a
+       flex ITEM of `.pd-filterbar` rather than a full-width block, its own width becomes content-based
+       (indefinite) for as long as the flex layout hasn't settled it — and `.dms`'s `100%` term can only
+       resolve against a DEFINITE parent width. Against an indefinite one it silently drops out of the
+       min(), so `.dms` collapsed to its unfloored ~152px (measured live, not assumed from the CSS —
+       see spec.md → Filter bar). Floor `.pd-filter` itself with the same expression and the dependency
+       resolves the other way: `.pd-filter`'s own width becomes definite first, so `.dms`'s `100%`
+       against IT is no longer indefinite either.
+       FlowOS#5475's own consequence still holds beneath this one: the select carries its 280px floor
+       and the clear button wraps below it (not beside) whenever the two together don't fit the room
+       left over after the locality row — at 390px as before, but now also at 1440/1280 once a filter
+       is active (the locality row already spends most of the shared 600px there). Deliberate, not a
+       regression of #5475 — see spec.md → Filter bar. */
+    min-width: min(280px, 100%);
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;

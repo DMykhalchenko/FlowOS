@@ -12,9 +12,13 @@
      earlier defer-not-migrate ruling.
      Location filter added #3888 — a single-select chip row, offered ONLY from localities that already
      have a listable studio (never a free-text field or a geolocation prompt): the option list itself
-     is the "no empty-result city" guarantee. Applies to BOTH sections — it sits above the
-     discipline-only filter, not inside it, because the discipline chips narrow Practitioners alone
-     while location narrows the whole catalog (spec.md → Location filter). -->
+     is the "no empty-result city" guarantee. Applies to BOTH sections — it sits above (from desktop up:
+     beside, #5488) the discipline-only filter, not inside it, because the discipline chips narrow
+     Practitioners alone while location narrows the whole catalog (spec.md → Location filter).
+     Filter bar added #5488 — .pd-location and .pd-filter now share one .pd-filterbar row (plain
+     flex-wrap, no breakpoint) instead of stacking unconditionally: they share a line wherever the two
+     controls' real content fits (desktop) and fall back to stacked wherever it doesn't (390px). See
+     spec.md → Filter bar. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -36,10 +40,17 @@ body { margin:0; font-family: var(--sans); }
 .pd-title { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
 .pd-sub { color:var(--sumi-2); font-size:var(--text-sm); margin:4px 0 0; }
 
+/* #5488 — the shared row for both filters (spec.md → Filter bar): plain flex-wrap, no breakpoint, so
+   the two share a line whenever their real content fits and fall back to stacked whenever it doesn't
+   (measured live: 390px today). */
+.pd-filterbar { display:flex; flex-wrap:wrap; align-items:flex-start; column-gap:16px; row-gap:12px; margin:0 0 24px; }
+
 /* Filter — DisciplineMultiSelect, Dropdown mode (FlowOS#4118; see ../../components/DisciplineMultiSelect
    for the open-panel detail — checkbox rows + element-identity dots, this page only shows the closed
-   trigger). Reverses #4110's earlier defer-not-migrate ruling. */
-.pd-filter { margin:0 0 24px; display:flex; align-items:center; gap:12px; }
+   trigger). Reverses #4110's earlier defer-not-migrate ruling. Own bottom margin now lives on
+   .pd-filterbar (#5488); min-width repeats DisciplineMultiSelect's own 280px floor (component-canon §2,
+   FlowOS#5475) because .pd-filter's width is content-based once it is a flex item of .pd-filterbar. */
+.pd-filter { margin:0; min-width:min(280px, 100%); display:flex; align-items:center; gap:12px; }
 .dms-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--sumi-3); display:block; margin-bottom:4px; }
 .dms-trigger { display:flex; align-items:center; gap:8px; background:none; border:none; border-bottom:1px solid var(--line); padding:6px 2px 8px; font-family:inherit; font-size:15px; color:var(--sumi-3); cursor:pointer; }
 .dms-trigger svg { width:16px; height:16px; stroke:var(--sumi-3); stroke-width:2; flex-shrink:0; }
@@ -51,9 +62,10 @@ body { margin:0; font-family: var(--sans); }
 .pd-clear { min-height:44px; background:none; border:0; color:var(--sumi-2); font:13px var(--sans); cursor:pointer; padding:0 4px; }
 
 /* Location filter (#3888) — single-select, no search (a small, real-values-only option list needs
-   none). Sits ABOVE .pd-filter: it narrows both sections, the discipline chips narrow Practitioners
-   only. Reuses .pd-chip verbatim — no element colour applies to a locality. */
-.pd-location { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+   none). Sits ABOVE .pd-filter on narrow widths, BESIDE it from desktop up (#5488): it narrows both
+   sections, the discipline chips narrow Practitioners only. Reuses .pd-chip verbatim — no element
+   colour applies to a locality. Own bottom margin now lives on .pd-filterbar. */
+.pd-location { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
 
 /* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
 .pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
@@ -119,17 +131,19 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- READY — landing state: nothing selected, everything listed. -->
     <div class="state-panel is-active" data-state="ready">
-      <div class="pd-location" role="group" aria-label="Filter by location">
-        <button class="pd-chip" aria-pressed="false">Kyiv</button>
-        <button class="pd-chip" aria-pressed="false">Lviv</button>
-        <button class="pd-chip" aria-pressed="false">Odesa</button>
-      </div>
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-location" role="group" aria-label="Filter by location">
+          <button class="pd-chip" aria-pressed="false">Kyiv</button>
+          <button class="pd-chip" aria-pressed="false">Lviv</button>
+          <button class="pd-chip" aria-pressed="false">Odesa</button>
+        </div>
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">24+ practitioners</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -187,13 +201,15 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- FILTERED — disciplines selected directly, flat, no element tier. URL: ?disciplines=Vinyasa,Flow -->
     <div class="state-panel" data-state="filtered">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger has-val" type="button">
-          <span class="val">2 selected</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button class="pd-clear">Clear</button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger has-val" type="button">
+            <span class="val">2 selected</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <button class="pd-clear">Clear</button>
+        </div>
       </div>
       <p class="pd-count">2 practitioners</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -238,17 +254,19 @@ body { margin:0; font-family: var(--sans); }
          ?locality=Kyiv. No discipline filter combined here on purpose: the two dimensions compose
          (URL carries both when both are set), this panel isolates the location half. -->
     <div class="state-panel" data-state="locationfiltered">
-      <div class="pd-location" role="group" aria-label="Filter by location">
-        <button class="pd-chip" aria-pressed="true">Kyiv</button>
-        <button class="pd-chip" aria-pressed="false">Lviv</button>
-        <button class="pd-chip" aria-pressed="false">Odesa</button>
-      </div>
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-location" role="group" aria-label="Filter by location">
+          <button class="pd-chip" aria-pressed="true">Kyiv</button>
+          <button class="pd-chip" aria-pressed="false">Lviv</button>
+          <button class="pd-chip" aria-pressed="false">Odesa</button>
+        </div>
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -280,12 +298,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- INITIAL LOADING — filter bar already live above skeletons at the final row height. -->
     <div class="state-panel" data-state="loading">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <div aria-busy="true">
         <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
@@ -318,12 +338,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- EMPTY, NO FILTER — nothing the visitor can do about it, so nothing is offered. -->
     <div class="state-panel" data-state="empty">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-note">No practitioners have published a profile yet.</p>
 
@@ -352,13 +374,15 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- EMPTY, FILTERED — a different fact about the world, and one the visitor CAN act on. -->
     <div class="state-panel" data-state="emptyfiltered">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger has-val" type="button">
-          <span class="val">Qigong</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button class="pd-clear">Clear</button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger has-val" type="button">
+            <span class="val">Qigong</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <button class="pd-clear">Clear</button>
+        </div>
       </div>
       <p class="pd-note">No practitioners match this filter.</p>
       <button class="pd-key">Clear filter</button>
@@ -388,12 +412,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- ERROR — filter bar stays usable; the key re-runs the same query. -->
     <div class="state-panel" data-state="error">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-note" role="alert">Could not load practitioners just now.</p>
       <button class="pd-key">Try again</button>
@@ -423,12 +449,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- STUDIOS: INITIAL LOADING (#3610) — practitioners already loaded (ready), studios independently loading. -->
     <div class="state-panel" data-state="studiosloading">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -459,12 +487,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- STUDIOS: EMPTY (#3610) — one empty state, no filter exists on this section. -->
     <div class="state-panel" data-state="studiosempty">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -495,17 +525,19 @@ body { margin:0; font-family: var(--sans); }
          still needs its own honest copy + Clear key, matching Practitioners' filtered/unfiltered
          split, rather than silently reusing the unfiltered "no studios at all" message. -->
     <div class="state-panel" data-state="studiosemptyfiltered">
-      <div class="pd-location" role="group" aria-label="Filter by location">
-        <button class="pd-chip" aria-pressed="true">Odesa</button>
-        <button class="pd-chip" aria-pressed="false">Kyiv</button>
-        <button class="pd-chip" aria-pressed="false">Lviv</button>
-      </div>
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-location" role="group" aria-label="Filter by location">
+          <button class="pd-chip" aria-pressed="true">Odesa</button>
+          <button class="pd-chip" aria-pressed="false">Kyiv</button>
+          <button class="pd-chip" aria-pressed="false">Lviv</button>
+        </div>
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
@@ -534,12 +566,14 @@ body { margin:0; font-family: var(--sans); }
 
     <!-- STUDIOS: ERROR (#3610) — independent of the Practitioners error state above. -->
     <div class="state-panel" data-state="studioserror">
-      <div class="pd-filter">
-        <span class="dms-label">Discipline</span>
-        <button class="dms-trigger" type="button">
-          <span class="val">Filter by discipline</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <div class="pd-filterbar">
+        <div class="pd-filter">
+          <span class="dms-label">Discipline</span>
+          <button class="dms-trigger" type="button">
+            <span class="val">Filter by discipline</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
       <p class="pd-count">1 practitioner</p>
       <a class="pd-row pd-row--person" href="/p/olena-kravets">
