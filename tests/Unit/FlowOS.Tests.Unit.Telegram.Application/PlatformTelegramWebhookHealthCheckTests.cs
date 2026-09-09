@@ -35,6 +35,9 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
     }
 
     private PlatformTelegramWebhookHealthCheck CheckSeeing(int pending, DateTime? lastErrorUtc)
+        => CheckSeeingAt(Now, pending, lastErrorUtc);
+
+    private PlatformTelegramWebhookHealthCheck CheckSeeingAt(DateTimeOffset now, int pending, DateTime? lastErrorUtc)
     {
         var botClient = Substitute.For<ITelegramBotClient>();
         botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
@@ -45,7 +48,7 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
                 LastErrorDate = lastErrorUtc,
                 LastErrorMessage = lastErrorUtc is null ? null : "Wrong response from the webhook: 422 Unprocessable Entity",
             });
-        return BuildCheck(_ => botClient, ClockAt(Now));
+        return BuildCheck(_ => botClient, ClockAt(now));
     }
 
     private static IConfiguration ConfigurationWithBaseUrl(string? baseUrl)
@@ -221,5 +224,65 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
         var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
 
         Assert.Equal(HealthStatus.Healthy, result.Status);
+    }
+
+    /// #5430 — a stall that outlives RecentErrorWindow makes the most recent sample's error look stale
+    /// even though the queue never drained; only remembering "pending since" across polls still catches
+    /// this. Reproduces the exact gap the previous control test (`_older_than_the_window`) codified.
+    [Fact]
+    public async Task Returns_Degraded_when_the_queue_has_stayed_pending_longer_than_the_window_even_with_a_stale_error()
+    {
+        var staleError = Now.AddMinutes(-1).UtcDateTime;
+
+        var firstPoll = CheckSeeingAt(Now, pending: 3, lastErrorUtc: staleError);
+        var firstResult = await firstPoll.CheckAsync(BotToken, ExpectedUrl, default);
+        Assert.Equal(HealthStatus.Degraded, firstResult.Status);
+
+        // Force a fresh API poll, as would naturally happen once the 60s throttle cache expires.
+        _cache.Remove(PlatformTelegramWebhookHealthCheck.CacheKey);
+
+        var laterNow = Now.Add(PlatformTelegramWebhookHealthCheck.RecentErrorWindow).AddMinutes(1);
+        var secondPoll = CheckSeeingAt(laterNow, pending: 3, lastErrorUtc: staleError);
+        var secondResult = await secondPoll.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Degraded, secondResult.Status);
+        Assert.Contains("stalled", secondResult.Description, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// CONTROL for the slow signal above: the queue draining and refilling must not accumulate a false
+    /// "pending since" from a stall that already ended.
+    [Fact]
+    public async Task Returns_Healthy_when_the_queue_drained_before_the_window_elapsed_even_after_a_new_backlog_starts()
+    {
+        var firstPoll = CheckSeeingAt(Now, pending: 3, lastErrorUtc: Now.AddMinutes(-1).UtcDateTime);
+        await firstPoll.CheckAsync(BotToken, ExpectedUrl, default);
+        _cache.Remove(PlatformTelegramWebhookHealthCheck.CacheKey);
+
+        // Queue drains before the window elapses — clears the "pending since" mark.
+        var drainedAt = Now.AddMinutes(1);
+        var drainPoll = CheckSeeingAt(drainedAt, pending: 0, lastErrorUtc: null);
+        await drainPoll.CheckAsync(BotToken, ExpectedUrl, default);
+        _cache.Remove(PlatformTelegramWebhookHealthCheck.CacheKey);
+
+        // A new backlog starts; on its own this is ordinary traffic, not a resumption of the old stall.
+        var laterNow = drainedAt.Add(PlatformTelegramWebhookHealthCheck.RecentErrorWindow).AddMinutes(1);
+        var secondPoll = CheckSeeingAt(laterNow, pending: 2, lastErrorUtc: null);
+        var secondResult = await secondPoll.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Healthy, secondResult.Status);
+    }
+
+    /// #5430 — `LastErrorDate` is a bare `DateTime`; the comparison must not depend on its `Kind` being
+    /// `Utc`, since a serializer change could hand back `Local` and the try/catch above does not cover
+    /// this comparison.
+    [Fact]
+    public async Task Returns_Degraded_without_throwing_when_the_last_error_date_has_local_kind()
+    {
+        var localError = DateTime.SpecifyKind(Now.AddMinutes(-2).UtcDateTime, DateTimeKind.Local);
+        var check = CheckSeeing(pending: 1, lastErrorUtc: localError);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Degraded, result.Status);
     }
 }

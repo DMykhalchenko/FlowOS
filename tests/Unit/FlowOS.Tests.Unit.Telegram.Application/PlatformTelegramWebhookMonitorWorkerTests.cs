@@ -1,0 +1,120 @@
+using System.Diagnostics.Metrics;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
+using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Infrastructure;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Telegram.Bot;
+using Telegram.Bot.Requests.Abstractions;
+using Telegram.Bot.Types;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Telegram.Application;
+
+/// #5430 — the worker is what makes the health check's Degraded result reach a Serilog Error line on a
+/// clock of its own, since prod never polls `/health/deep`. These tests hold the worker to that mapping;
+/// the check's own predicate logic is covered by <see cref="PlatformTelegramWebhookHealthCheckTests"/>.
+/// <para>
+/// Built through a real <see cref="HealthCheckService"/> (not a hand-constructed
+/// <see cref="PlatformTelegramWebhookHealthCheck"/>) because that IS the production wiring: measured
+/// directly that <c>AddCheck&lt;T&gt;</c> does not make T resolvable via plain <c>GetService&lt;T&gt;</c>,
+/// only through the health-check pipeline (#5430).
+/// </para>
+public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
+{
+    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly WorkerHeartbeatRegistry _registry = new(TimeProvider.System, new DummyMeterFactory());
+
+    private PlatformTelegramWebhookMonitorWorker BuildWorker(Func<string, ITelegramBotClient> botClientFactory)
+    {
+        var registration = new WorkerHeartbeatRegistration(
+            typeof(PlatformTelegramWebhookMonitorWorker),
+            "platform-telegram-webhook-monitor",
+            PlatformTelegramWebhookMonitorWorker.MonitorInterval,
+            WorkerHeartbeatServiceCollectionExtensions.StalenessThresholdFor(
+                PlatformTelegramWebhookMonitorWorker.MonitorInterval,
+                WorkerHeartbeatServiceCollectionExtensions.DefaultStalenessFactor));
+        var heartbeat = new WorkerHeartbeatContext(_registry, [registration]);
+
+        var configuration = new ConfigurationManager();
+        configuration["Telegram:WebhookBaseUrl"] = "https://flowos.in.ua";
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Options.Create(new PlatformTelegramBotOptions
+        {
+            BotToken = "123:platform-bot",
+            WebhookToken = "abc123",
+            WebhookSecret = "secret",
+            BotUsername = "flowos_bot",
+        }));
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton(_cache);
+        services.AddSingleton(botClientFactory);
+        services.AddHealthChecks()
+            .AddCheck<PlatformTelegramWebhookHealthCheck>(PlatformTelegramWebhookHealthCheck.CheckName, tags: ["deep"]);
+        var provider = services.BuildServiceProvider();
+
+        return new PlatformTelegramWebhookMonitorWorker(
+            heartbeat, provider.GetRequiredService<HealthCheckService>(), NullLogger<PlatformTelegramWebhookMonitorWorker>.Instance);
+    }
+
+    [Fact]
+    public async Task A_tick_completes_quietly_when_the_webhook_is_healthy()
+    {
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+            .Returns(new WebhookInfo { Url = "https://flowos.in.ua/telegram/platform-webhook/abc123" });
+
+        var worker = BuildWorker(_ => botClient);
+
+        await worker.RunTickAsync(CancellationToken.None);
+    }
+
+    /// This is the whole point of #5430: a Degraded result must surface as a thrown exception, because
+    /// that is what <see cref="PeriodicWorker"/> logs at Error — the level the existing Loki
+    /// `"@l":"Error"` rule matches on. A tick that swallowed this instead would reproduce the exact bug
+    /// the worker was written to fix.
+    [Fact]
+    public async Task A_tick_throws_when_the_webhook_is_degraded_so_the_base_class_logs_it_as_an_error()
+    {
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+            .Returns(new WebhookInfo { Url = string.Empty });
+
+        var worker = BuildWorker(_ => botClient);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => worker.RunTickAsync(CancellationToken.None));
+        Assert.Contains("not registered", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        _cache.Dispose();
+        _registry.Dispose();
+    }
+
+    private sealed class DummyMeterFactory : IMeterFactory
+    {
+        private readonly List<Meter> _meters = [];
+
+        public Meter Create(MeterOptions options)
+        {
+            var meter = new Meter(options.Name, options.Version);
+            _meters.Add(meter);
+            return meter;
+        }
+
+        public void Dispose()
+        {
+            foreach (var meter in _meters)
+                meter.Dispose();
+        }
+    }
+}

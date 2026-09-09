@@ -76,6 +76,8 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<RevokeTelegramAnnouncementChannelHandler>();
         services.AddHeartbeatWorker<TelegramProcessedUpdateCleanupService>(
             "telegram-processed-update-cleanup", TelegramProcessedUpdateCleanupService.CleanupInterval);
+        services.AddHeartbeatWorker<PlatformTelegramWebhookMonitorWorker>(
+            "platform-telegram-webhook-monitor", PlatformTelegramWebhookMonitorWorker.MonitorInterval);
         services.AddMemoryCache();
 
         return services;
