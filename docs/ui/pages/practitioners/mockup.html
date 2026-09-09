@@ -57,6 +57,13 @@ body { margin:0; font-family: var(--sans); }
 
 /* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
 .pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
+/* Practitioner rows only (#5455) — Studios rows below stay plain .pd-row (no avatar exists for a
+   studio). 36px FlowAvatar, aria-hidden — the row's own name text carries the accessible identity.
+   Simplified here to a flat initial disc: the mockup is a static approximation, not a render of the
+   real nebula (see component-canon §7 / FlowAvatar/mockup.html for the actual aura). */
+.pd-row--person { display:flex; align-items:center; gap:.65rem; }
+.pd-row-av { flex-shrink:0; width:36px; height:36px; border-radius:50%; background:var(--paper-2); color:var(--sumi-2); display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-size:14px; }
+.pd-row-body { flex:1 1 auto; min-width:0; }
 .pd-row-name { font-size:var(--text-base); display:block; }
 .pd-row-disc { margin-top:4px; display:flex; flex-wrap:wrap; gap:10px; }
 .pd-disc { font-size:var(--text-xs); }
@@ -125,21 +132,33 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">24+ practitioners</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
-      <a class="pd-row" href="/p/andriy-bondar">
-        <span class="pd-row-name">Andriy Bondar</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--water">Meditation</span></span>
+      <a class="pd-row pd-row--person" href="/p/andriy-bondar">
+        <span class="pd-row-av" aria-hidden="true">A</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Andriy Bondar</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--water">Meditation</span></span>
+        </span>
       </a>
-      <a class="pd-row" href="/p/maryna-illienko">
-        <span class="pd-row-name">Maryna Illienko</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--earth">Pilates</span></span>
+      <a class="pd-row pd-row--person" href="/p/maryna-illienko">
+        <span class="pd-row-av" aria-hidden="true">M</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Maryna Illienko</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--earth">Pilates</span></span>
+        </span>
       </a>
-      <a class="pd-row" href="/p/taras-hrytsenko">
-        <span class="pd-row-name">Taras Hrytsenko</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
+      <a class="pd-row pd-row--person" href="/p/taras-hrytsenko">
+        <span class="pd-row-av" aria-hidden="true">T</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Taras Hrytsenko</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
+        </span>
       </a>
       <button class="pd-more">Show more</button>
 
@@ -177,13 +196,19 @@ body { margin:0; font-family: var(--sans); }
         <button class="pd-clear">Clear</button>
       </div>
       <p class="pd-count">2 practitioners</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
-      <a class="pd-row" href="/p/iryna-shevchuk">
-        <span class="pd-row-name">Iryna Shevchuk</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/iryna-shevchuk">
+        <span class="pd-row-av" aria-hidden="true">I</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Iryna Shevchuk</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
 
       <div class="pd-section">
@@ -226,9 +251,12 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">1 practitioner</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
 
       <div class="pd-section">
@@ -403,9 +431,12 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">1 practitioner</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
 
       <div class="pd-section">
@@ -436,9 +467,12 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">1 practitioner</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
 
       <div class="pd-section">
@@ -474,9 +508,12 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">1 practitioner</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span></span>
+        </span>
       </a>
 
       <div class="pd-section">
@@ -505,9 +542,12 @@ body { margin:0; font-family: var(--sans); }
         </button>
       </div>
       <p class="pd-count">1 practitioner</p>
-      <a class="pd-row" href="/p/olena-kravets">
-        <span class="pd-row-name">Olena Kravets</span>
-        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      <a class="pd-row pd-row--person" href="/p/olena-kravets">
+        <span class="pd-row-av" aria-hidden="true">O</span>
+        <span class="pd-row-body">
+          <span class="pd-row-name">Olena Kravets</span>
+          <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+        </span>
       </a>
 
       <div class="pd-section">

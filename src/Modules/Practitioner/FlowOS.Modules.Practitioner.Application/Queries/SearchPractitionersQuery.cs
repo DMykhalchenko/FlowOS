@@ -18,7 +18,11 @@ public sealed record PractitionerSearchResultReadModel(
     Guid ProfileId,
     string DisplayName,
     string ProfileSlug,
-    IReadOnlyList<DisciplineSearchItemDto> Disciplines);
+    IReadOnlyList<DisciplineSearchItemDto> Disciplines,
+    // #5455 — the person the avatar is resolved against (IPersonAvatarClient, keyed by actor id, same
+    // seam PractitionerPublicProfilePage already uses). Not the profile id: a person's face is a
+    // platform-level fact, not a practitioner-profile one.
+    Guid ActorId);
 
 public sealed record DisciplineSearchItemDto(string Name, string Element);
 
@@ -45,7 +49,8 @@ public sealed class SearchPractitionersHandler
                 p.Slug.Value,
                 p.Disciplines
                     .Select(d => new DisciplineSearchItemDto(d.Name, d.Element.ToString()))
-                    .ToList()))
+                    .ToList(),
+                p.ActorId.Value))
             .ToList();
     }
 }

@@ -2,6 +2,7 @@
 @page "/practitioners"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Localization
@@ -13,6 +14,7 @@
 @inject IDiscoverClient Discover
 @inject IPublicStudioDirectoryClient Studios
 @inject IDisciplineTaxonomyReader Taxonomy
+@inject IPersonAvatarClient PersonAvatar
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -113,19 +115,30 @@
         <p class="pd-count" aria-live="polite">@ResultCountText</p>
         @foreach (var practitioner in _results)
         {
-            <a class="pd-row" href="@($"/p/{practitioner.ProfileSlug}")">
-                <span class="pd-row-name">@practitioner.DisplayName</span>
-                @if (practitioner.Disciplines.Count > 0)
-                {
-                    <span class="pd-row-disc">
-                        @foreach (var discipline in practitioner.Disciplines)
-                        {
-                            <span class="pd-disc pd-disc--@discipline.Element.ToLowerInvariant()">
-                                @DisciplineDisplayName.Resolve(discipline.Name, _taxonomy)
-                            </span>
-                        }
-                    </span>
-                }
+            @* #5455 — the row's own 36px FlowAvatar (component-canon §7), same decorative-and-linked
+               shape as the studio front door's teacher row (StudioPublicHomePage, #5444/#5462): the
+               row's own name text right beside it already carries the accessible identity, so the
+               avatar is aria-hidden rather than a second announcement of a single initial. Resolved
+               with FirstLetter as the generated-initial fallback — never an empty box. *@
+            <a class="pd-row pd-row--person" href="@($"/p/{practitioner.ProfileSlug}")">
+                <span class="pd-row-av" aria-hidden="true">
+                    <FlowAvatar FirstLetter="@Initial(practitioner.DisplayName)"
+                                ImageSrc="@AvatarSrc(practitioner.ActorId)" Size="36" />
+                </span>
+                <span class="pd-row-body">
+                    <span class="pd-row-name">@practitioner.DisplayName</span>
+                    @if (practitioner.Disciplines.Count > 0)
+                    {
+                        <span class="pd-row-disc">
+                            @foreach (var discipline in practitioner.Disciplines)
+                            {
+                                <span class="pd-disc pd-disc--@discipline.Element.ToLowerInvariant()">
+                                    @DisciplineDisplayName.Resolve(discipline.Name, _taxonomy)
+                                </span>
+                            }
+                        </span>
+                    }
+                </span>
             </a>
         }
 
@@ -230,6 +243,11 @@
     public string? LocalityQuery { get; set; }
 
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
+    // #5455 — one batch call per load, keyed by actor id (IPersonAvatarClient.GetManyAsync), not one
+    // per row: a row-by-row resolve would turn this catalog into an N+1 read, same reasoning as
+    // PractitionerDiscoveryFeedSource's own single call for the whole cell. A missing key means "no
+    // photo" — every caller of this client already renders that as the initial-letter fallback.
+    private IReadOnlyDictionary<Guid, string> _avatars = new Dictionary<Guid, string>();
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private string[] _disciplines = [];
     // Mirrors _disciplines for DisciplineMultiSelect's Selected parameter (ISet<string>, not string[]);
@@ -331,16 +349,27 @@
 
             _hasMore = page.Count > _pageSize;
             _results = _hasMore ? page.Take(_pageSize).ToList() : page;
+            _avatars = _results.Count > 0
+                ? await PersonAvatar.GetManyAsync(
+                    [.. _results.Select(r => new PlatformActorId(r.ActorId))], CancellationToken.None)
+                : new Dictionary<Guid, string>();
         }
         catch (InvalidOperationException)
         {
             _error = true;
             _results = [];
             _hasMore = false;
+            _avatars = new Dictionary<Guid, string>();
         }
 
         _loading = false;
     }
+
+    private static string Initial(string displayName) =>
+        string.IsNullOrWhiteSpace(displayName) ? "?" : displayName.TrimStart()[..1].ToUpperInvariant();
+
+    private string? AvatarSrc(Guid actorId) =>
+        _avatars.TryGetValue(actorId, out var mediaRef) ? $"/media/{mediaRef}" : null;
 
     private Task ReloadAsync() => LoadAsync(showSkeleton: true);
 

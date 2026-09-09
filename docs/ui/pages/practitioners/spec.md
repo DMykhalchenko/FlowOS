@@ -54,9 +54,12 @@ a Web-layer client exactly as `/p/{Slug}` and `/s/{Slug}/classes` do:
 - It derives discipline names for the selected elements from `IDisciplineTaxonomyReader` and unions
   them with the explicit discipline filter, so **element and discipline are one filter downstream**,
   not two.
-- Result: `PractitionerSearchResultReadModel(ProfileId, DisplayName, ProfileSlug, Disciplines)`,
-  where `DisciplineSearchItemDto(Name, Element)`. No avatar, no bio, no location — the row shows what
-  the read model carries and nothing more.
+- Result: `PractitionerSearchResultReadModel(ProfileId, DisplayName, ProfileSlug, Disciplines, ActorId)`,
+  where `DisciplineSearchItemDto(Name, Element)`. No bio, no location — the row shows what the read
+  model carries and nothing more. **`ActorId` (#5455)** is the one addition to this shape: the face is
+  a person-level fact, not a practitioner-profile one (the same distinction `/p/{Slug}`'s own hero
+  draws — see *Row avatar* below), so the query result carries the actor id it is resolved by rather
+  than the avatar itself.
 - **Platform-scoped, not tenant-scoped** (`PractitionerDbContext` has no `TenantId` filter —
   `PractitionerProfile` is `IPlatformOwned`), which is what makes a cross-studio directory legitimate
   at all. Only `Status == Active` profiles are returned
@@ -114,6 +117,16 @@ three modules, so there is no one module's handler to call:
   Active tenants beyond this window", not "are there more listable studios", because the latter has no
   count to read. A window can therefore return zero rows and still report `HasMore: true`; see
   *Discrepancies / backlog*.
+
+## Row avatar (#5455)
+
+Each Practitioners row carries a **36px `FlowAvatar`** (component-canon §7 · [`FlowAvatar/spec.md`](../../components/FlowAvatar/spec.md)), decorative and `aria-hidden` — the row's own name text right beside it already carries the accessible identity, same reasoning as the studio front door's teacher row (`s/[Slug]/spec.md`, #5444/#5462). `FirstLetter` is the generated-initial fallback, never an empty box; `ImageSrc` is set only when the person has a face.
+
+**Resolved through `IPersonAvatarClient`, batched, not per row (#2681's own seam).** The face is a person-level fact — the same client `/p/{Slug}`'s hero already calls by actor id — so this page calls `GetManyAsync` **once per load**, keyed by every row's `ActorId`, exactly as `PractitionerDiscoveryFeedSource` does for its own cell. A per-row `GetAsync` would turn a 24-row page into 24 round trips; the batch call is the whole reason `ActorId` was added to `PractitionerSearchResultReadModel` (*Domain grounding* above) rather than resolving the avatar inside the query itself, which would cross the Practitioner/Platform module boundary the read model is not allowed to cross.
+
+**No discipline aura on this row.** `FlowAvatar`'s `Disciplines` parameter (nebula hue) is left unset, matching the studio teacher row's own choice — a list row is a smaller, denser context than the profile hero, and the aura's own render cost already degrades below `IconSizeThreshold` (~36px, `FlowAvatar/spec.md`) for exactly this reason.
+
+**Lazy-loading is not claimed here.** `FlowAvatar`'s photo variant carries `loading="lazy" decoding="async"` on an SVG `<image>`, which `#5462` measured to be inert — the attribute is honoured by nothing yet (`FlowAvatar/spec.md` → *Behaviour*). This page inherits that fact rather than asserting network-defer behaviour the component does not provide.
 
 ## Filter model — flat, searchable, colour-grouped (fixed #4007)
 
@@ -258,7 +271,7 @@ remain correct for fills and hairlines and are wrong here.
 | State | Behaviour |
 |---|---|
 | **initial loading** | Row skeletons at the final row height — the filter bar is already interactive above them (zero layout shift when results land). |
-| **ready** | A window-honest result count (`.pd-count`, see *Result count* below), then result rows, newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. |
+| **ready** | A window-honest result count (`.pd-count`, see *Result count* below), then result rows — each carrying its own avatar (*Row avatar* below) — newest-irrelevant order = the repository's own order; each row links to `/p/{Slug}`. |
 | **empty (no filter)** | "No practitioners have published a profile yet." No action offered — a visitor cannot fix this. |
 | **empty (filtered)** | "No practitioners match this filter." + a **Clear filter** key, which is the one relevant next move. Distinct copy from the unfiltered case: the two are different facts about the world. |
 | **error** | Inline message + **Try again** (re-runs the same query); the filter bar stays usable. |
