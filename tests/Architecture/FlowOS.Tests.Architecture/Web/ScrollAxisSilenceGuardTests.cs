@@ -16,6 +16,19 @@ namespace FlowOS.Tests.Architecture.Web;
 // must scroll both ways, it says `overflow: auto` and this guard is satisfied by the rule itself;
 // there is no case left that needs an allowlist. Do not reintroduce one — an exception that outlives
 // its reason turns a green guard into an unexamined surface, which is the decay #5476 exists to stop.
+//
+// #5504 — the SAME mechanism, the OTHER direction. `.cls-filters` (StudioClassesPage) set
+// `overflow-x: auto` with no `overflow-y` at all, so the browser computed overflow-y to `auto` too —
+// not merely an unauthored scrollbar this time, but active clipping: the row's height was only its
+// ~44px trigger height, so an absolutely-positioned `.cls-filter-panel` dropdown inside it was
+// clipped to zero visible expansion. #5476's guard only checked this failure in the y→x direction;
+// it reported this file clean because nothing there sets `overflow-y` at all. Same defect, mirrored.
+// (Confirmed live, and worth recording: an explicit `overflow-y: visible` does NOT fix this — the
+// spec forces a `visible` axis back to `auto` whenever the OTHER axis is non-visible, so `overflow-x:
+// auto; overflow-y: visible` still computes to `auto`/`auto`. The two axes cannot disagree like that
+// on one box; #5504's actual fix decides `overflow-y: hidden` here and adds a `:has(.cls-filter-open)`
+// override to `overflow: visible` while a panel is open, since scrolling the row and reading an open
+// panel don't happen at the same moment.)
 public sealed class ScrollAxisSilenceGuardTests
 {
     private static readonly Regex OverflowYAutoOrScroll =
@@ -28,6 +41,16 @@ public sealed class ScrollAxisSilenceGuardTests
     // Only `hidden`/`clip` actually declare "this axis does not scroll" (#5478's own convention).
     private static readonly Regex OverflowXDecided =
         new(@"overflow-x\s*:\s*(hidden|clip)\b", RegexOptions.Compiled);
+
+    private static readonly Regex OverflowXAutoOrScroll =
+        new(@"overflow-x\s*:\s*(auto|scroll)\b", RegexOptions.Compiled);
+
+    // Mirrors OverflowXDecided: `hidden`/`clip` declare "this axis does not scroll", and `visible` is
+    // accepted too even though it recomputes to `auto` (the same silent-defect shape #5476 is about) —
+    // this guard only requires the DECISION to be stated, not that the stated value survives the
+    // override; #5504's own fix decides `overflow-y: hidden` here.
+    private static readonly Regex OverflowYDecided =
+        new(@"overflow-y\s*:\s*(visible|hidden|clip)\b", RegexOptions.Compiled);
 
     [Fact]
     public void EveryOneAxisScrollBox_DeclaresItsHorizontalOverflowExplicitly()
@@ -56,6 +79,36 @@ public sealed class ScrollAxisSilenceGuardTests
             "surface that genuinely wants both axes to scroll should use the `overflow: auto` " +
             "shorthand instead of a separate `overflow-x: auto|scroll`, which is indistinguishable " +
             "from the defect this guard exists to catch:\n" +
+            string.Join('\n', silentRules));
+    }
+
+    [Fact]
+    public void EveryOneAxisScrollBox_DeclaresItsVerticalOverflowExplicitly()
+    {
+        var repoRoot = FindRepoRoot();
+        var componentsRoot = Path.Combine(repoRoot, "src", "Web", "FlowOS.Web", "Components");
+        var cssFiles = Directory.GetFiles(componentsRoot, "*.razor.css", SearchOption.AllDirectories);
+
+        Assert.True(cssFiles.Length > 0, $"No .razor.css files found under {componentsRoot}.");
+
+        var silentRules = new List<string>();
+
+        foreach (var file in cssFiles)
+        {
+            var css = StripComments(File.ReadAllText(file));
+            foreach (var block in ExtractRuleBlocks(css))
+            {
+                if (OverflowXAutoOrScroll.IsMatch(block) && !OverflowYDecided.IsMatch(block))
+                    silentRules.Add($"{Path.GetRelativePath(repoRoot, file)}: {Truncate(block)}");
+            }
+        }
+
+        Assert.True(silentRules.Count == 0,
+            "The following rules set `overflow-x: auto|scroll` without an explicit `overflow-y: " +
+            "visible|hidden|clip` decision, so the browser silently computes overflow-y to `auto` too " +
+            "(#5476's mechanism, the other axis) — which does not merely add an unauthored scrollbar, " +
+            "it actively CLIPS any absolutely-positioned descendant (e.g. a dropdown panel) to the " +
+            "row's own content height (#5504):\n" +
             string.Join('\n', silentRules));
     }
 

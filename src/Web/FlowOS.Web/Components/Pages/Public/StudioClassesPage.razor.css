@@ -488,12 +488,29 @@
        DisciplineMultiSelect), reimplemented locally rather than importing that component: this page is
        the Tenant-Mobile public archetype (no FlowDock, no Radzen, no auth-coupled shared chrome), and the
        shared component pulls in multi-select/search machinery this single-select row does not need. */
+    /* #5504 — `overflow-x: auto` with no `overflow-y` stated does not leave overflow-y at `visible`:
+       the CSS Overflow spec computes it to `auto` too (any axis left `visible` while the other is
+       not gets forced to `auto`), so this row was ALSO clipping on the y-axis to its own ~44px
+       trigger height — clipping every open `.cls-filter-panel` dropdown to zero visible expansion,
+       confirmed both by a live screenshot and by an isolated `getComputedStyle` probe (overflow-x:
+       auto + overflow-y: visible still computes to auto/auto in this engine — an explicit `visible`
+       does NOT survive the override). And the override cannot be escaped on this one element: a
+       horizontally-scrolling row and a vertically-escaping popup are structurally incompatible on
+       the SAME box under this rule. `:has(.cls-filter-open)` breaks that coupling in time instead —
+       the row keeps `overflow-x: auto` (its mobile horizontal-scroll requirement, canon § Filters)
+       whenever no panel is open, and drops to `overflow: visible` only while one is, since scrolling
+       the row and reading an open panel are not something a visitor does at the same moment. */
     .cls-filters {
         display: flex;
         gap: 10px;
         margin-bottom: 16px;
         overflow-x: auto;
+        overflow-y: hidden;
         scrollbar-width: none;
+    }
+
+    .cls-filters:has(.cls-filter-open) {
+        overflow: visible;
     }
 
     .cls-filters::-webkit-scrollbar { display: none; }
