@@ -183,6 +183,13 @@
     font-size: var(--text-xs);
 }
 
+/* #5491 — the count-cap overflow affix. Names a count, not a discipline: plain ink, no element
+   colour and no pd-disc--<element> class (see spec.md § Discipline list is capped). */
+.pd-disc-more {
+    font-size: var(--text-xs);
+    color: var(--sumi-2);
+}
+
 /* stylelint-disable no-descending-specificity -- see .pd-clear above (L114) */
 .pd-more,
 .pd-key {

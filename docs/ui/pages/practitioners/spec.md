@@ -124,6 +124,30 @@ Each Practitioners row carries a **36px `FlowAvatar`** (component-canon §7 · [
 
 **Resolved through `IPersonAvatarClient`, batched, not per row (#2681's own seam).** The face is a person-level fact — the same client `/p/{Slug}`'s hero already calls by actor id — so this page calls `GetManyAsync` **once per load**, keyed by every row's `ActorId`, exactly as `PractitionerDiscoveryFeedSource` does for its own cell. A per-row `GetAsync` would turn a 24-row page into 24 round trips; the batch call is the whole reason `ActorId` was added to `PractitionerSearchResultReadModel` (*Domain grounding* above) rather than resolving the avatar inside the query itself, which would cross the Practitioner/Platform module boundary the read model is not allowed to cross.
 
+**Discipline list is capped, not unbounded (#5491).** Uncapped, a practitioner's `.pd-row-disc` renders
+one `.pd-disc` chip per discipline with no limit — measured on staging 2026-09-09: a 36-discipline
+practitioner (of a 37-discipline taxonomy) pushed the row into a multi-line wall of text and buried the
+name it belongs to. `docs/ui/components/Profile/spec.md`'s *Discipline line is contained* (#3947) solved
+the same shape of problem on the profile hero, but that fix does not transfer here as-is:
+
+- **`.pf-discs` clamps flowing TEXT** (`<p class="pf-discs">@Disciplines</p>`, one joined string) via
+  `-webkit-line-clamp: 2` on a `display: -webkit-box` block. `.pd-row-disc` is not text — it is
+  `display: flex; flex-wrap: wrap` holding **discrete, individually-coloured `.pd-disc` chips**
+  (element-ink colour per discipline, *Colour law* above). `-webkit-line-clamp` truncates a text
+  fragment; it does not apply to flex children, and forcing the row into `-webkit-box` to get the
+  clamp would lose the per-chip colour boundary the row's colour law depends on.
+- **Decision: a count cap of 10 (owner ask), with a stated overflow affix, not a line clamp.** Render
+  the first `Directory.RowDisciplineCap` (10) chips, then — only when the practitioner has more — one
+  final `.pd-disc-more` chip reading `+N` (`N` = the remainder), plain `--sumi-2`, no element colour and
+  no `pd-disc--<element>` class: it names a count, not a discipline, so it carries no Wu Xing signal.
+- **Order caveat, accepted rather than solved here.** The row renders `PractitionerSearchResultReadModel.Disciplines`
+  in the order `PractitionerProfile.Disciplines` returns it — insertion/taxonomy order, not a
+  practitioner-declared "these are my main ones" ranking; no such ranking exists on the aggregate. A
+  count cap therefore privileges whichever disciplines were added first, not necessarily the ones the
+  practitioner would pick to show. Recorded as a known limitation rather than blocking this fix on it:
+  the alternative (a practitioner-authored priority order) is a domain change out of scope for a row
+  overflow bug, and even a lower-fidelity cap is strictly better than an unbounded wall of text.
+
 **No discipline aura on this row.** `FlowAvatar`'s `Disciplines` parameter (nebula hue) is left unset, matching the studio teacher row's own choice — a list row is a smaller, denser context than the profile hero, and the aura's own render cost already degrades below `IconSizeThreshold` (~36px, `FlowAvatar/spec.md`) for exactly this reason.
 
 **Lazy-loading is not claimed here.** `FlowAvatar`'s photo variant carries `loading="lazy" decoding="async"` on an SVG `<image>`, which `#5462` measured to be inert — the attribute is honoured by nothing yet (`FlowAvatar/spec.md` → *Behaviour*). This page inherits that fact rather than asserting network-defer behaviour the component does not provide.

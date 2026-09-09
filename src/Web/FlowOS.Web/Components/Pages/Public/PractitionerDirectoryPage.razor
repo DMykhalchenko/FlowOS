@@ -130,11 +130,15 @@
                     @if (practitioner.Disciplines.Count > 0)
                     {
                         <span class="pd-row-disc">
-                            @foreach (var discipline in practitioner.Disciplines)
+                            @foreach (var discipline in practitioner.Disciplines.Take(RowDisciplineCap))
                             {
                                 <span class="pd-disc pd-disc--@discipline.Element.ToLowerInvariant()">
                                     @DisciplineDisplayName.Resolve(discipline.Name, _taxonomy)
                                 </span>
+                            }
+                            @if (practitioner.Disciplines.Count > RowDisciplineCap)
+                            {
+                                <span class="pd-disc-more">+@(practitioner.Disciplines.Count - RowDisciplineCap)</span>
                             }
                         </span>
                     }
@@ -235,6 +239,10 @@
 @code {
     private const int PageStep = 24;
     private const int SkeletonRows = 4;
+
+    // #5491 — a row must remain a row: the discipline list is capped, not unbounded (spec.md §
+    // Discipline list is capped). 10 = owner ask; the remainder renders as a plain "+N" affix.
+    private const int RowDisciplineCap = 10;
 
     [SupplyParameterFromQuery(Name = "disciplines")]
     public string? DisciplinesQuery { get; set; }
