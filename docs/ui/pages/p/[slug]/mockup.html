@@ -99,7 +99,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 <body>
 <div class="head">
   <h1>Публічна сторінка практика — /p/{slug}</h1>
-  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів. Липка CTA «Записатись на заняття» (#5452) — обмежена шириною dock-плита (component-canon §4a), без bold/glow, присутня лише поки список «Заняття» непорожній.</p>
+  <p>На <b>LandingLayout</b>, анонімна (<code>[AllowAnonymous]</code>), відкрита для пошукових систем. Показує шапку (аватар/небула-аура за стихіями дисциплін, ім'я, роль-бейдж, дисципліни, «Про себе»), панель дій <b>FlowPlate</b> («Слідкувати» — лише для авторизованого не-власника; «Поділитись» — основна дія), список <b>«Заняття»</b> (найближчі бронювальні класи в усіх студіях, лінк на `/s/{tenantSlug}/book/{slotId}`), список <b>«Студії»</b> (активні колаборації, лінк на `/s/{tenantSlug}`) та галерею фото. Обидва списки відсутні цілком, коли порожні (#4087) — раніше «Заняття»/«Студії» були зарезервованими вимкненими кнопками панелі дій без жодної прив'язки до даних (#531/#532); тепер це реальний контент замість плейсхолдерів. Липка CTA (#5452) — обмежена шириною dock-плита (component-canon §4a), без bold/glow, присутня лише поки список «Заняття» непорожній. <b>#5495</b> — вона більше не якорить список, а веде у запис на <b>найближче</b> заняття (<code>/s/{tenantSlug}/book/{slotId}</code>) і <b>називає його в лейблі</b> («Записатись: 10 вер., 09:00» — той самий формат <code>d MMM, HH:mm</code>, що й мета-рядок заняття), щоб вибір не був мовчазним; сам список лишається нижче для будь-якого іншого дня. CTA студійної вітрини <code>s/[Slug]</code> свідомо не змінено — це #5511.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Без Довіри/tier:</b> сторінка ніколи не показує баланс чи щабель (trust-economy.md §7). <b>Follow</b> — це підписка на видимість, не сигнал довіри, і не показує лічильник підписників.</div>
@@ -142,10 +142,11 @@ function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}
 function studios(list){if(!list||!list.length)return '';
   return `<div class="pub-studios"><div class="pub-studios-eb">Студії</div>${list.map(studioRow).join('')}</div>`;}
 
-// Sticky CTA (#5452) — present only while there are sessions to book; routes
-// in-page to the Заняття list, not straight into a booking.
+// Sticky CTA (#5452, reversed by #5495) — present only while there are sessions
+// to book; routes into the SOONEST session's booking page and names it in the
+// label, so the pick is never silent. The list stays below for any other day.
 function cta(list){if(!list||!list.length)return '';
-  return `<div class="pub-cta-wrap"><div class="pub-cta"><span class="pub-cta-key">Записатись на заняття</span></div></div>`;}
+  return `<div class="pub-cta-wrap"><div class="pub-cta"><span class="pub-cta-key">Записатись: ${list[0].when}</span></div></div>`;}
 
 function page(opts){return `<div class="pub-shell">`+
   hero(opts.initial,opts.name,opts.disc,opts.bio)+
@@ -161,10 +162,10 @@ function mob(theme,label,opts){return `<div class="col"><div class="cl">${label}
 function web(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'Пн, 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'Ср, 19:00',studio:'Синтез'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики']}) +
+  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Синтез'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики']}) +
   mob('light','和紙 · авторизований, ще не стежить, без занять/студій/«Про себе»/сторінок (#4087 — відсутні цілком, не вимкнені кнопки)',{initial:'О',name:'Олег Кравець',disc:'Ashtanga · Mysore',bio:null,showFollow:true,following:false,gallery:0}) +
-  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'Пн, 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики']}) +
-  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'Чт, 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю']});
+  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики']}) +
+  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'13 вер., 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю']});
 </script>
 </body>
 </html>

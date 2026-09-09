@@ -153,10 +153,46 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("image"));
     }
 
-    // #5452 — component-canon §4a's standalone foot-action dock, the sticky
-    // "Book a session" CTA: present only while there is a session to book.
+    // #5452 — component-canon §4a's standalone foot-action dock: present only while there is a
+    // session to book. #5495 — and what it DOES is the point of the assertion, not that it exists:
+    // the previous test asserted an href of "/p/slug#pub-sessions", which is a scroll, and would have
+    // stayed green through a relabel, through a sheet, and through doing nothing at all.
+    //
+    // The contract asserted here is "the FIRST row", not "the earliest DateTimeOffset in the list":
+    // ordering by StartUtc is GetUpcomingClassesByInstructorAsync's job, asserted by
+    // PublicScheduleClientUpcomingByInstructorTests — which #5495 had to WRITE, because until then
+    // nothing tested that ordering at all and this comment would have been claiming coverage that did
+    // not exist. The page deliberately does not re-sort, so the second session below is dated earlier:
+    // if the page ever started picking by date instead of by position, that would be a second,
+    // disagreeing source of truth, and this test says so.
     [Fact]
-    public void StickyCta_Present_WhenSessionsExist()
+    public void StickyCta_BooksTheFirstSession_RatherThanScrollingToTheList()
+    {
+        var soonest = Guid.NewGuid();
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+            soonest, "synteza", "Синтез", "Hatha ранкова",
+            DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)));
+        _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+            Guid.NewGuid(), "prostir", "Простір Йоги", "Yin вечірня",
+            DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3)));
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-cta"));
+            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-cta-key").GetAttribute("href"));
+        });
+    }
+
+    // #5495 — the other half of the reversal, and the half that makes booking-on-one-tap survivable:
+    // a CTA that picks a class for the visitor must SAY which class, or it is a trap rather than a
+    // shortcut. Asserted against the row's own meta string instead of re-formatting the date here —
+    // the spec's claim is that the two are matchable by eye, which a second copy of the format string
+    // would not test.
+    [Fact]
+    public void StickyCta_NamesTheSessionItBooks()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
         _schedule.Sessions.Add(new PublicPractitionerSessionDto(
@@ -165,13 +201,13 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll(".pub-cta"));
-            // #5452 — the href carries the full path, not a bare fragment: Blazor's <base href="/">
-            // resolves a fragment-only relative reference against the site root, not this page.
-            Assert.Equal("/p/slug#pub-sessions", cut.Find(".pub-cta-key").GetAttribute("href"));
-        });
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-cta")));
+
+        // ".pub-session-meta" renders "<d MMM, HH:mm> · <studio>"; the CTA carries the date-time half.
+        var whenAndWhere = cut.Find(".pub-session-meta").TextContent;
+        var when = whenAndWhere.Split('·')[0].Trim();
+        Assert.NotEmpty(when);
+        Assert.Contains(when, cut.Find(".pub-cta-key").TextContent);
     }
 
     [Fact]

@@ -1295,7 +1295,7 @@
     <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
-    <value>Записатись на заняття</value>
+    <value>Записатись: {0}</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування акаунту</value>
