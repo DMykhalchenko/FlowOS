@@ -62,11 +62,22 @@ public static class AccountPhoneConflictLookup
         var match = await userManager.Users
             .Where(u => u.PhoneNumber != null && forms.Contains(u.PhoneNumber))
             .Where(u => excluding == null || u.Id != excluding)
-            // Ordered so the answer is REPRODUCIBLE. Three accounts can hold one number (ConfirmAsync
-            // overwrites PhoneNumber with whatever Telegram vouched, with no uniqueness check), and an
-            // unordered FirstOrDefault would let two doors name two different accounts for the same
-            // split — in the very log line a merge is driven from.
-            .OrderBy(u => u.Id)
+            // A CONFIRMED holder first, then by Id.
+            //
+            // The Id tiebreak is what makes the answer REPRODUCIBLE. Three accounts can hold one number
+            // (ConfirmAsync overwrites PhoneNumber with whatever Telegram vouched, with no uniqueness
+            // check), and an unordered FirstOrDefault would let two doors name two different accounts for
+            // the same split — in the very log line a merge is driven from.
+            //
+            // Confirmed-first is what makes it ANSWER the question its callers ask (#5552). Every guard
+            // built on this lookup reads `is { Confirmed: true }`, so with an Id-only order a merely
+            // CLAIMED holder that happened to sort first masked a PROVED one that sorted later, and the
+            // guard passed on the strength of the account it did not need to know about. One row masking
+            // another is invisible from the call site: the lookup answered honestly about the account it
+            // named, and named the wrong one. Deliberately not narrowed to confirmed holders instead —
+            // the create-path callers need the claimed ones too (see the remarks above).
+            .OrderByDescending(u => u.PhoneNumberConfirmed)
+            .ThenBy(u => u.Id)
             .Select(u => new { u.Id, u.PhoneNumberConfirmed })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

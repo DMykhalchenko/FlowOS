@@ -354,6 +354,89 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         Assert.True(confirmed.PhoneNumberConfirmed);
     }
 
+    /// #5552 — the shape the #5520 guard above cannot see, and the one prod actually carried
+    /// (flowos-ops#1984). The conflicting account is EMAIL-KEYED and holds the number in PhoneNumber, so
+    /// `FindByNameAsync(key)` — which reads UserName — finds nothing and the write goes through,
+    /// manufacturing the confirmed split the sign-in doors then refuse for both accounts.
+    ///
+    /// The test above cannot fail for this: its conflicting account is phone-keyed, which is precisely
+    /// what the narrow lookup does find. Two tests, because one guard's coverage passing over another
+    /// guard's gap is exactly how this shipped green.
+    ///
+    /// The control is the second half and is not optional: an account that merely CLAIMS the number
+    /// (unconfirmed) must NOT block the write. Refusing on a claim would hand any stranger a way to
+    /// freeze the rightful owner's Telegram verification from an unrelated form — and the Telegram
+    /// evidence outranks a typed claim. Without this half, a guard that refused every non-keyed holder
+    /// would pass the refusal above.
+    [Fact]
+    public async Task ConfirmingANumberAnEmailKeyedAccountHoldsCONFIRMED_IsRefused_ButAMereClaimIsNot()
+    {
+        var proved = AccountPhoneKey.Create("+380681110028");
+        var claimed = AccountPhoneKey.Create("+380681110029");
+
+        await SeedEmailKeyedAccountHoldingAsync($"held{proved.Value[^4..]}@example.com", proved.Value, confirmed: true);
+        await SeedEmailKeyedAccountHoldingAsync($"held{claimed.Value[^4..]}@example.com", claimed.Value, confirmed: false);
+        var sharer = await SeedEmailKeyedSharerAsync($"sharer{proved.Value[^4..]}@example.com");
+
+        using var scope = _factory.Services.CreateScope();
+        var phones = scope.ServiceProvider.GetRequiredService<IActorPhoneVerification>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        Assert.False(await phones.ConfirmAsync(sharer, proved.Value, CancellationToken.None));
+
+        // Refused BEFORE writing, not after — the return value alone would pass for a method that
+        // overwrote the number and then reported failure.
+        var after = await users.FindByIdAsync(sharer.ToString());
+        Assert.NotEqual(proved.Value, after!.PhoneNumber);
+
+        Assert.True(await phones.ConfirmAsync(sharer, claimed.Value, CancellationToken.None));
+        var confirmed = await users.FindByIdAsync(sharer.ToString());
+        Assert.Equal(claimed.Value, confirmed!.PhoneNumber);
+        Assert.True(confirmed.PhoneNumberConfirmed);
+    }
+
+    /// #5552, found in review — one holder MASKING another, which is the shape the two halves above
+    /// cannot reach because each seeds a single other holder.
+    ///
+    /// `AccountPhoneConflictLookup` answers with ONE account, and the guard reads `is { Confirmed: true }`.
+    /// So while the lookup was ordered by Id alone, a merely CLAIMED holder that sorted first hid a PROVED
+    /// one that sorted later, and the guard passed on the strength of the account it did not need to know
+    /// about — the lookup answering honestly about the wrong row. Three accounts holding one number is not
+    /// hypothetical; the lookup's own remarks say so, and prod carried two (flowos-ops#1984).
+    ///
+    /// The Ids are FIXED rather than random on purpose: with random ones this passes half the time by
+    /// coincidence, which is the same as not testing it. The claimed holder is given the Id that sorts
+    /// FIRST, so the masking really is set up and the refusal cannot come from ordering luck.
+    [Fact]
+    public async Task AClaimedHolderSortingFirst_DoesNotMaskAConfirmedOne()
+    {
+        var key = AccountPhoneKey.Create("+380681110030");
+
+        await SeedEmailKeyedAccountHoldingAsync(
+            $"claim{key.Value[^4..]}@example.com", key.Value, confirmed: false,
+            id: new Guid("00000000-0000-0000-0000-000000000001"));
+        await SeedEmailKeyedAccountHoldingAsync(
+            $"held{key.Value[^4..]}@example.com", key.Value, confirmed: true,
+            id: new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff"));
+
+        var sharer = await SeedEmailKeyedSharerAsync($"sharer{key.Value[^4..]}@example.com");
+
+        using var scope = _factory.Services.CreateScope();
+        var phones = scope.ServiceProvider.GetRequiredService<IActorPhoneVerification>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        Assert.False(await phones.ConfirmAsync(sharer, key.Value, CancellationToken.None));
+
+        var after = await users.FindByIdAsync(sharer.ToString());
+        Assert.NotEqual(key.Value, after!.PhoneNumber);
+
+        // Named the PROVED holder, not the one that merely sorted first — this is the half that fails
+        // when the ordering regresses, and the log line a merge would be driven from.
+        var conflict = await AccountPhoneConflictLookup.FindAsync(
+            users, key, excluding: sharer, CancellationToken.None);
+        Assert.Equal(new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff"), conflict!.AccountId);
+    }
+
     /// An account that shares a contact: email-keyed, carrying no number of its own yet.
     private async Task<Guid> SeedEmailKeyedSharerAsync(string email)
     {
@@ -460,12 +543,20 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
 
     /// The legacy shape, reached by EDITING rather than building: CreatePlatformUser cannot construct a
     /// non-phone UserName at all, which is #5135 working as intended.
-    private async Task SeedEmailKeyedAccountHoldingAsync(string email, string stored, bool confirmed)
+    /// <param name="id">
+    /// Fixed only where the ORDER between two seeded accounts is what the test is about (#5552); left
+    /// null everywhere else, so nothing accidentally depends on an Id a test did not choose.
+    /// </param>
+    private async Task SeedEmailKeyedAccountHoldingAsync(
+        string email, string stored, bool confirmed, Guid? id = null)
     {
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
         var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(stored));
+        if (id is { } fixedId)
+            user.Id = fixedId;
+
         var created = await users.CreateAsync(user, Password);
         Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
 
