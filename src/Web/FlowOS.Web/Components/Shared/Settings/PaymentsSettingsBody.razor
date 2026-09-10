@@ -178,7 +178,7 @@ else
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
-                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)"
+                                       OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
                                        OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
@@ -186,7 +186,7 @@ else
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                            Value="@row.SecondaryInput"
-                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)"
+                                           OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                            OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                         }
                         <div class="ps-actions">
@@ -218,7 +218,7 @@ else
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
-                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)"
+                               OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
                                OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                 @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
                    #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
@@ -228,7 +228,7 @@ else
                                    Name="@($"connect-{provider}-key")"
                                    Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                    Value="@row.SecondaryInput"
-                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)"
+                                   OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                    OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                 }
                 <div class="ps-actions">
@@ -303,7 +303,7 @@ else
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
-                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)"
+                                       OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
                                        OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
@@ -311,7 +311,7 @@ else
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                            Value="@row.SecondaryInput"
-                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)"
+                                           OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                            OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                         }
                         <div class="ps-actions">
@@ -343,7 +343,7 @@ else
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
-                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)"
+                               OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
                                OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                 @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
                    #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
@@ -353,7 +353,7 @@ else
                                    Name="@($"connect-{provider}-key")"
                                    Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                    Value="@row.SecondaryInput"
-                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)"
+                                   OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                    OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                 }
                 <div class="ps-actions">
@@ -803,13 +803,20 @@ else
         _ => null,
     };
 
-    // #5568 — the resolved value for each field: the LIVE mirror (updates per keystroke via OnLiveInput)
-    // falling back to the committed field when nothing has been typed yet (e.g. before the first
-    // keystroke, or a value that arrived only through @onchange). CredentialComplete (the button gate)
-    // and EncodeCredential (what actually gets submitted) both read through this SAME resolution — a
-    // review of this fix flagged that gating on Live while encoding Input-only left a gap if a click
-    // ever reached the button before blur had committed Input, so the two must never read different
-    // fields for what is "the current value" of a credential.
+    // #5568 — the resolved value for each field: the LIVE mirror (updates per keystroke via OnLiveInput,
+    // and is reset back to null by the matching OnValueChange the moment a commit lands) falling back
+    // to the committed field whenever nothing has been typed SINCE that last commit. CredentialComplete
+    // (the button gate) and EncodeCredential (what actually gets submitted) both read through this SAME
+    // resolution — a review of this fix flagged that gating on Live while encoding Input-only left a gap
+    // if a click ever reached the button before blur had committed Input, so the two must never read
+    // different fields for what is "the current value" of a credential.
+    //
+    // The OnValueChange-side reset is load-bearing, not just tidiness: without it, Live would keep
+    // whatever was last TYPED even after a later commit supplies a DIFFERENT value through a path that
+    // never fires oninput (a password manager's autofill is the real one — some dispatch only `change`)
+    // — ResolvedCredential would then serve the stale typed value forever, silently ignoring the fresher
+    // committed one. Resetting Live to null on every commit makes it track "typed since the last commit"
+    // rather than "ever typed," so a change-only update is read correctly once Live has nothing newer to say.
     private static string ResolvedCredential(RowState row) => row.CredentialLive ?? row.CredentialInput;
     private static string ResolvedSecondary(RowState row) => row.SecondaryLive ?? row.SecondaryInput;
 
