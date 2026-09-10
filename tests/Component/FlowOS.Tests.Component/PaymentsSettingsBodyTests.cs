@@ -161,6 +161,28 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.Equal("sandbox_i00000000", decoded.PublicKey);
     }
 
+    // #5568 (review) — a commit must WIN over an earlier keystroke, not just supply a fallback for the
+    // absence of one. Live only ever updates from oninput, so a commit that arrives with no accompanying
+    // input event (a password manager dispatching only `change`, distinct from a real keystroke) must
+    // still take effect: it clears the live mirror so the resolved value falls through to the freshly
+    // committed one, rather than serving the stale first-typed value forever.
+    [Fact]
+    public async Task Connect_Monobank_UsesTheCommittedValue_WhenChangeFollowsAnEarlierInput()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-']").Count));
+
+        var field = GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!;
+        field.Input("typed-then-overwritten");
+        field.Change("autofilled-token"); // change-only commit carrying a DIFFERENT value than the last keystroke
+
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.Monobank).Click());
+
+        cut.WaitForAssertion(() => Assert.Equal("autofilled-token", client.LastCredential));
+    }
+
     [Fact]
     public async Task Rotate_Success_ClearsFieldAndHidesEditor()
     {
