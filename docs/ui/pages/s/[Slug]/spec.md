@@ -189,6 +189,19 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > (`StudioHome.PrimaryCtaPreview`) instead — same target (`/s/{Slug}/classes`), a different
    > promise: the page cannot offer to book what the server refuses. `syntez` carries the gate
    > until 28.08.
+   >
+   > **Deliberately NOT aligned with `/p/{slug}`'s soonest-session CTA (#5511, owner ruling
+   > 2026-09-10).** #5495 made the practitioner page's CTA book the soonest session directly
+   > (`/s/{tenantSlug}/book/{slotId}`), citing this page's CTA as the same-principle precedent —
+   > and that citation does not survive contact with what each page actually has. The asymmetry
+   > was never the shared principle («choosing the class stays the visitor's step»); it is that
+   > `/p/{slug}` had no dedicated schedule page to anchor into, and `/s/{Slug}/classes` already
+   > exists. A studio's front door also carries two states a practitioner page has no equivalent
+   > for, and neither has an honest reading under a "book the soonest class" key: the booking-gate
+   > row above (CTA already changes its *words*, not its *target*, to stay honest under the gate)
+   > and *no bookable slots, but classes exist* (below — the CTA must never hide, and there is no
+   > slot to book). Ruled: this CTA keeps routing to `/s/{Slug}/classes`; the two storefronts
+   > diverge knowingly, not silently.
 3. **Про студію (#5447)** — the studio's own sentence or two about what this place is, from
    `Tenant.About`. Third, between the CTA and everything that follows: the hero answers *what is
    this and where*, the CTA offers the action, and this answers *what kind of place is this* —

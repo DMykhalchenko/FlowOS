@@ -197,8 +197,9 @@ Rejected, and why, so neither is re-proposed:
 **`s/[Slug]` is deliberately NOT changed here.** Its CTA is already navigation, and giving a studio's
 front door a "book the soonest class" key is a decision about a different surface with states this page
 has no equivalent for — the `#3745` booking-acceptance gate and the "no bookable slots, but classes
-exist" row, both of which that spec resolves by keeping the CTA and changing its words. Tracked as
-**#5511**; until it is ruled on, the two storefronts diverge knowingly rather than silently.
+exist" row, both of which that spec resolves by keeping the CTA and changing its words. **Ruled on
+(#5511, 2026-09-10): the two storefronts diverge deliberately, not just for now** — see that spec's
+own Page regions → CTA note for the reasoning.
 
 ### Сторінки — why this region, and why not a toolbar key (#3720)
 
