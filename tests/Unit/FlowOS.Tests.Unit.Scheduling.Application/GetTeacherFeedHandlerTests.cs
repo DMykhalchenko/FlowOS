@@ -42,6 +42,29 @@ public sealed class GetTeacherFeedHandlerTests
         Assert.Equal(8, result[0].CapacityTotal);
     }
 
+    // #5565 — the projection carried the instructor's display NAME and nothing that identifies them, so
+    // the Web layer had no key to resolve their face with and every row it feeds drew the monogram.
+    [Fact]
+    public async Task GetFeed_CarriesTheInstructorsActor_SoTheirFaceCanBeResolved()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Olena");
+        instructor.LinkActor(teacher);
+
+        var open = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Hatha", new TimeRange(Now, Later), 8, "Hatha", Space, instructor.Id);
+        open.OpenBooking();
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(open, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetTeacherFeedHandler(instructors, slots);
+        var result = await handler.HandleAsync(new GetTeacherFeedQuery(teacher, Now, WindowEnd), CancellationToken.None);
+
+        Assert.Equal(teacher.Value, Assert.Single(result).InstructorActorId);
+    }
+
     [Fact]
     public async Task GetFeed_ActorNotAnInstructor_ReturnsEmpty()
     {

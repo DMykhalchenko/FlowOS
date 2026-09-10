@@ -15,4 +15,9 @@ public sealed record FeedSlotDto(
     // #2530 — where the class happens. Every feed row has a location slot and FlowCard draws a pin for
     // it; nothing has ever filled it, so every class in every feed happened NOWHERE. The projection
     // carries the hall so the Web layer can name the place.
-    Guid? HallId = null);
+    Guid? HallId = null,
+    // #5565 — the instructor's platform actor, so the Web layer can resolve their face. The projection
+    // carried the display NAME only, so every row this DTO feeds drew the monogram fallback while the
+    // same teacher rendered their photo one feed-cell away in «Обране», which resolves faces itself.
+    // Null when the slot has no instructor or the instructor record is not linked to an actor.
+    Guid? InstructorActorId = null);
