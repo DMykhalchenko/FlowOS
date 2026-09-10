@@ -39,6 +39,7 @@
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
 @inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
 @inject IServiceScopeFactory ScopeFactory
+@inject ILogger<BookingPage> Logger
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -472,7 +473,13 @@ else
         _ => Localizer["Booking.Pay.NotPaid"],
     };
 
-    private string? ErrorMessage => _errorKey switch
+    private string? ErrorMessage => ErrorMessageFor(_errorKey);
+
+    // #5570 — keyed rather than reading _errorKey directly, so RefusalIsUnexplained can ask the SAME
+    // switch the student is shown. A second list of "codes we explain" would drift from this one, and
+    // the drift would be invisible: both halves would still compile and the log would quietly stop
+    // flagging the codes that need copy.
+    private string? ErrorMessageFor(string? key) => key switch
     {
         "booking.class_is_full" => Localizer["Booking.Error.ClassFull"],
         "booking.duplicate_active_booking" => Localizer["Booking.Error.Duplicate"],
@@ -497,10 +504,58 @@ else
     // be true and still mislead: it is the answer to a question they did not ask, printed where they are
     // looking for whether they are booked. So the booking is affirmed first, and the payment is the second
     // fact — the split the `Returned` state already makes for the same reason.
-    private string PayRefusalMessage => _payRefusalKey switch
+    private string PayRefusalMessage => PayRefusalMessageFor(_payRefusalKey);
+
+    // #5570 — keyed for the same reason ErrorMessageFor is: a held seat is told a DIFFERENT thing from an
+    // error box, so "was this code explained?" has two answers and each must ask its own switch.
+    private string PayRefusalMessageFor(string? key) => key switch
     {
         DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.PayRefused.DemoTenant"],
         _ => Localizer["Booking.PayRefused.PayAtStudio"],
+    };
+
+    // #5570 — a refusal the student is SHOWN is a refusal the server records. Until this, both catches
+    // below assigned the code to a field and let the exception go: the person read «щось пішло не так»
+    // and nothing anywhere held which code refused. That is not merely thin logging — it destroys the
+    // evidence for the defect itself, and on 2026-09-10 it turned one production report into an
+    // afternoon of elimination that still could not name the cause.
+    //
+    // Two fields, because the seat and the surface are DIFFERENT questions and the first version of this
+    // conflated them (caught in review). `bookingId` is simply which seat exists, if any. `surface` is
+    // what the person is looking at — and only that decides whether they were told anything useful, so
+    // it is also what picks the switch `unexplained` is measured against. The resume path is exactly why:
+    // there a booking ALWAYS exists, yet a studio-credential refusal still renders the error box with a
+    // live Confirm, so a reader who inferred the surface from a non-null booking id would rule out the
+    // very state on screen.
+    //
+    // Ids only, never a name, email or phone: this line is read by whoever is on call.
+    private enum RefusalSurface
+    {
+        // The red box, Confirm still live — nothing was reserved, or nothing that this refusal is about.
+        ErrorBox,
+
+        // The seat IS held and only the payment refused: the person is told they are booked and to settle
+        // at the studio. Someone owes money for a seat they hold — a different problem from a failed click.
+        HeldSeat,
+    }
+
+    private void LogRefusal(string code, Guid? bookingId, RefusalSurface surface)
+        => Logger.LogWarning(
+            "Booking refused on slot {SlotId}: {ErrorCode} (booking {BookingId}, shown {Surface}, unexplained={Unexplained})",
+            SlotId, code, bookingId, surface, RefusalIsUnexplained(code, surface));
+
+    // True when the copy the person actually got is the catch-all one — so the code needs a message of its
+    // own. Each surface is compared against ITS OWN fallback rather than a shared list of "codes we
+    // explain": a held seat falls through to «сплатіть у студії», which explains the situation, while the
+    // error box falls through to «щось пішло не так», which explains nothing. Measured against the same
+    // switches the render uses (ErrorMessageFor / PayRefusalMessageFor), so neither can drift from what is
+    // on screen.
+    private bool RefusalIsUnexplained(string code, RefusalSurface surface) => surface switch
+    {
+        RefusalSurface.HeldSeat => string.Equals(
+            PayRefusalMessageFor(code), Localizer["Booking.PayRefused.PayAtStudio"].Value, StringComparison.Ordinal),
+        _ => string.Equals(
+            ErrorMessageFor(code), Localizer["Booking.Error.Generic"].Value, StringComparison.Ordinal),
     };
 
     protected override async Task OnParametersSetAsync()
@@ -633,11 +688,16 @@ else
             // must find a way to pay.
             if (ex.Message == DomainErrorCodes.Payment.LiqPayDemoCredential)
             {
+                LogRefusal(ex.Message, booking, RefusalSurface.HeldSeat);
                 _payRefusalKey = ex.Message;
                 _state = BookState.Success;
                 return true;
             }
 
+            // A booking exists here and the seat is held — but the person is sent to the ordinary form
+            // with the error box, so ErrorBox is what they are LOOKING at. The booking id still rides
+            // along: it is what tells a reader the seat survives this refusal.
+            LogRefusal(ex.Message, booking, RefusalSurface.ErrorBox);
             _errorKey = ex.Message;
             return false;
         }
@@ -832,11 +892,13 @@ else
             // they were just shown had not worked. On a demo tenant that was the guaranteed outcome.
             if (bookingId is not null)
             {
+                LogRefusal(ex.Message, bookingId, RefusalSurface.HeldSeat);
                 _payRefusalKey = ex.Message;
                 _state = BookState.Success;
             }
             else
             {
+                LogRefusal(ex.Message, bookingId, RefusalSurface.ErrorBox);
                 _errorKey = ex.Message;
             }
         }

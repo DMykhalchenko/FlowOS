@@ -27,6 +27,7 @@ using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -334,10 +335,86 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("/s/demo-studio/classes", backLink.GetAttribute("href"));
     }
 
+    // #5570, found in review — the two surfaces are told DIFFERENT things, so "was this explained?" has
+    // two answers. A held seat falls through to «сплатіть у студії», which explains the situation; the
+    // error box falls through to «щось пішло не так», which explains nothing. This case is the one that
+    // separates them: `payment.provider_not_connected` HAS a message in the error-box switch and none in
+    // the pay-refusal one, so measuring it against the wrong switch reports a code as explained while the
+    // person was handed the catch-all — and sends whoever is on call looking for copy that is already
+    // there, or past copy that is missing.
+    [Fact]
+    public void RefusalOnAHeldSeat_MeasuresUnexplainedAgainstThePayRefusalCopy()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ResolvedProviderCredential>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
+
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        // The seat is held and the refusal is about the money — the student is told they are booked.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains("shown HeldSeat", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=True", record.Message, StringComparison.Ordinal);
+    }
+
+    // #5570 — a refusal the student is SHOWN must leave a record. Both of these were silent before:
+    // ConfirmAsync assigned the code to a field and dropped the exception, so a production report of
+    // «щось пішло не так» could not be traced to a code by anyone, at any log level.
+    //
+    // Seen failing first, both of them, against the pre-fix page: zero log records either way.
+    [Fact]
+    public void RefusalBeforeTheBooking_IsLoggedWithItsCodeAndTheSlot()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("tenant.suspended"));
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("tenant.suspended", record.Message, StringComparison.Ordinal);
+        Assert.Contains(SlotId.ToString(), record.Message, StringComparison.Ordinal);
+        // The code HAS its own copy, so nothing is owed to the student here — the flag exists to separate
+        // this case from the one below, which is the one that needs a message written.
+        Assert.Contains("shown ErrorBox", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=False", record.Message, StringComparison.Ordinal);
+    }
+
+    // The case the production report was: a code with no mapping, so the student is told «щось пішло не
+    // так» and the page cannot say more. The log line is then the ONLY thing that can name it, which is
+    // why it also carries that the copy is missing rather than leaving that to be noticed by a human.
+    [Fact]
+    public void UnmappedRefusal_IsLoggedAsUnexplained()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("some.code_with_no_copy"));
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains("some.code_with_no_copy", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=True", record.Message, StringComparison.Ordinal);
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
-        bool providerConnected = true)
+        bool providerConnected = true, Exception? tenantStatusThrows = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -350,7 +427,16 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<IPaymentProviderConnectionsClient>(providerConnected
             ? new ConnectedOptionalPayments(connectedProvider)
             : new DisconnectedOptionalPayments());
-        Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
+        // #5570 — the confirm path's FIRST await inside its try, so a throw here lands in the catch with
+        // no booking created: the pre-booking branch, which is the one that renders the error box.
+        Services.AddScoped<ITenantStatusQuery>(_ =>
+        {
+            var status = Substitute.For<ITenantStatusQuery>();
+            if (tenantStatusThrows is not null)
+                status.GetStatusAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                    .Returns<Task<FlowOS.Modules.Platform.Domain.Tenants.TenantStatus?>>(_ => throw tenantStatusThrows);
+            return status;
+        });
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(trialPolicy);
@@ -696,5 +782,28 @@ public sealed class BookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+}
+
+// #5570 — records what the page logged, so the two tests above can assert on a real log line rather than
+// on a substitute's received-calls list: the assertion then holds whatever logger the component injects.
+file sealed class CapturingLoggerProvider : ILoggerProvider
+{
+    public List<(LogLevel Level, string Message)> Records { get; } = [];
+
+    public ILogger CreateLogger(string categoryName) => new Recorder(Records);
+
+    public void Dispose() { }
+
+    private sealed class Recorder(List<(LogLevel, string)> records) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => records.Add((logLevel, formatter(state, exception)));
     }
 }
