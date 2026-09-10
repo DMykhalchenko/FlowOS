@@ -289,8 +289,11 @@
     private async Task EndAsync(Guid id)
     {
         if (string.IsNullOrWhiteSpace(_endReason)) return;
+        // #5505 — the acting party is resolved from this viewer's own claims, exactly as the HTTP endpoint
+        // resolves it, so the page cannot end a collaboration the aggregate would refuse over the wire.
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, CancellationToken.None));
+            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, actingAs, CancellationToken.None));
         _endingId = null;
         _endReason = null;
         _message = Localizer["Collaborations.Ended"];
@@ -323,6 +326,12 @@
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         finally { _busyId = null; }
+    }
+
+    private async Task<CollaborationParty> ResolvePartyAsync()
+    {
+        if (AuthenticationStateTask is null) return CollaborationParty.Caller(null, null);
+        return CollaborationPartyResolver.From((await AuthenticationStateTask).User);
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()

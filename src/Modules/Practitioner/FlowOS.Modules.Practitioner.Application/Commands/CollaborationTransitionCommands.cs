@@ -11,7 +11,9 @@ public sealed record DeclineCollaborationCommand(CollaborationId Id);
 public sealed record WithdrawCollaborationCommand(CollaborationId Id);
 public sealed record PauseCollaborationCommand(CollaborationId Id);
 public sealed record ResumeCollaborationCommand(CollaborationId Id);
-public sealed record EndCollaborationCommand(CollaborationId Id, string ReasonCode);
+// #5505 — EndedBy is the CALLER's own identities (actor id, administered tenant), not a claim about which
+// party they are: StudioCollaboration.End resolves that against its own ids and refuses a non-party.
+public sealed record EndCollaborationCommand(CollaborationId Id, string ReasonCode, CollaborationParty EndedBy);
 public sealed record GrantPorukaCommand(CollaborationId Id, bool IsEmergingTalent);
 
 public sealed class AcceptCollaborationHandler(IStudioCollaborationRepository repository)
@@ -80,7 +82,7 @@ public sealed class EndCollaborationHandler(IStudioCollaborationRepository repos
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.End(command.ReasonCode);
+        collaboration.End(command.ReasonCode, command.EndedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }

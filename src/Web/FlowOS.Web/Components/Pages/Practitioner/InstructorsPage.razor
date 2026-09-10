@@ -3,10 +3,14 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Components
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStudioInstructorClient Client
+@inject ICollaborationClient Collaborations
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IJSRuntime JS
@@ -54,6 +58,14 @@
         {
             <p class="ins-error" role="alert">@_deleteError</p>
         }
+        @* #5505 — the roster row SURVIVES an ended collaboration (only the person's link to it goes, and
+           asynchronously, through the outbox), so without this line the click would look like it did
+           nothing — the exact defect #3335 created this page to close. It also states, at the moment it
+           matters, what ending does NOT touch: the classes already in the schedule. *@
+        @if (_endNotice is not null)
+        {
+            <p class="ins-notice" role="status">@_endNotice</p>
+        }
         <div class="ins-list">
             @foreach (var instructor in _instructors)
             {
@@ -88,6 +100,24 @@
                             <FlowIcon Name="close" Size="16" />
                         </button>
                     }
+                    @* #5505 — the studio's own way out of a collaboration, which existed only on the
+                       practitioner's side: the state machine has said «either party» since it was written
+                       (practitioner-first-blueprint §4), but a studio could invite a person and never end it.
+                       The trailing slot the delete affordance uses, and mutually exclusive with it BY ROW
+                       STATE, mirroring the domain: a placeholder may be deleted, a consented person may not —
+                       what ends is the collaboration, not the row. Offered only when a LIVE (Active|Paused)
+                       collaboration is actually there to end, so this is never a key that would be refused
+                       (#2520). A `cancel` glyph, not `close`: this terminates a relation, it does not remove
+                       a row. *@
+                    else if (LiveCollaborationFor(instructor) is not null)
+                    {
+                        <button type="button" class="ins-end"
+                                aria-label="@Localizer["Instructors.EndCollaboration"]"
+                                title="@Localizer["Instructors.EndCollaboration"]"
+                                @onclick="() => OpenEndConfirm(instructor)">
+                            <FlowIcon Name="cancel" Size="16" />
+                        </button>
+                    }
                 </div>
             }
         </div>
@@ -110,6 +140,37 @@
     }
 </dialog>
 
+@* #5505 — a second dialog rather than a mode on the first: the two confirms ask different questions
+   (permanent removal of a placeholder vs. ending a relation with a person), and this one carries a
+   required field. Same `.ins-confirm` class, so both are the one canon confirm-before-destructive
+   surface (component-canon §4/§10) — bottom sheet on phone, centred ≥768px. *@
+<dialog class="ins-confirm" id="@_endDialogId">
+    @if (_pendingEnd is not null)
+    {
+        <h3>@Localizer["Instructors.EndConfirmTitle", _pendingEnd.DisplayName]</h3>
+        <p>@Localizer["Instructors.EndConfirmBody"]</p>
+        <FlowSelect Label="@Localizer["Instructors.EndReasonLabel"]"
+                    Placeholder="@Localizer["Instructors.EndReasonPlaceholder"]"
+                    Name="end-collaboration-reason"
+                    Value="@_endReason"
+                    ValueChanged="@((string? v) => _endReason = v)"
+                    ValueExpression="@(() => _endReason)"
+                    Options="@_endReasonOptions" />
+        @if (_endError is not null)
+        {
+            <p class="ins-error" role="alert">@_endError</p>
+        }
+        <div class="ins-confirm-acts">
+            <button type="button" disabled="@_isEnding" @onclick="CloseEndConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
+            <button type="button" class="destructive"
+                    disabled="@(_isEnding || string.IsNullOrWhiteSpace(_endReason))"
+                    @onclick="ConfirmEndAsync">
+                @(_isEnding ? Localizer["Instructors.Ending"] : Localizer["Instructors.EndConfirmConfirm"])
+            </button>
+        </div>
+    }
+</dialog>
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -123,6 +184,25 @@
     private StudioInstructorDto? _pendingDelete;
     private bool _isDeleting;
     private string? _deleteError;
+
+    // #5505 — the tenant's LIVE collaborations, keyed by the practitioner's actor id, so a linked roster
+    // row can find the collaboration it belongs to. Empty when the lookup fails: the end affordance then
+    // simply is not offered, rather than the whole roster failing over a secondary read.
+    private readonly Dictionary<Guid, Guid> _liveCollaborations = [];
+    private readonly string _endDialogId = $"ins-end-{Guid.NewGuid():N}";
+    private StudioInstructorDto? _pendingEnd;
+    private string? _endReason;
+    private bool _isEnding;
+    private string? _endError;
+    private string? _endNotice;
+
+    private IReadOnlyList<FlowSelectOption> _endReasonOptions =>
+        [.. StudioCollaborationEndReasons.All.Select(code => new FlowSelectOption(code, Localizer[$"Instructors.EndReason.{code}"]))];
+
+    private Guid? LiveCollaborationFor(StudioInstructorDto instructor) =>
+        instructor.LinkedActorId is { } actorId && _liveCollaborations.TryGetValue(actorId, out var id)
+            ? id
+            : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -148,6 +228,7 @@
             if (_tenantId is null) return;
             var list = await Client.GetInstructorsAsync(_tenantId.Value, CancellationToken.None);
             _instructors.AddRange(list);
+            await LoadLiveCollaborationsAsync();
         }
         catch
         {
@@ -161,7 +242,77 @@
         }
     }
 
+    // Separate try/catch from the roster load above: this read only decides whether a row offers the end
+    // action, so its failure must degrade to "not offered" rather than to the roster's error state.
+    private async Task LoadLiveCollaborationsAsync()
+    {
+        _liveCollaborations.Clear();
+        if (_tenantId is null) return;
+
+        try
+        {
+            var live = await Collaborations.GetLiveCollaborationsByTenantAsync(_tenantId.Value, CancellationToken.None);
+            foreach (var c in live)
+                _liveCollaborations[c.PractitionerActorId] = c.Id;
+        }
+        catch
+        {
+            // Nothing to say to the studio: the roster itself is intact, one row action is missing.
+        }
+    }
+
     private void GoCreate() => Nav.NavigateTo("/practitioner/instructors/new");
+
+    private async Task OpenEndConfirm(StudioInstructorDto instructor)
+    {
+        _pendingEnd = instructor;
+        _endReason = null;
+        _endError = null;
+        _endNotice = null;
+        await JS.InvokeVoidAsync("flowosDialog.show", _endDialogId);
+    }
+
+    private async Task CloseEndConfirm()
+    {
+        _pendingEnd = null;
+        _endReason = null;
+        await JS.InvokeVoidAsync("flowosDialog.close", _endDialogId);
+    }
+
+    private async Task ConfirmEndAsync()
+    {
+        if (_pendingEnd is null || AuthState is null) return;
+        if (LiveCollaborationFor(_pendingEnd) is not { } collaborationId) return;
+        if (string.IsNullOrWhiteSpace(_endReason)) return;
+
+        _isEnding = true;
+        _endError = null;
+        try
+        {
+            // The acting party is this viewer's OWN claims — the aggregate decides whether that makes them
+            // the studio, and refuses a caller who is neither party (studio_collaboration.not_a_party).
+            var actingAs = CollaborationPartyResolver.From((await AuthState).User);
+            await Collaborations.EndAsync(
+                CollaborationId.From(collaborationId), _endReason!, actingAs, CancellationToken.None);
+
+            if (_pendingEnd.LinkedActorId is { } endedActorId)
+                _liveCollaborations.Remove(endedActorId);
+            _endNotice = Localizer["Instructors.EndDone", _pendingEnd.DisplayName];
+            _pendingEnd = null;
+            _endReason = null;
+            await JS.InvokeVoidAsync("flowosDialog.close", _endDialogId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Shown, never swallowed: already_terminal (someone else ended it first) and not_a_party both
+            // land here, and the dialog stays open so the studio reads why.
+            _endError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _isEnding = false;
+        }
+    }
 
     private async Task OpenDeleteConfirm(StudioInstructorDto instructor)
     {

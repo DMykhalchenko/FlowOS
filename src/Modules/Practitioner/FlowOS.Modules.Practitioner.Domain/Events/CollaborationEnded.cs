@@ -10,4 +10,8 @@ public sealed record CollaborationEnded(
     TenantId TenantId,
     PlatformActorId PractitionerActorId,
     string ReasonCode,
+    // #5505 — which side ended it. The consumer that unlinks the studio's roster row does the same thing
+    // either way, but the two are different events with the same name (a teacher leaving mid-season, and a
+    // studio letting one go), and nothing else records which happened.
+    CollaborationPartyRole EndedBy,
     DateTimeOffset OccurredAt);

@@ -71,7 +71,7 @@ public sealed class GetIsIndependentPractitionerHandlerTests
         {
             case "Invited": break;
             case "Paused": collaboration.Accept(); collaboration.Pause(); break;
-            case "Ended": collaboration.Accept(); collaboration.End("ops.ended"); break;
+            case "Ended": collaboration.Accept(); collaboration.End("ops.ended", CollaborationParty.Practitioner(collaboration.PractitionerActorId)); break;
             case "Declined": collaboration.Decline(); break;
             case "Withdrawn": collaboration.Withdraw(); break;
         }

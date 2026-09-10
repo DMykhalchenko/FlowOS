@@ -136,6 +136,10 @@ public sealed class InkContrastGuardTests
         // meaning, not the glyph's contrast); the confirm dialog's Cancel button mirrors
         // TelegramSettingsBody's .tsb-confirm-acts button:disabled above.
         "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-del",
+        // #5505 — .ins-end is the same shape as .ins-del above: an icon-only button (FlowIcon "cancel")
+        // whose meaning is carried by aria-label and title, not by the glyph's contrast, and which
+        // takes --rose-ink on hover.
+        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-end",
         "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-confirm-acts button:disabled",
         // Both carry aria-hidden="true" in SeoPreviewCard.razor — a breadcrumb chevron and the
         // placeholder glyph of an empty OG image, neither read out nor informational.

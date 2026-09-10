@@ -237,6 +237,28 @@ stateDiagram-v2
     end note
 ```
 
+### Ending — who may, and what it does not touch (DEC-128, #5505)
+
+**Either party, independently.** The state machine above has said `EndCollaboration (either party)`
+since it was written, but until #5505 only the practitioner had a caller: a studio could invite
+someone and had no way out of the collaboration it started. The studio's affordance now lives on its
+own instructor roster (`docs/ui/pages/practitioner/instructors/spec.md`), on a linked row.
+
+**The aggregate decides who is a party.** `End(reasonCode, CollaborationParty endedBy)` takes the
+caller's own identities — their platform actor id, and the tenant they hold the `Host` role for — and
+compares them against its own `TenantId`/`PractitionerActorId`. Neither ⇒
+`studio_collaboration.not_a_party` (403). A caller cannot assert which party they are; before this,
+the collaboration id was the whole credential. `CollaborationEnded` carries `EndedBy`, so a teacher
+leaving and a studio letting one go are distinguishable — they are different events with the same name.
+
+**Ending does not reach into the schedule.** `CollaborationEnded` unlinks the studio's
+`StudioInstructor` row (#4390) and stops there: the row survives, every `ScheduleSlot` naming it keeps
+naming it, and no booking is cancelled or moved. Those classes keep running under the studio's own
+roster entry. What ends is the *person's* connection to them — they leave that person's
+`/practitioner/schedule`, calendar sync and booking notifications, and the studio's public page stops
+linking to their profile. The unlink is asynchronous (outbox), so the roster row reads as linked for a
+moment after the act.
+
 ### Guards
 
 - `InstructorAssignment` can only be created when `StudioCollaboration.Status == Active`.

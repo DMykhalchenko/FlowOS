@@ -169,7 +169,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        collab.End("studio.closed");
+        collab.End("studio.closed", AsPractitioner);
 
         Assert.Equal(CollaborationStatus.Ended, collab.Status);
     }
@@ -178,7 +178,7 @@ public sealed class StudioCollaborationTests
     public void End_EmitsCollaborationEndedEvent()
     {
         var collab = CreateActiveCollaboration();
-        collab.End("studio.closed");
+        collab.End("studio.closed", AsPractitioner);
 
         var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationEnded>());
         Assert.Equal("studio.closed", evt.ReasonCode);
@@ -188,9 +188,9 @@ public sealed class StudioCollaborationTests
     public void End_AlreadyEnded_Throws()
     {
         var collab = CreateActiveCollaboration();
-        collab.End("studio.closed");
+        collab.End("studio.closed", AsPractitioner);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => collab.End("studio.closed"));
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.End("studio.closed", AsPractitioner));
 
         Assert.Equal("studio_collaboration.already_terminal", ex.Message);
     }
@@ -202,7 +202,7 @@ public sealed class StudioCollaborationTests
         // the platform identity is not owned by the studio.
         var collab = CreateActiveCollaboration();
 
-        collab.End("studio.closed");
+        collab.End("studio.closed", AsPractitioner);
 
         Assert.Equal(Actor, collab.PractitionerActorId);
     }
@@ -248,6 +248,97 @@ public sealed class StudioCollaborationTests
 
         Assert.Equal("studio_collaboration.poruka_already_granted", ex.Message);
     }
+
+    // #5505 — either party may end; a caller who is neither is refused.
+    [Fact]
+    public void End_ByStudio_TransitionsToEnded()
+    {
+        var collab = CreateActiveCollaboration();
+
+        collab.End("collaboration_end.by_mutual_agreement", AsStudio);
+
+        Assert.Equal(CollaborationStatus.Ended, collab.Status);
+    }
+
+    [Fact]
+    public void End_RecordsWhichPartyEndedIt()
+    {
+        var byStudio = CreateActiveCollaboration();
+        byStudio.End("studio.closed", AsStudio);
+        var studioEvent = Assert.Single(byStudio.DomainEvents.OfType<DomainEvents.CollaborationEnded>());
+        Assert.Equal(CollaborationPartyRole.Studio, studioEvent.EndedBy);
+
+        var byPractitioner = CreateActiveCollaboration();
+        byPractitioner.End("studio.closed", AsPractitioner);
+        var practitionerEvent = Assert.Single(byPractitioner.DomainEvents.OfType<DomainEvents.CollaborationEnded>());
+        Assert.Equal(CollaborationPartyRole.Practitioner, practitionerEvent.EndedBy);
+    }
+
+    [Fact]
+    public void End_ByAnotherStudio_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        var otherStudio = CollaborationParty.Studio(new TenantId(Guid.NewGuid()));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.End("studio.closed", otherStudio));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    [Fact]
+    public void End_ByAnotherPractitioner_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.End("studio.closed", stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // A signed-in caller who holds neither identity — no actor claim, no administered tenant — is the
+    // shape a bare `RequireAuthorization()` endpoint used to let through with nothing but a guid.
+    [Fact]
+    public void End_ByNobody_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => collab.End("studio.closed", CollaborationParty.Caller(null, null)));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+    }
+
+    // The party check runs BEFORE the reason-code check: who is asking decides whether the request is
+    // theirs to make at all, so a stranger must not be able to tell an empty reason from a valid one.
+    [Fact]
+    public void End_ByNonParty_WithBlankReason_RefusesOnTheParty()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.End("  ", stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+    }
+
+    // One person can hold both identities — a practitioner who also hosts the studio. They end as the
+    // practitioner, the identity the collaboration is about.
+    [Fact]
+    public void End_ByBothIdentities_RecordsPractitioner()
+    {
+        var collab = CreateActiveCollaboration();
+
+        collab.End("studio.closed", CollaborationParty.Caller(Actor, Tenant));
+
+        var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationEnded>());
+        Assert.Equal(CollaborationPartyRole.Practitioner, evt.EndedBy);
+    }
+
+    private static readonly CollaborationParty AsPractitioner = CollaborationParty.Practitioner(Actor);
+    private static readonly CollaborationParty AsStudio = CollaborationParty.Studio(Tenant);
 
     private static StudioCollaboration CreateActiveCollaboration()
     {
