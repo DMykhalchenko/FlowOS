@@ -44,7 +44,11 @@ else
            in order to act. The Save is refused as a whole — see SaveAsync. *@
         @if (_invalid.Contains(current))
         {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">
+            @* psl-row-error alongside the shared classes: the app-wide SignalR reconnect banners also
+               carry .flow-inline-message-error, so a selector that means "this row was refused" needs a
+               token only this row has — otherwise a dropped circuit is indistinguishable from a rejected
+               value, to a test and to anything else reading the DOM. *@
+            <p class="flow-inline-message flow-inline-message-error psl-row-error" role="alert">
                 @Localizer["ProfileSocialEdit.Invalid", Localizer[$"SocialNetwork.{current}"]]
             </p>
         }
