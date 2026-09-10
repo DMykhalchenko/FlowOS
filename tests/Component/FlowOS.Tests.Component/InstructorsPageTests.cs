@@ -418,14 +418,14 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
         public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(true);
-        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken, Guid? targetStudioInstructorId = null)
+        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CollaborationParty invitedBy, CancellationToken cancellationToken, Guid? targetStudioInstructorId = null)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CollaborationParty acceptedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CollaborationParty declinedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CollaborationParty withdrawnBy, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> PauseAsync(CollaborationId id, CollaborationParty pausedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CollaborationParty resumedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeStudioInstructorClient : IStudioInstructorClient

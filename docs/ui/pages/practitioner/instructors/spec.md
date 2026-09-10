@@ -62,6 +62,19 @@ than master-detail; each row already carries its full record and there is no det
   the dialog open, `TelegramSettingsBody`'s convention. Who may end at all: DEC-128 / `AGENTS.md` →
   the practitioner-first blueprint §4 — **either party**, and the aggregate decides which party the
   caller is, not this page.
+- **Grant Порука (#5544)** — the same trailing slot, **before** the end key when both are offered, and
+  the only ADDITIVE act on a roster row: the `trust` glyph, not `cancel`. Offered when the viewer can
+  act as the studio (the same `Host` condition the end key uses), the row's live collaboration is
+  **Active** — a paused collaboration is not a working relation to vouch for — and Порука has not been
+  granted yet, since it can be granted exactly once. It **moved here from the practitioner's own
+  collaborations page** (DEC-129): the ledger entry is keyed to the *studio's* actor, so the person
+  pressing it there was the person being endorsed, staking someone else's Довіра on themselves.
+  Opens the same canon confirm `<dialog>`, with **no reason field** — an endorsement needs no
+  justification, which is exactly what separates it from ending — and an **affirmative** confirm key
+  (`--take`, not rose): this is the one thing this page asks about that adds rather than removes.
+  Its body says the thing that actually matters: the entry goes into an **append-only** trust ledger
+  and cannot be undone, only compensated. A refusal (`not_the_studio`, `poruka_already_granted`,
+  `not_active`) renders inline and keeps the dialog open, as ending's does.
 - **Confirm placement (#5505)** — the confirm `<dialog>` (both of them, one class) is a **bottom sheet
   below 768px and CENTRED above it**, where it used to sit 24px off the viewport floor. The reason
   field's listbox opens downward and sat ~60px above the dialog's own bottom edge, so bottom-anchored
@@ -75,6 +88,10 @@ than master-detail; each row already carries its full record and there is no det
   this line the click reads as «нічого не сталося», the exact defect #3335 created this page to close.
   It states the same thing the confirm body promised: the classes already in the schedule stay with the
   studio.
+- **Порука notice (#5544)** — the mirror of the end notice, and for the same reason: granting Порука
+  changes nothing visible on the row (the key simply stops being offered), so without a `role="status"`
+  line the click reads as nothing having happened. This one also names where the record went, because
+  it is the only act on this page that cannot be taken back.
 - **Unlinked note (#4850)** — DEC-032 is a deliberate consent gate, not a defect: `LinkedActorId` stays
   null until the practitioner *themselves* accepts a `StudioCollaboration` — a studio cannot set it
   unilaterally, and the aggregate has no command that would. But the roster gave that state no surface: an
@@ -109,8 +126,9 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 - Loads the tenant roster via `IStudioInstructorClient.GetInstructorsAsync` (tenant resolved from the auth claim,
   same as VenuesPage). No tenant → the practitioner facet is not active; the page shows its empty state rather than
   a raw error (the create surface itself gates on tenant with a forbidden panel).
-- **#5505** — a second, secondary read (`ICollaborationClient.GetLiveCollaborationsByTenantAsync`) maps
-  each linked row to its live collaboration. Its failure costs the row action and nothing else: it is
+- **#5505/#5544** — a second, secondary read (`ICollaborationClient.GetLiveCollaborationsByTenantAsync`)
+  maps each linked row to its live collaboration. The whole DTO is kept, not just its id: whether Порука
+  is still available to offer depends on that row's status and its `PorukaGranted` flag. Its failure costs the row action and nothing else: it is
   caught separately from the roster load, so the roster still renders and no error is shown for a
   missing affordance the studio never saw.
 - «Додати» → `/practitioner/instructors/new`. On successful create, the create page navigates **back here** (not to
@@ -125,13 +143,15 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | Populated | `.ins-list` of `.ins-card` name rows |
 | No tenant | empty state (no crash, no raw GUID) |
 | Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
+| Granting Порука (#5544) | confirm `<dialog>`, no reason field; affirmative key disabled while the call is in flight (label → «Запис…»); refusal renders inline and keeps the dialog open, success closes it, drops the key from that row and leaves a `role="status"` notice |
 
 ## Traceability
 
 - Aggregate: `StudioInstructor` (`domain:scheduling`), created via `CreateStudioInstructorCommand` (#1414),
   deleted (unlinked + unreferenced only) via `DeleteStudioInstructorCommand` (#4750).
 - Second aggregate, since #5505: `StudioCollaboration` (`domain:practitioner`) — read via
-  `GetLiveCollaborationsByTenantQuery`, ended via `EndCollaborationCommand`. The two meet only here, on
+  `GetLiveCollaborationsByTenantQuery`, ended via `EndCollaborationCommand`, endorsed via
+  `GrantPorukaCommand` (#5544 — the studio's own act, DEC-129/DEC-020). The two meet only here, on
   a row: `StudioInstructor.LinkedActorId` is what a live collaboration put there (DEC-031/DEC-032), and
   ending is what takes it away (#4390). Ruling: DEC-128.
 - Closes the visibility gap in #3335. Entry points: create-success landing + the Venues «Інструктори» link.

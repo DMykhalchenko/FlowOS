@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Platform.Application.Places
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Components
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @inject IDiscoverClient DiscoverClient
@@ -155,7 +156,14 @@
 
         try
         {
-            await CollaborationClient.InviteAsync(new TenantId(tenantId), actorId, profileId, CancellationToken.None);
+            // #5544 — the practitioner's own identities. This is the direction #4785 added, and recording
+            // it is what lets the studio be the one to accept or decline the request, and the
+            // practitioner the one to withdraw it — the reverse of a studio-sent invitation.
+            var invitedBy = AuthenticationStateTask is null
+                ? CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+            await CollaborationClient.InviteAsync(
+                new TenantId(tenantId), actorId, profileId, invitedBy, CancellationToken.None);
             _requested.Add(tenantId);
         }
         catch (InvalidOperationException ex)

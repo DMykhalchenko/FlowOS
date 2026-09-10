@@ -184,7 +184,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Колаборація вже завершена.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "Код причини завершення є обов'язковим.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Поруку вже надано для цієї колаборації.",
-        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Завершити співпрацю може лише сама студія або цей практик.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Цю співпрацю може змінювати лише сама студія або цей практик.",
+        [DomainErrorCodes.StudioCollaboration.NotTheAddressee] = "Відповісти на запрошення може лише та сторона, якій воно адресоване.",
+        [DomainErrorCodes.StudioCollaboration.NotTheInitiator] = "Відкликати запрошення може лише та сторона, яка його надіслала.",
+        [DomainErrorCodes.StudioCollaboration.NotTheStudio] = "Поруку надає лише студія — вона ставить на кон власну Довіру.",
 
         [DomainErrorCodes.Legal.NotFound] = "Версію документа не знайдено.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "Для цього документа вже є незавершена чернетка — відкрийте її замість того, щоб створювати нову.",
@@ -376,7 +379,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Collaboration is already in a terminal state.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "A reason code is required to end the collaboration.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Poruka has already been granted for this collaboration.",
-        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Only the studio itself or this practitioner can end the collaboration.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Only the studio itself or this practitioner can act on this collaboration.",
+        [DomainErrorCodes.StudioCollaboration.NotTheAddressee] = "Only the side an invitation was addressed to can answer it.",
+        [DomainErrorCodes.StudioCollaboration.NotTheInitiator] = "Only the side that sent an invitation can withdraw it.",
+        [DomainErrorCodes.StudioCollaboration.NotTheStudio] = "Only the studio can grant Poruka — it stakes its own Dovira on it.",
 
         [DomainErrorCodes.Legal.NotFound] = "That version of the document was not found.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "This document already has an unfinished draft — open it instead of starting another.",
@@ -468,6 +474,9 @@ public static class DomainErrorLocalizer
         // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
         // neither party to this collaboration. 403, not the 422 default.
         DomainErrorCodes.StudioCollaboration.NotAParty => 403,
+        DomainErrorCodes.StudioCollaboration.NotTheAddressee => 403,
+        DomainErrorCodes.StudioCollaboration.NotTheInitiator => 403,
+        DomainErrorCodes.StudioCollaboration.NotTheStudio => 403,
         _ => 422
     };
 

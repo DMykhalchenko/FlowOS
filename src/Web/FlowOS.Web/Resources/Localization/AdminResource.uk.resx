@@ -4378,4 +4378,22 @@
   <data name="Instructors.EndDone" xml:space="preserve">
     <value>Співпрацю з {0} завершено. Заняття, які вже стоять у розкладі, залишаються за студією.</value>
   </data>
+  <data name="Instructors.GrantPoruka" xml:space="preserve">
+    <value>Дати поруку</value>
+  </data>
+  <data name="Instructors.PorukaConfirmTitle" xml:space="preserve">
+    <value>Дати поруку за {0}?</value>
+  </data>
+  <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
+    <value>Порука — це ваше поручительство за цю людину, і студія ставить на кон власну Довіру. Запис до реєстру довіри неможливо скасувати: його можна лише компенсувати наступними діями. Дати поруку можна один раз.</value>
+  </data>
+  <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
+    <value>Дати поруку</value>
+  </data>
+  <data name="Instructors.Granting" xml:space="preserve">
+    <value>Запис…</value>
+  </data>
+  <data name="Instructors.PorukaDone" xml:space="preserve">
+    <value>Поруку за {0} записано до реєстру довіри.</value>
+  </data>
 </root>

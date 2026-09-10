@@ -201,6 +201,7 @@ public sealed class StudioCollaboration : ITenantOwned
     public TenantId TenantId { get; }               // the studio's tenant
     public PlatformActorId PractitionerId { get; }  // platform-level reference
     public CollaborationStatus Status { get; private set; }
+    public CollaborationPartyRole InitiatedBy { get; private set; }  // which side asked (DEC-129)
     // ...
 }
 ```
@@ -209,16 +210,16 @@ public sealed class StudioCollaboration : ITenantOwned
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Invited : InvitePractitioner\n(studio initiates)
+    [*] --> Invited : InvitePractitioner\n(either side asks)
 
-    Invited --> Active : AcceptInvitation\n(practitioner accepts)
-    Invited --> Declined : DeclineInvitation\n(practitioner declines)
-    Invited --> Withdrawn : WithdrawInvitation\n(studio cancels before acceptance)
+    Invited --> Active : AcceptInvitation\n(the addressee)
+    Invited --> Declined : DeclineInvitation\n(the addressee)
+    Invited --> Withdrawn : WithdrawInvitation\n(the initiator)
 
     Active --> Paused : PauseCollaboration\n(either party)
     Active --> Ended : EndCollaboration\n(either party)
 
-    Paused --> Active : ResumeCollaboration
+    Paused --> Active : ResumeCollaboration\n(either party)
     Paused --> Ended : EndCollaboration
 
     Declined --> [*]
@@ -236,6 +237,35 @@ stateDiagram-v2
         InstructorAssignment suspended.
     end note
 ```
+
+### Who may take each transition (DEC-129, #5544)
+
+**The invitation travels in both directions, and that is what decides the first three.** This state
+machine annotated `Accept`/`Decline` «(practitioner)» and `Withdraw` «(studio)» from the day it was
+written, because a studio was then the only side that could invite. Since #4785 a practitioner can ask
+a studio for space through the same `InviteCollaborationHandler`, and the row it produces is identical
+— so those annotations were true of a *direction*, and were being read as true of a *transition*.
+
+`Invite` therefore records **`InitiatedBy`**, resolved from the inviter's own identities the same way
+`End` resolves its ender. From it everything else follows: an invitation is **answered by its
+addressee** (`Accept`/`Decline` — `studio_collaboration.not_the_addressee`) and **withdrawn by its
+initiator** (`studio_collaboration.not_the_initiator`). Declining and withdrawing are not one act under
+two names: one refuses an offer, the other takes it back.
+
+**`Pause` and `Resume` are either party's**, having proved they are a party — a pause that needs the
+other side's agreement leaves a party captive, which is the reasoning DEC-128 applied to ending.
+Whether the side that *paused* should be the only one who may *resume* is an open product question,
+deliberately not settled by DEC-129.
+
+**`GrantPoruka` is the studio's alone** (`studio_collaboration.not_the_studio`), and its guard is not
+interchangeable with the others': it appends to an **append-only** `TrustLedger` (DEC-020), so an entry
+written by the wrong hand cannot be deleted, only compensated. Порука is an endorsement the studio
+stakes its own Довіра on — one that anyone could write on the studio's behalf would endorse nothing.
+Its affordance lives on the studio's own instructor roster, never on the practitioner's page.
+
+A row invited before `InitiatedBy` existed carries `Unknown` and keeps the pre-#5544 rule for the first
+three — either party, having first proved it is a party. Nothing can reconstruct the direction after
+the fact, and a backfilled guess would re-open the very hole this closed.
 
 ### Ending — who may, and what it does not touch (DEC-128, #5505)
 
@@ -261,6 +291,10 @@ moment after the act.
 
 ### Guards
 
+- **Every transition takes the CALLER'S OWN identities and the aggregate decides which party they are**
+  (`CollaborationParty` / `CollaborationPartyResolver`, DEC-128/DEC-129). A caller who is neither the
+  practitioner nor the studio is refused with `studio_collaboration.not_a_party` — including on
+  `Invite`. The collaboration id is not a credential.
 - `InstructorAssignment` can only be created when `StudioCollaboration.Status == Active`.
 - If `PractitionerProfile` is `Suspended` or `Deleted`, all `Active` collaborations
   transition to `Paused` or `Ended` respectively via domain event reaction.
@@ -273,7 +307,7 @@ moment after the act.
 | `CollaborationActivated` | `AcceptInvitation` | Scheduling (create InstructorAssignment), TrustLedger (mutual delta) |
 | `CollaborationPaused` | `PauseCollaboration` | Scheduling (suspend InstructorAssignment), Notifications |
 | `CollaborationEnded` | `EndCollaboration` | Scheduling (remove InstructorAssignment), Notifications, TrustLedger (final delta) |
-| `PorukaGranted` | Studio grants endorsement | TrustLedger (studio, neutral +1, appended directly in `GrantPorukaHandler` — same module, not an outbox consumer; invariant 3 forbids a background caller. The altruism-multiplier framing this row previously used is stale: multipliers are forced neutral pre-community per DEC-027. Wired #4370) |
+| `PorukaGranted` | Studio grants endorsement (DEC-129 — the studio, enforced in the aggregate) | TrustLedger (studio, neutral +1, appended directly in `GrantPorukaHandler` — same module, not an outbox consumer; invariant 3 forbids a background caller. The altruism-multiplier framing this row previously used is stale: multipliers are forced neutral pre-community per DEC-027. Wired #4370) |
 
 ---
 

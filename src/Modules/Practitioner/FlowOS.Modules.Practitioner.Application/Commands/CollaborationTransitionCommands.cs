@@ -6,15 +6,18 @@ using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
 namespace FlowOS.Modules.Practitioner.Application.Commands;
 
-public sealed record AcceptCollaborationCommand(CollaborationId Id);
-public sealed record DeclineCollaborationCommand(CollaborationId Id);
-public sealed record WithdrawCollaborationCommand(CollaborationId Id);
-public sealed record PauseCollaborationCommand(CollaborationId Id);
-public sealed record ResumeCollaborationCommand(CollaborationId Id);
+// #5544 — every transition carries the CALLER's own identities, for the same reason End does (#5505):
+// the aggregate decides which party that makes them, and which of them this particular transition
+// belongs to. Before this, the collaboration id was the whole credential on all five.
+public sealed record AcceptCollaborationCommand(CollaborationId Id, CollaborationParty AcceptedBy);
+public sealed record DeclineCollaborationCommand(CollaborationId Id, CollaborationParty DeclinedBy);
+public sealed record WithdrawCollaborationCommand(CollaborationId Id, CollaborationParty WithdrawnBy);
+public sealed record PauseCollaborationCommand(CollaborationId Id, CollaborationParty PausedBy);
+public sealed record ResumeCollaborationCommand(CollaborationId Id, CollaborationParty ResumedBy);
 // #5505 — EndedBy is the CALLER's own identities (actor id, administered tenant), not a claim about which
 // party they are: StudioCollaboration.End resolves that against its own ids and refuses a non-party.
 public sealed record EndCollaborationCommand(CollaborationId Id, string ReasonCode, CollaborationParty EndedBy);
-public sealed record GrantPorukaCommand(CollaborationId Id, bool IsEmergingTalent);
+public sealed record GrantPorukaCommand(CollaborationId Id, bool IsEmergingTalent, CollaborationParty GrantedBy);
 
 public sealed class AcceptCollaborationHandler(IStudioCollaborationRepository repository)
 {
@@ -22,7 +25,7 @@ public sealed class AcceptCollaborationHandler(IStudioCollaborationRepository re
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.Accept();
+        collaboration.Accept(command.AcceptedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }
@@ -34,7 +37,7 @@ public sealed class DeclineCollaborationHandler(IStudioCollaborationRepository r
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.Decline();
+        collaboration.Decline(command.DeclinedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }
@@ -46,7 +49,7 @@ public sealed class WithdrawCollaborationHandler(IStudioCollaborationRepository 
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.Withdraw();
+        collaboration.Withdraw(command.WithdrawnBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }
@@ -58,7 +61,7 @@ public sealed class PauseCollaborationHandler(IStudioCollaborationRepository rep
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.Pause();
+        collaboration.Pause(command.PausedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }
@@ -70,7 +73,7 @@ public sealed class ResumeCollaborationHandler(IStudioCollaborationRepository re
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.Resume();
+        collaboration.Resume(command.ResumedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return CollaborationDto.From(collaboration);
     }
@@ -115,7 +118,7 @@ public sealed class GrantPorukaHandler(
     {
         var collaboration = await repository.FindAsync(command.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("studio_collaboration.not_found");
-        collaboration.GrantPoruka(command.IsEmergingTalent);
+        collaboration.GrantPoruka(command.IsEmergingTalent, command.GrantedBy);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await AppendStudioLedgerEntryAsync(collaboration, cancellationToken).ConfigureAwait(false);

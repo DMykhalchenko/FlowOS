@@ -4378,4 +4378,22 @@
   <data name="Instructors.EndDone" xml:space="preserve">
     <value>The collaboration with {0} has ended. The classes already in the schedule stay with the studio.</value>
   </data>
+  <data name="Instructors.GrantPoruka" xml:space="preserve">
+    <value>Grant Poruka</value>
+  </data>
+  <data name="Instructors.PorukaConfirmTitle" xml:space="preserve">
+    <value>Grant Poruka for {0}?</value>
+  </data>
+  <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
+    <value>Poruka is your studio vouching for this person, and it stakes the studio's own Dovira on them. The trust-ledger entry cannot be undone — only compensated by later acts. Poruka can be granted once.</value>
+  </data>
+  <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
+    <value>Grant Poruka</value>
+  </data>
+  <data name="Instructors.Granting" xml:space="preserve">
+    <value>Recording…</value>
+  </data>
+  <data name="Instructors.PorukaDone" xml:space="preserve">
+    <value>Poruka for {0} has been recorded in the trust ledger.</value>
+  </data>
 </root>

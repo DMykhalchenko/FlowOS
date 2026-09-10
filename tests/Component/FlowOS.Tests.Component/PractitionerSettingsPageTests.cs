@@ -280,25 +280,25 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
             => Task.FromResult(isIndependent);
 
         public Task<CollaborationDto> InviteAsync(
-            TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
+            TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CollaborationParty invitedBy, CancellationToken cancellationToken,
             Guid? targetStudioInstructorId = null)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken)
+        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CollaborationParty acceptedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken)
+        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CollaborationParty declinedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken)
+        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CollaborationParty withdrawnBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken)
+        public Task<CollaborationDto> PauseAsync(CollaborationId id, CollaborationParty pausedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken)
+        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CollaborationParty resumedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
 
         public Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty endedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
+        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 

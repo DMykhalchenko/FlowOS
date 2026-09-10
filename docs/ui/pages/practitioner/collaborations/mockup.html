@@ -76,14 +76,27 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
 
   <div data-view="ready" class="is-active">
+    <!-- #5544 / DEC-129 — an Invited row shows ONE side's move, and which side depends on who asked.
+         All three keys used to render on every row, which offered the practitioner a «Відкликати» that
+         belongs to whoever sent the invitation. The two rows below are the two directions. -->
     <div class="cl-row">
       <div class="cl-row-head">
         <div class="cl-studio">Студія «Рух»</div>
         <div class="cl-status cl-status--invited"><span class="cl-dot cl-dot--ouchre"></span>Запрошення</div>
       </div>
+      <!-- The studio invited: this practitioner is the addressee, so they answer it. -->
       <div class="flow-plate">
         <button class="key is-primary">Прийняти</button>
         <button class="key">Відхилити</button>
+      </div>
+    </div>
+    <div class="cl-row">
+      <div class="cl-row-head">
+        <div class="cl-studio">Студія «Потік»</div>
+        <div class="cl-status cl-status--invited"><span class="cl-dot cl-dot--ouchre"></span>Запит надіслано</div>
+      </div>
+      <!-- The practitioner asked for space (#4785): theirs to take back, the studio's to answer. -->
+      <div class="flow-plate">
         <button class="key">Відкликати</button>
       </div>
     </div>

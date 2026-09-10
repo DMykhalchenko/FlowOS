@@ -280,6 +280,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("InitiatedBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("initiated_by");
+
                     b.Property<bool>("PorukaGranted")
                         .HasColumnType("boolean")
                         .HasColumnName("poruka_granted");

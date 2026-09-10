@@ -28,52 +28,59 @@ internal static class CollaborationEndpoints
 
         group.MapPost("/{id:guid}/accept", async (
             Guid id,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.AcceptAsync(CollaborationId.From(id), ct);
+            var result = await client.AcceptAsync(CollaborationId.From(id), CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 
         group.MapPost("/{id:guid}/decline", async (
             Guid id,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.DeclineAsync(CollaborationId.From(id), ct);
+            var result = await client.DeclineAsync(CollaborationId.From(id), CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 
         group.MapPost("/{id:guid}/withdraw", async (
             Guid id,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.WithdrawAsync(CollaborationId.From(id), ct);
+            var result = await client.WithdrawAsync(CollaborationId.From(id), CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 
         group.MapPost("/{id:guid}/pause", async (
             Guid id,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.PauseAsync(CollaborationId.From(id), ct);
+            var result = await client.PauseAsync(CollaborationId.From(id), CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 
         group.MapPost("/{id:guid}/resume", async (
             Guid id,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.ResumeAsync(CollaborationId.From(id), ct);
+            var result = await client.ResumeAsync(CollaborationId.From(id), CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 
-        // #5505 — the acting party comes from the CALLER'S OWN CLAIMS, never from the request body, and the
-        // aggregate refuses one that is neither the practitioner nor the studio. Before this, the id was the
-        // whole authorization: any signed-in identity that could name a collaboration could end it.
+        // THE ACTING PARTY COMES FROM THE CALLER'S OWN CLAIMS on every route in this group, never from the
+        // request body, and the aggregate refuses one that is neither the practitioner nor the studio —
+        // then refuses a party this particular transition does not belong to. #5505 did `end`; #5544 did
+        // the other six. Before that, the id was the whole authorization: any signed-in identity that
+        // could name a collaboration could accept, decline, withdraw, pause, resume or endorse it.
         group.MapPost("/{id:guid}/end", async (
             Guid id,
             [FromBody] EndCollaborationRequest request,
@@ -86,13 +93,18 @@ internal static class CollaborationEndpoints
             return Results.Ok(result);
         });
 
+        // Порука is the studio's own endorsement and lands in an APPEND-ONLY trust ledger (DEC-020), so a
+        // wrongly-written entry is not removable, only compensable — this route's guard is the one on the
+        // group that cannot be undone by re-running the transition the other way.
         group.MapPost("/{id:guid}/poruka", async (
             Guid id,
             [FromBody] GrantPorukaRequest request,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.GrantPorukaAsync(CollaborationId.From(id), request.IsEmergingTalent, ct);
+            var result = await client.GrantPorukaAsync(
+                CollaborationId.From(id), request.IsEmergingTalent, CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 

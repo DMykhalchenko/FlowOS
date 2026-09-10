@@ -25,21 +25,26 @@ public interface ICollaborationClient
     // #4456 — targetStudioInstructorId: an existing, unlinked StudioInstructor placeholder row the host
     // designates as "this invite is for them" (avoids a duplicate roster row on accept). Null (default)
     // keeps today's behaviour — no UI caller sets this yet; the picker itself is tracked separately.
+    // #5544 — invitedBy is the CALLER's own identities, and the direction of the invite is derived from
+    // it: a host inviting a practitioner, or (since #4785) a practitioner asking a studio for space.
     Task<CollaborationDto> InviteAsync(
-        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
-        Guid? targetStudioInstructorId = null);
-    Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken);
-    Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken);
-    Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken);
-    Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken);
-    Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken);
+        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CollaborationParty invitedBy,
+        CancellationToken cancellationToken, Guid? targetStudioInstructorId = null);
+    // #5544 — each transition carries the caller's identities for the same reason EndAsync does: the
+    // aggregate decides which party they are, and whether this transition is theirs to take.
+    Task<CollaborationDto> AcceptAsync(CollaborationId id, CollaborationParty acceptedBy, CancellationToken cancellationToken);
+    Task<CollaborationDto> DeclineAsync(CollaborationId id, CollaborationParty declinedBy, CancellationToken cancellationToken);
+    Task<CollaborationDto> WithdrawAsync(CollaborationId id, CollaborationParty withdrawnBy, CancellationToken cancellationToken);
+    Task<CollaborationDto> PauseAsync(CollaborationId id, CollaborationParty pausedBy, CancellationToken cancellationToken);
+    Task<CollaborationDto> ResumeAsync(CollaborationId id, CollaborationParty resumedBy, CancellationToken cancellationToken);
     // #5505 — the studio's live (Active|Paused) collaborations, for the instructor roster: which of its
     // own rows is a person it may end a collaboration with.
     Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     // #5505 — endedBy carries the CALLER's identities; the aggregate decides which party that makes them
     // and refuses a caller who is neither (studio_collaboration.not_a_party).
     Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken);
-    Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken);
+    Task<CollaborationDto> GrantPorukaAsync(
+        CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -116,13 +121,13 @@ public sealed class CollaborationClient : ICollaborationClient
     // "client:<guid>". A notification failure must never break the invite itself (the invite is the
     // valuable primary action); caught and logged, not rethrown.
     public async Task<CollaborationDto> InviteAsync(
-        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken,
-        Guid? targetStudioInstructorId = null)
+        TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CollaborationParty invitedBy,
+        CancellationToken cancellationToken, Guid? targetStudioInstructorId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var invite = scope.ServiceProvider.GetRequiredService<InviteCollaborationHandler>();
         var collaboration = await invite.HandleAsync(
-            new InviteCollaborationCommand(tenantId, actorId, profileId, targetStudioInstructorId), cancellationToken)
+            new InviteCollaborationCommand(tenantId, actorId, profileId, invitedBy, targetStudioInstructorId), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -145,39 +150,39 @@ public sealed class CollaborationClient : ICollaborationClient
         return collaboration;
     }
 
-    public async Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> AcceptAsync(CollaborationId id, CollaborationParty acceptedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AcceptCollaborationHandler>();
-        return await handler.HandleAsync(new AcceptCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new AcceptCollaborationCommand(id, acceptedBy), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> DeclineAsync(CollaborationId id, CollaborationParty declinedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<DeclineCollaborationHandler>();
-        return await handler.HandleAsync(new DeclineCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new DeclineCollaborationCommand(id, declinedBy), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> WithdrawAsync(CollaborationId id, CollaborationParty withdrawnBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<WithdrawCollaborationHandler>();
-        return await handler.HandleAsync(new WithdrawCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new WithdrawCollaborationCommand(id, withdrawnBy), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> PauseAsync(CollaborationId id, CollaborationParty pausedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<PauseCollaborationHandler>();
-        return await handler.HandleAsync(new PauseCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new PauseCollaborationCommand(id, pausedBy), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> ResumeAsync(CollaborationId id, CollaborationParty resumedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResumeCollaborationHandler>();
-        return await handler.HandleAsync(new ResumeCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new ResumeCollaborationCommand(id, resumedBy), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -195,10 +200,11 @@ public sealed class CollaborationClient : ICollaborationClient
         return await handler.HandleAsync(new EndCollaborationCommand(id, reasonCode, endedBy), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
+    public async Task<CollaborationDto> GrantPorukaAsync(
+        CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GrantPorukaHandler>();
-        return await handler.HandleAsync(new GrantPorukaCommand(id, isEmergingTalent), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GrantPorukaCommand(id, isEmergingTalent, grantedBy), cancellationToken).ConfigureAwait(false);
     }
 }

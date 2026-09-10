@@ -17,6 +17,8 @@ public sealed class StudioCollaborationHandlerTests
 
     // #5505 — the studio's own identity as a party to the collaborations it invited.
     private static readonly CollaborationParty AsStudio = CollaborationParty.Studio(Tenant);
+    // #5544 — the fixture invites STUDIO→practitioner, so the practitioner is the invitation's addressee.
+    private static readonly CollaborationParty AsPractitioner = CollaborationParty.Practitioner(Actor);
 
     // Matches config/trust/weights.neutral-v1.json's live "PorukaGranted": 1.
     private static readonly ITrustWeightConfig Weights = JsonTrustWeightConfig.FromJson(
@@ -43,7 +45,8 @@ public sealed class StudioCollaborationHandlerTests
             .HandleAsync(new ActivatePractitionerProfileCommand(profileId), CancellationToken.None);
 
         var invited = await new InviteCollaborationHandler(collabRepo, profileRepo)
-            .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None);
+            .HandleAsync(new InviteCollaborationCommand(
+                    Tenant, Actor, profileId, AsStudio), CancellationToken.None);
 
         return (profileRepo, collabRepo, invited);
     }
@@ -61,7 +64,8 @@ public sealed class StudioCollaborationHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new InviteCollaborationHandler(collabRepo, profileRepo)
-                .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None));
+                .HandleAsync(new InviteCollaborationCommand(
+                    Tenant, Actor, profileId, AsStudio), CancellationToken.None));
 
         Assert.Equal("practitioner.collaboration_already_exists", ex.Message);
     }
@@ -75,10 +79,11 @@ public sealed class StudioCollaborationHandlerTests
         var profileId = PractitionerProfileId.From(invited.ProfileId);
 
         await new DeclineCollaborationHandler(collabRepo)
-            .HandleAsync(new DeclineCollaborationCommand(CollaborationId.From(invited.Id)), CancellationToken.None);
+            .HandleAsync(new DeclineCollaborationCommand(CollaborationId.From(invited.Id), AsPractitioner), CancellationToken.None);
 
         var again = await new InviteCollaborationHandler(collabRepo, profileRepo)
-            .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None);
+            .HandleAsync(new InviteCollaborationCommand(
+                    Tenant, Actor, profileId, AsStudio), CancellationToken.None);
 
         Assert.Equal("Invited", again.Status);
     }
@@ -105,7 +110,7 @@ public sealed class StudioCollaborationHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new InviteCollaborationHandler(collabRepo, profileRepo)
                 .HandleAsync(new InviteCollaborationCommand(
-                    Tenant, Actor, PractitionerProfileId.From(profile.Id)),
+                    Tenant, Actor, PractitionerProfileId.From(profile.Id), AsStudio),
                     CancellationToken.None));
 
         Assert.Equal("practitioner.profile_not_active", ex.Message);
@@ -117,8 +122,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
 
         var result = await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(
-                CollaborationId.From(invited.Id)), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(CollaborationId.From(invited.Id), AsPractitioner), CancellationToken.None);
 
         Assert.Equal("Active", result.Status);
     }
@@ -129,8 +133,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
 
         var result = await new DeclineCollaborationHandler(collabRepo)
-            .HandleAsync(new DeclineCollaborationCommand(
-                CollaborationId.From(invited.Id)), CancellationToken.None);
+            .HandleAsync(new DeclineCollaborationCommand(CollaborationId.From(invited.Id), AsPractitioner), CancellationToken.None);
 
         Assert.Equal("Declined", result.Status);
     }
@@ -142,14 +145,14 @@ public sealed class StudioCollaborationHandlerTests
         var id = CollaborationId.From(invited.Id);
 
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var paused = await new PauseCollaborationHandler(collabRepo)
-            .HandleAsync(new PauseCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new PauseCollaborationCommand(id, AsPractitioner), CancellationToken.None);
         Assert.Equal("Paused", paused.Status);
 
         var resumed = await new ResumeCollaborationHandler(collabRepo)
-            .HandleAsync(new ResumeCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new ResumeCollaborationCommand(id, AsPractitioner), CancellationToken.None);
         Assert.Equal("Active", resumed.Status);
     }
 
@@ -160,7 +163,7 @@ public sealed class StudioCollaborationHandlerTests
         var id = CollaborationId.From(invited.Id);
 
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var result = await new EndCollaborationHandler(collabRepo)
             .HandleAsync(new EndCollaborationCommand(id, "studio.closed", AsStudio), CancellationToken.None);
@@ -175,10 +178,10 @@ public sealed class StudioCollaborationHandlerTests
         var id = CollaborationId.From(invited.Id);
 
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var result = await NewGrantPorukaHandler(collabRepo, new FakeTrustLedgerRepository())
-            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false, AsStudio), CancellationToken.None);
 
         Assert.True(result.PorukaGranted);
     }
@@ -191,13 +194,13 @@ public sealed class StudioCollaborationHandlerTests
         var ledgerRepo = new FakeTrustLedgerRepository();
 
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
         await NewGrantPorukaHandler(collabRepo, ledgerRepo)
-            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false, AsStudio), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             NewGrantPorukaHandler(collabRepo, ledgerRepo)
-                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
+                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false, AsStudio), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.poruka_already_granted", ex.Message);
     }
@@ -213,9 +216,9 @@ public sealed class StudioCollaborationHandlerTests
         var ledgerRepo = new FakeTrustLedgerRepository();
 
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
         await NewGrantPorukaHandler(collabRepo, ledgerRepo)
-            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false, AsStudio), CancellationToken.None);
 
         var studioActor = PlatformActorId.From(Tenant.Value);
         var ledger = await ledgerRepo.FindByActorAsync(studioActor, CancellationToken.None);
@@ -245,11 +248,11 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new WithdrawCollaborationHandler(collabRepo)
-                .HandleAsync(new WithdrawCollaborationCommand(id), CancellationToken.None));
+                .HandleAsync(new WithdrawCollaborationCommand(id, AsStudio), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.not_invited", ex.Message);
     }
@@ -260,7 +263,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new EndCollaborationHandler(collabRepo)
@@ -275,7 +278,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
         await new EndCollaborationHandler(collabRepo)
             .HandleAsync(new EndCollaborationCommand(id, "studio.closed", AsStudio), CancellationToken.None);
 
@@ -295,7 +298,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var stranger = CollaborationParty.Caller(PlatformActorId.New(), new TenantId(Guid.NewGuid()));
 
@@ -315,7 +318,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var result = await new EndCollaborationHandler(collabRepo).HandleAsync(
             new EndCollaborationCommand(id, "studio.closed", CollaborationParty.Practitioner(Actor)),
@@ -330,11 +333,11 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new ResumeCollaborationHandler(collabRepo)
-                .HandleAsync(new ResumeCollaborationCommand(id), CancellationToken.None));
+                .HandleAsync(new ResumeCollaborationCommand(id, AsPractitioner), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.not_paused", ex.Message);
     }
@@ -347,7 +350,7 @@ public sealed class StudioCollaborationHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             NewGrantPorukaHandler(collabRepo, new FakeTrustLedgerRepository())
-                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
+                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false, AsStudio), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.not_active", ex.Message);
     }
@@ -360,7 +363,7 @@ public sealed class StudioCollaborationHandlerTests
         var id = CollaborationId.From(invited.Id);
         var profileId = PractitionerProfileId.From(invited.ProfileId);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var result = await collabRepo.GetActiveProfileIdsByTenantsAsync([Tenant], CancellationToken.None);
 
@@ -383,7 +386,7 @@ public sealed class StudioCollaborationHandlerTests
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
         var id = CollaborationId.From(invited.Id);
         await new AcceptCollaborationHandler(collabRepo)
-            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+            .HandleAsync(new AcceptCollaborationCommand(id, AsPractitioner), CancellationToken.None);
 
         var result = await collabRepo.GetActiveProfileIdsByTenantsAsync([TenantId.New()], CancellationToken.None);
 

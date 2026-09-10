@@ -313,6 +313,13 @@ public static class DomainErrorCodes
         // #5505 — the caller is neither the practitioner the collaboration is about nor the studio that
         // holds it. Reachable from the HTTP surface, so it is user-facing and localized like the rest.
         public const string NotAParty = "studio_collaboration.not_a_party";
+
+        // #5544 — the caller IS a party, but not the one this transition belongs to. Distinct from
+        // NotAParty on purpose: "you are not involved in this at all" and "this one is the other side's
+        // to take" are different things to be told, and only the second is worth explaining.
+        public const string NotTheAddressee = "studio_collaboration.not_the_addressee";
+        public const string NotTheInitiator = "studio_collaboration.not_the_initiator";
+        public const string NotTheStudio = "studio_collaboration.not_the_studio";
     }
 
     /// <summary>

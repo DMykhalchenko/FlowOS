@@ -104,6 +104,20 @@
 }
 .ins-end:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
+/* #5544 — the grant-Порука affordance, sharing the trailing slot's geometry with .ins-end (same 44px
+   hit area, same quiet resting ink) and differing only in hover: this key ADDS a trust act, so it
+   warms toward --take rather than rose. Rendered before .ins-end when both are offered. */
+.ins-poruka {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; background: none; color: var(--sumi-4);
+    padding: 8px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+    min-width: 44px; min-height: 44px;
+}
+@media (hover: hover) {
+    .ins-poruka:hover { color: var(--take); background: var(--take-lo); }
+}
+.ins-poruka:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
 /* #5505 — a statement, not a warning: the collaboration ended and the roster row deliberately stayed.
    Same plate idiom as .ins-error, in the quiet ink the unlinked note uses rather than rose. */
 .ins-notice {
@@ -262,6 +276,14 @@ dialog.ins-confirm ::deep .fs-field { margin-bottom: 18px; }
 
 .ins-confirm-acts button.destructive {
     color: var(--rose-ink);
+}
+
+/* #5544 — the confirm for Порука. The only AFFIRMATIVE confirm on this page: everything else it asks
+   about removes something, so `--take` (the primary ink) rather than rose. Weight matches .destructive
+   deliberately — irreversibility, not direction, is what earns the emphasis, and this one is the only
+   act here that truly cannot be undone. */
+.ins-confirm-acts button.affirmative {
+    color: var(--take);
 }
 
 .ins-confirm-acts button:disabled {

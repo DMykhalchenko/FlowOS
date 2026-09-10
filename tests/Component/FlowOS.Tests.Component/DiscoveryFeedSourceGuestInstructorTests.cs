@@ -63,7 +63,7 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
     public async Task InstructorWithAnInvitedNotYetActiveCollaboration_IsNotMarkedGuest()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var invited = StudioCollaboration.Invite(HostTenant, actorId, PractitionerProfileId.New());
+        var invited = StudioCollaboration.Invite(HostTenant, actorId, PractitionerProfileId.New(), CollaborationParty.Studio(HostTenant));
 
         var result = await GetAsync(actorId, collaborations: [invited]);
 
@@ -72,8 +72,8 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
 
     private static StudioCollaboration ActiveCollaborationAt(TenantId tenant, PlatformActorId actorId)
     {
-        var collaboration = StudioCollaboration.Invite(tenant, actorId, PractitionerProfileId.New());
-        collaboration.Accept();
+        var collaboration = StudioCollaboration.Invite(tenant, actorId, PractitionerProfileId.New(), CollaborationParty.Studio(tenant));
+        collaboration.Accept(CollaborationParty.Practitioner(actorId));
         return collaboration;
     }
 

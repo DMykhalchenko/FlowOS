@@ -50,6 +50,16 @@ Owner ruling (2026-07-20/21, #2818): it comes from an **owner-editable profile f
 
 **One source, not two.** The derived form previously shipped on the OWN-profile hero: `ProfileHeroClient` set `PracticeYears` from `WholeYearsSince(profile.CreatedAtUtc)`, which understated a teacher who practised before joining (at fourteen months it said «1 рік» for someone with twenty years). That source is **replaced** here too — `ProfileHeroClient` now reads `PracticeSinceYear` — so a person shows the same practice-years on Discover and on their own profile. (The student hero's `WholeYearsSince(CreatedAtUtc)` is a different fact — «member since» — and is unchanged.)
 
+## «Запросити» — the invite carries the host's own identity (#5544)
+
+The Host-viewer's invite key passes the **viewer's own identities** to `CollaborationClient.InviteAsync`,
+not just the tenant and the practitioner it names. `StudioCollaboration.Invite` resolves them and records
+`InitiatedBy` (DEC-129), which is what makes the resulting invitation the practitioner's to accept or
+decline and the studio's to withdraw — a distinction that did not exist while both directions of invite
+(this one, and a practitioner's request from `/practitioner/find-space`, #4785) produced identical rows.
+A caller who holds neither identity is now refused by the aggregate (`studio_collaboration.not_a_party`);
+before this, `Invite` asked nobody who they were.
+
 ## «Зробити учнем» — the Teacher-viewer dock key (#4953)
 
 DEC-123 point 2 names `EstablishTeacherEdgeCommand` as the teacher-initiated, named-exception
