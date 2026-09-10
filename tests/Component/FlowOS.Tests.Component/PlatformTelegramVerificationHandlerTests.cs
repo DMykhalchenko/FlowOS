@@ -292,6 +292,40 @@ public sealed class PlatformTelegramVerificationHandlerTests
 
     // The same value reaches the registration branch, which is where the defect actually cost an
     // account: AccountPhoneKey.TryCreate refused it and the claimed sign-in code stayed unresolved.
+    // #5520 — the refusal branch, and the reason it is a branch at all: falling through to
+    // VerifyPhoneAsync would CONFIRM the vouched number onto the bound account, so the code that had just
+    // declined to choose between two accounts holding it would write it down as proved on a third, and
+    // the person would read «Verified» about a sign-in that never resolved. Until this test the branch
+    // had only the compiler holding it — the enum made the case reachable, nothing asserted it stops.
+    [Fact]
+    public async Task ContactShare_WhenTheRegistrationRefuses_SaysSoAndVerifiesNothing()
+    {
+        var bindings = Substitute.For<IPlatformTelegramBindingRepository>();
+        var phones = Substitute.For<IActorPhoneVerification>();
+        var sender = Substitute.For<IPlatformTelegramBotSender>();
+        var signInRegistration = Substitute.For<ITelegramSignInRegistration>();
+        signInRegistration
+            .TryCompleteAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(TelegramSignInOutcome.Refused));
+
+        var handler = new PlatformTelegramVerificationHandler(
+            bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
+            NullLogger<PlatformTelegramVerificationHandler>.Instance);
+
+        await handler.HandleAsync(AContactShare(phone: "380671112233"), CancellationToken.None);
+
+        await sender.Received(1)
+            .SendAsync(ChatId, PlatformTelegramReplies.SplitAcrossAccounts, Arg.Any<CancellationToken>());
+
+        // The assertion that matters is the negative one, and it is about a call the fall-through WOULD
+        // have made: nothing was verified, and nothing was announced as verified.
+        await phones.DidNotReceiveWithAnyArgs().ConfirmAsync(default, default!, default);
+        await sender.DidNotReceive()
+            .SendAsync(ChatId, PlatformTelegramReplies.SignedIn, Arg.Any<CancellationToken>());
+        await sender.DidNotReceive()
+            .SendAsync(ChatId, PlatformTelegramReplies.Verified, Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task ContactShare_HandsTheRegistrationBranchTheInternationalForm()
     {
