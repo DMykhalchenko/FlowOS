@@ -160,22 +160,17 @@ else
            #4763: this used to sit after Sessions/Where I teach (#4087 inserted those two regions
            before it instead of after), which read as booking content taking precedence over the
            practitioner's own identity photos. Restored to directly follow the hero/actions cluster,
-           matching the page's pre-#4087 order (hero → actions → gallery). *@
+           matching the page's pre-#4087 order (hero → actions → gallery).
+           #5554 — this used to be a hand-rolled static grid; replaced with the canonical <Gallery>
+           drum (component-canon §6a), the same component StudioPublicHomePage and Profile use for
+           the identical role. Read-only (no Editable/FocusRef — the public DTO carries no
+           default-photo field), so the drum opens on its middle tile. *@
         @if (Profile.GalleryRefs.Count > 0)
         {
             <section class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
-                <div class="pub-gallery" role="list">
-                    @for (var i = 0; i < Profile.GalleryRefs.Count; i++)
-                    {
-                        var photoIndex = i;
-                        <div class="pub-gallery-item" role="listitem">
-                            <img src="/media/@Profile.GalleryRefs[photoIndex]"
-                                 class="pub-gallery-img"
-                                 alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]"
-                                 loading="lazy" />
-                        </div>
-                    }
-                </div>
+                <Gallery Items="GalleryImageSrcs"
+                         Label="@Localizer["PractitionerPublic.Gallery"]"
+                         Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]" />
             </section>
         }
 
@@ -316,6 +311,12 @@ else
     private Dictionary<string, object> _nebulaAttrs = [];
 
     private PublicPractitionerProfileDto? Profile { get; set; }
+
+    // #5554 — Gallery.razor takes resolved "/media/{ref}" srcs, same as Profile.razor's own
+    // GalleryImageSrcs; Profile is non-null whenever this is read (guarded by GalleryRefs.Count > 0
+    // in the markup, which itself null-guards on Profile).
+    private IReadOnlyList<string> GalleryImageSrcs =>
+        Profile!.GalleryRefs.Select(r => $"/media/{r}").ToList();
 
     // #2681 — the face is the PERSON'S, so it is not on the profile DTO to be rendered from. The public
     // page still shows one: resolved here, in the Web layer, by the profile's actor id. Practitioner does
