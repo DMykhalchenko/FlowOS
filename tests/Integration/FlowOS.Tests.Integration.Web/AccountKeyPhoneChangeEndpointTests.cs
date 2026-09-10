@@ -266,6 +266,51 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.True(stillKeyed!.PhoneNumberConfirmed);
     }
 
+    // #5532, follow-up from #5523 (PR #5528): the sibling test above catches a KEYED taker, but
+    // SetUserNameAsync's uniqueness check only ever sees accounts keyed by the number — it is blind to
+    // one that merely CONFIRMED it (e.g. via ActorPhoneVerification.ConfirmAsync/Telegram) without its
+    // UserName ever moving. #5523 closed this at SEND; this proves CONFIRM re-checks it too, immediately
+    // before the write, for the same narrow TOCTOU window: A confirms the number elsewhere strictly
+    // between B's send (which passed — A had not confirmed it yet) and B's confirm.
+    [Fact]
+    public async Task Confirm_WhenTheTargetNumberIsConfirmedButNotKeyedByAnotherAccountBetweenSendAndConfirm_RefusesAndChangesNeitherAccount()
+    {
+        var (userId, ownKey) = await SeedUserAsync("racing-confirm-not-keyed", password: Pw);
+        const string ContestedNumber = "+380671111161";
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", ContestedNumber), ("CurrentPassword", Pw));
+        Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var code = SoleCodeSentTo(AccountPhoneKey.Create(ContestedNumber));
+
+        // Somebody else CONFIRMS the same number (Telegram-vouched shape: PhoneNumber+PhoneNumberConfirmed
+        // written directly, UserName never moved) while B's code sits unconfirmed.
+        var otherUserId = await SeedEmailKeyedAccountHoldingAsync(
+            "claims-and-confirms-it@example.com", ContestedNumber, Pw, confirmed: true);
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", code)], pendingCookie);
+
+        // Distinct from phone_number_taken (the KEYED case) — the remedy here is a merge, not a retry.
+        Assert.Contains("error=phone_confirmed_by_another_account", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var after = await userManager.FindByIdAsync(userId.ToString());
+        Assert.Equal(ownKey.Value, after!.UserName);
+        Assert.Equal(ownKey.Value, after.PhoneNumber);
+        Assert.True(after.PhoneNumberConfirmed);
+
+        // Control: the other account's confirmed claim is untouched by B's refused attempt.
+        var otherAfter = await userManager.FindByIdAsync(otherUserId.ToString());
+        Assert.Equal("claims-and-confirms-it@example.com", otherAfter!.UserName);
+        Assert.Equal(ContestedNumber, otherAfter.PhoneNumber);
+        Assert.True(otherAfter.PhoneNumberConfirmed);
+    }
+
     // The gap-closer DEC-126 ruling 3 relies on: confirm must not be reachable without send's own
     // password check having run first IN THIS BROWSER. No cookie at all is the simplest case of that.
     [Fact]
@@ -467,7 +512,8 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
     // same shape — built phone-keyed by the claimed number itself, then renamed off it, so the account
     // ends up exactly where the four production rows sit: UserName=email, PhoneNumber=claimedNumber,
     // PhoneNumberConfirmed=false.
-    private async Task<Guid> SeedEmailKeyedAccountHoldingAsync(string email, string claimedNumber, string password)
+    private async Task<Guid> SeedEmailKeyedAccountHoldingAsync(
+        string email, string claimedNumber, string password, bool confirmed = false)
     {
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -479,7 +525,7 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         user.UserName = email;
         user.NormalizedUserName = email.ToUpperInvariant();
         user.PhoneNumber = claimedNumber;
-        user.PhoneNumberConfirmed = false;
+        user.PhoneNumberConfirmed = confirmed;
         var updated = await userManager.UpdateAsync(user);
         Assert.True(updated.Succeeded, string.Join("|", updated.Errors.Select(e => e.Description)));
 

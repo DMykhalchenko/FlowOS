@@ -23,6 +23,25 @@ public sealed class AccountKeyPhoneChangeService : IAccountKeyPhoneChange
         if (user is null)
             return AccountKeyPhoneChangeResult.AccountNotFound;
 
+        // #5532 — re-checked immediately before the write, not only at SEND (HandleChangePhoneNumberStart).
+        // SEND's own check is a point-in-time answer; the actual write happens here, later. Mirrors
+        // HandleChangePhoneNumberStart's own two-step shape: a number already KEYED by another account
+        // (FindByNameAsync) is left to SetUserNameAsync's own uniqueness guard below, which already
+        // refuses it with PhoneAlreadyTaken — this only adds the second case that guard is blind to, a
+        // number CONFIRMED on an account that isn't keyed by it (e.g. via
+        // ActorPhoneVerification.ConfirmAsync/Telegram), because that holder's UserName isn't the
+        // contested number. Without this, this write door is the one path that can MANUFACTURE the split
+        // #5520's sign-in guard refuses rather than merely encounter it.
+        if (await _userManager.FindByNameAsync(newPhone.Value).ConfigureAwait(false) is null)
+        {
+            var confirmedElsewhere = await AccountPhoneConflictLookup
+                .FindAsync(_userManager, newPhone, excluding: actorId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (confirmedElsewhere is { Confirmed: true })
+                return AccountKeyPhoneChangeResult.PhoneConfirmedElsewhere;
+        }
+
         // Set on the tracked entity BEFORE SetUserNameAsync so its one persisting UpdateAsync call
         // writes both in a single SaveChanges — the same pairing ActorPhoneVerification uses for its
         // own PhoneNumber+PhoneNumberConfirmed pair.

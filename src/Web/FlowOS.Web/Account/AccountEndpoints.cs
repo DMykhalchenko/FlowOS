@@ -11,6 +11,7 @@ using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
@@ -1742,6 +1743,12 @@ public static class AccountEndpoints
 
         if (result == AccountKeyPhoneChangeResult.PhoneAlreadyTaken)
             return Results.Redirect($"{Back}&error=phone_number_taken");
+
+        // #5532 — distinct from phone_number_taken: the remedy here is a merge, not a retry with a
+        // different number (the same code HandleChangePhoneNumberStart already redirects with for the
+        // SEND-time version of this same conflict).
+        if (result == AccountKeyPhoneChangeResult.PhoneConfirmedElsewhere)
+            return Results.Redirect($"{Back}&error=phone_confirmed_by_another_account");
 
         if (result != AccountKeyPhoneChangeResult.Succeeded)
             return Results.Redirect($"{Back}&error=phone_number_change_failed");

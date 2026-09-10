@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
