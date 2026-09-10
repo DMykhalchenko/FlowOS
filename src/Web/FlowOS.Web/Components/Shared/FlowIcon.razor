@@ -811,6 +811,61 @@ else
             <line x1="4" y1="4" x2="20" y2="20"/>
             break;
 
+        // ── Social network marks (#5514) ────────────────────────────────────
+        //
+        // Owner ruling, 2026-09-10: «использовать брендовые кнопки, можно монохром». These are the
+        // only BRAND marks in this file, and they are a deliberate, named exception to the system's
+        // own rule that an icon is a washi drawing rather than somebody's logo — a network is
+        // recognised by its mark and by nothing else, which is the whole reason the owner asked for
+        // them over the labelled rows this shipped as first.
+        //
+        // Monochrome, per that ruling: `stroke: currentColor`, no brand colour, no gradient, drawn at
+        // the same 24 viewBox and the same tier weights as every other glyph here, so a row of them
+        // sits in the plate at one optical weight instead of as seven pasted logos. That is what
+        // makes them admissible on a page whose visual law admits no element colour outside the
+        // mastery map (docs/ui/pages/p/[slug]/spec.md → Соцмережі).
+        //
+        // They are simplified silhouettes, not traced trademarks: each is the mark's recognisable
+        // geometry redrawn on this grid. Do not swap one for an official asset — that would bring
+        // back the colour and the filled shapes the ruling's «монохром» rules out.
+
+        case "instagram":
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="16.9" cy="7.1" r="0.9" fill="currentColor" stroke="none"/>
+            break;
+
+        case "telegram":
+            <path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z" fill="none"/>
+            break;
+
+        case "facebook":
+            <path d="M14.8,21 L14.8,13.2 L17.4,13.2 L17.9,10 L14.8,10 L14.8,8 C14.8,7.1 15.2,6.3 16.6,6.3 L18,6.3 L18,3.5 C17.6,3.4 16.7,3.3 15.7,3.3 C13.4,3.3 11.8,4.7 11.8,7.6 L11.8,10 L9,10 L9,13.2 L11.8,13.2 L11.8,21 Z" fill="none"/>
+            break;
+
+        case "tiktok":
+            <path d="M14.4,3 L14.4,14.6 C14.4,16.5 12.9,18 11,18 C9.1,18 7.6,16.5 7.6,14.6 C7.6,12.7 9.1,11.2 11,11.2 C11.4,11.2 11.7,11.2 12,11.3" fill="none"/>
+            <path d="M14.4,3 C14.7,5.4 16.5,7.3 19,7.6" fill="none"/>
+            break;
+
+        case "youtube":
+            <rect x="2.5" y="5.5" width="19" height="13" rx="4"/>
+            <path d="M10.2,9.2 L15.2,12 L10.2,14.8 Z" fill="none"/>
+            break;
+
+        case "viber":
+            <path d="M12,3 C16.6,3 20,6.1 20,10.4 C20,14.7 16.6,17.8 12,17.8 C11.3,17.8 10.7,17.8 10.1,17.7 L6.5,21 L6.5,16.6 C5,15.4 4,13.1 4,10.4 C4,6.1 7.4,3 12,3 Z" fill="none"/>
+            <path d="M9,7.8 C9.9,7.6 10.5,8.1 10.9,9.1 C11.2,9.9 10.8,10.3 10.3,10.6 C10.6,11.6 11.3,12.3 12.3,12.6 C12.6,12.1 13,11.7 13.8,12 C14.8,12.4 15.3,13 15.1,13.9" fill="none"/>
+            break;
+
+        // «Сайт» — anything not on the list. A globe rather than a mark, because the row it labels
+        // has no brand to carry.
+        case "website":
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M3.5,12 L20.5,12" fill="none"/>
+            <path d="M12,3.5 C14.4,6 15.6,9 15.6,12 C15.6,15 14.4,18 12,20.5 C9.6,18 8.4,15 8.4,12 C8.4,9 9.6,6 12,3.5 Z" fill="none"/>
+            break;
+
         // ── Fallback ───────────────────────────────────────────────────────
         default:
             <circle cx="12" cy="12" r="9"/>

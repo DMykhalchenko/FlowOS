@@ -152,7 +152,7 @@ studios right. CTA returns to bounded width.
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Capped to 5 visible rows with a "show more" key beyond that (#5496, below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
-| Соцмережі (#5514) | The practitioner's own accounts elsewhere — one **labelled** row per configured network, in the fixed canon order below, each an outbound `rel="me noopener noreferrer"` link opening in a new tab. Absent entirely when none is set — no heading, no placeholder, same posture as Сторінки above. **Last region on the page**, deliberately (below). | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
+| Соцмережі (#5514) | The practitioner's own accounts elsewhere — **one brand key per configured network on the `pub-plate` toolbar, beside «Поділитись»**, in the fixed canon order below. Icon-only, monochrome, `rel="me" target="_blank"`, accessible name on the key. Absent entirely when none is set — the toolbar simply carries Follow and Share, as before. | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
 | Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
 
 ### Primary CTA — why it books the soonest session instead of scrolling (#5495)
@@ -232,7 +232,7 @@ content page carries a back-link to its author (`p/[ActorSlug]/pages/[PageSlug]/
 *Component inventory*, "back-to-author link"), so once this region exists the practitioner edge is
 closed in both directions.
 
-### Соцмережі — a labelled list, not brand icons, and why it sits last (#5514)
+### Соцмережі — brand keys on the toolbar, beside Share (#5514)
 
 Measured on staging 2026-09-09 (during #5494, which decided only the separate Share question): the page
 carried **zero** outbound links to the practitioner's own accounts. The material exists — practitioners
@@ -249,25 +249,45 @@ hatch for everything not on the list — a personal site, a network nobody here 
 a full absolute URL only. It is the reason this list does not have to grow every time a network becomes
 popular, and the reason «etc.» in the issue is answered without an open-ended enum.
 
-**Labels, not brand marks.** Each row renders the network's own **name** as its label, in the same row
-shape Заняття/Студії/Сторінки already use (label + chevron). It does not render a brand glyph. The icon
-system is thin mono-line, `stroke: currentColor`, drawn in three optical tiers
-(`.claude/skills/frontend-ux/references/icon-system.md`); Instagram's gradient camera and Facebook's blue
-«f» are none of those, and this page's own visual law admits no element colour outside the mastery map. A
-washi line-art redrawing of six brand logos would be both a trademark question and six glyphs carrying
-none of the recognition that was the only argument for using them. `rel="me"` carries the identity claim
-to the machines that read it, which is where a brand mark's remaining value lived.
+**Owner ruling, 2026-09-10 — brand keys on the toolbar, not a labelled list at the foot.** This shipped
+first as a labelled row-list region, last on the page. The owner reversed both halves of that in two
+lines: *«ссылки нужно было добавить на плашку рядом с поделиться»* and *«использовать брендовые кнопки,
+можно монохром»*. The reasoning that was overruled is kept below rather than deleted, because it explains
+what the rows were defending and what the ruling gave up in exchange.
 
-The one place the row does differ from its three on-platform siblings is its **trailing mark**: an
-`open_in_new` glyph where Заняття/Студії/Сторінки carry a chevron «›». A chevron promises "further in";
-this row leaves the site, and the affordance says so before the tap rather than after it.
+- **Where.** On the `pub-plate` quick-actions toolbar, immediately before «Поділитись» (which stays the
+  emphasised key, `pub-ak-prim`, and stays last). Beside Share is where a visitor already looks for
+  *what else there is of this person* — the same cluster, one glance, no scroll. Follow keeps its place.
+- **What the key is.** The network's **brand mark**, monochrome, drawn on this system's own 24-unit grid
+  at this system's tier weights (`FlowIcon`, `stroke: currentColor`) — not an official asset, which would
+  bring back the colour and the filled shapes «монохром» rules out. These are the only brand marks in the
+  icon set, and the exception is named at their declaration.
+- **Icon-only, and the one rule that bends.** `icon-system.md` says *icon + label for any functional
+  action*. Seven labels do not fit a 390px toolbar, and a network is recognised by its mark and by
+  nothing else — which is precisely the argument the labelled version could not answer. The accessible
+  name is carried on the key (`aria-label`, «<practitioner> in <network>»), and the glyph is `Decorative`
+  so a screen reader announces it once rather than twice. **This is the exception, not a new default:**
+  everywhere else on this page an action still carries its label.
 
-**Why it is the last region.** Every other region routes **deeper into FlowOS** — Заняття into a booking,
-Студії into a studio front door, Сторінки into the practitioner's own hosted page. This one routes **off
-the platform**. It therefore sits after the on-platform paths are exhausted, so a visitor who came to book
-meets the booking first and the exit last. Placement by direction of travel, not by importance: the links
-are the practitioner's own and are not being demoted. The sticky CTA is unaffected — it is a foot dock
-over the page, not a region in this order.
+~~**Labels, not brand marks.** Each row renders the network's own name, in the same row shape
+Заняття/Студії/Сторінки use. The icon system is thin mono-line, `stroke: currentColor`, in three optical
+tiers; Instagram's gradient camera and Facebook's blue «f» are none of those, and this page's visual law
+admits no element colour outside the mastery map. A washi line-art redrawing of six brand logos would be
+both a trademark question and six glyphs carrying none of the recognition that was the only argument for
+using them.~~ — **overruled**. The colour objection is answered by monochrome; the recognition argument
+was the ruling's own reason. What survives from it is the *drawing standard*: the marks are redrawn on
+this grid at these weights, so the toolbar reads as one row of keys rather than as a pasted logo strip.
+
+~~**Why it is the last region.** Every other region routes deeper into FlowOS and this one routes off the
+platform, so it sits after the on-platform paths are exhausted and a visitor who came to book meets the
+booking first.~~ — **overruled**. That ordering logic still holds for the page's *regions*, and Сторінки
+is now the last of them; it simply does not decide where a toolbar key goes. The exit is now one glance
+from the identity cluster, which is the trade the ruling made deliberately.
+
+~~The one place the row differs from its three on-platform siblings is its trailing mark: an
+`open_in_new` glyph where they carry a chevron «›».~~ — moot: there is no row. `target="_blank"` and
+`rel="me noopener noreferrer"` still carry the off-platform contract, and `rel="me"` is still the identity
+claim a machine reads.
 
 **Input: handle or URL, resolved at the write, stored resolved.** The editor accepts either form and
 stores the absolute URL, so the public page never parses anything and a row can always be rendered as a

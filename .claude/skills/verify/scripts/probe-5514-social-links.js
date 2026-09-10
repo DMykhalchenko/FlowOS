@@ -6,8 +6,9 @@
 //   2. an UNRESOLVABLE value is refused on its own row, and only that row.
 //   3. a handle and a URL are committed and the dock's «Зберегти» is really clicked — the caller
 //      reads the database back to see what was stored (the handle must arrive NORMALIZED).
-//   4. the public /p/{slug} page then renders the region, LAST, with the network names as labels,
-//      rel="me" and an open_in_new mark — and renders no row for a network that was never set.
+//   4. the public /p/{slug} page then renders one BRAND KEY per configured network on the pub-plate
+//      toolbar, before the emphasized «Поділитись» (owner ruling 2026-09-10), each with rel="me",
+//      target=_blank and an accessible name — and no key for a network that was never set.
 //
 // Usage: node probe-5514-social-links.js <cdpPort> <baseUrl> <email> <password> <publicSlug>
 const { connect, setup, nav, evaluate, sleep, fillAndSubmitLogin, passDisciplinesGate, isDisciplinesGateActive } =
@@ -40,16 +41,20 @@ const readEditor = `(() => ({
 }))()`;
 
 const readPublic = `(() => {
-  const sections = [...document.querySelectorAll('.pub-shell section')].map(s => s.className);
-  const rows = [...document.querySelectorAll('.pub-social-row')].map(a => ({
-    label: a.querySelector('.pub-social-title')?.textContent?.trim() ?? null,
+  const plate = [...document.querySelectorAll('.pub-plate > *')].map(e => e.className);
+  const keys = [...document.querySelectorAll('.pub-plate .pub-ak-social')].map(a => ({
+    aria: a.getAttribute('aria-label'),
     href: a.getAttribute('href'),
     rel: a.getAttribute('rel'),
     target: a.getAttribute('target'),
-    ext: !!a.querySelector('.pub-social-ext svg'),
+    glyphs: a.querySelectorAll('svg').length,
+    glyphHidden: a.querySelector('svg')?.getAttribute('aria-hidden') ?? null,
   }));
-  return { sections, lastSection: sections[sections.length - 1] ?? null, rows,
-           heading: document.querySelector('.pub-social-heading')?.textContent?.trim() ?? null };
+  return { plate, keys,
+           socialIndex: plate.findIndex(c => (c||'').includes('pub-ak-social')),
+           primIndex: plate.findIndex(c => (c||'').includes('pub-ak-prim')),
+           // The region this shipped as first must be gone, not merely empty.
+           legacyRegion: document.querySelectorAll('.pub-social-section').length };
 })()`;
 
 (async () => {
@@ -105,20 +110,25 @@ const readPublic = `(() => {
   await nav(cdp, `${base}/p/${publicSlug}`);
   await sleep(2000);
   const pub = JSON.parse(await evaluate(cdp, `JSON.stringify(${readPublic})`));
-  console.log(`public heading: ${pub.heading}`);
-  console.log(`public rows: ${JSON.stringify(pub.rows, null, 1)}`);
-  console.log(`last section: ${pub.lastSection}`);
+  console.log(`plate: ${JSON.stringify(pub.plate)}`);
+  console.log(`keys: ${JSON.stringify(pub.keys, null, 1)}`);
 
-  if (pub.rows.length !== 3) { console.log(`FAIL — expected 3 rows on the public page, got ${pub.rows.length}`); process.exit(2); }
-  if (!/pub-social-section/.test(pub.lastSection ?? '')) { console.log('FAIL — the region is not the last one'); process.exit(2); }
-  for (const r of pub.rows) {
-    if (!r.rel?.split(' ').includes('me')) { console.log(`FAIL — ${r.label} has no rel="me"`); process.exit(2); }
-    if (r.target !== '_blank') { console.log(`FAIL — ${r.label} does not open off-platform`); process.exit(2); }
-    if (!r.ext) { console.log(`FAIL — ${r.label} carries no open_in_new mark`); process.exit(2); }
+  if (pub.keys.length !== 3) { console.log(`FAIL — expected 3 brand keys on the plate, got ${pub.keys.length}`); process.exit(2); }
+  if (pub.legacyRegion !== 0) { console.log('FAIL — the retired foot region still renders'); process.exit(2); }
+  if (!(pub.socialIndex >= 0 && pub.primIndex >= 0 && pub.socialIndex < pub.primIndex)) {
+    console.log('FAIL — the social keys do not sit before the emphasized Share key'); process.exit(2);
   }
-  const labels = pub.rows.map(r => r.label);
+  for (const k of pub.keys) {
+    if (!k.rel?.split(' ').includes('me')) { console.log(`FAIL — ${k.aria} has no rel="me"`); process.exit(2); }
+    if (k.target !== '_blank') { console.log(`FAIL — ${k.aria} does not open off-platform`); process.exit(2); }
+    if (k.glyphs !== 1) { console.log(`FAIL — ${k.aria} carries ${k.glyphs} glyphs, expected 1`); process.exit(2); }
+    // Icon-only: the name must be on the key, and the glyph must not announce it a second time.
+    if (!k.aria) { console.log('FAIL — a brand key with no accessible name'); process.exit(2); }
+    if (k.glyphHidden !== 'true') { console.log(`FAIL — ${k.aria}'s glyph is not aria-hidden`); process.exit(2); }
+  }
+  const named = pub.keys.map(k => k.aria).join(' | ');
   for (const absent of ['Facebook', 'TikTok', 'YouTube', 'Viber']) {
-    if (labels.includes(absent)) { console.log(`FAIL — ${absent} was never set but renders`); process.exit(2); }
+    if (named.includes(absent)) { console.log(`FAIL — ${absent} was never set but renders`); process.exit(2); }
   }
   console.log('PASS — all four acts');
   process.exit(0);
