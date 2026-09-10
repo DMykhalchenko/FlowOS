@@ -731,9 +731,29 @@
             }
             if (priced)
             {
-                if (_payFlow == BookingPayFlow.OnlineRequired || _payFlow == BookingPayFlow.Choice)
+                // #5569 — a claimed FREE trial owes nothing, so this class has no pay question either. It is
+                // folded in HERE rather than into `_payFlow`, beside the membership it behaves like, because
+                // it is the same exemption `RegisterAsync` applies before it decides whether a checkout is
+                // owed: without it, a newcomer to an OnlineRequired studio would be shown «Оплатити зараз»
+                // as the ONLY option and then booked free, the surface demanding a payment the server was
+                // never going to take. A DISCOUNTED trial is not exempt — it owes the discounted price.
+                if (_trialEligible && !_trialIsDiscounted)
+                    timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+                else if (_payFlow == BookingPayFlow.Choice)
+                {
                     timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
-                if (_payFlow == BookingPayFlow.Choice)
+                    timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+                }
+                else if (_payFlow == BookingPayFlow.OnlineRequired)
+                    timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
+                else
+                    // #5569 — StudioOnly on a PRICED class: there is no online route, so «зараз» would be an
+                    // answer nothing could honour — but «після» is not an empty choice, it is what actually
+                    // happens (settled at the studio), and it keeps the step. Returning nothing here would
+                    // hand the #3176 direct-book shortcut to every priced class in a studio that has simply
+                    // never configured payment timing — `PaymentTimingPolicy.Off` is the DEFAULT — so a
+                    // 250 UAH class would be booked on a single tap, debt and all, with no confirm. #3176's
+                    // shortcut was scoped to a FREE class, where there is genuinely nothing at stake.
                     timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
             }
             return timings.ToArray();
@@ -1098,19 +1118,38 @@
     private async Task OpenSheetFromDock()
     {
         if (_busy) return;
+        // #5569 — the guard above reads `_busy` and nothing ever set it, so the «Записатися» key stayed
+        // live through the awaits below and a second tap could reach ConfirmBookingAsync behind the first:
+        // the second RegisterAsync then refuses with `booking.duplicate_active_booking` and overwrites the
+        // first tap's success notice with «Не вдалося записатися», on a booking that worked. The added
+        // pay-flow read widens that window, so the flag is finally set here.
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
         // #3172 — decide whether «Оплатити з абонемента» belongs in this step BEFORE showing it: only a
         // viewer who actually holds a usable membership for this tenant sees it.
-        _hasMembership = _model is not null && _actor is not null
-            && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
-        // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
-        // studio can honour BEFORE the step renders its options. Not asked when a membership already covers
-        // the class (nothing else is offered then) or when the class is free — neither can reach a checkout.
-        _payFlow = !_hasMembership && _model?.PriceKopecks is > 0
-            ? await Client.GetBookingPayFlowAsync(SlotId, CancellationToken.None)
-            : BookingPayFlow.StudioOnly;
+        try
+        {
+            _hasMembership = _model is not null && _actor is not null
+                && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
+            // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
+            // studio can honour BEFORE the step renders its options. Not asked when a membership already covers
+            // the class (nothing else is offered then) or when the class is free — neither can reach a checkout.
+            _payFlow = !_hasMembership && _model?.PriceKopecks is > 0
+                ? await Client.GetBookingPayFlowAsync(SlotId, CancellationToken.None)
+                : BookingPayFlow.StudioOnly;
+        }
+        finally
+        {
+            // A throw out of either read must not leave the dock key disabled for the rest of the circuit —
+            // that would be a dead «Записатися» with nothing on screen saying why.
+            _busy = false;
+        }
         // #3176 — a free class with no membership has nothing to choose, so the step would be an empty
         // picker with no way to confirm. Book directly instead: RegisterAsync's booking is timing-agnostic
-        // and PayAfter carries no charge.
+        // and PayAfter carries no charge. #5569 — a PRICED class never reaches this shortcut any more
+        // (PayTimings always offers it at least «після»), which is deliberate: nothing that costs money is
+        // booked on a single tap.
         if (PayTimings.Length == 0)
         {
             _payTiming = BookingPayTiming.PayAfter;
@@ -1215,6 +1254,10 @@
     private async Task OpenPayFromDock(bool keepNotice = false)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
+        // #5569 — kept so a refusal below can be reported WITHOUT dropping it. The booking half is the one
+        // the screen cannot recover: the pay key is still there to retry a checkout, but nothing else tells
+        // a student whose studio's credential is broken that their seat is held.
+        var bookedNotice = keepNotice ? _notice : null;
         if (!keepNotice)
             _notice = null;
         _checkout = null;
@@ -1240,7 +1283,8 @@
             // aggregate. Uncaught, it took the whole circuit down and told the one person who could fix it
             // nothing at all.
             _step = Step.None;
-            _notice = PayFailureNotice(ex.Message);
+            var failure = PayFailureNotice(ex.Message);
+            _notice = bookedNotice is { Length: > 0 } booked ? $"{booked} {failure}" : failure;
         }
         _payLoading = false;
         RefreshDock();

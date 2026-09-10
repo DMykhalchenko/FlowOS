@@ -413,12 +413,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Booking requires no payment", cut.Markup);
     }
 
-    // The other end of the same rule: a studio with no online provider connected has nothing to charge
-    // with, so there is no pay question at all — and, with no membership either, no step opens. Before
-    // #5569 this offered «Оплатити зараз» on the price alone and then confirmed the booking without ever
-    // opening a checkout, which is the defect in its purest form.
+    // The other end of the same rule: a studio with no online route has nothing to charge with, so
+    // «Оплатити зараз» — an answer nothing could honour — is not offered. «Оплатити після» still is,
+    // because it is not an empty choice: it is what actually happens, and it keeps the CONFIRM step.
+    //
+    // That second half is the point. `PaymentTimingPolicy.Off` is the DEFAULT, so collapsing this case to
+    // an empty option set would hand #3176's direct-book shortcut to every priced class in every studio
+    // that has simply never configured payment timing: a 250 UAH class booked on one tap, debt and all,
+    // with nothing to confirm. #3176's shortcut was scoped to a FREE class, where nothing is at stake.
     [Fact]
-    public async Task WithNoOnlineRoute_ThePricedClassAsksNoPayQuestion_AndBooksDirectly()
+    public async Task WithNoOnlineRoute_ThePricedClassOffersPayAfterOnly_AndStillAsksToConfirm()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -430,8 +434,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
 
-        // The auth cascade is required, not decorative: this test asserts the booking actually went
-        // through, and ConfirmBookingAsync refuses with «Detail.LoginRequired» when there is no actor.
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
@@ -439,9 +441,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
 
-        cut.WaitForAssertion(() => Assert.True(client.Registered));
+        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
+        Assert.Contains("Pay after", cut.Markup);
         Assert.DoesNotContain("Pay now", cut.Markup);
-        Assert.DoesNotContain("Pay after", cut.Markup);
+        // Nothing was booked by the tap that OPENED the step — the dock still has to confirm.
+        Assert.False(client.Registered);
+    }
+
+    // #5569 — a claimed FREE trial owes nothing, so an OnlineRequired studio must not demand «Оплатити
+    // зараз» from a newcomer the server is about to book for free. RegisterAsync exempts the trial before
+    // it decides whether a checkout is owed; the step has to make the same exemption, or it asks for a
+    // payment that is never taken.
+    [Fact]
+    public async Task AFreeTrialUnderRequiredPolicy_IsNotAskedToPayNow()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            trialEligible: true)
+        {
+            PayFlow = BookingPayFlow.OnlineRequired,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
+        Assert.Contains("Pay after", cut.Markup);
+        Assert.DoesNotContain("Pay now", cut.Markup);
     }
 
     // #5569 — and the choice, once made, is acted on. «Оплатити зараз» under an Optional policy books the

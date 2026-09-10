@@ -494,15 +494,33 @@ public sealed class EventDetailClient : IEventDetailClient
             // Deliberately NOT here: releasing a seat whose checkout is never completed. The public door
             // holds the seat exactly the same way (book-then-pay), and that gap is #2951 / #5566 — this
             // change must not quietly grow a second answer to it on one door only.
-            var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
-            var payFlow = owesNothing
-                ? BookingPayFlow.StudioOnly
-                : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
+            // Everything from here on runs AFTER the booking has committed, so it is wrapped for the same
+            // reason the inline drain above is: a failure here must not turn a successful booking into a
+            // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
+            // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
+            // payments reads — would be caught by this method's outer handler and answered `Failed` on a
+            // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
+            // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
+            // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
+            // alternative loses the truth about the booking, which nothing on the page can recover.
+            try
+            {
+                var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
+                var payFlow = owesNothing
+                    ? BookingPayFlow.StudioOnly
+                    : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
 
-            var paymentDue = payFlow == BookingPayFlow.OnlineRequired
-                || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
+                var paymentDue = payFlow == BookingPayFlow.OnlineRequired
+                    || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
 
-            return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+                return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+            }
+            catch (Exception ex)
+            {
+                sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                    ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
+                return RegisterOutcome.Booked;
+            }
         }
         catch (InvalidOperationException)
         {
