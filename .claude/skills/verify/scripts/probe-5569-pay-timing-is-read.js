@@ -53,7 +53,7 @@ const readState = send => evaluate(send, `JSON.stringify({
 })`);
 
 async function main() {
-  const { ws, send } = await connect(port);
+  const { send } = await connect(port);
   await setup(send, { dom: true });
   await setDeviceMetrics(send, 390, 844, { mobile: true });
 
