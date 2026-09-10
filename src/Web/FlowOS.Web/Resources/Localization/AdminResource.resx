@@ -4337,7 +4337,7 @@
     <value>End the collaboration with {0}?</value>
   </data>
   <data name="Instructors.EndConfirmBody" xml:space="preserve">
-    <value>Classes already in the schedule stay, and so do their bookings — they keep running under your own roster entry for this teacher. What ends is this person's connection to them: the classes leave their schedule, calendar sync and booking notifications, and their public profile is no longer linked from your studio page. Only they can start a new collaboration, by accepting a fresh invitation.</value>
+    <value>The classes stay with the studio — no student booking is cancelled. What ends is this person's connection to them: they leave their schedule, calendar and notifications, and your studio page stops linking to their profile. Only they can restart the collaboration, by accepting a fresh invitation.</value>
   </data>
   <data name="Instructors.EndConfirmConfirm" xml:space="preserve">
     <value>End collaboration</value>

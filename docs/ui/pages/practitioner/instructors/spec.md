@@ -59,6 +59,13 @@ than master-detail; each row already carries its full record and there is no det
   the dialog open, `TelegramSettingsBody`'s convention. Who may end at all: DEC-128 / `AGENTS.md` →
   the practitioner-first blueprint §4 — **either party**, and the aggregate decides which party the
   caller is, not this page.
+- **Confirm placement (#5505)** — the confirm `<dialog>` (both of them, one class) is a **bottom sheet
+  below 768px and CENTRED above it**, where it used to sit 24px off the viewport floor. The reason
+  field's listbox opens downward and sat ~60px above the dialog's own bottom edge, so bottom-anchored
+  it had nowhere to go: measured at 1440, two of four reason options were not painted. The dialog also
+  carries `overflow: visible` — a `<dialog>`'s UA default is `overflow: auto`, which is what clipped
+  them — and caps at `85dvh` with the **body copy**, not the dialog, as the scroll box, so the field and
+  the actions are always reachable on a short viewport.
 - **End notice (#5505)** — after a successful end, a quiet `role="status"` line above the list. It
   exists because the row deliberately **stays**: the collaboration ended, the studio's own roster entry
   for that teacher did not, and the unlink that removes the person's link is asynchronous — so without

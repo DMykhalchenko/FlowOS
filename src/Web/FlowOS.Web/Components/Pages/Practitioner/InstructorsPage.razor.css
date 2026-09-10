@@ -168,6 +168,31 @@ dialog.ins-confirm {
     box-shadow: 0 -12px 40px rgba(0, 0, 0, .25);
 }
 
+/* #5505 — the end confirm carries a paragraph and a field, not one sentence: on a short viewport
+   (SE-class, and any phone with the keyboard up) it would otherwise push its own actions off-screen.
+   The BODY COPY scrolls, not the dialog: a scroll container here would clip FlowSelect's own listbox,
+   which is absolutely positioned inside the field and opens downward — measured at 1440, two of four
+   reason options were cut off at the dialog's edge. `[open]` is load-bearing: an author `display`
+   overrides the UA's `display:none` for a closed <dialog>, which would render both confirms inline. */
+dialog.ins-confirm[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: 85dvh;
+    /* A <dialog>'s UA default is `overflow: auto`, and that is what actually clipped the listbox —
+       measured: the dialog box ended at y=876 and the open list ran to y=941, so two of four reason
+       options were simply not painted. Nothing in this file had set overflow; removing a rule could
+       not have fixed it. */
+    overflow: visible;
+}
+
+dialog.ins-confirm p {
+    overflow-y: auto;
+    /* One axis only, declared (#5476): this copy wraps, it never runs wide. */
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    min-height: 0;
+}
+
 dialog.ins-confirm::backdrop {
     background: rgba(0, 0, 0, .4);
 }
@@ -187,10 +212,14 @@ dialog.ins-confirm::backdrop {
     dialog.ins-confirm {
         left: 50%;
         right: auto;
-        bottom: 24px;
-        top: auto;
+        /* #5505 — centred, not bottom-anchored. A field whose listbox opens DOWNWARD sits ~60px above
+           the dialog's own bottom edge, so anchored 24px off the viewport floor the list had nowhere
+           to go; centring gives it the room, and «centered dialogs only ≥ tablet» is what canon asks
+           for at this width anyway. The delete confirm moves with it — same class, same improvement. */
+        top: 50%;
+        bottom: auto;
         width: 360px;
-        transform: translateX(-50%);
+        transform: translate(-50%, -50%);
         border: 1px solid var(--line-1);
         border-radius: 14px;
         box-shadow: 0 12px 40px rgba(0, 0, 0, .25);

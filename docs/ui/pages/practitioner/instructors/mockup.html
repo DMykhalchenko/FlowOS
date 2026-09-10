@@ -86,13 +86,14 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
 </div>
 
 <h2 class="demo" style="max-width:560px;margin:28px auto 0;padding:0 20px;">End collaboration — confirm (#5505)</h2>
-<!-- Bottom sheet on phone, centred ≥768px — the same `.ins-confirm` dialog the delete uses
+<!-- Bottom sheet on phone, CENTRED ≥768px (moved off the viewport floor in #5505 — the reason
+     listbox opens downward and had nowhere to go) — the same `.ins-confirm` dialog the delete uses
      (component-canon §4/§10). The body states what ending does NOT touch, because that is the
      question a studio owner actually has at this moment. -->
 <div class="shell">
   <div class="sheet">
     <h3>Завершити співпрацю з Тестова Практикиня?</h3>
-    <p>Заняття, які вже стоять у розкладі, залишаються, і записи на них теж — вони й далі йдуть під вашим власним записом цього викладача. Завершується саме звʼязок людини з ними: заняття зникнуть з її розкладу, синхронізації календаря та сповіщень про записи, а на сторінці студії більше не буде посилання на її профіль. Почати співпрацю знову може лише вона сама — прийнявши нове запрошення.</p>
+    <p>Заняття з розкладу залишаються за студією — записи учнів не скасовуються. Завершується звʼязок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка студії більше не посилатиметься на її профіль. Відновити співпрацю може лише вона — прийнявши нове запрошення.</p>
     <label for="mk-reason">Причина</label>
     <select id="mk-reason">
       <option value="">Оберіть причину</option>
