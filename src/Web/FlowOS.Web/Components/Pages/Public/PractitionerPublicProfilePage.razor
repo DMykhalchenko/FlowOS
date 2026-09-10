@@ -115,12 +115,38 @@ else
                 {
                     <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
                             aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="19" />
+                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" />
                         <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"])</span>
                     </button>
                 }
+                @* Соцмережі (#5514) — the practitioner's own accounts, HERE and not as a region of their
+                   own. Owner ruling, 2026-09-10: «ссылки нужно было добавить на плашку рядом с
+                   поделиться» + «использовать брендовые кнопки, можно монохром». The first version of
+                   this shipped as a labelled list region at the foot of the page, on the argument that
+                   an outbound link should sit after every on-platform path; the owner's ruling puts
+                   them in the toolbar instead, beside Share, which is where a visitor already looks for
+                   "what else is there of this person". Both decisions are recorded in the page spec.
+
+                   Second ruling, same day: «все кнопки должны выглядеть одинаково на плашке и должны
+                   быть разделены линиями». So a social key is structurally the SAME key as Follow and
+                   Share — glyph over label, equal width, hairline between — and the icon-only shape the
+                   first version had is gone, along with its departure from icon-system.md's «icon +
+                   label for any functional action». The plate wraps rather than squeezing: with seven
+                   networks configured there are nine keys, and equal width is the thing being kept.
+                   aria-label still carries the full sentence («<practitioner> — <network>, opens in a
+                   new tab») that the bare network name would not; FlowIcon stays Decorative so a reader
+                   announces the key once. rel="me" carries the identity claim. *@
+                @foreach (var social in Profile.SocialLinks ?? [])
+                {
+                    var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                    <a class="pub-ak pub-ak-social" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                       aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
+                        <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                        <span>@networkLabel</span>
+                    </a>
+                }
                 <button class="pub-ak pub-ak-prim" @onclick="ShareAsync">
-                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="19" />
+                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="18" />
                     <span>@(_justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"])</span>
                 </button>
             </FlowPlate>
@@ -253,6 +279,7 @@ else
                 </ul>
             </section>
         }
+
 
     </div>
 

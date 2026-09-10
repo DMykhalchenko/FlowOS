@@ -3305,6 +3305,42 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>
+  <data name="PractitionerPublic.SocialHeading" xml:space="preserve">
+    <value>Elsewhere</value>
+  </data>
+  <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
+    <value>{0} — {1} (opens in a new tab)</value>
+  </data>
+  <data name="SocialNetwork.Instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="SocialNetwork.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="SocialNetwork.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="SocialNetwork.TikTok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="SocialNetwork.YouTube" xml:space="preserve">
+    <value>YouTube</value>
+  </data>
+  <data name="SocialNetwork.Viber" xml:space="preserve">
+    <value>Viber</value>
+  </data>
+  <data name="SocialNetwork.Website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="ProfileSocialEdit.Hint" xml:space="preserve">
+    <value>Enter a handle (@maria) or a full link. Viber and Website take a full link only. Leave a field empty to remove it.</value>
+  </data>
+  <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
+    <value>This does not look like a {0} handle or a {0} link.</value>
+  </data>
+  <data name="ProfileSocialEdit.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>

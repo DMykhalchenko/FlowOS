@@ -86,6 +86,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SetPractitionerLocationHandler>();
         services.AddScoped<SetPractitionerDisplayNameHandler>();
         services.AddScoped<SetPractitionerBioHandler>();
+        services.AddScoped<SetPractitionerSocialLinksHandler>();
         services.AddScoped<SetPractitionerPracticeSinceHandler>();
         services.AddScoped<AddGalleryItemHandler>();
         services.AddScoped<RemoveGalleryItemHandler>();

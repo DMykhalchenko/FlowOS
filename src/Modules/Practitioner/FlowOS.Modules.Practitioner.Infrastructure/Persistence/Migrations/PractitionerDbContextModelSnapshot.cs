@@ -252,6 +252,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("slug");
 
+                    b.Property<string>("SocialLinks")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("social_links");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");

@@ -152,6 +152,7 @@ studios right. CTA returns to bounded width.
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Capped to 5 visible rows with a "show more" key beyond that (#5496, below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
+| Соцмережі (#5514) | The practitioner's own accounts elsewhere — **one key per configured network on the `pub-plate` toolbar, beside «Поділитись»**, in the fixed canon order below. Structurally identical to Follow and Share: monochrome brand glyph over the network's name, equal width, hairline between keys; the plate wraps past four. `rel="me" target="_blank"`. Absent entirely when none is set — the toolbar carries Follow and Share alone, as before. | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
 | Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
 
 ### Primary CTA — why it books the soonest session instead of scrolling (#5495)
@@ -231,6 +232,103 @@ on the read: filter `Published` explicitly, and take a bound (the list handler i
 content page carries a back-link to its author (`p/[ActorSlug]/pages/[PageSlug]/spec.md` →
 *Component inventory*, "back-to-author link"), so once this region exists the practitioner edge is
 closed in both directions.
+
+### Соцмережі — brand keys on the toolbar, beside Share (#5514)
+
+Measured on staging 2026-09-09 (during #5494, which decided only the separate Share question): the page
+carried **zero** outbound links to the practitioner's own accounts. The material exists — practitioners
+run Instagram and Telegram channels that are, in practice, where a prospective student first met them —
+and this page, their portable storefront, did not name any of it. Same class of gap as Сторінки above,
+and it is scoped as a Feature rather than a UI tweak because it needs a profile field, a write path,
+input validation and this decision.
+
+**Which networks — a fixed, ordered set, at most one link each.** Instagram · Telegram · Facebook ·
+TikTok · YouTube · Viber · **Сайт**. Fixed rather than free-form because the editor's whole value is that
+the practitioner types the **handle** they already know (`@maria`) and never has to find the canonical URL
+form; a handle can only be resolved into an address by a network that is named. «Сайт» is the escape
+hatch for everything not on the list — a personal site, a network nobody here anticipated — and it takes
+a full absolute URL only. It is the reason this list does not have to grow every time a network becomes
+popular, and the reason «etc.» in the issue is answered without an open-ended enum.
+
+**Owner ruling, 2026-09-10 — brand keys on the toolbar, not a labelled list at the foot.** This shipped
+first as a labelled row-list region, last on the page. The owner reversed both halves of that in two
+lines: *«ссылки нужно было добавить на плашку рядом с поделиться»* and *«использовать брендовые кнопки,
+можно монохром»*. The reasoning that was overruled is kept below rather than deleted, because it explains
+what the rows were defending and what the ruling gave up in exchange.
+
+- **Where.** On the `pub-plate` quick-actions toolbar, immediately before «Поділитись» (which stays the
+  emphasised key, `pub-ak-prim`, and stays last). Beside Share is where a visitor already looks for
+  *what else there is of this person* — the same cluster, one glance, no scroll. Follow keeps its place.
+- **What the key is.** The network's **brand mark**, monochrome, drawn on this system's own 24-unit grid
+  at this system's tier weights (`FlowIcon`, `stroke: currentColor`) — not an official asset, which would
+  bring back the colour and the filled shapes «монохром» rules out. These are the only brand marks in the
+  icon set, and the exception is named at their declaration.
+- **Every key on the plate is the same key, and hairlines divide them.** Second ruling, same day:
+  *«все кнопки должны выглядеть одинаково на плашке и должны быть разделены линиями»*. So a social key
+  is structurally Follow and Share — glyph over label, equal width (`flex: 1 1 0`), one hairline
+  `border-left` between neighbours and none around the row. The icon-only shape the first version of
+  this had is gone, and with it its departure from `icon-system.md`'s *icon + label for any functional
+  action*: the page now keeps that rule everywhere.
+- **The plate WRAPS rather than squeezing or scrolling.** With all seven networks configured there are
+  nine keys, and equal width is the thing being kept — so they wrap to a second row (4 × 2 at 390px,
+  measured). Not a horizontal scroll: this cluster sits directly under the identity hero, and a second
+  scroll direction there competes with the page's own. A wrapped row's first key carries no divider,
+  which CSS alone cannot know; one stray hairline is accepted over a JS-measured row index for a
+  decorative rule.
+- **Height: 44px is the floor, not a target.** *«можно намного уменьшить высоту самой плашки»* — taken
+  out of padding and leading (~57px → 44px, plus 10px off the wrap's own bottom padding). 44px is
+  `layout-ergonomics.md`'s touch minimum and this is the one control cluster an anonymous visitor uses
+  on a phone, so going below it would be trading the hit area itself — a different decision, and one
+  worth asking for explicitly rather than absorbing into a height tweak.
+- **The accessible name stays a full sentence.** «<practitioner> — <network> (opens in a new tab)» on the
+  key, glyph `Decorative`, so a reader announces it once and knows the link leaves the site. The visible
+  label is the bare network name; the two are deliberately not the same string.
+
+~~**Labels, not brand marks.** Each row renders the network's own name, in the same row shape
+Заняття/Студії/Сторінки use. The icon system is thin mono-line, `stroke: currentColor`, in three optical
+tiers; Instagram's gradient camera and Facebook's blue «f» are none of those, and this page's visual law
+admits no element colour outside the mastery map. A washi line-art redrawing of six brand logos would be
+both a trademark question and six glyphs carrying none of the recognition that was the only argument for
+using them.~~ — **overruled**. The colour objection is answered by monochrome; the recognition argument
+was the ruling's own reason. What survives from it is the *drawing standard*: the marks are redrawn on
+this grid at these weights, so the toolbar reads as one row of keys rather than as a pasted logo strip.
+
+~~**Why it is the last region.** Every other region routes deeper into FlowOS and this one routes off the
+platform, so it sits after the on-platform paths are exhausted and a visitor who came to book meets the
+booking first.~~ — **overruled**. That ordering logic still holds for the page's *regions*, and Сторінки
+is now the last of them; it simply does not decide where a toolbar key goes. The exit is now one glance
+from the identity cluster, which is the trade the ruling made deliberately.
+
+~~The one place the row differs from its three on-platform siblings is its trailing mark: an
+`open_in_new` glyph where they carry a chevron «›».~~ — moot: there is no row. `target="_blank"` and
+`rel="me noopener noreferrer"` still carry the off-platform contract, and `rel="me"` is still the identity
+claim a machine reads.
+
+**Input: handle or URL, resolved at the write, stored resolved.** The editor accepts either form and
+stores the absolute URL, so the public page never parses anything and a row can always be rendered as a
+link. Both forms are accepted because both are what a practitioner has to hand: the handle is what they
+know by heart, the URL is what the app's own «share profile» button gave them.
+
+| Network | Accepts | Stored as |
+|---|---|---|
+| Instagram | `@maria`, `maria`, or any `instagram.com/maria` URL | `https://instagram.com/maria` |
+| Telegram | `@maria`, `maria`, or any `t.me/maria` URL | `https://t.me/maria` |
+| Facebook | `maria`, or any `facebook.com/maria` URL | `https://facebook.com/maria` |
+| TikTok | `@maria`, `maria`, or any `tiktok.com/@maria` URL | `https://tiktok.com/@maria` |
+| YouTube | `@maria`, `maria`, or any `youtube.com/@maria` URL | `https://youtube.com/@maria` |
+| Viber | an absolute `https://` URL only — Viber has no handle namespace, its invite links are opaque | as given |
+| Сайт | an absolute `http(s)://` URL only | as given |
+
+A rejected value is refused **inline on its own row**, never silently dropped and never saved in a form
+the page could not link to. An emptied row **clears** that network — additive-only, the same posture as
+the bio («blank clears», `SetPractitionerBioCommand`) and as the student's own `SocialMediaLink` (#4789):
+nothing on this page has a presence requirement, and none of it gates booking.
+
+**What is deliberately not here.** No follower counts, no embedded feeds, no verification tick. The
+platform does not check that an account belongs to the practitioner who typed it, and a mark implying it
+did would be a reliability signal this page is constitutionally forbidden to carry (*Public vs private*
+above). The link is self-declared and unverified — the same contract `SocialMediaLink` states for a
+student's own link.
 
 ### Trial offer mark (#4903)
 
@@ -332,8 +430,10 @@ action* — resolved as **a real share**, which already shipped this way since #
   there is nothing to decide about what would replace Share as emphasized.
 - **Social links are a separate surface, not a Share variant**: outbound links to
   the practitioner's own accounts (Instagram/Telegram/etc.) link *away*; Share is
-  about *this* page. They need a profile field, an editor, validation, and a canon
-  list of supported networks that do not exist yet — scoped separately: #5514.
+  about *this* page. Built as its own region under #5514 — see
+  [Соцмережі](#соцмережі--brand-keys-on-the-toolbar-beside-share-5514)
+  above; the profile field, editor, validation and canon network list it needed
+  all live there, and Share is unchanged by it.
 
 ---
 

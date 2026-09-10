@@ -13,6 +13,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     private readonly List<object> _domainEvents = [];
     private readonly List<PractitionerDiscipline> _disciplines = [];
     private readonly List<MediaRef> _gallery = [];
+    private readonly List<PractitionerSocialLink> _socialLinks = [];
 
     private const int MaxGalleryItems = 12;
 
@@ -62,6 +63,12 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
+
+    // #5514 — the practitioner's own accounts elsewhere, rendered as the last region of /p/{slug}. Held in
+    // the canon render order (SocialNetwork's own declaration order) rather than insertion order, so the
+    // public page and the editor iterate one order neither of them has to define. At most one link per
+    // network is structural — SetSocialLink replaces — not an invariant something re-checks.
+    public IReadOnlyCollection<PractitionerSocialLink> SocialLinks => _socialLinks.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -186,6 +193,26 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // `now` is passed rather than read from a clock so the "not in the future" bound stays a domain
     // decision, not a side effect (the value object owns the lower bound). A future year is a typo, not a
     // practice that has not started.
+    public void SetSocialLink(PractitionerSocialLink link)
+    {
+        EnsureNotDeleted();
+
+        _socialLinks.RemoveAll(l => l.Network == link.Network);
+        _socialLinks.Add(link);
+        _socialLinks.Sort((a, b) => a.Network.CompareTo(b.Network));
+
+        AddDomainEvent(new PractitionerSocialLinkSet(ActorId, Id, link.Network, DateTimeOffset.UtcNow));
+    }
+
+    // Paired with the setter like every other optional field here (Location, Bio, PracticeSince). Clearing
+    // a network the practitioner never set is a no-op rather than a refusal: the editor saves all seven
+    // rows every time, and most of them are legitimately empty.
+    public void ClearSocialLink(SocialNetwork network)
+    {
+        EnsureNotDeleted();
+        _socialLinks.RemoveAll(l => l.Network == network);
+    }
+
     public void SetPracticeSince(int year, DateTimeOffset now)
     {
         EnsureNotDeleted();

@@ -322,6 +322,140 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
+    // #5514, owner ruling 2026-09-10 — the practitioner's own accounts are brand keys on the
+    // `pub-plate` toolbar beside «Поділитись», monochrome and icon-only, not a labelled region at the
+    // foot of the page (which is what this shipped as first). Canon: docs/ui/pages/p/[slug]/spec.md →
+    // Соцмережі.
+    [Fact]
+    public void SocialLinks_RenderOneBrandKeyPerConfiguredNetwork_OnThePlate()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks =
+            [
+                new SocialLinkDto("Instagram", "https://instagram.com/daria"),
+                new SocialLinkDto("Telegram", "https://t.me/daria"),
+            ]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".pub-plate .pub-ak-social");
+            Assert.Equal(2, keys.Count);
+            Assert.Equal(
+                ["https://instagram.com/daria", "https://t.me/daria"],
+                keys.Select(k => k.GetAttribute("href")));
+            // On the toolbar, not in a region of its own — the ruling's whole point.
+            Assert.Empty(cut.FindAll(".pub-social-section"));
+        });
+    }
+
+    // The control for the assertion above: the same page, the same render path, nothing configured — so
+    // "renders two keys" cannot be an artefact of the keys rendering unconditionally. The positive half
+    // is in the same read: Share must still be there, or an empty result would pass for a plate that
+    // failed to render at all.
+    [Fact]
+    public void SocialKeys_AbsentEntirely_WhenNoNetworkIsSet()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-plate .pub-ak-prim"));
+            Assert.Empty(cut.FindAll(".pub-ak-social"));
+        });
+    }
+
+    // An unset network must not appear as a dimmed or placeholder key — the toolbar shows what the
+    // practitioner published, not the shape of the form they published it through.
+    [Fact]
+    public void UnsetNetworks_AreNotRenderedAsPlaceholderKeys()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Viber", "https://viber.click/380671112233")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var key = Assert.Single(cut.FindAll(".pub-ak-social"));
+            Assert.Equal("https://viber.click/380671112233", key.GetAttribute("href"));
+            Assert.Single(key.QuerySelectorAll("svg"));
+        });
+    }
+
+    // The key leaves the site and carries the identity claim; `rel="me"` is what a machine reads where a
+    // brand mark carries recognition for a person.
+    [Fact]
+    public void SocialKey_OpensOffPlatform_AndCarriesTheIdentityRel()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var key = Assert.Single(cut.FindAll(".pub-ak-social"));
+            Assert.Equal("_blank", key.GetAttribute("target"));
+            var rel = key.GetAttribute("rel")!;
+            Assert.Contains("me", rel.Split(' '));
+            Assert.Contains("noopener", rel);
+        });
+    }
+
+    // Icon-only is the one place this page departs from icon-system.md's "icon + label", so the
+    // accessible name has to be carried somewhere — and exactly once. A key with no name is
+    // unreachable by a screen reader; a key whose glyph is also self-labelled announces twice.
+    [Fact]
+    public void SocialKey_CarriesItsAccessibleNameOnce()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var key = Assert.Single(cut.FindAll(".pub-ak-social"));
+            Assert.False(string.IsNullOrWhiteSpace(key.GetAttribute("aria-label")));
+            Assert.Contains("Instagram", key.GetAttribute("aria-label"));
+            Assert.Equal("true", key.QuerySelector("svg")!.GetAttribute("aria-hidden"));
+        });
+    }
+
+    // The keys sit beside Share, and Share stays the emphasized one — the ruling put them next to it,
+    // not in place of it.
+    [Fact]
+    public void SocialKeys_SitBesideShare_WhichStaysEmphasized()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".pub-plate > *").Select(e => e.ClassName ?? string.Empty).ToList();
+            var social = keys.FindIndex(c => c.Contains("pub-ak-social"));
+            var prim = keys.FindIndex(c => c.Contains("pub-ak-prim"));
+            Assert.True(social >= 0 && prim >= 0);
+            Assert.True(social < prim, "the social keys precede the emphasized Share key");
+        });
+    }
+
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
             [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], [], null);
@@ -359,6 +493,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
