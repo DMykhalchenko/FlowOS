@@ -176,7 +176,7 @@
     <value>This number currently belongs to two accounts, so we cannot pick which one to let you into — that is a person's decision, not a door's. Write to us and we will merge them, keeping everything of yours.</value>
   </data>
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
-    <value>This number already belongs to an account that signs in a different way. Sign in with your email and password, or write to us and we will move that account to your number.</value>
+    <value>This number already belongs to an account that signs in a different way. Sign in with your email and password below, then confirm this number in Settings → Security to make it your sign-in number.</value>
   </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Create account</value>
@@ -3748,6 +3748,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
     <value>Another account already uses this number.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneConfirmedByAnotherAccount" xml:space="preserve">
+    <value>This number is already confirmed on another account. Write to us and we will merge them.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
     <value>The number could not be changed. Please try again.</value>

@@ -511,6 +511,11 @@
                 // same facts (SignInPage already does the same reuse).
                 "phone_number_unchanged"      => Localizer["SecuritySettings.Status.PhoneNumberUnchanged"].Value,
                 "phone_number_taken"          => Localizer["SecuritySettings.Status.PhoneNumberTaken"].Value,
+                // #5523 — NOT the same situation as the line above, which means the number is somebody
+                // else's KEY. This one means the number is CONFIRMED on some other account that isn't
+                // keyed by it (e.g. a Telegram-vouched contact) — proving it here would create a split,
+                // not a takeover, so the remedy is a merge and the copy says so.
+                "phone_confirmed_by_another_account" => Localizer["SecuritySettings.Status.PhoneConfirmedByAnotherAccount"].Value,
                 "phone_number_change_failed"  => Localizer["SecuritySettings.Status.PhoneNumberChangeFailed"].Value,
                 "phone_change_session_expired" => Localizer["SecuritySettings.Status.PhoneChangeSessionExpired"].Value,
                 "phone_password_incorrect"     => Localizer["SecuritySettings.Status.PhonePasswordIncorrect"].Value,

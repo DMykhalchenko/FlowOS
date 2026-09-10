@@ -1606,6 +1606,13 @@ public static class AccountEndpoints
         if (!AccountPhoneKey.TryCreate(raw, out var phoneKey))
             return Results.Redirect($"{Back}&error=phone_number_invalid");
 
+        // #5523, found in review (Zenbook) — compares against UserName and MUST keep comparing against
+        // UserName, never PhoneNumber. This is the one thing that makes #5523's whole path reachable: a
+        // pre-#5135 legacy account's PhoneNumber already EQUALS the number it is trying to adopt (that
+        // is the entire scenario), so widening this to PhoneNumber would read that as "unchanged" and
+        // silently close the only self-service way out of `phone_held_by_another_sign_in` — the natural-
+        // looking edit is the wrong one. AccountKeyPhoneChangeEndpointTests' adoption test is the only
+        // thing guarding this today.
         if (string.Equals(phoneKey.Value, user.UserName, StringComparison.Ordinal))
             return Results.Redirect($"{Back}&error=phone_number_unchanged");
 
@@ -1617,6 +1624,24 @@ public static class AccountEndpoints
         // authenticated caller couldn't otherwise learn one step later; it only stops the SMS spend.
         if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
             return Results.Redirect($"{Back}&error=phone_number_taken");
+
+        // #5523, found in review (Zenbook) — the check above only sees accounts KEYED by the number.
+        // AccountKeyPhoneChangeService's own guard is the same one: NormalizedUserName uniqueness,
+        // nothing more. Neither asks the question AccountPhoneConflictLookup exists to answer — is this
+        // number CONFIRMED on some account that isn't keyed by it, e.g. via ActorPhoneVerification's
+        // Telegram-vouched confirm, which writes PhoneNumber/PhoneNumberConfirmed without ever moving
+        // UserName. Without this, the write door is the one path that can MANUFACTURE the split #5520's
+        // sign-in guard refuses rather than merely encounter it: this caller proves the number by OTP,
+        // takes it as their own key, and every door — including this caller's — now resolves two
+        // confirmed holders and refuses both (phone_split_across_accounts). Gated on CONFIRMED for the
+        // same reason the sign-in doors are: a mere claim must not block a legitimate migration, or
+        // anyone could freeze this door by typing someone else's number into an unrelated form first.
+        var confirmedElsewhere = await AccountPhoneConflictLookup
+            .FindAsync(userManager, phoneKey, excluding: user.Id, ct)
+            .ConfigureAwait(false);
+
+        if (confirmedElsewhere is { Confirmed: true })
+            return Results.Redirect($"{Back}&error=phone_confirmed_by_another_account");
 
         // Re-authentication (DEC-126 ruling 3) — read straight from the form, not a record parameter,
         // for the same reason HandleChangeEmail does: the form mapper would make a nullable positional

@@ -76,6 +76,16 @@ not because they mean anything about security. What stays here does so on the ow
   are not: Telegram proves liveness of the number already on the account; this proves a NEW number and
   moves the key to it. Independent of the Telegram binding by design (DEC-126 ruling 2): completing this
   flow never rebinds or revokes `PlatformTelegramBinding`.
+
+  **Also the way out of the phone door's `phone_held_by_another_sign_in` refusal (#5523), not only a
+  brand-new number.** Nothing in `AccountKeyPhoneChangeService` requires the target number to be
+  unfamiliar to the account — it succeeds because Identity's own `NormalizedUserName` uniqueness check
+  is the only thing standing between "unclaimed" and "already somebody's key". An account created
+  before #5135 (email-shaped `UserName`, the number merely *claimed* in `PhoneNumber`,
+  `PhoneNumberConfirmed = false`) types that SAME number into "Change number" and proves it here —
+  no new write path, no manual SQL. [`sign-in/spec.md`](../../pages/account/sign-in/spec.md) documents
+  the door side: on that refusal the auth sheet opens straight to this control's email/password
+  gateway, `ReturnUrl` defaulting here unless the door already carried one of its own.
 - **Key-gate banner** (#5153) — rendered ABOVE everything else in this body, and only while the
   account-key hard gate is holding this circuit here (`ShellGateState.HardGateActive` with
   `HardGateCategory == "security"`). It says three things in one breath: the rest of the product is

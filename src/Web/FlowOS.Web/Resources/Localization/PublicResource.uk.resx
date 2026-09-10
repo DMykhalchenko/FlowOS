@@ -176,7 +176,7 @@
     <value>Цей номер зараз належить двом обліковим записам, тож ми не можемо самі обрати, у який вас впустити — це вирішує людина, а не двері. Напишіть нам, ми обʼєднаємо їх і збережемо все ваше.</value>
   </data>
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
-    <value>Цей номер уже належить обліковому запису, який входить в інший спосіб. Увійдіть за email і паролем або напишіть нам — ми перевʼяжемо той обліковий запис на ваш номер.</value>
+    <value>Цей номер уже належить обліковому запису, який входить в інший спосіб. Увійдіть за email і паролем нижче, а тоді підтвердьте цей номер у Налаштування → Безпека, щоб зробити його вашим номером входу.</value>
   </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Створити обліковий запис</value>
@@ -3748,6 +3748,9 @@
   </data>
   <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
     <value>Цей номер вже використовує інший акаунт.</value>
+  </data>
+  <data name="SecuritySettings.Status.PhoneConfirmedByAnotherAccount" xml:space="preserve">
+    <value>Цей номер уже підтверджено на іншому акаунті. Напишіть нам, і ми обʼєднаємо їх.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberChangeFailed" xml:space="preserve">
     <value>Не вдалося змінити номер. Спробуйте ще раз.</value>
