@@ -148,12 +148,17 @@
         }
     }
 
-    /* #3518 — the embedded studio-location map. A fixed aspect-ratio box (not a fixed height) so it holds
-       its layout slot before the iframe's own content paints — no reflow when the (lazy-loaded) embed
-       finishes loading. 12px radius matches .cls-card below. */
+    /* #3518 — the embedded studio-location map. A fixed-dimension box so it holds its layout slot before
+       the iframe's own content paints — no reflow when the (lazy-loaded) embed finishes loading. 12px
+       radius matches .cls-card below.
+       #5506 — fixed 160px height, not the earlier 16/9 aspect-ratio box: a full-width 16/9 embed inside
+       the 480px shell rendered ~270px tall on every breakpoint (measured ~276px on a 1109px desktop
+       viewport), over a third of the visible viewport ahead of the discipline filter and every class.
+       A fixed height also holds regardless of shell width, so it cannot regress on the 900px week/month
+       shell either. The map keeps its glance-confirmation job; it is not removed. */
     .cls-map {
         width: 100%;
-        aspect-ratio: 16 / 9;
+        height: 160px;
         border-radius: 12px;
         overflow: hidden;
     }
