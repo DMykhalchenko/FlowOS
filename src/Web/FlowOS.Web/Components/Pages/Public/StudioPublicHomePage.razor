@@ -144,6 +144,12 @@ else
             </div>
         }
 
+        @* #5500 — the row regions share one scroll-bounded column on the two-column breakpoint
+           (spec → Page regions, the height-bound note): the right column otherwise grows unbounded
+           with the row count and reads as unbalanced against the left column's short identity block.
+           Mobile is untouched — single-column stack, no side-by-side asymmetry to bound. *@
+        <div class="sh-col-right">
+
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
             @* #3745/#3763, same gate as StudioClassesPage — the opening-date line must show whether or
@@ -322,6 +328,8 @@ else
                 </ul>
             </section>
         }
+
+        </div>
 
     </div>
 }
