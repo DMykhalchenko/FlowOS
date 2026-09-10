@@ -1009,6 +1009,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>This class requires online prepayment.</value>
   </data>
+  <data name="Booking.PayInPersonNote" xml:space="preserve">
+    <value>Online payment isn't available for this class — pay in person.</value>
+  </data>
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Your active membership covers this class — no payment needed.</value>
   </data>

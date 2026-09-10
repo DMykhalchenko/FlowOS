@@ -710,15 +710,22 @@ public sealed class BookingPageTests : FlowOSTestContext
     // no online provider is connected) reached Ready with no price stated anywhere, though the schedule
     // card one click earlier already showed it. The confirm screen is the commitment and must say at least
     // as much as the card that led to it.
+    //
+    // #5571 — the price is no longer the WHOLE story: before that fix, this exact fixture (priced,
+    // NoProvider) rendered the price with no pay-choice controls AND no explanation beneath it — the
+    // reported bug (a practitioner-owned class in a rail-connected studio looks identical to a broken
+    // page). `.bk-pay-required` now carries the explanatory note for this reason too, same element the
+    // OnlineRequired branch already used — asserted via `PayInPersonNote`'s own text, not the CSS class
+    // alone, so a future reason sharing that class cannot pass this test by accident.
     [Fact]
-    public void StudioOnlyCollapse_StillShowsPrice_ButNoPayChoiceControls()
+    public void StudioOnlyCollapse_StillShowsPrice_AndExplainsWhyThereIsNoOnlineOption()
     {
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
         Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
         Assert.Contains("350 ₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-pay-options"));
-        Assert.Empty(cut.FindAll(".bk-pay-required"));
+        Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     // Confirm needs no pay-method choice under StudioOnly — same as the membership case, but here because

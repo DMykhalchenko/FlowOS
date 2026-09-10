@@ -15,25 +15,63 @@
 
 Create a new class slot: title, an optional description, an optional cover image, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
 
-## Event ownership (DEC-094 rule 2, #4553) — named here as a gap, not implemented
+## Event ownership (DEC-094 rule 2, #4553) — SHIPPED (#4626), still no picker on this form
 
 **DEC-094 rule 1: the owner of the event takes the payment, not the venue. Rule 2: an event may be
-created by a host, or by a teacher holding a TEMPORARY host role.** Today this form has no
-on-whose-behalf control at all — `CreateScheduleSlotCommand` carries no owner field, and every slot
-created here is implicitly owned by the tenant (the studio), because `PaymentProviderConnectionsClient`
-resolves the paying connection from `Slot.TenantId` unconditionally (decision log, DEC-094 "what
-contradicts it", item 2). A Teacher who creates a one-off class today (the existing Host-only /
-Teacher-with-one-option split above) is not thereby the event's *owner* in DEC-094's sense — ownership
-and who-may-create are two different questions this form currently answers with one control.
+created by a host, or by a teacher holding a TEMPORARY host role.** This section used to say rule 2
+"does not exist yet" — that stopped being true at #4626. The temporary host role is the **host lease**
+(`docs/ui/pages/practitioner/host-leases/spec.md`): a studio proposes one to a practitioner over a hall
+(or the whole studio, `HallId: null`) for a date window and a per-occurrence rate; once **Active**, the
+grantee owns every slot they create in that hall for as long as the lease is live —
+`HostLeaseOwnership.ResolveAsync` (`FlowOS.Modules.Scheduling.Application.Commands`) is the decision,
+consulted from `CreateScheduleSlotCommand` **and** `CreateSlotSeriesCommand` against Scheduling's own
+projection of the grant (`LeasedHostGrant`, kept current from Leasing's `HostLeaseActivated`/
+`HostLeaseEnded`, DEC-098 — no synchronous cross-module read). A studio host with no live lease is
+unaffected: the resolution falls through to `SlotOwner.Studio(tenantId)`, exactly as before #4626.
 
-The temporary host role (DEC-094's rule-5 "lease") that would let a teacher become the owner of an
-event they create inside someone else's studio **does not exist yet** — decision log item 6, and no
-child of epic #4542 builds it. So there is nothing for an on-whose-behalf control to select between
-today. When that grant exists, this form gains an owner picker (studio vs. the granted teacher)
-exactly where Викладач sits now, and the booking page (seller/PRRO, see its own spec) and the
-entitlement gate (`docs/ui/pages/practitioner/settings/spec.md`, #4545/DEC-095) both read whatever it
-resolves to. Until then: every event's owner is the studio, full stop, and this form should not be read
-as silently correct about ownership — it has no opinion on it.
+**Still true, and still this form's own gap: there is no on-whose-behalf CONTROL.** The resolution above
+is entirely server-side and silent to whoever is filling this form — the studio host creating a class in
+a hall they have leased out sees no indication that the resulting slot will be practitioner-owned, and
+neither does the practitioner filling the same form themselves. `CreateScheduleSlotCommand` threads
+`CreatedByActorId` (#5357) purely so the handler CAN resolve ownership; the form does not read the
+resolution back, so it cannot show it. Naming an actor is not itself a claim of ownership — every
+caller has one — so this is harmless for the common case (no live lease) and simply mute for the case
+DEC-094 rule 2 exists for. **The one place this form DOES act on the resolved owner today is the
+free-class prepay note below (#5571)** — narrower than a picker, and read-only.
+
+### The free-class prepay note now asks the RIGHT owner (#5571)
+
+`ShowFreeClassPrepayNote` (`BookingPaymentFlowResolver.Describe(...).OwnerShouldBeTold`) tells the host
+when a priced class's online-prepay step will not appear for a reason worth explaining — #2981 shipped
+this for a free class with everything else configured correctly; #5571 widens `OwnerShouldBeTold` itself
+to the SAME blind spot when the class is priced and the reason is `NoProvider` (nobody explains it, so a
+practitioner filling this form with no rail of their own reads exactly like a broken feature).
+
+That widened check is worthless here unless the connection it asks about is the right one. Before #5571
+this page asked `PaymentsSubject.Studio(tenantId)` **unconditionally** — correct for every slot before
+#4626 (every owner WAS the studio), and silently wrong for one created in a hall the current actor holds
+a live lease over: the resolved owner is the **practitioner**, DEC-094 rule 2's own case, and the
+studio's own rail says nothing about whether THAT owner has one. `LoadPaymentContextAsync` (extracted
+from what used to be inline in `OnAfterRenderAsync`) predicts the same resolution
+`HostLeaseOwnership.ResolveAsync` makes at submit time — a live lease (`IHostLeaseClient.GetForGranteeAsync`,
+matched via `HostLeaseDto.AuthorisesAt` — Active, its window covering now with the SAME exclusive
+`EffectiveToUtc` boundary the domain's own `HostLease.AuthorisesAt` uses, its `HallId` null or matching
+`_selectedHallId`) for the signed-in actor over this tenant — and asks the practitioner's own connections
+when one exists, the studio's otherwise. **Read-only and advisory, not authoritative**: a lease's grant is
+scoped to a hall (or the whole studio), so `OnHallChanged` re-runs the same prediction whenever the host
+changes halls, not only once after first render — the note that answers for Hall A must not survive
+unchanged onto Hall B. What stays genuinely one-shot is `_payPolicy` and the trial-policy read alongside
+it, re-read together with the lease check on every hall change rather than split out, since both are cheap
+reads and the alternative (tracking which of three answers is stale) is not simpler. The actual ownership
+decision at submit time is unaffected either way and remains `HostLeaseOwnership.ResolveAsync`'s alone to
+make — against Scheduling's own async projection of the grant (DEC-098), not this direct read of Leasing's
+aggregate, so a lease that just activated or ended can disagree with this note for the length of that
+projection lag, same as any eventually-consistent read.
+
+When that grant exists for a lease covering the WHOLE studio rather than one hall, and no owner picker
+exists on this form at all (the gap the section above still names), the booking page (seller/PRRO, see
+its own spec) and the entitlement gate (`docs/ui/pages/practitioner/settings/spec.md`, #4545/DEC-095)
+both read whatever `HostLeaseOwnership` resolved, same as before this note existed.
 
 ## Component inventory
 

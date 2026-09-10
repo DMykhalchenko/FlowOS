@@ -572,6 +572,89 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("trial policy is enabled", cut.Markup);
     }
 
+    // #5571 — the reported bug's own shape: a studio HAS a rail (Pro, Connected, policy Optional), but the
+    // acting practitioner holds a live lease (DEC-094 rule 2, #4626) over the whole studio and has no rail
+    // of their own. Before this fix the note asked `PaymentsSubject.Studio` unconditionally and so saw a
+    // connected provider and said nothing — this proves it now asks the PRACTITIONER instead.
+    [Fact]
+    public void ShowsNoProviderPrepayNote_When_ActingPractitionerHasLiveLease_ButNoRailOfTheirOwn()
+    {
+        var actorId = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId)));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(_tenantId, actorId, hallId: null));
+
+        var cut = RenderPageWithActor(actorId);
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+        cut.Find("input[name=slot-price]").Change("500");
+
+        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
+    }
+
+    // The mirror case: the same live lease exists, but this time the PRACTITIONER is the one with the
+    // rail and the studio has none — proving the note asks whichever subject `HostLeaseOwnership` would
+    // actually resolve to, not "whichever one happens to be connected".
+    [Fact]
+    public void HidesNoProviderPrepayNote_When_TheLeasingPractitionerHasTheirOwnRail()
+    {
+        var actorId = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actorId)));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(_tenantId, actorId, hallId: null));
+
+        var cut = RenderPageWithActor(actorId);
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+        cut.Find("input[name=slot-price]").Change("500");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
+        Assert.DoesNotContain("no payment provider connected", cut.Markup);
+    }
+
+    // No live lease at all (the ordinary studio host, or a practitioner whose lease has lapsed) must keep
+    // asking the STUDIO, exactly as before #5571 — `FixedHostLeaseClient` with no grantee ever authorises
+    // proves the prediction falls through rather than defaulting to "practitioner" on any actor id.
+    [Fact]
+    public void ShowsNoProviderPrepayNote_ForTheStudioItself_WhenNoLeaseExists()
+    {
+        var actorId = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: null));
+
+        var cut = RenderPageWithActor(actorId);
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+        cut.Find("input[name=slot-price]").Change("500");
+
+        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
+    }
+
+    // #5571 — the lease's own scope can make the fresh prediction disagree with the FIRST hall's answer:
+    // this lease authorises only `HathaOnlySpaceId`, not the auto-selected `DefaultSpaceId` a create form
+    // always starts on (#2825). Before this fix the payment context loaded once, after first render, and
+    // never again — switching halls left the note frozen on whatever the initial hall predicted, even
+    // though a live lease is scoped to exactly the field the host just changed.
+    [Fact]
+    public void NoProviderPrepayNote_ReDerivesWhenTheSelectedHallChanges()
+    {
+        var actorId = Guid.NewGuid();
+        // The STUDIO has a rail; the leasing practitioner does not — so the note must be ABSENT while
+        // DefaultSpaceId (outside the lease) is selected, and APPEAR only once HathaOnlySpaceId is.
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId)));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(
+            new FixedHostLeaseClient(_tenantId, actorId, hallId: FakeScheduleAdminClient.HathaOnlySpaceId));
+
+        var cut = RenderPageWithActor(actorId);
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+        cut.Find("input[name=slot-price]").Change("500");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
+        Assert.DoesNotContain("no payment provider connected", cut.Markup);
+
+        SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);
+
+        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
+    }
+
     [Fact]
     public void Should_Book_Added_Participant_Into_The_New_Slot_On_Save()
     {
@@ -2055,6 +2138,81 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #5571 — reports "Connected" for exactly one subject (or none), so a test can prove the note asks the
+    // subject `HostLeaseOwnership` would actually resolve to rather than always the studio. Policy Optional
+    // throughout: `BookingPaymentFlowResolver.Describe` only reaches `NoProvider` past a `PolicyOff` check,
+    // and this fixture exists to exercise that branch.
+    private sealed class PerSubjectPaymentsClient(PaymentsSubject? connectedSubject) : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>(subject == connectedSubject
+                ? [new PaymentProviderConnectionDto(
+                    Guid.NewGuid(), PaymentProvider.LiqPay.ToString(), "Connected", 1,
+                    null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)]
+                : []);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Optional);
+
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TrialClassPolicyResult.Disabled);
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #5571 — a single live, Active lease for exactly one (tenant, grantee) pair, covering `hallId` (null
+    // = the whole studio, mirroring `LeasedHostGrant.HallId`'s own meaning). Every other actor authorises
+    // nothing, proving the prediction does not default to "practitioner" just because SOME actor is asking.
+    private sealed class FixedHostLeaseClient(Guid tenantId, Guid grantedToActorId, Guid? hallId) : FlowOS.Web.Leasing.IHostLeaseClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>(granteeActorId.Value == grantedToActorId
+                ? [new FlowOS.Web.Leasing.HostLeaseDto(
+                    Guid.NewGuid(), tenantId, string.Empty, grantedToActorId, string.Empty, hallId, null,
+                    DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30), 0,
+                    "Active", DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-1), null, null)]
+                : []);
+
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task ProposeAsync(TenantId studioTenantId, PlatformActorId granteeActorId, Guid? proposedHallId, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, long rateKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> AcceptAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> DeclineAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> WithdrawAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> EndAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, string reasonCode, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

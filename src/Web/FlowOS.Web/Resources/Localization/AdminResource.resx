@@ -739,6 +739,9 @@
   <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
     <value>This class is free, so online prepayment will not be offered. Set a price if you want clients to pay in advance.</value>
   </data>
+  <data name="CreateSlot.NoProviderPrepay" xml:space="preserve">
+    <value>This class is priced, but online prepayment will not be offered — its owner has no payment provider connected yet.</value>
+  </data>
   <data name="CreateSlot.TrialNoPriceNote" xml:space="preserve">
     <value>Your trial policy is enabled, but this class has no price, so the trial discount won't apply. Set a price if you want new clients to get a discounted trial.</value>
   </data>

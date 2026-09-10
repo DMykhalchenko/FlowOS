@@ -245,6 +245,14 @@ public abstract class FlowOSTestContext : BunitContext
         // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
 
+        // #5571 — CreateSlotPage now injects IHostLeaseClient to predict whether the slot it is about to
+        // create will resolve to a leasing practitioner (DEC-094 rule 2) rather than the studio, so its
+        // free-class/no-rail note asks the right owner's connections. Registered here for the same reason
+        // the payments client above is: a new @inject on a rendered page breaks every existing test that
+        // renders it. Default reports no leases at all, so every existing test keeps resolving to the
+        // studio, exactly as before this fix — a test about a leasing practitioner registers its own fake.
+        Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, NullHostLeaseClient>();
+
         // #4406 — PublicCalendarFeedSettingsBody is now a permanent child of StudioSettingsBody
         // (and wired into the practitioner ring), so any test rendering either needs this resolved,
         // not just tests specifically about the feed. Default: not enabled, mutations unsupported —
@@ -761,6 +769,35 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult.Disabled);
 
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    // #5571 — see the registration above: no leases, for anyone, ever — the ordinary studio-owned-everything
+    // world every existing test already assumes.
+    private sealed class NullHostLeaseClient : FlowOS.Web.Leasing.IHostLeaseClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>([]);
+
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>([]);
+
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>>([]);
+
+        public Task ProposeAsync(TenantId studioTenantId, PlatformActorId granteeActorId, Guid? hallId, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, long rateKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> AcceptAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> DeclineAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> WithdrawAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.HostLeaseDto> EndAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, string reasonCode, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 

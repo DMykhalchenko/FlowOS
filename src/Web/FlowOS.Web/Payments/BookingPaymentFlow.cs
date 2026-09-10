@@ -35,21 +35,34 @@ public enum BookingPayUnavailableReason
     // The owner chose no online payment. Not a problem, and nothing should nag about it.
     PolicyOff,
 
-    // No online provider connected. The owner has not set payments up; the booking page behaving as a
-    // plain booking is the honest result.
+    // No online provider connected. For a FREE class this is simply an unconfigured studio, and the
+    // booking page behaving as a plain booking is the honest result — nothing to tell anyone. For a
+    // PRICED one it is #5571's blind spot: everything else the owner configured may be correct, and the
+    // owner in DEC-094 rule 2's sense can be a practitioner leasing the hall, not the studio being asked —
+    // so `OwnerShouldBeTold` also fires here when `Priced` is true.
     NoProvider,
 
-    // The blind spot: everything the owner configured IS correct, and the class is free, so there is
-    // nothing to charge. Only this case warrants telling them, and only where they can act on it.
+    // The blind spot #2981 closed first: everything the owner configured IS correct, and the class is
+    // free, so there is nothing to charge. Always told, regardless of `Priced` (which is always false
+    // here by construction — see `Describe`).
     ClassNotPriced,
 }
 
-public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, BookingPayUnavailableReason Reason)
+public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, BookingPayUnavailableReason Reason, bool Priced)
 {
-    // True only when the owner has done everything payment-related correctly and the class price is what
-    // stops the charge. This is the one combination worth surfacing on an OWNER surface — the student's
-    // page stays exactly as it is, because from a student's side a free class is simply free.
-    public bool OwnerShouldBeTold => Reason == BookingPayUnavailableReason.ClassNotPriced;
+    // #5571 — widened from `Reason == ClassNotPriced` alone. A priced class whose owner has no rail
+    // (`NoProvider`) is the SAME blind spot #2981 closed for an unpriced one: everything the owner
+    // configured (policy, provider) may be exactly what they intended, or it may be that THIS class's
+    // owner — which DEC-094 rule 2 can now resolve to a practitioner leasing the hall, not the studio
+    // asking the question — simply never connected a rail of their own. Either way, a priced class that
+    // silently collapses to pay-at-studio is indistinguishable from "I chose this", and only telling the
+    // owner when the price is zero left the practitioner-owned case untold. `PolicyOff` still never
+    // qualifies: that is the owner's own explicit choice, reported ahead of both other reasons in
+    // `Describe` below, and there is nothing to explain about a class the owner deliberately priced with
+    // no rail attached to charge it.
+    public bool OwnerShouldBeTold =>
+        Reason == BookingPayUnavailableReason.ClassNotPriced
+        || (Reason == BookingPayUnavailableReason.NoProvider && Priced);
 }
 
 // #5569 — WHICH DOORS CHARGE. Five call sites in `src/Web` reach `CreateBookingCommand`, and the answer
@@ -93,16 +106,16 @@ public static class BookingPaymentFlowResolver
     public static BookingPaymentFlowResult Describe(PaymentTimingPolicy policy, bool priced, bool providerConnected)
     {
         if (policy == PaymentTimingPolicy.Off)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.PolicyOff);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.PolicyOff, priced);
 
         if (!providerConnected)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.NoProvider);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.NoProvider, priced);
 
         if (!priced)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.ClassNotPriced);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.ClassNotPriced, priced);
 
         return policy == PaymentTimingPolicy.Required
-            ? new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None)
-            : new(BookingPayFlow.Choice, BookingPayUnavailableReason.None);
+            ? new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None, priced)
+            : new(BookingPayFlow.Choice, BookingPayUnavailableReason.None, priced);
     }
 }
