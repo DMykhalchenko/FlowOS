@@ -76,6 +76,41 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.True(client.ConnectCalled);
     }
 
+    // #5568 — the button used to gate on the COMMITTED (@onchange/blur) value, so it stayed disabled
+    // while the person was still typing and only enabled once they clicked elsewhere — a second, separate
+    // click was then needed on the now-enabled button. This proves the fix: FlowLineField's OnLiveInput
+    // enables the button from the raw per-keystroke value alone. `.Input(...)` fires oninput; unlike the
+    // other tests in this file it deliberately never calls `.Change(...)`, so a regression back to gating
+    // on the committed value fails this test while every `.Change`-driven test above keeps passing.
+    [Fact]
+    public void Connect_Monobank_EnablesFromLiveInputAlone_NoBlur()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
+
+        cut.WaitForAssertion(() => Assert.True(ConnectButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+
+        GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!.Input("secret-token");
+
+        cut.WaitForAssertion(() => Assert.False(ConnectButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+    }
+
+    // #5568 — the two-part credential (PrivatBank Terminal: clid + signing key) must stay disabled until
+    // BOTH fields hold live content, not just the first one filled. Covers the SECONDARY-field half of the
+    // gate that the Monobank test above (single field) cannot exercise.
+    [Fact]
+    public void Connect_PrivatBankTerminal_EnablesOnlyAfterBothFieldsHaveLiveInput_NoBlur()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input").Length));
+
+        GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[0].Input("4444555566"); // clid only
+        cut.WaitForAssertion(() => Assert.True(ConnectButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+
+        GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[1].Input("sk_live_abc123"); // + signing key
+        cut.WaitForAssertion(() => Assert.False(ConnectButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+    }
+
     // #2870 — PrivatBank Terminal is the only provider with a two-part secret. Its group renders TWO
     // credential fields (clid + signing key), and Connect encodes the pair into the ONE opaque credential
     // the connection stores — so the connect/rotate/status shape stays identical to the single-secret
@@ -151,6 +186,48 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ps-rotate-editor")));
         Assert.True(client.RotateCalled);
+    }
+
+    // #5568 — same defect, the ROTATE call site (single-secret provider): the confirm button must enable
+    // from live per-keystroke input alone, with no `.Change(...)` ever fired.
+    [Fact]
+    public void Rotate_Monobank_EnablesFromLiveInputAlone_NoBlur()
+    {
+        var connection = new PaymentProviderConnectionDto(
+            Guid.NewGuid(), "Monobank", "Connected", 1,
+            null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
+        RotateToggleButton(cut, PaymentProvider.Monobank).Click();
+
+        cut.WaitForAssertion(() => Assert.True(RotateConfirmButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+
+        ConnectedGroupOf(cut, PaymentProvider.Monobank).QuerySelector(".ps-rotate-editor input.lf-input")!.Input("new-secret-token");
+
+        cut.WaitForAssertion(() => Assert.False(RotateConfirmButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+    }
+
+    // #5568 — the ROTATE call site's two-part credential (PrivatBank Terminal): both fields must hold live
+    // content, mirroring the connect-side secondary-field test above but for the rotate button gate.
+    [Fact]
+    public void Rotate_PrivatBankTerminal_EnablesOnlyAfterBothFieldsHaveLiveInput_NoBlur()
+    {
+        var connection = new PaymentProviderConnectionDto(
+            Guid.NewGuid(), "PrivatBankTerminal", "Connected", 1,
+            null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
+        RotateToggleButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input").Length));
+
+        ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input")[0].Input("4444555566");
+        cut.WaitForAssertion(() => Assert.True(RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+
+        ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input")[1].Input("sk_live_abc123");
+        cut.WaitForAssertion(() => Assert.False(RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
     }
 
     [Fact]
@@ -325,6 +402,34 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
         => GroupOf(cut, provider).QuerySelectorAll("button")
             .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
+
+    // #5568 — the CONNECTED-row counterpart to GroupOf: once a provider is connected it no longer renders
+    // a `connect-{provider}` field for GroupOf to anchor on, so this locates the group by its own heading
+    // instead — the `.ps-sub-head` text for an online provider's sub-block, the section `aria-label` for a
+    // non-online provider's own section. Always re-queried at the point of use, same rule as GroupOf.
+    private static AngleSharp.Dom.IElement ConnectedGroupOf(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
+    {
+        var label = provider switch
+        {
+            PaymentProvider.Monobank => "Monobank",
+            PaymentProvider.LiqPay => "LiqPay",
+            PaymentProvider.PrivatBankTerminal => "PrivatBank Terminal",
+            _ => provider.ToString(),
+        };
+        var sub = cut.FindAll(".ps-sub").FirstOrDefault(s => s.QuerySelector(".ps-sub-head")?.TextContent == label);
+        return sub ?? cut.FindAll("section.ps-grp").First(s => s.GetAttribute("aria-label") == label);
+    }
+
+    private static AngleSharp.Dom.IElement RotateToggleButton(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
+        => ConnectedGroupOf(cut, provider).QuerySelectorAll("button.ps-row-action")
+            .First(b => b.TextContent.Contains("credential", StringComparison.OrdinalIgnoreCase));
+
+    private static AngleSharp.Dom.IElement RotateConfirmButton(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
+        => ConnectedGroupOf(cut, provider).QuerySelectorAll(".ps-rotate-editor button")
+            .First(b => b.TextContent.Contains("Update", StringComparison.Ordinal));
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakePaymentProviderConnectionsClient client, TenantId? tenant = null, FakeStudioSettingsClient? studioSettings = null)
