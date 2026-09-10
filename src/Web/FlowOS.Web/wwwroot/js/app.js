@@ -352,6 +352,15 @@ window.flowosRequestPushPermission = function () {
 
         gallery.addEventListener('pointerdown', function (e) {
             if (e.button !== 0 || gallery.scrollWidth <= gallery.clientWidth) return;
+            // #5542 — a press starting on a real control (.gallery-remove-btn / .gallery-default-chip)
+            // must not be captured for dragging: setPointerCapture retargets the compatibility mouse
+            // events too, so the eventual click synthesizes against whatever element HOLDS capture
+            // (this gallery) rather than the button the pointer is actually over — elementFromPoint at
+            // the release coordinates still (correctly) names the button, which is what made this look
+            // like a compositor hit-testing bug rather than the drag-capture it actually is. Letting the
+            // press through here costs nothing: a drag that starts on a button and then moves is rare,
+            // and the drum is still draggable from anywhere else on the tile.
+            if (e.target.closest('button')) return;
             dragging = true;
             startX = e.clientX;
             startScrollLeft = gallery.scrollLeft;

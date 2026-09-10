@@ -33,7 +33,12 @@ public interface ICollaborationClient
     Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken);
     Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken);
     Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken);
-    Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CancellationToken cancellationToken);
+    // #5505 — the studio's live (Active|Paused) collaborations, for the instructor roster: which of its
+    // own rows is a person it may end a collaboration with.
+    Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+    // #5505 — endedBy carries the CALLER's identities; the aggregate decides which party that makes them
+    // and refuses a caller who is neither (studio_collaboration.not_a_party).
+    Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken);
     Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken);
 }
 
@@ -175,11 +180,19 @@ public sealed class CollaborationClient : ICollaborationClient
         return await handler.HandleAsync(new ResumeCollaborationCommand(id), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetLiveCollaborationsByTenantHandler>();
+        return await handler.HandleAsync(new GetLiveCollaborationsByTenantQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<CollaborationDto> EndAsync(
+        CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<EndCollaborationHandler>();
-        return await handler.HandleAsync(new EndCollaborationCommand(id, reasonCode), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new EndCollaborationCommand(id, reasonCode, endedBy), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)

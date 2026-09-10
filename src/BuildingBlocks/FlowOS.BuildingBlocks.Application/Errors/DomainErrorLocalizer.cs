@@ -23,6 +23,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.LogoRefRequired] = "Не вдалося зберегти логотип студії.",
         [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "Ця email-адреса недійсна.",
         [DomainErrorCodes.Tenant.SocialLinkInvalid] = "Це не схоже ні на нік, ні на посилання цієї мережі.",
+        [DomainErrorCodes.Tenant.GalleryItemInvalid] = "Це фото недійсне.",
+        [DomainErrorCodes.Tenant.GalleryFull] = "У галереї вже максимум фото.",
+        [DomainErrorCodes.Tenant.GalleryItemExists] = "Це фото вже у галереї.",
+        [DomainErrorCodes.Tenant.GalleryItemNotFound] = "Це фото не знайдено у галереї.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
@@ -180,6 +184,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Колаборація вже завершена.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "Код причини завершення є обов'язковим.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Поруку вже надано для цієї колаборації.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Завершити співпрацю може лише сама студія або цей практик.",
 
         [DomainErrorCodes.Legal.NotFound] = "Версію документа не знайдено.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "Для цього документа вже є незавершена чернетка — відкрийте її замість того, щоб створювати нову.",
@@ -211,6 +216,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.LogoRefRequired] = "The studio logo could not be saved.",
         [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "That email address is not valid.",
         [DomainErrorCodes.Tenant.SocialLinkInvalid] = "That is neither a handle nor a link for this network.",
+        [DomainErrorCodes.Tenant.GalleryItemInvalid] = "That photo is not valid.",
+        [DomainErrorCodes.Tenant.GalleryFull] = "The gallery already has the maximum number of photos.",
+        [DomainErrorCodes.Tenant.GalleryItemExists] = "That photo is already in the gallery.",
+        [DomainErrorCodes.Tenant.GalleryItemNotFound] = "That photo was not found in the gallery.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
@@ -367,6 +376,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Collaboration is already in a terminal state.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "A reason code is required to end the collaboration.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Poruka has already been granted for this collaboration.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Only the studio itself or this practitioner can end the collaboration.",
 
         [DomainErrorCodes.Legal.NotFound] = "That version of the document was not found.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "This document already has an unfinished draft — open it instead of starting another.",
@@ -455,6 +465,9 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Practitioner.ProfileDeleted => 404,
         DomainErrorCodes.Student.ProfileNotFound => 404,
         DomainErrorCodes.Trust.LedgerNotFound => 404,
+        // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
+        // neither party to this collaboration. 403, not the 422 default.
+        DomainErrorCodes.StudioCollaboration.NotAParty => 403,
         _ => 422
     };
 

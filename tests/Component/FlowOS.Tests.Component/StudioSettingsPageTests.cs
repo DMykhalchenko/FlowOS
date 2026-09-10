@@ -862,6 +862,88 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // ── #5501 — the studio's own curated gallery ──
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderGalleryRow(
+        Guid tenantId, IReadOnlyList<string>? galleryRefs = null, string? defaultGalleryRef = null)
+    {
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Demo Studio", "1 St", "Kyiv", "123", null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            GalleryRefs: galleryRefs, DefaultGalleryRef: defaultGalleryRef);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        return RenderStudioSettingsPage(tenantId);
+    }
+
+    [Fact]
+    public void Gallery_Empty_ShowsTheEmptyMessage_AndNoTiles()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".gallery-cell"));
+            Assert.Contains("No photos yet.", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Gallery_WithItems_RendersOneTilePerRef()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_DropsTheTile_AndShowsSaved()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+
+        cut.FindAll(".gallery-remove-btn")[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".gallery-cell"));
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void ToggleGalleryDefault_DesignatesTheTile()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+
+        cut.FindAll(".gallery-default-chip")[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("t.gallery.a", _settingsClient.Settings?.DefaultGalleryRef);
+            Assert.Contains("gallery-default-chip--on", cut.Markup);
+        });
+    }
+
+    // A domain rejection on a gallery mutation lands under this section, same as the logo row, and does
+    // not take the circuit down (the #2648 class).
+    [Fact]
+    public void RejectedGalleryRemove_ShowsAnError_AndDoesNotKillTheCircuit()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a"]);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-cell")));
+        _settingsClient.RemoveGalleryItemThrows = "tenant.gallery_item_not_found";
+
+        cut.Find(".gallery-remove-btn").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            // The tile is still there (the write was refused), and the circuit is still alive.
+            Assert.Single(cut.FindAll(".gallery-cell"));
+            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
+        });
+    }
+
     private sealed class FakeStudioSettingsClient : IStudioSettingsClient
     {
         public StudioSettingsDto? Settings { get; set; }
@@ -980,6 +1062,39 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             if (SetSocialLinkThrows is not null)
                 throw new InvalidOperationException(SetSocialLinkThrows);
             return Task.CompletedTask;
+        }
+
+        // #5501 — the studio's own curated gallery. Same shape as the logo fake above: a mutable list on
+        // the fake mirrors what the real client re-reads from the aggregate after each mutation.
+        public string? AddGalleryItemThrows { get; set; }
+        public string? RemoveGalleryItemThrows { get; set; }
+        public string UploadedGalleryRef { get; set; } = "t.gallery.abc";
+
+        public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+        {
+            if (AddGalleryItemThrows is not null)
+                throw new InvalidOperationException(AddGalleryItemThrows);
+
+            var refs = (Settings?.GalleryRefs ?? []).Append(UploadedGalleryRef).ToList();
+            Settings = Settings! with { GalleryRefs = refs };
+            return Task.FromResult(Settings);
+        }
+
+        public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken)
+        {
+            if (RemoveGalleryItemThrows is not null)
+                throw new InvalidOperationException(RemoveGalleryItemThrows);
+
+            var refs = (Settings?.GalleryRefs ?? []).Where(r => r != itemRef).ToList();
+            var defaultRef = Settings?.DefaultGalleryRef == itemRef ? null : Settings?.DefaultGalleryRef;
+            Settings = Settings! with { GalleryRefs = refs, DefaultGalleryRef = defaultRef };
+            return Task.FromResult(Settings);
+        }
+
+        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken)
+        {
+            Settings = Settings! with { DefaultGalleryRef = itemRef };
+            return Task.FromResult(Settings);
         }
     }
 

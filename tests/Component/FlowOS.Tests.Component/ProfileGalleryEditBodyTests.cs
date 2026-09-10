@@ -165,6 +165,41 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         Assert.Contains("linear-gradient(135deg, var(--paper-deep), var(--paper-2))", css);
     }
 
+    // #5542 — a real dispatched click (CDP mousePressed+mouseReleased) on .gallery-remove-btn /
+    // .gallery-default-chip landed on the outer .gallery container instead of the button, even though
+    // elementFromPoint at the same coordinates agreed the button was there. It looked like a Chromium
+    // compositor hit-test divergence under 3D transforms — the CSS drives that theory (perspective,
+    // preserve-3d, an animated translateZ) — but stripping perspective, preserve-3d, the scroll-driven
+    // animation, scroll-snap-type and even overflow-x one at a time (rebuilding and reloading between
+    // each, to rule out a live-mutation artifact) showed only removing overflow (i.e. making .gallery
+    // non-scrollable) fixed it. The real cause is this file's OWN drag-to-scroll handler: bindScroll's
+    // `pointerdown` called `gallery.setPointerCapture(e.pointerId)` unconditionally whenever the drum had
+    // overflow, and pointer capture retargets the compatibility mouseup/click to the CAPTURING element
+    // (.gallery) — not wherever the pointer physically released. mousedown, dispatched before capture
+    // takes hold, still correctly named the button, which is what made this look like elementFromPoint
+    // and the real hit test disagreeing. bUnit's synthetic .Click() cannot reproduce any of this — it
+    // dispatches straight to the target and never touches pointer capture — so this guard instead pins
+    // the actual fix (skip capture when the press starts on a button) that a future edit to bindScroll
+    // could otherwise drop without any test noticing.
+    [Fact]
+    public void DrumDragCapture_SkipsPointerCapture_WhenThePressStartsOnAButton()
+    {
+        var js = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "js", "app.js"));
+
+        var start = js.IndexOf("gallery.addEventListener('pointerdown'", StringComparison.Ordinal);
+        Assert.True(start >= 0, "bindScroll's pointerdown handler not found in js/app.js");
+        var end = js.IndexOf("gallery.addEventListener('pointermove'", StringComparison.Ordinal);
+        var handler = js[start..end];
+
+        Assert.Contains("e.target.closest('button')", handler);
+        // The guard must come before the ACTUAL setPointerCapture call, or it guards nothing — searched
+        // as the call itself (not the bare word) since the guard's own explanatory comment also says
+        // "setPointerCapture" and sits before the guard.
+        Assert.True(handler.IndexOf("e.target.closest('button')", StringComparison.Ordinal)
+            < handler.IndexOf("gallery.setPointerCapture(e.pointerId)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void UnresolvableActorId_DoesNotStayLoadingForever()
     {

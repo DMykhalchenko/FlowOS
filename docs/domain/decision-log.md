@@ -6336,3 +6336,56 @@ broken one (#4788).
   accepted is one explicit command per promotion. The thing bought is that the last step before real
   tenant data changes remains a person deciding, which `AGENTS.md` → *Production* requires
   independently of this entry ("Promotion is manual, by digest, and is the owner's call").
+
+## DEC-128
+- Title: Either party may end a StudioCollaboration, and ending it touches no class already in the
+  schedule — the roster row and its bookings stay with the studio
+- Status: Decided
+- Priority: P2
+- Owner: Zenbook (implementation ruling for #5505; point 1 is not new — see Supersedes)
+- Supersedes: nothing. Point 1 was **already ratified** in
+  `docs/architecture/domain/practitioner-first-blueprint.md` §4's state machine, which has read
+  `Active --> Ended : EndCollaboration (either party)` since it was written; this entry records that
+  the code finally implements it, and answers the two questions the blueprint left open.
+- Related: #5505 (this task), #4390 (`CollaborationEndedInstructorUnlinkHandler`, the consumer that
+  makes ending have an effect), DEC-031/DEC-032 (`StudioInstructor.LinkedActorId` is opt-in consent),
+  `docs/ui/pages/practitioner/instructors/spec.md` (the studio-side surface)
+- Context: `StudioCollaboration.End` existed, was reachable from `POST /{id}/end`, and had exactly one
+  caller — the practitioner's own `/practitioner/collaborations` page. A studio could invite a
+  practitioner and had **no way to end** the collaboration it started. Two questions had to be settled
+  before adding the studio's caller, and neither had a written answer anywhere.
+- Decision:
+  1. **Either party may end an Active or Paused collaboration, independently, with no acknowledgement
+     step from the other.** The blueprint already said so; what was missing was a caller and an
+     authorization rule. An acknowledgement step would make each party captive to the other's
+     inaction, which is the lock-in the platform exists to refuse.
+  2. **The aggregate decides who is a party, not the surface.** `End` now takes the caller's own
+     identities (`CollaborationParty`) and compares them against its own `TenantId` /
+     `PractitionerActorId`; a caller who is neither is refused with
+     `studio_collaboration.not_a_party` (403). Before this the collaboration id was the whole
+     credential: any signed-in identity that could name one could end it. The studio identity is
+     granted only alongside the `Host` role — Host staff act as agents of the Host, not as the Host.
+  3. **Ending changes nothing about classes already in the schedule.** `CollaborationEnded` unlinks
+     the studio's `StudioInstructor` row (#4390); the row itself survives, every `ScheduleSlot` that
+     names it keeps naming it, and no booking is cancelled or moved. Those classes go on running under
+     the studio's own roster entry for that teacher. What ends is the **person's** connection to them:
+     the classes leave their `/practitioner/schedule`, their calendar sync and their booking
+     notifications, and the studio's public page stops linking to their profile. This is the existing
+     behaviour, ratified rather than changed — an ending that silently cancelled a student's booked
+     class would be a far larger act than the one the studio thinks it is taking.
+  4. **The two sides get separate reason lists.** The reason code stays an opaque string on the
+     aggregate. The studio picks from a fixed, localized list
+     (`StudioCollaborationEndReasons`); the practitioner side still asks for a free-typed code, which
+     its own canon spec already records as a discrepancy. Not unified here on purpose: the two sides
+     leave for different reasons, and copying a known-bad field onto a new surface is not consistency.
+- Consequences: `CollaborationEnded` gains an `EndedBy` (`CollaborationPartyRole`) so the two endings
+  are distinguishable — a teacher leaving mid-season and a studio letting one go are different events
+  with the same name, and nothing else recorded which had happened. The remaining transitions
+  (`Accept`/`Decline`/`Withdraw`/`Pause`/`Resume`) still carry the pre-#5505 hole and are deliberately
+  out of scope here — each needs its own answer to "which party may do this", and they are not the same
+  answer (may a studio *resume* a collaboration the practitioner paused?). So does `grant-poruka`, the
+  sixth route on that endpoint group and the one that matters most: it appends to an **append-only**
+  trust ledger (DEC-020/#4370), so an entry written by a stranger who guessed a collaboration id cannot
+  be removed, only compensated. All six are tracked as **#5544**, which also has to settle a
+  disagreement this task surfaced without touching: `CollaborationsPage` offers `Withdraw` to the
+  practitioner, while the blueprint attributes it to the studio.

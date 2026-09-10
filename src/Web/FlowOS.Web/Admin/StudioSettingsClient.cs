@@ -2,6 +2,7 @@
 using System.Linq;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Platform.Application.Places;
@@ -35,7 +36,12 @@ public sealed record StudioSettingsDto(
     string? About = null,
     // #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Empty for every tenant until it
     // sets one; a network absent from the list is unset, not an empty row.
-    IReadOnlyList<SocialLinkDto>? SocialLinks = null);
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null,
+    // #5501 — the studio's own curated gallery, same shape as PractitionerProfileDto.GalleryRefs: bare
+    // media keys, resolved to `/media/{ref}` at the render boundary. Trailing and defaulted for the
+    // same reason as LogoRef/About above.
+    IReadOnlyList<string>? GalleryRefs = null,
+    string? DefaultGalleryRef = null);
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
@@ -71,6 +77,15 @@ public interface IStudioSettingsClient
     // #5499 — one network per call: this tab's rows each save on the change that leaves them (#2648), so
     // there is no batch to submit. Null (or blank) clears that network, same convention as SetAboutAsync.
     Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken);
+
+    // #5501 — one call for upload+add, same combined shape as PractitionerClient.AddGalleryItemAsync:
+    // a gallery photo is one action, not an upload followed by a separate confirm (unlike the logo,
+    // which swaps a single slot and so gets its own review step).
+    Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
+    Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken);
+
+    // Null itemRef un-designates, same convention as SetLogoAsync's null ref.
+    Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -90,24 +105,7 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var tenant = await repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        if (tenant is null)
-            return null;
-
-        return new StudioSettingsDto(
-            tenant.Name,
-            tenant.StreetAddress,
-            tenant.AddressLocality,
-            tenant.Telephone,
-            tenant.GoogleBusinessProfileUrl,
-            tenant.TimeZoneId,
-            tenant.IsGoogleSignInEnabled,
-            tenant.IsFacebookSignInEnabled,
-            tenant.Coordinates?.Latitude,
-            tenant.Coordinates?.Longitude,
-            tenant.LogoRef,
-            tenant.BillingContactEmail?.Value,
-            tenant.About?.Text,
-            tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
+        return tenant is null ? null : ToDto(tenant);
     }
 
     public async Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)
@@ -116,6 +114,24 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         var handler = scope.ServiceProvider.GetRequiredService<SetTenantSocialLinkHandler>();
         await handler.HandleAsync(new SetTenantSocialLinkCommand(tenantId, network, value), cancellationToken).ConfigureAwait(false);
     }
+
+    private static StudioSettingsDto ToDto(Tenant tenant) => new(
+        tenant.Name,
+        tenant.StreetAddress,
+        tenant.AddressLocality,
+        tenant.Telephone,
+        tenant.GoogleBusinessProfileUrl,
+        tenant.TimeZoneId,
+        tenant.IsGoogleSignInEnabled,
+        tenant.IsFacebookSignInEnabled,
+        tenant.Coordinates?.Latitude,
+        tenant.Coordinates?.Longitude,
+        tenant.LogoRef,
+        tenant.BillingContactEmail?.Value,
+        tenant.About?.Text,
+        tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
+        tenant.Gallery.Select(g => g.Key).ToList(),
+        tenant.DefaultGalleryItem?.Key);
 
     public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
     {
@@ -150,6 +166,53 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetTenantLogoHandler>();
         await handler.HandleAsync(new SetTenantLogoCommand(tenantId, logoRef), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudioSettingsDto> AddGalleryItemAsync(
+        TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        var mediaRef = await uploads.UploadAsync(
+            new MediaContent(buffer.ToArray(), contentType),
+            // PublicTenant, same as the logo (#4109): a gallery photo is rendered on the anonymous
+            // public studio page, so it must stay readable without a matching tenant claim.
+            MediaScope.ForPublicTenant(tenantId),
+            cancellationToken).ConfigureAwait(false);
+
+        var handler = scope.ServiceProvider.GetRequiredService<AddTenantGalleryItemHandler>();
+        await handler.HandleAsync(new AddTenantGalleryItemCommand(tenantId, mediaRef), cancellationToken).ConfigureAwait(false);
+
+        return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemoveTenantGalleryItemHandler>();
+        await handler.HandleAsync(new RemoveTenantGalleryItemCommand(tenantId, itemRef), cancellationToken).ConfigureAwait(false);
+
+        return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetDefaultTenantGalleryItemHandler>();
+        await handler.HandleAsync(new SetDefaultTenantGalleryItemCommand(tenantId, itemRef), cancellationToken).ConfigureAwait(false);
+
+        return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<StudioSettingsDto> ReloadAsync(IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var repository = sp.GetRequiredService<ITenantRepository>();
+        var tenant = await repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        return ToDto(tenant);
     }
 
     public async Task UpdateAsync(

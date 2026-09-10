@@ -2125,6 +2125,12 @@
   <data name="StudioSettings.AboutHint" xml:space="preserve">
     <value>До {0} символів. Якщо лишити порожнім — розділу просто не буде.</value>
   </data>
+  <data name="StudioSettings.GalleryHeading" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="StudioSettings.GalleryIntro" xml:space="preserve">
+    <value>Фото на вашій публічній сторінці, поруч із фото залів. До 12 штук; одне можна позначити як основне.</value>
+  </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>
@@ -4335,5 +4341,41 @@
   </data>
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Instructors.EndCollaboration" xml:space="preserve">
+    <value>Завершити співпрацю</value>
+  </data>
+  <data name="Instructors.EndConfirmTitle" xml:space="preserve">
+    <value>Завершити співпрацю з {0}?</value>
+  </data>
+  <data name="Instructors.EndConfirmBody" xml:space="preserve">
+    <value>Заняття з розкладу залишаються за студією — записи учнів не скасовуються. Завершується звʼязок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка студії більше не посилатиметься на її профіль. Відновити співпрацю може лише вона — прийнявши нове запрошення.</value>
+  </data>
+  <data name="Instructors.EndConfirmConfirm" xml:space="preserve">
+    <value>Завершити співпрацю</value>
+  </data>
+  <data name="Instructors.Ending" xml:space="preserve">
+    <value>Завершення…</value>
+  </data>
+  <data name="Instructors.EndReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Instructors.EndReasonPlaceholder" xml:space="preserve">
+    <value>Оберіть причину</value>
+  </data>
+  <data name="Instructors.EndReason.collaboration_end.by_mutual_agreement" xml:space="preserve">
+    <value>За взаємною згодою</value>
+  </data>
+  <data name="Instructors.EndReason.collaboration_end.no_longer_teaching" xml:space="preserve">
+    <value>Більше не веде заняття тут</value>
+  </data>
+  <data name="Instructors.EndReason.collaboration_end.schedule_changed" xml:space="preserve">
+    <value>Змінився розклад студії</value>
+  </data>
+  <data name="Instructors.EndReason.collaboration_end.other" xml:space="preserve">
+    <value>Інша причина</value>
+  </data>
+  <data name="Instructors.EndDone" xml:space="preserve">
+    <value>Співпрацю з {0} завершено. Заняття, які вже стоять у розкладі, залишаються за студією.</value>
   </data>
 </root>

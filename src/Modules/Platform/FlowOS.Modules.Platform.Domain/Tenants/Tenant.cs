@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Events;
 
@@ -10,6 +11,10 @@ public sealed class Tenant : IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<SocialLink> _socialLinks = [];
+    private readonly List<MediaRef> _gallery = [];
+
+    // #5501 — same bound as PractitionerProfile.MaxGalleryItems; no product reason for the two to differ.
+    private const int MaxGalleryItems = 12;
 
     // #5507 — owner ruling (Telegram, 2026-09-09): a studio that never opens Studio Settings should
     // already be in the zone its users are in, not UTC. Deliberately NOT retroactive: an existing tenant
@@ -70,6 +75,18 @@ public sealed class Tenant : IHasDomainEvents
     // order rather than insertion order, so the public page and the editor iterate one order neither of
     // them has to define. At most one link per network is structural — SetSocialLink replaces.
     public IReadOnlyCollection<SocialLink> SocialLinks => _socialLinks.AsReadOnly();
+
+    // #5501 — the studio's own curated front-door photos, mirroring PractitionerProfile.Gallery: a
+    // one-hall studio was structurally capped at ONE gallery image because the region composed only
+    // `Hall.PhotoUrl` (docs/ui/pages/s/[Slug]/spec.md → Gallery). This is additive, not a replacement —
+    // the front door still composes hall photos alongside these — so a studio that photographed its
+    // rooms loses nothing; it gains a curation the room count no longer bounds.
+    public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
+
+    // Same "which tile the drum opens on" designation as PractitionerProfile.DefaultGalleryItem, held as
+    // the ref rather than an index for the same reason: an index would silently point at a different
+    // photo the moment another one is removed.
+    public MediaRef? DefaultGalleryItem { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -255,6 +272,48 @@ public sealed class Tenant : IHasDomainEvents
     {
         BookingOpensAtUtc = bookingOpensAtUtc;
     }
+
+    // #5501 — same invariants as PractitionerProfile.AddGalleryItem: no product reason for a studio's
+    // own curated gallery to behave differently from a practitioner's.
+    public void AddGalleryItem(MediaRef item)
+    {
+        if (item.IsEmpty)
+            throw new InvalidOperationException("tenant.gallery_item_invalid");
+
+        if (_gallery.Count >= MaxGalleryItems)
+            throw new InvalidOperationException("tenant.gallery_full");
+
+        if (_gallery.Any(g => g.Key == item.Key))
+            throw new InvalidOperationException("tenant.gallery_item_exists");
+
+        _gallery.Add(item);
+    }
+
+    public void RemoveGalleryItem(MediaRef item)
+    {
+        var existing = _gallery.FirstOrDefault(g => g.Key == item.Key);
+        if (existing.IsEmpty)
+            throw new InvalidOperationException("tenant.gallery_item_not_found");
+
+        _gallery.Remove(existing);
+
+        // Removing the designated default drops the designation with it, same reasoning as
+        // PractitionerProfile.RemoveGalleryItem — otherwise the drum would keep pointing at a photo that
+        // no longer exists instead of falling back to the middle tile.
+        if (DefaultGalleryItem?.Key == existing.Key)
+            DefaultGalleryItem = null;
+    }
+
+    // One designated default per studio, enforced by holding a single ref rather than a flag per item.
+    public void SetDefaultGalleryItem(MediaRef item)
+    {
+        if (!_gallery.Any(g => g.Key == item.Key))
+            throw new InvalidOperationException("tenant.gallery_item_not_found");
+
+        DefaultGalleryItem = item;
+    }
+
+    public void ClearDefaultGalleryItem() => DefaultGalleryItem = null;
 
     // The single check every booking path (public storefront, direct URL, HTTP API, Telegram, waitlist)
     // must call before it lets a visitor take an action — never re-derive this from BookingOpensAtUtc at

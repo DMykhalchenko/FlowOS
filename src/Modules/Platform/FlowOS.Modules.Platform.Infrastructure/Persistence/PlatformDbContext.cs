@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -231,6 +232,29 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, b) => a != null && b != null && a.SequenceEqual(b),
                 v => v.Aggregate(0, (h, l) => HashCode.Combine(h, l.GetHashCode())),
                 v => (IReadOnlyCollection<SocialLink>)v.ToList()));
+            // #5501 — the studio's own curated gallery, same jsonb-of-keys shape as
+            // PractitionerProfileConfiguration.Gallery: a list of opaque media refs, not owned entities.
+            var galleryProp = b.Property(t => t.Gallery)
+             .HasConversion(
+                 gallery => System.Text.Json.JsonSerializer.Serialize(
+                     gallery.Select(g => g.Key).ToArray(), (System.Text.Json.JsonSerializerOptions?)null),
+                 json => (IReadOnlyCollection<MediaRef>)(System.Text.Json.JsonSerializer.Deserialize<List<string>>(
+                     json, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>())
+                     .Where(k => !string.IsNullOrWhiteSpace(k)).Select(MediaRef.From).ToList())
+             .HasColumnName("gallery")
+             .HasColumnType("jsonb");
+            galleryProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<MediaRef>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
+                v => (IReadOnlyCollection<MediaRef>)v.ToList()));
+            // Same "bare key, plain column" shape as PractitionerProfileConfiguration.DefaultGalleryItem —
+            // kept out of the gallery jsonb so "at most one default" stays structural.
+            b.Property(t => t.DefaultGalleryItem)
+             .HasConversion(
+                 item => item.HasValue ? item.Value.Key : null,
+                 raw => string.IsNullOrWhiteSpace(raw) ? null : (MediaRef?)MediaRef.From(raw))
+             .HasColumnName("default_gallery_ref")
+             .HasMaxLength(512);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

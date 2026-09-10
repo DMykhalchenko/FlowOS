@@ -943,6 +943,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("booking_opens_at_utc");
 
+                    b.Property<string>("DefaultGalleryItem")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("default_gallery_ref");
+
+                    b.Property<string>("Gallery")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("gallery");
+
                     b.Property<string>("GoogleBusinessProfileUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")

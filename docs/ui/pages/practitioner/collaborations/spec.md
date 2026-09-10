@@ -53,5 +53,12 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 
 - ~~**Empty state has no next-action**~~ **RESOLVED (#4715)** — the header now always carries a path to hosting your own studio, next to the empty block; see the `empty` state row and the #4715 bullet above. `/practitioner/find-space` (join an existing studio) remains a second hop via `/practitioner/settings` → disciplines, not linked directly from here — out of this issue's scope.
 - ~~**Raw exception message shown to the user** on any failed transition.~~ **STALE (canon-rot sweep #2449)** — `CollaborationsPage.razor:252-254` runs the caught message through `DomainErrorLocalizer.Localize(ex.Message)`, and all six `StudioCollaboration` error codes have uk/en copy, so the banner shows localized text, not a raw domain message. The cross-reference this bullet carried is also half-false now: `/practitioner/find-space` no longer leaks `ex.Message` either (it shows a fixed generic string); **`/practitioner/trust` is the one page where the raw-message pattern is still live.**
-- **The "End" reason-code field is a bare text input**, not the canon `FlowLineField`, and the confirmation is inline rather than the canon bottom-sheet pattern for a consequential/destructive action (component-canon §4a). Not in #2325's scope.
+- **#5505 — this page is no longer the only surface that can end a collaboration.** The studio's own
+  side now has one, on `/practitioner/instructors` (a linked roster row), which the state machine has
+  always allowed («either party», practitioner-first-blueprint §4) and nothing implemented. Two things
+  changed here as a result: `End` now carries the acting party (resolved from this viewer's own claims
+  by `CollaborationPartyResolver`, exactly as the HTTP endpoint resolves it), and the aggregate refuses
+  a caller who is neither party — before this, the collaboration id was the whole authorization on the
+  `POST /{id}/end` surface. Ruling and the "what happens to booked classes" answer: DEC-128.
+- **The "End" reason-code field is a bare text input**, not the canon `FlowLineField`, and the confirmation is inline rather than the canon bottom-sheet pattern for a consequential/destructive action (component-canon §4a). Not in #2325's scope. **#5505 deliberately did NOT copy this onto the studio's side**: that surface picks a reason from a fixed localized list, because propagating a known-bad field to a new surface is not consistency. This side is unchanged and the discrepancy stands.
 - **Poruka badge is an emoji, not a canon status dot+text** — same category of drift as the item above; not in #2325's scope.

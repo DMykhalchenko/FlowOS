@@ -40,6 +40,7 @@ The body carries controls and the subtitle that explains each section (#2648 —
 |---|---|---|
 | **Completeness** | NAP missing-fields signal (Name / Street / City / Phone) | Status line — dot + text (§4), not a panel |
 | **Логотип** (#4086) | The studio's brand mark — upload / replace / remove | **`FlowUpload`** (`CropShape.Square`, `TriggerContent` = the mark itself) + a text «Прибрати» affordance |
+| **Галерея** (#5501) | The studio's own curated front-door photos — up to 12, one designated default | **`Gallery`** (`Editable="true"`, same own-mode drum `ProfileGalleryEditBody` uses) |
 | **Business info** | Street address *(+ Places suggestions, #3519)* · City *(2-col row, + Places suggestions, locality-only, #3886)* · Phone (`tel`) · Timezone (`select`) | `FlowLineField` line-rows (city = `PlaceSuggestField`, #3886); Timezone = line **Select** (line + chevron, no box) |
 | **Google Business Profile** | GBP URL (`url`) | `FlowLineField` line-row |
 | **Соцмережі** (#5499) | The studio's own accounts elsewhere — one `url` line-row per network, in `SocialNetwork`'s canon order (`Instagram · Telegram · Facebook · TikTok · YouTube · Viber · Сайт`, same shared value object as `PractitionerProfile.SocialLinks` (#5514)). A row takes a handle (`@syntez`) or a full link and normalizes at the write; Viber and Сайт take a link only. An emptied row clears that network. Each row commits itself on the change that leaves it (§4a instant-apply, same as every other field on this body) — there is no batch here, unlike the practitioner editor's dock form, because this tab has no dock to batch into (#2648). A per-row refusal shows inline under that row (`ssb-field--err`), never in the group message: which network is wrong is the only thing the Host needs. | `FlowLineField` line-row, one per network |
@@ -97,6 +98,15 @@ No `RenderFragment` slots. The **drum** (category selector) is owned by the **sh
   - **Rejections land under the row**, through the same `DomainAction` net as every other write here
     (#2715): `tenant.logo_ref_required` for an empty ref, plus `FlowUpload`'s own `OnTooLarge` /
     `OnUnsupported` which are **not** domain codes and carry this surface's own localized copy.
+- **Галерея = the shared `Gallery` component in own-mode (#5501)**, the same drum
+  `ProfileGalleryEditBody` (Practitioner's «Профіль») already runs: up to 12 photos, add via
+  `FlowUpload` (`CropShape.Free` — a gallery photo is whatever the studio framed, unlike the logo's
+  forced square), remove per-tile, and one designated **default** (the ◆/◇ chip) — the tile the public
+  drum opens centred on. Instant-apply, no dock: each add/remove/default-toggle commits on its own
+  press, same as every other row on this body, and success/failure reuse this body's own
+  «Збережено»/`.ssb-msg` vocabulary rather than `ProfileGalleryEditBody`'s standalone-page banner.
+  Additive to the front door's per-hall photos (`docs/ui/pages/s/[Slug]/spec.md` → Gallery), not a
+  replacement — a studio that photographed its rooms keeps those images and gains this curation on top.
 - **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
 - **Disciplines welcomed = `DisciplineMultiSelect` (Dropdown mode)** (§2): a flat, logically-ordered chip wrap; each selected discipline tones in **its element colour** (`--wood/--fire/--earth/--metal/--water`) — colour is the only signal, the element is never labelled. Replaces the raw `<fieldset>` + `<input type="checkbox">` grid.
 - **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
@@ -130,7 +140,7 @@ This replaces the single top-of-form `flow-inline-message` banner that covered t
 
 ## Composition
 
-- **Composes:** `FlowLineField` (text/tel/url/select rows), `DisciplineMultiSelect` (Dropdown mode) (disciplines welcomed), Switch (§2, providers), status line (§4).
+- **Composes:** `FlowLineField` (text/tel/url/select rows), `Gallery` (own-mode, #5501), `DisciplineMultiSelect` (Dropdown mode) (disciplines welcomed), Switch (§2, providers), status line (§4).
 - **Composed by:** the §4a settings shell (the «Студія» drum cell), and the `/admin/settings/studio` deep-link fallback page.
 
 ## Discrepancies / backlog — current non-canon elements to remove (follow-up code PR)

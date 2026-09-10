@@ -417,11 +417,27 @@ a.sh-teacher:focus-visible {
        trusted to keep the row regions in column 2 — grid's sparse packing fills whichever column
        has room next, not "the column this section belongs to" (verified against the CSS Grid
        auto-placement algorithm: a second col-1-pinned item shifts the cursor so a later
-       fully-auto item can land back in col 1). `.sh-section` defaults to column 2 — true of every
-       row region (Розклад/Абонементи/Викладачі/Сторінки) — and `.sh-col-left` (Про студію, the
-       Gallery wrap) is the explicit exception, not the default. */
-    .sh-section {
+       fully-auto item can land back in col 1). `.sh-col-right` (the wrap around every row region)
+       carries the explicit placement now — see #5500 below — and `.sh-col-left` (Про студію, the
+       Gallery wrap) is its mirror on column 1.
+       #5500 — spec (Page regions, height-bound note): the right column otherwise grows unbounded
+       with the row count. `max-height` is a fixed viewport band, not a computed match against the
+       left column's actual height — CSS Grid has no clean way to cap one track by a sibling's
+       content height without JS measurement, and this page does not need one. The scrollbar is
+       deliberately visible (no `.scroll-chrome-none`): the global thin brand-tinted rule
+       (component-canon.md § Scrollbar) applies here by existing, and is itself the affordance that
+       tells a visitor there is more below the fold. */
+    .sh-col-right {
         grid-column: 2;
+        display: flex;
+        flex-direction: column;
+        /* Matches .sh-shell's own row-gap (2rem) below — the wrap must not silently change the
+           vertical rhythm between Розклад/Абонементи/Викладачі/Сторінки that the grid's row-gap used
+           to provide when these were direct grid children (caught in review, #5500). */
+        gap: 2rem;
+        max-height: 70vh;
+        overflow-y: auto;
+        overflow-x: hidden;
     }
 
     .sh-col-left {

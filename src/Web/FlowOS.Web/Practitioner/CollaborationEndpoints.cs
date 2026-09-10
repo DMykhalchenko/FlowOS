@@ -71,13 +71,18 @@ internal static class CollaborationEndpoints
             return Results.Ok(result);
         });
 
+        // #5505 — the acting party comes from the CALLER'S OWN CLAIMS, never from the request body, and the
+        // aggregate refuses one that is neither the practitioner nor the studio. Before this, the id was the
+        // whole authorization: any signed-in identity that could name a collaboration could end it.
         group.MapPost("/{id:guid}/end", async (
             Guid id,
             [FromBody] EndCollaborationRequest request,
+            ClaimsPrincipal user,
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.EndAsync(CollaborationId.From(id), request.ReasonCode, ct);
+            var result = await client.EndAsync(
+                CollaborationId.From(id), request.ReasonCode, CollaborationPartyResolver.From(user), ct);
             return Results.Ok(result);
         });
 

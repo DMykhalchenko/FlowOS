@@ -45,6 +45,36 @@ than master-detail; each row already carries its full record and there is no det
   `ScheduleSlot`/`RecurringSchedule` also refuses (`scheduling.instructor_delete_referenced`) — surfaced as
   an inline error on the roster, not a crash; the client cannot pre-check this cheaply, so the action is
   offered and may still fail server-side.
+- **End collaboration (#5505)** — a **linked** row whose collaboration is still live (Active|Paused)
+  carries a trailing affordance in the same slot the delete uses, and the two are **mutually exclusive
+  by row state**, mirroring the domain: a placeholder may be deleted, a consented person may not — what
+  a studio may end is the *collaboration*, and the row survives it. `cancel` glyph, not `close`: this
+  terminates a relation, it does not remove a row. Offered only when a live collaboration is actually
+  there to end, never on "linked" alone — the unlink runs asynchronously through the outbox, so a row
+  can read as linked while its collaboration is already Ended, and a key that would be refused must not
+  be offered (#2520) — and only to a viewer who can act as the studio at all: this folder's default
+  policy is the wider `PractitionerOrHost` (#4376) and a studio's own Teacher carries the tenant claim
+  without the `Host` role, so without that condition they would see the key on every colleague's row and
+  be refused on every click. Opens the same canon confirm `<dialog>` (component-canon §4/§10) the delete uses,
+  carrying a **required** reason (`FlowSelect`, fixed localized list — the studio picks a sentence, it
+  does not type a code) and stating in the body what ending does *not* touch. Confirm stays disabled
+  until a reason is chosen; a domain refusal (`already_terminal`, `not_a_party`) shows inline and keeps
+  the dialog open, `TelegramSettingsBody`'s convention. Who may end at all: DEC-128 / `AGENTS.md` →
+  the practitioner-first blueprint §4 — **either party**, and the aggregate decides which party the
+  caller is, not this page.
+- **Confirm placement (#5505)** — the confirm `<dialog>` (both of them, one class) is a **bottom sheet
+  below 768px and CENTRED above it**, where it used to sit 24px off the viewport floor. The reason
+  field's listbox opens downward and sat ~60px above the dialog's own bottom edge, so bottom-anchored
+  it had nowhere to go: measured at 1440, two of four reason options were not painted. The dialog also
+  carries `overflow: visible` — a `<dialog>`'s UA default is `overflow: auto`, which is what clipped
+  them — and caps at `85dvh` with the **body copy**, not the dialog, as the scroll box, so the field and
+  the actions are always reachable on a short viewport.
+- **End notice (#5505)** — after a successful end, a quiet `role="status"` line above the list. It
+  exists because the row deliberately **stays**: the collaboration ended, the studio's own roster entry
+  for that teacher did not, and the unlink that removes the person's link is asynchronous — so without
+  this line the click reads as «нічого не сталося», the exact defect #3335 created this page to close.
+  It states the same thing the confirm body promised: the classes already in the schedule stay with the
+  studio.
 - **Unlinked note (#4850)** — DEC-032 is a deliberate consent gate, not a defect: `LinkedActorId` stays
   null until the practitioner *themselves* accepts a `StudioCollaboration` — a studio cannot set it
   unilaterally, and the aggregate has no command that would. But the roster gave that state no surface: an
@@ -79,6 +109,10 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 - Loads the tenant roster via `IStudioInstructorClient.GetInstructorsAsync` (tenant resolved from the auth claim,
   same as VenuesPage). No tenant → the practitioner facet is not active; the page shows its empty state rather than
   a raw error (the create surface itself gates on tenant with a forbidden panel).
+- **#5505** — a second, secondary read (`ICollaborationClient.GetLiveCollaborationsByTenantAsync`) maps
+  each linked row to its live collaboration. Its failure costs the row action and nothing else: it is
+  caught separately from the roster load, so the roster still renders and no error is shown for a
+  missing affordance the studio never saw.
 - «Додати» → `/practitioner/instructors/new`. On successful create, the create page navigates **back here** (not to
   `/practitioner/venues`), so the new instructor is the first thing seen — closing the #3335 loop.
 
@@ -90,9 +124,14 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | Empty | centred message + «Додати інструктора» CTA |
 | Populated | `.ins-list` of `.ins-card` name rows |
 | No tenant | empty state (no crash, no raw GUID) |
+| Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
 
 ## Traceability
 
 - Aggregate: `StudioInstructor` (`domain:scheduling`), created via `CreateStudioInstructorCommand` (#1414),
   deleted (unlinked + unreferenced only) via `DeleteStudioInstructorCommand` (#4750).
+- Second aggregate, since #5505: `StudioCollaboration` (`domain:practitioner`) — read via
+  `GetLiveCollaborationsByTenantQuery`, ended via `EndCollaborationCommand`. The two meet only here, on
+  a row: `StudioInstructor.LinkedActorId` is what a live collaboration put there (DEC-031/DEC-032), and
+  ending is what takes it away (#4390). Ruling: DEC-128.
 - Closes the visibility gap in #3335. Entry points: create-success landing + the Venues «Інструктори» link.
