@@ -102,6 +102,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public PaymentFeedItem Payment { get; set; } = default!;
 
     // The tenant the payment belongs to — the feed resolves it from the signed-in practitioner's claims.
@@ -177,7 +178,7 @@
                 Enabled: !_busy));
         }
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -275,5 +276,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

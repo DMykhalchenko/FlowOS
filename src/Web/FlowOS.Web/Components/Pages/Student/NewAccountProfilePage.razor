@@ -52,6 +52,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
 
@@ -75,7 +76,7 @@
         // Save submits the real form. A native POST is what this page wants — the endpoint redirects to
         // the disciplines gate — so the key clicks the form's own submit rather than posting over an
         // interop call that would leave the browser on this page.
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Factory.Create(this, SubmitAsync),
             SaveLabel: Shared["Common.Next"],
             // No way out of a gate: the account has no name yet, and every surface that renders one
@@ -91,7 +92,7 @@
     public void Dispose()
     {
         ShellGate.SetHardGate(false);
-        Dock.Exit();
+        Dock.Exit(_dockToken);
     }
 
     // Only the codes this gate's own endpoint can produce. No echo arm — the same rule the sign-in

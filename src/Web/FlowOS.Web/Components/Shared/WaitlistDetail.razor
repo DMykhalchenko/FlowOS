@@ -51,6 +51,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public WaitlistRowView Entry { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
@@ -90,7 +91,7 @@
         if (IsQueued)
             keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "cancel", RemoveAsync, DockKeyKind.Danger, Enabled: !_busy));
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -130,5 +131,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

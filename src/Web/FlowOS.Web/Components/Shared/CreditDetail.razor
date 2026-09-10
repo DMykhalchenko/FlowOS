@@ -34,6 +34,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public CreditFeedItem Credit { get; set; } = default!;
 
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -54,7 +55,7 @@
 
     private void RefreshDock()
     {
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
             Keys: [DockKey.Exit(Localizer, CloseAsync)]));
@@ -62,5 +63,5 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

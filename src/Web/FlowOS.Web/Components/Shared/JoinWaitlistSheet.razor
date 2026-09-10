@@ -43,6 +43,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
     // The pickers want the TenantId value object; target-typed `new` avoids the type-vs-property name clash.
@@ -77,7 +78,7 @@
             new(Localizer["Feed.WaitlistJoin"].Value, "check", ConfirmAsync, DockKeyKind.Primary, Enabled: CanJoin),
         };
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -121,5 +122,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

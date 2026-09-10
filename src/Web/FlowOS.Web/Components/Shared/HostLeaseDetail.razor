@@ -74,6 +74,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public HostLeaseFeedItem Lease { get; set; } = default!;
 
     [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
@@ -162,7 +163,7 @@
             }
         }
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -242,5 +243,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

@@ -600,6 +600,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
     // Invoked by the dock's «Закрити» key. The deep-link page navigates away; the feed clears its
@@ -925,7 +926,7 @@
                     Enabled: !string.IsNullOrWhiteSpace(_cancelReason) && !_busy));
             }
 
-            Dock.Enter(new DockContext(
+            _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Empty, SaveLabel: string.Empty,
                 OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
             return;
@@ -1049,7 +1050,7 @@
                 keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
         }
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -1569,6 +1570,6 @@
     public void Dispose()
     {
         FacetRoles.Changed -= OnFacetChanged;
-        Dock.Exit();
+        Dock.Exit(_dockToken);
     }
 }
