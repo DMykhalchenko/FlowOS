@@ -430,7 +430,7 @@ action* — resolved as **a real share**, which already shipped this way since #
 - **Social links are a separate surface, not a Share variant**: outbound links to
   the practitioner's own accounts (Instagram/Telegram/etc.) link *away*; Share is
   about *this* page. Built as its own region under #5514 — see
-  [Соцмережі](#соцмережі--a-labelled-list-not-brand-icons-and-why-it-sits-last-5514)
+  [Соцмережі](#соцмережі--brand-keys-on-the-toolbar-beside-share-5514)
   above; the profile field, editor, validation and canon network list it needed
   all live there, and Share is unchanged by it.
 
