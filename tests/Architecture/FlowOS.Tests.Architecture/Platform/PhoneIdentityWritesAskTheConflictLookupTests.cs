@@ -92,16 +92,12 @@ public sealed class PhoneIdentityWritesAskTheConflictLookupTests
     /// </summary>
     private static readonly (string File, string Write, int Occurrences, string Reason)[] DeclaredExceptions =
     {
-        ("src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/AccountPhoneConfirmationService.cs",
-            "user.PhoneNumberConfirmed = true;", 1,
-            "KNOWN GAP, tracked as FlowOS#5557 — not a clean exemption. This service resolves the account "
-            + "BY the number (FindByNameAsync) and flips Confirmed on it, so it can manufacture the very "
-            + "confirmed split the doors refuse. Its one caller chain — VerifyPhoneVerificationCodeCommand, "
-            + "reached from HandleForgotPasswordPhoneConfirm and HandleCompletePhoneSignupConfirm — asks the "
-            + "lookup, but AFTER this write, which is why the callers can refuse the sign-in and still leave "
-            + "the split behind. Moving the question into this service is #5557's scope, not #5556's; the "
-            + "entry exists so the gap is declared rather than silent. Delete it with #5557's fix — "
-            + "EveryDeclaredException_StillAppearsExactlyAsDeclared fails until somebody does."),
+        // EMPTY, and that is the point. The one entry this list ever held — AccountPhoneConfirmationService
+        // — was retired by #5559/#5557, which moved the lookup ahead of the write. #5561: it outlived its
+        // reason by two minutes and nobody could see it, because the honesty test below asked only whether
+        // the write TEXT still occurred. It did; #5559 added a guard ABOVE the line without touching the
+        // line. An exemption that protects nothing reads exactly like a reviewed one, so the test now
+        // asks the question that matters — would this still be flagged without the exemption?
     };
 
     /// <summary>
@@ -467,6 +463,18 @@ public sealed class FlowOSUser
                 $"Declared exception \"{write}\" in {file} is not a write this guard would flag — a "
                 + "stale entry that protects nothing.");
 
+            // #5561 — the question that matters. Everything above proves the entry still POINTS at real
+            // code; only this proves it still DOES anything. Without it, a door that has since been fixed
+            // keeps its exemption forever and silently: that is not hypothetical, it is what shipped when
+            // #5559 landed two minutes before the guard and moved the lookup ahead of this very write,
+            // leaving the text — and so the old assertions — perfectly intact.
+            var withoutTheExemption = ViolationsIn(file, File.ReadAllText(fullPath), honourDeclaredExceptions: false);
+
+            Assert.True(withoutTheExemption.Any(v => v.Contains(write, StringComparison.Ordinal)),
+                $"The exemption for \"{write}\" in {file} no longer exempts anything — without it the "
+                + "guard reports nothing there, which means the door was fixed and the entry outlived its "
+                + "reason. Delete the entry; do not re-pin it.");
+
             Assert.False(string.IsNullOrWhiteSpace(reason), $"The exemption for {file} carries no reason.");
         }
 
@@ -482,14 +490,14 @@ public sealed class FlowOSUser
     /// <summary>
     /// The one decision, used by the rule and driven by every control above. Nothing re-implements it.
     /// </summary>
-    private static List<string> ViolationsIn(string relative, string source)
+    private static List<string> ViolationsIn(string relative, string source, bool honourDeclaredExceptions = true)
     {
         var masked = Masked(source);
         var violations = new List<string>();
 
         foreach (var write in WritesIn(masked))
         {
-            if (IsExempt(relative, source, write))
+            if (IsExempt(relative, source, write, honourDeclaredExceptions))
                 continue;
 
             var member = EnclosingMember(masked, write.Index);
@@ -510,7 +518,7 @@ public sealed class FlowOSUser
         return violations;
     }
 
-    private static bool IsExempt(string relative, string source, Write write)
+    private static bool IsExempt(string relative, string source, Write write, bool honourDeclaredExceptions)
     {
         if (relative == FactoryDeclarationFile && FactoryDeclaration.IsMatch(LineTextAt(source, write.Index)))
             return true;
@@ -518,7 +526,7 @@ public sealed class FlowOSUser
         if (ExemptPaths.Any(e => relative.StartsWith(e.PathPrefix, StringComparison.Ordinal)))
             return true;
 
-        return DeclaredExceptions.Any(e =>
+        return honourDeclaredExceptions && DeclaredExceptions.Any(e =>
             e.File == relative && e.Write == LineTextAt(source, write.Index));
     }
 
