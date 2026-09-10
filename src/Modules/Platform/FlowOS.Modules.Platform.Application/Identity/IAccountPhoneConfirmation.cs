@@ -13,6 +13,8 @@ public interface IAccountPhoneConfirmation
     /// canonical value, if one exists. Returns false when no such account exists yet — the REGISTRATION
     /// door, not this port, is responsible for minting a new account with the confirmed key; this
     /// feature only proves the code was right and hands the confirmed <see cref="AccountPhoneKey"/> back
-    /// for that caller to use.
+    /// for that caller to use. Also returns false, WITHOUT writing, when another account has already
+    /// CONFIRMED this number (#5557) — a caller must not rely on this write to have happened and should
+    /// ask the same conflict question itself for its own door-specific refusal.
     Task<bool> ConfirmAsync(AccountPhoneKey phone, CancellationToken cancellationToken);
 }

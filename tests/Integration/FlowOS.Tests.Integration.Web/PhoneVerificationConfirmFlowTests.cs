@@ -62,6 +62,53 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         Assert.True(after!.PhoneNumberConfirmed);
     }
 
+    /// <summary>
+    /// #5557 — the account this door resolves by <c>UserName</c> (B, phone-keyed) is not the only one
+    /// that can hold this number: an account predating #5135 (A, email-keyed) can already have it
+    /// CONFIRMED in <c>PhoneNumber</c>. A correct code for B must not flip B's own
+    /// <c>PhoneNumberConfirmed</c> in that case — doing so manufactures the very two-confirmed-accounts
+    /// split the sign-in doors' own post-check (#5520) exists to refuse, and it does so even though the
+    /// caller's post-check then refuses the door anyway, leaving the split behind for nothing.
+    /// </summary>
+    [Fact]
+    public async Task AConfirmedCode_DoesNotConfirmAnAccountWhenAnotherAlreadyHoldsTheNumberConfirmed()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var send = scope.ServiceProvider.GetRequiredService<SendPhoneVerificationCodeHandler>();
+        var verify = scope.ServiceProvider.GetRequiredService<VerifyPhoneVerificationCodeHandler>();
+
+        const string rawPhone = "+380671110055";
+        var key = AccountPhoneKey.Create(rawPhone);
+
+        // Account A — pre-#5135 shape: email-shaped UserName, this number already CONFIRMED in
+        // PhoneNumber. Created directly rather than through a door, matching how #5557's prod shape
+        // predates every guard that would refuse creating it today.
+        var accountA = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671110066"), "legacy-a@example.com");
+        accountA.UserName = "legacy-a@example.com";
+        accountA.PhoneNumber = key.Value;
+        accountA.PhoneNumberConfirmed = true;
+        var createdA = await users.CreateAsync(accountA);
+        Assert.True(createdA.Succeeded, string.Join("; ", createdA.Errors.Select(e => e.Description)));
+
+        // Account B — phone-keyed, unconfirmed. This is the account the door below resolves.
+        var createdB = await users.CreateAsync(FlowOSUser.CreatePlatformUser(key));
+        Assert.True(createdB.Succeeded, string.Join("; ", createdB.Errors.Select(e => e.Description)));
+
+        await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
+        var issuedCode = _factory.FakeSender.LastSentText!;
+        var code = System.Text.RegularExpressions.Regex.Match(issuedCode, @"\d{6}").Value;
+        Assert.NotEmpty(code);
+
+        // The code IS correct, and the handler still succeeds — it proves the code, not the write.
+        var confirmedKey = await verify.HandleAsync(
+            new VerifyPhoneVerificationCodeCommand(rawPhone, code), CancellationToken.None);
+        Assert.Equal(key, confirmedKey);
+
+        var accountBAfter = await users.FindByNameAsync(key.Value);
+        Assert.False(accountBAfter!.PhoneNumberConfirmed);
+    }
+
     [Fact]
     public async Task AWrongCode_LeavesPhoneNumberConfirmedFalse()
     {

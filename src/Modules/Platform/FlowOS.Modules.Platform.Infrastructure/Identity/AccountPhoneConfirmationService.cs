@@ -22,6 +22,18 @@ public sealed class AccountPhoneConfirmationService : IAccountPhoneConfirmation
         if (user is null)
             return false;
 
+        // #5557 — asked BEFORE the write, not only by the callers afterwards. Every caller already asks
+        // AccountPhoneConflictLookup again once this returns, but by then an unconditional flip here had
+        // already MANUFACTURED the split those callers' own checks exist to refuse — the door failed
+        // having already done the damage it was trying to avoid. Refusing the write here means a caller's
+        // post-check finds the same split it would have, without this method having caused it.
+        var conflict = await AccountPhoneConflictLookup
+            .FindAsync(_userManager, phone, excluding: user.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (conflict is { Confirmed: true })
+            return false;
+
         user.PhoneNumber = phone.Value;
         user.PhoneNumberConfirmed = true;
 
