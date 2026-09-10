@@ -16,6 +16,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
@@ -679,10 +680,16 @@
     // (OpenSheetFromDock). Gates whether «Оплатити з абонемента» is offered at all.
     private bool _hasMembership;
 
+    // #5569 — the studio's pay flow for this class, resolved beside the membership when the booking step
+    // opens. It decides which pay-timings the step may offer, because the step must not collect an answer
+    // this door cannot honour: «Оплатити зараз» needs a connected provider to charge with, and «Оплатити
+    // пізніше» is not on offer under a Required policy. StudioOnly until resolved — the safe default is
+    // the one that promises nothing.
+    private BookingPayFlow _payFlow = BookingPayFlow.StudioOnly;
+
     // #3172 — «Оплатити з абонемента» is offered ONLY when the viewer actually holds a usable membership;
     // it used to be shown to everyone, so a student with no membership could pick it (the booking then
-    // consumed nothing — misleading). PayNow/PayAfter are always available. Gating the pay options by the
-    // class price (a free class needs no pay-timing choice) is a separate follow-up.
+    // consumed nothing — misleading).
     private (BookingPayTiming Timing, string Label)[] PayTimings
     {
         get
@@ -691,14 +698,34 @@
             // the viewer holds a membership (#3172), «зараз»/«після» only when the class is PRICED (a free
             // class has nothing to pay). A free class with no membership yields an empty set — the booking
             // step then never opens; OpenSheetFromDock books directly instead.
+            //
+            // #5569 — and only the ones this door can HONOUR. Every option here used to be offered on the
+            // price alone, while `RegisterAsync` read none of them: «Оплатити зараз» confirmed the booking
+            // and opened no checkout, in a studio that may have had no provider connected to charge with,
+            // under a policy that may have required prepay. An option that changes nothing is worse than no
+            // option, so each one now has to be answerable:
+            //
+            // - A membership COVERS the class, so nothing else is on offer — the same collapse
+            //   `BookingPage.razor` does outright (`_hasMembership ? StudioOnly : …`). Before this, a
+            //   membership holder could pick «пізніше» and have the membership drawn anyway, because
+            //   `RegisterAsync` resolves the membership regardless of what was picked.
+            // - `OnlineRequired` — prepay is the studio's rule, so «пізніше» is not a choice it grants.
+            // - `Choice` — the real question, and the only place both answers exist.
+            // - `StudioOnly` (policy Off, no connected provider, or unpriced) — there is no online route,
+            //   so there is nothing to ask; the class is settled at the studio and the step never opens.
             var priced = _model?.PriceKopecks is > 0;
             var timings = new List<(BookingPayTiming Timing, string Label)>();
             if (_hasMembership)
+            {
                 timings.Add((BookingPayTiming.FromMembership, Localizer["Detail.PayFromMembership"].Value));
+                return timings.ToArray();
+            }
             if (priced)
             {
-                timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
-                timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+                if (_payFlow == BookingPayFlow.OnlineRequired || _payFlow == BookingPayFlow.Choice)
+                    timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
+                if (_payFlow == BookingPayFlow.Choice)
+                    timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
             }
             return timings.ToArray();
         }
@@ -1014,7 +1041,7 @@
                     // the verb only". The pay STEP in the body still names the sum — it is the last
                     // surface before the provider, and sending someone to pay without saying how much is
                     // a different defect from this one.
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", () => OpenPayFromDock(), DockKeyKind.Primary, Enabled: !_busy));
                 }
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
@@ -1066,6 +1093,12 @@
         // viewer who actually holds a usable membership for this tenant sees it.
         _hasMembership = _model is not null && _actor is not null
             && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
+        // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
+        // studio can honour BEFORE the step renders its options. Not asked when a membership already covers
+        // the class (nothing else is offered then) or when the class is free — neither can reach a checkout.
+        _payFlow = !_hasMembership && _model?.PriceKopecks is > 0
+            ? await Client.GetBookingPayFlowAsync(SlotId, CancellationToken.None)
+            : BookingPayFlow.StudioOnly;
         // #3176 — a free class with no membership has nothing to choose, so the step would be an empty
         // picker with no way to confirm. Book directly instead: RegisterAsync's booking is timing-agnostic
         // and PayAfter carries no charge.
@@ -1166,10 +1199,15 @@
     // online provider the owner has connected (#5047, GenerateOnlineCheckoutCommand — never assumed to be
     // LiqPay), the same command BookingPage.razor's own checkout uses, just called later, for a booking
     // that was already reserved without ever reaching a payment step.
-    private async Task OpenPayFromDock()
+    // #5569 — `keepNotice` is only ever true on the path that has just booked: the success message and the
+    // pay step are then two halves of one answer («ви записані» + «ось рахунок»), and clearing it would
+    // drop the half that says the seat is held. A refusal below still overwrites it, which is right — that
+    // notice is the more urgent of the two.
+    private async Task OpenPayFromDock(bool keepNotice = false)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
-        _notice = null;
+        if (!keepNotice)
+            _notice = null;
         _checkout = null;
         _payLoading = true;
         _step = Step.Pay;
@@ -1239,6 +1277,9 @@
         _notice = outcome switch
         {
             RegisterOutcome.Booked => Localizer["Detail.BookingSuccess"],
+            // #5569 — the same success message: the seat IS held, exactly as on the public door
+            // (book-then-pay). What follows it is the pay step, opened below.
+            RegisterOutcome.BookedPaymentDue => Localizer["Detail.BookingSuccess"],
             RegisterOutcome.Failed => Localizer["Detail.BookingFailed"],
             // #3812 — the dock key is withheld once the gate line renders, so this is the belt to that
             // suspenders (a race between load and tap): the same message as the gate line, never the
@@ -1257,6 +1298,17 @@
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
+
+        // #5569 — the student chose «Оплатити зараз», or the studio requires prepay: send them to the
+        // checkout instead of leaving them on «успішно записано» to discover the «Оплатити» dock key on
+        // their own. This is the same pay step that key opens (#3402) and the same checkout — it is simply
+        // reached now, at the moment the intent was expressed, rather than on a later visit.
+        //
+        // After LoadAsync deliberately: OpenPayFromDock needs `_myBookingId`, and RegisterAsync's inline
+        // outbox drain (#3675) has already provisioned the order this checkout is for, so the reload above
+        // sees a payment state that is current rather than one that has not drained yet.
+        if (outcome == RegisterOutcome.BookedPaymentDue)
+            await OpenPayFromDock(keepNotice: true);
     }
 
     // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has

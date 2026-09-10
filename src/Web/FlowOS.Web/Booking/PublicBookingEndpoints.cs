@@ -158,6 +158,10 @@ internal static class PublicBookingEndpoints
                     ct).ConfigureAwait(false);
 
                 // #3096 — null means pay-per-class, not a failure.
+                // #5569 — this door does NOT charge: a JSON API has nothing to redirect a `Required`
+                // policy to, unlike the storefront page that fronts the same slots. Stated rather than
+                // inferred from the absence of a checkout here — see the door register in
+                // FlowOS.Web.Payments.BookingPaymentFlow, and #2951/#5566 for the residual gap.
                 var membershipId = await usableMembership
                     .FindForAsync(tenant.Id, crmClientId.Value, ct).ConfigureAwait(false);
 

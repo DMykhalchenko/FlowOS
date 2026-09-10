@@ -874,6 +874,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         // fixture keep its cancel key and hide the gate this suite is meant to exercise.
         public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
 
+        // #5569 — this suite drives the FEED, never EventDetail's booking step, so the flow it reports
+        // decides nothing here. StudioOnly is the answer that promises nothing.
+        public Task<FlowOS.Web.Payments.BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Payments.BookingPayFlow.StudioOnly);
         public Task<FlowOS.Web.Scheduling.EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Scheduling.EventDetailViewModel?>(new FlowOS.Web.Scheduling.EventDetailViewModel(
                 slotId, "Vinyasa", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),

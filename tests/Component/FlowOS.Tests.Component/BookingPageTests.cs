@@ -772,6 +772,10 @@ public sealed class BookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        // #5569 — BookingPage resolves its own PayFlow inline; this member belongs to EventDetail's booking
+        // step and is unreachable from this suite, so it refuses like every other unused member here.
+        public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)

@@ -52,6 +52,33 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
     public bool OwnerShouldBeTold => Reason == BookingPayUnavailableReason.ClassNotPriced;
 }
 
+// #5569 — WHICH DOORS CHARGE. Five call sites in `src/Web` reach `CreateBookingCommand`, and the answer
+// used to be inferable only by opening each file and noticing whether a checkout appeared anywhere in it.
+// It is written here, once, because the failure it prevents is silent: a door that does not consult the
+// policy looks exactly like a door that consulted it and found nothing owed.
+//
+// Every FlowOS door is book-then-pay — the seat is reserved first and the money follows — so a `Required`
+// policy can never mean "refuse the booking". It means "this booking must be ROUTED to a checkout", which
+// only a door with a surface to route to can do:
+//
+//   CHARGES — `BookingPage.razor` (the public storefront) and `EventDetailClient.RegisterAsync` (the
+//   in-app door: /calendar, /me/event/{id}, /me/feed). Both resolve the flow through the resolver below,
+//   both honour `PayNow`, and both treat `OnlineRequired` as prepay whatever the student picked. #5569
+//   is the issue where the second one stopped merely accepting the pay-timing argument and started
+//   reading it.
+//
+//   DOES NOT CHARGE, and cannot — `TelegramBookingAdapter` (the bot has no checkout surface) and
+//   `PublicBookingEndpoints`' POST /public/{slug}/book/{slotId} (a JSON API, nothing to redirect). A
+//   booking made through either follows the same book-then-pay path and leaves a debt the studio collects
+//   like any other. That is a REAL residual gap under `Required`, not a designed exemption: it is the
+//   unreleased-unpaid-hold problem, #2951 / #5566, and it is theirs rather than this file's.
+//
+//   DOES NOT CHARGE, by design — `BookingAdminClient` and `BookingEndpoints`' POST /bookings (a host or
+//   admin recording a booking for a named client, at the studio's own desk: the money question is already
+//   settled off-screen), and `RescheduleClient` (a MOVE, not a new sale — the money rides the original
+//   order and a second charge is exactly what ADR-0017 / #3443 exist to prevent). The seeding scenarios
+//   under `FlowOS.Web.Seeding` are fixtures, not doors.
+
 public static class BookingPaymentFlowResolver
 {
     // Online is only offered when the class is priced AND the studio has an online provider connected —

@@ -71,6 +71,9 @@ internal static class BookingEndpoints
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             // #3096 — null means pay-per-class, not a failure.
+            // #5569 — this door does not charge, by design: it books for a named ClientId under a tenant
+            // context, which is the studio recording a booking at its own desk, not a student buying a
+            // seat. Door register: FlowOS.Web.Payments.BookingPaymentFlow.
             var membershipId = await usableMembership.FindForAsync(tenantId, request.ClientId, ct);
 
             var booking = await handler.HandleAsync(
