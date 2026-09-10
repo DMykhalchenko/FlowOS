@@ -271,7 +271,16 @@
         @if (_step == Step.Booking)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.BookingStepAria"]">
-                <p class="ev-step-hint">@Localizer["Detail.BookingNoPaymentHint"]</p>
+                @* #5569 — «Бронь не вимагає оплати — присутність робить акт» is TRUE under every flow
+                   except one, and under that one it is the opposite of true: a Required policy is
+                   prepay, which is why the step below offers «зараз» alone there. Seen on a live run
+                   with the policy flipped — the sentence sat directly above a single pay-now option.
+                   Withheld rather than reworded: under Required the option IS the statement, and a
+                   second sentence saying the same thing costs the step a line for nothing. *@
+                @if (_payFlow != BookingPayFlow.OnlineRequired)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.BookingNoPaymentHint"]</p>
+                }
                 @foreach (var (timing, label) in PayTimings)
                 {
                     var choice = timing;

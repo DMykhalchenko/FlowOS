@@ -406,6 +406,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Contains("Pay now", cut.Markup);
         Assert.DoesNotContain("Pay after", cut.Markup);
+        // #5569 — and «Бронь не вимагає оплати» is withheld here, because under this policy it is the
+        // opposite of true. Found on a live run with the policy flipped: the sentence sat directly
+        // above a lone pay-now option. The `Contains` above is its positive half — the step IS open,
+        // so this absence is the hint being withheld rather than the step never rendering.
+        Assert.DoesNotContain("Booking requires no payment", cut.Markup);
     }
 
     // The other end of the same rule: a studio with no online provider connected has nothing to charge
