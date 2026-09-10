@@ -114,6 +114,29 @@ it belongs beside the name and the mark that the reader is already looking at (v
 themes, #5447). (This line
 read "the last two" from #3629 until #3730; the mockup has stacked three there since #3720.)
 
+> **The right column's own height is bounded, not left to grow with the row count (#5500).** Measured
+> live on staging at 1440px: left column (About + Gallery) = 253px, right column (Розклад + Абонементи +
+> Викладачі + Сторінки) = 537px — more than double, and the ratio worsens the more a studio has to list
+> (more halls, more upcoming slots, more plans). The asymmetry is genuinely content-driven, not a fixed
+> defect one studio happens to exhibit worse than most (§*Purpose* of this page is not damaged by it),
+> but an unbounded column still reads as an unbalanced front door on every studio whose right column has
+> more than a couple of rows in it — which is the common case, not the edge one.
+>
+> **Owner ruling: cap the right column, don't accept the asymmetry or invent filler.** The right column
+> (the wrapper around Розклад/Абонементи/Викладачі/Сторінки, `.sh-col-right`) carries `max-height: 70vh`
+> and `overflow-y: auto` on the two-column (≥48rem) breakpoint only — mobile keeps the natural single-
+> column stack, where there is no side-by-side asymmetry to bound. `70vh` is a **band, not a match**:
+> it does not compute or track the left column's actual rendered height (CSS Grid has no clean way to
+> cap one track by a sibling's content height without JS measurement, and matching pixel-for-pixel would
+> re-open on every content change anyway) — it keeps the column from growing past a fixed, reasonable
+> share of the viewport regardless of how many rows a studio accumulates. The global thin brand-tinted
+> scrollbar rule (`component-canon.md` §*Scrollbar*) applies here **by existing** — this is deliberately
+> not a `.scroll-chrome-none` surface, because the visible scrollbar is the affordance that tells a
+> visitor there is more below the fold, same posture as any other scrolling public surface. Filler
+> content (option considered and rejected) was ruled out because it invents decoration with nothing to
+> represent — the same objection §*Абонементи* raises against a computed "вигідніше" claim: a plane that
+> stands for no domain fact reads as decoration first and confuses second.
+
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
    link. This answers *what is this and where* before anything else.
 
