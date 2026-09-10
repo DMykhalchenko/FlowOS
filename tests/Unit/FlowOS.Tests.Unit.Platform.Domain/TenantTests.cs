@@ -165,12 +165,17 @@ public sealed class TenantTests
         Assert.Null(tenant.Telephone);
     }
 
+    // #5507 — owner ruling: a studio that never opens Studio Settings should already be on the zone its
+    // users are in, not UTC. Pinned against the constant, not a repeated literal, so this test fails
+    // loudly (rather than silently agreeing with whatever it's testing) if the two ever redefine the
+    // same value differently.
     [Fact]
-    public void Create_DefaultsTimeZoneToUtc()
+    public void Create_DefaultsTimeZoneToThePlatformDefault()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        Assert.Equal("UTC", tenant.TimeZoneId);
+        Assert.Equal(Tenant.DefaultTimeZoneId, tenant.TimeZoneId);
+        Assert.Equal("Europe/Kyiv", tenant.TimeZoneId);
     }
 
     [Fact]

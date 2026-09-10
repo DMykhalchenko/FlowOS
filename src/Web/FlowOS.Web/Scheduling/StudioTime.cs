@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.Modules.Platform.Domain.Tenants;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -44,8 +45,13 @@ namespace FlowOS.Web.Scheduling;
 /// </summary>
 public sealed class StudioTime
 {
-    /// <summary>Kyiv, because that is where the studios are. Overridable via <c>Scheduling:TimeZoneId</c>.</summary>
-    public const string DefaultTimeZoneId = "Europe/Kyiv";
+    /// <summary>
+    /// Kyiv, because that is where the studios are. Overridable via <c>Scheduling:TimeZoneId</c>.
+    /// #5507 — this is the same literal as <see cref="Tenant.DefaultTimeZoneId"/>, stated once and
+    /// referenced here rather than duplicated: the two constants drifting apart (this one "Europe/Kyiv",
+    /// the domain one "UTC") is exactly the bug that issue fixed.
+    /// </summary>
+    public const string DefaultTimeZoneId = Tenant.DefaultTimeZoneId;
 
     private readonly TimeZoneInfo _zone;
     private readonly TimeProvider _clock;

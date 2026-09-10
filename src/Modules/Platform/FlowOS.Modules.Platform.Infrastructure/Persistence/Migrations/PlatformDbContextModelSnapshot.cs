@@ -990,7 +990,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasDefaultValue("UTC")
+                        .HasDefaultValue("Europe/Kyiv")
                         .HasColumnName("time_zone_id");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Coordinates", "FlowOS.Modules.Platform.Domain.Tenants.Tenant.Coordinates#GeoCoordinates", b1 =>

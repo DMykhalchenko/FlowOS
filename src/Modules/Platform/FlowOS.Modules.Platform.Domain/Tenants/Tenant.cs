@@ -10,7 +10,12 @@ public sealed class Tenant : IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
-    public const string DefaultTimeZoneId = "UTC";
+    // #5507 — owner ruling (Telegram, 2026-09-09): a studio that never opens Studio Settings should
+    // already be in the zone its users are in, not UTC. Deliberately NOT retroactive: an existing tenant
+    // already sitting on the old "UTC" default is indistinguishable from one that chose UTC, so this
+    // only changes what a newly created `Tenant` starts at (see `Create` below) — no migration rewrites
+    // stored rows.
+    public const string DefaultTimeZoneId = "Europe/Kyiv";
 
     public TenantId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
