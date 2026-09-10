@@ -82,7 +82,19 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
 
         await TopUpScheduleAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpPaymentCredentialAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpTrialPolicyAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
     }
+
+    // #5508 — unconditional, like the credential top-up above and for the same reason (#3881/#3906):
+    // `ProvisionAsync` is create-once and never re-runs against the staging tenant this scenario already
+    // seeded before this policy existed. `SetTrialClassPolicyHandler` upserts, so calling it every boot is
+    // safe and is the only way this reaches a tenant that already exists. Discounted, not Free: the stand
+    // exercises the LiqPay/prepay half of the product (see PriceKopecks above), and a discounted trial is
+    // the one mode that still walks a visitor through a real (placeholder) checkout rather than skipping
+    // payment entirely.
+    private static Task TopUpTrialPolicyAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+        => services.GetRequiredService<SetTrialClassPolicyHandler>()
+            .HandleAsync(new SetTrialClassPolicyCommand(tenantId, Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 15_000), cancellationToken);
 
     // The public key this seed wrote before #3881. Named so the top-up below can recognise exactly what it
     // is replacing and nothing else.
