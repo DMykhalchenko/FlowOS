@@ -116,15 +116,29 @@ public class ReferenceSyntezStudioSettingsTopUpTests
         Assert.Equal(coordinates, command.Coordinates);
     }
 
-    // A tenant still on the platform default has not chosen UTC — it has chosen nothing.
+    // #5507 — the platform default is now "Europe/Kyiv", the same value this seed's own studio zone
+    // constant already was, so a tenant that has never customised its zone starts out already correct
+    // and needs no top-up. This used to move a still-UTC tenant to Kyiv; now there is nothing to move.
     [Fact]
-    public void TopUp_ATenantStillOnTheDefaultTimeZone_MovesToTheStudioZone()
+    public void TopUp_ATenantStillOnTheDefaultTimeZone_NeedsNoTopUp()
     {
         var command = SyntezStudioFacts.StudioSettingsTopUpFor(
             TenantWith(telephone: SeededTelephone, timeZoneId: Tenant.DefaultTimeZoneId), Facts);
 
-        Assert.NotNull(command);
-        Assert.Equal(SeededTimeZone, command.TimeZoneId);
+        Assert.Null(command);
+    }
+
+    // The mechanism this class still needs to prove: a tenant left over from BEFORE #5507 — one that
+    // genuinely stored the literal "UTC", which is no longer the platform default — is read as an
+    // owner's choice, not as "missing", and is never silently moved. Rewriting rows like this is a data
+    // question the issue explicitly deferred, not something this top-up may do on its own.
+    [Fact]
+    public void TopUp_ALegacyTenantLiterallyOnUtc_IsNeverMoved()
+    {
+        var command = SyntezStudioFacts.StudioSettingsTopUpFor(
+            TenantWith(telephone: SeededTelephone, timeZoneId: "UTC"), Facts);
+
+        Assert.Null(command);
     }
 
     [Fact]

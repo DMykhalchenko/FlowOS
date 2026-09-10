@@ -1,3 +1,4 @@
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -98,6 +99,18 @@ public sealed class StudioTimeTests
         var studio = new StudioTime(new ConfigurationBuilder().Build());
 
         Assert.Equal(StudioTime.DefaultTimeZoneId, studio.Id);
+    }
+
+    /// <summary>
+    /// #5507 — a newly created <see cref="Tenant"/> and a <see cref="StudioTime"/> with no configured
+    /// zone must agree on what "not yet customised" means. The two constants disagreeing (domain "UTC",
+    /// Web "Europe/Kyiv") was the bug; this pins them to the same value rather than the same literal, so
+    /// a future edit to either one alone fails loudly here instead of silently re-drifting.
+    /// </summary>
+    [Fact]
+    public void DefaultTimeZoneId_MatchesTheDomainTenantDefault()
+    {
+        Assert.Equal(Tenant.DefaultTimeZoneId, StudioTime.DefaultTimeZoneId);
     }
 
     [Theory]

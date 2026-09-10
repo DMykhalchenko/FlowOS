@@ -2666,7 +2666,9 @@ public static class AccountEndpoints
                     request.AddressLocality,
                     Telephone: null,
                     GoogleBusinessProfileUrl: null,
-                    TimeZoneId: "UTC",
+                    // #5507 — the platform default, not a literal: this call already ran the tenant
+                    // through `Tenant.Create`, so it must not overwrite whatever that default now is.
+                    TimeZoneId: Tenant.DefaultTimeZoneId,
                     // Onboarding takes the address as free text; coordinates are captured only where a
                     // Places suggestion is offered (Studio Settings, #3519).
                     Coordinates: null),

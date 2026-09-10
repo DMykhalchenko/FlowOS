@@ -89,7 +89,8 @@ internal static class SyntezStudioFacts
         var telephone = FillIfMissing(tenant.Telephone, ReferenceTenantOptions.Required(facts.Telephone, "Telephone"));
         var streetAddress = FillIfMissing(tenant.StreetAddress, ReferenceTenantOptions.Required(facts.StreetAddress, "StreetAddress"));
         var addressLocality = FillIfMissing(tenant.AddressLocality, AddressLocality);
-        // TimeZoneId is non-nullable and starts at the platform default, so "missing" means "still UTC".
+        // TimeZoneId is non-nullable and starts at the platform default (#5507: "Europe/Kyiv", same as
+        // this studio's own zone below), so "missing" means "still at whatever that default is".
         var timeZoneId = tenant.TimeZoneId == Tenant.DefaultTimeZoneId ? TimeZoneId : tenant.TimeZoneId;
 
         if (telephone == tenant.Telephone
