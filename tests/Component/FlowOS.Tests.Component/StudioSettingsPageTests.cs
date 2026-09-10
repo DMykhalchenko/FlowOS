@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -43,8 +44,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             // Google provider row renders with a canon Switch (role=switch), not a destructive button.
             Assert.Contains("Google", cut.Markup);
             Assert.Contains("role=\"switch\"", cut.Markup);
-            // Facebook is not configured → no provider row / no switch for it.
-            Assert.DoesNotContain("Facebook", cut.Markup);
+            // Facebook sign-in is not configured → exactly one switch (Google's) — "Facebook" the WORD
+            // can legitimately still appear elsewhere on the page (the Соцмережі network label, #5499),
+            // so the scoped check is the switch count, not a substring search over the whole markup.
+            Assert.Single(cut.FindAll("button[role='switch']"));
             // No pill badge (§4 — status is colour + text, never a filled pill).
             Assert.DoesNotContain("flow-badge", cut.Markup);
             // No legacy server-side form-post path.
@@ -1043,6 +1046,21 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             LastSetAbout = about;
             if (Settings is not null)
                 Settings = Settings with { About = about };
+            return Task.CompletedTask;
+        }
+
+        // #5499 — records the last network/value pair saved, so a test can assert one row's commit
+        // reached the client without disturbing the others (same posture as LastSetAbout above).
+        public SocialNetwork? LastSetSocialNetwork { get; private set; }
+        public string? LastSetSocialValue { get; private set; }
+        public string? SetSocialLinkThrows { get; set; }
+
+        public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)
+        {
+            LastSetSocialNetwork = network;
+            LastSetSocialValue = value;
+            if (SetSocialLinkThrows is not null)
+                throw new InvalidOperationException(SetSocialLinkThrows);
             return Task.CompletedTask;
         }
 

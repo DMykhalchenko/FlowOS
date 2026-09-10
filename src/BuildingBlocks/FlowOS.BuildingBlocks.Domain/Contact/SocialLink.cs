@@ -1,20 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Contact;
-
-namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
+namespace FlowOS.BuildingBlocks.Domain.Contact;
 
 /// <summary>
-/// One of the practitioner's own accounts elsewhere, published on their public page (#5514): a
-/// <see cref="SocialNetwork"/> plus the absolute URL it resolves to.
+/// One of an actor's own accounts elsewhere, published on their public page: a <see cref="SocialNetwork"/>
+/// plus the absolute URL it resolves to. Used by both <c>PractitionerProfile</c> (#5514) and <c>Tenant</c>
+/// (#5499) — a studio's front door and a practitioner's speak the same language for this region.
 /// </summary>
 /// <remarks>
-/// The practitioner types EITHER a handle (<c>@maria</c>) or a URL, and this type resolves both to the
-/// same stored absolute URL — so the public page renders a link without parsing anything, and two
-/// practitioners who typed the same account in different forms are stored identically. Self-declared and
-/// unverified, exactly like <see cref="SocialMediaLink"/>, which carries the URL half: nothing here
-/// checks that the account belongs to the person who typed it, and nothing gates on it.
+/// <b>Not the same type as <see cref="SocialMediaLink"/>.</b> <see cref="SocialMediaLink"/> is a single,
+/// unverified URL a STUDENT supplies about themselves (#4789) — one link, no network attached, no
+/// resolution. <see cref="SocialLink"/> is a NETWORK plus the URL it resolves to, and it USES
+/// <see cref="SocialMediaLink"/> internally to hold that resolved URL once the handle/URL input has been
+/// normalized. The two sit in the same namespace because the second is built from the first, not because
+/// they mean the same thing.
+///
+/// The actor types EITHER a handle (<c>@maria</c>) or a URL, and this type resolves both to the same
+/// stored absolute URL — so the public page renders a link without parsing anything, and two actors who
+/// typed the same account in different forms are stored identically. Self-declared and unverified, exactly
+/// like <see cref="SocialMediaLink"/>: nothing here checks that the account belongs to whoever typed it,
+/// and nothing gates on it.
+///
+/// Moved here from <c>FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerSocialLink</c> (#5499) so
+/// Platform's <c>Tenant</c> can carry the same shape without Platform referencing Practitioner (or vice
+/// versa) — see <see cref="SocialNetwork"/>'s own remark.
 /// </remarks>
-public readonly record struct PractitionerSocialLink
+public readonly record struct SocialLink
 {
     // Deliberately permissive, and not per-network: another platform's handle rules are that platform's
     // to change, and a domain that mirrored them would reject valid accounts the week they change. The
@@ -26,21 +36,21 @@ public readonly record struct PractitionerSocialLink
 
     public string Url => Link.Value;
 
-    private PractitionerSocialLink(SocialNetwork network, SocialMediaLink link)
+    private SocialLink(SocialNetwork network, SocialMediaLink link)
     {
         Network = network;
         Link = link;
     }
 
-    public static PractitionerSocialLink Create(SocialNetwork network, string? input)
+    public static SocialLink Create(SocialNetwork network, string? input)
     {
         if (!TryCreate(network, input, out var link))
-            throw new InvalidOperationException("practitioner.social_link_invalid");
+            throw new InvalidOperationException("contact.social_link_invalid");
 
         return link;
     }
 
-    public static bool TryCreate(SocialNetwork network, string? input, out PractitionerSocialLink link)
+    public static bool TryCreate(SocialNetwork network, string? input, out SocialLink link)
     {
         link = default;
 
@@ -53,7 +63,7 @@ public readonly record struct PractitionerSocialLink
         if (resolved is null || !SocialMediaLink.TryCreate(resolved, out var url))
             return false;
 
-        link = new PractitionerSocialLink(network, url);
+        link = new SocialLink(network, url);
         return true;
     }
 
@@ -73,8 +83,8 @@ public readonly record struct PractitionerSocialLink
                 var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
                 // More than one segment means the URL addresses something this normalization does not
-                // model — `youtube.com/channel/UC…`, a locale prefix, a post. Keep it as the practitioner
-                // gave it rather than rewriting it into a link to somewhere else.
+                // model — `youtube.com/channel/UC…`, a locale prefix, a post. Keep it as given rather
+                // than rewriting it into a link to somewhere else.
                 if (segments.Length != 1)
                     return input;
 

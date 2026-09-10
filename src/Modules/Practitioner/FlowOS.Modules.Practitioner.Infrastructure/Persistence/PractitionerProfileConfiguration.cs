@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -110,10 +111,10 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
              json => DeserializeSocialLinks(json))
          .HasColumnName("social_links")
          .HasColumnType("jsonb");
-        socialProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<PractitionerSocialLink>>(
+        socialProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<SocialLink>>(
             (a, b) => a != null && b != null && a.SequenceEqual(b),
             v => v.Aggregate(0, (h, l) => HashCode.Combine(h, l.GetHashCode())),
-            v => (IReadOnlyCollection<PractitionerSocialLink>)v.ToList()));
+            v => (IReadOnlyCollection<SocialLink>)v.ToList()));
 
         b.Ignore(x => x.DomainEvents);
 
@@ -138,17 +139,17 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
     // failing the whole profile read: this is decorative, unverified, self-declared data on an aggregate
     // that also carries the practitioner's identity, and one bad link must not make the profile
     // unloadable. Nothing else on this page behaves differently when a link is missing.
-    private static IReadOnlyCollection<PractitionerSocialLink> DeserializeSocialLinks(string json)
+    private static IReadOnlyCollection<SocialLink> DeserializeSocialLinks(string json)
     {
         if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
             return [];
 
         var raw = JsonSerializer.Deserialize<SocialLinkJson[]>(json, JsonOptions)!;
-        var result = new List<PractitionerSocialLink>(raw.Length);
+        var result = new List<SocialLink>(raw.Length);
         foreach (var l in raw)
         {
             if (Enum.TryParse<SocialNetwork>(l.Network, out var network)
-                && PractitionerSocialLink.TryCreate(network, l.Url, out var link))
+                && SocialLink.TryCreate(network, l.Url, out var link))
             {
                 result.Add(link);
             }

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Media;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;

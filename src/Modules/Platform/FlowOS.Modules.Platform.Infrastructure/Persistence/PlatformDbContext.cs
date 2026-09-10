@@ -23,6 +23,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
+using System.Text.Json;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 
@@ -216,6 +217,21 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  raw => string.IsNullOrEmpty(raw) ? (StudioAbout?)null : new StudioAbout(raw))
              .HasColumnName("about")
              .HasMaxLength(StudioAbout.MaxLength);
+            // #5499 — the studio's own accounts elsewhere, same jsonb shape as PractitionerProfile's
+            // SocialLinks column (#5514). The network is written BY NAME, never by ordinal: a name
+            // survives a member being inserted into SocialNetwork's canon order, an ordinal would
+            // silently relabel every stored row.
+            var socialProp = b.Property(t => t.SocialLinks)
+             .HasConversion(
+                 links => JsonSerializer.Serialize(
+                     links.Select(l => new { Network = l.Network.ToString(), l.Url }).ToArray()),
+                 json => DeserializeSocialLinks(json))
+             .HasColumnName("social_links")
+             .HasColumnType("jsonb");
+            socialProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<SocialLink>>(
+                (a, b) => a != null && b != null && a.SequenceEqual(b),
+                v => v.Aggregate(0, (h, l) => HashCode.Combine(h, l.GetHashCode())),
+                v => (IReadOnlyCollection<SocialLink>)v.ToList()));
             // #5501 — the studio's own curated gallery, same jsonb-of-keys shape as
             // PractitionerProfileConfiguration.Gallery: a list of opaque media refs, not owned entities.
             var galleryProp = b.Property(t => t.Gallery)
@@ -698,5 +714,35 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .IsUnique()
              .HasDatabaseName("uq_processed_billing_callbacks_order_status");
         });
+    }
+
+    // #5499 — a row whose network name is no longer known, or whose URL no longer parses, is DROPPED
+    // rather than failing the whole tenant read, same posture PractitionerProfileConfiguration's own
+    // DeserializeSocialLinks takes: this is decorative, unverified, self-declared data, and one bad link
+    // must not make the studio's whole settings/front door unloadable.
+    private static IReadOnlyCollection<SocialLink> DeserializeSocialLinks(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
+            return [];
+
+        var raw = JsonSerializer.Deserialize<SocialLinkJson[]>(json)!;
+        var result = new List<SocialLink>(raw.Length);
+        foreach (var l in raw)
+        {
+            if (Enum.TryParse<SocialNetwork>(l.Network, out var network)
+                && SocialLink.TryCreate(network, l.Url, out var link))
+            {
+                result.Add(link);
+            }
+        }
+
+        result.Sort((a, b) => a.Network.CompareTo(b.Network));
+        return result;
+    }
+
+    private sealed class SocialLinkJson
+    {
+        public string Network { get; set; } = null!;
+        public string Url { get; set; } = null!;
     }
 }

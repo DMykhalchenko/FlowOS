@@ -1,3 +1,5 @@
+using System.Linq;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -536,6 +538,61 @@ public sealed class TenantTests
             Now);
 
         Assert.Equal("Простір для щоденної практики.", tenant.About!.Value.Text);
+    }
+
+    // #5499 — the studio's own accounts elsewhere, same shared value object and canon order as
+    // PractitionerProfile.SocialLinks (#5514): a studio's front door and a practitioner's speak the same
+    // language for this region.
+    [Fact]
+    public void SetSocialLink_ReplacesTheSameNetworkRatherThanAddingASecond()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@first"));
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@second"));
+
+        var link = Assert.Single(tenant.SocialLinks);
+        Assert.Equal("https://instagram.com/second", link.Url);
+    }
+
+    // Canon render order is the enum's declaration order, and the aggregate holds it — so neither the
+    // public page nor the settings editor has to define an order of its own.
+    [Fact]
+    public void SocialLinks_AreHeldInCanonOrder_NotInsertionOrder()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Website, "https://syntez.example"));
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Telegram, "@syntez"));
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@syntez"));
+
+        Assert.Equal(
+            [SocialNetwork.Instagram, SocialNetwork.Telegram, SocialNetwork.Website],
+            tenant.SocialLinks.Select(l => l.Network));
+    }
+
+    // The settings tab saves every row as it is left, and most networks are legitimately empty — so
+    // clearing a network that was never set has to be a no-op rather than a refusal.
+    [Fact]
+    public void ClearSocialLink_OnANetworkNeverSet_IsANoOp()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@syntez"));
+
+        tenant.ClearSocialLink(SocialNetwork.Viber);
+
+        Assert.Single(tenant.SocialLinks);
+    }
+
+    [Fact]
+    public void ClearSocialLink_RemovesIt()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.SetSocialLink(SocialLink.Create(SocialNetwork.Telegram, "@syntez"));
+
+        tenant.ClearSocialLink(SocialNetwork.Telegram);
+
+        Assert.Empty(tenant.SocialLinks);
     }
 
     // ── #5501 — the studio's own curated gallery, mirroring PractitionerProfile.Gallery ──

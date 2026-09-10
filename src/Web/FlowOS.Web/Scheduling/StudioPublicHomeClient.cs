@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -71,10 +72,19 @@ public sealed record StudioPublicHome(
     // this page follows. Nullable, not an empty-default list, to match this record's own convention
     // for a trailing optional (About, Trial, LogoRef above) — a positional default must be a
     // compile-time constant, which a collection literal is not.
-    IReadOnlyList<string>? GalleryImages = null)
+    IReadOnlyList<string>? GalleryImages = null,
+    // #5499 — the studio's own accounts elsewhere (Hero region, spec → Соцмережі). Empty for every
+    // tenant until it sets one; appended with a default at the tail, per this record's own convention,
+    // so existing construction sites keep compiling.
+    IReadOnlyList<StudioPublicSocialLink>? SocialLinks = null)
 {
     public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
+    public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
 }
+
+// #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
+// the canon order this list arrives in may gain a member without renumbering what is already stored.
+public sealed record StudioPublicSocialLink(string Network, string Url);
 
 public interface IStudioPublicHomeClient
 {
@@ -216,6 +226,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.LogoRef,
             trial,
             tenant.About?.Text,
-            galleryImages);
+            galleryImages,
+            tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList());
     }
 }

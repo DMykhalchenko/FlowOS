@@ -16,6 +16,11 @@ public static class DomainErrorCodes
         public const string LogoRefRequired = "tenant.logo_ref_required";
         public const string InvalidBillingContactEmail = "tenant.invalid_billing_contact_email";
 
+        // #5499 — the studio settings editor already refuses per row using the same value object, so this
+        // is the backstop for a write that reached the handler another way, same posture as the
+        // practitioner-side SocialLinkInvalid above.
+        public const string SocialLinkInvalid = "tenant.social_link_invalid";
+
         // #5501 — same shape as the Practitioner.Gallery* codes below, mirrored onto Tenant.Gallery.
         public const string GalleryItemInvalid = "tenant.gallery_item_invalid";
         public const string GalleryFull = "tenant.gallery_full";

@@ -3302,6 +3302,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Call</value>
   </data>
+  <data name="StudioHome.SocialAria" xml:space="preserve">
+    <value>Elsewhere</value>
+  </data>
+  <data name="StudioHome.SocialLinkAria" xml:space="preserve">
+    <value>{0} — {1} (opens in a new tab)</value>
+  </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>

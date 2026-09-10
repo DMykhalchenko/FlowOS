@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -13,7 +14,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     private readonly List<object> _domainEvents = [];
     private readonly List<PractitionerDiscipline> _disciplines = [];
     private readonly List<MediaRef> _gallery = [];
-    private readonly List<PractitionerSocialLink> _socialLinks = [];
+    private readonly List<SocialLink> _socialLinks = [];
 
     private const int MaxGalleryItems = 12;
 
@@ -68,7 +69,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // the canon render order (SocialNetwork's own declaration order) rather than insertion order, so the
     // public page and the editor iterate one order neither of them has to define. At most one link per
     // network is structural — SetSocialLink replaces — not an invariant something re-checks.
-    public IReadOnlyCollection<PractitionerSocialLink> SocialLinks => _socialLinks.AsReadOnly();
+    public IReadOnlyCollection<SocialLink> SocialLinks => _socialLinks.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -193,7 +194,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // `now` is passed rather than read from a clock so the "not in the future" bound stays a domain
     // decision, not a side effect (the value object owns the lower bound). A future year is a typo, not a
     // practice that has not started.
-    public void SetSocialLink(PractitionerSocialLink link)
+    public void SetSocialLink(SocialLink link)
     {
         EnsureNotDeleted();
 
