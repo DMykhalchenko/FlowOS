@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using Xunit;
@@ -535,5 +536,130 @@ public sealed class TenantTests
             Now);
 
         Assert.Equal("Простір для щоденної практики.", tenant.About!.Value.Text);
+    }
+
+    // ── #5501 — the studio's own curated gallery, mirroring PractitionerProfile.Gallery ──
+
+    [Fact]
+    public void AddGalleryItem_AddsItemToGallery()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+
+        tenant.AddGalleryItem(item);
+
+        Assert.Single(tenant.Gallery);
+        Assert.Equal(item.Key, tenant.Gallery.First().Key);
+    }
+
+    [Fact]
+    public void AddGalleryItem_DuplicateKey_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        tenant.AddGalleryItem(item);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.AddGalleryItem(item));
+        Assert.Equal("tenant.gallery_item_exists", ex.Message);
+    }
+
+    [Fact]
+    public void AddGalleryItem_ExceedsMaximum_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        for (var i = 0; i < 12; i++)
+            tenant.AddGalleryItem(MediaRef.From($"t.{Guid.NewGuid():N}.{Guid.NewGuid():N}"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.AddGalleryItem(MediaRef.From($"t.{Guid.NewGuid():N}.{Guid.NewGuid():N}")));
+        Assert.Equal("tenant.gallery_full", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_RemovesFromGallery()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        tenant.AddGalleryItem(item);
+
+        tenant.RemoveGalleryItem(item);
+
+        Assert.Empty(tenant.Gallery);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_NotFound_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.RemoveGalleryItem(MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh")));
+        Assert.Equal("tenant.gallery_item_not_found", ex.Message);
+    }
+
+    [Fact]
+    public void SetDefaultGalleryItem_DesignatesTheItem()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        tenant.AddGalleryItem(item);
+
+        tenant.SetDefaultGalleryItem(item);
+
+        Assert.Equal(item.Key, tenant.DefaultGalleryItem?.Key);
+    }
+
+    [Fact]
+    public void SetDefaultGalleryItem_ItemNotInGallery_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        tenant.AddGalleryItem(MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.SetDefaultGalleryItem(MediaRef.From("t.1111222233334444.5555666677778888")));
+
+        Assert.Equal("tenant.gallery_item_not_found", ex.Message);
+        Assert.Null(tenant.DefaultGalleryItem);
+    }
+
+    [Fact]
+    public void ClearDefaultGalleryItem_RemovesTheDesignation()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        tenant.AddGalleryItem(item);
+        tenant.SetDefaultGalleryItem(item);
+
+        tenant.ClearDefaultGalleryItem();
+
+        Assert.Null(tenant.DefaultGalleryItem);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_RemovingTheDefault_ClearsTheDesignation()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        tenant.AddGalleryItem(item);
+        tenant.SetDefaultGalleryItem(item);
+
+        tenant.RemoveGalleryItem(item);
+
+        Assert.Null(tenant.DefaultGalleryItem);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_RemovingAnotherPhoto_KeepsTheDefault()
+    {
+        var tenant = Tenant.Create(Id, "Синтез", "syntez");
+        var chosen = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        var other = MediaRef.From("t.1111222233334444.5555666677778888");
+        tenant.AddGalleryItem(chosen);
+        tenant.AddGalleryItem(other);
+        tenant.SetDefaultGalleryItem(chosen);
+
+        tenant.RemoveGalleryItem(other);
+
+        Assert.Equal(chosen.Key, tenant.DefaultGalleryItem?.Key);
     }
 }

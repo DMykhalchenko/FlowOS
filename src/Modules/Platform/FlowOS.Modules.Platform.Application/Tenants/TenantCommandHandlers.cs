@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Media;
+
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
 public sealed class SuspendTenantHandler
@@ -127,6 +129,54 @@ public sealed class SetTenantLogoHandler
             tenant.ClearLogo();
         else
             tenant.SetLogo(command.LogoRef);
+
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+// #5501 — same shape as the Practitioner Add/Remove/SetDefaultGalleryItemHandler.
+public sealed class AddTenantGalleryItemHandler
+{
+    private readonly ITenantRepository _repository;
+    public AddTenantGalleryItemHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(AddTenantGalleryItemCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.AddGalleryItem(command.Item);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class RemoveTenantGalleryItemHandler
+{
+    private readonly ITenantRepository _repository;
+    public RemoveTenantGalleryItemHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(RemoveTenantGalleryItemCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.RemoveGalleryItem(MediaRef.From(command.ItemRef));
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class SetDefaultTenantGalleryItemHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetDefaultTenantGalleryItemHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetDefaultTenantGalleryItemCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+
+        if (string.IsNullOrWhiteSpace(command.ItemRef))
+            tenant.ClearDefaultGalleryItem();
+        else
+            tenant.SetDefaultGalleryItem(MediaRef.From(command.ItemRef));
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

@@ -272,14 +272,18 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 4. **Gallery** — the studio's own published images (drum), the same shared component as the profile
    drum (component-canon §6a/§6d, `Gallery.razor`).
 
-   > **Domain grounding — where the images come from (#5453).** Platform carries no dedicated
-   > tenant-level gallery field the way `PractitionerProfile.GalleryRefs` does, and adding one would be
-   > new stored state, not the read this task scoped. `Hall.PhotoUrl` is the one photographic asset a
-   > studio already publishes about itself — the real rooms this front door's own purpose asks for —
-   > and it is already a render-ready `/media/{ref}` src (#3328), the same shape
-   > `GetAvailableSlotsQuery.HallPhotoUrlsAsync` composes for slot cards. One entry per hall that has a
-   > photo; a hall with none contributes nothing, and a studio with no halls at all (or none
-   > photographed) renders no region — the same absence rule every other optional region here follows.
+   > **Domain grounding — where the images come from (#5453, superseded by #5501).** #5453 scoped this
+   > region to `Hall.PhotoUrl` alone, on the grounding that adding a tenant-level gallery field would be
+   > new stored state outside that read-only task. That left a one-hall studio — the common case —
+   > structurally capped at exactly ONE gallery image, which the owner independently hit as a
+   > user-facing complaint (#5501, staging screenshot 2026-09-09). **Canon decision (#5501): `Tenant`
+   > gains its own curated `Gallery` (a `MediaRef` collection + a designated default, mirroring
+   > `PractitionerProfile.Gallery`/`DefaultGalleryItem`), managed from `StudioSettingsBody`'s own
+   > «Галерея» section** (`docs/ui/components/StudioSettingsBody/spec.md`). This is **additive, not a
+   > replacement**: the region now composes the studio's curated photos FIRST, then each hall's own
+   > `Hall.PhotoUrl` — a studio that photographed its rooms loses nothing, and a one-hall studio is no
+   > longer bounded by its hall count. A studio with neither a curated gallery nor a photographed hall
+   > still renders no region — the same absence rule every other optional region here follows.
    >
    > **Correction to this region's own line above.** "The same component as `/p/{slug}`" was checked
    > against the live practitioner page while building this region and found not to hold:
@@ -597,6 +601,9 @@ merely renders whatever those acts already made public.
 - **#5453 (fixed here) — the Gallery region (this page).** Built for the first time: `Hall.PhotoUrl`
   composed through the existing `GetHallsQuery`, no new stored state. See the region's own domain-
   grounding note above for the sourcing decision.
+- **#5501 (fixed here) — a one-hall studio could never show more than one gallery photo**, because
+  #5453 scoped the region to `Hall.PhotoUrl` alone. `Tenant` now carries its own curated `Gallery`,
+  composed ahead of the per-hall photos — see the region's own domain-grounding note above.
 - **`/p/{slug}` does not actually call `Gallery.razor`**, despite region 4's own line above having
   claimed "the same component" — found while building this region against the live practitioner
   page. `PractitionerPublicProfilePage.razor` hand-rolls a plain `.pub-gallery` grid with none of the

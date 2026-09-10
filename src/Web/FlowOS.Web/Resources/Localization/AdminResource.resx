@@ -2125,6 +2125,12 @@
   <data name="StudioSettings.AboutHint" xml:space="preserve">
     <value>Up to {0} characters. Leave it empty and the section simply does not appear.</value>
   </data>
+  <data name="StudioSettings.GalleryHeading" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="StudioSettings.GalleryIntro" xml:space="preserve">
+    <value>Photos shown on your public page, alongside your rooms' own photos. Up to 12; mark one as the default.</value>
+  </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Google Business Profile</value>
   </data>

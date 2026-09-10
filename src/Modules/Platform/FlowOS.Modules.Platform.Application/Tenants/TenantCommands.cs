@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
@@ -22,6 +23,13 @@ public sealed record SetStudioAboutCommand(TenantId TenantId, string? About);
 // decision made in one control ("this is our logo" / "it is not any more"), and splitting them would put
 // the choice of verb on every caller for no invariant's sake.
 public sealed record SetTenantLogoCommand(TenantId TenantId, string? LogoRef);
+
+// #5501 — same shape as Practitioner's Add/Remove/SetDefaultGalleryItemCommand, mirrored onto Tenant.
+public sealed record AddTenantGalleryItemCommand(TenantId TenantId, MediaRef Item);
+public sealed record RemoveTenantGalleryItemCommand(TenantId TenantId, string ItemRef);
+
+// Null ItemRef un-designates, same convention as SetTenantLogoCommand's null LogoRef above.
+public sealed record SetDefaultTenantGalleryItemCommand(TenantId TenantId, string? ItemRef);
 public sealed record UpdateStudioSettingsCommand(
     TenantId TenantId,
     string Actor,
