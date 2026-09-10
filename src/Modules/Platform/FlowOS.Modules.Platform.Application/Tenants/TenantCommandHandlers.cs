@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
+
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
 public sealed class SuspendTenantHandler
@@ -109,6 +111,32 @@ public sealed class SetStudioAboutHandler
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
         tenant.SetAbout(command.About);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class SetTenantSocialLinkHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetTenantSocialLinkHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetTenantSocialLinkCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+
+        if (string.IsNullOrWhiteSpace(command.Value))
+        {
+            tenant.ClearSocialLink(command.Network);
+        }
+        else
+        {
+            if (!SocialLink.TryCreate(command.Network, command.Value, out var link))
+                throw new InvalidOperationException("tenant.social_link_invalid");
+
+            tenant.SetSocialLink(link);
+        }
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -15,6 +15,11 @@ public static class DomainErrorCodes
         public const string BookingNotOpen = "tenant.booking_not_open";
         public const string LogoRefRequired = "tenant.logo_ref_required";
         public const string InvalidBillingContactEmail = "tenant.invalid_billing_contact_email";
+
+        // #5499 — the studio settings editor already refuses per row using the same value object, so this
+        // is the backstop for a write that reached the handler another way, same posture as the
+        // practitioner-side SocialLinkInvalid above.
+        public const string SocialLinkInvalid = "tenant.social_link_invalid";
     }
 
     public static class Place

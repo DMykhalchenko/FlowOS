@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;

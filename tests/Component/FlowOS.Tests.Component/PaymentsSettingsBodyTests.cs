@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -513,6 +514,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
                 BillingContactEmail: BillingContactEmail));
 
         public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
         public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken cancellationToken)

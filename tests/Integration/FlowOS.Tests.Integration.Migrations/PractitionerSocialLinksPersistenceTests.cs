@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -47,9 +48,9 @@ public sealed class PractitionerSocialLinksPersistenceTests(SharedPostgresContai
 
             // Written OUT of canon order on purpose — the order the page renders must come from the
             // aggregate, not from the order somebody happened to fill the form in.
-            profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Website, "https://daria.example"));
-            profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Telegram, "@daria"));
-            profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "https://www.instagram.com/daria/"));
+            profile.SetSocialLink(SocialLink.Create(SocialNetwork.Website, "https://daria.example"));
+            profile.SetSocialLink(SocialLink.Create(SocialNetwork.Telegram, "@daria"));
+            profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "https://www.instagram.com/daria/"));
 
             ctx.PractitionerProfiles.Add(profile);
             await ctx.SaveChangesAsync();

@@ -171,6 +171,38 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > FlowOS's own for every tenant (`brand-mark.md`); this slot is the tenant's, and the two never
    > substitute for each other. Per-tenant favicons are explicitly out of scope — serving one needs a
    > per-request document-head change this page does not own.
+
+   > **Соцмережі (#5499) — the studio's own accounts elsewhere, in the identity cluster, not beside the
+   > CTA.** Companion decision to `/p/{slug}`'s own Соцмережі (#5514, decided the same week): the two
+   > front doors are deliberately one design language, and this region reuses `/p/{slug}`'s exact
+   > networks, canon order, value object (`SocialLink`, `docs/domain` shared kernel — moved out of
+   > Practitioner into BuildingBlocks precisely so `Tenant` could carry it, #5499), brand-key visual law
+   > (monochrome `FlowIcon` glyph over label, equal width, hairline dividers, wraps rather than
+   > squeezing or scrolling), and input contract (a handle or a full link, resolved and stored as an
+   > absolute URL, `rel="me"`).
+   >
+   > **Placed under the hero, before the CTA — not joined to it, and that is the divergence from
+   > `/p/{slug}`.** The practitioner ruling put the social keys on the `pub-plate` toolbar beside
+   > «Поділитись» because that toolbar already existed as a *group* of equal actions (Follow, Share).
+   > This page's CTA has no group to join: region 2's own canon note above is explicit that the CTA is
+   > component-canon §4's **solo action** — "it does not route through §4's FlowPlate/bottom-sheet
+   > resolution... nothing to group, nothing to defer" — and dressing it as a multi-key row would
+   > violate the same rule #5449 wrote this page's CTA against. So the keys render as their own row in
+   > the identity cluster, directly under the hero (mark, name, kind, locality, phone) and above the
+   > CTA — the same "one glance, no scroll" placement principle the practitioner ruling gave for *why*
+   > social keys sit near the visitor's first look, applied to this page's own structure rather than
+   > copying its literal toolbar.
+   >
+   > **Absent entirely when the studio has set none** — no heading, no empty row — the same rule every
+   > other optional region on this page follows (Про студію, Абонементи, Сторінки).
+   >
+   > **Domain and write path.** `Tenant.SocialLinks` (Platform module), same shape as
+   > `PractitionerProfile.SocialLinks`: `SetSocialLink`/`ClearSocialLink`, jsonb column persisted by
+   > network NAME (never ordinal — a name survives `SocialNetwork` gaining a member; an ordinal would
+   > silently relabel every stored row). Written from the studio's own settings (`StudioSettingsBody` →
+   > **Соцмережі**, `docs/ui/components/StudioSettingsBody/spec.md`), one network per commit — that tab
+   > has no dock (#2648: every row saves itself), unlike `/practitioner/profile/edit`'s batch form, so
+   > there is no batch command here, only `SetTenantSocialLinkCommand` per row.
 2. **CTA — «Записатись на заняття»** — the primary action, in the thumb zone. It leads to
    `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
    not ours.

@@ -3302,6 +3302,12 @@
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
   </data>
+  <data name="StudioHome.SocialAria" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="StudioHome.SocialLinkAria" xml:space="preserve">
+    <value>{0} — {1} (відкриється в новій вкладці)</value>
+  </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>

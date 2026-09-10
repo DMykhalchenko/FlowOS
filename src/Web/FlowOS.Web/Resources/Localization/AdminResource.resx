@@ -2137,6 +2137,12 @@
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
   </data>
+  <data name="StudioSettings.SocialLinksHeading" xml:space="preserve">
+    <value>Social links</value>
+  </data>
+  <data name="StudioSettings.SocialLinksIntro" xml:space="preserve">
+    <value>Your studio's own accounts elsewhere, shown on your public page. Enter a handle or a full link — leave a row empty and it simply does not appear.</value>
+  </data>
   <data name="StudioSettings.Saving" xml:space="preserve">
     <value>Saving…</value>
   </data>

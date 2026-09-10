@@ -2,7 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Events;
-using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Practitioner.Domain;
@@ -23,7 +23,7 @@ public sealed class PractitionerSocialLinkTests
     [InlineData(SocialNetwork.YouTube, "maria", "https://youtube.com/@maria")]
     public void Handle_ResolvesToTheNetworksCanonicalUrl(SocialNetwork network, string input, string expected)
     {
-        Assert.True(PractitionerSocialLink.TryCreate(network, input, out var link));
+        Assert.True(SocialLink.TryCreate(network, input, out var link));
         Assert.Equal(expected, link.Url);
         Assert.Equal(network, link.Network);
     }
@@ -38,7 +38,7 @@ public sealed class PractitionerSocialLinkTests
     [InlineData("https://www.instagram.com/maria/")]
     public void InstagramForms_AllCollapseToOneStoredValue(string input)
     {
-        Assert.True(PractitionerSocialLink.TryCreate(SocialNetwork.Instagram, input, out var link));
+        Assert.True(SocialLink.TryCreate(SocialNetwork.Instagram, input, out var link));
         Assert.Equal("https://instagram.com/maria", link.Url);
     }
 
@@ -47,7 +47,7 @@ public sealed class PractitionerSocialLinkTests
     [InlineData("https://telegram.me/maria")]
     public void Telegram_AcceptsBothOfItsHosts(string input)
     {
-        Assert.True(PractitionerSocialLink.TryCreate(SocialNetwork.Telegram, input, out var link));
+        Assert.True(SocialLink.TryCreate(SocialNetwork.Telegram, input, out var link));
         Assert.Equal("https://t.me/maria", link.Url);
     }
 
@@ -57,7 +57,7 @@ public sealed class PractitionerSocialLinkTests
     [Fact]
     public void MultiSegmentUrl_OnTheNetworksOwnHost_IsKeptAsGiven()
     {
-        Assert.True(PractitionerSocialLink.TryCreate(
+        Assert.True(SocialLink.TryCreate(
             SocialNetwork.YouTube, "https://youtube.com/channel/UC12345", out var link));
         Assert.Equal("https://youtube.com/channel/UC12345", link.Url);
     }
@@ -67,7 +67,7 @@ public sealed class PractitionerSocialLinkTests
     [Fact]
     public void HandleNetwork_RefusesAUrlOnAnotherHost()
     {
-        Assert.False(PractitionerSocialLink.TryCreate(
+        Assert.False(SocialLink.TryCreate(
             SocialNetwork.Instagram, "https://example.com/maria", out _));
     }
 
@@ -76,14 +76,14 @@ public sealed class PractitionerSocialLinkTests
     [InlineData(SocialNetwork.Viber)]
     [InlineData(SocialNetwork.Website)]
     public void NamespacelessNetwork_RefusesAHandle(SocialNetwork network)
-        => Assert.False(PractitionerSocialLink.TryCreate(network, "maria", out _));
+        => Assert.False(SocialLink.TryCreate(network, "maria", out _));
 
     [Theory]
     [InlineData(SocialNetwork.Viber, "https://viber.click/380671112233")]
     [InlineData(SocialNetwork.Website, "https://maria.example/practice")]
     public void NamespacelessNetwork_AcceptsAnAbsoluteUrlAsGiven(SocialNetwork network, string input)
     {
-        Assert.True(PractitionerSocialLink.TryCreate(network, input, out var link));
+        Assert.True(SocialLink.TryCreate(network, input, out var link));
         Assert.Equal(input, link.Url);
     }
 
@@ -95,14 +95,14 @@ public sealed class PractitionerSocialLinkTests
     [InlineData(SocialNetwork.Telegram, "@")]
     [InlineData(SocialNetwork.Website, "not a url")]
     public void UnresolvableInput_IsRefused(SocialNetwork network, string input)
-        => Assert.False(PractitionerSocialLink.TryCreate(network, input, out _));
+        => Assert.False(SocialLink.TryCreate(network, input, out _));
 
     [Fact]
     public void Create_OnUnresolvableInput_ThrowsTheDomainCode()
     {
         var ex = Assert.Throws<InvalidOperationException>(
-            () => PractitionerSocialLink.Create(SocialNetwork.Instagram, "maria savchenko"));
-        Assert.Equal("practitioner.social_link_invalid", ex.Message);
+            () => SocialLink.Create(SocialNetwork.Instagram, "maria savchenko"));
+        Assert.Equal("contact.social_link_invalid", ex.Message);
     }
 
     [Fact]
@@ -110,8 +110,8 @@ public sealed class PractitionerSocialLinkTests
     {
         var profile = MakeProfile();
 
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "@first"));
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "@second"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@first"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@second"));
 
         var link = Assert.Single(profile.SocialLinks);
         Assert.Equal("https://instagram.com/second", link.Url);
@@ -124,9 +124,9 @@ public sealed class PractitionerSocialLinkTests
     {
         var profile = MakeProfile();
 
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Website, "https://maria.example"));
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Telegram, "@maria"));
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "@maria"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Website, "https://maria.example"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Telegram, "@maria"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@maria"));
 
         Assert.Equal(
             [SocialNetwork.Instagram, SocialNetwork.Telegram, SocialNetwork.Website],
@@ -139,7 +139,7 @@ public sealed class PractitionerSocialLinkTests
         var profile = MakeProfile();
         profile.ClearDomainEvents();
 
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Telegram, "@maria"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Telegram, "@maria"));
         var raised = Assert.Single(profile.DomainEvents.OfType<PractitionerSocialLinkSet>());
         Assert.Equal(SocialNetwork.Telegram, raised.Network);
 
@@ -156,7 +156,7 @@ public sealed class PractitionerSocialLinkTests
     public void ClearSocialLink_OnANetworkNeverSet_IsANoOp()
     {
         var profile = MakeProfile();
-        profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "@maria"));
+        profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@maria"));
 
         profile.ClearSocialLink(SocialNetwork.Viber);
 
@@ -170,7 +170,7 @@ public sealed class PractitionerSocialLinkTests
         profile.Delete();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => profile.SetSocialLink(PractitionerSocialLink.Create(SocialNetwork.Instagram, "@maria")));
+            () => profile.SetSocialLink(SocialLink.Create(SocialNetwork.Instagram, "@maria")));
         Assert.Equal("practitioner.profile_deleted", ex.Message);
     }
 }

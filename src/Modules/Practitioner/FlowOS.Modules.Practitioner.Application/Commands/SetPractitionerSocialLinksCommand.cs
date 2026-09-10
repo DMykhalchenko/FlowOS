@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Commands;
 
@@ -37,7 +37,7 @@ public sealed class SetPractitionerSocialLinksHandler
         var profile = await _repository.FindByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("practitioner.profile_not_found");
 
-        var parsed = new List<PractitionerSocialLink>(command.Links.Count);
+        var parsed = new List<SocialLink>(command.Links.Count);
         var cleared = new List<SocialNetwork>(command.Links.Count);
 
         foreach (var (network, value) in command.Links)
@@ -48,7 +48,7 @@ public sealed class SetPractitionerSocialLinksHandler
                 continue;
             }
 
-            if (!PractitionerSocialLink.TryCreate(network, value, out var link))
+            if (!SocialLink.TryCreate(network, value, out var link))
                 throw new InvalidOperationException("practitioner.social_link_invalid");
 
             parsed.Add(link);

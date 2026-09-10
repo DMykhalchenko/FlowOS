@@ -105,6 +105,29 @@ else
             {
                 <p class="sh-tel"><a href="tel:@_home.Telephone">@Localizer["StudioHome.CallLabel"] @_home.Telephone</a></p>
             }
+
+            @* #5499 — Соцмережі: the studio's own accounts elsewhere. Same shared value object, canon
+               order, and brand-key visual law as `/p/{slug}`'s toolbar keys (#5514) — a studio's front
+               door and a practitioner's speak the same language for this region. Placed in the identity
+               cluster, directly under the hero, rather than beside the CTA: this page's CTA is the
+               component-canon §4 SOLO action (no fill, no group, `component-canon.md` §4's solo-action
+               clause — see the CTA region's own note above) and must not become a group of keys the way
+               `/p/{slug}`'s Follow/Share pair already was before Соцмережі joined it. Absent entirely
+               when the studio has set none — same posture as every other optional region on this page. *@
+            @if (_home.SocialLinksOrEmpty.Count > 0)
+            {
+                <div class="sh-social" role="list" aria-label="@Localizer["StudioHome.SocialAria"]">
+                    @foreach (var social in _home.SocialLinksOrEmpty)
+                    {
+                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        <a class="sh-social-key" role="listitem" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                           aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
+                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                            <span>@networkLabel</span>
+                        </a>
+                    }
+                </div>
+            }
         </header>
 
         @* The CTA never hides, even with nothing bookable today: a visitor who cannot book now may

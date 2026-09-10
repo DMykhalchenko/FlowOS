@@ -2137,6 +2137,12 @@
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
   </data>
+  <data name="StudioSettings.SocialLinksHeading" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="StudioSettings.SocialLinksIntro" xml:space="preserve">
+    <value>Власні акаунти студії в інших мережах — показуються на публічній сторінці. Введіть нік або повне посилання; порожній рядок просто не показується.</value>
+  </data>
   <data name="StudioSettings.Saving" xml:space="preserve">
     <value>Збереження…</value>
   </data>

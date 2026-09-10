@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
@@ -17,6 +18,11 @@ public sealed record SetBillingContactEmailCommand(TenantId TenantId, string? Em
 // #5447 — blank clears (same convention as SetBillingContactEmailCommand above): a studio that empties
 // the field has written nothing, and the front door renders no region rather than an empty one.
 public sealed record SetStudioAboutCommand(TenantId TenantId, string? About);
+
+// #5499 — one network per commit, not a batch: this tab's rows each save on the change that leaves them
+// (#2648), unlike the practitioner editor's dock-batch form. Blank clears (same convention as the other
+// optional Tenant fields above).
+public sealed record SetTenantSocialLinkCommand(TenantId TenantId, SocialNetwork Network, string? Value);
 
 // #4086 — a null LogoRef CLEARS the studio's mark. One command for both directions because they are one
 // decision made in one control ("this is our logo" / "it is not any more"), and splitting them would put

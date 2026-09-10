@@ -8,7 +8,7 @@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
 @implements IDisposable
@@ -123,7 +123,7 @@ else
     {
         _values[network] = value;
 
-        if (string.IsNullOrWhiteSpace(value) || PractitionerSocialLink.TryCreate(network, value, out _))
+        if (string.IsNullOrWhiteSpace(value) || SocialLink.TryCreate(network, value, out _))
             _invalid.Remove(network);
         else
             _invalid.Add(network);
@@ -156,7 +156,7 @@ else
         _invalid.Clear();
         foreach (var (network, value) in _values)
         {
-            if (!string.IsNullOrWhiteSpace(value) && !PractitionerSocialLink.TryCreate(network, value, out _))
+            if (!string.IsNullOrWhiteSpace(value) && !SocialLink.TryCreate(network, value, out _))
                 _invalid.Add(network);
         }
 

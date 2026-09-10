@@ -9,6 +9,7 @@ namespace FlowOS.Modules.Platform.Domain.Tenants;
 public sealed class Tenant : IHasDomainEvents
 {
     private readonly List<object> _events = [];
+    private readonly List<SocialLink> _socialLinks = [];
 
     // #5507 — owner ruling (Telegram, 2026-09-09): a studio that never opens Studio Settings should
     // already be in the zone its users are in, not UTC. Deliberately NOT retroactive: an existing tenant
@@ -62,6 +63,13 @@ public sealed class Tenant : IHasDomainEvents
     // studio-facing string that announces the date and the check that enforces it read the SAME field, so
     // moving the date is a one-value edit that keeps the announcement and the behaviour in sync.
     public DateTimeOffset? BookingOpensAtUtc { get; private set; }
+
+    // #5499 — the studio's own accounts elsewhere, rendered on `/s/{slug}`. Same shared value object and
+    // canon render order as `PractitionerProfile.SocialLinks` (#5514) — a studio's front door and a
+    // practitioner's speak the same language for this region. Held in `SocialNetwork`'s own declaration
+    // order rather than insertion order, so the public page and the editor iterate one order neither of
+    // them has to define. At most one link per network is structural — SetSocialLink replaces.
+    public IReadOnlyCollection<SocialLink> SocialLinks => _socialLinks.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -201,6 +209,20 @@ public sealed class Tenant : IHasDomainEvents
     }
 
     public void ClearAbout() => About = null;
+
+    // #5499 — no domain event, the same posture SetAbout/SetBillingContactEmail/SetLogo already take on
+    // this aggregate: nothing downstream consumes "a studio's link changed", so nothing is raised for it.
+    public void SetSocialLink(SocialLink link)
+    {
+        _socialLinks.RemoveAll(l => l.Network == link.Network);
+        _socialLinks.Add(link);
+        _socialLinks.Sort((a, b) => a.Network.CompareTo(b.Network));
+    }
+
+    // Paired with the setter like every other optional field here (About, BillingContactEmail). Clearing a
+    // network the studio never set is a no-op rather than a refusal: the settings tab saves each row as it
+    // is left, and most rows are legitimately empty.
+    public void ClearSocialLink(SocialNetwork network) => _socialLinks.RemoveAll(l => l.Network == network);
 
     public void SetGoogleSignInEnabled(bool enabled)
     {

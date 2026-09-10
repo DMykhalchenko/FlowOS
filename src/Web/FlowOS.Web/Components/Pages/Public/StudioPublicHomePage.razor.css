@@ -88,6 +88,56 @@
     margin-inline-start: 0.5rem;
 }
 
+/* #5499 — Соцмережі. Same visual law `/p/{slug}`'s pub-plate social keys ratified (#5514, owner ruling
+   2026-09-10): every key the same shape (glyph over label, equal width), a hairline BETWEEN keys and
+   none around the row, wraps rather than squeezing or scrolling. Centred rather than toolbar-anchored
+   because this page has no Follow/Share cluster to join — it sits in the identity cluster on its own,
+   directly under the hero. */
+.sh-social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 300px;
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 420px) {
+    .sh-social { max-width: 420px; }
+}
+
+.sh-social-key {
+    flex: 1 1 0;
+    min-width: 64px;
+    /* 44px is the FLOOR, not a target — layout-ergonomics.md's touch minimum, same reasoning
+       `/p/{slug}`'s own social keys carry (#5514). */
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 6px;
+    color: var(--sumi-2);
+    font: 600 10px/1 var(--sans);
+    text-decoration: none;
+    transition: background .1s ease;
+}
+
+@media (hover: hover) {
+    .sh-social-key:hover { background: var(--take-lo); }
+}
+.sh-social-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* «розділені лініями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
+   `border-left` rather than a gap so the divider is the boundary itself. Same accepted trade the
+   practitioner page's own rule takes for a wrapped second row's first key. */
+.sh-social-key + .sh-social-key {
+    border-left: 1px solid var(--line);
+}
+
 /* The primary action sits in the thumb zone on mobile and never hides. Single action on this
    page, so it is component-canon §3's one primary action — take-coloured, NORMAL weight, no
    fill, no glow, no underline — never the full-width/padded/bordered button geometry §4 also

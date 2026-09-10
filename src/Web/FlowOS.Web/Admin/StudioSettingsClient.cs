@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Linq;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
@@ -30,7 +32,14 @@ public sealed record StudioSettingsDto(
     string? BillingContactEmail = null,
     // #5447 — the studio's own words about what this place is, shown on `/s/{slug}`. Null is the
     // ordinary state (every studio, the day the field ships) and renders no region at all.
-    string? About = null);
+    string? About = null,
+    // #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Empty for every tenant until it
+    // sets one; a network absent from the list is unset, not an empty row.
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null);
+
+// #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
+// the canon order this list arrives in may gain a member without renumbering what is already stored.
+public sealed record SocialLinkDto(string Network, string Url);
 
 public interface IStudioSettingsClient
 {
@@ -58,6 +67,10 @@ public interface IStudioSettingsClient
     // #5447 — null (or blank) clears: a studio that empties the field has written nothing, which is what
     // the public front door renders as no region rather than as an empty one.
     Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken);
+
+    // #5499 — one network per call: this tab's rows each save on the change that leaves them (#2648), so
+    // there is no batch to submit. Null (or blank) clears that network, same convention as SetAboutAsync.
+    Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -93,7 +106,15 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.Coordinates?.Longitude,
             tenant.LogoRef,
             tenant.BillingContactEmail?.Value,
-            tenant.About?.Text);
+            tenant.About?.Text,
+            tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
+    }
+
+    public async Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetTenantSocialLinkHandler>();
+        await handler.HandleAsync(new SetTenantSocialLinkCommand(tenantId, network, value), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
