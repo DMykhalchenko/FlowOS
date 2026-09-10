@@ -112,7 +112,9 @@
 .pub-plate-wrap {
     display: flex;
     justify-content: center;
-    padding: 8px 16px 20px;
+    /* #5514 — «можно намного уменьшить высоту самой плашки». The wrap's own bottom padding was a third
+       of the block's height and belonged to nothing. */
+    padding: 6px 16px 10px;
     border-bottom: 1px solid var(--line);
 }
 
@@ -120,23 +122,44 @@
    carries the CHILD's scope, not this one's: a plain `.pub-plate` compiles to `.pub-plate[b-thisComponent]`
    and matches NOTHING. Reached from `.pub-plate-wrap`, which this component does own. Found by the render
    guard (#3002) — no static check can see this, and the rule looked correct for months. */
+/* #5514, owner ruling 2026-09-10: «все кнопки должны выглядеть одинаково на плашке и должны быть
+   разделены линиями». With up to nine keys (Follow + seven networks + Share) a single 300px row cannot
+   hold them at equal width, so the plate WRAPS rather than growing a horizontal scroll gesture of its
+   own — it sits directly under the identity cluster, and a second scroll direction there competes with
+   the page's own. The max-width relaxes with the viewport so the common case (two or three networks)
+   still renders as one row. */
 .pub-plate-wrap ::deep .pub-plate {
     width: 100%;
     max-width: 300px;
+    flex-wrap: wrap;
 }
 
+@media (min-width: 420px) {
+    .pub-plate-wrap ::deep .pub-plate { max-width: 420px; }
+}
+
+/* Every key on this plate is the same key — same structure (glyph over label), same width, same
+   weight — per the ruling above. The social keys used to differ on both counts and read as a pasted
+   strip beside two real controls. */
 .pub-ak {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 64px;
+    /* 44px is the FLOOR, not a target — layout-ergonomics.md's touch minimum, and this is the one
+       control cluster an anonymous visitor uses on a phone. The height came down from ~57px by taking
+       it out of padding and leading (#5514, owner: «можно намного уменьшить высоту самой плашки»);
+       going below 44 would be trading the hit area itself, which is a different decision. */
+    min-height: 44px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
-    padding: 11px 8px;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 6px;
     background: none;
     border: none;
     cursor: pointer;
     color: var(--sumi-2);
-    font: 600 10.5px/1 var(--sans);
+    font: 600 10px/1 var(--sans);
     border-radius: 12px;
     transition: background .1s ease;
 }
@@ -151,18 +174,25 @@
     color: var(--take-ink);
 }
 
-/* Соцмережі (#5514, owner ruling 2026-09-10) — a social key in the toolbar, beside Share. It is a
-   link, not a button, so it re-declares what .pub-ak gets from the button reset (text-decoration) and
-   nothing else; the row-height, hover, focus and colour all come from .pub-ak itself, which is the
-   point — seven brand marks must sit at ONE optical weight with Follow and Share, not as a pasted
-   strip. `flex: 0 0 auto` rather than .pub-ak's `flex: 1`: with up to seven of them the equal-share
-   rule would squeeze Follow and Поділитись — the two keys that carry labels — down to their glyphs. */
+/* A social key is a link, not a button, so it re-declares the one thing the button reset gave the
+   others (text-decoration) and takes everything else — width, height, hover, focus, colour, and now its
+   label — from .pub-ak itself. That is the ruling: same key, different destination. */
 .pub-ak-social {
-    flex: 0 0 auto;
-    min-width: 44px;
-    justify-content: center;
     text-decoration: none;
 }
+
+/* «разделены линиями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
+   and `border-left` rather than a gap so the divider is the boundary itself. On a wrapped second row
+   the first key of that row still carries one, which is why the rule pairs with `:first-child` only —
+   there is no way to know from CSS which key begins a wrapped row, and a stray leading hairline reads
+   as a divider to nothing. Accepted deliberately: it is one hairline, and the alternative is a
+   JS-measured row index for a decorative rule. */
+.pub-ak + .pub-ak {
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+}
+
+.pub-ak:first-child { border-left: none; }
 
 /* ── Sessions / Where I teach (#4087) ─────────────────────────────── */
 

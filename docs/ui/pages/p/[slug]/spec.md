@@ -152,7 +152,7 @@ studios right. CTA returns to bounded width.
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Capped to 5 visible rows with a "show more" key beyond that (#5496, below). Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
 | Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
-| Соцмережі (#5514) | The practitioner's own accounts elsewhere — **one brand key per configured network on the `pub-plate` toolbar, beside «Поділитись»**, in the fixed canon order below. Icon-only, monochrome, `rel="me" target="_blank"`, accessible name on the key. Absent entirely when none is set — the toolbar simply carries Follow and Share, as before. | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
+| Соцмережі (#5514) | The practitioner's own accounts elsewhere — **one key per configured network on the `pub-plate` toolbar, beside «Поділитись»**, in the fixed canon order below. Structurally identical to Follow and Share: monochrome brand glyph over the network's name, equal width, hairline between keys; the plate wraps past four. `rel="me" target="_blank"`. Absent entirely when none is set — the toolbar carries Follow and Share alone, as before. | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
 | Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
 
 ### Primary CTA — why it books the soonest session instead of scrolling (#5495)
@@ -262,12 +262,26 @@ what the rows were defending and what the ruling gave up in exchange.
   at this system's tier weights (`FlowIcon`, `stroke: currentColor`) — not an official asset, which would
   bring back the colour and the filled shapes «монохром» rules out. These are the only brand marks in the
   icon set, and the exception is named at their declaration.
-- **Icon-only, and the one rule that bends.** `icon-system.md` says *icon + label for any functional
-  action*. Seven labels do not fit a 390px toolbar, and a network is recognised by its mark and by
-  nothing else — which is precisely the argument the labelled version could not answer. The accessible
-  name is carried on the key (`aria-label`, «<practitioner> in <network>»), and the glyph is `Decorative`
-  so a screen reader announces it once rather than twice. **This is the exception, not a new default:**
-  everywhere else on this page an action still carries its label.
+- **Every key on the plate is the same key, and hairlines divide them.** Second ruling, same day:
+  *«все кнопки должны выглядеть одинаково на плашке и должны быть разделены линиями»*. So a social key
+  is structurally Follow and Share — glyph over label, equal width (`flex: 1 1 0`), one hairline
+  `border-left` between neighbours and none around the row. The icon-only shape the first version of
+  this had is gone, and with it its departure from `icon-system.md`'s *icon + label for any functional
+  action*: the page now keeps that rule everywhere.
+- **The plate WRAPS rather than squeezing or scrolling.** With all seven networks configured there are
+  nine keys, and equal width is the thing being kept — so they wrap to a second row (4 × 2 at 390px,
+  measured). Not a horizontal scroll: this cluster sits directly under the identity hero, and a second
+  scroll direction there competes with the page's own. A wrapped row's first key carries no divider,
+  which CSS alone cannot know; one stray hairline is accepted over a JS-measured row index for a
+  decorative rule.
+- **Height: 44px is the floor, not a target.** *«можно намного уменьшить высоту самой плашки»* — taken
+  out of padding and leading (~57px → 44px, plus 10px off the wrap's own bottom padding). 44px is
+  `layout-ergonomics.md`'s touch minimum and this is the one control cluster an anonymous visitor uses
+  on a phone, so going below it would be trading the hit area itself — a different decision, and one
+  worth asking for explicitly rather than absorbing into a height tweak.
+- **The accessible name stays a full sentence.** «<practitioner> — <network> (opens in a new tab)» on the
+  key, glyph `Decorative`, so a reader announces it once and knows the link leaves the site. The visible
+  label is the bare network name; the two are deliberately not the same string.
 
 ~~**Labels, not brand marks.** Each row renders the network's own name, in the same row shape
 Заняття/Студії/Сторінки use. The icon system is thin mono-line, `stroke: currentColor`, in three optical

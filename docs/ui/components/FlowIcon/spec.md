@@ -40,9 +40,10 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
      silhouettes, not traced trademarks. **Never swap one for an official asset** — that brings back the
      colour and the filled shapes «монохром» rules out.
   3. `website` is a **globe, not a mark** — the row it labels («Сайт») has no brand to carry.
-  Their call site is icon-only, which is the one place `/p/{slug}` departs from *icon + label*: the name
-  is carried by the key's own `aria-label` and the glyph is `Decorative`. That is a decision of the page,
-  recorded in `docs/ui/pages/p/[slug]/spec.md` → *Соцмережі*, not a new default for this component.
+  Their call site pairs each mark with the network's **name**, like every other key on that toolbar — an
+  earlier icon-only version was replaced by the owner's second ruling the same day, so `/p/{slug}` keeps
+  *icon + label* everywhere after all. The glyph is `Decorative` there because the key carries its own
+  `aria-label`; that is the page's decision, recorded in `docs/ui/pages/p/[slug]/spec.md` → *Соцмережі*.
 
 - **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **nebula/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
 
