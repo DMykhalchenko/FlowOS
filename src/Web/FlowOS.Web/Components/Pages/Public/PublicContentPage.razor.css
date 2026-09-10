@@ -259,9 +259,10 @@
 }
 
 /* #4990 — same borrowed-class gap as #4736/#4812: these classes had no rule in this component's own
-   scoped stylesheet, so a Gallery block rendered as an unstyled row of native-size images. Grid matches
-   the practitioner profile's own `.pub-gallery` (#3720), bounded by the 720px `.pub-content` column like
-   every other block type here rather than the profile page's full-bleed section. */
+   scoped stylesheet, so a Gallery block rendered as an unstyled row of native-size images. Grid matched
+   the practitioner profile's own `.pub-gallery` (#3720) — since replaced by the canonical <Gallery>
+   drum on that page (#5554) — bounded by the 720px `.pub-content` column like every other block type
+   here rather than the profile page's full-bleed section. */
 .pub-content-gallery {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
