@@ -6383,6 +6383,9 @@ broken one (#4788).
   with the same name, and nothing else recorded which had happened. The remaining transitions
   (`Accept`/`Decline`/`Withdraw`/`Pause`/`Resume`) still carry the pre-#5505 hole and are deliberately
   out of scope here — each needs its own answer to "which party may do this", and they are not the same
-  answer (may a studio *resume* a collaboration the practitioner paused?). Tracked as **#5544**, which
-  also has to settle a disagreement this task surfaced without touching: `CollaborationsPage` offers
-  `Withdraw` to the practitioner, while the blueprint attributes it to the studio.
+  answer (may a studio *resume* a collaboration the practitioner paused?). So does `grant-poruka`, the
+  sixth route on that endpoint group and the one that matters most: it appends to an **append-only**
+  trust ledger (DEC-020/#4370), so an entry written by a stranger who guessed a collaboration id cannot
+  be removed, only compensated. All six are tracked as **#5544**, which also has to settle a
+  disagreement this task surfaced without touching: `CollaborationsPage` offers `Withdraw` to the
+  practitioner, while the blueprint attributes it to the studio.

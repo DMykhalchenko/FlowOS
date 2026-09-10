@@ -77,6 +77,35 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain("studio_collaboration.not_invited", cut.Markup);
     }
 
+    // #5505 — the sibling test above passes on the ROLE alone, and the role was always right: what was
+    // wrong was the TEXT inside it. Every caller assigned its success message on the line after the
+    // transition returned, overwriting the localized refusal, so a refused transition rendered
+    // «Collaboration accepted.» under role=alert. Assert the words, not the wrapper.
+    [Fact]
+    public void FailedTransition_ShowsTheRefusal_NotTheSuccessMessage()
+    {
+        var tenantId = Guid.NewGuid();
+        var collaborationId = Guid.NewGuid();
+        var client = new FakeCollaborationClient
+        {
+            Own = [MakeDto(tenantId, "Invited", collaborationId)],
+            AcceptThrows = new InvalidOperationException("studio_collaboration.not_invited"),
+        };
+        Services.AddSingleton<ICollaborationClient>(client);
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
+        cut.Find(".cl-btn--primary").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var banner = cut.Find("[role=alert]").TextContent;
+            Assert.Equal(
+                FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize("studio_collaboration.not_invited"),
+                banner.Trim());
+        });
+    }
+
     [Fact]
     public void SuccessfulTransition_UsesStatusRole_NotAlert()
     {

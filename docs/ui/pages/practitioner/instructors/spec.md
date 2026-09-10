@@ -52,7 +52,10 @@ than master-detail; each row already carries its full record and there is no det
   terminates a relation, it does not remove a row. Offered only when a live collaboration is actually
   there to end, never on "linked" alone — the unlink runs asynchronously through the outbox, so a row
   can read as linked while its collaboration is already Ended, and a key that would be refused must not
-  be offered (#2520). Opens the same canon confirm `<dialog>` (component-canon §4/§10) the delete uses,
+  be offered (#2520) — and only to a viewer who can act as the studio at all: this folder's default
+  policy is the wider `PractitionerOrHost` (#4376) and a studio's own Teacher carries the tenant claim
+  without the `Host` role, so without that condition they would see the key on every colleague's row and
+  be refused on every click. Opens the same canon confirm `<dialog>` (component-canon §4/§10) the delete uses,
   carrying a **required** reason (`FlowSelect`, fixed localized list — the studio picks a sentence, it
   does not type a code) and stating in the body what ending does *not* touch. Confirm stays disabled
   until a reason is chosen; a domain refusal (`already_terminal`, `not_a_party`) shows inline and keeps

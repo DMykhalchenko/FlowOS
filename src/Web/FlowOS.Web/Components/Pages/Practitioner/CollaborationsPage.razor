@@ -242,36 +242,36 @@
     private async Task AcceptAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.AcceptAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = Localizer["Collaborations.Accepted"];
+            await CollaborationClient.AcceptAsync(CollaborationId.From(id), CancellationToken.None),
+            Localizer["Collaborations.Accepted"]);
     }
 
     private async Task DeclineAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.DeclineAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = Localizer["Collaborations.Declined"];
+            await CollaborationClient.DeclineAsync(CollaborationId.From(id), CancellationToken.None),
+            Localizer["Collaborations.Declined"]);
     }
 
     private async Task WithdrawAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = Localizer["Collaborations.Withdrawn"];
+            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), CancellationToken.None),
+            Localizer["Collaborations.Withdrawn"]);
     }
 
     private async Task PauseAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.PauseAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = Localizer["Collaborations.Paused"];
+            await CollaborationClient.PauseAsync(CollaborationId.From(id), CancellationToken.None),
+            Localizer["Collaborations.Paused"]);
     }
 
     private async Task ResumeAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.ResumeAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = Localizer["Collaborations.Resumed"];
+            await CollaborationClient.ResumeAsync(CollaborationId.From(id), CancellationToken.None),
+            Localizer["Collaborations.Resumed"]);
     }
 
     private void PromptEndAsync(Guid id)
@@ -293,20 +293,30 @@
         // resolves it, so the page cannot end a collaboration the aggregate would refuse over the wire.
         var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, actingAs, CancellationToken.None));
+            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, actingAs, CancellationToken.None),
+            Localizer["Collaborations.Ended"]);
+        // The reason-code form stays open on a refusal, so the studio can correct and retry rather than
+        // re-opening it from a row that has silently kept its status.
+        if (!_isSuccess) return;
         _endingId = null;
         _endReason = null;
-        _message = Localizer["Collaborations.Ended"];
     }
 
     private async Task GrantPorukaAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.GrantPorukaAsync(CollaborationId.From(id), false, CancellationToken.None));
-        _message = Localizer["Collaborations.PorukaGrantedMsg"];
+            await CollaborationClient.GrantPorukaAsync(CollaborationId.From(id), false, CancellationToken.None),
+            Localizer["Collaborations.PorukaGrantedMsg"]);
     }
 
-    private async Task RunTransitionAsync(Guid id, Func<Task<CollaborationDto>> transition)
+    // #5505 — the success message is set HERE, not by the caller. Every caller used to assign it
+    // unconditionally on the line after this returned, which overwrote the localized failure this
+    // method had just written into the same field: a refused transition rendered «Collaboration
+    // accepted.» under role=alert. Reachable before this change (a second tab ending an already-ended
+    // collaboration → already_terminal) and reachable for a second reason after it (not_a_party), so
+    // the fix belongs with the change that adds the second path. The sibling test that covered this
+    // banner asserted only its ROLE, which was always right — the text inside it was the defect.
+    private async Task RunTransitionAsync(Guid id, Func<Task<CollaborationDto>> transition, string successMessage)
     {
         _busyId = id;
         _message = null;
@@ -319,6 +329,7 @@
             if (index >= 0)
                 _collaborations[index] = updated;
             _isSuccess = true;
+            _message = successMessage;
             State = CollaborationsPageState.Loaded;
         }
         catch (InvalidOperationException ex)

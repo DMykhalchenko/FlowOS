@@ -108,8 +108,15 @@
                        what ends is the collaboration, not the row. Offered only when a LIVE (Active|Paused)
                        collaboration is actually there to end, so this is never a key that would be refused
                        (#2520). A `cancel` glyph, not `close`: this terminates a relation, it does not remove
-                       a row. *@
-                    else if (LiveCollaborationFor(instructor) is not null)
+                       a row.
+
+                       AND only to someone who can actually act as the studio. This folder's default policy
+                       is the WIDER `PractitionerOrHost` (#4376), and a studio's own Teacher carries the
+                       tenant claim without the Host role — so they render this roster, and without this
+                       first condition they would see the key on every colleague's row and be refused by the
+                       aggregate on every click. `CollaborationPartyResolver` grants the tenant identity only
+                       alongside Host, which is exactly the question being asked here. *@
+                    else if (_actingAs.TenantId is not null && LiveCollaborationFor(instructor) is not null)
                     {
                         <button type="button" class="ins-end"
                                 aria-label="@Localizer["Instructors.EndCollaboration"]"
@@ -199,6 +206,10 @@
     private IReadOnlyList<FlowSelectOption> _endReasonOptions =>
         [.. StudioCollaborationEndReasons.All.Select(code => new FlowSelectOption(code, Localizer[$"Instructors.EndReason.{code}"]))];
 
+    // The party THIS viewer can act as, resolved once from their own claims exactly as the HTTP endpoint
+    // resolves it — so what the page offers and what the aggregate will accept cannot drift apart.
+    private CollaborationParty _actingAs;
+
     private Guid? LiveCollaborationFor(StudioInstructorDto instructor) =>
         instructor.LinkedActorId is { } actorId && _liveCollaborations.TryGetValue(actorId, out var id)
             ? id
@@ -216,6 +227,7 @@
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+        _actingAs = CollaborationPartyResolver.From(user);
     }
 
     private async Task LoadAsync()
@@ -284,7 +296,7 @@
 
     private async Task ConfirmEndAsync()
     {
-        if (_pendingEnd is null || AuthState is null) return;
+        if (_pendingEnd is null) return;
         if (LiveCollaborationFor(_pendingEnd) is not { } collaborationId) return;
         if (string.IsNullOrWhiteSpace(_endReason)) return;
 
@@ -292,11 +304,10 @@
         _endError = null;
         try
         {
-            // The acting party is this viewer's OWN claims — the aggregate decides whether that makes them
-            // the studio, and refuses a caller who is neither party (studio_collaboration.not_a_party).
-            var actingAs = CollaborationPartyResolver.From((await AuthState).User);
+            // The aggregate re-decides who this caller is from the same identities the affordance was
+            // gated on; the page never asserts a party, it only declines to offer one it does not hold.
             await Collaborations.EndAsync(
-                CollaborationId.From(collaborationId), _endReason!, actingAs, CancellationToken.None);
+                CollaborationId.From(collaborationId), _endReason!, _actingAs, CancellationToken.None);
 
             if (_pendingEnd.LinkedActorId is { } endedActorId)
                 _liveCollaborations.Remove(endedActorId);

@@ -350,15 +350,33 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         });
     }
 
+    // This folder's default policy is the WIDER PractitionerOrHost (#4376), and a studio's own Teacher
+    // carries the tenant claim without the Host role — so they render this roster. The aggregate would
+    // refuse their end (they are neither party to a COLLEAGUE's collaboration), and a key that would be
+    // refused must not be offered (#2520).
+    [Fact]
+    public void A_Teacher_Without_The_Host_Role_Is_Offered_No_End_Affordance()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Colleague", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId, FlowOSRoles.Teacher);
+
+        // The positive half: the roster itself rendered, so the absence below is about the affordance.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-name")));
+        Assert.Empty(cut.FindAll(".ins-end"));
+    }
+
     private static CollaborationDto Collaboration(Guid id, Guid actorId) =>
         new(id, Guid.NewGuid(), actorId, Guid.NewGuid(), nameof(CollaborationStatus.Active), false);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string role = FlowOSRoles.Host)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.Name, "Host"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(ClaimTypes.Name, role),
+            new Claim(ClaimTypes.Role, role),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

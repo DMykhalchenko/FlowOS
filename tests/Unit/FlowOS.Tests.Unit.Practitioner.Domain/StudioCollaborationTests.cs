@@ -324,6 +324,20 @@ public sealed class StudioCollaborationTests
         Assert.Equal("studio_collaboration.not_a_party", ex.Message);
     }
 
+    // #5505 — Unknown is reserved for an outbox row written before EndedBy existed; the domain never
+    // produces it, and an ordinal enum's 0 is what a missing JSON member deserializes to.
+    [Fact]
+    public void End_NeverRecordsUnknown()
+    {
+        var collab = CreateActiveCollaboration();
+
+        collab.End("studio.closed", AsStudio);
+
+        var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationEnded>());
+        Assert.NotEqual(CollaborationPartyRole.Unknown, evt.EndedBy);
+        Assert.Equal(0, (int)CollaborationPartyRole.Unknown);
+    }
+
     // One person can hold both identities — a practitioner who also hosts the studio. They end as the
     // practitioner, the identity the collaboration is about.
     [Fact]
