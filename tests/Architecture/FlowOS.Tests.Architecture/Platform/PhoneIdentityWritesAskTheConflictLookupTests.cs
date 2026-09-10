@@ -23,29 +23,49 @@ namespace FlowOS.Tests.Architecture.Platform;
 /// <para>Read at SOURCE level, deliberately, and not by reflecting over compiled IL: every door here is
 /// <c>async</c>, so each one's body is a compiler-generated state machine and a call from it is not a
 /// call from the method that declares it. An existing guard in this repo was found blind to exactly
-/// that. The instrument is shown able to answer "no" by
-/// <see cref="TheScanner_FindsAWriteThatSkipsTheLookup"/>, which feeds it a door that IS wrong.</para>
+/// that. The instrument is shown able to answer "no" by <see cref="TheGuard_NamesADoorThatIsWrong"/>,
+/// which drives the real decision — not a re-implementation of it — with doors that ARE wrong.</para>
 ///
-/// <para>Matched on the WRITE — <c>PhoneNumberConfirmed = true</c>, <c>CreatePlatformUser</c>,
-/// <c>CreateTenantUser</c> — never on a handler's name, which drifts the first time a door is renamed.
-/// Both factories key the new account by the phone (<c>UserName = phone.Value</c>), so every call to
-/// either one creates a phone-keyed account; there is no narrower subset to match.</para>
+/// <para>Matched on the WRITE — an assignment to <c>PhoneNumberConfirmed</c>, or a call to
+/// <c>CreatePlatformUser</c>/<c>CreateTenantUser</c> — never on a handler's name, which drifts the first
+/// time a door is renamed. Both factories key the new account by the phone
+/// (<c>UserName = phone.Value</c>), so every call to either one creates a phone-keyed account.</para>
+///
+/// <para>Everything below reads MASKED source, in which comments and string literals have been blanked
+/// in place. That is one instrument rather than two: a comment naming the lookup used to satisfy this
+/// guard, and <c>TelegramSignInRegistration</c> and <c>AccountEndpoints</c> both carry such a comment
+/// ahead of their real call — so deleting the call and leaving the prose would have gone green on the
+/// exact defect this exists to catch.</para>
 /// </summary>
 public sealed class PhoneIdentityWritesAskTheConflictLookupTests
 {
     private const string Lookup = "AccountPhoneConflictLookup";
 
-    /// The write, not the writer. `PhoneNumberConfirmed = true` is the confirmation half;
-    /// CreatePlatformUser/CreateTenantUser are the creation half — both factories key the account by
-    /// the number, so either call is a phone-keyed account coming into existence.
+    /// <summary>The write, not the writer.</summary>
+    /// <remarks>
+    /// Any assignment to <c>PhoneNumberConfirmed</c> except the literal <c>false</c>, rather than only
+    /// <c>= true</c>: <c>= confirmed</c> and <c>= code is not null</c> reach the same state by a route a
+    /// reviewer would not think to look for. <c>== </c>/<c>!=</c> are comparisons and are not matched.
+    /// <c>SetProperty</c> covers the EF bulk-update spelling, which touches no entity instance at all.
+    /// </remarks>
     private static readonly Regex PhoneIdentityWrite = new(
-        @"\bPhoneNumberConfirmed\s*=\s*true|\bCreate(Platform|Tenant)User\s*\(",
+        // (?>\s*) is ATOMIC on purpose: a backtracking \s* lets the engine give the whitespace back and
+        // satisfy (?!false) against the space itself, so `= false` matched — the negative lookahead read
+        // as working while excluding nothing.
+        @"\bPhoneNumberConfirmed\s*=(?!=)(?>\s*)(?!false\b)"
+        + @"|\bCreate(Platform|Tenant)User\s*\("
+        + @"|\bSetProperty\s*\([^)]*\bPhoneNumberConfirmed\b",
         RegexOptions.Compiled);
 
     /// Where the two factories are DECLARED. A declaration is not a door — it is the shape every door
-    /// uses — and the object initialisers inside it name the very properties this guard matches.
+    /// uses. Narrowed to the signature lines themselves rather than the whole file, so a
+    /// <c>PhoneNumberConfirmed</c> write added to the entity later is still guarded; held to that by
+    /// <see cref="TheFactoryExemption_CoversTheDeclarationsAndNothingElse"/>.
     private const string FactoryDeclarationFile =
         "src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs";
+
+    private static readonly Regex FactoryDeclaration =
+        new(@"^\s*public\s+static\s+FlowOSUser\s+Create(Platform|Tenant)User\s*\(", RegexOptions.Compiled);
 
     /// <summary>
     /// Whole trees whose writes are exempt, each with the reason. Kept narrow on purpose: an exemption
@@ -80,7 +100,8 @@ public sealed class PhoneIdentityWritesAskTheConflictLookupTests
             + "reached from HandleForgotPasswordPhoneConfirm and HandleCompletePhoneSignupConfirm — asks the "
             + "lookup, but AFTER this write, which is why the callers can refuse the sign-in and still leave "
             + "the split behind. Moving the question into this service is #5557's scope, not #5556's; the "
-            + "entry exists so the gap is declared rather than silent."),
+            + "entry exists so the gap is declared rather than silent. Delete it with #5557's fix — "
+            + "EveryDeclaredException_StillAppearsExactlyAsDeclared fails until somebody does."),
     };
 
     /// <summary>
@@ -95,30 +116,9 @@ public sealed class PhoneIdentityWritesAskTheConflictLookupTests
     [Fact]
     public void EveryPhoneIdentityWrite_AsksTheCanonicalLookupFirst()
     {
-        var violations = new List<string>();
-
-        foreach (var (relative, source) in ScannedSources())
-        {
-            foreach (var write in WritesIn(source))
-            {
-                if (IsExempt(relative, source, write))
-                    continue;
-
-                var member = EnclosingMember(source, write.Index);
-                var lookup = member.Body.IndexOf(Lookup, StringComparison.Ordinal);
-                var writeInMember = write.Index - member.BodyStart;
-
-                if (lookup >= 0 && lookup < writeInMember)
-                    continue;
-
-                var why = lookup < 0
-                    ? $"never asks {Lookup}"
-                    : $"asks {Lookup} only AFTER the write";
-
-                violations.Add($"{relative}:{LineOf(source, write.Index)} in {member.Name}: "
-                    + $"`{write.Text}` — the member {why}.");
-            }
-        }
+        var violations = ScannedSources()
+            .SelectMany(s => ViolationsIn(s.Relative, s.Source))
+            .ToList();
 
         Assert.True(violations.Count == 0,
             $"A door writes a phone identity without first asking {Lookup}. That lookup is the one "
@@ -131,16 +131,16 @@ public sealed class PhoneIdentityWritesAskTheConflictLookupTests
     }
 
     /// <summary>
-    /// The instrument shown able to answer NO. Every assertion above is an ABSENCE of findings, which
-    /// is what a scanner that reads nothing, splits members wrongly, or matches no write also produces —
-    /// so this feeds it a door that IS wrong and requires it to be named.
+    /// The instrument shown able to answer NO — driving the REAL decision, not a copy of it.
     /// </summary>
     /// <remarks>
-    /// The fixture is the real shape of all three misses: the door asks FindByNameAsync, which cannot
-    /// see an email-keyed holder, and writes anyway. The third case pins ORDER specifically, because a
-    /// present-but-late lookup is the one failure a "does the member mention it" check would pass.
+    /// Every assertion in the rule above is an ABSENCE of findings, which is also what a scanner that
+    /// read nothing, matched no write, or exempted too much would produce. These cases go through
+    /// <see cref="ViolationsIn"/> itself — exemptions included — so an <c>ExemptPaths</c> entry that grew
+    /// to swallow a real door would fail here rather than quietly turning the rule green.
     /// </remarks>
     [Theory]
+    // The shape of all three misses: the narrow lookup, which cannot see an email-keyed holder.
     [InlineData(@"
 public sealed class Door
 {
@@ -151,6 +151,7 @@ public sealed class Door
         return true;
     }
 }", "never asks")]
+    // Creation, rather than confirmation, of a phone-keyed account.
     [InlineData(@"
 public sealed class Door
 {
@@ -161,6 +162,7 @@ public sealed class Door
         return true;
     }
 }", "never asks")]
+    // ORDER. The one failure a "does the member mention it" check would pass — and the shape #5557 is.
     [InlineData(@"
 public sealed class Door
 {
@@ -170,26 +172,71 @@ public sealed class Door
         var late = await AccountPhoneConflictLookup.FindAsync(_userManager, phone, null, default);
         return late is null;
     }
-}", "only AFTER")]
-    public void TheScanner_FindsAWriteThatSkipsTheLookup(string door, string expected)
+}", "AFTER the write")]
+    // PROSE naming the lookup is not asking it. Two real doors carry such a comment ahead of their real
+    // call, so a body read raw would go green on a door whose call had been deleted.
+    [InlineData(@"
+public sealed class Door
+{
+    public async Task<bool> ConfirmAsync(AccountPhoneKey phone)
     {
-        var writes = WritesIn(door);
+        // TODO: ask AccountPhoneConflictLookup here before writing.
+        user.PhoneNumberConfirmed = true;
+        return true;
+    }
+}", "never asks")]
+    // A NEIGHBOURING member's lookup protects nothing — the #5552 misreading, in miniature.
+    [InlineData(@"
+public sealed class Door
+{
+    public async Task<bool> GuardedAsync(AccountPhoneKey phone)
+    {
+        var held = await AccountPhoneConflictLookup.FindAsync(_userManager, phone, null, default);
+        return held is null;
+    }
 
-        var write = Assert.Single(writes);
-        var member = EnclosingMember(door, write.Index);
-        var lookup = member.Body.IndexOf(Lookup, StringComparison.Ordinal);
+    public async Task<bool> ConfirmAsync(AccountPhoneKey phone)
+    {
+        user.PhoneNumberConfirmed = true;
+        return true;
+    }
+}", "never asks")]
+    // Not only `= true`. The same state, spelled so a reviewer would not look for it.
+    [InlineData(@"
+public sealed class Door
+{
+    public async Task<bool> ConfirmAsync(AccountPhoneKey phone, bool proven)
+    {
+        user.PhoneNumberConfirmed = proven;
+        return true;
+    }
+}", "never asks")]
+    // An expression-bodied member has NO block of its own. Resolving it to the class body would let any
+    // other door's lookup in the same file satisfy it — the file-scope failure this guard rejects.
+    [InlineData(@"
+public sealed class Door
+{
+    public async Task<bool> GuardedAsync(AccountPhoneKey phone)
+    {
+        var held = await AccountPhoneConflictLookup.FindAsync(_userManager, phone, null, default);
+        return held is null;
+    }
 
-        Assert.Contains("Async(", member.Name, StringComparison.Ordinal);
-        Assert.False(lookup >= 0 && lookup < write.Index - member.BodyStart,
-            $"the scanner accepted a door that {expected} the lookup");
+    private static FlowOSUser NewHolder(AccountPhoneKey phone) => FlowOSUser.CreatePlatformUser(phone);
+}", "never asks")]
+    public void TheGuard_NamesADoorThatIsWrong(string door, string expected)
+    {
+        var violations = ViolationsIn("src/Web/FlowOS.Web/Account/UnexemptedDoor.cs", door);
+
+        var violation = Assert.Single(violations);
+        Assert.Contains(expected, violation, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// The instrument shown able to answer YES for the right reason — a door whose lookup precedes the
-    /// write must pass, and the member must be the one that contains BOTH.
+    /// The instrument shown able to answer YES for the right reason — and only for it.
     /// </summary>
     [Fact]
-    public void TheScanner_AcceptsADoorThatAsksFirst()
+    public void TheGuard_AcceptsADoorThatAsksFirst()
     {
         const string door = @"
 public sealed class Door
@@ -207,13 +254,79 @@ public sealed class Door
     }
 }";
 
-        var write = Assert.Single(WritesIn(door));
-        var member = EnclosingMember(door, write.Index);
-        var lookup = member.Body.IndexOf(Lookup, StringComparison.Ordinal);
+        Assert.Empty(ViolationsIn("src/Web/FlowOS.Web/Account/GuardedDoor.cs", door));
 
-        Assert.Contains("ConfirmAsync(", member.Name, StringComparison.Ordinal);
-        Assert.DoesNotContain("Untouched", member.Body, StringComparison.Ordinal);
-        Assert.True(lookup >= 0 && lookup < write.Index - member.BodyStart);
+        // A comparison is not a write, so a file that only READS the flag must produce no finding — the
+        // control on the write pattern itself.
+        Assert.Empty(ViolationsIn("src/Web/FlowOS.Web/Account/Reader.cs", @"
+public sealed class Reader
+{
+    public bool IsProven(FlowOSUser user) => user.PhoneNumberConfirmed == true && user.PhoneNumber is not null;
+
+    public void Clear(FlowOSUser user) => user.PhoneNumberConfirmed = false;
+}"));
+    }
+
+    /// <summary>
+    /// The exemptions shown to be SCOPED — the same wrong door is a finding outside an exempt tree and
+    /// silent inside it, so neither answer is coming from somewhere else.
+    /// </summary>
+    [Fact]
+    public void TheExemptions_ApplyOnlyWhereTheyAreDeclared()
+    {
+        const string seeder = @"
+public sealed class Scenario
+{
+    public void Seed(string email) => _users.Add(FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email));
+}";
+
+        Assert.Empty(ViolationsIn("src/Web/FlowOS.Web/Seeding/DemoScenario.cs", seeder));
+        Assert.Single(ViolationsIn("src/Web/FlowOS.Web/Account/DemoScenario.cs", seeder));
+    }
+
+    /// <summary>
+    /// The masker shown to survive the literals that would silently desync every member boundary after
+    /// them — a raw string full of braces, and a verbatim string carrying a doubled quote.
+    /// </summary>
+    /// <remarks>
+    /// Latent rather than hypothetical: src/ already carries raw string literals, and read as ordinary
+    /// strings they terminate on their own second quote, so every brace inside is counted as a block. A
+    /// door file gaining one would shift member resolution for everything below it — flagging prose and
+    /// clearing real writes, both without a sound.
+    /// </remarks>
+    [Fact]
+    public void TheMasker_SurvivesRawAndVerbatimLiterals()
+    {
+        const string door = @"
+public sealed class Door
+{
+    private const string Payload = """"""
+        { ""shape"": { ""nested"": true } }
+        """""";
+
+    private const string Path = @""C:\""""odd"""" {"";
+
+    public async Task<bool> GuardedAsync(AccountPhoneKey phone)
+    {
+        var held = await AccountPhoneConflictLookup.FindAsync(_userManager, phone, null, default);
+        if (held is not null)
+            return false;
+
+        user.PhoneNumberConfirmed = true;
+        return true;
+    }
+
+    public async Task<bool> UnguardedAsync(AccountPhoneKey phone)
+    {
+        user.PhoneNumberConfirmed = true;
+        return true;
+    }
+}";
+
+        // Braces inside the literals were not counted, so the two members stayed distinct: the guarded
+        // one is silent and the unguarded one is named. A desynced brace map loses that distinction.
+        var violation = Assert.Single(ViolationsIn("src/Web/FlowOS.Web/Account/LiteralDoor.cs", door));
+        Assert.Contains("UnguardedAsync", violation, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -237,12 +350,33 @@ public sealed class Door
                  })
         {
             Assert.True(sources.ContainsKey(door), $"the sweep never read {door}");
-            Assert.NotEmpty(WritesIn(sources[door]));
+            Assert.NotEmpty(WritesIn(Masked(sources[door])));
         }
+    }
 
-        // The factory declaration is skipped as a declaration, not missed as a file.
-        Assert.True(sources.ContainsKey(FactoryDeclarationFile));
-        Assert.NotEmpty(WritesIn(sources[FactoryDeclarationFile]));
+    /// <summary>
+    /// The factory exemption covers the two DECLARATIONS and nothing else in that file, so a write added
+    /// to the entity later is guarded like any other.
+    /// </summary>
+    [Fact]
+    public void TheFactoryExemption_CoversTheDeclarationsAndNothingElse()
+    {
+        var source = ScannedSources().Single(s => s.Relative == FactoryDeclarationFile).Source;
+        var masked = Masked(source);
+
+        var writes = WritesIn(masked);
+        Assert.Equal(2, writes.Count);
+        Assert.All(writes, w => Assert.Matches(FactoryDeclaration, LineTextAt(source, w.Index)));
+        Assert.Empty(ViolationsIn(FactoryDeclarationFile, source));
+
+        // And a write that is NOT a declaration in that same file is still a finding.
+        Assert.Single(ViolationsIn(FactoryDeclarationFile, @"
+public sealed class FlowOSUser
+{
+    public static FlowOSUser CreatePlatformUser(AccountPhoneKey phone) => new() { UserName = phone.Value };
+
+    public void Prove() => PhoneNumberConfirmed = true;
+}"));
     }
 
     /// <summary>
@@ -250,6 +384,10 @@ public sealed class Door
     /// by a number nobody owns. This holds the exemption to that property, so a seeder that ever keys an
     /// account by a real number is flagged despite living in an exempt tree.
     /// </summary>
+    /// <remarks>
+    /// Read over the enclosing STATEMENT rather than the write's own line: every seeding call fits on one
+    /// line today, and pinning that would red main the first time a formatter wrapped one.
+    /// </remarks>
     [Fact]
     public void EveryExemptWrite_BuildsItsNumberFromSeedPhones()
     {
@@ -260,12 +398,14 @@ public sealed class Door
             if (!ExemptPaths.Any(e => relative.StartsWith(e.PathPrefix, StringComparison.Ordinal)))
                 continue;
 
-            foreach (var write in WritesIn(source))
+            var masked = Masked(source);
+
+            foreach (var write in WritesIn(masked))
             {
-                if (write.Text.Contains("SeedPhones.", StringComparison.Ordinal))
+                if (StatementAround(masked, write.Index).Contains("SeedPhones.", StringComparison.Ordinal))
                     continue;
 
-                offenders.Add($"{relative}:{LineOf(source, write.Index)}: `{write.Text}`");
+                offenders.Add($"{relative}:{LineOf(source, write.Index)}: `{LineTextAt(source, write.Index)}`");
             }
         }
 
@@ -297,7 +437,7 @@ public sealed class Door
             Assert.True(found == occurrences,
                 $"{file} contains {found} occurrence(s) of \"{write}\", not the {occurrences} declared. "
                 + "If the write moved or was reworded, re-read whether it still needs no lookup before "
-                + "re-declaring it.");
+                + "re-declaring it; if it was FIXED, delete the entry rather than re-pinning it.");
 
             Assert.True(PhoneIdentityWrite.IsMatch(write),
                 $"Declared exception \"{write}\" in {file} is not a write this guard would flag — a "
@@ -315,9 +455,40 @@ public sealed class Door
         }
     }
 
+    /// <summary>
+    /// The one decision, used by the rule and driven by every control above. Nothing re-implements it.
+    /// </summary>
+    private static List<string> ViolationsIn(string relative, string source)
+    {
+        var masked = Masked(source);
+        var violations = new List<string>();
+
+        foreach (var write in WritesIn(masked))
+        {
+            if (IsExempt(relative, source, write))
+                continue;
+
+            var member = EnclosingMember(masked, write.Index);
+            var lookup = member.Body.IndexOf(Lookup, StringComparison.Ordinal);
+            var writeInMember = write.Index - member.BodyStart;
+
+            if (lookup >= 0 && lookup < writeInMember)
+                continue;
+
+            var why = lookup < 0
+                ? $"never asks {Lookup}"
+                : $"asks {Lookup} only AFTER the write";
+
+            violations.Add($"{relative}:{LineOf(source, write.Index)} in {member.Name}: "
+                + $"`{LineTextAt(source, write.Index)}` — the member {why}.");
+        }
+
+        return violations;
+    }
+
     private static bool IsExempt(string relative, string source, Write write)
     {
-        if (relative == FactoryDeclarationFile)
+        if (relative == FactoryDeclarationFile && FactoryDeclaration.IsMatch(LineTextAt(source, write.Index)))
             return true;
 
         if (ExemptPaths.Any(e => relative.StartsWith(e.PathPrefix, StringComparison.Ordinal)))
@@ -327,159 +498,203 @@ public sealed class Door
             e.File == relative && e.Write == LineTextAt(source, write.Index));
     }
 
-    private readonly record struct Write(int Index, string Text);
+    private readonly record struct Write(int Index);
 
-    private static List<Write> WritesIn(string source)
-    {
-        var writes = new List<Write>();
-
-        foreach (Match match in PhoneIdentityWrite.Matches(source))
-        {
-            // Prose about a write is not one. This guard scans code, not the comments that describe it —
-            // and these files carry a great deal of the latter.
-            if (InCommentOrString(source, match.Index))
-                continue;
-
-            writes.Add(new Write(match.Index, LineTextAt(source, match.Index)));
-        }
-
-        return writes;
-    }
+    private static List<Write> WritesIn(string masked) =>
+        PhoneIdentityWrite.Matches(masked).Select(m => new Write(m.Index)).ToList();
 
     private sealed record Member(string Name, int BodyStart, string Body);
 
-    /// The block that owns an index, at MEMBER depth — the type body's immediate child. Anything deeper
-    /// (an if, a lambda, a local function) resolves to the member that encloses it, which is the scope a
-    /// reader of the door would call "this door".
-    private static Member EnclosingMember(string source, int index)
+    /// The block that owns an index, at MEMBER depth — the enclosing type's immediate child. Anything
+    /// deeper (an if, a lambda, a local function) resolves to the member that encloses it, which is the
+    /// scope a reader of the door would call "this door".
+    private static Member EnclosingMember(string masked, int index)
     {
-        var owning = BlocksOf(source)
+        var owning = BlocksOf(masked)
             .Where(b => b.Open < index && index < b.Close)
             .OrderBy(b => b.Depth)
             .ToList();
 
-        if (owning.Count == 0)
-            return new Member("<file>", 0, source);
-
         // Anchored on the enclosing TYPE rather than on a fixed depth, so a block-scoped namespace, a
-        // nested type or a file-scoped one all resolve the same way. The member is that type's
-        // immediate child; everything deeper belongs to it.
-        var type = owning.LastOrDefault(b => TypeDeclaration.IsMatch(HeaderBefore(source, b.Open)));
-        var member = type is null
-            ? owning[^1]
-            : owning.FirstOrDefault(b => b.Depth == type.Depth + 1) ?? type;
+        // nested type and a file-scoped one all resolve the same way.
+        var type = owning.LastOrDefault(b => TypeDeclaration.IsMatch(HeaderBefore(masked, b.Open)));
+        var member = type is null ? null : owning.FirstOrDefault(b => b.Depth == type.Depth + 1);
 
-        return new Member(HeaderBefore(source, member.Open), member.Open, source[member.Open..member.Close]);
+        if (member is not null)
+            return new Member(HeaderBefore(masked, member.Open), member.Open, masked[member.Open..member.Close]);
+
+        // No block of its own — an expression-bodied member or a field initialiser. Its scope is the
+        // STATEMENT, never the type body: falling back to the type would let any other door's lookup in
+        // the same file satisfy this write, which is precisely the file-scope reading this guard rejects.
+        var (start, end) = StatementBounds(masked, index);
+        return new Member(HeaderBefore(masked, start) is { Length: > 0 } h ? h : "<expression-bodied member>",
+            start, masked[start..end]);
     }
 
-    private static readonly Regex TypeDeclaration =
-        new(@"\b(class|record|struct|interface)\s+\w", RegexOptions.Compiled);
+    private static readonly Regex TypeDeclaration = new(
+        @"^(?:(?:public|private|protected|internal|sealed|abstract|static|partial|file|readonly|ref|unsafe|new)\s+)*"
+        + @"(class|record|struct|interface)\b",
+        RegexOptions.Compiled);
 
     private sealed record Block(int Open, int Close, int Depth);
 
-    /// Brace map, with comments and string literals skipped — a `{` inside a comment or a message
-    /// string would otherwise shift every member boundary after it.
-    private static List<Block> BlocksOf(string s)
+    private static List<Block> BlocksOf(string masked)
     {
         var blocks = new List<Block>();
         var open = new Stack<int>();
 
-        for (var i = 0; i < s.Length; i++)
+        for (var i = 0; i < masked.Length; i++)
         {
-            var c = s[i];
-
-            if (c == '/' && i + 1 < s.Length && s[i + 1] == '/')
-            {
-                i = s.IndexOf('\n', i);
-                if (i < 0) break;
-                continue;
-            }
-
-            if (c == '/' && i + 1 < s.Length && s[i + 1] == '*')
-            {
-                var end = s.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                i = end < 0 ? s.Length : end + 1;
-                continue;
-            }
-
-            if (c == '@' && i + 1 < s.Length && s[i + 1] == '"')
-            {
-                i = EndOfVerbatimString(s, i + 1);
-                continue;
-            }
-
-            if (c == '"' || c == '\'')
-            {
-                i = EndOfQuoted(s, i, c);
-                continue;
-            }
-
-            if (c == '{')
-            {
+            if (masked[i] == '{')
                 open.Push(i);
-            }
-            else if (c == '}' && open.Count > 0)
-            {
+            else if (masked[i] == '}' && open.Count > 0)
                 blocks.Add(new Block(open.Pop(), i, open.Count + 1));
-            }
         }
 
         return blocks;
     }
 
-    private static bool InCommentOrString(string s, int index)
+    /// <summary>
+    /// The source with every comment and string literal blanked in place — same length, same line
+    /// breaks, so every index and line number still refers to the original.
+    /// </summary>
+    /// <remarks>
+    /// One instrument for all three questions (where the braces are, where the writes are, where the
+    /// lookup is), because two heuristics disagreeing is how a guard goes green for the wrong reason.
+    /// Raw string literals are handled explicitly: read as ordinary strings they terminate immediately,
+    /// and every brace in the rest of the file then shifts by one — silently, in both directions.
+    /// </remarks>
+    private static string Masked(string source)
     {
-        var lineStart = s.LastIndexOf('\n', Math.Max(0, index - 1)) + 1;
-        var line = s[lineStart..index];
+        var buffer = source.ToCharArray();
 
-        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)
-            || line.TrimStart().StartsWith("///", StringComparison.Ordinal)
-            || line.TrimStart().StartsWith("*", StringComparison.Ordinal))
-            return true;
+        for (var i = 0; i < source.Length; i++)
+        {
+            var c = source[i];
 
-        var comment = line.IndexOf("//", StringComparison.Ordinal);
-        if (comment >= 0)
-            return true;
+            if (c == '/' && i + 1 < source.Length && source[i + 1] == '/')
+            {
+                var end = source.IndexOf('\n', i);
+                Blank(buffer, i, end < 0 ? source.Length : end);
+                i = end < 0 ? source.Length : end;
+                continue;
+            }
 
-        // An odd number of quotes before the match on its own line puts it inside a string literal.
-        return line.Count(ch => ch == '"') % 2 == 1;
+            if (c == '/' && i + 1 < source.Length && source[i + 1] == '*')
+            {
+                var end = source.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                var stop = end < 0 ? source.Length : end + 2;
+                Blank(buffer, i, stop);
+                i = stop - 1;
+                continue;
+            }
+
+            if (c == '\'')
+            {
+                var end = EndOfCharLiteral(source, i);
+                Blank(buffer, i, end);
+                i = end - 1;
+                continue;
+            }
+
+            // A string may be prefixed by any mix of $ and @ ($@"", @$"", $$""" …).
+            var j = i;
+            while (j < source.Length && (source[j] == '$' || source[j] == '@'))
+                j++;
+
+            if (j >= source.Length || source[j] != '"')
+                continue;
+
+            var verbatim = source[i..j].Contains('@');
+            var end2 = EndOfString(source, j, verbatim);
+            Blank(buffer, i, end2);
+            i = end2 - 1;
+        }
+
+        return new string(buffer);
     }
 
-    private static int EndOfQuoted(string s, int start, char quote)
+    /// Blanks [from, to) but keeps newlines, so line numbers survive a multi-line literal.
+    private static void Blank(char[] buffer, int from, int to)
     {
-        for (var i = start + 1; i < s.Length; i++)
+        for (var i = from; i < Math.Min(to, buffer.Length); i++)
+            if (buffer[i] != '\n')
+                buffer[i] = ' ';
+    }
+
+    /// Index just past the closing quote.
+    private static int EndOfString(string s, int quote, bool verbatim)
+    {
+        var fence = 0;
+        while (quote + fence < s.Length && s[quote + fence] == '"')
+            fence++;
+
+        if (fence >= 3)
         {
+            var closing = new string('"', fence);
+            var at = s.IndexOf(closing, quote + fence, StringComparison.Ordinal);
+            return at < 0 ? s.Length : at + fence;
+        }
+
+        if (fence == 2)
+            return quote + 2;
+
+        for (var i = quote + 1; i < s.Length; i++)
+        {
+            if (verbatim)
+            {
+                if (s[i] != '"') continue;
+                if (i + 1 < s.Length && s[i + 1] == '"') { i++; continue; }
+                return i + 1;
+            }
+
             if (s[i] == '\\') { i++; continue; }
-            if (s[i] == quote) return i;
-            if (s[i] == '\n') return i - 1;
+            if (s[i] == '"') return i + 1;
+            if (s[i] == '\n') return i;
         }
 
         return s.Length;
     }
 
-    private static int EndOfVerbatimString(string s, int quote)
+    private static int EndOfCharLiteral(string s, int quote)
     {
         for (var i = quote + 1; i < s.Length; i++)
         {
-            if (s[i] != '"') continue;
-            if (i + 1 < s.Length && s[i + 1] == '"') { i++; continue; }
-            return i;
+            if (s[i] == '\\') { i++; continue; }
+            if (s[i] == '\'') return i + 1;
+            if (s[i] == '\n') return i;
         }
 
         return s.Length;
     }
 
-    /// The declaration line(s) immediately before a member's body, collapsed to one line for a message.
-    private static string HeaderBefore(string s, int open)
+    private static (int Start, int End) StatementBounds(string masked, int index)
+    {
+        var start = index;
+        while (start > 0 && masked[start - 1] is not (';' or '{' or '}'))
+            start--;
+
+        var end = masked.IndexOf(';', index);
+        return (start, end < 0 ? masked.Length : end);
+    }
+
+    private static string StatementAround(string masked, int index)
+    {
+        var (start, end) = StatementBounds(masked, index);
+        return masked[start..end];
+    }
+
+    /// The declaration immediately before a block, collapsed to one line for a message.
+    private static string HeaderBefore(string masked, int open)
     {
         var from = open;
-        while (from > 0 && s[from - 1] is not (';' or '{' or '}'))
+        while (from > 0 && masked[from - 1] is not (';' or '{' or '}'))
             from--;
 
-        var header = string.Join(' ', s[from..open]
+        var header = string.Join(' ', masked[from..open]
             .Split('\n')
             .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith("//", StringComparison.Ordinal)));
+            .Where(l => l.Length > 0));
 
         return header.Length > 120 ? header[..120] + "…" : header;
     }
