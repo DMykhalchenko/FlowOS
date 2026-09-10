@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -58,6 +59,21 @@ public sealed class ActorPhoneVerification : IActorPhoneVerification
         if (user.PhoneNumberConfirmed && user.PhoneNumber == verifiedPhone)
             return true;
 
+        // A number that does not canonicalize cannot be asked about — both guards below are keyed, so
+        // falling through would write it CONFIRMED with no duplicate check at all, which is the one
+        // outcome this method must never produce. Unreachable through either caller today: both put the
+        // number into fully-international form first (TelegramVouchedPhone.ToInternational, #5149), and
+        // an international number always canonicalizes. That is a property of the callers, though, not
+        // of this method, and the guards must not be skippable by a third one.
+        if (!AccountPhoneKey.TryCreate(verifiedPhone, out var key))
+        {
+            _logger.LogWarning(
+                "Phone verification for actor {ActorId} vouched for a number that does not canonicalize "
+                + "to an account key; refusing to confirm it unchecked (#5552)",
+                actorId);
+            return false;
+        }
+
         // #5520 — refuse to write a number that is ANOTHER account's key. Without this the remarks above
         // are true and still insufficient: the evidence really is the sharer's, but "this number is mine"
         // and "this number is not already somebody's account key" are two claims, and Telegram vouches
@@ -66,14 +82,40 @@ public sealed class ActorPhoneVerification : IActorPhoneVerification
         // account has no password to fall back on. So the write would hand any sharer a way to lock the
         // rightful owner out of their only key. Refusing costs the sharer a support conversation;
         // allowing it costs somebody else their account.
-        if (AccountPhoneKey.TryCreate(verifiedPhone, out var key)
-            && await _userManager.FindByNameAsync(key.Value).ConfigureAwait(false) is { } keyed
+        if (await _userManager.FindByNameAsync(key.Value).ConfigureAwait(false) is { } keyed
             && keyed.Id != user.Id)
         {
             _logger.LogWarning(
                 "Phone verification for actor {ActorId} vouched for a number that is account "
                 + "{KeyedAccountId}'s own key; refusing to confirm it onto a second account (#5520)",
                 actorId, keyed.Id);
+            return false;
+        }
+
+        // #5552 — the lookup above sees only accounts KEYED by the number. An account created before
+        // #5135 keeps an email-shaped UserName while holding the number in PhoneNumber, so it is
+        // invisible there while holding the very number Telegram has just vouched for — and that is
+        // not the rare shape, it is the one prod carried (flowos-ops#1984: two accounts held one
+        // number confirmed, and sign-in by it resolved to the wrong one). AccountPhoneConflictLookup
+        // answers the question canonically, across every account rather than keyed ones, and every
+        // other write-door already asks it; this was the one that did not.
+        //
+        // Gated on CONFIRMED, unlike the key check above, and for the same reason the sign-in doors
+        // are: a key is a fact, but an unconfirmed PhoneNumber is only a claim somebody typed. Were a
+        // claim enough to refuse here, anyone could permanently block the rightful owner's Telegram
+        // verification by typing their number into an unrelated form first — and Telegram's evidence
+        // is precisely what outranks a typed claim.
+        var confirmedElsewhere = await AccountPhoneConflictLookup
+            .FindAsync(_userManager, key, excluding: user.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (confirmedElsewhere is { Confirmed: true })
+        {
+            _logger.LogWarning(
+                "Phone verification for actor {ActorId} vouched for a number account "
+                + "{HoldingAccountId} already holds CONFIRMED without being keyed by it; refusing to "
+                + "confirm it onto a second account (#5552)",
+                actorId, confirmedElsewhere.AccountId);
             return false;
         }
 

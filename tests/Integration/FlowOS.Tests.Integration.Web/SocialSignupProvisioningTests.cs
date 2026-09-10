@@ -554,6 +554,109 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
     }
 
     /// <summary>
+    /// #5552, found in review of the ActorPhoneVerification fix. The refusal above uses a PHONE-KEYED
+    /// existing account, which <c>FindByNameAsync</c> finds — so it passes over the shape that actually
+    /// reached production: an account created before #5135 keeps an email-shaped <c>UserName</c> while
+    /// holding the number in <c>PhoneNumber</c>, and is invisible to that lookup.
+    ///
+    /// Left unguarded, this door creates a SECOND account keyed by a number somebody already holds and
+    /// signs the person into the new, empty one — the confirmed split of flowos-ops#1984, manufactured
+    /// from a create path. Its sibling create door has asked <c>AccountPhoneConflictLookup</c> since
+    /// #5403; this one never did.
+    ///
+    /// BOTH phases are asserted, and the confirm one is the point: phase 1 only spends the SMS, and a
+    /// guard that stands only there is a courtesy, not an invariant — this is a separate POST and is
+    /// reachable without it. The confirm request deliberately carries a nonsense code, which is what
+    /// proves the refusal lands BEFORE the OTP is consumed.
+    /// </summary>
+    [Fact]
+    public async Task PhoneHeldByAnEmailKeyedAccount_IsRefusedAtBothPhases_AndCreatesNothing()
+    {
+        const string existingEmail = "legacy-phone-holder@flowos.local";
+        const string newEmail = "oauth-newcomer@flowos.local";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+            // Keyed by the number first, then renamed away from it — the only way to build the pre-#5135
+            // shape through Identity, and what makes this account invisible to FindByNameAsync while it
+            // still holds the number.
+            var existing = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(ValidPhone), existingEmail);
+            var created = await userManager.CreateAsync(existing);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+
+            existing.UserName = existingEmail;
+            existing.NormalizedUserName = existingEmail.ToUpperInvariant();
+            existing.PhoneNumberConfirmed = true;
+            var updated = await userManager.UpdateAsync(existing);
+            Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Description)));
+
+            // The control for the whole test: the narrow lookup really does miss this account, so the
+            // refusals below cannot be coming from the pre-existing guard.
+            Assert.Null(await userManager.FindByNameAsync(AccountPhoneKey.Create(ValidPhone).Value));
+        }
+
+        using var client = NewClient();
+
+        var sendRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+            ]),
+        };
+        sendRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        sendRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-legacy-holder");
+        sendRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, newEmail);
+        sendRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "OAuth Newcomer");
+
+        var sendResponse = await client.SendAsync(sendRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
+        var sendLocation = sendResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(sendLocation);
+        Assert.Contains("error=phone_held_by_another_sign_in", sendLocation);
+        Assert.Null(_factory.FakeSender.LastSentText);
+
+        var confirmRequest = new HttpRequestMessage(HttpMethod.Post, "/account/complete-phone-signup/confirm")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("PhoneNumber", ValidPhone),
+                new KeyValuePair<string, string>("Code", "000000"),
+                new KeyValuePair<string, string>("Email", string.Empty),
+                new KeyValuePair<string, string>("ReturnUrl", "/feed"),
+                new KeyValuePair<string, string>("FullName", "OAuth Newcomer"),
+            ]),
+        };
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Google");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "google-key-legacy-holder");
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.EmailHeader, newEmail);
+        confirmRequest.Headers.Add(FakeExternalAuthHandler.NameHeader, "OAuth Newcomer");
+
+        var confirmResponse = await client.SendAsync(confirmRequest);
+
+        Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
+        var confirmLocation = confirmResponse.Headers.Location?.OriginalString;
+        Assert.NotNull(confirmLocation);
+
+        // NOT otp_incorrect — that would mean the door spent the code before asking the question.
+        Assert.Contains("error=phone_held_by_another_sign_in", confirmLocation);
+
+        using var after = _factory.Services.CreateScope();
+        var users = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        Assert.Null(await users.FindByEmailAsync(newEmail));
+
+        // The account that already held the number was not touched on the way past.
+        var untouched = await users.FindByEmailAsync(existingEmail);
+        Assert.NotNull(untouched);
+        Assert.Equal(existingEmail, untouched!.UserName);
+    }
+
+    /// <summary>
     /// #5205. A provider that sends no name claim (Facebook today, Google depending on scopes) used to
     /// leave the endpoint falling back to <c>?? email</c>, and since <c>StudentProfile.Provision</c>
     /// refuses an empty display name that fallback was the only way the flow could finish — so the
