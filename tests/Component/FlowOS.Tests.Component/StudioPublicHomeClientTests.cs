@@ -208,6 +208,93 @@ public sealed class StudioPublicHomeClientTests
         Assert.Null(second.AvatarUrl);
     }
 
+    // #5537 — a LINKED teacher's face is the PERSON'S (#2681 «одне обличчя»), and this client had no
+    // source for it: it passed StudioInstructor.AvatarUrl straight through, which is the photo a studio
+    // uploads by hand for a PLACEHOLDER (#3336). All four rows live in ONE harness so no outcome here can
+    // be explained by a fixture that never built the other kind of teacher.
+    //
+    //   linked + own face          -> the person's, and it OUTRANKS the tenant-side copy
+    //   linked + no own face       -> the tenant-side copy still shows (control: the fallback survived)
+    //   unlinked + tenant-side     -> unchanged (control: the placeholder path is untouched)
+    //   unlinked + nothing         -> null, i.e. the generated initial disc (control: null is reachable)
+    [Fact]
+    public async Task LinkedTeachers_ShowThePersonsOwnFace_AndPlaceholdersKeepTheirUploadedOne()
+    {
+        var tenant = ActiveTenant();
+
+        var linkedWithFace = StudioInstructor.Create(tenant.Id, "Маргарита", "/media/tenant-side-copy.jpg");
+        var faceOwner = new PlatformActorId(Guid.NewGuid());
+        linkedWithFace.LinkActor(faceOwner);
+
+        var linkedWithoutFace = StudioInstructor.Create(tenant.Id, "Ірина", "/media/iryna-by-the-studio.jpg");
+        linkedWithoutFace.LinkActor(new PlatformActorId(Guid.NewGuid()));
+
+        var placeholderWithPhoto = StudioInstructor.Create(tenant.Id, "Олена", "/media/olena.jpg");
+        var placeholderWithout = StudioInstructor.Create(tenant.Id, "Ганна");
+
+        using var harness = Build(
+            tenant,
+            roster: [linkedWithFace, linkedWithoutFace, placeholderWithPhoto, placeholderWithout],
+            personAvatars: new Dictionary<Guid, string> { [faceOwner.Value] = "person-owned-ref" });
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(4, page.Teachers.Count);
+
+        // The defect this issue is about: before #5537 this row carried the tenant-side copy, and if the
+        // studio had never uploaded one it carried nothing at all while /p/{slug} showed the face.
+        Assert.Equal("/media/person-owned-ref", page.Teachers[0].AvatarUrl);
+
+        Assert.Equal("/media/iryna-by-the-studio.jpg", page.Teachers[1].AvatarUrl);
+        Assert.Equal("/media/olena.jpg", page.Teachers[2].AvatarUrl);
+        Assert.Null(page.Teachers[3].AvatarUrl);
+    }
+
+    // The person-avatar seam is asked ONCE for every linked actor, not once per row — GetManyAsync exists
+    // for exactly this (#2681), and a per-row lookup here would be one query per teacher on an anonymous
+    // page. Asserted on the call, because a correct-looking result is reachable either way.
+    [Fact]
+    public async Task ThePersonAvatarSeam_IsAskedOncePerPage_ForEveryLinkedActorAtOnce()
+    {
+        var tenant = ActiveTenant();
+        var first = StudioInstructor.Create(tenant.Id, "Маргарита");
+        var firstActor = new PlatformActorId(Guid.NewGuid());
+        first.LinkActor(firstActor);
+        var second = StudioInstructor.Create(tenant.Id, "Ірина");
+        var secondActor = new PlatformActorId(Guid.NewGuid());
+        second.LinkActor(secondActor);
+        var placeholder = StudioInstructor.Create(tenant.Id, "Олена");
+
+        using var harness = Build(tenant, roster: [first, second, placeholder]);
+
+        await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        await harness.PersonAvatars.Received(1).GetManyAsync(
+            Arg.Is<IReadOnlyCollection<PlatformActorId>>(ids =>
+                ids.Count == 2 && ids.Contains(firstActor) && ids.Contains(secondActor)),
+            Arg.Any<CancellationToken>());
+    }
+
+    // A roster of nothing but placeholders must not reach the seam at all: there is no actor to ask about,
+    // and a call with an empty list is a round-trip bought for nothing.
+    [Fact]
+    public async Task ThePersonAvatarSeam_IsNotAskedAtAll_WhenNoTeacherIsLinked()
+    {
+        var tenant = ActiveTenant();
+        var placeholder = StudioInstructor.Create(tenant.Id, "Олена", "/media/olena.jpg");
+
+        using var harness = Build(tenant, roster: [placeholder]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        // The control for the negative: the row still resolved, so "never asked" cannot be explained by a
+        // client that returned nothing.
+        Assert.Equal("/media/olena.jpg", Assert.Single(page!.Teachers).AvatarUrl);
+        await harness.PersonAvatars.DidNotReceiveWithAnyArgs()
+            .GetManyAsync(default!, default);
+    }
+
     // #3728 — a teacher linked to an ACTIVE practitioner profile carries its slug, so the page can link
     // to `/p/{slug}`. Three rows in one harness so "no slug" cannot be explained by a fixture that never
     // built a linked teacher at all — the unlinked and Draft rows are the controls.
@@ -400,7 +487,11 @@ public sealed class StudioPublicHomeClientTests
         IReadOnlyDictionary<Guid, int>? confirmed = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
         IReadOnlyList<MembershipPlan>? plans = null,
-        IReadOnlyList<Hall>? halls = null) => new(tenant, slots, roster, confirmed, profiles, plans, halls);
+        IReadOnlyList<Hall>? halls = null,
+        // #5537 — the faces the PEOPLE behind linked instructors own (actor id -> media ref). Defaults
+        // to empty, which is the pre-#5537 world: no linked teacher has a face of their own.
+        IReadOnlyDictionary<Guid, string>? personAvatars = null)
+        => new(tenant, slots, roster, confirmed, profiles, plans, halls, personAvatars);
 
     // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
     // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
@@ -411,6 +502,7 @@ public sealed class StudioPublicHomeClientTests
 
         public StudioPublicHomeClient Client { get; }
         public ITenantRepository Tenants { get; }
+        public FlowOS.Web.Profile.IPersonAvatarClient PersonAvatars { get; }
         public DateTimeOffset? WindowFrom { get; private set; }
         public DateTimeOffset? WindowTo { get; private set; }
         public List<TenantId> CountedForTenants { get; } = [];
@@ -422,7 +514,8 @@ public sealed class StudioPublicHomeClientTests
             IReadOnlyDictionary<Guid, int>? confirmed,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
             IReadOnlyList<MembershipPlan>? plans,
-            IReadOnlyList<Hall>? halls)
+            IReadOnlyList<Hall>? halls,
+            IReadOnlyDictionary<Guid, string>? personAvatars)
         {
             Tenants = Substitute.For<ITenantRepository>();
             Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -457,6 +550,23 @@ public sealed class StudioPublicHomeClientTests
                         confirmed is not null && confirmed.TryGetValue(slotId, out var count) ? count : 0);
                 });
 
+            // #5537 — the person-avatar seam. Answers only for the actor ids it was given, so a test
+            // that expects a face and a test that expects none differ in the FIXTURE, not in the double's
+            // behaviour.
+            var personAvatarClient = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+            personAvatarClient
+                .GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    var asked = (IReadOnlyCollection<PlatformActorId>)call[0];
+                    var known = personAvatars ?? new Dictionary<Guid, string>();
+                    return Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                        asked.Where(a => known.ContainsKey(a.Value))
+                             .ToDictionary(a => a.Value, a => known[a.Value]));
+                });
+
+            PersonAvatars = personAvatarClient;
+
             var practitionerProfiles = Substitute.For<IPractitionerProfileRepository>();
             practitionerProfiles.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
@@ -484,6 +594,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => hallRepository);
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => practitionerProfiles);
+            services.AddScoped(_ => personAvatarClient);
             services.AddScoped(_ => membershipPlans);
             services.AddScoped(_ => trialPolicies);
             services.AddScoped<GetAvailableSlotsHandler>();
