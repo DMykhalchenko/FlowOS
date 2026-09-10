@@ -497,6 +497,10 @@ else
         // #3881 — separate copy, because "not available right now" invites waiting for something that will
         // never happen. On a demo tenant nothing is broken and nothing will be fixed; say which it is.
         DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.Error.PaymentDemoTenant"],
+        // #5567 — submit re-resolves the payment flow against the studio's CURRENT policy/provider
+        // (not the page-load snapshot); when that now requires a choice this student was never shown,
+        // this says so instead of guessing one for them.
+        "booking.payment_terms_changed" => Localizer["Booking.Error.PaymentTermsChanged"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -772,6 +776,30 @@ else
         // Set the moment the seat exists, so the catch below can tell a pre-booking refusal from a
         // post-booking one. The `booking` local lives inside the try and is not reachable from the catch.
         Guid? bookingId = null;
+
+        // #5567 — re-resolved HERE, not trusted from the fields OnParametersSetAsync set when the page
+        // loaded: a Blazor Server circuit keeps those alive for the whole page visit, and in-app
+        // navigation never re-enters that method, so a studio that changes its timing policy or
+        // connects a provider while this page sits open must still be seen at the moment money is
+        // decided — the same reason tenant status, membership and trial eligibility below are re-read
+        // rather than trusted from load time.
+        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
+        var currentConnections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
+        _onlineProviderConnected = currentConnections.Any(c =>
+            c.Status == "Connected" &&
+            Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
+            provider.IsOnline());
+
+        if (!CanConfirm)
+        {
+            // The fresh read moved the flow into Choice (or kept it there) and this student was never
+            // shown the pay-method question — picking a side for them, or booking for free, would both
+            // be exactly the silent charge/no-charge mismatch this fix exists to close. Tell them and
+            // let the now up-to-date form (PayFlow reads the fields just updated above) ask.
+            _isSubmitting = false;
+            _errorKey = "booking.payment_terms_changed";
+            return;
+        }
 
         var payOnline = PayFlow == BookingPayFlow.OnlineRequired
             || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
