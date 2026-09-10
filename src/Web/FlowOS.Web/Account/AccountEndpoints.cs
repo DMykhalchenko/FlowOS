@@ -2199,6 +2199,14 @@ public static class AccountEndpoints
         if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_already_registered"));
 
+        // #5552, found in review — same miss as the check above, one shape wider: an account holding the
+        // number under an email-shaped UserName is invisible to FindByNameAsync. The authoritative
+        // refusal is on the confirm door, which is what writes; this one exists for the reason the check
+        // above does — not to spend an SMS on a number this signup will be refused anyway.
+        if (await AccountPhoneConflictLookup.FindAsync(userManager, phoneKey, excluding: null, cancellationToken)
+                .ConfigureAwait(false) is not null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_held_by_another_sign_in"));
+
         try
         {
             await sendHandler.HandleAsync(
@@ -2293,6 +2301,45 @@ public static class AccountEndpoints
         // anyway, reporting a generic create_failed for what is really "not your number to claim".
         if (await userManager.FindByNameAsync(phoneKey.Value) is not null)
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_already_registered"));
+
+        // #5552, found in review — the lookup above sees only accounts KEYED by the number, so an
+        // account created before #5135 holds it in PhoneNumber under an email-shaped UserName and is
+        // invisible there. Without this, THIS door creates a second account keyed by a number somebody
+        // already holds and signs the person into the new, empty one — the same confirmed split
+        // flowos-ops#1984 carried, manufactured from a create path rather than a write one. The sibling
+        // create door (HandlePhoneDoorConfirm, #5403) has asked this since 2026-09-08; this one, reached
+        // from Google's and Facebook's new-account branches, was never given it.
+        //
+        // NOT gated on Confirmed, unlike the sign-in branches: "create a second account answering to one
+        // identifier" is wrong whether the other account PROVED the number or merely claimed it, which
+        // is why the lookup deliberately reports both (see its own remarks). Refusing rather than
+        // adopting, for the reason #5403 states: which of the two accounts is this person's is not a
+        // question an OTP can answer, and adopting on that evidence hands over somebody's orders, CRM
+        // row and personal data.
+        //
+        // Repeated here even though phase 1 already asked: this door is a separate POST and is reachable
+        // without it, and it is the one that WRITES. A guard that only stands in the phase that spends
+        // the SMS is a courtesy, not an invariant.
+        var heldElsewhere = await AccountPhoneConflictLookup
+            .FindAsync(userManager, phoneKey, excluding: null, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (heldElsewhere is not null)
+        {
+            ctx.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("FlowOS.Web.Account.PhoneSignup")
+                .LogWarning(
+                    "The post-OAuth phone signup proved a number already held by account {AccountId}, "
+                    + "whose key is not that number (confirmed: {Confirmed}); refusing rather than "
+                    + "creating a second account. That account predates #5135 and needs its UserName "
+                    + "migrated to the phone key (#5552)",
+                    heldElsewhere.AccountId,
+                    heldElsewhere.Confirmed);
+
+            // The same code the sibling door uses for the identical situation, and the same remedy: a
+            // UserName migration, not a merge.
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_held_by_another_sign_in"));
+        }
 
         // #5205 — read straight from the form, NOT as a parameter of CompletePhoneSignupConfirmRequest.
         // The form mapper does not honour a C# optional-parameter default, so adding one there makes the
