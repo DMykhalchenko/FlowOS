@@ -474,6 +474,45 @@ public sealed class StudioCollaborationTests
         return collab;
     }
 
+    // A stale tab is the common way to hit these, and it must be told what actually happened. The
+    // party check that runs first is only «are you a party at all»; the status is checked before the
+    // addressee/initiator refinement, so an invitation somebody already answered reports not_invited
+    // rather than telling its own sender it was never addressed to them.
+    [Fact]
+    public void Accept_OnAnAlreadyAnsweredInvitation_ReportsTheStatus_NotTheParty()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_invited", ex.Message);
+    }
+
+    [Fact]
+    public void Withdraw_OnAnAlreadyAnsweredInvitation_ReportsTheStatus_NotTheParty()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Decline(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Withdraw(AsPractitioner));
+
+        Assert.Equal("studio_collaboration.not_invited", ex.Message);
+    }
+
+    // ...but a STRANGER still learns nothing about a collaboration they are not in, whatever its
+    // status. That is why «are you a party» stays first and is not folded into the refinement.
+    [Fact]
+    public void Accept_ByAStranger_StillReportsNotAParty_EvenWhenTheStatusIsAlsoWrong()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+    }
+
     // ── grant-poruka: the studio's own act, and the only irreversible one here ──────────────────────
     // It appends to an APPEND-ONLY TrustLedger (DEC-020), so an entry written by the wrong hand cannot be
     // deleted, only compensated. Until #5544 this route took the id alone — and the practitioner's page

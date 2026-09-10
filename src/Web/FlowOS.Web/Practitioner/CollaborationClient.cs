@@ -40,6 +40,9 @@ public interface ICollaborationClient
     // #5505 — the studio's live (Active|Paused) collaborations, for the instructor roster: which of its
     // own rows is a person it may end a collaboration with.
     Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+    // #5544 — the requests practitioners sent THIS studio, which only the studio may answer (DEC-129),
+    // each carrying the requester's display name so the row names a person rather than a guid.
+    Task<IReadOnlyList<CollaborationDto>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     // #5505 — endedBy carries the CALLER's identities; the aggregate decides which party that makes them
     // and refuses a caller who is neither (studio_collaboration.not_a_party).
     Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken);
@@ -130,6 +133,17 @@ public sealed class CollaborationClient : ICollaborationClient
             new InviteCollaborationCommand(tenantId, actorId, profileId, invitedBy, targetStudioInstructorId), cancellationToken)
             .ConfigureAwait(false);
 
+        // #5544 — «collaboration.invited» is addressed `actor:<the practitioner>` and says "a studio
+        // invited you". When the PRACTITIONER is the sender (#4785's find-space request) that notice
+        // goes to the person who just pressed the button, about their own act — so it is not sent.
+        // The studio, which since DEC-129 is the only side that may answer, gets NO notification here:
+        // a studio-addressed RecipientRef scheme does not exist (the Notifications module knows
+        // `actor:` and `client:` only), and inventing one is that module's call, not this client's.
+        // The studio does see the request — it is rendered on its own instructor roster — so nobody is
+        // stranded; what is missing is the push, which belongs with #1967's dispatcher.
+        if (invitedBy.ActorId is not null && invitedBy.ActorId == actorId)
+            return collaboration;
+
         try
         {
             var requestNotification = scope.ServiceProvider.GetRequiredService<RequestNotificationHandler>();
@@ -190,6 +204,33 @@ public sealed class CollaborationClient : ICollaborationClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetLiveCollaborationsByTenantHandler>();
         return await handler.HandleAsync(new GetLiveCollaborationsByTenantQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<CollaborationDto>> GetPendingRequestsByTenantAsync(
+        TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPendingRequestsByTenantHandler>();
+        var requests = await handler.HandleAsync(new GetPendingRequestsByTenantQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (requests.Count == 0) return requests;
+
+        // One lookup per distinct requester, mirroring GetOwnCollaborationsAsync's tenant-name join
+        // (#1911) rather than letting the page do a per-render loop. A profile that cannot be resolved
+        // leaves the name null and the page falls back to a neutral label: a request whose profile read
+        // failed must still be answerable, since refusing to render it is refusing to answer it.
+        var profiles = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var actorId in requests.Select(r => r.PractitionerActorId).Distinct())
+        {
+            var profile = await profiles
+                .HandleAsync(new GetOwnPractitionerProfileQuery(new PlatformActorId(actorId)), cancellationToken)
+                .ConfigureAwait(false);
+            names[actorId] = profile?.DisplayName;
+        }
+
+        return requests.Select(r => r with { PractitionerName = names.GetValueOrDefault(r.PractitionerActorId) }).ToList();
     }
 
     public async Task<CollaborationDto> EndAsync(

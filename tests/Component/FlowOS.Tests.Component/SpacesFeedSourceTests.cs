@@ -127,6 +127,9 @@ public sealed class SpacesFeedSourceTests
             => throw new NotSupportedException();
         public Task<CollaborationDto> ResumeAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty resumedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<IReadOnlyList<CollaborationDto>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
         public Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
 

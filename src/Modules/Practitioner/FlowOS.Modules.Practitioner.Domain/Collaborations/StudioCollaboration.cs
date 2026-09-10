@@ -89,10 +89,18 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // studio answers a practitioner's request for space, and the practitioner answers a studio's invite.
     public void Accept(CollaborationParty acceptedBy)
     {
-        RequireAddressee(acceptedBy);
+        // ORDER MATTERS, and it is three steps rather than two. Being a party at all is checked first
+        // (a stranger learns nothing about a collaboration they are not in), the STATUS second, and
+        // only then which party this transition belongs to. Putting the addressee check first told the
+        // studio «this invitation was not addressed to you» when its own stale tab re-sent an accept
+        // for an invitation the practitioner had already answered — true of the transition, and a
+        // misleading account of what actually happened.
+        ResolveParty(acceptedBy);
 
         if (Status != CollaborationStatus.Invited)
             throw new InvalidOperationException("studio_collaboration.not_invited");
+
+        RequireAddressee(acceptedBy);
 
         Status = CollaborationStatus.Active;
         AddDomainEvent(new CollaborationActivated(
@@ -101,10 +109,12 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 
     public void Decline(CollaborationParty declinedBy)
     {
-        RequireAddressee(declinedBy);
+        ResolveParty(declinedBy);
 
         if (Status != CollaborationStatus.Invited)
             throw new InvalidOperationException("studio_collaboration.not_invited");
+
+        RequireAddressee(declinedBy);
 
         Status = CollaborationStatus.Declined;
     }
@@ -114,10 +124,12 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // the initiator recorded rather than a rule about who is a practitioner.
     public void Withdraw(CollaborationParty withdrawnBy)
     {
-        RequireInitiator(withdrawnBy);
+        ResolveParty(withdrawnBy);
 
         if (Status != CollaborationStatus.Invited)
             throw new InvalidOperationException("studio_collaboration.not_invited");
+
+        RequireInitiator(withdrawnBy);
 
         Status = CollaborationStatus.Withdrawn;
     }

@@ -39,6 +39,14 @@ internal sealed class EfStudioCollaborationRepository : IStudioCollaborationRepo
                 && (c.Status == CollaborationStatus.Active || c.Status == CollaborationStatus.Paused))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StudioCollaboration>> GetPendingRequestsByTenantAsync(
+        TenantId tenantId, CancellationToken cancellationToken)
+        => await _db.StudioCollaborations
+            .Where(c => c.TenantId == tenantId
+                && c.Status == CollaborationStatus.Invited
+                && c.InitiatedBy == CollaborationPartyRole.Practitioner)
+            .ToListAsync(cancellationToken);
+
     // TenantId, Status and ProfileId are plain scalar columns (no JSONB/owned-type translation
     // limitation, unlike PractitionerProfile.Disciplines) — this translates to SQL directly.
     public async Task<IReadOnlyList<PractitionerProfileId>> GetActiveProfileIdsByTenantsAsync(

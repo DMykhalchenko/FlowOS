@@ -32,8 +32,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .card-end:hover { color:var(--rose-ink); background:var(--rose-lo); }
 /* #5544 — same geometry as .card-end, warmed toward --take: this key ADDS a trust act. */
 .card-poruka { border:none; background:none; color:var(--sumi-4); padding:6px; border-radius:8px; cursor:pointer; flex-shrink:0; display:flex; }
-.card-poruka:hover { color:var(--take); background:var(--take-lo); }
-.sheet-acts .affirmative { color:var(--take); }
+.card-poruka:hover { color:var(--take-ink); background:var(--take-lo); }
+.sheet-acts .affirmative { color:var(--take-ink); }
+/* #5544 — pending requests for space, above the roster: the only block here with someone waiting. */
+.requests { background:var(--paper-2); border-radius:12px; padding:14px 16px; margin:0 0 18px; display:flex; flex-direction:column; gap:12px; }
+.requests h2 { font:600 13px var(--sans); color:var(--sumi-2); margin:0; }
+.request { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.request-who { display:flex; flex-direction:column; gap:2px; }
+.request-name { font:600 15px var(--sans); color:var(--sumi); }
+.request-note { font-size:12px; color:var(--sumi-3); }
+.request-acts { display:flex; gap:8px; }
+.request-acts button { min-height:44px; padding:8px 14px; border:none; border-radius:10px; background:none; font:600 14px var(--sans); cursor:pointer; }
+.request-accept { color:var(--take-ink); }
+.request-decline { color:var(--sumi-2); }
 /* #5505 — the roster row STAYS after an end; this is what says so. Quiet ink, not rose: a statement. */
 .notice { color:var(--sumi-2); background:var(--paper-2); border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.5; margin:0; }
 .sheet { max-width:360px; margin:0 auto; background:var(--paper-1); border:1px solid var(--line-1); border-radius:14px; padding:20px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
@@ -63,6 +74,22 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
   <div class="hero">
     <div><h1>Інструктори</h1><p>Викладачі вашої студії</p></div>
     <button class="add"><span aria-hidden="true">＋</span> Додати</button>
+  </div>
+  <!-- #5544 / DEC-129 — a practitioner asked this studio for space (#4785). Only the studio may answer
+       it now, and until this block existed no studio surface could even see one. Above the roster
+       because someone is waiting; absent entirely when there are none. -->
+  <div class="requests">
+    <h2>Запити на співпрацю</h2>
+    <div class="request">
+      <div class="request-who">
+        <span class="request-name">Олена Карпенко</span>
+        <span class="request-note">Просить місце у вашій студії</span>
+      </div>
+      <div class="request-acts">
+        <button class="request-accept">Прийняти</button>
+        <button class="request-decline">Відхилити</button>
+      </div>
+    </div>
   </div>
   <div class="list">
     <div class="card"><div class="avatar" aria-hidden="true">◕</div><span class="card-name">Екатерина Калашник</span></div>

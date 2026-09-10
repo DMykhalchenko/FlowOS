@@ -18,6 +18,13 @@ public interface IStudioCollaborationRepository
     // of its own rows may be ended, and a page-20 window would silently omit the rest.
     Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #5544 — the requests a PRACTITIONER sent this studio and nobody has answered. Separate from
+    // GetLiveByTenantAsync because these rows are Invited, not live, and separate from the invitations
+    // the studio itself sent because only these are the studio's to answer (DEC-129). Without this the
+    // ruling would strand #4785's find-space flow: the practitioner may no longer accept their own
+    // request, and until now no studio surface could see one.
+    Task<IReadOnlyList<StudioCollaboration>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // #3888 — the practitioner-side half of the catalog's location filter: given the listable tenants
     // for a chosen locality (resolved by the Web layer via IPublicStudioDirectoryClient), which profiles
     // have an ACTIVE collaboration with any of them. Active only — an Invited or Ended collaboration

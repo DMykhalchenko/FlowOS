@@ -4399,4 +4399,19 @@
   <data name="Collaborations.PausedByStudio" xml:space="preserve">
     <value>The studio paused this collaboration — only the studio can resume it.</value>
   </data>
+  <data name="Instructors.Requests" xml:space="preserve">
+    <value>Collaboration requests</value>
+  </data>
+  <data name="Instructors.RequestNote" xml:space="preserve">
+    <value>Asking for space at your studio</value>
+  </data>
+  <data name="Instructors.RequestUnknownName" xml:space="preserve">
+    <value>Practitioner with no name on their profile</value>
+  </data>
+  <data name="Instructors.RequestAccept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Instructors.RequestDecline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
 </root>

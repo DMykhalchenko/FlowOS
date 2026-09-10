@@ -395,6 +395,9 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         public string? LastEndReason { get; private set; }
         public CollaborationParty? LastEndedBy { get; private set; }
 
+        public Task<IReadOnlyList<CollaborationDto>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
         public Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         {
             if (ThrowOnList)

@@ -21,7 +21,12 @@ public sealed record CollaborationDto(
     CollaborationPartyRole InitiatedBy = CollaborationPartyRole.Unknown,
     // #5544 — which side paused it, so a Paused row offers Resume only to that side. Unknown on any row
     // that is not paused, and on one paused before the field existed (which keeps the old rendering).
-    CollaborationPartyRole PausedBy = CollaborationPartyRole.Unknown)
+    CollaborationPartyRole PausedBy = CollaborationPartyRole.Unknown,
+    // #5544 — the practitioner's display name, joined the way TenantName is for the mirror direction.
+    // The studio's pending-requests surface has no roster row to take a name from: a person asking for
+    // space is by definition not on the roster yet, and a request row showing a raw actor id is not a
+    // request anyone can act on.
+    string? PractitionerName = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,

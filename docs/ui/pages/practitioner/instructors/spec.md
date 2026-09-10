@@ -62,6 +62,20 @@ than master-detail; each row already carries its full record and there is no det
   the dialog open, `TelegramSettingsBody`'s convention. Who may end at all: DEC-128 / `AGENTS.md` →
   the practitioner-first blueprint §4 — **either party**, and the aggregate decides which party the
   caller is, not this page.
+- **Pending collaboration requests (#5544)** — a plate ABOVE the roster listing the practitioners who
+  asked this studio for space (`/practitioner/find-space`, #4785), each with **Прийняти / Відхилити**.
+  It exists because DEC-129 made an invitation answerable only by its addressee: the practitioner may
+  no longer accept their own request, and before this **no studio surface could see one** — the roster's
+  own read is Active|Paused, and the by-tenant query had no UI at all. Without this block the ruling
+  would have stranded every request until its sender withdrew it. Placed above the roster because it is
+  the only thing on this page with someone waiting on the other end; rendered **only when non-empty**,
+  since a permanent «requests» heading over nothing is a standing false alarm. Each row names a
+  **person** — the requester's display name, joined once per distinct actor the way `TenantName` is on
+  the mirror surface — because a request identified by a guid is not one anybody can answer; a profile
+  that fails to resolve falls back to a neutral label rather than dropping the row, since refusing to
+  render a request is refusing to answer it. **No confirm dialog**, unlike ending and Порука: both
+  outcomes are reversible in the way that matters (a declined request can be sent again, an accepted
+  collaboration can be ended), so a confirm would tax the common case for nothing.
 - **Grant Порука (#5544)** — the same trailing slot, **before** the end key when both are offered, and
   the only ADDITIVE act on a roster row: the `trust` glyph, not `cancel`. Offered when the viewer can
   act as the studio (the same `Host` condition the end key uses), the row's live collaboration is
@@ -71,7 +85,8 @@ than master-detail; each row already carries its full record and there is no det
   pressing it there was the person being endorsed, staking someone else's Довіра on themselves.
   Opens the same canon confirm `<dialog>`, with **no reason field** — an endorsement needs no
   justification, which is exactly what separates it from ending — and an **affirmative** confirm key
-  (`--take`, not rose): this is the one thing this page asks about that adds rather than removes.
+  (`--take-ink`, not rose — the plain `--take` is a fill and does not clear AA as text, which
+  `InkContrastGuardTests` caught on this very line): this is the one thing this page asks about that adds rather than removes.
   Its body says the thing that actually matters: the entry goes into an **append-only** trust ledger
   and cannot be undone, only compensated. A refusal (`not_the_studio`, `poruka_already_granted`,
   `not_active`) renders inline and keeps the dialog open, as ending's does.
@@ -128,7 +143,10 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   a raw error (the create surface itself gates on tenant with a forbidden panel).
 - **#5505/#5544** — a second, secondary read (`ICollaborationClient.GetLiveCollaborationsByTenantAsync`)
   maps each linked row to its live collaboration. The whole DTO is kept, not just its id: whether Порука
-  is still available to offer depends on that row's status and its `PorukaGranted` flag. Its failure costs the row action and nothing else: it is
+  is still available to offer depends on that row's status and its `PorukaGranted` flag. A **third**
+  read (`GetPendingRequestsByTenantAsync`) feeds the requests block, in its own `try` rather than the
+  same one: the two answer different questions, and losing the live map costs a row action while losing
+  this one costs the studio the knowledge that somebody is waiting. Its failure costs the row action and nothing else: it is
   caught separately from the roster load, so the roster still renders and no error is shown for a
   missing affordance the studio never saw.
 - «Додати» → `/practitioner/instructors/new`. On successful create, the create page navigates **back here** (not to
@@ -143,6 +161,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | Populated | `.ins-list` of `.ins-card` name rows |
 | No tenant | empty state (no crash, no raw GUID) |
 | Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
+| Pending requests (#5544) | plate above the roster, rendered only when non-empty; both keys disabled while a call is in flight; a domain refusal (`not_invited` — someone answered first, `not_the_addressee`) renders inline under the block and the row stays until the next load |
 | Granting Порука (#5544) | confirm `<dialog>`, no reason field; affirmative key disabled while the call is in flight (label → «Запис…»); refusal renders inline and keeps the dialog open, success closes it, drops the key from that row and leaves a `role="status"` notice |
 
 ## Traceability
@@ -151,7 +170,10 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   deleted (unlinked + unreferenced only) via `DeleteStudioInstructorCommand` (#4750).
 - Second aggregate, since #5505: `StudioCollaboration` (`domain:practitioner`) — read via
   `GetLiveCollaborationsByTenantQuery`, ended via `EndCollaborationCommand`, endorsed via
-  `GrantPorukaCommand` (#5544 — the studio's own act, DEC-129/DEC-020). The two meet only here, on
+  `GrantPorukaCommand` (#5544 — the studio's own act, DEC-129/DEC-020), and answered via
+  `AcceptCollaborationCommand`/`DeclineCollaborationCommand` on the pending-requests block, read with
+  `GetPendingRequestsByTenantQuery` (Invited + `InitiatedBy = Practitioner` — an invitation this studio
+  itself sent is the practitioner's to answer and deliberately does not appear here). The two meet only here, on
   a row: `StudioInstructor.LinkedActorId` is what a live collaboration put there (DEC-031/DEC-032), and
   ending is what takes it away (#4390). Ruling: DEC-128.
 - Closes the visibility gap in #3335. Entry points: create-success landing + the Venues «Інструктори» link.

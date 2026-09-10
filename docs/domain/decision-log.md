@@ -6467,6 +6467,22 @@ broken one (#4788).
   makes that click a 403, so leaving the button where it was would have been a key that only ever fails.
   `CollaborationsPage` also stops rendering all three invitation actions on every row: the practitioner
   is offered Accept/Decline on a studio's invitation and Withdraw on their own request, per point 2. A
-  `Paused` row the **studio** paused offers that page no Resume at all — it says whose move it is
+  **The studio gains a surface it did not have: pending requests for space.** Point 2 has a consequence
+  that only appears when you look for it — an invitation the PRACTITIONER sent is now answerable by the
+  studio alone, and no studio surface could see one. `GetLiveCollaborationsByTenantAsync` returns
+  Active|Paused only, `GetCollaborationsByTenantHandler` had no client and no UI, and the list endpoint
+  is keyed to the caller's own actor id, so the studio could not even learn the collaboration's id.
+  Enforcing the rule without that surface would have stranded every #4785 request until its sender
+  withdrew it. Note what the flow did BEFORE: the practitioner accepted their own request, which is not
+  a working handshake but a self-grant — the hole this ruling closes, and the reason the missing surface
+  went unnoticed. The requests now render on the studio's own instructor roster, above it, with
+  Accept/Decline. What is still missing is the **push**: `collaboration.invited` is addressed
+  `actor:<practitioner>` and is no longer sent when the practitioner is the sender (it would notify the
+  requester about their own act), and no studio-addressed `RecipientRef` scheme exists — the
+  Notifications module knows `actor:` and `client:` only. Inventing one is that module's call and
+  belongs with #1967's dispatcher; nobody is stranded meanwhile, because the studio sees the request on
+  its own page.
+
+  A `Paused` row the **studio** paused offers that page no Resume at all — it says whose move it is
   instead, because a key that is simply missing reads as a broken row. `End` stays on that row, which
   is the point of the ruling in point 3.

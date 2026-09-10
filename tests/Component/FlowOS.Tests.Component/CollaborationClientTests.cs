@@ -244,6 +244,9 @@ public sealed class CollaborationClientTests
             => Task.FromResult<IReadOnlyList<StudioCollaboration>>(
                 _store.Values.Where(c => c.PractitionerActorId == actorId).ToList());
 
+        public Task<IReadOnlyList<StudioCollaboration>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioCollaboration>>([]);
+
         public Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudioCollaboration>>(
                 _store.Values

@@ -4399,4 +4399,19 @@
   <data name="Collaborations.PausedByStudio" xml:space="preserve">
     <value>Співпрацю призупинила студія — відновити її може лише вона.</value>
   </data>
+  <data name="Instructors.Requests" xml:space="preserve">
+    <value>Запити на співпрацю</value>
+  </data>
+  <data name="Instructors.RequestNote" xml:space="preserve">
+    <value>Просить місце у вашій студії</value>
+  </data>
+  <data name="Instructors.RequestUnknownName" xml:space="preserve">
+    <value>Практик без імені в профілі</value>
+  </data>
+  <data name="Instructors.RequestAccept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Instructors.RequestDecline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
 </root>

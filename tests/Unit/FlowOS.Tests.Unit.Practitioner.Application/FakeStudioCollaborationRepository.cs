@@ -31,6 +31,9 @@ internal sealed class FakeStudioCollaborationRepository : IStudioCollaborationRe
         return Task.FromResult(results);
     }
 
+    public Task<IReadOnlyList<StudioCollaboration>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<StudioCollaboration>>([]);
+
     public Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
         IReadOnlyList<StudioCollaboration> results = _store.Values
