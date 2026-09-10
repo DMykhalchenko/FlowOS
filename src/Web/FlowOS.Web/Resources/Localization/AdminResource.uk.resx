@@ -2125,6 +2125,12 @@
   <data name="StudioSettings.AboutHint" xml:space="preserve">
     <value>До {0} символів. Якщо лишити порожнім — розділу просто не буде.</value>
   </data>
+  <data name="StudioSettings.GalleryHeading" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="StudioSettings.GalleryIntro" xml:space="preserve">
+    <value>Фото на вашій публічній сторінці, поруч із фото залів. До 12 штук; одне можна позначити як основне.</value>
+  </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>

@@ -140,6 +140,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetFacebookSignInEnabledHandler>();
         services.AddScoped<SetTenantBookingGateHandler>();
         services.AddScoped<SetTenantLogoHandler>();
+        services.AddScoped<AddTenantGalleryItemHandler>();
+        services.AddScoped<RemoveTenantGalleryItemHandler>();
+        services.AddScoped<SetDefaultTenantGalleryItemHandler>();
         services.AddScoped<SetBillingContactEmailHandler>();
         services.AddScoped<SetStudioAboutHandler>();
         services.AddScoped<GetNearbyTenantsHandler>();

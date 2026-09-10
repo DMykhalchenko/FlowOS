@@ -333,6 +333,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
         public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken ct) => throw new NotSupportedException();
         public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeMessengerAdminClient : IMessengerAdminClient
@@ -393,6 +396,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
         public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken ct) => throw new NotSupportedException();
         public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeIntegrationsAdminClient : IIntegrationsAdminClient

@@ -22,6 +22,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.BookingNotOpen] = "Запис на заняття ще не відкрито.",
         [DomainErrorCodes.Tenant.LogoRefRequired] = "Не вдалося зберегти логотип студії.",
         [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "Ця email-адреса недійсна.",
+        [DomainErrorCodes.Tenant.GalleryItemInvalid] = "Це фото недійсне.",
+        [DomainErrorCodes.Tenant.GalleryFull] = "У галереї вже максимум фото.",
+        [DomainErrorCodes.Tenant.GalleryItemExists] = "Це фото вже у галереї.",
+        [DomainErrorCodes.Tenant.GalleryItemNotFound] = "Це фото не знайдено у галереї.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
@@ -209,6 +213,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.BookingNotOpen] = "Booking is not open yet.",
         [DomainErrorCodes.Tenant.LogoRefRequired] = "The studio logo could not be saved.",
         [DomainErrorCodes.Tenant.InvalidBillingContactEmail] = "That email address is not valid.",
+        [DomainErrorCodes.Tenant.GalleryItemInvalid] = "That photo is not valid.",
+        [DomainErrorCodes.Tenant.GalleryFull] = "The gallery already has the maximum number of photos.",
+        [DomainErrorCodes.Tenant.GalleryItemExists] = "That photo is already in the gallery.",
+        [DomainErrorCodes.Tenant.GalleryItemNotFound] = "That photo was not found in the gallery.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",

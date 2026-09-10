@@ -15,6 +15,12 @@ public static class DomainErrorCodes
         public const string BookingNotOpen = "tenant.booking_not_open";
         public const string LogoRefRequired = "tenant.logo_ref_required";
         public const string InvalidBillingContactEmail = "tenant.invalid_billing_contact_email";
+
+        // #5501 — same shape as the Practitioner.Gallery* codes below, mirrored onto Tenant.Gallery.
+        public const string GalleryItemInvalid = "tenant.gallery_item_invalid";
+        public const string GalleryFull = "tenant.gallery_full";
+        public const string GalleryItemExists = "tenant.gallery_item_exists";
+        public const string GalleryItemNotFound = "tenant.gallery_item_not_found";
     }
 
     public static class Place
