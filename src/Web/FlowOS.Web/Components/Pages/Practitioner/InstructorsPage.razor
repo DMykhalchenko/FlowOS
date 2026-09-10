@@ -222,6 +222,9 @@
     {
         _loading = true;
         _loadFailed = false;
+        // #5505 — the end notice describes the roster the studio was just looking at; a reload is a new
+        // look at it, so the line does not survive one.
+        _endNotice = null;
         _instructors.Clear();
         try
         {
