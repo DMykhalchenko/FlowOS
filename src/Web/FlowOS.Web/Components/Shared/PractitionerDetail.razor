@@ -17,6 +17,7 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Relationships
@@ -334,9 +335,15 @@
         try
         {
             var targetStudioInstructorId = Guid.TryParse(_selectedInstructorId, out var linkedId) ? linkedId : (Guid?)null;
+            // #5544 — the host's OWN identities, so the aggregate records this invite as the studio's and
+            // refuses a caller who holds neither side. The direction matters afterwards: the practitioner
+            // answers a studio's invitation, and only the studio may withdraw it.
+            var invitedBy = AuthenticationStateTask is null
+                ? CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
             await Collaborations.InviteAsync(
                 tenant, new PlatformActorId(Practitioner.ActorId),
-                PractitionerProfileId.From(profileId), CancellationToken.None, targetStudioInstructorId);
+                PractitionerProfileId.From(profileId), invitedBy, CancellationToken.None, targetStudioInstructorId);
             await OnInvited.InvokeAsync();
         }
         catch (InvalidOperationException ex)

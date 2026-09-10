@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
+@using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
@@ -66,6 +67,45 @@
         {
             <p class="ins-notice" role="status">@_endNotice</p>
         }
+        @* #5544 — the same reason, for the opposite act: granting Порука changes nothing visible on the
+           roster row itself (the key simply stops being offered), so without a line saying it happened
+           the click reads as a no-op. This one is also the only act on the page that cannot be undone. *@
+        @if (_porukaNotice is not null)
+        {
+            <p class="ins-notice" role="status">@_porukaNotice</p>
+        }
+        @* #5544 — the studio's own answer to a practitioner's request for space (#4785). It sits ABOVE
+           the roster because it is the only thing on this page with a deadline: someone is waiting.
+           It exists at all because DEC-129 made an invitation answerable only by its addressee — the
+           practitioner may no longer accept their own request, and before this no studio surface could
+           see one, which would have left every request stranded. Rendered only when there is one:
+           an empty «requests» heading is a permanent reminder of nothing. *@
+        @if (_pendingRequests.Count > 0)
+        {
+            <section class="ins-requests" aria-label="@Localizer["Instructors.Requests"]">
+                <h2 class="ins-requests-title">@Localizer["Instructors.Requests"]</h2>
+                @foreach (var request in _pendingRequests)
+                {
+                    var r = request;
+                    <div class="ins-request">
+                        <div class="ins-request-who">
+                            <span class="ins-request-name">@(string.IsNullOrWhiteSpace(r.PractitionerName) ? Localizer["Instructors.RequestUnknownName"] : r.PractitionerName)</span>
+                            <span class="ins-request-note">@Localizer["Instructors.RequestNote"]</span>
+                        </div>
+                        <div class="ins-request-acts">
+                            <button type="button" class="ins-request-accept" disabled="@_isAnswering"
+                                    @onclick="() => AnswerRequestAsync(r, accept: true)">@Localizer["Instructors.RequestAccept"]</button>
+                            <button type="button" class="ins-request-decline" disabled="@_isAnswering"
+                                    @onclick="() => AnswerRequestAsync(r, accept: false)">@Localizer["Instructors.RequestDecline"]</button>
+                        </div>
+                    </div>
+                }
+                @if (_requestError is not null)
+                {
+                    <p class="ins-error" role="alert">@_requestError</p>
+                }
+            </section>
+        }
         <div class="ins-list">
             @foreach (var instructor in _instructors)
             {
@@ -116,8 +156,23 @@
                        first condition they would see the key on every colleague's row and be refused by the
                        aggregate on every click. `CollaborationPartyResolver` grants the tenant identity only
                        alongside Host, which is exactly the question being asked here. *@
-                    else if (_actingAs.TenantId is not null && LiveCollaborationFor(instructor) is not null)
+                    else if (_actingAs.TenantId is not null && !IsSelf(instructor) && LiveCollaborationFor(instructor) is not null)
                     {
+                        @* #5544 — Порука joins End in the same trailing slot, and is the only ADDITIVE
+                           act on this row: the `trust` glyph, not a `cancel` — Порука IS a trust-ledger
+                           act (DEC-020), so the icon system already names it. Offered before End because a studio
+                           reaching this row is far likelier to be vouching for someone than letting them
+                           go, and hidden once granted — it can be given exactly once and never taken
+                           back. Both keys stay ≥44px hit area (`.ins-end`/`.ins-poruka` share the size). *@
+                        @if (CanGrantPoruka(instructor))
+                        {
+                            <button type="button" class="ins-poruka"
+                                    aria-label="@Localizer["Instructors.GrantPoruka"]"
+                                    title="@Localizer["Instructors.GrantPoruka"]"
+                                    @onclick="() => OpenPorukaConfirm(instructor)">
+                                <FlowIcon Name="trust" Size="16" />
+                            </button>
+                        }
                         <button type="button" class="ins-end"
                                 aria-label="@Localizer["Instructors.EndCollaboration"]"
                                 title="@Localizer["Instructors.EndCollaboration"]"
@@ -178,6 +233,28 @@
     }
 </dialog>
 
+@* #5544 — Порука is IRREVERSIBLE in a way neither other confirm is: it appends to an append-only trust
+   ledger (DEC-020), so there is no undo and no compensating click on this page. It earns the same canon
+   confirm surface, and its body says so rather than asking a generic "are you sure". No reason field —
+   an endorsement needs no justification, which is exactly what distinguishes it from ending. *@
+<dialog class="ins-confirm" id="@_porukaDialogId">
+    @if (_pendingPoruka is not null)
+    {
+        <h3>@Localizer["Instructors.PorukaConfirmTitle", _pendingPoruka.DisplayName]</h3>
+        <p>@Localizer["Instructors.PorukaConfirmBody"]</p>
+        @if (_porukaError is not null)
+        {
+            <p class="ins-error" role="alert">@_porukaError</p>
+        }
+        <div class="ins-confirm-acts">
+            <button type="button" disabled="@_isGranting" @onclick="ClosePorukaConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
+            <button type="button" class="affirmative" disabled="@_isGranting" @onclick="ConfirmPorukaAsync">
+                @(_isGranting ? Localizer["Instructors.Granting"] : Localizer["Instructors.PorukaConfirmConfirm"])
+            </button>
+        </div>
+    }
+</dialog>
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -195,13 +272,26 @@
     // #5505 — the tenant's LIVE collaborations, keyed by the practitioner's actor id, so a linked roster
     // row can find the collaboration it belongs to. Empty when the lookup fails: the end affordance then
     // simply is not offered, rather than the whole roster failing over a secondary read.
-    private readonly Dictionary<Guid, Guid> _liveCollaborations = [];
+    // #5544 — the whole row, not just its id: whether Порука is still available to offer depends on the
+    // collaboration's status and its PorukaGranted flag, and both live here.
+    private readonly Dictionary<Guid, CollaborationDto> _liveCollaborations = [];
     private readonly string _endDialogId = $"ins-end-{Guid.NewGuid():N}";
     private StudioInstructorDto? _pendingEnd;
     private string? _endReason;
     private bool _isEnding;
     private string? _endError;
     private string? _endNotice;
+
+    // #5544 — Invited rows this studio did NOT send, i.e. requests for space it alone may answer.
+    private readonly List<CollaborationDto> _pendingRequests = [];
+    private bool _isAnswering;
+    private string? _requestError;
+
+    private readonly string _porukaDialogId = $"ins-poruka-{Guid.NewGuid():N}";
+    private StudioInstructorDto? _pendingPoruka;
+    private bool _isGranting;
+    private string? _porukaError;
+    private string? _porukaNotice;
 
     private IReadOnlyList<FlowSelectOption> _endReasonOptions =>
         [.. StudioCollaborationEndReasons.All.Select(code => new FlowSelectOption(code, Localizer[$"Instructors.EndReason.{code}"]))];
@@ -210,10 +300,31 @@
     // resolves it — so what the page offers and what the aggregate will accept cannot drift apart.
     private CollaborationParty _actingAs;
 
-    private Guid? LiveCollaborationFor(StudioInstructorDto instructor) =>
-        instructor.LinkedActorId is { } actorId && _liveCollaborations.TryGetValue(actorId, out var id)
-            ? id
+    private CollaborationDto? LiveCollaborationFor(StudioInstructorDto instructor) =>
+        instructor.LinkedActorId is { } actorId && _liveCollaborations.TryGetValue(actorId, out var c)
+            ? c
             : null;
+
+    // Порука is the STUDIO's endorsement of this person (DEC-129, #5544) — offered here because this is
+    // the studio's own surface, and offered nowhere else. It sat on the practitioner's collaborations
+    // page until #5544, where the person clicking it was the one being endorsed: the ledger entry it
+    // writes is keyed to the STUDIO's actor, so a practitioner pressing it staked the studio's Довіра on
+    // themselves. Active only (a paused collaboration is not a working relation to vouch for) and once
+    // only — the entry is appended to an append-only ledger and cannot be taken back, only compensated.
+    private bool CanGrantPoruka(StudioInstructorDto instructor) =>
+        _actingAs.TenantId is not null
+        && !IsSelf(instructor)
+        && LiveCollaborationFor(instructor) is { PorukaGranted: false } c
+        && c.Status == nameof(CollaborationStatus.Active);
+
+    // A host who is ALSO on their own roster resolves to the PRACTITIONER, not the studio —
+    // StudioCollaboration.ResolveParty tests the practitioner arm first, deliberately, so that the
+    // identity the collaboration is ABOUT wins. Every act this page offers on a collaboration is the
+    // studio's, so on that one row the caller can never be the party that may take it: without this
+    // the Порука key would render and refuse on every click, which is the «key that would be refused
+    // must not be offered» rule (#2520) the end key already follows.
+    private bool IsSelf(StudioInstructorDto instructor) =>
+        _actingAs.ActorId is { } actorId && instructor.LinkedActorId == actorId.Value;
 
     protected override async Task OnInitializedAsync()
     {
@@ -262,17 +373,30 @@
     private async Task LoadLiveCollaborationsAsync()
     {
         _liveCollaborations.Clear();
+        _pendingRequests.Clear();
         if (_tenantId is null) return;
 
         try
         {
             var live = await Collaborations.GetLiveCollaborationsByTenantAsync(_tenantId.Value, CancellationToken.None);
             foreach (var c in live)
-                _liveCollaborations[c.PractitionerActorId] = c.Id;
+                _liveCollaborations[c.PractitionerActorId] = c;
         }
         catch
         {
             // Nothing to say to the studio: the roster itself is intact, one row action is missing.
+        }
+
+        // A SEPARATE try, not a second statement in the one above: these two reads answer different
+        // questions and one failing must not silently cost the other. Losing the live map costs a row
+        // action; losing this costs the studio the knowledge that someone is waiting on them.
+        try
+        {
+            _pendingRequests.AddRange(await Collaborations.GetPendingRequestsByTenantAsync(_tenantId.Value, CancellationToken.None));
+        }
+        catch
+        {
+            // Same reasoning as above: the roster renders, this block simply does not.
         }
     }
 
@@ -283,7 +407,11 @@
         _pendingEnd = instructor;
         _endReason = null;
         _endError = null;
+        // BOTH notices, not just this one: they render in the same place and each used to clear only
+        // its own, so granting Порука and then ending a collaboration left two status lines standing,
+        // the older one describing an act two steps back.
         _endNotice = null;
+        _porukaNotice = null;
         await JS.InvokeVoidAsync("flowosDialog.show", _endDialogId);
     }
 
@@ -297,7 +425,7 @@
     private async Task ConfirmEndAsync()
     {
         if (_pendingEnd is null) return;
-        if (LiveCollaborationFor(_pendingEnd) is not { } collaborationId) return;
+        if (LiveCollaborationFor(_pendingEnd) is not { } collaboration) return;
         if (string.IsNullOrWhiteSpace(_endReason)) return;
 
         _isEnding = true;
@@ -307,7 +435,7 @@
             // The aggregate re-decides who this caller is from the same identities the affordance was
             // gated on; the page never asserts a party, it only declines to offer one it does not hold.
             await Collaborations.EndAsync(
-                CollaborationId.From(collaborationId), _endReason!, _actingAs, CancellationToken.None);
+                CollaborationId.From(collaboration.Id), _endReason!, _actingAs, CancellationToken.None);
 
             if (_pendingEnd.LinkedActorId is { } endedActorId)
                 _liveCollaborations.Remove(endedActorId);
@@ -325,6 +453,91 @@
         finally
         {
             _isEnding = false;
+        }
+    }
+
+    // Answering is a single click with no confirm, unlike ending and Порука: both outcomes are
+    // reversible in the sense that matters — a declined request can simply be sent again, and an
+    // accepted collaboration can be ended. A confirm here would tax the common case for nothing.
+    private async Task AnswerRequestAsync(CollaborationDto request, bool accept)
+    {
+        _isAnswering = true;
+        _requestError = null;
+        try
+        {
+            var id = CollaborationId.From(request.Id);
+            if (accept)
+                await Collaborations.AcceptAsync(id, _actingAs, CancellationToken.None);
+            else
+                await Collaborations.DeclineAsync(id, _actingAs, CancellationToken.None);
+
+            _pendingRequests.RemoveAll(r => r.Id == request.Id);
+            // An accepted request becomes a live collaboration and, through the outbox, a roster row —
+            // so both reads are redone rather than the row being patched in by hand: what the roster
+            // shows a moment later is the outbox's business, not this page's guess.
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Shown, never swallowed: not_the_addressee (a second tab, or a row that changed under us)
+            // and not_invited (someone answered first) both land here.
+            _requestError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _isAnswering = false;
+        }
+    }
+
+    private async Task OpenPorukaConfirm(StudioInstructorDto instructor)
+    {
+        _pendingPoruka = instructor;
+        _porukaError = null;
+        _porukaNotice = null;
+        _endNotice = null;
+        await JS.InvokeVoidAsync("flowosDialog.show", _porukaDialogId);
+    }
+
+    private async Task ClosePorukaConfirm()
+    {
+        _pendingPoruka = null;
+        await JS.InvokeVoidAsync("flowosDialog.close", _porukaDialogId);
+    }
+
+    private async Task ConfirmPorukaAsync()
+    {
+        if (_pendingPoruka is null) return;
+        if (LiveCollaborationFor(_pendingPoruka) is not { } collaboration) return;
+
+        _isGranting = true;
+        _porukaError = null;
+        try
+        {
+            // isEmergingTalent: false — the flag feeds an altruism multiplier that DEC-027 forces neutral
+            // pre-community, and no surface has ever set it. Left explicit rather than defaulted, so the
+            // day multipliers activate this is a visible decision and not an unnoticed always-false.
+            var updated = await Collaborations.GrantPorukaAsync(
+                CollaborationId.From(collaboration.Id), false, _actingAs, CancellationToken.None);
+
+            // The row's own copy is replaced, not just a flag flipped, so a reload is not what hides the
+            // key — the same reason CollaborationsPage replaces its DTO in place (#5505's roster-reload
+            // finding: a notice that does not survive the next load was never really shown).
+            if (_pendingPoruka.LinkedActorId is { } actorId)
+                _liveCollaborations[actorId] = updated;
+            _porukaNotice = Localizer["Instructors.PorukaDone", _pendingPoruka.DisplayName];
+            _pendingPoruka = null;
+            await JS.InvokeVoidAsync("flowosDialog.close", _porukaDialogId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // not_the_studio, poruka_already_granted and not_active all land here, and the dialog stays
+            // open so the studio reads which — an endorsement that silently did nothing is worse than a
+            // refusal that says why.
+            _porukaError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _isGranting = false;
         }
     }
 

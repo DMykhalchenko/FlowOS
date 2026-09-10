@@ -140,7 +140,16 @@ public sealed class InkContrastGuardTests
         // whose meaning is carried by aria-label and title, not by the glyph's contrast, and which
         // takes --rose-ink on hover.
         "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-end",
+        // #5544 — .ins-poruka is the third of that set, and the same shape: an icon-only button
+        // (FlowIcon "trust") in the row's trailing slot, whose meaning is carried by aria-label and
+        // title rather than by the resting glyph's contrast. It differs only in hover, where it takes
+        // --take-ink rather than --rose-ink because the act is additive, not destructive.
+        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-poruka",
         "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-confirm-acts button:disabled",
+        // #5544 — the pending-requests keys while a call is in flight. A DISABLED control, the same
+        // category as the confirm dialog's own disabled buttons above: the greyed state is what carries
+        // "not now", and the label is read out regardless.
+        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-request-acts button:disabled",
         // Both carry aria-hidden="true" in SeoPreviewCard.razor — a breadcrumb chevron and the
         // placeholder glyph of an empty OG image, neither read out nor informational.
         "Components/Shared/SeoPreviewCard.razor.css|.seopv-sep",

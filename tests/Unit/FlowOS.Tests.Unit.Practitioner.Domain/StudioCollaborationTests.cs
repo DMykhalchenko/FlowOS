@@ -13,10 +13,11 @@ public sealed class StudioCollaborationTests
     private static readonly PlatformActorId Actor = PlatformActorId.New();
     private static readonly PractitionerProfileId ProfileId = PractitionerProfileId.New();
 
+
     [Fact]
     public void Invite_CreatesCollaborationInInvitedStatus()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
         Assert.Equal(CollaborationStatus.Invited, collab.Status);
         Assert.Equal(Tenant, collab.TenantId);
@@ -26,7 +27,7 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Invite_EmitsCollaborationInvitedEvent()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
         Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationInvited>());
     }
@@ -34,9 +35,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Accept_TransitionsToActive()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        collab.Accept();
+        collab.Accept(AsPractitioner);
 
         Assert.Equal(CollaborationStatus.Active, collab.Status);
     }
@@ -44,8 +45,8 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Accept_EmitsCollaborationActivatedEvent()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
-        collab.Accept();
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner);
 
         Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
     }
@@ -57,7 +58,7 @@ public sealed class StudioCollaborationTests
     {
         var targetId = Guid.NewGuid();
 
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, targetId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio, targetId);
 
         Assert.Equal(targetId, collab.TargetStudioInstructorId);
     }
@@ -65,7 +66,7 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Invite_WithoutTargetStudioInstructorId_LeavesItNull()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
         Assert.Null(collab.TargetStudioInstructorId);
     }
@@ -74,9 +75,9 @@ public sealed class StudioCollaborationTests
     public void Accept_WithDesignatedTarget_CarriesItOntoCollaborationActivated()
     {
         var targetId = Guid.NewGuid();
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, targetId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio, targetId);
 
-        collab.Accept();
+        collab.Accept(AsPractitioner);
 
         var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
         Assert.Equal(targetId, evt.TargetStudioInstructorId);
@@ -85,9 +86,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Accept_WithNoDesignatedTarget_CarriesNullOntoCollaborationActivated()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        collab.Accept();
+        collab.Accept(AsPractitioner);
 
         var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.CollaborationActivated>());
         Assert.Null(evt.TargetStudioInstructorId);
@@ -98,7 +99,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        var ex = Assert.Throws<InvalidOperationException>(collab.Accept);
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(AsPractitioner));
 
         Assert.Equal("studio_collaboration.not_invited", ex.Message);
     }
@@ -106,9 +107,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Decline_TransitionsToDeclined()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        collab.Decline();
+        collab.Decline(AsPractitioner);
 
         Assert.Equal(CollaborationStatus.Declined, collab.Status);
     }
@@ -116,9 +117,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Withdraw_TransitionsToWithdrawn()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        collab.Withdraw();
+        collab.Withdraw(AsStudio);
 
         Assert.Equal(CollaborationStatus.Withdrawn, collab.Status);
     }
@@ -128,7 +129,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        collab.Pause();
+        collab.Pause(AsPractitioner);
 
         Assert.Equal(CollaborationStatus.Paused, collab.Status);
     }
@@ -136,9 +137,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void Pause_WhenNotActive_Throws()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        var ex = Assert.Throws<InvalidOperationException>(collab.Pause);
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Pause(AsPractitioner));
 
         Assert.Equal("studio_collaboration.not_active", ex.Message);
     }
@@ -147,9 +148,9 @@ public sealed class StudioCollaborationTests
     public void Resume_PausedCollaboration_TransitionsToActive()
     {
         var collab = CreateActiveCollaboration();
-        collab.Pause();
+        collab.Pause(AsPractitioner);
 
-        collab.Resume();
+        collab.Resume(AsPractitioner);
 
         Assert.Equal(CollaborationStatus.Active, collab.Status);
     }
@@ -159,7 +160,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        var ex = Assert.Throws<InvalidOperationException>(collab.Resume);
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Resume(AsPractitioner));
 
         Assert.Equal("studio_collaboration.not_paused", ex.Message);
     }
@@ -212,7 +213,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        collab.GrantPoruka(isEmergingTalent: true);
+        collab.GrantPoruka(isEmergingTalent: true, AsStudio);
 
         Assert.True(collab.PorukaGranted);
     }
@@ -222,7 +223,7 @@ public sealed class StudioCollaborationTests
     {
         var collab = CreateActiveCollaboration();
 
-        collab.GrantPoruka(isEmergingTalent: true);
+        collab.GrantPoruka(isEmergingTalent: true, AsStudio);
 
         var evt = Assert.Single(collab.DomainEvents.OfType<DomainEvents.PorukaGranted>());
         Assert.True(evt.IsEmergingTalent);
@@ -231,9 +232,9 @@ public sealed class StudioCollaborationTests
     [Fact]
     public void GrantPoruka_WhenNotActive_Throws()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false));
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false, AsStudio));
 
         Assert.Equal("studio_collaboration.not_active", ex.Message);
     }
@@ -242,9 +243,9 @@ public sealed class StudioCollaborationTests
     public void GrantPoruka_Twice_Throws()
     {
         var collab = CreateActiveCollaboration();
-        collab.GrantPoruka(false);
+        collab.GrantPoruka(false, AsStudio);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false));
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false, AsStudio));
 
         Assert.Equal("studio_collaboration.poruka_already_granted", ex.Message);
     }
@@ -351,13 +352,336 @@ public sealed class StudioCollaborationTests
         Assert.Equal(CollaborationPartyRole.Practitioner, evt.EndedBy);
     }
 
+    // ── #5544 / DEC-129: an invitation is answered by the side it was addressed to ──────────────────
+    // The five transitions below took only the collaboration id until this change, so any signed-in
+    // identity that could name one could take them. Each test names the WRONG party for its transition
+    // and asserts the refusal, because "a party" was never the whole rule: which party is.
+
+    private static StudioCollaboration InvitedByPractitioner() =>
+        StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsPractitioner);
+
+    [Fact]
+    public void Invite_RecordsWhichSideAskedFirst()
+    {
+        Assert.Equal(CollaborationPartyRole.Studio, StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio).InitiatedBy);
+        Assert.Equal(CollaborationPartyRole.Practitioner, InvitedByPractitioner().InitiatedBy);
+    }
+
+    // A caller who holds neither identity cannot open a collaboration between two other parties either —
+    // Invite asked nobody who they were before #5544.
+    [Fact]
+    public void Invite_ByAStranger_Throws()
+    {
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => StudioCollaboration.Invite(Tenant, Actor, ProfileId, stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+    }
+
+    [Fact]
+    public void Accept_ByTheSideThatSentTheInvitation_Throws()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_the_addressee", ex.Message);
+        Assert.Equal(CollaborationStatus.Invited, collab.Status);
+    }
+
+    // The mirror case, and the one the old code could not express at all: when the PRACTITIONER asked for
+    // space (#4785), the studio is the addressee and the practitioner may not accept on its behalf.
+    [Fact]
+    public void Accept_OfAPractitionersOwnRequest_IsTheStudiosToTake()
+    {
+        var collab = InvitedByPractitioner();
+
+        Assert.Throws<InvalidOperationException>(() => collab.Accept(AsPractitioner));
+
+        collab.Accept(AsStudio);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    [Fact]
+    public void Decline_ByTheSideThatSentTheInvitation_Throws()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Decline(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_the_addressee", ex.Message);
+    }
+
+    // DECLINING AND WITHDRAWING ARE NOT THE SAME ACT: one refuses an offer, the other takes it back. The
+    // practitioner's own page offered Withdraw on every Invited row until #5544, including invitations
+    // the studio had sent — which the blueprint attributes to the studio.
+    [Fact]
+    public void Withdraw_ByTheSideTheInvitationWasSentTo_Throws()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Withdraw(AsPractitioner));
+
+        Assert.Equal("studio_collaboration.not_the_initiator", ex.Message);
+        Assert.Equal(CollaborationStatus.Invited, collab.Status);
+    }
+
+    [Fact]
+    public void Withdraw_OfAPractitionersOwnRequest_IsThePractitionersToTake()
+    {
+        var collab = InvitedByPractitioner();
+
+        Assert.Throws<InvalidOperationException>(() => collab.Withdraw(AsStudio));
+
+        collab.Withdraw(AsPractitioner);
+        Assert.Equal(CollaborationStatus.Withdrawn, collab.Status);
+    }
+
+    // A row invited before InitiatedBy existed records Unknown, and nothing can reconstruct the direction
+    // after the fact. Such a row keeps the PRE-#5544 rule for these three — either party, having first
+    // proved it is a party — rather than stranding two real people mid-invitation over an attribution
+    // nobody is owed. The hole this issue closes is the STRANGER, and that stays closed for them too.
+    [Fact]
+    public void ARowInvitedBeforeTheInitiatorWasRecorded_LetsEitherPartyAnswer_ButStillRefusesAStranger()
+    {
+        var legacy = LegacyInvitedCollaboration();
+        Assert.Equal(CollaborationPartyRole.Unknown, legacy.InitiatedBy);
+
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+        Assert.Equal(
+            "studio_collaboration.not_a_party",
+            Assert.Throws<InvalidOperationException>(() => legacy.Accept(stranger)).Message);
+
+        LegacyInvitedCollaboration().Withdraw(AsPractitioner);
+        LegacyInvitedCollaboration().Withdraw(AsStudio);
+        LegacyInvitedCollaboration().Decline(AsStudio);
+        legacy.Accept(AsStudio);
+
+        Assert.Equal(CollaborationStatus.Active, legacy.Status);
+    }
+
+    // EF materializes a pre-#5544 row through the private parameterless constructor, leaving InitiatedBy
+    // at the enum's default — the same 0 the migration writes into every existing row. Reproduced here
+    // without a database, because the fallback above is only reachable through that shape.
+    private static StudioCollaboration LegacyInvitedCollaboration()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        typeof(StudioCollaboration)
+            .GetProperty(nameof(StudioCollaboration.InitiatedBy))!
+            .SetValue(collab, CollaborationPartyRole.Unknown);
+        return collab;
+    }
+
+    // A stale tab is the common way to hit these, and it must be told what actually happened. The
+    // party check that runs first is only «are you a party at all»; the status is checked before the
+    // addressee/initiator refinement, so an invitation somebody already answered reports not_invited
+    // rather than telling its own sender it was never addressed to them.
+    [Fact]
+    public void Accept_OnAnAlreadyAnsweredInvitation_ReportsTheStatus_NotTheParty()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_invited", ex.Message);
+    }
+
+    [Fact]
+    public void Withdraw_OnAnAlreadyAnsweredInvitation_ReportsTheStatus_NotTheParty()
+    {
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Decline(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Withdraw(AsPractitioner));
+
+        Assert.Equal("studio_collaboration.not_invited", ex.Message);
+    }
+
+    // ...but a STRANGER still learns nothing about a collaboration they are not in, whatever its
+    // status. That is why «are you a party» stays first and is not folded into the refinement.
+    [Fact]
+    public void Accept_ByAStranger_StillReportsNotAParty_EvenWhenTheStatusIsAlsoWrong()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Accept(stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+    }
+
+    // ── grant-poruka: the studio's own act, and the only irreversible one here ──────────────────────
+    // It appends to an APPEND-ONLY TrustLedger (DEC-020), so an entry written by the wrong hand cannot be
+    // deleted, only compensated. Until #5544 this route took the id alone — and the practitioner's page
+    // offered the key, which meant the person being endorsed was the one staking the studio's Довіра.
+
+    [Fact]
+    public void GrantPoruka_ByThePractitionerBeingEndorsed_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false, AsPractitioner));
+
+        Assert.Equal("studio_collaboration.not_the_studio", ex.Message);
+        Assert.False(collab.PorukaGranted);
+        Assert.Empty(collab.DomainEvents.OfType<DomainEvents.PorukaGranted>());
+    }
+
+    [Fact]
+    public void GrantPoruka_ByAStranger_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Studio(new TenantId(Guid.NewGuid()));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.GrantPoruka(false, stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        Assert.False(collab.PorukaGranted);
+    }
+
+    // A person who is BOTH — a practitioner hosting their own studio — resolves as the practitioner, so
+    // they cannot vouch for themselves. This falls out of ResolveParty's ordering rather than needing its
+    // own rule, and it is the one case where that ordering is doing real work beyond attribution.
+    [Fact]
+    public void GrantPoruka_ByAPractitionerWhoAlsoHostsTheStudio_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => collab.GrantPoruka(false, CollaborationParty.Caller(Actor, Tenant)));
+
+        Assert.Equal("studio_collaboration.not_the_studio", ex.Message);
+    }
+
+    // ── pause: either party, deliberately ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Pause_ByEitherParty_Succeeds()
+    {
+        CreateActiveCollaboration().Pause(AsPractitioner);
+        CreateActiveCollaboration().Pause(AsStudio);
+    }
+
+    [Fact]
+    public void Pause_ByAStranger_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Pause(stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // ── resume: the side that paused, and nobody else (owner ruling 2026-09-10, DEC-129 point 3) ────
+    // A pause the other party can lift on arrival is not a pause, and the side that needed the break
+    // would be captive to the side that did not. The other side is not trapped by this: End is
+    // unilateral for either party at any time, which is the escape a pause deliberately is not.
+
+    [Fact]
+    public void Resume_ByThePartyThatDidNotPause_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Resume(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_the_pausing_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Paused, collab.Status);
+    }
+
+    [Fact]
+    public void Resume_ByTheStudioThatPaused_Succeeds_AndThePractitionerCannot()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+
+        Assert.Throws<InvalidOperationException>(() => collab.Resume(AsPractitioner));
+
+        collab.Resume(AsStudio);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // The escape hatch that makes the asymmetry acceptable: whoever cannot resume can still leave.
+    [Fact]
+    public void APauseTheOtherSideCannotLift_CanStillBeEndedByThem()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+
+        collab.End("collaboration_end.by_mutual_agreement", AsPractitioner);
+
+        Assert.Equal(CollaborationStatus.Ended, collab.Status);
+    }
+
+    // PausedBy must not outlive the pause it describes: after a resume the collaboration is Active and
+    // either party may pause it again, so a stale value would silently hand the next pause to the wrong
+    // side. Cleared on End for the same reason.
+    [Fact]
+    public void PausedBy_IsClearedWhenTheCollaborationLeavesPaused()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+        Assert.Equal(CollaborationPartyRole.Studio, collab.PausedBy);
+
+        collab.Resume(AsStudio);
+        Assert.Equal(CollaborationPartyRole.Unknown, collab.PausedBy);
+
+        collab.Pause(AsPractitioner);
+        collab.Resume(AsPractitioner);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // A row paused before PausedBy existed carries Unknown and keeps the pre-#5544 rule — either party.
+    // Same reasoning as a legacy invitation's direction: nothing can reconstruct who paused it, and a
+    // guess would strand a live pause rather than close a hole. Being a party is still required.
+    [Fact]
+    public void ARowPausedBeforeThePauserWasRecorded_LetsEitherPartyResume_ButNotAStranger()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+        typeof(StudioCollaboration)
+            .GetProperty(nameof(StudioCollaboration.PausedBy))!
+            .SetValue(collab, CollaborationPartyRole.Unknown);
+
+        Assert.Equal(
+            "studio_collaboration.not_a_party",
+            Assert.Throws<InvalidOperationException>(
+                () => collab.Resume(CollaborationParty.Practitioner(PlatformActorId.New()))).Message);
+
+        collab.Resume(AsPractitioner);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    [Fact]
+    public void Resume_ByAStranger_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsPractitioner);
+        var stranger = CollaborationParty.Practitioner(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Resume(stranger));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Paused, collab.Status);
+    }
+
     private static readonly CollaborationParty AsPractitioner = CollaborationParty.Practitioner(Actor);
     private static readonly CollaborationParty AsStudio = CollaborationParty.Studio(Tenant);
 
+    // #5544 — every fixture below invites STUDIO→practitioner, so the practitioner is the invitation's
+    // ADDRESSEE (Accept/Decline) and the studio its INITIATOR (Withdraw). The tests that matter for the
+    // ruling build the other direction explicitly, because that is the case the old code could not tell
+    // apart from this one.
+
     private static StudioCollaboration CreateActiveCollaboration()
     {
-        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId);
-        collab.Accept();
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner);
         return collab;
     }
 }

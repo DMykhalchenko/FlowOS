@@ -94,3 +94,27 @@ public sealed class GetLiveCollaborationsByTenantHandler
         return collaborations.Select(CollaborationDto.From).ToList();
     }
 }
+
+// #5544 — the collaboration REQUESTS a practitioner sent this studio, which only the studio may answer
+// (DEC-129). Invited + InitiatedBy=Practitioner: an invitation the studio itself sent is the
+// practitioner's to answer and does not belong on the studio's surface.
+public sealed record GetPendingRequestsByTenantQuery(TenantId TenantId);
+
+public sealed class GetPendingRequestsByTenantHandler
+{
+    private readonly IStudioCollaborationRepository _repository;
+
+    public GetPendingRequestsByTenantHandler(IStudioCollaborationRepository repository)
+        => _repository = repository;
+
+    public async Task<IReadOnlyList<CollaborationDto>> HandleAsync(
+        GetPendingRequestsByTenantQuery query,
+        CancellationToken cancellationToken)
+    {
+        var requests = await _repository
+            .GetPendingRequestsByTenantAsync(query.TenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return requests.Select(CollaborationDto.From).ToList();
+    }
+}

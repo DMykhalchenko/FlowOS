@@ -6389,3 +6389,100 @@ broken one (#4788).
   be removed, only compensated. All six are tracked as **#5544**, which also has to settle a
   disagreement this task surfaced without touching: `CollaborationsPage` offers `Withdraw` to the
   practitioner, while the blueprint attributes it to the studio.
+
+## DEC-129
+- Title: A collaboration invitation travels in BOTH directions, so who may answer it is decided by who
+  sent it — and Порука is the studio's alone
+- Status: Decided
+- Priority: P2
+- Owner: Zenbook (implementation ruling for #5544)
+- Supersedes: nothing, but it CORRECTS the reading of
+  `docs/architecture/domain/practitioner-first-blueprint.md` §4's state-machine annotations
+  «(practitioner accepts)» / «(practitioner declines)» / «(studio cancels before acceptance)». Those
+  were written when a studio was the only side that could invite. They are true of that direction and
+  were being read as true of the transition.
+- Related: #5544 (this task), DEC-128/#5505 (the same rule for `End`, and the mechanism reused here),
+  #4785 (`FindSpacePage` — the second direction), DEC-020/#4370 (Порука reflects on the endorsing
+  studio's own Довіра), DEC-027 (multipliers forced neutral pre-community),
+  `docs/ui/pages/practitioner/collaborations/spec.md`, `docs/ui/pages/practitioner/instructors/spec.md`
+- Context: five transitions — `Accept`, `Decline`, `Withdraw`, `Pause`, `Resume` — plus `grant-poruka`
+  took **only the collaboration id** behind a bare `RequireAuthorization()`, so any signed-in identity
+  that could name a collaboration could take them, including one belonging to two people it had never
+  met. #5505 had closed exactly this on `End` and left the rest deliberately, because each needed its
+  own answer to «which party may do this» and they are not the same answer.
+
+  Writing those answers surfaced the real reason they had none: **the aggregate does not record which
+  side asked.** `StudioCollaboration.Invite` has one handler and, since #4785, two callers pointing in
+  opposite directions — a host inviting a practitioner onto their roster
+  (`PractitionerDetail.InviteAsync`), and a practitioner asking a studio for space
+  (`FindSpacePage.RequestCollaborationAsync`). Both produce a byte-identical `Invited` row. So «the
+  practitioner accepts» is not a property of `Accept`; it is a property of a studio-sent invitation,
+  and half the invitations are not that.
+
+  This is also what the `CollaborationsPage`-vs-blueprint disagreement #5505 flagged actually was.
+  The page was not wrong to offer `Withdraw` to the practitioner and the blueprint was not wrong to
+  attribute `Withdraw` to the studio: each describes a different direction, and neither said so.
+- Decision:
+  1. **`Invite` records `InitiatedBy`, resolved from the inviter's own identities.** The caller hands
+     over the identities they hold and the aggregate decides which side that makes them, exactly as
+     `End` does — a caller cannot declare "I am the studio". A caller who is neither is refused
+     outright: before this, `Invite` asked nobody who they were, so a signed-in identity could open a
+     collaboration between two other parties.
+  2. **An invitation is ANSWERED by its addressee and WITHDRAWN by its initiator.** `Accept` and
+     `Decline` require the side that did *not* send it (`studio_collaboration.not_the_addressee`);
+     `Withdraw` requires the side that did (`studio_collaboration.not_the_initiator`). Declining and
+     withdrawing are not one act under two names — one refuses an offer, the other takes it back — and
+     that pair is why the initiator has to be recorded rather than inferred from who is a practitioner.
+  3. **`Pause` is either party's; `Resume` belongs to the side that paused** — owner ruling, 2026-09-10
+     («Возобновляет только тот кто инициировал паузу»). Pausing is a unilateral protective act and needs
+     no agreement, for the same reason DEC-128 point 1 gave for ending: a party who cannot stop without
+     the other's consent is captive. Resuming is the opposite case — **a pause the other side can lift
+     the moment it lands is not a pause**, and the party who needed the break would be captive to the
+     party who did not. So the aggregate records `PausedBy` and refuses anyone else
+     (`studio_collaboration.not_the_pausing_party`).
+
+     **The asymmetry costs the other side nothing they are owed.** `End` stays unilateral for either
+     party at any time, from `Paused` as much as from `Active` — so a party who dislikes a pause they
+     cannot lift can always leave. What they cannot do is overrule someone else's need for a break,
+     which is not a freedom this platform grants. `PausedBy` is cleared when the collaboration leaves
+     `Paused`, so it never outlives the pause it describes and the next pause is decided fresh.
+  4. **`grant-poruka` is the studio's act and nobody else's** (`studio_collaboration.not_the_studio`),
+     and its guard is **not interchangeable** with the others'. Every other transition here moves a
+     status that can be moved back. This one appends a `PorukaGranted` act entry to a `TrustLedger`
+     whose table carries an append-only trigger, so an entry written by the wrong hand cannot be
+     deleted — only compensated by later acts. Порука is an endorsement the studio *stakes its own
+     Довіра on* (DEC-020), which is the whole reason it must be the studio: an endorsement anyone can
+     write on your behalf endorses nothing.
+  5. **A row invited before `InitiatedBy` existed keeps the pre-#5544 rule for point 2's three
+     transitions — and a row paused before `PausedBy` existed keeps it for `Resume`** — either party, having first proved it is a party. Nothing can reconstruct the
+     direction after the fact (both directions were already live and left identical rows), and the two
+     alternatives are worse: backfilling a guess would hand the wrong side of some real collaboration
+     the right to withdraw an invitation it never sent — this issue's own hole, reopened by a migration
+     and harder to see — while refusing both sides would strand live invitations two real people are in
+     the middle of answering. `Invited` is short-lived, so the fallback drains on its own.
+- Consequences: the Порука affordance **moves from the practitioner's page to the studio's instructor
+  roster**, beside the End key DEC-128 put there. It had sat on `/practitioner/collaborations` since it
+  shipped, where the person pressing it was the person being endorsed — the ledger entry is keyed to the
+  **studio's** actor, so a practitioner clicking it staked the studio's Довіра on themselves. Point 4
+  makes that click a 403, so leaving the button where it was would have been a key that only ever fails.
+  `CollaborationsPage` also stops rendering all three invitation actions on every row: the practitioner
+  is offered Accept/Decline on a studio's invitation and Withdraw on their own request, per point 2. A
+  **The studio gains a surface it did not have: pending requests for space.** Point 2 has a consequence
+  that only appears when you look for it — an invitation the PRACTITIONER sent is now answerable by the
+  studio alone, and no studio surface could see one. `GetLiveCollaborationsByTenantAsync` returns
+  Active|Paused only, `GetCollaborationsByTenantHandler` had no client and no UI, and the list endpoint
+  is keyed to the caller's own actor id, so the studio could not even learn the collaboration's id.
+  Enforcing the rule without that surface would have stranded every #4785 request until its sender
+  withdrew it. Note what the flow did BEFORE: the practitioner accepted their own request, which is not
+  a working handshake but a self-grant — the hole this ruling closes, and the reason the missing surface
+  went unnoticed. The requests now render on the studio's own instructor roster, above it, with
+  Accept/Decline. What is still missing is the **push**: `collaboration.invited` is addressed
+  `actor:<practitioner>` and is no longer sent when the practitioner is the sender (it would notify the
+  requester about their own act), and no studio-addressed `RecipientRef` scheme exists — the
+  Notifications module knows `actor:` and `client:` only. Inventing one is that module's call and
+  belongs with #1967's dispatcher; nobody is stranded meanwhile, because the studio sees the request on
+  its own page.
+
+  A `Paused` row the **studio** paused offers that page no Resume at all — it says whose move it is
+  instead, because a key that is simply missing reads as a broken row. `End` stays on that row, which
+  is the point of the ruling in point 3.

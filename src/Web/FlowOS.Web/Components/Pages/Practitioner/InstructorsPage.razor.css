@@ -104,6 +104,20 @@
 }
 .ins-end:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
+/* #5544 — the grant-Порука affordance, sharing the trailing slot's geometry with .ins-end (same 44px
+   hit area, same quiet resting ink) and differing only in hover: this key ADDS a trust act, so it
+   warms toward --take rather than rose. Rendered before .ins-end when both are offered. */
+.ins-poruka {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; background: none; color: var(--sumi-4);
+    padding: 8px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+    min-width: 44px; min-height: 44px;
+}
+@media (hover: hover) {
+    .ins-poruka:hover { color: var(--take-ink); background: var(--take-lo); }
+}
+.ins-poruka:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
 /* #5505 — a statement, not a warning: the collaboration ended and the roster row deliberately stayed.
    Same plate idiom as .ins-error, in the quiet ink the unlinked note uses rather than rose. */
 .ins-notice {
@@ -264,6 +278,17 @@ dialog.ins-confirm ::deep .fs-field { margin-bottom: 18px; }
     color: var(--rose-ink);
 }
 
+/* #5544 — the confirm for Порука. The only AFFIRMATIVE confirm on this page: everything else it asks
+   about removes something, so `--take` (the primary ink) rather than rose. Weight matches .destructive
+   deliberately — irreversibility, not direction, is what earns the emphasis, and this one is the only
+   act here that truly cannot be undone. */
+.ins-confirm-acts button.affirmative {
+    /* --take-ink, not --take: the plain token is a FILL and does not clear WCAG AA as text
+       (InkContrastGuardTests, #3571 — it caught this exact line). Same split .destructive uses
+       with --rose-ink. */
+    color: var(--take-ink);
+}
+
 .ins-confirm-acts button:disabled {
     color: var(--sumi-4);
     cursor: default;
@@ -273,3 +298,61 @@ dialog.ins-confirm ::deep .fs-field { margin-bottom: 18px; }
     outline: 2px solid var(--take);
     outline-offset: 2px;
 }
+
+/* #5544 — the studio's pending requests for space, above the roster because someone is waiting on
+   them. A plate, not a card list: it is one block of business, and it disappears entirely when empty
+   (an empty heading is a permanent reminder of nothing). */
+.ins-requests {
+    background: var(--paper-2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ins-requests-title {
+    font: 600 13px var(--sans);
+    color: var(--sumi-2);
+    margin: 0;
+    text-transform: none;
+}
+
+.ins-request {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ins-request-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ins-request-name { font: 600 15px var(--sans); color: var(--sumi); }
+.ins-request-note { font-size: 12px; color: var(--sumi-3); }
+
+.ins-request-acts { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* Both keys clear the 44px touch target. Accept is the primary of the pair — a studio reading this
+   block is likelier to be taking someone on than turning them away — and takes --take-ink rather
+   than --take, which is a fill and does not clear AA as text (InkContrastGuardTests). */
+.ins-request-acts button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    font: 600 14px var(--sans);
+    cursor: pointer;
+}
+
+.ins-request-accept { color: var(--take-ink); }
+.ins-request-decline { color: var(--sumi-2); }
+
+@media (hover: hover) {
+    .ins-request-accept:hover { background: var(--take-lo); }
+    .ins-request-decline:hover { background: var(--paper-1); }
+}
+
+.ins-request-acts button:disabled { color: var(--sumi-4); cursor: default; }
+.ins-request-acts button:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }

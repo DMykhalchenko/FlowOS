@@ -12,6 +12,10 @@ public sealed record InviteCollaborationCommand(
     TenantId TenantId,
     PlatformActorId PractitionerActorId,
     PractitionerProfileId ProfileId,
+    // #5544 — the inviter's own identities. StudioCollaboration.Invite resolves which side they are and
+    // records it as InitiatedBy, because since #4785 an invitation travels in both directions and nothing
+    // downstream can tell the two apart afterwards.
+    CollaborationParty InvitedBy,
     // #4456 — opaque host designation: "this invite is for that existing, unlinked StudioInstructor
     // placeholder row". Raw Guid, not Scheduling's StudioInstructorId — Practitioner cannot reference
     // Scheduling. Null = no placeholder designated (today's create-or-link-by-actor behaviour).
@@ -61,6 +65,7 @@ public sealed class InviteCollaborationHandler
             command.TenantId,
             command.PractitionerActorId,
             command.ProfileId,
+            command.InvitedBy,
             command.TargetStudioInstructorId);
 
         await _collaborationRepository.AddAsync(collaboration, cancellationToken).ConfigureAwait(false);

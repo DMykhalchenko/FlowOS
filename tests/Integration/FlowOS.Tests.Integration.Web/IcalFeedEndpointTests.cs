@@ -220,8 +220,8 @@ public sealed class IcalFeedContainerTests : IAsyncLifetime
             var profile = PractitionerProfile.Create(actorId, "Olena Koval");
             practitionerDb.PractitionerProfiles.Add(profile);
 
-            var collaboration = StudioCollaboration.Invite(tenantId, actorId, profile.Id);
-            collaboration.Accept();
+            var collaboration = StudioCollaboration.Invite(tenantId, actorId, profile.Id, CollaborationParty.Studio(tenantId));
+            collaboration.Accept(CollaborationParty.Practitioner(actorId));
             practitionerDb.StudioCollaborations.Add(collaboration);
 
             practitionerDb.PractitionerFeedTokens.Add(

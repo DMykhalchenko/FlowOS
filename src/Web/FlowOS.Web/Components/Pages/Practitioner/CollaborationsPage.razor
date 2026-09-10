@@ -92,21 +92,34 @@
                         </div>
                     </div>
 
+                    @* #5544 — an Invited row is one side's move, and which side depends on who asked. This
+                       page belongs to the practitioner, so they ANSWER a studio's invitation (Accept /
+                       Decline) and WITHDRAW their own request for space (#4785's Find-space flow). All
+                       three used to render on every row, which offered the practitioner a Withdraw the
+                       blueprint attributes to the studio — the disagreement DEC-129 settles. A row
+                       invited before the initiator was recorded keeps the old rendering, matching what
+                       the aggregate still allows for it. *@
                     @if (c.Status == "Invited")
                     {
                         <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => AcceptAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Accept"], c.Id)
-                            </button>
-                            <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => DeclineAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Decline"], c.Id)
-                            </button>
-                            <button class="cl-btn cl-btn--ghost" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => WithdrawAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Withdraw"], c.Id)
-                            </button>
+                            @if (c.InitiatedBy != CollaborationPartyRole.Practitioner)
+                            {
+                                <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => AcceptAsync(c.Id))">
+                                    @ActionText(Localizer["Collaborations.Accept"], c.Id)
+                                </button>
+                                <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => DeclineAsync(c.Id))">
+                                    @ActionText(Localizer["Collaborations.Decline"], c.Id)
+                                </button>
+                            }
+                            @if (c.InitiatedBy != CollaborationPartyRole.Studio)
+                            {
+                                <button class="cl-btn cl-btn--ghost" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => WithdrawAsync(c.Id))">
+                                    @ActionText(Localizer["Collaborations.Withdraw"], c.Id)
+                                </button>
+                            }
                         </FlowPlate>
                     }
                     else if (c.Status == "Active")
@@ -116,13 +129,6 @@
                                     @onclick="@(() => PauseAsync(c.Id))">
                                 @ActionText(Localizer["Collaborations.Pause"], c.Id)
                             </button>
-                            @if (!c.PorukaGranted)
-                            {
-                                <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
-                                        @onclick="@(() => GrantPorukaAsync(c.Id))">
-                                    @ActionText(Localizer["Collaborations.GrantPoruka"], c.Id)
-                                </button>
-                            }
                             <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
                                 @Localizer["Collaborations.End"]
@@ -132,10 +138,21 @@
                     else if (c.Status == "Paused")
                     {
                         <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => ResumeAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Resume"], c.Id)
-                            </button>
+                            @* #5544 — a pause is lifted by the side that took it (owner ruling, DEC-129).
+                               So a collaboration the STUDIO paused offers this practitioner no Resume:
+                               what they always keep is End, which needs nobody's agreement. A row paused
+                               before PausedBy was recorded keeps the old rendering. *@
+                            @if (c.PausedBy != CollaborationPartyRole.Studio)
+                            {
+                                <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => ResumeAsync(c.Id))">
+                                    @ActionText(Localizer["Collaborations.Resume"], c.Id)
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="cl-hint">@Localizer["Collaborations.PausedByStudio"]</span>
+                            }
                             <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
                                 @Localizer["Collaborations.End"]
@@ -241,36 +258,41 @@
 
     private async Task AcceptAsync(Guid id)
     {
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.AcceptAsync(CollaborationId.From(id), CancellationToken.None),
+            await CollaborationClient.AcceptAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
             Localizer["Collaborations.Accepted"]);
     }
 
     private async Task DeclineAsync(Guid id)
     {
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.DeclineAsync(CollaborationId.From(id), CancellationToken.None),
+            await CollaborationClient.DeclineAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
             Localizer["Collaborations.Declined"]);
     }
 
     private async Task WithdrawAsync(Guid id)
     {
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), CancellationToken.None),
+            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
             Localizer["Collaborations.Withdrawn"]);
     }
 
     private async Task PauseAsync(Guid id)
     {
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.PauseAsync(CollaborationId.From(id), CancellationToken.None),
+            await CollaborationClient.PauseAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
             Localizer["Collaborations.Paused"]);
     }
 
     private async Task ResumeAsync(Guid id)
     {
+        var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
-            await CollaborationClient.ResumeAsync(CollaborationId.From(id), CancellationToken.None),
+            await CollaborationClient.ResumeAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
             Localizer["Collaborations.Resumed"]);
     }
 
@@ -289,8 +311,6 @@
     private async Task EndAsync(Guid id)
     {
         if (string.IsNullOrWhiteSpace(_endReason)) return;
-        // #5505 — the acting party is resolved from this viewer's own claims, exactly as the HTTP endpoint
-        // resolves it, so the page cannot end a collaboration the aggregate would refuse over the wire.
         var actingAs = await ResolvePartyAsync();
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, actingAs, CancellationToken.None),
@@ -300,13 +320,6 @@
         if (!_isSuccess) return;
         _endingId = null;
         _endReason = null;
-    }
-
-    private async Task GrantPorukaAsync(Guid id)
-    {
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.GrantPorukaAsync(CollaborationId.From(id), false, CancellationToken.None),
-            Localizer["Collaborations.PorukaGrantedMsg"]);
     }
 
     // #5505 — the success message is set HERE, not by the caller. Every caller used to assign it
@@ -339,6 +352,9 @@
         finally { _busyId = null; }
     }
 
+    // #5505/#5544 — the acting party is resolved from this viewer's own claims, exactly as the HTTP
+    // endpoints resolve it, so no button on this page can take a transition the aggregate would refuse
+    // over the wire. The page decides what to SHOW; the aggregate decides what may happen.
     private async Task<CollaborationParty> ResolvePartyAsync()
     {
         if (AuthenticationStateTask is null) return CollaborationParty.Caller(null, null);

@@ -32,9 +32,9 @@ public sealed class CollaborationClientTests
         var tenantA = TenantId.New();
         var tenantB = TenantId.New();
         var repository = new FakeStudioCollaborationRepository();
-        await repository.AddAsync(StudioCollaboration.Invite(tenantA, actorId, new PractitionerProfileId(Guid.NewGuid())), CancellationToken.None);
-        await repository.AddAsync(StudioCollaboration.Invite(tenantA, actorId, new PractitionerProfileId(Guid.NewGuid())), CancellationToken.None);
-        await repository.AddAsync(StudioCollaboration.Invite(tenantB, actorId, new PractitionerProfileId(Guid.NewGuid())), CancellationToken.None);
+        await repository.AddAsync(StudioCollaboration.Invite(tenantA, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId)), CancellationToken.None);
+        await repository.AddAsync(StudioCollaboration.Invite(tenantA, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId)), CancellationToken.None);
+        await repository.AddAsync(StudioCollaboration.Invite(tenantB, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId)), CancellationToken.None);
 
         var tenants = new FakeTenantRepository();
         tenants.Seed(tenantA, "Studio A");
@@ -70,7 +70,7 @@ public sealed class CollaborationClientTests
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
         var repository = new FakeStudioCollaborationRepository();
-        var invited = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()));
+        var invited = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId));
         await repository.AddAsync(invited, CancellationToken.None);
 
         var client = BuildClient(repository, new FakeTenantRepository());
@@ -84,8 +84,8 @@ public sealed class CollaborationClientTests
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
         var repository = new FakeStudioCollaborationRepository();
-        var active = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()));
-        active.Accept();
+        var active = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId));
+        active.Accept(CollaborationParty.Studio(active.TenantId));
         await repository.AddAsync(active, CancellationToken.None);
 
         var client = BuildClient(repository, new FakeTenantRepository());
@@ -112,8 +112,8 @@ public sealed class CollaborationClientTests
         var repository = new FakeStudioCollaborationRepository();
         for (var i = 0; i < 25; i++)
         {
-            var collaboration = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
-            collaboration.Accept();
+            var collaboration = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId));
+            collaboration.Accept(CollaborationParty.Studio(collaboration.TenantId));
             await repository.AddAsync(collaboration, CancellationToken.None);
         }
 
@@ -129,10 +129,10 @@ public sealed class CollaborationClientTests
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var repository = new FakeStudioCollaborationRepository();
-        var invited = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
+        var invited = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId));
         await repository.AddAsync(invited, CancellationToken.None);
-        var active = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()));
-        active.Accept();
+        var active = StudioCollaboration.Invite(TenantId.New(), actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId));
+        active.Accept(CollaborationParty.Studio(active.TenantId));
         await repository.AddAsync(active, CancellationToken.None);
 
         var client = BuildClient(repository, new FakeTenantRepository());
@@ -159,7 +159,7 @@ public sealed class CollaborationClientTests
         var notifications = new FakeNotificationRepository();
         var client = BuildClient(collaborationRepository, new FakeTenantRepository(), profileRepository, notifications);
 
-        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CancellationToken.None);
+        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CollaborationParty.Studio(tenantId), CancellationToken.None);
 
         var request = Assert.Single(notifications.Added);
         Assert.Equal(tenantId, request.TenantId);
@@ -182,7 +182,7 @@ public sealed class CollaborationClientTests
         var notifications = new ThrowingNotificationRepository();
         var client = BuildClient(collaborationRepository, new FakeTenantRepository(), profileRepository, notifications);
 
-        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CancellationToken.None);
+        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CollaborationParty.Studio(tenantId), CancellationToken.None);
 
         Assert.Equal(CollaborationStatus.Invited.ToString(), collaboration.Status);
         Assert.NotNull(await collaborationRepository.FindAsync(CollaborationId.From(collaboration.Id), CancellationToken.None));
@@ -243,6 +243,9 @@ public sealed class CollaborationClientTests
         public Task<IReadOnlyList<StudioCollaboration>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudioCollaboration>>(
                 _store.Values.Where(c => c.PractitionerActorId == actorId).ToList());
+
+        public Task<IReadOnlyList<StudioCollaboration>> GetPendingRequestsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioCollaboration>>([]);
 
         public Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudioCollaboration>>(
