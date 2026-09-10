@@ -5,11 +5,18 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // root because Payments is the one module that must not know what a subject ref means (ADR-0004).
 //
 // The sweep announced every order with no settlement row after its window, platform-wide, while only
-// membership purchases have a subscriber. An ordinary book-then-pay booking settled at the desk
+// membership purchases had a subscriber. An ordinary book-then-pay booking settled at the desk
 // legitimately has no payment row until the money is taken, so it crossed the window on merit and its
 // announcement was parsed as "not mine" and discarded — one outbox row per unpaid booking order, forever
 // (outbox rows are never purged), plus a one-time backfill of the entire history on the first tick after
 // deploy. It also made the sweep's log line report a studio's booking volume as a problem count.
+//
+// #5566 — the booking prefix is BACK in the list, and that is not a reversal of the above: a booking
+// subscriber now exists (ReleaseSeatOnOrderUnattemptedHandler). A confirmed seat whose checkout never
+// started is the one abandonment no Payment-row predicate can see, and this sweep is the only thing that
+// can raise it. The cost #3991 measured is real and is now paid deliberately — under Off/Optional those
+// announcements are still declined at the subscriber's timing gate, but a claimed-by-nobody row is a
+// different thing from a row whose claimant decided it had nothing to do.
 //
 // A PREFIX list rather than an interpretation: the module still cannot say what "membership-purchase-" is
 // FOR, only that somebody upstairs is listening for it. The knowledge stays where the subscribers are

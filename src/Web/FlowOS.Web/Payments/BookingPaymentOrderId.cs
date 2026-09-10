@@ -10,7 +10,11 @@ namespace FlowOS.Web.Payments;
 // code, not in people's heads (flagged by Tesseract during #3402's review).
 public static class BookingPaymentOrderId
 {
-    private const string Prefix = "booking-";
+    // #5566 — public because the composition root now hands this prefix to the unattempted-order sweep
+    // (UnattemptedOrderSweepOptions): Payments may not know what a subject ref MEANS, so the set of kinds
+    // anyone listens for arrives from Program.cs as opaque strings. MembershipPurchaseOrderId.Prefix is
+    // public for the same reason, and UnattemptedSweepScopeCoversEverySubscriberTests asserts the shape.
+    public const string Prefix = "booking-";
 
     public static string For(Guid bookingId) => Prefix + bookingId;
 

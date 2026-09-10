@@ -128,13 +128,13 @@ builder.Services.AddAttendanceInfrastructure(builder.Configuration);
 builder.Services.AddNotificationsInfrastructure(builder.Configuration);
 builder.Services.AddMembershipsInfrastructure(builder.Configuration);
 // #3991 — the subject kinds whose abandonment somebody is listening for, and the reason the list lives
-// HERE: this file is where the listeners are registered (MembershipPurchaseOnOrderUnattemptedHandler,
-// below), so the two facts sit in one place. Payments takes them as opaque strings and never interprets
+// HERE: this file is where the listeners are registered (MembershipPurchaseOnOrderUnattemptedHandler and,
+// since #5566, ReleaseSeatOnOrderUnattemptedHandler — both below), so the two facts sit in one place. Payments takes them as opaque strings and never interprets
 // them (ADR-0004). Adding an OrderAbandonedWithoutAttempt subscriber for a new kind of subject means
 // adding its prefix here too — without it the sweep will never announce that kind at all.
 builder.Services.AddPaymentsInfrastructure(
     builder.Configuration,
-    [FlowOS.Web.Payments.MembershipPurchaseOrderId.Prefix]);
+    [FlowOS.Web.Payments.MembershipPurchaseOrderId.Prefix, FlowOS.Web.Payments.BookingPaymentOrderId.Prefix]);
 builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
@@ -532,6 +532,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 // Per the owner ruling on #3845 the refusal itself is NOT subscribed — it starts a grace window instead,
 // and LapseFailedPaymentsHandler raises PaymentAbandonmentLapsed when that window runs out.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnAbandonmentLapseHandler>();
+// #5566 — and the case NEITHER of the two above can reach, because both key on a Payment row's transition:
+// a confirmed seat whose checkout never started, so no payment row exists for either sweep to predicate on.
+// Measured live on production: a Confirmed booking, an order owing the class price, zero payment rows, and
+// nothing in the system that would ever look at it again. LapseUnattemptedOrdersCommand (#3988) is the one
+// sweep that starts from the ORDER and can therefore see an absence; this acts on what it announces.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnOrderUnattemptedHandler>();
 // #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
 // contact was collected and read by nobody. #3922/#3912 — alerts whoever HOLDS a platform admin role now
 // (PlatformAdminAlerter → IPlatformAdminResolver) through the notification pipeline, not the addresses in

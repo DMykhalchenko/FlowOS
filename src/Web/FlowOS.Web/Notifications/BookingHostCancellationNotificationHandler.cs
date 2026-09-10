@@ -25,9 +25,10 @@ namespace FlowOS.Web.Notifications;
 //     another slot; they also generate a booking on the new one, which is correct information for whichever
 //     host owns it, possibly a different one). Someone decided to leave. → `booking.host_cancelled`
 //
-//   * AN UNPAID HOLD LAPSED — `payment_expired` (ReleaseSeatOnPaymentExpiryHandler) or `payment_failed`
-//     (ReleaseSeatOnAbandonmentLapseHandler). Nobody cancelled anything; a reservation that was never paid
-//     for timed out and the seat returned to stock. → `booking.host_seat_released`
+//   * AN UNPAID HOLD LAPSED — `payment_expired` (ReleaseSeatOnPaymentExpiryHandler), `payment_failed`
+//     (ReleaseSeatOnAbandonmentLapseHandler) or `payment_never_started`
+//     (ReleaseSeatOnOrderUnattemptedHandler, #5566). Nobody cancelled anything; a reservation that was
+//     never paid for timed out and the seat returned to stock. → `booking.host_seat_released`
 //
 // The lapse half is not optional politeness, and it is the reason this handler does not simply skip system
 // cancellations: BookingCreated is raised at RESERVATION, before any payment step, so #3645 already told the
@@ -46,12 +47,14 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
     public const string CancelledTemplateKey = "booking.host_cancelled";
     public const string SeatReleasedTemplateKey = "booking.host_seat_released";
 
-    // The reason codes raised by the two automatic seat-release handlers, which are the only cancellations
-    // no human asked for. Matched exactly, and anything unrecognised falls to the person-cancelled key:
+    // The reason codes raised by the three automatic seat-release handlers, which are the only cancellations
+    // no human asked for. #5566 added the third and this line with it: the default below is deliberately
+    // "a person cancelled", so a lapse code missing from this set does not fail — it tells the host someone
+    // decided to leave, which is a false claim about their own class rather than a missing message. Matched exactly, and anything unrecognised falls to the person-cancelled key:
     // a new reason code is far more likely to be another way a PERSON cancels than a new lapse mechanism,
     // and that default degrades to a slightly generic message rather than to a false "expired" claim.
     private static readonly HashSet<string> LapseReasonCodes =
-        new(StringComparer.Ordinal) { "payment_expired", "payment_failed" };
+        new(StringComparer.Ordinal) { "payment_expired", "payment_failed", "payment_never_started" };
 
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 

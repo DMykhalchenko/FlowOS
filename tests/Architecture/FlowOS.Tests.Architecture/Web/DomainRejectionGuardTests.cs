@@ -89,6 +89,20 @@ public sealed class DomainRejectionGuardTests
         ["TenantNotificationDefaultsBody.razor"] = Path.Combine("Notifications", "NotificationsAdminClient.cs"),
     };
 
+    // #5566 — AN OUTBOX HANDLER IS NOT A SURFACE, and for it the general net would be the defect.
+    //
+    // Everything above is about a Blazor CIRCUIT: a rejection nobody named escapes the filtered arms, hits
+    // the ErrorBoundary and takes the page down with it. An IOutboxEventHandler has no page and no circuit.
+    // It runs in OutboxDrainer, which already catches per subscriber, records the error against the message
+    // and retries it — so a code the handler did not name SHOULD escape and be recorded loudly. Adding
+    // `when (IsDomainErrorCode(ex.Message))` there would swallow every future invariant into a silent
+    // return, which is the failure this repository keeps finding under other names.
+    //
+    // Matched on the DECLARATION, not on a folder or a filename suffix: a file that stops implementing the
+    // interface stops being excluded on the same commit.
+    private static readonly Regex OutboxHandler = new(
+        @":\s*(?:[\w.]+\s*,\s*)*IOutboxEventHandler\b", RegexOptions.Compiled);
+
     private static IEnumerable<string> WebSourceFiles()
     {
         var root = FindWebRoot();
@@ -113,6 +127,21 @@ public sealed class DomainRejectionGuardTests
         throw new InvalidOperationException("Could not locate src/Web/FlowOS.Web from the test output directory.");
     }
 
+    /// <summary>
+    /// #5566 — the control for the outbox exclusion. An exclusion that matches nothing is not protection,
+    /// it is a regex that quietly stopped working, and this guard would go on passing either way.
+    /// </summary>
+    [Fact]
+    public void TheOutboxExclusion_MatchesARealHandlerThatFiltersDomainCodes()
+    {
+        var excluded = WebSourceFiles()
+            .Where(f => Filtered.IsMatch(File.ReadAllText(f)) && OutboxHandler.IsMatch(File.ReadAllText(f)))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Contains("SeatReleaseOnPaymentAbandonmentHandler.cs", excluded);
+    }
+
     [Fact]
     public void EverySurfaceThatFiltersDomainCodes_AlsoCatchesTheRest()
     {
@@ -132,6 +161,9 @@ public sealed class DomainRejectionGuardTests
             // `DomainProblemDetailsMiddleware` nets the HTTP path; `DomainAction` nets the circuit.
             if (file.EndsWith("DomainProblemDetailsMiddleware.cs", StringComparison.Ordinal)) continue;
             if (file.EndsWith("DomainAction.cs", StringComparison.Ordinal)) continue;
+
+            // #5566 — see OutboxHandler: no circuit to protect, and an unnamed code must stay loud.
+            if (OutboxHandler.IsMatch(text)) continue;
 
             if (!GeneralNet.IsMatch(text) && !CatchAll.IsMatch(text))
                 offenders.Add(Path.GetFileName(file));
