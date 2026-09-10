@@ -15,6 +15,9 @@ public sealed class StudioCollaborationHandlerTests
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly PlatformActorId Actor = PlatformActorId.New();
 
+    // #5505 — the studio's own identity as a party to the collaborations it invited.
+    private static readonly CollaborationParty AsStudio = CollaborationParty.Studio(Tenant);
+
     // Matches config/trust/weights.neutral-v1.json's live "PorukaGranted": 1.
     private static readonly ITrustWeightConfig Weights = JsonTrustWeightConfig.FromJson(
         """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "PorukaGranted": 1 } }""");
@@ -160,7 +163,7 @@ public sealed class StudioCollaborationHandlerTests
             .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
 
         var result = await new EndCollaborationHandler(collabRepo)
-            .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None);
+            .HandleAsync(new EndCollaborationCommand(id, "studio.closed", AsStudio), CancellationToken.None);
 
         Assert.Equal("Ended", result.Status);
     }
@@ -261,7 +264,7 @@ public sealed class StudioCollaborationHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new EndCollaborationHandler(collabRepo)
-                .HandleAsync(new EndCollaborationCommand(id, ""), CancellationToken.None));
+                .HandleAsync(new EndCollaborationCommand(id, "", AsStudio), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.reason_code_required", ex.Message);
     }
@@ -274,13 +277,51 @@ public sealed class StudioCollaborationHandlerTests
         await new AcceptCollaborationHandler(collabRepo)
             .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
         await new EndCollaborationHandler(collabRepo)
-            .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None);
+            .HandleAsync(new EndCollaborationCommand(id, "studio.closed", AsStudio), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new EndCollaborationHandler(collabRepo)
-                .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None));
+                .HandleAsync(new EndCollaborationCommand(id, "studio.closed", AsStudio), CancellationToken.None));
 
         Assert.Equal("studio_collaboration.already_terminal", ex.Message);
+    }
+
+    // #5505 — the authorization the HTTP surface used to lack entirely: the id was the whole
+    // credential. A caller who is neither party is refused BY THE HANDLER, so no page or endpoint has to
+    // remember to check.
+    [Fact]
+    public async Task End_ByNonParty_Throws_AndLeavesCollaborationActive()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var stranger = CollaborationParty.Caller(PlatformActorId.New(), new TenantId(Guid.NewGuid()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new EndCollaborationHandler(collabRepo)
+                .HandleAsync(new EndCollaborationCommand(id, "studio.closed", stranger), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+
+        var stillThere = await collabRepo.FindAsync(id, CancellationToken.None);
+        Assert.Equal(CollaborationStatus.Active, stillThere!.Status);
+    }
+
+    [Fact]
+    public async Task End_ByThePractitioner_Succeeds()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var result = await new EndCollaborationHandler(collabRepo).HandleAsync(
+            new EndCollaborationCommand(id, "studio.closed", CollaborationParty.Practitioner(Actor)),
+            CancellationToken.None);
+
+        Assert.Equal("Ended", result.Status);
     }
 
     [Fact]

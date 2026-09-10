@@ -70,3 +70,27 @@ public sealed class GetCollaborationsByTenantHandler
         return collaborations.Select(CollaborationDto.From).ToList();
     }
 }
+
+// #5505 — the studio's live roster of collaborations (Active|Paused), for the surface that offers the
+// studio its own "end this collaboration" action. Live only: an Ended or Declined row is not a person the
+// studio works with, and nothing on that surface can act on one.
+public sealed record GetLiveCollaborationsByTenantQuery(TenantId TenantId);
+
+public sealed class GetLiveCollaborationsByTenantHandler
+{
+    private readonly IStudioCollaborationRepository _repository;
+
+    public GetLiveCollaborationsByTenantHandler(IStudioCollaborationRepository repository)
+        => _repository = repository;
+
+    public async Task<IReadOnlyList<CollaborationDto>> HandleAsync(
+        GetLiveCollaborationsByTenantQuery query,
+        CancellationToken cancellationToken)
+    {
+        var collaborations = await _repository
+            .GetLiveByTenantAsync(query.TenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return collaborations.Select(CollaborationDto.From).ToList();
+    }
+}

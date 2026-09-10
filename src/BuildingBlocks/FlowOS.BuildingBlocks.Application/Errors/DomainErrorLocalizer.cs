@@ -183,6 +183,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Колаборація вже завершена.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "Код причини завершення є обов'язковим.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Поруку вже надано для цієї колаборації.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Завершити співпрацю може лише сама студія або цей практик.",
 
         [DomainErrorCodes.Legal.NotFound] = "Версію документа не знайдено.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "Для цього документа вже є незавершена чернетка — відкрийте її замість того, щоб створювати нову.",
@@ -373,6 +374,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Collaboration is already in a terminal state.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "A reason code is required to end the collaboration.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Poruka has already been granted for this collaboration.",
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = "Only the studio itself or this practitioner can end the collaboration.",
 
         [DomainErrorCodes.Legal.NotFound] = "That version of the document was not found.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "This document already has an unfinished draft — open it instead of starting another.",
@@ -461,6 +463,9 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Practitioner.ProfileDeleted => 404,
         DomainErrorCodes.Student.ProfileNotFound => 404,
         DomainErrorCodes.Trust.LedgerNotFound => 404,
+        // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
+        // neither party to this collaboration. 403, not the 422 default.
+        DomainErrorCodes.StudioCollaboration.NotAParty => 403,
         _ => 422
     };
 

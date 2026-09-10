@@ -1,8 +1,13 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -15,11 +20,15 @@ namespace FlowOS.Tests.Component;
 public sealed class InstructorsPageTests : FlowOSTestContext
 {
     private readonly FakeStudioInstructorClient _client = new();
+    private readonly FakeCollaborationClient _collaborations = new();
     private readonly Guid _tenantId = Guid.NewGuid();
 
     public InstructorsPageTests()
     {
         Services.AddSingleton<IStudioInstructorClient>(_client);
+        // #5505 — overrides FlowOSTestContext's NullCollaborationClient, which reports no live
+        // collaborations and so would offer no end affordance at all.
+        Services.AddSingleton<ICollaborationClient>(_collaborations);
         // #4750 — the delete confirm dialog is a native <dialog>, shown/closed via js/dialog.js.
         JSInterop.SetupVoid("flowosDialog.show", _ => true);
         JSInterop.SetupVoid("flowosDialog.close", _ => true);
@@ -199,12 +208,175 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         });
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
+    // ── #5505 · the studio's own way out of a collaboration ─────────────────────────────
+
+    // Mutually exclusive with the delete affordance, BY ROW STATE: a placeholder may be deleted, a
+    // consented person may not — what a studio may end is the collaboration.
+    [Fact]
+    public void End_Button_Appears_Only_On_A_Linked_Row_With_A_Live_Collaboration()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster =
+        [
+            new StudioInstructorDto(Guid.NewGuid(), "Unlinked Placeholder", null),
+            new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor),
+        ];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".ins-end"));
+            Assert.Single(cut.FindAll(".ins-del"));
+        });
+    }
+
+    // A key that would be refused must not be offered (#2520). A row can be linked while its
+    // collaboration is already Ended — the unlink runs asynchronously through the outbox — so "linked"
+    // alone is not the condition.
+    [Fact]
+    public void Linked_Row_With_No_Live_Collaboration_Offers_Nothing()
+    {
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", Guid.NewGuid())];
+        _collaborations.Live = [];
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-name")));
+        Assert.Empty(cut.FindAll(".ins-end"));
+        Assert.Empty(cut.FindAll(".ins-del"));
+    }
+
+    // The secondary read failing must cost the row action, never the roster.
+    [Fact]
+    public void Collaboration_Lookup_Failure_Still_Renders_The_Roster()
+    {
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", Guid.NewGuid())];
+        _collaborations.ThrowOnList = true;
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-name")));
+        Assert.Empty(cut.FindAll(".ins-end"));
+        Assert.Empty(cut.FindAll(".ins-error"));
+    }
+
+    [Fact]
+    public void Confirm_Is_Held_Until_A_Reason_Is_Chosen()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
+        cut.Find(".ins-end").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.True(cut.Find(".ins-confirm-acts button.destructive").HasAttribute("disabled")));
+        Assert.Null(_collaborations.LastEndedId);
+    }
+
+    // The roster row SURVIVES: only the person's link to it goes, and asynchronously. Without the
+    // notice the click would read as "nothing happened" — the defect this page exists to close.
+    [Fact]
+    public void Ending_Keeps_The_Row_Drops_The_Action_And_Says_So()
+    {
+        var linkedActor = Guid.NewGuid();
+        var collaborationId = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor)];
+        _collaborations.Live = [Collaboration(collaborationId, linkedActor)];
+
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
+        cut.Find(".ins-end").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
+        cut.Find("dialog.ins-confirm select").Change("collaboration_end.by_mutual_agreement");
+        cut.Find(".ins-confirm-acts button.destructive").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ins-notice"));
+            Assert.Single(cut.FindAll(".ins-card"));
+            Assert.Empty(cut.FindAll(".ins-end"));
+        });
+        Assert.Equal(collaborationId, _collaborations.LastEndedId);
+        Assert.Equal("collaboration_end.by_mutual_agreement", _collaborations.LastEndReason);
+    }
+
+    // The acting party is built from the viewer's OWN claims — the studio identity only alongside the
+    // Host role — so the aggregate, not the page, decides whether this caller may end anything.
+    [Fact]
+    public void Ending_Acts_As_The_Studio_Not_As_A_Bare_Id()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
+        cut.Find(".ins-end").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
+        cut.Find("dialog.ins-confirm select").Change("collaboration_end.other");
+        cut.Find(".ins-confirm-acts button.destructive").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(_collaborations.LastEndedBy));
+        Assert.Equal(_tenantId, _collaborations.LastEndedBy!.Value.TenantId!.Value.Value);
+    }
+
+    [Fact]
+    public void A_Refused_End_Shows_Why_And_Keeps_The_Dialog_Open()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+        _collaborations.ThrowOnEnd = "studio_collaboration.already_terminal";
+
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
+        cut.Find(".ins-end").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
+        cut.Find("dialog.ins-confirm select").Change("collaboration_end.other");
+        cut.Find(".ins-confirm-acts button.destructive").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ins-error"));
+            // The pending row survives, so the studio can retry without re-opening the dialog.
+            Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3"));
+            Assert.Empty(cut.FindAll(".ins-notice"));
+        });
+    }
+
+    // This folder's default policy is the WIDER PractitionerOrHost (#4376), and a studio's own Teacher
+    // carries the tenant claim without the Host role — so they render this roster. The aggregate would
+    // refuse their end (they are neither party to a COLLEAGUE's collaboration), and a key that would be
+    // refused must not be offered (#2520).
+    [Fact]
+    public void A_Teacher_Without_The_Host_Role_Is_Offered_No_End_Affordance()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Colleague", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId, FlowOSRoles.Teacher);
+
+        // The positive half: the roster itself rendered, so the absence below is about the affordance.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-name")));
+        Assert.Empty(cut.FindAll(".ins-end"));
+    }
+
+    private static CollaborationDto Collaboration(Guid id, Guid actorId) =>
+        new(id, Guid.NewGuid(), actorId, Guid.NewGuid(), nameof(CollaborationStatus.Active), false);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string role = FlowOSRoles.Host)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.Name, "Host"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(ClaimTypes.Name, role),
+            new Claim(ClaimTypes.Role, role),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
@@ -212,6 +384,48 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<InstructorsPage>());
+    }
+
+    private sealed class FakeCollaborationClient : ICollaborationClient
+    {
+        public IReadOnlyList<CollaborationDto> Live { get; set; } = [];
+        public bool ThrowOnList { get; set; }
+        public string? ThrowOnEnd { get; set; }
+        public Guid? LastEndedId { get; private set; }
+        public string? LastEndReason { get; private set; }
+        public CollaborationParty? LastEndedBy { get; private set; }
+
+        public Task<IReadOnlyList<CollaborationDto>> GetLiveCollaborationsByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        {
+            if (ThrowOnList)
+                throw new InvalidOperationException("A second operation was started on this context instance");
+            return Task.FromResult(Live);
+        }
+
+        public Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken)
+        {
+            if (ThrowOnEnd is { } code)
+                throw new InvalidOperationException(code);
+
+            LastEndedId = id.Value;
+            LastEndReason = reasonCode;
+            LastEndedBy = endedBy;
+            return Task.FromResult(Live.First(c => c.Id == id.Value));
+        }
+
+        public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+        public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken, Guid? targetStudioInstructorId = null)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeStudioInstructorClient : IStudioInstructorClient

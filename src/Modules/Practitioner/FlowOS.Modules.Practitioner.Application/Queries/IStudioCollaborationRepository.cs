@@ -12,6 +12,12 @@ public interface IStudioCollaborationRepository
     Task<IReadOnlyList<StudioCollaboration>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudioCollaboration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
+    // #5505 — the STUDIO's side of the same question GetByActorAsync answers for a practitioner: which
+    // people this tenant currently works with. Live (Active|Paused) only and unpaged, unlike
+    // GetByTenantAsync: the caller is the instructor roster, which needs every live row to decide which
+    // of its own rows may be ended, and a page-20 window would silently omit the rest.
+    Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // #3888 — the practitioner-side half of the catalog's location filter: given the listable tenants
     // for a chosen locality (resolved by the Web layer via IPublicStudioDirectoryClient), which profiles
     // have an ACTIVE collaboration with any of them. Active only — an Invited or Ended collaboration

@@ -304,6 +304,10 @@ public static class DomainErrorCodes
         public const string AlreadyTerminal = "studio_collaboration.already_terminal";
         public const string ReasonCodeRequired = "studio_collaboration.reason_code_required";
         public const string PorukaAlreadyGranted = "studio_collaboration.poruka_already_granted";
+
+        // #5505 — the caller is neither the practitioner the collaboration is about nor the studio that
+        // holds it. Reachable from the HTTP surface, so it is user-facing and localized like the rest.
+        public const string NotAParty = "studio_collaboration.not_a_party";
     }
 
     /// <summary>
