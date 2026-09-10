@@ -39,6 +39,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .plate button { flex:1; border:none; background:none; font:13px var(--sans); padding:10px; cursor:pointer; border-right:1px solid var(--line); }
 .plate button:last-child { border-right:none; color:var(--take); }
 .gap-note { font-size:11px; color:var(--rose); margin-top:12px; }
+.next { display:flex; align-items:center; gap:8px; border:none; background:none; cursor:pointer; padding:10px 2px; color:var(--sumi-2); font:600 13px var(--sans); width:100%; margin-top:8px; }
+.next span { flex:1; text-align:left; }
+.next .chev { color:var(--sumi-3); }
 </style>
 </head>
 <body>
@@ -50,6 +53,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <div class="hero"><div><h1>Зали</h1><p>Управляйте просторами студії</p></div><button class="add">+ Додати</button></div>
   <div class="card"><div class="photo">▤</div><div class="card-body"><span class="card-name">Головний зал</span><span class="card-cap">30 ос.</span><span class="card-eq">Дзеркала, килимки</span></div><div class="card-acts"><button class="card-btn">⚙</button><button class="card-btn card-btn--del">✕</button></div></div>
   <p class="gap-note">Discrepancy: картки/делет-кнопки поза FlowPlate — лише sheet-док нижче наслідує ратифіковану мову.</p>
+  <!-- #5509 — navigation to a sibling surface, deliberately unstyled as a button: a "next step" row
+       below the list, not a header action beside «Додати». -->
+  <button class="next">👤<span>Інструктори</span><span class="chev">›</span></button>
 </div>
 <div class="sheet">
   <div class="grip"></div>

@@ -21,9 +21,6 @@
             <button type="button" class="ven-add" @onclick="GoCreateHall">
                 <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
             </button>
-            <button type="button" class="ven-add ven-add--ghost" @onclick="GoInstructors">
-                <FlowIcon Name="profile" Size="16" />@Localizer["Venues.Instructors"]
-            </button>
         </div>
     </header>
 
@@ -78,6 +75,15 @@
                 </div>
             }
         </div>
+    }
+
+    @if (!_loading)
+    {
+        <button type="button" class="ven-next" @onclick="GoInstructors">
+            <FlowIcon Name="profile" Size="16" />
+            <span>@Localizer["Venues.Instructors"]</span>
+            <FlowIcon Name="chevron-right" Size="14" />
+        </button>
     }
 </div>
 
