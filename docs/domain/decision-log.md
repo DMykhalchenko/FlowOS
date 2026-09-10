@@ -6433,13 +6433,19 @@ broken one (#4788).
      `Withdraw` requires the side that did (`studio_collaboration.not_the_initiator`). Declining and
      withdrawing are not one act under two names — one refuses an offer, the other takes it back — and
      that pair is why the initiator has to be recorded rather than inferred from who is a practitioner.
-  3. **`Pause` and `Resume`: either party, having proved they are a party.** Pausing is a unilateral
-     protective act and needs no agreement, for the same reason DEC-128 point 1 gave for ending: a
-     party who cannot stop without the other's consent is captive. **`Resume` is deliberately left
-     symmetric with `Pause` for now** — whether the side that paused should be the only side that may
-     resume is a real product question (a pause either side can instantly undo is not a pause), raised
-     with the owner and NOT settled by this entry. It changes no authorization hole either way: both
-     already refuse a non-party, which is what #5544 exists to fix. Tracked for its own ruling.
+  3. **`Pause` is either party's; `Resume` belongs to the side that paused** — owner ruling, 2026-09-10
+     («Возобновляет только тот кто инициировал паузу»). Pausing is a unilateral protective act and needs
+     no agreement, for the same reason DEC-128 point 1 gave for ending: a party who cannot stop without
+     the other's consent is captive. Resuming is the opposite case — **a pause the other side can lift
+     the moment it lands is not a pause**, and the party who needed the break would be captive to the
+     party who did not. So the aggregate records `PausedBy` and refuses anyone else
+     (`studio_collaboration.not_the_pausing_party`).
+
+     **The asymmetry costs the other side nothing they are owed.** `End` stays unilateral for either
+     party at any time, from `Paused` as much as from `Active` — so a party who dislikes a pause they
+     cannot lift can always leave. What they cannot do is overrule someone else's need for a break,
+     which is not a freedom this platform grants. `PausedBy` is cleared when the collaboration leaves
+     `Paused`, so it never outlives the pause it describes and the next pause is decided fresh.
   4. **`grant-poruka` is the studio's act and nobody else's** (`studio_collaboration.not_the_studio`),
      and its guard is **not interchangeable** with the others'. Every other transition here moves a
      status that can be moved back. This one appends a `PorukaGranted` act entry to a `TrustLedger`
@@ -6447,8 +6453,8 @@ broken one (#4788).
      deleted — only compensated by later acts. Порука is an endorsement the studio *stakes its own
      Довіра on* (DEC-020), which is the whole reason it must be the studio: an endorsement anyone can
      write on your behalf endorses nothing.
-  5. **A row invited before `InitiatedBy` existed keeps the pre-#5544 rule for points 2's three
-     transitions** — either party, having first proved it is a party. Nothing can reconstruct the
+  5. **A row invited before `InitiatedBy` existed keeps the pre-#5544 rule for point 2's three
+     transitions — and a row paused before `PausedBy` existed keeps it for `Resume`** — either party, having first proved it is a party. Nothing can reconstruct the
      direction after the fact (both directions were already live and left identical rows), and the two
      alternatives are worse: backfilling a guess would hand the wrong side of some real collaboration
      the right to withdraw an invitation it never sent — this issue's own hole, reopened by a migration
@@ -6460,4 +6466,7 @@ broken one (#4788).
   **studio's** actor, so a practitioner clicking it staked the studio's Довіра on themselves. Point 4
   makes that click a 403, so leaving the button where it was would have been a key that only ever fails.
   `CollaborationsPage` also stops rendering all three invitation actions on every row: the practitioner
-  is offered Accept/Decline on a studio's invitation and Withdraw on their own request, per point 2.
+  is offered Accept/Decline on a studio's invitation and Withdraw on their own request, per point 2. A
+  `Paused` row the **studio** paused offers that page no Resume at all — it says whose move it is
+  instead, because a key that is simply missing reads as a broken row. `End` stays on that row, which
+  is the point of the ruling in point 3.

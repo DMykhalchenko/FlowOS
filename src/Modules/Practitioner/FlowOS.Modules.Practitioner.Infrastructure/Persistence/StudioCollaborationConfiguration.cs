@@ -38,6 +38,9 @@ internal sealed class StudioCollaborationConfiguration : IEntityTypeConfiguratio
         // are: both invite directions were already live (#4785) and left identical rows, so there is
         // nothing to backfill from. StudioCollaboration says what Unknown allows.
         b.Property(x => x.InitiatedBy).HasColumnName("initiated_by");
+        // Same ordinal storage, same 0 = Unknown default. Meaningful only while Status is Paused — the
+        // aggregate clears it on Resume/End, so a stale value cannot outlive the pause it describes.
+        b.Property(x => x.PausedBy).HasColumnName("paused_by");
 
         b.Ignore(x => x.DomainEvents);
 

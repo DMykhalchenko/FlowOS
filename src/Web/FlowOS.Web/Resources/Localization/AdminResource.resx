@@ -4396,4 +4396,7 @@
   <data name="Instructors.PorukaDone" xml:space="preserve">
     <value>Poruka for {0} has been recorded in the trust ledger.</value>
   </data>
+  <data name="Collaborations.PausedByStudio" xml:space="preserve">
+    <value>The studio paused this collaboration — only the studio can resume it.</value>
+  </data>
 </root>

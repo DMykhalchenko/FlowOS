@@ -538,6 +538,86 @@ public sealed class StudioCollaborationTests
         Assert.Equal(CollaborationStatus.Active, collab.Status);
     }
 
+    // ── resume: the side that paused, and nobody else (owner ruling 2026-09-10, DEC-129 point 3) ────
+    // A pause the other party can lift on arrival is not a pause, and the side that needed the break
+    // would be captive to the side that did not. The other side is not trapped by this: End is
+    // unilateral for either party at any time, which is the escape a pause deliberately is not.
+
+    [Fact]
+    public void Resume_ByThePartyThatDidNotPause_Throws()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsPractitioner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => collab.Resume(AsStudio));
+
+        Assert.Equal("studio_collaboration.not_the_pausing_party", ex.Message);
+        Assert.Equal(CollaborationStatus.Paused, collab.Status);
+    }
+
+    [Fact]
+    public void Resume_ByTheStudioThatPaused_Succeeds_AndThePractitionerCannot()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+
+        Assert.Throws<InvalidOperationException>(() => collab.Resume(AsPractitioner));
+
+        collab.Resume(AsStudio);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // The escape hatch that makes the asymmetry acceptable: whoever cannot resume can still leave.
+    [Fact]
+    public void APauseTheOtherSideCannotLift_CanStillBeEndedByThem()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+
+        collab.End("collaboration_end.by_mutual_agreement", AsPractitioner);
+
+        Assert.Equal(CollaborationStatus.Ended, collab.Status);
+    }
+
+    // PausedBy must not outlive the pause it describes: after a resume the collaboration is Active and
+    // either party may pause it again, so a stale value would silently hand the next pause to the wrong
+    // side. Cleared on End for the same reason.
+    [Fact]
+    public void PausedBy_IsClearedWhenTheCollaborationLeavesPaused()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+        Assert.Equal(CollaborationPartyRole.Studio, collab.PausedBy);
+
+        collab.Resume(AsStudio);
+        Assert.Equal(CollaborationPartyRole.Unknown, collab.PausedBy);
+
+        collab.Pause(AsPractitioner);
+        collab.Resume(AsPractitioner);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
+    // A row paused before PausedBy existed carries Unknown and keeps the pre-#5544 rule — either party.
+    // Same reasoning as a legacy invitation's direction: nothing can reconstruct who paused it, and a
+    // guess would strand a live pause rather than close a hole. Being a party is still required.
+    [Fact]
+    public void ARowPausedBeforeThePauserWasRecorded_LetsEitherPartyResume_ButNotAStranger()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsStudio);
+        typeof(StudioCollaboration)
+            .GetProperty(nameof(StudioCollaboration.PausedBy))!
+            .SetValue(collab, CollaborationPartyRole.Unknown);
+
+        Assert.Equal(
+            "studio_collaboration.not_a_party",
+            Assert.Throws<InvalidOperationException>(
+                () => collab.Resume(CollaborationParty.Practitioner(PlatformActorId.New()))).Message);
+
+        collab.Resume(AsPractitioner);
+        Assert.Equal(CollaborationStatus.Active, collab.Status);
+    }
+
     [Fact]
     public void Resume_ByAStranger_Throws()
     {

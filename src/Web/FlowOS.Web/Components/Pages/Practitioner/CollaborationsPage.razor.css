@@ -223,3 +223,14 @@
     @media (max-width: 480px) {
         .cl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }
+
+/* #5544 — stands in the action plate where the Resume key would be, when the studio is the side that
+   paused and only it may lift the pause. A silent gap would read as a broken row; this says whose move
+   it is. Quiet ink, no border: it is a statement, not a control. */
+.cl-hint {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-3, #6a6153);
+    align-self: center;
+    padding: 0 4px;
+}

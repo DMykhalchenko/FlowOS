@@ -202,6 +202,7 @@ public sealed class StudioCollaboration : ITenantOwned
     public PlatformActorId PractitionerId { get; }  // platform-level reference
     public CollaborationStatus Status { get; private set; }
     public CollaborationPartyRole InitiatedBy { get; private set; }  // which side asked (DEC-129)
+    public CollaborationPartyRole PausedBy { get; private set; }     // whose pause it is, while paused
     // ...
 }
 ```
@@ -219,7 +220,7 @@ stateDiagram-v2
     Active --> Paused : PauseCollaboration\n(either party)
     Active --> Ended : EndCollaboration\n(either party)
 
-    Paused --> Active : ResumeCollaboration\n(either party)
+    Paused --> Active : ResumeCollaboration\n(whoever paused)
     Paused --> Ended : EndCollaboration
 
     Declined --> [*]
@@ -252,10 +253,13 @@ addressee** (`Accept`/`Decline` — `studio_collaboration.not_the_addressee`) an
 initiator** (`studio_collaboration.not_the_initiator`). Declining and withdrawing are not one act under
 two names: one refuses an offer, the other takes it back.
 
-**`Pause` and `Resume` are either party's**, having proved they are a party — a pause that needs the
-other side's agreement leaves a party captive, which is the reasoning DEC-128 applied to ending.
-Whether the side that *paused* should be the only one who may *resume* is an open product question,
-deliberately not settled by DEC-129.
+**`Pause` is either party's**, having proved they are a party — a pause that needs the other side's
+agreement leaves a party captive, which is the reasoning DEC-128 applied to ending. **`Resume` belongs
+to the side that paused** (`PausedBy`, `studio_collaboration.not_the_pausing_party`), because the
+opposite case is the mirror failure: a pause the other side can lift the moment it lands is not a
+pause. The other side is not trapped by that — `End` remains unilateral for either party, from
+`Paused` as much as from `Active` — so what the rule removes is the power to overrule someone else's
+break, not the freedom to leave. `PausedBy` is cleared when the collaboration leaves `Paused`.
 
 **`GrantPoruka` is the studio's alone** (`studio_collaboration.not_the_studio`), and its guard is not
 interchangeable with the others': it appends to an **append-only** `TrustLedger` (DEC-020), so an entry
@@ -263,8 +267,8 @@ written by the wrong hand cannot be deleted, only compensated. Порука is a
 stakes its own Довіра on — one that anyone could write on the studio's behalf would endorse nothing.
 Its affordance lives on the studio's own instructor roster, never on the practitioner's page.
 
-A row invited before `InitiatedBy` existed carries `Unknown` and keeps the pre-#5544 rule for the first
-three — either party, having first proved it is a party. Nothing can reconstruct the direction after
+A row invited before `InitiatedBy` existed — or paused before `PausedBy` did — carries `Unknown` and
+keeps the pre-#5544 rule for that transition — either party, having first proved it is a party. Nothing can reconstruct the direction after
 the fact, and a backfilled guess would re-open the very hole this closed.
 
 ### Ending — who may, and what it does not touch (DEC-128, #5505)

@@ -320,6 +320,10 @@ public static class DomainErrorCodes
         public const string NotTheAddressee = "studio_collaboration.not_the_addressee";
         public const string NotTheInitiator = "studio_collaboration.not_the_initiator";
         public const string NotTheStudio = "studio_collaboration.not_the_studio";
+
+        // #5544 — resuming belongs to whoever paused. A pause the other side can lift on arrival is not
+        // a pause; the unilateral way out of a collaboration is End, which either party always has.
+        public const string NotThePausingParty = "studio_collaboration.not_the_pausing_party";
     }
 
     /// <summary>

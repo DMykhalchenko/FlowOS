@@ -42,6 +42,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .flow-plate .key:active { transform:translateY(1.5px); }
 .flow-plate .key.is-primary { color:var(--take); }
 .flow-plate .key.is-danger { color:var(--err, #a8472f); }
+/* #5544 — stands where the Resume key would be when only the other side may lift the pause. */
+.cl-hint { font-size:13px; line-height:1.4; color:var(--sumi-3, #6a6153); align-self:center; padding:0 4px; }
 
 .cl-endform { margin-top:12px; }
 .lf { position:relative; margin-bottom:14px; }
@@ -110,6 +112,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       </div>
       <div class="flow-plate">
         <button class="key">Призупинити</button>
+        <button class="key is-danger">Завершити</button>
+      </div>
+    </div>
+    <!-- #5544 / DEC-129 — the studio paused this one, so only the studio may lift it. The row does not
+         simply drop the key (that reads as broken): it says whose move it is. «Завершити» stays, and
+         that is what keeps the rule fair — whoever cannot resume can always leave. -->
+    <div class="cl-row">
+      <div class="cl-row-head">
+        <div class="cl-studio">Студія «Джерело»</div>
+        <div class="cl-status cl-status--paused"><span class="cl-dot cl-dot--ouchre"></span>Призупинена</div>
+      </div>
+      <div class="flow-plate">
+        <span class="cl-hint">Співпрацю призупинила студія — відновити її може лише вона.</span>
         <button class="key is-danger">Завершити</button>
       </div>
     </div>

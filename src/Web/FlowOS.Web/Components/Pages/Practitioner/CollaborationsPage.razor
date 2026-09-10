@@ -138,10 +138,21 @@
                     else if (c.Status == "Paused")
                     {
                         <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => ResumeAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Resume"], c.Id)
-                            </button>
+                            @* #5544 — a pause is lifted by the side that took it (owner ruling, DEC-129).
+                               So a collaboration the STUDIO paused offers this practitioner no Resume:
+                               what they always keep is End, which needs nobody's agreement. A row paused
+                               before PausedBy was recorded keeps the old rendering. *@
+                            @if (c.PausedBy != CollaborationPartyRole.Studio)
+                            {
+                                <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => ResumeAsync(c.Id))">
+                                    @ActionText(Localizer["Collaborations.Resume"], c.Id)
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="cl-hint">@Localizer["Collaborations.PausedByStudio"]</span>
+                            }
                             <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
                                 @Localizer["Collaborations.End"]

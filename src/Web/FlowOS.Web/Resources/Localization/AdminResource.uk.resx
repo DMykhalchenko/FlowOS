@@ -4396,4 +4396,7 @@
   <data name="Instructors.PorukaDone" xml:space="preserve">
     <value>Поруку за {0} записано до реєстру довіри.</value>
   </data>
+  <data name="Collaborations.PausedByStudio" xml:space="preserve">
+    <value>Співпрацю призупинила студія — відновити її може лише вона.</value>
+  </data>
 </root>

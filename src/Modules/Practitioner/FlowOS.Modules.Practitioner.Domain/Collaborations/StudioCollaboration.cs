@@ -24,6 +24,12 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // recorded at invite time because nothing later can reconstruct it. Unknown = a row invited before this
     // field existed; see the transitions for what that does and does not gate.
     public CollaborationPartyRole InitiatedBy { get; private set; }
+    // #5544 — WHO PAUSED IT, for as long as it is paused. Resume belongs to that side alone (owner
+    // ruling, DEC-129 point 3): a pause the other party can lift the moment it lands is not a pause,
+    // and the side that needed the break would be captive to the side that did not. Cleared when the
+    // collaboration leaves Paused, so it never outlives the pause it describes. Unknown = paused before
+    // this field existed, or not paused at all.
+    public CollaborationPartyRole PausedBy { get; private set; }
     // #4456 — opaque, host-designated at invite time: "this invite is for that existing StudioInstructor
     // placeholder row". Practitioner cannot reference Scheduling's StudioInstructorId, so this is a raw
     // Guid the aggregate never interprets — it only carries it from Invite through to CollaborationActivated
@@ -121,22 +127,33 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // reasoning DEC-128 applied to ending.
     public void Pause(CollaborationParty pausedBy)
     {
-        ResolveParty(pausedBy);
+        var role = ResolveParty(pausedBy);
 
         if (Status != CollaborationStatus.Active)
             throw new InvalidOperationException("studio_collaboration.not_active");
 
         Status = CollaborationStatus.Paused;
+        PausedBy = role;
     }
 
+    // ...AND RESUMED BY THE SIDE THAT PAUSED IT, and nobody else. The other side is not trapped by
+    // that: End is unilateral for either party at any time (DEC-128), which is the escape a pause
+    // deliberately is not. So the asymmetry costs nobody their freedom to leave — only the freedom to
+    // overrule someone else's need for a break, which is not a freedom this platform grants.
     public void Resume(CollaborationParty resumedBy)
     {
-        ResolveParty(resumedBy);
+        var role = ResolveParty(resumedBy);
 
         if (Status != CollaborationStatus.Paused)
             throw new InvalidOperationException("studio_collaboration.not_paused");
 
+        // Unknown = paused before PausedBy existed; the pre-#5544 rule stands for that row, exactly as
+        // it does for a legacy invitation's direction. Nothing can reconstruct who paused it.
+        if (PausedBy != CollaborationPartyRole.Unknown && role != PausedBy)
+            throw new InvalidOperationException("studio_collaboration.not_the_pausing_party");
+
         Status = CollaborationStatus.Active;
+        PausedBy = CollaborationPartyRole.Unknown;
     }
 
     // EITHER PARTY may end an active or paused collaboration — practitioner-first-blueprint.md §4's state
@@ -159,6 +176,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("studio_collaboration.already_terminal");
 
         Status = CollaborationStatus.Ended;
+        PausedBy = CollaborationPartyRole.Unknown;
         AddDomainEvent(new CollaborationEnded(Id, TenantId, PractitionerActorId, reasonCode, role, DateTimeOffset.UtcNow));
     }
 

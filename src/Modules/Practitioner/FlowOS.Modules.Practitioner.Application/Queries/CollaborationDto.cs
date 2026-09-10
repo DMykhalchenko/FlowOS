@@ -18,7 +18,10 @@ public sealed record CollaborationDto(
     // correctly: the addressee is offered Accept/Decline and the initiator is offered Withdraw, and the
     // status alone cannot say which of the two this viewer is. Unknown for a row invited before the field
     // existed — such a row keeps the old both-buttons rendering, matching what the aggregate still allows.
-    CollaborationPartyRole InitiatedBy = CollaborationPartyRole.Unknown)
+    CollaborationPartyRole InitiatedBy = CollaborationPartyRole.Unknown,
+    // #5544 — which side paused it, so a Paused row offers Resume only to that side. Unknown on any row
+    // that is not paused, and on one paused before the field existed (which keeps the old rendering).
+    CollaborationPartyRole PausedBy = CollaborationPartyRole.Unknown)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,
@@ -27,5 +30,6 @@ public sealed record CollaborationDto(
             collaboration.ProfileId.Value,
             collaboration.Status.ToString(),
             collaboration.PorukaGranted,
-            InitiatedBy: collaboration.InitiatedBy);
+            InitiatedBy: collaboration.InitiatedBy,
+            PausedBy: collaboration.PausedBy);
 }
