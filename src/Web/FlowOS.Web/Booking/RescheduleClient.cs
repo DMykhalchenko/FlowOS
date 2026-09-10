@@ -142,6 +142,10 @@ public sealed class RescheduleClient : IRescheduleClient
         {
             created = await sp.GetRequiredService<CreateBookingHandler>()
                 .HandleAsync(
+                    // #5569 — a MOVE, not a new sale: this door does not charge, and must not. The money
+                    // rides the original order, and a second charge under the new booking's key is exactly
+                    // what ADR-0017/#3443 exist to prevent. Door register:
+                    // FlowOS.Web.Payments.BookingPaymentFlow.
                     // #3006 — a move onto a class you teach is the same seat as booking it outright.
                     // #3067 — the target slot's own start. Previously bounded only indirectly, by the
                     // caller passing `fromUtc = now` when listing candidates: a window bound, not a guard,

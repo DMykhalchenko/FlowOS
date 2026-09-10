@@ -81,7 +81,12 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
 // #4787 — EmailNotConfirmed is distinct from Failed, mirroring BookingNotOpen's own reasoning above: a
 // generic Failed notice cannot tell the person there is something they can actually do about it.
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed }
+// #5569 — BookedPaymentDue is distinct from Booked, and the difference is the whole of that bug: the
+// booking is created either way (presence = the act), but this outcome says the student's «Оплатити
+// зараз» — or the studio's Required policy — is still owed a checkout, so the caller must open the pay
+// step rather than land on «успішно записано». Before it, `timing` reached RegisterAsync and was never
+// read: both answers to the body's pay question did exactly the same thing.
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed, BookedPaymentDue }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
@@ -130,6 +135,13 @@ public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
     Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken);
+
+    // #5569 — the pay flow for a slot with no booking yet, so the booking step can offer only the timings
+    // it can actually honour. The pay-timing question used to be gated on the price alone, which offered
+    // «Оплатити зараз» in a studio with no connected provider (nothing to charge with) and offered
+    // «Оплатити пізніше» under a Required policy (a choice the policy does not grant). Same read as
+    // GetBookingPaymentStateAsync's Flow half and BookingPage.razor's own PayFlow — they must not drift.
+    Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken);
 
     // #3172 — whether this viewer holds a usable membership for the slot's tenant, so the booking step
     // offers «Оплатити з абонемента» ONLY to someone who actually has one (the option used to be shown to
@@ -376,7 +388,11 @@ public sealed class EventDetailClient : IEventDetailClient
         // #3257 — per-discipline free-trial eligibility (Feature A). Resolved from this same scope so its
         // reads share this call's DbContext (ADR-0014). A returning student in the discipline books normally;
         // a newcomer to a priced class's discipline under a Free-mode policy is booked as a trial (IsTrial +
-        // TrialClassClaimed). This in-app path never charges, so the trial simply carries the marker.
+        // TrialClassClaimed).
+        // #5569 — this used to read "this in-app path never charges, so the trial simply carries the
+        // marker". It does charge now, so the trial is a real exemption from the checkout below and is
+        // applied there, in the same words BookingPage.razor uses: a FREE trial owes nothing, a DISCOUNTED
+        // one owes the discounted price like any other priced booking.
         var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
             .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks is > 0, cancellationToken)
             .ConfigureAwait(false);
@@ -384,6 +400,8 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
+            // #5569 — still true, and not what that bug was: the booking's creation ignores the timing,
+            // but what happens AFTER it no longer does. The answer is read below, once the seat is held.
             await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
                 // #3006 — actor-to-actor. InstructorActorId is null for an unassigned or unlinked
                 // instructor (DEC-032), and null is nobody, so it refuses no one.
@@ -461,7 +479,48 @@ public sealed class EventDetailClient : IEventDetailClient
                 }
             }
 
-            return RegisterOutcome.Booked;
+            // #5569 — `timing` is read HERE, after the seat is held, and this is the whole of that fix:
+            // the parameter reached this method and was never read on any line, so «Оплатити зараз» and
+            // «Оплатити пізніше» did exactly the same thing, and a `Required` policy was not consulted at
+            // all on a door every signed-in student can reach.
+            //
+            // Two exemptions first, in BookingPage.ConfirmAsync's own words so the doors cannot drift: a
+            // membership-drawn booking and a claimed FREE trial owe nothing, so no answer to the pay
+            // question can put them in front of a provider. Otherwise the STUDIO's policy decides rather
+            // than the picker — Required is prepay whatever was chosen (the booking step does not offer
+            // «пізніше» under it; this is the guard behind that withheld key), Choice honours «зараз»
+            // only, and StudioOnly has nothing to charge with.
+            //
+            // Deliberately NOT here: releasing a seat whose checkout is never completed. The public door
+            // holds the seat exactly the same way (book-then-pay), and that gap is #2951 / #5566 — this
+            // change must not quietly grow a second answer to it on one door only.
+            // Everything from here on runs AFTER the booking has committed, so it is wrapped for the same
+            // reason the inline drain above is: a failure here must not turn a successful booking into a
+            // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
+            // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
+            // payments reads — would be caught by this method's outer handler and answered `Failed` on a
+            // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
+            // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
+            // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
+            // alternative loses the truth about the booking, which nothing on the page can recover.
+            try
+            {
+                var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
+                var payFlow = owesNothing
+                    ? BookingPayFlow.StudioOnly
+                    : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
+
+                var paymentDue = payFlow == BookingPayFlow.OnlineRequired
+                    || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
+
+                return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+            }
+            catch (Exception ex)
+            {
+                sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                    ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
+                return RegisterOutcome.Booked;
+            }
         }
         catch (InvalidOperationException)
         {
@@ -625,6 +684,50 @@ public sealed class EventDetailClient : IEventDetailClient
         }
     }
 
+    // #5569 — the one place this decision is made in this client, asked by three callers: the pay-key's
+    // BookingPaymentState (#3402), the booking step's timing options, and RegisterAsync's own decision
+    // whether the student's «зараз» is owed a checkout. Same flow resolution BookingPage.razor uses
+    // (#2950/#2981) — the studio's payment-timing policy, whether the class is priced, and whether an
+    // online provider can actually charge.
+    //
+    // #4544 — the timing policy is the VENUE's (which desk the money may be handed over at); the rail
+    // is the OWNER's (DEC-094 rules 1 and 6). BookingPage resolves the same pair the same way, and
+    // must: the two surfaces answering "can this class be paid online" differently is #3402's whole
+    // reason for sharing this read.
+    private static async Task<BookingPayFlow> ResolvePayFlowAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
+        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
+        var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
+        // #5569 — ANY connected online rail, not LiqPay specifically. #5014 made exactly this correction on
+        // `BookingPage.razor` and this copy of the read was left behind, so a studio connected only to
+        // Monobank resolved to StudioOnly here: the «Оплатити» dock key was withheld on a class that could
+        // in fact be paid, while the storefront offered it on the same slot. That drift cost nothing while
+        // this value only decided whether a key rendered; it decides whether a checkout is offered AT ALL
+        // now, which is why it is corrected in the same change rather than left for its own.
+        var onlineProviderConnected = connections.Any(c =>
+            c.Status == "Connected"
+            && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
+            && provider.IsOnline());
+        return BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, onlineProviderConnected);
+    }
+
+    public async Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        // A slot that does not exist charges nobody; the caller's next act is a booking attempt that will
+        // answer NotFound on its own, so this must not be the surface that reports it.
+        if (detail is null)
+            return BookingPayFlow.StudioOnly;
+
+        return await ResolvePayFlowAsync(sp, detail, RequireTenantId(detail), cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -637,17 +740,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var tenantId = RequireTenantId(detail);
 
-        // Same flow resolution BookingPage.razor uses (#2950/#2981) — the studio's payment-timing policy,
-        // whether the class is priced, and whether an online provider can actually charge.
-        var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
-        // #4544 — the timing policy is the VENUE's (which desk the money may be handed over at); the rail
-        // is the OWNER's (DEC-094 rules 1 and 6). BookingPage resolves the same pair the same way, and
-        // must: the two surfaces answering "can this class be paid online" differently is #3402's whole
-        // reason for sharing this read.
-        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
-        var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
-        var liqPayConnected = connections.Any(c => c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
-        var flow = BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, liqPayConnected);
+        var flow = await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
 
         var status = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)

@@ -104,6 +104,11 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
         // #3096 — null means pay-per-class, not a failure.
+        // #5569 — and this door does NOT charge: the bot has no checkout surface to route a `Required`
+        // policy to, so a booking made here leaves a debt the studio collects like any other. Stated
+        // rather than left to be inferred from the absence of a checkout in this file; the register of
+        // which doors charge, and why this gap is #2951/#5566's rather than this file's, is in
+        // FlowOS.Web.Payments.BookingPaymentFlow.
         var membershipId = await _usableMembership
             .FindForAsync(tenantId, client.Value, cancellationToken).ConfigureAwait(false);
 

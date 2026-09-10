@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -381,6 +382,145 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("ev-step", cut.Markup);
         Assert.DoesNotContain("Visit from membership", cut.Markup);
         Assert.DoesNotContain("Pay now", cut.Markup);
+    }
+
+    // #5569 — the step must not ask a question this studio cannot answer. Under a `Required` policy prepay
+    // is the studio's rule, not the student's choice, so «Оплатити пізніше» is not on offer.
+    [Fact]
+    public async Task UnderRequiredPolicy_TheBookingStepOffersPayNowOnly()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.OnlineRequired,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        Assert.Contains("Pay now", cut.Markup);
+        Assert.DoesNotContain("Pay after", cut.Markup);
+        // #5569 — and «Бронь не вимагає оплати» is withheld here, because under this policy it is the
+        // opposite of true. Found on a live run with the policy flipped: the sentence sat directly
+        // above a lone pay-now option. The `Contains` above is its positive half — the step IS open,
+        // so this absence is the hint being withheld rather than the step never rendering.
+        Assert.DoesNotContain("Booking requires no payment", cut.Markup);
+    }
+
+    // The other end of the same rule: a studio with no online route has nothing to charge with, so
+    // «Оплатити зараз» — an answer nothing could honour — is not offered. «Оплатити після» still is,
+    // because it is not an empty choice: it is what actually happens, and it keeps the CONFIRM step.
+    //
+    // That second half is the point. `PaymentTimingPolicy.Off` is the DEFAULT, so collapsing this case to
+    // an empty option set would hand #3176's direct-book shortcut to every priced class in every studio
+    // that has simply never configured payment timing: a 250 UAH class booked on one tap, debt and all,
+    // with nothing to confirm. #3176's shortcut was scoped to a FREE class, where nothing is at stake.
+    [Fact]
+    public async Task WithNoOnlineRoute_ThePricedClassOffersPayAfterOnly_AndStillAsksToConfirm()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.StudioOnly,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
+        Assert.Contains("Pay after", cut.Markup);
+        Assert.DoesNotContain("Pay now", cut.Markup);
+        // Nothing was booked by the tap that OPENED the step — the dock still has to confirm.
+        Assert.False(client.Registered);
+    }
+
+    // #5569 — a claimed FREE trial owes nothing, so an OnlineRequired studio must not demand «Оплатити
+    // зараз» from a newcomer the server is about to book for free. RegisterAsync exempts the trial before
+    // it decides whether a checkout is owed; the step has to make the same exemption, or it asks for a
+    // payment that is never taken.
+    [Fact]
+    public async Task AFreeTrialUnderRequiredPolicy_IsNotAskedToPayNow()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            trialEligible: true)
+        {
+            PayFlow = BookingPayFlow.OnlineRequired,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
+        Assert.Contains("Pay after", cut.Markup);
+        Assert.DoesNotContain("Pay now", cut.Markup);
+    }
+
+    // #5569 — and the choice, once made, is acted on. «Оплатити зараз» under an Optional policy books the
+    // seat and lands in the pay step with a real checkout, instead of stopping at «успішно записано» and
+    // leaving the student to find the «Оплатити» dock key on some later visit.
+    [Fact]
+    public async Task PayNow_BooksAndOpensThePayStep_WithTheSuccessNoticeKept()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.BookedPaymentDue,
+            // No booking before the click — otherwise the dock offers «Скасувати», not «Записатися» —
+            // and this one the moment RegisterAsync succeeds, which is what OpenPayFromDock needs.
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+            Checkout = new OnlineCheckoutResult(
+                FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank,
+                PaymentId: Guid.NewGuid(),
+                LiqPayData: null, LiqPaySignature: null, MonobankRedirectUrl: "https://pay.mbnk.test/invoice"),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        // Pick «Оплатити зараз» in the body, then confirm from the dock — the step's own grammar (#2494).
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Pay now")).Click());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.Equal(BookingPayTiming.PayNow, client.RegisteredTiming);
+        // The checkout affordance is on screen…
+        cut.WaitForAssertion(() => Assert.Contains("https://pay.mbnk.test/invoice", cut.Markup));
+        // …and the half of the answer that says the seat is held has not been swept away with it.
+        Assert.Contains("booked.", cut.Markup);
     }
 
     [Fact]
@@ -1082,6 +1222,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(false);
+        // #5569 — this fixture exists to hold the FIRST load open (the skeleton assertions); nothing in it
+        // reaches the booking step, so the flow it reports never decides anything.
+        public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken ct)
+            => Task.FromResult(BookingPayFlow.StudioOnly);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
             => Task.FromResult<BookingPaymentState?>(null);
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
@@ -1124,6 +1268,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #4471 — the practitioner's own calendar-conflict flag (Feature #4401).
         private readonly bool _hasCalendarConflict;
         public bool Registered { get; private set; }
+        // #5569 — what RegisterAsync answers, and what the step passed it. `Booked` is the default because
+        // it is what every test written before this issue assumed; a test about the pay-now path sets
+        // BookedPaymentDue and then asserts the pay step opened.
+        public RegisterOutcome RegisterResult { get; set; } = RegisterOutcome.Booked;
+        public BookingPayTiming? RegisteredTiming { get; private set; }
+        // #5569 — the studio's pay flow for this class. `Choice` (Optional policy, priced class, provider
+        // connected) is the default because it is the arrangement every pay-timing assertion in this file
+        // was written against — before the flow was consulted at all, the step offered both money options
+        // unconditionally, which is precisely what Choice means.
+        public BookingPayFlow PayFlow { get; set; } = BookingPayFlow.Choice;
+        // #5569 — the booking that comes into existence WHEN RegisterAsync succeeds. A fixture that simply
+        // seeds `myBooking` cannot express the pay-now path: a viewer who already holds a booking is
+        // offered «Скасувати»/«Перенести», not «Записатися», so the step under test is unreachable. Null
+        // by default, so every test written before this one keeps its own before/after shape.
+        public Guid? BookingIdAfterRegister { get; set; }
         // #3402
         public BookingPaymentState? PaymentState { get; set; }
         public OnlineCheckoutResult? Checkout { get; set; }
@@ -1142,12 +1301,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
         {
             Registered = true;
-            return Task.FromResult(RegisterOutcome.Booked);
+            RegisteredTiming = timing;
+            return Task.FromResult(RegisterResult);
         }
+        public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken ct)
+            => Task.FromResult(PayFlow);
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
-            => Task.FromResult(_myBooking);
+            => Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted));
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>

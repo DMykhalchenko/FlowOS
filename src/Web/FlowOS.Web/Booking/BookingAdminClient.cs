@@ -102,6 +102,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
         // #3096 — null means pay-per-class, not a failure.
+        // #5569 — this door does not charge, by design: a host records a booking for a client whose money
+        // question is settled off-screen. Door register: FlowOS.Web.Payments.BookingPaymentFlow.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
             .FindForAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
 
