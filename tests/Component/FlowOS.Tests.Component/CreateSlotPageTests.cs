@@ -655,6 +655,42 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
     }
 
+    // #5571 review (flowos-devops) — before this fix, this note checked `PaymentProvider.LiqPay`
+    // specifically, on the false claim of mirroring `BookingPage.razor` (stale since #5014). A studio
+    // connected ONLY to Monobank would have failed this exact scenario: a real, working rail read as
+    // "no payment provider connected" — precisely the false-cause failure mode this note's own PR body
+    // names as worse than no note at all.
+    [Fact]
+    public void HidesNoProviderPrepayNote_WhenTheConnectedRailIsMonobankRatherThanLiqPay()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId), provider: PaymentProvider.Monobank));
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+        cut.Find("input[name=slot-price]").Change("500");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
+        Assert.DoesNotContain("no payment provider connected", cut.Markup);
+    }
+
+    // #5571 review (flowos-devops) — a failed payments read is UNKNOWN, not "confirmed no rail". Before
+    // `_payContextFailed`, a thrown read left `_payProviderConnected` at its default (false) and fell
+    // through to render exactly the same note a VERIFIED absence would — telling the host their rail is
+    // missing when the honest answer is "could not check". Both notes must stay silent here.
+    [Fact]
+    public void BothPrepayNotes_StaySilent_WhenThePaymentsReadFails()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ThrowingPaymentsClient());
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Aerial Silks");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-title]")));
+        Assert.DoesNotContain("no payment provider connected", cut.Markup);
+        Assert.DoesNotContain("online prepayment will not be offered", cut.Markup);
+    }
+
     [Fact]
     public void Should_Book_Added_Participant_Into_The_New_Slot_On_Save()
     {
@@ -2145,14 +2181,50 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // subject `HostLeaseOwnership` would actually resolve to rather than always the studio. Policy Optional
     // throughout: `BookingPaymentFlowResolver.Describe` only reaches `NoProvider` past a `PolicyOff` check,
     // and this fixture exists to exercise that branch.
-    private sealed class PerSubjectPaymentsClient(PaymentsSubject? connectedSubject) : IPaymentProviderConnectionsClient
+    // #5571 review (flowos-devops) — every read fails, so `LoadPaymentContextAsync`'s catch is what a test
+    // about `_payContextFailed` actually needs: proof that a thrown read suppresses BOTH notes rather than
+    // falling through with `_payProviderConnected`'s unset default standing in for a verified answer.
+    private sealed class ThrowingPaymentsClient : IPaymentProviderConnectionsClient
+    {
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("payments.policy_unavailable");
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("payments.connections_unavailable");
+
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("payments.trial_policy_unavailable");
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class PerSubjectPaymentsClient(PaymentsSubject? connectedSubject, PaymentProvider provider = PaymentProvider.LiqPay)
+        : IPaymentProviderConnectionsClient
     {
         public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
 
         public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>(subject == connectedSubject
                 ? [new PaymentProviderConnectionDto(
-                    Guid.NewGuid(), PaymentProvider.LiqPay.ToString(), "Connected", 1,
+                    Guid.NewGuid(), provider.ToString(), "Connected", 1,
                     null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)]
                 : []);
 

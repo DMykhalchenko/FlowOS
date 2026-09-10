@@ -647,6 +647,12 @@
     private bool _payProviderConnected;
     private bool _payContextLoaded;
 
+    // #5571 review (flowos-devops) — UNKNOWN, not "confirmed no rail". A read that throws must not leave
+    // `_payProviderConnected`'s default (false) standing in for a verified answer — that is exactly the
+    // "no comparison" trap AGENTS.md's Evidence section names: a check that cannot tell must say so
+    // rather than reading as the honest negative. Both notes below check this before either fires.
+    private bool _payContextFailed;
+
     // #5010 — whether the tenant's trial-class policy is enabled, read on the same after-first-render
     // pass as the payment context above. Absent a policy row this reads Disabled, which is the honest
     // default: nothing is wrong to tell the host about.
@@ -667,14 +673,14 @@
     // nothing wrong to explain. #2981's own case: everything configured for payment is correct, and the
     // free price is what stops the charge.
     private bool ShowFreeClassPrepayNote =>
-        _payContextLoaded && PayFlowDescription.Reason == BookingPayUnavailableReason.ClassNotPriced;
+        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.ClassNotPriced;
 
     // #5571 — the OTHER half of `OwnerShouldBeTold`: a class that IS priced, whose owner (studio, or since
     // #4626 a leasing practitioner — see `_payProviderConnected`'s own resolution above) has no rail
     // connected. Split from the note above rather than folded into one, because the two say opposite
     // things about the price field: "this class is free" would be false here.
     private bool ShowNoProviderPrepayNote =>
-        _payContextLoaded && PayFlowDescription.Reason == BookingPayUnavailableReason.NoProvider && IsPriced;
+        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.NoProvider && IsPriced;
 
     // #5010 — the trial policy's own blind spot: it only ever discounts a price that already exists, so
     // an enabled policy against an unpriced class silently applies to nothing. Told only once the tenant
@@ -854,27 +860,36 @@
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
 
-            // LiqPay SPECIFICALLY, mirroring BookingPage — not "any connected provider". The booking page
-            // offers online prepay through LiqPay alone, so a studio with only Monobank connected would be
-            // told the price is what blocks prepay when the real reason is that nothing would have charged
-            // anyway. A note that names the wrong cause is worse than no note: it sends the owner to fix
-            // something that was never the problem.
-            //
-            // The coupling is deliberate but duplicated — "which provider can take an online booking
-            // payment" now lives here and in BookingPage. If a second provider is ever wired into
-            // checkout, both must move together.
+            // #5571 review (flowos-devops) — this used to check LiqPay SPECIFICALLY, with a comment
+            // claiming it "mirrors BookingPage". That stopped being true at #5014, which moved
+            // BookingPage to ANY connected online rail (`IsOnline()`) so a studio connected only to
+            // Monobank would not be told a working provider "cannot charge". Before this PR the same
+            // stale copy here only mis-attributed a SILENT collapse — this PR's widened
+            // `OwnerShouldBeTold` makes it SPEAK, so the stale check would tell a correctly-configured
+            // Monobank-only owner their rail is missing: the exact failure mode this note exists to
+            // prevent. #5581 tracks giving "which provider can charge" one shared home instead of a
+            // third copy of this same predicate.
             _payProviderConnected = connections.Any(c =>
-                c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+                c.Status == "Connected"
+                && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
+                && provider.IsOnline());
 
             // #5010 — same after-first-render read, same reasoning: needed only to add a sentence, never
             // to draw the form.
             var trialPolicy = await Payments.GetTrialClassPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
             _trialPolicyEnabled = trialPolicy.Enabled;
+            _payContextFailed = false;
         }
         catch (Exception ex)
         {
-            // Deliberately not surfaced: the owner came here to create a class, and an unavailable
-            // payments read is not their problem to solve on this screen.
+            // #5571 review (flowos-devops) — this used to swallow and simply not surface anything, which
+            // was safe because OnAfterRenderAsync's own `return` on the old inline try/catch left
+            // `ShowFreeClassPrepayNote`/`ShowNoProviderPrepayNote` reading their PREVIOUS (default: false)
+            // values. Extracting the read into its own re-runnable method removed that `return`, so a
+            // failed read now falls through to `StateHasChanged()` with `_payProviderConnected` still
+            // false — which reads as "confirmed no rail", a claim this read never verified. `_payContextFailed`
+            // is the honest third answer: unknown, not unconfigured, and both notes below check it.
+            _payContextFailed = true;
             Logger.LogWarning(ex, "Could not load the payment context for the free-class prepay / trial-no-price notes");
         }
     }
