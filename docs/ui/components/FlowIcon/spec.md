@@ -26,6 +26,24 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 - Stroke-width context-driven; one accent fill permitted, otherwise no fills. `currentColor` — inherits state colour; optional take-glow only when the icon **is** the accent (never colour-as-meaning alone).
 - **The `role-*` set is the one exception to "stroked, not filled" (#4798).** Those three are the owner's own drawings traced as outlines, so they are `fill: currentColor` and the svg's `stroke-width` does not reach them; they carry their own fit transform and their own tier-varying outline weight instead. Rules for changing them — the reference file first, never the path data — are in `icon-system-spec.md` → *Role icons*.
 - **That outline weight is per TIER and, for one glyph, per GLYPH (#4839).** Measured ink coverage of the 24 box: teacher 18.2%, `bell` 16.2%, host 15.0%, **student 9.3%** — the narrow standing figure reads far lighter than its siblings in the same row, and scaling cannot correct it (it would need ~26 units of height in a 24 viewBox). So `role-student` carries a constant boost on top of its tier weight. `RoleIconTests` pins the ORDER — student is never lighter than its siblings — never the constant, so retuning stays a design decision. Full measurements and the stated residual (teacher is still heaviest) in `icon-system-spec.md` → *Role icons*.
+- **The seven social marks are the ONLY brand marks in this set, and they are a named exception (#5514).**
+  Owner ruling, 2026-09-10: *«использовать брендовые кнопки, можно монохром»*. `instagram` · `telegram` ·
+  `facebook` · `tiktok` · `youtube` · `viber` · `website` exist so `/p/{slug}`'s toolbar can carry a
+  practitioner's own accounts, and a network is recognised by its mark and by nothing else — which is
+  exactly what the labelled rows this replaced could not do. The system's own rule everywhere else is
+  that an icon is a washi drawing rather than somebody's logo; this is where that bends, on the record.
+  Three constraints hold and keep them admissible:
+  1. **Monochrome, per the ruling.** `stroke: currentColor`, no brand colour, no gradient — the page they
+     serve admits no element colour outside the mastery map.
+  2. **Redrawn on THIS grid**, at the same 24 viewBox and the same tier weights as every other glyph, so
+     a row of them reads as one set of keys rather than as a pasted logo strip. They are simplified
+     silhouettes, not traced trademarks. **Never swap one for an official asset** — that brings back the
+     colour and the filled shapes «монохром» rules out.
+  3. `website` is a **globe, not a mark** — the row it labels («Сайт») has no brand to carry.
+  Their call site is icon-only, which is the one place `/p/{slug}` departs from *icon + label*: the name
+  is carried by the key's own `aria-label` and the glyph is `Decorative`. That is a decision of the page,
+  recorded in `docs/ui/pages/p/[slug]/spec.md` → *Соцмережі*, not a new default for this component.
+
 - **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **nebula/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
 
 ## Composition
