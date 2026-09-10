@@ -117,9 +117,10 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
                 cancellationToken)
             .ConfigureAwait(false);
 
-        // #3991 — now a number worth reading. Until the sweep was scoped to subjects somebody listens for,
-        // this counted every unpaid book-then-pay booking too — a seat the studio settles at the desk,
-        // working exactly as designed — so a studio's booking volume showed up here as a problem count.
+        // #3991 — a number worth reading, but read it as "announced", not as "wrong". #5566 put booking
+        // orders back in scope, so an Off/Optional studio's ordinary unpaid book-then-pay seats — settled at
+        // the desk, working exactly as designed — are counted here again. What changed since #3991 is that
+        // each one now reaches a subscriber that decides about it, instead of nobody.
         if (unattempted > 0)
             _logger.LogInformation(
                 "Announced {Count} order(s) with no payment attempt after {Ttl}.", unattempted, UnattemptedTtl);

@@ -159,6 +159,27 @@ cancelled, while book-then-pay means a booking's unattempted order is a **held s
 settle at the desk**. Voiding centrally would destroy the second to fix the first, so the Web-layer
 subscriber decides.
 
+**#5566 — the booking subscriber, and why "settle at the desk" is only most of the answer.** That
+asymmetry holds under `Off`/`Optional`, where an unpaid booking is a legal state (owner ruling on #3639).
+Under **`Required` + `ReleaseOnExpiry` it does not**: the studio said the class must be paid for online,
+and a seat that never started a payment is held against class capacity by a booking nobody will ever
+collect on. Both existing seat-release routes are events raised BY a payment row, so a booking whose
+checkout never started reached neither — measured on production 2026-09-10 as a `Confirmed` booking, an
+order owing 300,00 ₴, and zero payment rows anywhere in the database. `ReleaseSeatOnOrderUnattemptedHandler`
+is the third route, and `BookingPaymentOrderId.Prefix` is back in the sweep's announced set alongside it.
+The cost #3991 measured is real and now paid deliberately: an `Off`/`Optional` studio's ordinary unpaid
+book-then-pay orders are announced again — once each, since the marker is a one-way door — and declined at
+the subscriber's timing gate. A row claimed by nobody and a row whose claimant decided it had nothing to do
+are different things.
+
+**Two owner rulings, 2026-09-10, both about how far that reaches.** *(1)* It releases **every** such seat,
+not only one a student opened: a host's `Unsettled` participant, a Telegram-bot booking and a `POST /bookings`
+booking all have no payment row either, and on a `Required` studio all of them are released 24h after
+confirmation. Required means required. *(2)* `AttemptLapsedAt` is stamped by the **sweep**, before the timing
+policy is read at drain time, so a studio that later switches to `Required` keeps the seats it was already
+holding — a policy change governs new bookings, not old seats. That is accepted, not a defect: unlike the
+#4000 residue below, a subscriber existed and declined.
+
 **The sweep is scoped to subjects that have a subscriber** (#3991). `AddPaymentsInfrastructure` takes the
 announced prefixes from `Program.cs`, next to the handler registrations, so the two facts sit in one place —
 *adding an `OrderAbandonedWithoutAttempt` subscriber for a new kind of subject means adding its prefix

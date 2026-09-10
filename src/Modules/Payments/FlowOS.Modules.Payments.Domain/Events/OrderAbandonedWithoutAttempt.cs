@@ -17,6 +17,7 @@ namespace FlowOS.Modules.Payments.Domain.Events;
 // what the order stands for NOW (Order.CurrentSubjectRef). Payments does not interpret it — the string is
 // opaque here and stays that way (ADR-0004). What to DO about an obligation that was never attempted is
 // the subscriber's business: a membership purchase without money is nothing and gets cancelled, a
-// booking's held seat is still settleable at the desk and is left alone.
+// booking's held seat is settleable at the desk and is left alone — unless the studio made online prepay
+// Required, which is #5566's subscriber and its whole judgement to make, not this module's.
 public sealed record OrderAbandonedWithoutAttempt(
     TenantId TenantId, OrderId OrderId, string SubjectRef, DateTimeOffset OccurredAt);
