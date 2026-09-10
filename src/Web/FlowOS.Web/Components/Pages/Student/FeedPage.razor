@@ -1591,14 +1591,16 @@
         try
         {
             skeletonDelayCts.Cancel();
+            _showSkeleton = false;
+            StateHasChanged();
         }
         catch (ObjectDisposedException)
         {
             // DisposeAsync (navigated away / circuit gone) already disposed this CTS while the load
             // was still in flight — nothing left to cancel for, and nothing left to render either.
+            // StateHasChanged() throws the same exception type once the circuit's renderer is torn
+            // down, so it belongs under the same guard rather than a second, uncaught call (#5549).
         }
-        _showSkeleton = false;
-        StateHasChanged();
     }
 
     private async Task ShowSkeletonAfterDelayAsync(CancellationToken ct)
