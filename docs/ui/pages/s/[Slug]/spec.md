@@ -381,9 +381,30 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
 
+   > **#5537 — WHOSE face the slot shows.** `StudioPublicTeacher.AvatarUrl` is resolved by
+   > `StudioPublicHomeClient` in this order, and the order is the point:
+   >
+   > 1. **A linked instructor shows the PERSON'S own face** (`FlowOSUser.AvatarRef`, via
+   >    `IPersonAvatarClient.GetManyAsync` by actor id) — one face, and it belongs to the human, not to
+   >    a role or to a tenant-side record (#2681). It **outranks** a tenant-side copy when both exist: a
+   >    studio's older upload for someone who has since joined must not outrank the face that person
+   >    maintains.
+   > 2. **A placeholder keeps `StudioInstructor.AvatarUrl`** — the photo the studio uploaded by hand for
+   >    a roster entry with no FlowOS account, under the *tenant's* media scope (#3336). Unchanged.
+   > 3. **Neither → the generated initial disc**, which is a complete rendering, not a slot awaiting an
+   >    upload.
+   >
+   > Reported by the owner from a live stand, 2026-09-10: linked teachers with uploaded photos all
+   > showed the initial disc, because step 1 did not exist — the row passed `AvatarUrl` straight
+   > through, and the only way to give a linked teacher a face from the studio side was to upload a
+   > SECOND, tenant-side copy, i.e. exactly the parallel face #2681 removed. The seam is the Web layer,
+   > the same one `/p/{slug}` uses for the same reason: Scheduling does not reference Platform, and this
+   > client is already where the two are allowed to meet. `GetManyAsync` is asked **once per page** for
+   > every linked actor at once, and not at all when the roster is all placeholders.
+   >
    > **#5444 — the avatar slot.** Every row leads with a **36px `FlowAvatar`**, the row-scaled
    > instance of the one avatar (`component-canon.md` §7): `ImageSrc` is `StudioPublicTeacher
-   > .AvatarUrl` when the teacher has one, `FirstLetter` the teacher's own initial otherwise — no
+   > .AvatarUrl` when the teacher has one (resolved as above), `FirstLetter` the teacher's own initial otherwise — no
    > `Disciplines` (this page has none to give it), so the fallback is the plain soft-edged core +
    > initial, no nebula aura, the same "generated initial disc" every other avatar slot on this
    > page (`.sh-mark`) falls back to when its source image is absent. `AvatarUrl` is already a

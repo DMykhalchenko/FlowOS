@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -130,6 +131,29 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             .HandleAsync(new GetStudioInstructorsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
 
         var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
+
+        // #5537 — a LINKED instructor's face is the PERSON'S (FlowOSUser.AvatarRef, #2681 "одне
+        // обличчя"), and this row had no source for it: it passed StudioInstructor.AvatarUrl straight
+        // through, which is the photo a studio uploads BY HAND for a placeholder — someone on the roster
+        // with no FlowOS account (#3336). So a real teacher who had uploaded their own photo showed the
+        // generated initial disc here while /p/{slug} showed their face, and the only way to fix it from
+        // the studio side was to upload a SECOND, tenant-side copy — which is exactly the parallel face
+        // #2681 removed.
+        //
+        // Resolved in the Web layer by actor id, the same seam and the same reason
+        // PractitionerPublicProfilePage uses (Scheduling does not reference Platform, and this client is
+        // already where the two are allowed to meet). GetManyAsync, not one call per row: #2681 added it
+        // for precisely this shape.
+        var linkedActorIds = teachers
+            .Where(t => t.LinkedActorId is not null)
+            .Select(t => new PlatformActorId(t.LinkedActorId!.Value))
+            .ToList();
+
+        var personAvatars = linkedActorIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (IReadOnlyDictionary<Guid, string>)await sp.GetRequiredService<IPersonAvatarClient>()
+                .GetManyAsync(linkedActorIds, cancellationToken).ConfigureAwait(false);
+
         var publicTeachers = new List<StudioPublicTeacher>(teachers.Count);
         foreach (var t in teachers)
         {
@@ -142,7 +166,20 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                     profileSlug = profile.Slug.Value;
             }
 
-            publicTeachers.Add(new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl, profileSlug));
+            // The person's own face WINS over a tenant-side one when both exist — that is what "one
+            // face" means, and a studio's older upload for someone who has since joined must not
+            // outrank the face that person maintains. A placeholder keeps AvatarUrl, unchanged: it has
+            // no person to have a face. Both fall back to the generated initial disc, which is a
+            // complete rendering rather than a slot awaiting an upload.
+            //
+            // GetManyAsync returns a media REF; this DTO carries a rendered path, per the canon note
+            // (docs/ui/pages/s/[Slug]/spec.md → «the avatar slot»: "no ref-to-URL composition happens"
+            // in the page). So the composition happens here, where AvatarUrl's own already did.
+            var avatarUrl = t.LinkedActorId is { } actorId && personAvatars.TryGetValue(actorId, out var personRef)
+                ? $"/media/{personRef}"
+                : t.AvatarUrl;
+
+            publicTeachers.Add(new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, avatarUrl, profileSlug));
         }
 
         // #3730 — unpaged, deliberately: a plan catalog is authored, not unbounded like the schedule, so
