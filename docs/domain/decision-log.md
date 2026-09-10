@@ -6382,4 +6382,7 @@ broken one (#4788).
   are distinguishable — a teacher leaving mid-season and a studio letting one go are different events
   with the same name, and nothing else recorded which had happened. The remaining transitions
   (`Accept`/`Decline`/`Withdraw`/`Pause`/`Resume`) still carry the pre-#5505 hole and are deliberately
-  out of scope here; each needs its own answer to "which party may do this", tracked separately.
+  out of scope here — each needs its own answer to "which party may do this", and they are not the same
+  answer (may a studio *resume* a collaboration the practitioner paused?). Tracked as **#5544**, which
+  also has to settle a disagreement this task surfaced without touching: `CollaborationsPage` offers
+  `Withdraw` to the practitioner, while the blueprint attributes it to the studio.
