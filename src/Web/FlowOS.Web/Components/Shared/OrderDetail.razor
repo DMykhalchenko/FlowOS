@@ -52,6 +52,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public TenantOrderView Order { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
     [Parameter, EditorRequired] public string ClientName { get; set; } = string.Empty;
@@ -83,7 +84,7 @@
         if (CanCancel)
             keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", CancelAsync, DockKeyKind.Danger, Enabled: !_busy));
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -122,5 +123,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

@@ -16,6 +16,16 @@ public sealed class ShellDockState
     // from "the dock the destination surface just set for itself" (#2822).
     private string? _originPath;
 
+    // #5563 — a token identifying WHICH Enter() a surface's own Exit() call is allowed to undo. Two
+    // bodies sharing one @switch on the same page (e.g. EditProfilePage's Основне/Соцмережі/Галерея)
+    // are siblings, not a navigation: Blazor builds the NEW body's OnInitialized (Enter) BEFORE it
+    // disposes the OLD one (Exit), so a parameterless Exit() had no way to tell "my own context" from
+    // "the context a sibling just entered a moment ago" and cleared it regardless — every tab switch
+    // after the first left the dock in its default nav-key state, permanently, because the NEXT Enter
+    // was itself then clobbered by the THEN-disposing sibling. Reproduced live: Основне → Соцмережі
+    // loses Закрити/Зберегти and no later switch brings it back.
+    private int _token;
+
     public ShellDockState(NavigationManager nav) => _nav = nav;
 
     public DockContext? Current { get; private set; }
@@ -25,13 +35,17 @@ public sealed class ShellDockState
 
     public event Action? Changed;
 
-    public void Enter(DockContext context)
+    /// Returns a token — hand it back to <see cref="Exit"/> (typically from <c>Dispose</c>) so a stale
+    /// exit from a sibling that has since been superseded cannot clear a newer Enter().
+    public int Enter(DockContext context)
     {
+        var token = ++_token;
         Current = context;
         _originPath = CurrentPath();
         CanSave = false;
         GuideOpen = false;
         Changed?.Invoke();
+        return token;
     }
 
     public void SetCanSave(bool canSave)
@@ -48,10 +62,17 @@ public sealed class ShellDockState
         Changed?.Invoke();
     }
 
-    public void Exit()
+    /// Clears the dock only if <paramref name="token"/> is still the most recent Enter() — a stale
+    /// caller superseded by a sibling's own Enter() is a silent no-op rather than a clobber (#5563).
+    public void Exit(int token)
     {
-        if (Current is null)
+        if (Current is null || token != _token)
             return;
+        ForceExit();
+    }
+
+    private void ForceExit()
+    {
         Current = null;
         _originPath = null;
         CanSave = false;
@@ -72,7 +93,7 @@ public sealed class ShellDockState
             return;
         if (string.Equals(_originPath, CurrentPath(), StringComparison.OrdinalIgnoreCase))
             return;
-        Exit();
+        ForceExit();
     }
 
     private string CurrentPath()

@@ -31,6 +31,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public NewStudentFeedItem Student { get; set; } = default!;
     [Parameter] public bool IsWelcomed { get; set; }
 
@@ -83,7 +84,7 @@
             keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", GreetAsync, DockKeyKind.Primary, Enabled: !_busy));
         keys.Add(new DockKey(Localizer["NewStudents.Sever"].Value, "remove", SeverAsync, DockKeyKind.Danger, Enabled: !_busy));
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -125,5 +126,5 @@
         await OnClose.InvokeAsync();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

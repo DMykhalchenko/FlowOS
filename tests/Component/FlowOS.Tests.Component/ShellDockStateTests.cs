@@ -77,4 +77,39 @@ public sealed class ShellDockStateTests : FlowOSTestContext
 
         Assert.False(dock.ContextActive);
     }
+
+    // #5563 — two category bodies sharing one @switch on the same page (EditProfilePage's
+    // Основне/Соцмережі/Галерея) are siblings, not a navigation: Blazor builds the NEW body's
+    // OnInitialized (Enter) BEFORE it disposes the OLD one (Exit). A parameterless Exit() had no way to
+    // tell "my own context" from "the context a sibling just entered a moment ago" and cleared it
+    // regardless — reproduced live: Основне → Соцмережі lost Закрити/Зберегти and no later tab switch
+    // brought it back, because each subsequent Enter was itself clobbered by the THEN-disposing sibling.
+    [Fact]
+    public void Exit_WithAStaleToken_DoesNotClearAContextASiblingHasSinceEntered()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/profile/edit?active=social");
+        var dock = new ShellDockState(nav);
+
+        var oldToken = dock.Enter(Ctx());
+        // The new tab's body initializes (Enter) BEFORE the old tab's body disposes (Exit) — the
+        // ordering #5563 was found under.
+        dock.Enter(Ctx());
+        dock.Exit(oldToken);
+
+        Assert.True(dock.ContextActive);
+    }
+
+    [Fact]
+    public void Exit_WithTheCurrentToken_ClearsTheDock()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/profile/edit?active=social");
+        var dock = new ShellDockState(nav);
+
+        var token = dock.Enter(Ctx());
+        dock.Exit(token);
+
+        Assert.False(dock.ContextActive);
+    }
 }

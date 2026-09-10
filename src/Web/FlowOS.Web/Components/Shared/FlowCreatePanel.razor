@@ -39,6 +39,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public string Title { get; set; } = null!;
     [Parameter, EditorRequired] public string ParentLabel { get; set; } = null!;
     [Parameter, EditorRequired] public string ParentHref { get; set; } = null!;
@@ -103,7 +104,7 @@
 
         keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave!, DockKeyKind.Primary, Enabled: CanSave));
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Factory.Create(this, OnSave!),
             SaveLabel: SaveLabel ?? string.Empty,
             OnClose: () => Nav.NavigateTo(ParentHref),
@@ -119,6 +120,6 @@
 
     public void Dispose()
     {
-        if (_entered) Dock.Exit();
+        if (_entered) Dock.Exit(_dockToken);
     }
 }

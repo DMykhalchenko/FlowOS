@@ -77,6 +77,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public Guid ClientId { get; set; }
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -178,7 +179,7 @@
             }
         }
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -309,5 +310,5 @@
 
     // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
     // (MainLayout also drops the context on navigation — that is the floor, this is the sheet's own duty.)
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

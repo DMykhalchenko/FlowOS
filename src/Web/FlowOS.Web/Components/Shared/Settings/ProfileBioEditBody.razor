@@ -93,6 +93,7 @@ else
 }
 
 @code {
+    private int _dockToken;
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -137,7 +138,7 @@ else
     protected override void OnInitialized()
     {
         Dock.Changed += OnDockChanged;
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Factory.Create(this, SaveAsync),
             SaveLabel: Localizer["ProfileBioEdit.Save"],
             OnClose: () => Nav.NavigateTo("/practitioner/profile"),
@@ -151,7 +152,7 @@ else
     public void Dispose()
     {
         Dock.Changed -= OnDockChanged;
-        Dock.Exit();
+        Dock.Exit(_dockToken);
     }
 
     protected override async Task OnInitializedAsync()

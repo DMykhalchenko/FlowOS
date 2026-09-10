@@ -67,6 +67,7 @@ else
 }
 
 @code {
+    private int _dockToken;
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -111,7 +112,7 @@ else
         // markup this replaced could not have this problem — its dock lived inside the `else` branch.
         if (_actorId is null)
         {
-            Dock.Exit();
+            Dock.Exit(_dockToken);
             _dockSaving = null;
             return;
         }
@@ -135,7 +136,7 @@ else
             new(label, "add", SubmitAsync, DockKeyKind.Primary, Enabled: !_saving),
         };
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Factory.Create(this, SubmitAsync), SaveLabel: label,
             OnClose: GoBack, CloseLabel: Localizer["PlatformContentEditor.Close"].Value,
             Keys: keys));
@@ -183,7 +184,7 @@ else
     public void Dispose()
     {
         _disposed = true;
-        Dock.Exit();
+        Dock.Exit(_dockToken);
     }
 
     protected override async Task OnInitializedAsync()

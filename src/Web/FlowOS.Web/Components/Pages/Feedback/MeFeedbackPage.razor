@@ -81,6 +81,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [SupplyParameterFromQuery(Name = "done")] private string? DoneFlag { get; set; }
     [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
@@ -114,7 +115,7 @@
 
         if (!Done)
         {
-            Dock.Enter(new DockContext(
+            _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Factory.Create(this, SubmitAsync),
                 SaveLabel: Localizer["MeFeedback.Submit"],
                 OnClose: () => Nav.NavigateTo("/calendar"),
@@ -131,5 +132,5 @@
     // call that would leave the browser here with nothing sent.
     private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", "mf-form");
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

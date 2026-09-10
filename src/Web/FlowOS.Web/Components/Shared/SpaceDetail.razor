@@ -68,6 +68,7 @@
     private string? _notice;
 
     private Guid _loadedSlotId;
+    private int _dockToken;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -100,7 +101,7 @@
         if (Slot.StudioTenantId is not null && _actor is not null)
             keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
 
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
@@ -141,5 +142,5 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit();
+    public void Dispose() => Dock.Exit(_dockToken);
 }

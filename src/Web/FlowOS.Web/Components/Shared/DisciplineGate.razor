@@ -72,6 +72,7 @@
 </div>
 
 @code {
+    private int _dockToken;
     [Parameter, EditorRequired] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
     [Parameter, EditorRequired] public ISet<string> Selected { get; set; } = new HashSet<string>();
     [Parameter] public EventCallback<string> OnToggle { get; set; }
@@ -112,7 +113,7 @@
     protected override void OnInitialized()
     {
         Dock.Changed += OnDockChanged;
-        Dock.Enter(new DockContext(
+        _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Factory.Create(this, OnSave),
             SaveLabel: string.IsNullOrEmpty(SaveLabel) ? Localizer["Disciplines.Save"] : SaveLabel,
             OnClose: Close,
@@ -130,6 +131,6 @@
     public void Dispose()
     {
         Dock.Changed -= OnDockChanged;
-        Dock.Exit();
+        Dock.Exit(_dockToken);
     }
 }
