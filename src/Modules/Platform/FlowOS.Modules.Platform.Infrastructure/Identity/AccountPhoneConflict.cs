@@ -4,7 +4,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace FlowOS.Web.Account;
+namespace FlowOS.Modules.Platform.Infrastructure.Identity;
 
 /// <summary>The account already holding a number that a door is about to key a NEW account by.</summary>
 public sealed record AccountPhoneConflict(Guid AccountId, bool Confirmed);
