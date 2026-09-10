@@ -381,7 +381,10 @@ a.sh-teacher:focus-visible {
         grid-column: 2;
         display: flex;
         flex-direction: column;
-        gap: 1.75rem;
+        /* Matches .sh-shell's own row-gap (2rem) below — the wrap must not silently change the
+           vertical rhythm between Розклад/Абонементи/Викладачі/Сторінки that the grid's row-gap used
+           to provide when these were direct grid children (caught in review, #5500). */
+        gap: 2rem;
         max-height: 70vh;
         overflow-y: auto;
         overflow-x: hidden;

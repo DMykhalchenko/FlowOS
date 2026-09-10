@@ -3,13 +3,15 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5500 — owner ruling: the right column (Розклад/Абонементи/Викладачі/Сторінки, wrapped in
-// `.sh-col-right`) is bounded to a fixed viewport band rather than growing unbounded with the row
-// count, which measured 537px against the left column's 253px on staging at 1440px. The bound is a
-// scrollable `max-height`, not a computed match against the sibling column — CSS Grid cannot cap one
-// track by another's content height without JS measurement. This guard is the regression net: a
-// reader restoring plain auto-placement (dropping the wrap, or the max-height/overflow-y pair) would
-// silently reintroduce the unbounded column with no failing assertion anywhere else.
+// #5500 — the right column (Розклад/Абонементи/Викладачі/Сторінки, wrapped in `.sh-col-right`) is
+// bounded to a fixed viewport band rather than growing unbounded with the row count, which measured
+// 537px against the left column's 253px on staging at 1440px. #5500 itself left the choice among
+// accept/cap/filler open for a canon decision; capping is this change's pick, recorded in spec.md's
+// Page regions section, not an owner ruling. The bound is a scrollable `max-height`, not a computed
+// match against the sibling column — CSS Grid cannot cap one track by another's content height
+// without JS measurement. This guard is the regression net: a reader restoring plain auto-placement
+// (dropping the wrap, or the max-height/overflow-y pair) would silently reintroduce the unbounded
+// column with no failing assertion anywhere else.
 public sealed class StudioPublicHomeColumnBoundCssGuardTests
 {
     [Fact]
