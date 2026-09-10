@@ -284,6 +284,18 @@ public sealed record HostLeaseDto(
     DateTimeOffset ProposedAt,
     DateTimeOffset? AcceptedAt,
     DateTimeOffset? TerminatedAt,
-    string? EndReasonCode);
+    string? EndReasonCode)
+{
+    // #5571 — mirrors `HostLease.AuthorisesAt` (Leasing domain, `HostLease.cs`) EXACTLY, boundary
+    // included (`nowUtc < EffectiveToUtc`, not `<=` — expiry is a read, never a stored transition,
+    // DEC-098). A caller predicting ownership off this DTO — a UI note, never a create decision, which
+    // stays `HostLeaseOwnership.ResolveAsync`'s alone to make — must agree with the domain at the one
+    // instant that is easiest to get backwards: the lease's own last live second.
+    public bool AuthorisesAt(DateTimeOffset nowUtc, Guid? hallId) =>
+        Status == "Active"
+        && nowUtc >= EffectiveFromUtc
+        && nowUtc < EffectiveToUtc
+        && (HallId is null || HallId == hallId);
+}
 
 public sealed record LeaseCandidate(Guid ActorId, string DisplayName);

@@ -282,6 +282,16 @@ else
                 {
                     <p class="bk-pay-required">@Localizer["Booking.PrepayRequired"]</p>
                 }
+                else if (PayUnavailableReason == BookingPayUnavailableReason.NoProvider)
+                {
+                    @* #5571 — the collapse to StudioOnly has a genuine cause here (no online rail on this
+                       class's OWNER — which DEC-094 rule 2 can resolve to a hall-leasing practitioner, not
+                       this studio), not the owner's deliberate PolicyOff choice. Before this branch the price
+                       line rendered with no controls beneath it and no sub-block at all, indistinguishable
+                       from a stuck page: a priced class with a live "Підтвердити запис" button and nothing
+                       explaining how the amount above will actually be paid. *@
+                    <p class="bk-pay-required">@Localizer["Booking.PayInPersonNote"]</p>
+                }
             </div>
         }
 
@@ -426,14 +436,22 @@ else
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
 
-    // #4022 — a usable membership settles the class outright, which none of the resolver's three inputs
-    // (policy/priced/provider) can see: it composes Booking with Payments, never with Memberships (#1904).
-    // Folding the override in here, rather than at each call site, means CanConfirm, ConfirmLabel and
-    // ConfirmAsync's payOnline all inherit the right answer for free — StudioOnly asks for no choice and
-    // charges nothing online, exactly what a membership-drawn booking is.
-    private BookingPayFlow PayFlow => _hasMembership
-        ? BookingPayFlow.StudioOnly
-        : BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _onlineProviderConnected);
+    // #5571 — the resolver's full answer, computed ONCE rather than separately by `PayFlow` and
+    // `PayUnavailableReason` below (each used to call `.Resolve`/`.Describe` independently with the same
+    // three inputs — two resolutions per render, and a future edit to one call site with no reason to
+    // touch the other). #4022's membership override is folded in HERE, not per property, for the same
+    // reason it always was: a membership-drawn booking has nothing to explain about payment, so both
+    // derived properties inherit `StudioOnly`/`None` together rather than risking one of them forgetting
+    // the override the other already applies.
+    private BookingPaymentFlowResult PayFlowDescription => _hasMembership
+        ? new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.None, IsPriced)
+        : BookingPaymentFlowResolver.Describe(_policy, IsPriced, _onlineProviderConnected);
+
+    private BookingPayFlow PayFlow => PayFlowDescription.Flow;
+
+    // The REASON behind a StudioOnly collapse, so the confirm screen can tell a genuinely unavailable
+    // rail (`NoProvider`) apart from the owner's own choice (`PolicyOff`).
+    private BookingPayUnavailableReason PayUnavailableReason => PayFlowDescription.Reason;
 
     // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
     // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.

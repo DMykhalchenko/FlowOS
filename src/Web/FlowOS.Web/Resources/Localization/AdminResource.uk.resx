@@ -739,6 +739,9 @@
   <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
     <value>Це заняття безкоштовне, тож онлайн-передоплата не пропонуватиметься. Задайте ціну, якщо хочете, щоб клієнти платили наперед.</value>
   </data>
+  <data name="CreateSlot.NoProviderPrepay" xml:space="preserve">
+    <value>Це заняття платне, але онлайн-передоплата не пропонуватиметься — у його власника ще не підключено спосіб оплати.</value>
+  </data>
   <data name="CreateSlot.TrialNoPriceNote" xml:space="preserve">
     <value>Ви ввімкнули політику пробних занять, але в цього заняття немає ціни, тож знижка на пробне заняття не діятиме. Задайте ціну, якщо хочете пропонувати новим клієнтам пробне заняття зі знижкою.</value>
   </data>
