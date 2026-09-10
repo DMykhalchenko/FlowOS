@@ -92,16 +92,12 @@ public sealed class PhoneIdentityWritesAskTheConflictLookupTests
     /// </summary>
     private static readonly (string File, string Write, int Occurrences, string Reason)[] DeclaredExceptions =
     {
-        ("src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/AccountPhoneConfirmationService.cs",
-            "user.PhoneNumberConfirmed = true;", 1,
-            "KNOWN GAP, tracked as FlowOS#5557 — not a clean exemption. This service resolves the account "
-            + "BY the number (FindByNameAsync) and flips Confirmed on it, so it can manufacture the very "
-            + "confirmed split the doors refuse. Its one caller chain — VerifyPhoneVerificationCodeCommand, "
-            + "reached from HandleForgotPasswordPhoneConfirm and HandleCompletePhoneSignupConfirm — asks the "
-            + "lookup, but AFTER this write, which is why the callers can refuse the sign-in and still leave "
-            + "the split behind. Moving the question into this service is #5557's scope, not #5556's; the "
-            + "entry exists so the gap is declared rather than silent. Delete it with #5557's fix — "
-            + "EveryDeclaredException_StillAppearsExactlyAsDeclared fails until somebody does."),
+        // EMPTY, and that is the point. The one entry this list ever held — AccountPhoneConfirmationService
+        // — was retired by #5559/#5557, which moved the lookup ahead of the write. #5561: it outlived its
+        // reason by two minutes and nobody could see it, because the honesty test below asked only whether
+        // the write TEXT still occurred. It did; #5559 added a guard ABOVE the line without touching the
+        // line. An exemption that protects nothing reads exactly like a reviewed one, so the test now
+        // asks the question that matters — would this still be flagged without the exemption?
     };
 
     /// <summary>
@@ -330,6 +326,30 @@ public sealed class Door
     }
 
     /// <summary>
+    /// An interpolation hole is code, so a quote inside it must not end the string.
+    /// </summary>
+    /// <remarks>
+    /// Found by a reviewer attacking the masker directly rather than through a verdict, and that is the
+    /// only way it shows: I could not build a door where it changes the answer, because the quotes in a
+    /// hole pair up and the braces between them get blanked in pairs too. So this asserts the unit that
+    /// was actually wrong instead of dressing it as a verdict it does not reach — a test written to fail
+    /// for a reason the code cannot produce proves nothing about either.
+    /// </remarks>
+    [Fact]
+    public void TheMasker_BlanksAWholeInterpolatedString_IncludingQuotesInsideItsHoles()
+    {
+        var masked = Masked(@"var m = $""{d[""needle""]} tail"";");
+
+        // Before the fix the string ended at the quote before `needle`, leaving it and everything after
+        // it loose in the masked text — read as code, with its braces counted.
+        Assert.DoesNotContain("needle", masked, StringComparison.Ordinal);
+        Assert.DoesNotContain("tail", masked, StringComparison.Ordinal);
+
+        // Control: the masker did run and did not simply blank the line.
+        Assert.Contains("var m =", masked, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Control on the sweep itself. A scan that read no files, or whose write pattern matched nothing,
     /// would make the rule above pass while proving nothing — the same shape as an empty grep read as
     /// an absence. This pins that the real doors are actually being seen.
@@ -443,6 +463,18 @@ public sealed class FlowOSUser
                 $"Declared exception \"{write}\" in {file} is not a write this guard would flag — a "
                 + "stale entry that protects nothing.");
 
+            // #5561 — the question that matters. Everything above proves the entry still POINTS at real
+            // code; only this proves it still DOES anything. Without it, a door that has since been fixed
+            // keeps its exemption forever and silently: that is not hypothetical, it is what shipped when
+            // #5559 landed two minutes before the guard and moved the lookup ahead of this very write,
+            // leaving the text — and so the old assertions — perfectly intact.
+            var withoutTheExemption = ViolationsIn(file, File.ReadAllText(fullPath), honourDeclaredExceptions: false);
+
+            Assert.True(withoutTheExemption.Any(v => v.Contains(write, StringComparison.Ordinal)),
+                $"The exemption for \"{write}\" in {file} no longer exempts anything — without it the "
+                + "guard reports nothing there, which means the door was fixed and the entry outlived its "
+                + "reason. Delete the entry; do not re-pin it.");
+
             Assert.False(string.IsNullOrWhiteSpace(reason), $"The exemption for {file} carries no reason.");
         }
 
@@ -458,14 +490,14 @@ public sealed class FlowOSUser
     /// <summary>
     /// The one decision, used by the rule and driven by every control above. Nothing re-implements it.
     /// </summary>
-    private static List<string> ViolationsIn(string relative, string source)
+    private static List<string> ViolationsIn(string relative, string source, bool honourDeclaredExceptions = true)
     {
         var masked = Masked(source);
         var violations = new List<string>();
 
         foreach (var write in WritesIn(masked))
         {
-            if (IsExempt(relative, source, write))
+            if (IsExempt(relative, source, write, honourDeclaredExceptions))
                 continue;
 
             var member = EnclosingMember(masked, write.Index);
@@ -486,7 +518,7 @@ public sealed class FlowOSUser
         return violations;
     }
 
-    private static bool IsExempt(string relative, string source, Write write)
+    private static bool IsExempt(string relative, string source, Write write, bool honourDeclaredExceptions)
     {
         if (relative == FactoryDeclarationFile && FactoryDeclaration.IsMatch(LineTextAt(source, write.Index)))
             return true;
@@ -494,7 +526,7 @@ public sealed class FlowOSUser
         if (ExemptPaths.Any(e => relative.StartsWith(e.PathPrefix, StringComparison.Ordinal)))
             return true;
 
-        return DeclaredExceptions.Any(e =>
+        return honourDeclaredExceptions && DeclaredExceptions.Any(e =>
             e.File == relative && e.Write == LineTextAt(source, write.Index));
     }
 
@@ -606,7 +638,7 @@ public sealed class FlowOSUser
                 continue;
 
             var verbatim = source[i..j].Contains('@');
-            var end2 = EndOfString(source, j, verbatim);
+            var end2 = EndOfString(source, j, verbatim, interpolated: source[i..j].Contains('$'));
             Blank(buffer, i, end2);
             i = end2 - 1;
         }
@@ -623,34 +655,109 @@ public sealed class FlowOSUser
     }
 
     /// Index just past the closing quote.
-    private static int EndOfString(string s, int quote, bool verbatim)
+    private static int EndOfString(string s, int quote, bool verbatim, bool interpolated)
     {
         var fence = 0;
         while (quote + fence < s.Length && s[quote + fence] == '"')
             fence++;
 
-        if (fence >= 3)
-        {
-            var closing = new string('"', fence);
-            var at = s.IndexOf(closing, quote + fence, StringComparison.Ordinal);
-            return at < 0 ? s.Length : at + fence;
-        }
-
         if (fence == 2)
             return quote + 2;
 
-        for (var i = quote + 1; i < s.Length; i++)
+        var raw = fence >= 3;
+        var i = quote + (raw ? fence : 1);
+
+        while (i < s.Length)
         {
-            if (verbatim)
+            var c = s[i];
+
+            // An interpolation HOLE is CODE, and code carries quotes and braces of its own. Reading it
+            // as literal text ended the string at the first nested quote — `$"{d["k"]} { "` then left a
+            // stray brace loose in the brace map, which moves every member boundary below it. Found in
+            // review of #5560 by attacking the masker directly, which is the only way it shows: the
+            // guard stays green and simply scopes the next write to the wrong member.
+            if (interpolated && c == '{')
             {
-                if (s[i] != '"') continue;
-                if (i + 1 < s.Length && s[i + 1] == '"') { i++; continue; }
+                // `{{` is an escaped brace, not a hole — except in a raw interpolated literal, where the
+                // opener is as many braces as there are `$`. Not handled: no such literal exists in src/.
+                if (!raw && i + 1 < s.Length && s[i + 1] == '{')
+                {
+                    i += 2;
+                    continue;
+                }
+
+                i = EndOfHole(s, i);
+                continue;
+            }
+
+            if (!verbatim && !raw && c == '\\')
+            {
+                i += 2;
+                continue;
+            }
+
+            if (c == '"')
+            {
+                if (raw)
+                {
+                    var run = 0;
+                    while (i + run < s.Length && s[i + run] == '"')
+                        run++;
+
+                    if (run >= fence)
+                        return i + run;
+
+                    i += run;
+                    continue;
+                }
+
+                if (verbatim && i + 1 < s.Length && s[i + 1] == '"')
+                {
+                    i += 2;
+                    continue;
+                }
+
                 return i + 1;
             }
 
-            if (s[i] == '\\') { i++; continue; }
-            if (s[i] == '"') return i + 1;
-            if (s[i] == '\n') return i;
+            if (!verbatim && !raw && c == '\n')
+                return i;
+
+            i++;
+        }
+
+        return s.Length;
+    }
+
+    /// Index just past the `}` closing the interpolation hole opened at <paramref name="open"/>.
+    private static int EndOfHole(string s, int open)
+    {
+        var depth = 0;
+
+        for (var i = open; i < s.Length;)
+        {
+            if (s[i] == '\'')
+            {
+                i = EndOfCharLiteral(s, i);
+                continue;
+            }
+
+            var j = i;
+            while (j < s.Length && (s[j] == '$' || s[j] == '@'))
+                j++;
+
+            if (j < s.Length && s[j] == '"')
+            {
+                i = EndOfString(s, j, s[i..j].Contains('@'), s[i..j].Contains('$'));
+                continue;
+            }
+
+            if (s[i] == '{')
+                depth++;
+            else if (s[i] == '}' && --depth == 0)
+                return i + 1;
+
+            i++;
         }
 
         return s.Length;
