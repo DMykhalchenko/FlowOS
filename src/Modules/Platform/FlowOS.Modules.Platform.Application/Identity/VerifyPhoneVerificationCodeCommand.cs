@@ -24,8 +24,10 @@ public sealed class VerifyPhoneVerificationCodeHandler
 
     /// Returns the confirmed <see cref="AccountPhoneKey"/> — the value the code was ACTUALLY sent to and
     /// verified against, never re-derived from a possibly-changed caller input. A door with no account
-    /// for this phone yet (registration) uses the returned key to mint one; a door with an existing
-    /// account already had it flipped by <see cref="IAccountPhoneConfirmation"/> before this returns.
+    /// for this phone yet (registration) uses the returned key to mint one; a door with an existing,
+    /// unconflicted account already had it flipped by <see cref="IAccountPhoneConfirmation"/> before this
+    /// returns — but not when another account has already confirmed the same number (#5557), in which
+    /// case the flip was refused and the caller's own conflict check is what actually decides the door.
     public async Task<AccountPhoneKey> HandleAsync(
         VerifyPhoneVerificationCodeCommand command, CancellationToken cancellationToken)
     {
