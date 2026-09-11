@@ -2426,6 +2426,57 @@ public sealed class PaymentApplicationTests
         Assert.Equal(0, api.StatusCalls);
     }
 
+    // #5582's actual complaint, closed properly: closing the checkout window and immediately retrying must
+    // hand back the SAME still-live monobank invoice, not refuse outright while its own validity window is
+    // still open — ReconcileNowAsync alone (above) correctly refuses a genuinely-live attempt, but the
+    // payer needs the checkout BACK, not just a "no". ResumeMonobankCheckoutHandler is the local,
+    // no-provider-call answer: the page url stored at AttachMonobankInvoice time.
+    [Fact]
+    public async Task ResumeMonobankCheckout_PendingAttemptWithStoredUrl_ReturnsTheSamePage()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-resume");
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-resume"), CancellationToken.None);
+
+        Assert.NotNull(resumed);
+        Assert.Equal(payment.Id.Value, resumed!.PaymentId);
+        Assert.Equal(payment.MonobankPageUrl, resumed.PageUrl);
+        Assert.False(string.IsNullOrWhiteSpace(resumed.PageUrl));
+    }
+
+    // Nothing to resume: no attempt was ever opened under this reference at all.
+    [Fact]
+    public async Task ResumeMonobankCheckout_NoAttempt_ReturnsNull()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-resume-none"), CancellationToken.None);
+
+        Assert.Null(resumed);
+    }
+
+    // A LiqPay attempt must never be handed back through the monobank resume path — that would be a
+    // checkout for the wrong rail entirely, mirroring ResumeLiqPayCheckoutHandler's own #5047 guard in the
+    // other direction.
+    [Fact]
+    public async Task ResumeMonobankCheckout_LiqPayAttempt_ReturnsNull()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        var orders = new FakeOrderRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "mono-vs-liqpay", orders);
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-vs-liqpay"), CancellationToken.None);
+
+        Assert.Null(resumed);
+    }
+
     // The control that makes the assertion above evidence rather than a setup that queries nothing: the
     // SAME row, inside MaxAge, IS queried. Without this a broken fake or a mis-seeded row would produce
     // the zero above for reasons that have nothing to do with the bound.
