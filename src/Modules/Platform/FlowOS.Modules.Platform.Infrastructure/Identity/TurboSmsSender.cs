@@ -94,10 +94,14 @@ public sealed class TurboSmsSender : ISmsSender
             .ReadFromJsonAsync<TurboSmsSendResponse>(cancellationToken)
             .ConfigureAwait(false);
 
-        // response_code 0 is the provider's own success marker — a 200 with a non-zero code is a
-        // provider-level refusal (bad sender id, insufficient balance, blocked recipient), not a
-        // transport failure, but it is still something the caller should treat as "did not send".
-        if (body is null || body.ResponseCode != 0)
+        // response_code 0 is the generic cross-API "OK" marker, but message/send.json's OWN success
+        // codes are 800/801 (SUCCESS_MESSAGE_ACCEPTED/SUCCESS_MESSAGE_SENT) — measured on prod: 9 of
+        // 10 real sends came back 801 and were logged as refusals by a check that only accepted 0.
+        // 802/803 (PARTIAL_ACCEPTED/PARTIAL_SENT) are deliberately excluded: they mean some recipients
+        // were dropped, and every send here has exactly one recipient, so "partial" for a single
+        // recipient means it was the one dropped.
+        var succeeded = body is not null && body.ResponseCode is 0 or 800 or 801;
+        if (!succeeded)
         {
             _logger.LogWarning(
                 "TurboSMS refused the message: {ResponseStatus} ({ResponseCode}).",
