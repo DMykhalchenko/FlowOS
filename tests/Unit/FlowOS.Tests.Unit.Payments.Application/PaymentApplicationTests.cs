@@ -1196,6 +1196,52 @@ public sealed class PaymentApplicationTests
                 CancellationToken.None));
     }
 
+    // #5582 — a Monobank checkout window closed without paying used to be unpayable forever: the guard
+    // blocked on ANY prior row for this OrderId regardless of status, so once PaymentExpiryWorker's 24h
+    // reaper flipped the abandoned row to Expired, every later attempt still found it and threw
+    // order_id_exists — with no code path that ever cleared it. Mirrors
+    // GenerateCheckout_MostRecentAttemptExpired_MintsAFreshAttemptInstead (#3655) for the Monobank rail.
+    [Fact]
+    public async Task CreateMonobankInvoice_MostRecentAttemptExpired_MintsAFreshAttemptInstead()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+
+        var first = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-retry", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+        var firstAttempt = await repo.FindByProviderOrderRefAsync(Tenant, "mono-retry", CancellationToken.None);
+        firstAttempt!.Expire(DateTimeOffset.UtcNow);
+
+        var second = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-retry", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(first.PaymentId, second.PaymentId);
+    }
+
+    // Regression guard: the refusal this fix narrowed must still fire for the case it was always meant for
+    // — a LIVE checkout the client simply hasn't finished yet.
+    [Fact]
+    public async Task CreateMonobankInvoice_MostRecentAttemptPending_StillRefusesWithOrderIdExists()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+
+        await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pending", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pending", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderIdExists, refusal.Message);
+    }
+
     // #4605 / INV-PAY-012 — the invoice is minted before the row is written, so a call that never comes
     // back leaves NOTHING behind. Before this, the row was saved first: a lost response (or a refusal)
     // stranded a Pending row with no invoice id on a credential monobank had not proven, which since

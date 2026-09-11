@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Linq;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -45,16 +46,28 @@ public sealed class CreateMonobankInvoiceHandler
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
-
         var order = await _orders
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
             // for a booking). Studio(...) is only the fallback for an order this call is the first to
             // provision, which on this rail is a tenant-admin charge and is the venue's by definition.
             .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
+
+        // #5582 — refuse only a LIVE attempt under THIS subject ref, mirroring GenerateLiqPayCheckoutHandler
+        // (#3655). Before this, the guard blocked on ANY row ever created for command.OrderId regardless of
+        // its status: once a checkout window was opened and abandoned, PaymentExpiryWorker's 24h reaper
+        // flipped the row to Expired, but the next attempt still found it via FindByProviderOrderRefAsync
+        // and threw order_id_exists forever — the booking could never be paid again without a manual DB
+        // cancel+void. A retry now mints its own provider-facing reference instead of colliding with the
+        // abandoned row.
+        var existingAttempts = await _repository.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        var mostRecentAttempt = existingAttempts.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, command.OrderId));
+        if (mostRecentAttempt is { Status: PaymentStatus.Pending })
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
+
+        var providerOrderRef = mostRecentAttempt is null
+            ? command.OrderId
+            : LiqPayAttemptReference.NewRetryRef(command.OrderId);
 
         // #4605 — the invoice is minted BEFORE anything is written. The row used to come first, so a
         // response that never arrived (timeout, cancellation, a crash before the second save) left a
@@ -87,11 +100,11 @@ public sealed class CreateMonobankInvoiceHandler
         // happens in.
         var credential = await _credentialResolver.ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
         var (invoiceId, pageUrl) = await _api.CreateInvoiceAsync(
-            command.AmountKopecks, command.Description, command.OrderId,
+            command.AmountKopecks, command.Description, providerOrderRef,
             command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential,
             command.SaveCard, command.WalletId, cancellationToken).ConfigureAwait(false);
 
-        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
+        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank,
             clientDisplayName: command.ClientDisplayName);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
