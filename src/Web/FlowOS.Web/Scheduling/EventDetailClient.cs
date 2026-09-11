@@ -797,7 +797,25 @@ public sealed class EventDetailClient : IEventDetailClient
             // the resume handler declined (a missing/placeholder credential) — including the monobank case
             // ResumeLiqPayCheckoutHandler now also declines rather than mis-resolving a LiqPay credential
             // for it.
-            return resumed is null ? null : OnlineCheckoutResult.FromLiqPay(resumed);
+            if (resumed is not null)
+                return OnlineCheckoutResult.FromLiqPay(resumed);
+
+            // #5582 follow-up — a monobank attempt cannot be resumed (no replayable hosted URL), and used to
+            // dead-end right here: this returned null and the payer saw "спробуйте трохи згодом" until a
+            // background sweep or the 24h reaper eventually moved the row out of Pending. Ask monobank about
+            // THIS attempt right now instead of waiting on either. `ReconcileNowAsync` returns true only when
+            // the attempt is still genuinely live (or there was nothing monobank-Pending to ask about) — in
+            // both of those cases there is still nothing to hand back.
+            var stillLive = await sp.GetRequiredService<ReconcileMonobankInvoicesHandler>()
+                .ReconcileNowAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
+            if (stillLive)
+                return null;
+
+            // The reconciliation above may have settled the order outright (a lost callback that actually
+            // succeeded) rather than merely expiring the attempt — re-read rather than assume "expired", so
+            // that case falls through to CanOpenCheckout being false below instead of a second charge.
+            existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+                .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
         }
 
         if (!existing.CanOpenCheckout)

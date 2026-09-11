@@ -2344,6 +2344,88 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment.Status);
     }
 
+    // #5582 follow-up, THE BUG this session's repro named: closing a monobank checkout window left a payer
+    // with no way to retry until the background sweep or the 24h reaper got to the row, because
+    // ResumeLiqPayCheckoutHandler can only ever resume LiqPay. ReconcileNowAsync is the on-demand version of
+    // the same query, called from the retry path itself — here, unlike HandleAsync's batch, there is no
+    // Grace to wait out: the payer pressing "pay" again IS the signal the old attempt is abandoned.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptExpiredAtProvider_ReturnsNotLive()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-now");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-now", CancellationToken.None);
+
+        Assert.False(stillLive);
+        Assert.Equal(PaymentStatus.Expired, payment.Status);
+    }
+
+    // The provider may say the old attempt actually succeeded (a lost callback) — that must read as "not
+    // live" too (nothing to wait on), but a caller must re-read the order's own status rather than assume
+    // "expired, safe to charge again", or this would double-charge the exact class of client #5582's own
+    // report worried about.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptActuallySucceeded_ReturnsNotLiveAndSettles()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-lost-success");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-lost-success", CancellationToken.None);
+
+        Assert.False(stillLive);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+    }
+
+    // Still genuinely within monobank's own validity window: the retry must be refused exactly as before,
+    // not just because the local row still says Pending but because monobank's own answer says so too.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptStillLiveAtProvider_ReturnsLive()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-still-live");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("processing", null, "{\"status\":\"processing\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-still-live", CancellationToken.None);
+
+        Assert.True(stillLive);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // Nothing monobank-Pending under this reference at all (no order, a LiqPay attempt, or none) — the
+    // caller (the Web retry path) must not read that as "safe to open a fresh checkout" on its own; it is
+    // meant to fall back to whatever the ordinary CanOpenCheckout/CanResumeCheckout read already says.
+    [Fact]
+    public async Task ReconcileNowAsync_NoOrderForThisReference_ReturnsLiveWithoutQuerying()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient();
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-no-such-order", CancellationToken.None);
+
+        Assert.True(stillLive);
+        Assert.Equal(0, api.StatusCalls);
+    }
+
     // The control that makes the assertion above evidence rather than a setup that queries nothing: the
     // SAME row, inside MaxAge, IS queried. Without this a broken fake or a mis-seeded row would produce
     // the zero above for reasons that have nothing to do with the bound.
