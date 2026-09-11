@@ -800,12 +800,25 @@ public sealed class EventDetailClient : IEventDetailClient
             if (resumed is not null)
                 return OnlineCheckoutResult.FromLiqPay(resumed);
 
-            // #5582 follow-up — a monobank attempt cannot be resumed (no replayable hosted URL), and used to
-            // dead-end right here: this returned null and the payer saw "спробуйте трохи згодом" until a
-            // background sweep or the 24h reaper eventually moved the row out of Pending. Ask monobank about
-            // THIS attempt right now instead of waiting on either. `ReconcileNowAsync` returns true only when
-            // the attempt is still genuinely live (or there was nothing monobank-Pending to ask about) — in
-            // both of those cases there is still nothing to hand back.
+            // #5582 follow-up — ResumeLiqPayCheckoutHandler declines a monobank attempt (it re-SIGNS a
+            // payload; monobank's hosted page is a URL it minted once and there is nothing to re-derive).
+            // That used to dead-end right here: the payer saw "спробуйте трохи згодом" no matter how soon
+            // they retried, because the row's own still-live checkout was never offered back — only ever
+            // waited out. ResumeMonobankCheckoutHandler is the purely local counterpart: it hands back the
+            // SAME page from Payment.MonobankPageUrl, so a payer who closed the window and immediately
+            // clicks pay again gets the identical checkout, exactly as LiqPay's resume already does.
+            var monoResumed = await sp.GetRequiredService<ResumeMonobankCheckoutHandler>()
+                .HandleAsync(new ResumeMonobankCheckoutQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
+            if (monoResumed is not null)
+                return new OnlineCheckoutResult(
+                    PaymentProvider.Monobank, monoResumed.PaymentId, LiqPayData: null, LiqPaySignature: null, monoResumed.PageUrl);
+
+            // Nothing stored to resume — a row written before MonobankPageUrl existed, or the attempt has
+            // moved off Pending since `existing` was read. Ask monobank about THIS attempt right now rather
+            // than wait on the background sweep's Grace window or the 24h reaper: `ReconcileNowAsync`
+            // returns true only when the attempt is still genuinely live at the provider (or there was
+            // nothing monobank-Pending to ask about) — in both of those cases there is still nothing to
+            // hand back.
             var stillLive = await sp.GetRequiredService<ReconcileMonobankInvoicesHandler>()
                 .ReconcileNowAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
             if (stillLive)

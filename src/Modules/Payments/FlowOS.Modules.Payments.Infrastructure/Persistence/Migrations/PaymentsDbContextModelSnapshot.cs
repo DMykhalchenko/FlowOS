@@ -354,6 +354,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("monobank_invoice_id");
 
+                    b.Property<string>("MonobankPageUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("monobank_page_url");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");

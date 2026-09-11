@@ -112,6 +112,12 @@ public sealed class PaymentsDbContext : DbContext
              .IsUnique()
              .HasFilter("monobank_invoice_id IS NOT NULL")
              .HasDatabaseName("uq_payments_monobank_invoice_id");
+            // #5582 follow-up — the invoice's hosted page, carried on the row so a still-Pending attempt can
+            // be RESUMED (the same still-live checkout handed back) rather than only ever re-queried or
+            // reaped. Never rewritten after AttachMonobankInvoice, same as ProviderOrderRef.
+            b.Property(p => p.MonobankPageUrl)
+             .HasColumnName("monobank_page_url")
+             .HasMaxLength(512);
             // #2872 — the PrivatBank «Термінал» (NFC POS) operation token; nullable (only POS charges set
             // it). A JWT, so it can be long — 2048 leaves headroom.
             b.Property(p => p.PosOperationToken)

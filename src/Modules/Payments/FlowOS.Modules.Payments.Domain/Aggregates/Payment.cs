@@ -31,6 +31,15 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public string? FailureCode { get; private set; }
     public string? ClientDisplayName { get; private set; }
     public MonobankInvoiceId? MonobankInvoiceId { get; private set; }
+
+    // #5582 follow-up — carried on the ROW, not only on the MonobankInvoiceCreated event this repository
+    // never replays. Before this, a Pending monobank attempt had no way to be RESUMED the way
+    // ResumeLiqPayCheckoutHandler resumes LiqPay's re-signed payload: the invoice's hosted page is
+    // monobank's own URL, minted once at creation and never reconstructible from the invoice id alone. A
+    // payer retrying within the invoice's own live window (validity = 3600 at monobank) was refused
+    // outright rather than handed the SAME still-payable page back — the correct answer was sitting one
+    // field away the whole time.
+    public string? MonobankPageUrl { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public DateTimeOffset? FailedAt { get; private set; }
@@ -286,6 +295,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.invalid_transition");
 
         MonobankInvoiceId = invoiceId;
+        MonobankPageUrl = pageUrl;
         _events.Add(new MonobankInvoiceCreated(TenantId, Id, ProviderOrderRef, invoiceId, pageUrl, now));
     }
 
