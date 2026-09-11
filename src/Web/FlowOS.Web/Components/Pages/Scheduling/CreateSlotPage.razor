@@ -860,19 +860,11 @@
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
 
-            // #5571 review (flowos-devops) — this used to check LiqPay SPECIFICALLY, with a comment
-            // claiming it "mirrors BookingPage". That stopped being true at #5014, which moved
-            // BookingPage to ANY connected online rail (`IsOnline()`) so a studio connected only to
-            // Monobank would not be told a working provider "cannot charge". Before this PR the same
-            // stale copy here only mis-attributed a SILENT collapse — this PR's widened
-            // `OwnerShouldBeTold` makes it SPEAK, so the stale check would tell a correctly-configured
-            // Monobank-only owner their rail is missing: the exact failure mode this note exists to
-            // prevent. #5581 tracks giving "which provider can charge" one shared home instead of a
-            // third copy of this same predicate.
-            _payProviderConnected = connections.Any(c =>
-                c.Status == "Connected"
-                && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
-                && provider.IsOnline());
+            // #5581 — shared with BookingPage.razor and EventDetailClient via
+            // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, closing the drift #5571's review
+            // caught here (this used to check LiqPay specifically and fell behind when Monobank was
+            // wired in at #5014).
+            _payProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
 
             // #5010 — same after-first-render read, same reasoning: needed only to add a sentence, never
             // to draw the form.

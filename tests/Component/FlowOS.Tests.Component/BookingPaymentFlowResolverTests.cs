@@ -1,3 +1,4 @@
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using Xunit;
@@ -108,4 +109,43 @@ public sealed class BookingPaymentFlowResolverTests
         Assert.Equal(BookingPayUnavailableReason.None, result.Reason);
         Assert.False(result.OwnerShouldBeTold);
     }
+
+    // #5581 — "which connected rail can charge" used to be a copy of this same lambda at each of
+    // BookingPage.razor, EventDetailClient and CreateSlotPage.razor, and one of the three (CreateSlotPage)
+    // silently fell behind at LiqPay-only when Monobank was wired in at #5014. This pins the shared
+    // predicate all three now call, so a Monobank-only, Connected connection classifies the same way
+    // everywhere — the regression this issue asked for, seen failing against the old CreateSlotPage check.
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsTrue_ForAMonobankOnlyConnectedRail()
+    {
+        var connections = new[] { Connection(PaymentProvider.Monobank, "Connected") };
+
+        Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsTrue_ForALiqPayOnlyConnectedRail()
+    {
+        var connections = new[] { Connection(PaymentProvider.LiqPay, "Connected") };
+
+        Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsFalse_WhenNoConnectionIsConnected()
+    {
+        var connections = new[] { Connection(PaymentProvider.Monobank, "Disconnected") };
+
+        Assert.False(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsFalse_ForNoConnections()
+        => Assert.False(BookingPaymentFlowResolver.AnyConnectedRailCanCharge([]));
+
+    private static PaymentProviderConnectionDto Connection(PaymentProvider provider, string status) => new(
+        Guid.NewGuid(), provider.ToString(), status, CredentialVersion: 1,
+        PayoutMaskedAccountDisplay: null, PayoutRecipientDisplayName: null,
+        ConnectedByUserId: Guid.NewGuid(), ConnectedAt: DateTimeOffset.UtcNow, UpdatedAt: DateTimeOffset.UtcNow,
+        DisconnectedAt: null, LastVerifiedAt: null);
 }

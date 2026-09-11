@@ -622,13 +622,10 @@ else
         // #4544 — the owner's rail (DEC-094 rules 1 and 6). Asking the venue here is what made a
         // practitioner's own connection invisible on the page that decides whether they can be paid at all.
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
-        // #5014 — this used to check PaymentProvider.LiqPay specifically, so a studio that connected
-        // Monobank instead had a working online provider that "оплатити зараз" never saw. Any
-        // connected rail classified IsOnline() (Monobank or LiqPay) qualifies.
-        _onlineProviderConnected = connections.Any(c =>
-            c.Status == "Connected" &&
-            Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
-            provider.IsOnline());
+        // #5581 — shared with EventDetailClient and CreateSlotPage via
+        // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so the three surfaces cannot re-drift
+        // the way CreateSlotPage did (LiqPay-only, left behind when Monobank was wired in at #5014).
+        _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
 
         // #2982 — back from the hosted checkout. Read the payment's actual state; do NOT treat the
         // redirect as proof of payment (the student's browser performs it whether they paid, abandoned,
@@ -803,10 +800,7 @@ else
         // rather than trusted from load time.
         _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
         var currentConnections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
-        _onlineProviderConnected = currentConnections.Any(c =>
-            c.Status == "Connected" &&
-            Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
-            provider.IsOnline());
+        _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(currentConnections);
 
         if (!CanConfirm)
         {

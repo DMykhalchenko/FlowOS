@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Web.Payments;
@@ -94,6 +95,17 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
 
 public static class BookingPaymentFlowResolver
 {
+    // #5581 — the single home for "can any connected rail actually charge", asked identically by
+    // BookingPage.razor, EventDetailClient.ResolvePayFlowAsync, and CreateSlotPage.razor. It used to be
+    // a copy of this same lambda at each call site, each with its own comment promising to stay in sync
+    // with the others — and one of the three (CreateSlotPage, LiqPay-only) silently fell behind when
+    // Monobank was wired in at #5014. A duplicated rule with a warning comment is still a duplicated rule.
+    public static bool AnyConnectedRailCanCharge(IEnumerable<PaymentProviderConnectionDto> connections) =>
+        connections.Any(c =>
+            c.Status == "Connected"
+            && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
+            && provider.IsOnline());
+
     // Online is only offered when the class is priced AND the studio has an online provider connected —
     // otherwise there is nothing to charge with, so any policy collapses to pay-at-studio. A free class
     // (priced == false) never charges, whatever the policy.

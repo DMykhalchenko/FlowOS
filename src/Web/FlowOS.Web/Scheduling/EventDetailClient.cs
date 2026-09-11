@@ -700,16 +700,10 @@ public sealed class EventDetailClient : IEventDetailClient
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
         var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
         var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
-        // #5569 — ANY connected online rail, not LiqPay specifically. #5014 made exactly this correction on
-        // `BookingPage.razor` and this copy of the read was left behind, so a studio connected only to
-        // Monobank resolved to StudioOnly here: the «Оплатити» dock key was withheld on a class that could
-        // in fact be paid, while the storefront offered it on the same slot. That drift cost nothing while
-        // this value only decided whether a key rendered; it decides whether a checkout is offered AT ALL
-        // now, which is why it is corrected in the same change rather than left for its own.
-        var onlineProviderConnected = connections.Any(c =>
-            c.Status == "Connected"
-            && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
-            && provider.IsOnline());
+        // #5581 — shared with BookingPage.razor and CreateSlotPage.razor via
+        // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so this can no longer drift the way it
+        // did at #5569 (LiqPay-only, left behind when Monobank was wired in at #5014).
+        var onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
         return BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, onlineProviderConnected);
     }
 
