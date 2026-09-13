@@ -31,6 +31,15 @@ function Assert-True {
     Assert-Equal $true $Condition $Label
 }
 
+function Invoke-ExtractedHookSource {
+    # Deliberate, scoped to this one function: the suite must evaluate the shipped hook's own
+    # source (see the file header) so it cannot pass against a hook that no longer contains the
+    # function under test — a copy pasted here instead would not catch that.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingInvokeExpression', '', Justification = 'Evaluates the real hook source on purpose — see function comment.')]
+    param([string]$Source)
+    Invoke-Expression $Source
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 $hookPath = Join-Path $repoRoot ".githooks/pre-commit.ps1"
 if (-not (Test-Path -LiteralPath $hookPath)) {
@@ -58,7 +67,9 @@ if ($end -lt 0) {
     Write-Host "FAIL: could not find the end of Resolve-PythonInterpreter — nothing was tested." -ForegroundColor Red
     exit 1
 }
-Invoke-Expression $hookSource.Substring($start, $end - $start + 1)
+# Dot-sourced so the function Invoke-Expression defines lands in THIS scope, not a private one that
+# vanishes when Invoke-ExtractedHookSource returns.
+. Invoke-ExtractedHookSource $hookSource.Substring($start, $end - $start + 1)
 
 # A stub that behaves like the Store alias: answers to its name, exits non-zero, interprets nothing.
 # (The POSIX shell truncates 9009 to 49 on the way out; what matters, and what the hook reads, is that
