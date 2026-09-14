@@ -2811,6 +2811,9 @@ If you didn't create this account, you can ignore this message.</value>
     <value>This address is not confirmed yet.</value>
   </data>
   <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="SecuritySettings.EmailConfirmedFull" xml:space="preserve">
     <value>Address confirmed.</value>
   </data>
   <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
@@ -3765,6 +3768,9 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Verify via Telegram</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerifiedFull" xml:space="preserve">
     <value>Number verified.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
