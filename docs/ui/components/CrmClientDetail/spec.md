@@ -10,6 +10,31 @@ CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## Content rule — visits-left stat, not a restated membership status (#5608)
+
+The third stats-strip chip used to restate the Абонемент section's own "does this client hold one"
+fact a second time — a status label ("Активний"/"Немає абонемента") under an "Абонемент" heading,
+directly above the Членство section saying the same thing again in different words. It now shows
+**visits remaining on the same membership** the section marks as next (`Card.ActiveMembership`,
+already the head of `UsableMemberships` in consumption order — see the memberships rule below), under
+the `ClientCard.StatMembershipVisits` label. That label existed, unwired, since #1716 replaced the
+original visits-remaining chip with the status restatement; this restores its original purpose instead
+of adding a new one. `ClientCard.MembershipActive` is now unused. An unlimited membership shows
+`ClientCard.MembershipUnlimited` ("Безліміт") here instead of `RemainingVisits`, which the Memberships
+domain holds at 0 by construction for such a plan (`Membership.cs`) — never a real count.
+
+## Content rule — phone backfill on read, not only on link (#5608, extending #5503)
+
+#5503 made `Client.Link` copy the actor's confirmed phone onto a blank `Client.Phone`, but only at the
+moment `Link` runs — a client linked before that fix shipped, or whose account phone was confirmed only
+afterwards, never receives it, since nothing re-invokes `Link` on an existing link. `CrmAdminClient.
+GetClientCardAsync` now re-runs that same backfill (`BackfillClientPhoneCommand` → `Client.Link` again,
+idempotent) lazily when it finds a linked client with a blank CRM `Phone` and a confirmed account
+number, and reflects the backfilled number in that same card response. This is still copy-on-link, not
+the read-through #5503 weighed and the owner declined (no live cross-module display, no ongoing
+disclosure beyond what a fresh link would already persist) — only *when* the one-time copy happens
+changes, from "at link time only" to "at link time, or lazily the next time the card is opened."
+
 ## Content rule — memberships (#3802)
 
 The *frame* stays FlowFeedItem's (§6, Контекст/Суть/Подробиці). This section records only what the frame cannot: **how many** membership rows the detail shows, and **which** one it marks. Written spec-first here because `flowos canon CrmClientDetail` resolves to this file, so it is where the next reader looks.

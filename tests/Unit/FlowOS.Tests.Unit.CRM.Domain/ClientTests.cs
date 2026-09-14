@@ -348,6 +348,23 @@ public sealed class ClientTests
         Assert.Null(client.Phone);
     }
 
+    // #5608 — a client linked before #5503's copy-on-link fix (or before the actor's phone was
+    // confirmed) stays phone-less forever unless something re-invokes Link on the existing link.
+    // BackfillClientPhoneCommand does exactly that lazily from the card read path — this asserts the
+    // domain method it relies on actually backfills on a SECOND Link call to the same actor, not only
+    // on the first.
+    [Fact]
+    public void Link_AlreadyLinkedClientWithNoPhone_BackfillsOnRelinkToSameActor()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var actor = PlatformActorId.New();
+        client.Link(actor);
+
+        client.Link(actor, "+380501234567");
+
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
     [Fact]
     public void Erase_ClearsLinkedActorId()
     {

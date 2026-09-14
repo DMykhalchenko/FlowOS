@@ -83,6 +83,31 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cc-empty"));
     }
 
+    // #5608 — the stats-strip chip used to restate the Абонемент section's own "has one" fact a
+    // second time; it now states a DIFFERENT fact about the same (head/active) membership.
+    [Fact]
+    public void MembershipStatChip_ShowsRemainingVisits_ForALimitedMembership()
+    {
+        var membership = Membership("Плюс", remainingVisits: 4, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero));
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [membership])));
+
+        var chip = cut.FindAll(".cc-stat")[2];
+        Assert.Equal("4", chip.QuerySelector(".cc-stat-val")!.TextContent);
+    }
+
+    // RemainingVisits is 0 BY CONSTRUCTION for an unlimited membership (Membership.cs) — never a real
+    // count. The chip must not read "0" (no visits left) for a fully-usable unlimited plan.
+    [Fact]
+    public void MembershipStatChip_ShowsUnlimitedLabel_NotZero_ForAnUnlimitedMembership()
+    {
+        var membership = Membership("Безліміт", remainingVisits: 0, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero), isUnlimited: true);
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [membership])));
+
+        var value = cut.FindAll(".cc-stat")[2].QuerySelector(".cc-stat-val")!.TextContent;
+        Assert.NotEqual("0", value);
+        Assert.DoesNotContain("0", value);
+    }
+
     // ActiveMembership is DERIVED from the list, never chosen separately — computing it independently is
     // exactly what let the card disagree with the booking path.
     [Fact]
@@ -250,14 +275,15 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
             : Path.Combine(dir.FullName, "src", "Web", "FlowOS.Web", "Components", "Shared", "CrmClientDetail.razor.css");
     }
 
-    private static MembershipDto Membership(string planName, int remainingVisits, DateTimeOffset validUntil) => new(
+    private static MembershipDto Membership(string planName, int remainingVisits, DateTimeOffset validUntil, bool isUnlimited = false) => new(
         Id: Guid.NewGuid(),
         ClientId: Guid.NewGuid(),
         PlanName: planName,
         RemainingVisits: remainingVisits,
         Status: "Active",
         ValidFrom: new DateTimeOffset(new DateTime(2026, 8, 1), TimeSpan.Zero),
-        ValidUntil: validUntil);
+        ValidUntil: validUntil,
+        IsUnlimited: isUnlimited);
 
     private static void InCulture(string culture, Action body)
     {

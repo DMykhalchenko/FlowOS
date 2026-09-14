@@ -13,6 +13,7 @@ using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.CRM;
@@ -150,6 +151,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
         var isEmailConfirmed = false;
         bool? isPhoneVerified = null;
         var isTelegramConnected = false;
+        var phone = client.Phone;
         if (client.LinkedActorId is { } actorGuid)
         {
             var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
@@ -158,6 +160,35 @@ public sealed class CrmAdminClient : ICrmAdminClient
             {
                 isEmailConfirmed = user.EmailConfirmed;
                 isPhoneVerified = string.IsNullOrWhiteSpace(user.PhoneNumber) ? null : user.PhoneNumberConfirmed;
+
+                // #5608 — retroactive half of #5503: Client.Link only backfills Phone at the moment it is
+                // called, so a client linked before that fix shipped (or confirmed only afterwards) is
+                // still phone-less here. Re-run the same idempotent backfill lazily on card read, reusing
+                // Client.Link's own guard (fills a blank Phone only, never overwrites a studio-typed one).
+                if (string.IsNullOrWhiteSpace(client.Phone) && user.PhoneNumberConfirmed && !string.IsNullOrWhiteSpace(user.PhoneNumber))
+                {
+                    // The number is already known-correct from the account we just read, independent of
+                    // whether the backfill write below succeeds — so a transient persist failure (a
+                    // concurrency conflict, a race with another mutation on the same client) degrades to
+                    // "not saved yet, try again next card open" rather than failing this whole read, which
+                    // was an always-succeeding blank-phone read before this change existed.
+                    try
+                    {
+                        await sp.GetRequiredService<BackfillClientPhoneHandler>()
+                            .HandleAsync(
+                                new BackfillClientPhoneCommand(tenantId, new ClientId(clientId), new PlatformActorId(actorGuid), user.PhoneNumber),
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        sp.GetRequiredService<ILogger<CrmAdminClient>>()
+                            .LogWarning(ex, "CRM phone backfill failed for client {ClientId}; card still shows the account phone this time", clientId);
+                    }
+
+                    phone = user.PhoneNumber;
+                    isPhoneVerified = true;
+                }
             }
 
             var telegramBindings = sp.GetRequiredService<ITelegramIdentityBindingRepository>();
@@ -172,7 +203,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
             client.FirstName,
             client.LastName,
             client.Email,
-            client.Phone,
+            phone,
             client.Status,
             client.IsErased,
             client.LinkedActorId is not null,
