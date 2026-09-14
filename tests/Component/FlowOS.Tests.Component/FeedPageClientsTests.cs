@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
@@ -12,10 +13,12 @@ using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -156,6 +159,73 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<FlowClientPicker>());
     }
 
+    // #5614 — the reported bug: open «Записати платіж» locked to one client (ClientDetail's own «Оплата»,
+    // #4797), then click a DIFFERENT client's row in the master list still showing alongside it. OpenClient
+    // set _selectedClient without calling ClearSelection() first — unlike every other generic-sheet opener
+    // (OpenRecordFromClient/OpenSendFromClient/OpenWaitlistJoin) — so _recordOpen/_recordPresetClient stayed
+    // true/set underneath the newly-opened ClientDetail: a half-filled payment form discarded with no
+    // warning, and stale flags left for the next render to trip over.
+    [Fact]
+    public void ClickingAnotherClientRow_WhileRecordPaymentSheetOpen_ClosesTheSheetCleanly()
+    {
+        var clientA = Client("Дарія", "Коваль");
+        var clientB = Client("Олена", "Шевченко");
+        var cut = RenderFeed(clientA, clientB, Substitute.For<IHostPaymentClient>());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fc-open").Count));
+        cut.FindAll(".fc-open")[0].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
+
+        // «Оплата» is the last quick-action button once Написати/Абонемент/Записати are also wired.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak")));
+        cut.FindAll("button.cc-ak").Last().Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        // Whichever card the ring rendered first is the one now locked into the sheet — the rows are
+        // ordered by the feed, not by declaration order, so identify the OTHER client instead of assuming
+        // an index maps to clientA/clientB.
+        var preset = cut.FindComponent<RecordPaymentSheet>().Instance.PresetClient;
+        var other = Equals(preset, clientA) ? clientB : clientA;
+
+        cut.FindAll(".fc-open")[1].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Only the OTHER client's card — never both, and never the sheet surviving underneath it.
+            Assert.Empty(cut.FindComponents<RecordPaymentSheet>());
+            var detail = Assert.Single(cut.FindComponents<ClientDetail>());
+            Assert.Equal(other.Id, detail.Instance.ClientId);
+        });
+
+        // The render tree alone can't tell the two cases apart — _selectedClient always wins the if/else
+        // chain regardless of whatever _recordOpen is left holding underneath. The defect was the DANGLING
+        // flag itself (a stale sheet ready to resurrect the moment something nulls _selectedClient without
+        // going through the full ClearSelection(), e.g. BookingCancelled/SlotChanged's own single-field
+        // resets), so assert the field directly rather than a symptom the branch order already hides.
+        var recordOpen = typeof(FeedPage).GetField("_recordOpen", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        Assert.False((bool)recordOpen.GetValue(cut.FindComponent<FeedPage>().Instance)!);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
+        ClientDto clientA, ClientDto clientB, IHostPaymentClient paymentClient)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(clientA), Item(clientB)]));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<ICrmAdminClient>(_ => new FakeCrmAdminClient(clientA, clientB));
+        Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
     private static ClientFeedItem Item(ClientDto client) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний");
 
@@ -183,25 +253,32 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         ]);
     }
 
-    private sealed class FakeCrmAdminClient(ClientDto client) : ICrmAdminClient
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
     {
+        private readonly IReadOnlyList<ClientDto> _clients;
+
+        public FakeCrmAdminClient(params ClientDto[] clients) => _clients = clients;
+
         public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<ClientDto>>([client]);
+            => Task.FromResult(_clients);
 
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => Task.FromResult<ClientDto?>(client);
+            => Task.FromResult<ClientDto?>(_clients.FirstOrDefault(c => c.Id == clientId) ?? _clients[0]);
 
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => Task.FromResult<ClientCardModel?>(new ClientCardModel(
+        {
+            var client = _clients.FirstOrDefault(c => c.Id == clientId) ?? _clients[0];
+            return Task.FromResult<ClientCardModel?>(new ClientCardModel(
                 client.Id, client.FirstName, client.LastName, client.Email, client.Phone, client.Status,
                 IsErased: false, IsLinked: false,
                 IsEmailConfirmed: false, IsPhoneVerified: null, IsTelegramConnected: false,
                 PrivateNote: null,
                 TotalBookings: 0, ConfirmedBookings: 0, LastSeenAt: null,
                 UsableMemberships: [], RecentActivity: []));
+        }
 
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
