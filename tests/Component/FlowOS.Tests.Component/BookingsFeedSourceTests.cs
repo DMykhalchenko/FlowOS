@@ -86,9 +86,10 @@ public sealed class BookingsFeedSourceTests
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
-        // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
-        // fixture keep its cancel key and hide the gate this suite is meant to exercise.
-        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+        // #4344/#5621 — production's own window, not a convenient one: a stub returning Zero would let
+        // every fixture keep its cancel key and hide the gate this suite is meant to exercise.
+        public Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TimeSpan.FromHours(24));
 
         private readonly IReadOnlyList<TenantBookingView> _views;
         public FakeBookingAdminClient(IReadOnlyList<TenantBookingView> views) => _views = views;

@@ -84,7 +84,10 @@ public sealed class BookingDetailTests : FlowOSTestContext
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
-        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+        // #5621 — the studio's own setting, asked asynchronously now (BookingDetail.OnParametersSetAsync
+        // loads it once per render). Kept at 24h so this suite's existing boundary cases are unchanged.
+        public Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TimeSpan.FromHours(24));
 
         public Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();

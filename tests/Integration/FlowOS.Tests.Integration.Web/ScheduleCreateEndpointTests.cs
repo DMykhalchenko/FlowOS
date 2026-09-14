@@ -256,4 +256,7 @@ internal sealed class ScheduleAlwaysActiveTenantStatusQuery : ITenantStatusQuery
 
     public Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult(true);
+
+    public Task<int> GetCancellationWindowHoursAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult(4);
 }

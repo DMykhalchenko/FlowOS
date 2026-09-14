@@ -23,8 +23,6 @@ namespace FlowOS.Web.Telegram;
 
 internal sealed class TelegramBookingAdapter : ITelegramBookingPort
 {
-    private static readonly TimeSpan DefaultCancellationWindow = TimeSpan.FromHours(24);
-
     private readonly CreateBookingHandler _createBooking;
     private readonly CancelBookingHandler _cancelBooking;
     private readonly GetClientBookingsQueryHandler _getClientBookings;
@@ -153,10 +151,13 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         var slot = await _slotRepository.FindAsync(new ScheduleSlotId(booking.SlotId.Value), tenantId, cancellationToken);
         var classStartUtc = slot?.TimeRange.StartUtc ?? DateTimeOffset.UtcNow;
 
+        // #5621 — the studio's own policy, not a literal repeated per caller.
+        var cancellationWindowHours = await _tenantStatus.GetCancellationWindowHoursAsync(tenantId, cancellationToken);
+
         try
         {
             await _cancelBooking.HandleAsync(
-                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, DefaultCancellationWindow, "client_request"),
+                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request"),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Cancelled);
         }

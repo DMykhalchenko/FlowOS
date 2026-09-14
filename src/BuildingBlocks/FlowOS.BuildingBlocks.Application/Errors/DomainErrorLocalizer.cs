@@ -27,6 +27,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.GalleryFull] = "У галереї вже максимум фото.",
         [DomainErrorCodes.Tenant.GalleryItemExists] = "Це фото вже у галереї.",
         [DomainErrorCodes.Tenant.GalleryItemNotFound] = "Це фото не знайдено у галереї.",
+        [DomainErrorCodes.Tenant.InvalidCancellationWindow] = "Вікно скасування не може бути від'ємним.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
@@ -224,6 +225,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.GalleryFull] = "The gallery already has the maximum number of photos.",
         [DomainErrorCodes.Tenant.GalleryItemExists] = "That photo is already in the gallery.",
         [DomainErrorCodes.Tenant.GalleryItemNotFound] = "That photo was not found in the gallery.",
+        [DomainErrorCodes.Tenant.InvalidCancellationWindow] = "The cancellation window cannot be negative.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",

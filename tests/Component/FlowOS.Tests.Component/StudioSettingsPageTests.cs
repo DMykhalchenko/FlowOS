@@ -991,6 +991,14 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             return Task.CompletedTask;
         }
 
+        public int? LastSetCancellationWindowHours { get; private set; }
+
+        public Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+        {
+            LastSetCancellationWindowHours = hours;
+            return Task.CompletedTask;
+        }
+
         public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<string?>("demo-studio");
 
 

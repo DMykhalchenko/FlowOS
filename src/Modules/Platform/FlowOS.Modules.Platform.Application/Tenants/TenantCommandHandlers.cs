@@ -88,6 +88,20 @@ public sealed class SetTenantBookingGateHandler
     }
 }
 
+public sealed class SetTenantCancellationWindowHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetTenantCancellationWindowHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetTenantCancellationWindowCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetCancellationWindowHours(command.Hours);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class SetBillingContactEmailHandler
 {
     private readonly ITenantRepository _repository;

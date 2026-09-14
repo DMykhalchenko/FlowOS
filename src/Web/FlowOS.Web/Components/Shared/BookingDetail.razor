@@ -62,6 +62,9 @@
     private string _reasonCode = string.Empty;
     private string? _notice;
     private Guid _loadedId;
+    // #5621 — the studio's own setting, loaded once per booking (OnParametersSetAsync below) since
+    // BookingClient.CancellationWindow is no longer a shared constant readable synchronously.
+    private TimeSpan _cancellationWindow = TimeSpan.FromHours(4);
 
     private bool IsCancelled => Booking.Status == nameof(BookingStatus.Cancelled);
 
@@ -76,10 +79,12 @@
     private bool CanCancel =>
         !IsCancelled
         && (Booking.ClassStartUtc is not { } start
-            || DateTimeOffset.UtcNow < start - BookingClient.CancellationWindow);
+            || DateTimeOffset.UtcNow < start - _cancellationWindow);
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        _cancellationWindow = await BookingClient.GetCancellationWindowAsync(new TenantId(TenantId), CancellationToken.None);
+
         if (Booking.BookingId == _loadedId)
             return;
 

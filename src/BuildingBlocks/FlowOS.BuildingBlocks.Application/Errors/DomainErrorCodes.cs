@@ -26,6 +26,9 @@ public static class DomainErrorCodes
         public const string GalleryFull = "tenant.gallery_full";
         public const string GalleryItemExists = "tenant.gallery_item_exists";
         public const string GalleryItemNotFound = "tenant.gallery_item_not_found";
+
+        // #5621 — the studio's booking-cancellation deadline. Negative refused; zero is legitimate.
+        public const string InvalidCancellationWindow = "tenant.invalid_cancellation_window";
     }
 
     public static class Place

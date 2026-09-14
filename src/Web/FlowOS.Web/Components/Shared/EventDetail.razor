@@ -225,7 +225,7 @@
         {
             <div class="ev-banner ev-banner--own" role="status">
                 <FlowIcon Name="schedule" Size="15" />
-                <span>@Localizer["Detail.CancelWindowNotice", (int)Client.CancellationWindow.TotalHours]</span>
+                <span>@Localizer["Detail.CancelWindowNotice", (int)(_model?.CancellationWindow.TotalHours ?? 0)]</span>
             </div>
         }
 
@@ -665,7 +665,7 @@
     // Strictly greater: at the deadline instant itself Booking.Cancel already refuses, and an inclusive
     // bound would leave exactly the tick where the key is offered and the command declines.
     private bool CanCancelBooking =>
-        _model is not null && DateTimeOffset.UtcNow < _model.StartUtc - Client.CancellationWindow;
+        _model is not null && DateTimeOffset.UtcNow < _model.StartUtc - _model.CancellationWindow;
 
     // Shown INSTEAD of the key, and only while the class has not yet begun: once it has, the time-state
     // banner below already answers «why can I not cancel this», and a second line would say it twice.

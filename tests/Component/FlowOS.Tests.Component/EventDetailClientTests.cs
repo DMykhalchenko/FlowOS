@@ -1049,6 +1049,7 @@ public sealed class EventDetailClientTests
     {
         public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken ct) => Task.FromResult(isBookingOpen);
+        public Task<int> GetCancellationWindowHoursAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(4);
     }
 
     private sealed class FakeClientRepository : IClientRepository

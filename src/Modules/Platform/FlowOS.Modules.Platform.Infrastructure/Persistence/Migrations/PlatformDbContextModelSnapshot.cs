@@ -943,6 +943,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("booking_opens_at_utc");
 
+                    b.Property<int>("CancellationWindowHours")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4)
+                        .HasColumnName("cancellation_window_hours");
+
                     b.Property<string>("DefaultGalleryItem")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")

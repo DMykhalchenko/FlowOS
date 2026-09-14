@@ -13,6 +13,9 @@ public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Act
 public sealed record SetFacebookSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetTenantBookingGateCommand(TenantId TenantId, DateTimeOffset? BookingOpensAtUtc);
 
+// #5621 — one value per studio, replacing the 24h literal every booking-cancellation call site repeated.
+public sealed record SetTenantCancellationWindowCommand(TenantId TenantId, int Hours);
+
 // #4304 — blank clears (same convention as Tenant.SetBillingContactEmail itself).
 public sealed record SetBillingContactEmailCommand(TenantId TenantId, string? Email);
 
