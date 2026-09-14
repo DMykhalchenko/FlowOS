@@ -84,6 +84,19 @@
                     }
                 </li>
             }
+            @* #5606 — a pinned action row at the foot of the listbox (e.g. "+ Add teacher"), for a page
+               whose roster this select draws from can be extended without leaving the form. It is an
+               ACT, not a choice: no ✓ glyph, a hairline divider above it, take-coloured text. Desktop
+               only — the native <select> above has no equivalent (a native popup cannot carry a
+               non-option row), so a caller offering TrailingAction should keep its own mobile fallback. *@
+            @if (TrailingAction is { } action)
+            {
+                <li class="fs-opt fs-opt--action" role="button"
+                    @onmousedown="@(() => { })" @onmousedown:preventDefault="true"
+                    @onclick="() => PickAction(action.OnClick)">
+                    <span class="fs-opt-lb">@action.Label</span>
+                </li>
+            }
         </ul>
     }
 </div>
@@ -99,6 +112,10 @@
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>#5606 — a pinned action row at the foot of the desktop listbox (e.g. "+ Add teacher"),
+    /// for extending the roster this select draws from without leaving the page. Desktop only.</summary>
+    [Parameter] public FlowSelectTrailingAction? TrailingAction { get; set; }
 
     private bool _open;
     private int _active = -1;   // keyboard-highlighted option index
@@ -133,6 +150,12 @@
     {
         CurrentValue = value;
         _open = false;
+    }
+
+    private void PickAction(Func<Task> onClick)
+    {
+        _open = false;
+        _ = onClick();
     }
 
     private int IndexOf(string? value)

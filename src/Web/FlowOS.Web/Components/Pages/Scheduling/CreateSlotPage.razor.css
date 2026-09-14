@@ -22,6 +22,39 @@
     margin-bottom: 14px;
 }
 
+/* #5606 — desktop folds "add teacher" into FlowSelect's own TrailingAction (the listbox's pinned foot
+   row); this inline note stays only as the native-<select> (mobile) fallback, matching the same
+   768px breakpoint FlowSelect's own CSS switches native/custom at. */
+@media (min-width: 768px) {
+    .cs-add-instructor { display: none; }
+}
+
+/* #5606 — Опис + Обкладинка share one row on desktop: the cover tile shrinks to a fixed width, Опис
+   (2 rows) fills the rest. Mobile-first, stacked by default; row layout only from 640px — the same
+   breakpoint .select-row (app.css) already collapses several FlowSelects at. */
+.cs-desc-cover-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+@media (min-width: 640px) {
+    .cs-desc-cover-row {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .cs-desc-cover-row > :first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .cs-desc-cover-row .cs-cover-wrap {
+        flex: 0 0 160px;
+        width: 160px;
+    }
+}
+
 /* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
    a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
 .cs-cover-wrap {
@@ -78,12 +111,35 @@
     margin: 0 2px;
 }
 
-/* #3659 — the draft escape hatch is a SAVE action, so it has to be TAPPABLE, not merely visible.
-   The shared `.flow-btn-link` idiom is `display:inline; padding:0`, which measures 12px tall live —
-   right for an inline «додати викладача» link inside a sentence, too thin for a mis-tap-sensitive
-   save on a phone. `display:inline-block` is what makes the padding count at all: under
-   `display:inline` the layout box stays at the line box and the hit target does not grow. */
-.cs-save-as-draft {
-    display: inline-block;
-    padding: 12px 0;
+/* #5606 — Місткість is read, not typed: a label + the derived number, with a quiet "Змінити" link that
+   reveals a narrow override input capped at the hall's own capacity (see EffectiveCapacity). Also
+   carries ".flow-field" (app.css) so it participates in FlowFieldRow's own two-up divider rule, which
+   only recognises ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and
+   its value ran into Ціна's label on the same line (live-verified 2026-09-14). ".flow-field" already
+   supplies the padding + bottom hairline every other field in this row carries, so this only adds the
+   label/value layout on top of it, not a duplicate padding-top. */
+.cs-capacity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cs-capacity-label {
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.cs-capacity-value {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.cs-capacity-link {
+    align-self: flex-start;
+    font-size: 12px;
+}
+
+.cs-capacity-input {
+    width: 100%;
 }
