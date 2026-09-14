@@ -10,11 +10,14 @@ public sealed class StudentSettingsPageTests
     [Fact]
     public void DisciplinesChips_BindsErrorAsExpression_NotLiteralString()
     {
+        // #5611 — conditional on the hard gate now (outside it, a rejection surfaces via the row's own
+        // flow-inline-message instead of DisciplineMultiSelect's Error prop) — see PractitionerSettingsPageTests'
+        // twin of this guard for the same shape.
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
 
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@_error\"", markup);
+        Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
     }
 
     // #2571 — «Оплата» IS NOT GATED ON ALREADY HAVING A CARD, and must never be again.

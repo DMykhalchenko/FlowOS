@@ -106,10 +106,13 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
     {
         // Regression guard for the literal `Error="_error"` binding bug (would always render the
         // literal text "_error" instead of the field's value) — caught during #1890 review.
+        // #5611 — the binding is now conditional on the hard gate (outside it, a rejection surfaces
+        // via the row's own flow-inline-message instead of DisciplineMultiSelect's Error prop), so the
+        // expression is `@(ShellGate.HardGateActive ? _error : null)` rather than the bare `@_error`.
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@_error\"", markup);
+        Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
     }
 
     // #3379 — the same query-driven-tab-activation lifecycle bug fixed on Student/SettingsPage.razor:
