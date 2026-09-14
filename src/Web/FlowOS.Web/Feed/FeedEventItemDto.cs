@@ -25,6 +25,8 @@ public sealed record FeedEventItemDto(
     // RunAttendedCount for one they ran. Both default to "nothing to say" → plain «Відбулося».
     ViewerAttendanceMark PastMark = ViewerAttendanceMark.Unknown,
     int? AttendedCount = null,
+    // #5622 — see IEventFeedItem.PaymentMark. Only StudentCommitmentFeedSource populates this today.
+    BookingPaymentMark PaymentMark = BookingPaymentMark.None,
     // Which studio to call ClaimSlotAsync against — only «Простори» (#2322) items set this; every other
     // source leaves it null. Ad-hoc, concrete-type field rather than an IEventFeedItem member: formalising
     // a next-move contract on the interface is pending, ADR-level work (page-canon.md §7), not this task's

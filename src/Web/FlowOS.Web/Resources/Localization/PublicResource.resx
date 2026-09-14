@@ -1870,6 +1870,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.AttendedCount" xml:space="preserve">
     <value>Attended: {0}</value>
   </data>
+  <data name="Feed.PaymentPaid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Feed.PaymentAwaiting" xml:space="preserve">
+    <value>Awaiting payment</value>
+  </data>
+  <data name="Feed.PaymentMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Feed.PaymentRefunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Did it change your trust?</value>
   </data>

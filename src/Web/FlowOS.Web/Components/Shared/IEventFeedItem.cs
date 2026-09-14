@@ -52,6 +52,13 @@ public interface IEventFeedItem : IFeedItem
     // answers "did this happen", a question a payment record does not ask.
     bool ShowPastMark => true;
 
+    // #5622 — whether a BOOKED row's seat is paid for. Defaults to None so every existing projection
+    // (including the ~13 non-event implementers, via IFeedItem) keeps its byte-identical card; only
+    // StudentCommitmentFeedSource — the student's own «Актуальне», the surface the owner actually asked
+    // about — populates anything else today. A free class (no money and no membership drawn) is also
+    // None: absence of a mark is more honest than «Оплачено» for something that cost nothing.
+    BookingPaymentMark PaymentMark => BookingPaymentMark.None;
+
     // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:
     // a StudioInstructor whose LinkedActorId holds an Active StudioCollaboration at that tenant. The
     // studio's own audience (FollowedStudiosFeedSource) and Discover both read the same eyebrow, so a

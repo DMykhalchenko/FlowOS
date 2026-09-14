@@ -1870,6 +1870,18 @@
   <data name="Feed.AttendedCount" xml:space="preserve">
     <value>Прийшло: {0}</value>
   </data>
+  <data name="Feed.PaymentPaid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="Feed.PaymentAwaiting" xml:space="preserve">
+    <value>Очікує оплату</value>
+  </data>
+  <data name="Feed.PaymentMembership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Feed.PaymentRefunded" xml:space="preserve">
+    <value>Повернено</value>
+  </data>
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Чи змінила довіру?</value>
   </data>

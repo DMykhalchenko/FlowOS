@@ -32,7 +32,11 @@ public sealed record TenantScopedBookingDto(
     DateTimeOffset RequestedAtUtc,
     DateTimeOffset? ConfirmedAtUtc,
     DateTimeOffset? CancelledAtUtc,
-    string? CancellationReasonCode)
+    string? CancellationReasonCode,
+    // #5622 — non-null iff this seat was drawn from a MembershipPlan rather than paid for in money
+    // (Booking.MembershipId's own doc comment). The card-facing "did you pay for this" mark needs to
+    // tell that apart from a money debt without asking the Payments module at all.
+    Guid? MembershipId = null)
 {
     public static TenantScopedBookingDto From(Domain.Entities.Booking b) => new(
         b.Id.Value,
@@ -43,5 +47,6 @@ public sealed record TenantScopedBookingDto(
         b.RequestedAtUtc,
         b.ConfirmedAtUtc,
         b.CancelledAtUtc,
-        b.CancellationReasonCode);
+        b.CancellationReasonCode,
+        b.MembershipId);
 }

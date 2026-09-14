@@ -28,7 +28,9 @@ public sealed record EnrichedBookingDto(
     // this client never resolved the slot's instructor at all. Null when the slot has no instructor or
     // the instructor record is not linked to an actor.
     string InstructorDisplayName = "",
-    Guid? InstructorActorId = null);
+    Guid? InstructorActorId = null,
+    // #5622 — non-null iff this booking's seat was drawn from a MembershipPlan (Booking.MembershipId).
+    Guid? MembershipId = null);
 
 public interface IStudentBookingClient
 {
@@ -157,7 +159,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 b.CancelledAtUtc,
                 b.CancellationReasonCode,
                 instructor?.DisplayName ?? string.Empty,
-                instructor?.LinkedActorId?.Value));
+                instructor?.LinkedActorId?.Value,
+                b.MembershipId));
         }
         return result;
     }
