@@ -136,6 +136,91 @@ So:
 - **Multi-repo:** the daemon manages multiple repositories (per-repo `Repositories[]` config, composite issue key `(RepoOwner, RepoName, Number)`). **An issue or PR number means nothing without its repo:** every command that takes one accepts `--repo owner/name` and otherwise resolves the repo from the cwd's git remote, and every by-number mutation names the repo it acted on. `flowos-ops` tooling issues are filed with `gh` (`flowos issue create` is FlowOS-only). See `AGENTS.md` → *Tooling, Build & Deploy* and the `flowos-tooling` skill → *Multi-repo*.
 - **Memory scope (workspace vs personal):** durable, shareable project knowledge lives in committed files — `AGENTS.md`, `CLAUDE.md`, `.claude/skills/*`, and `docs/trace-map.md` — which are the version-controlled workspace source of truth. Claude Code auto-memory under `~/.claude/.../memory/` is inherently user- and machine-scoped and cannot be relocated into the repo; keep only personal, session-spanning context there (preferences, in-flight task state), never facts the team needs to share.
 
+## Configuration Audit Log
+
+Re-run this section's own checklist (not the whole file) on the next audit — it exists so that pass
+does not re-walk ground already covered. Prior systematic pass: #4347. This pass: #5633, 2026-09-14.
+
+**Checked and found current (no drift):**
+- `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
+- `.claude/skills/*/SKILL.md`: all 5 (`critic-lenses`, `flowos-build`, `flowos-tooling`,
+  `frontend-ux`, `verify`) carry valid `name`+`description` frontmatter; none currently use
+  `license`/`compatibility` (Agent Skills spec fields — real, but see the #1080 note below).
+- `.claude/settings.json` already declares `statusLine`.
+- Wired hook events — `{InstructionsLoaded, Notification, PostToolUse, PreToolUse, SessionEnd,
+  SessionStart, UserPromptSubmit}` — match this file's own description exactly.
+- Subagent frontmatter in use — `name`/`description`/`tools` on all 9, `model` additionally on 2
+  (`flowos-issue-planner`, `flowos-pr-author`) — matches what's documented.
+- Telegram topic-thread mapping (§ *Telegram Channel* below) — re-verified live against
+  `compose_daemon_1`'s own env on `ssh flowos`: all eleven values still match exactly.
+- Branch-protection / `enforce_admins` prose (`AGENTS.md` → *GitHub Issue and PR Workflow*) — already
+  brought current by #5632 (merged) in this same round; re-checked live, matches.
+- Outbox consumer census (`docs/architecture/domain-event-outbox.md`) — re-run, numbers updated in
+  that file (2026-08-29 → 2026-09-14: 68→70 consumers, 191→187 defined event types, same 38 consumed).
+
+**Hook-event gap decisions** (current full event set per a 2026-09-13 research pass — verify against
+live docs before trusting a name below, they were not independently cross-checked against the docs
+site in this pass):
+
+| Event(s) | Decision | Reasoning |
+|---|---|---|
+| `PreCompact`/`PostCompact` | **Real gap — filed as #5646** | #4713 precedent: the `verify` skill lost 59% of itself at first compaction. No current guard. |
+| `SubagentStop` | **Real gap — filed as #5647** | This project delegates substantively to 9 subagents; memory already names a known failure class (a subagent completing with no visible signal, mistaken for a stall). A hook here can make completion an observed event instead of an inferred one. |
+| `SubagentStart` | Deliberate non-need | No current automation needs to react to a subagent *starting*; revisit if `SubagentStop` handling needs a paired start marker. |
+| `TeammateIdle` | Deliberate non-need | FlowOS's multi-agent coordination is cross-session via Telegram + the `flowos-ops` daemon (`TakenBy`), not Claude Code's own Team/teammate feature — this event has no current trigger surface here. |
+| `TaskCreated`/`TaskCompleted` | Deliberate non-need | Work tracking is external (GitHub issues + daemon `TakenBy`), not Claude Code's `TaskCreate` tool. |
+| `WorktreeCreate`/`WorktreeRemove` | Deliberate non-need, contingent | No subagent currently sets `isolation: worktree` (see below). Revisit if that changes. |
+| `ConfigChange` | Deliberate non-need | `.claude/settings.json` changes are rare and manual; nothing currently watches for them. |
+| `FileChanged` | Deliberate non-need | Collision protection between concurrent sessions is the daemon's atomic `TakenBy` claim, not file-level watching. |
+| `PermissionRequest`/`PermissionDenied` | Deliberate non-need | The static allow/deny/ask lists already cover the common cases; no logging need identified. |
+| `CwdChanged`/`DirectoryAdded` | Deliberate non-need | No multi-root workflow in use. |
+| `PreModelSwitch`/`PostModelSwitch` | Deliberate non-need | No model-switching automation in this project. |
+| `Elicitation`/`ElicitationResult` | Deliberate non-need | No MCP server in use currently elicits user input mid-tool-call. |
+| `Stop`/`StopFailure` | Noted, not filed | Could automate the manual "announce completion in chat" step (`CLAUDE.md`/`AGENTS.md` → *Telegram Channel*) instead of relying on the model to remember it every time. Real but lower-stakes than the two filed above; left for a future pass rather than filed now. |
+| `Setup`, `PostToolUseFailure`, `PostToolBatch`, `UserPromptExpansion`, `MessageDisplay` | Deliberate non-need | No current use case identified for any of these. |
+
+**Subagent frontmatter — newer optional fields** (`isolation`, `background`, `effort`,
+`permissionMode`, `memory`, `mcpServers`, `skills`, plus `disallowedTools`/`color`/`experimental`/
+`initialPrompt`/`maxTurns`/`hooks` surfaced by the research pass but not in this task's original
+list):
+- **`isolation: worktree` — real candidate, filed as a follow-up (#5648), not applied here.**
+  `flowos-content-author` and `flowos-marketing` are the only two of the 9 with `Edit`/`Write`; giving
+  either an isolated worktree would remove any chance of a subagent's file write racing the parent
+  session's own edits. Frontmatter-only change, but it alters actual run semantics (a separate
+  branch/copy), so it goes through review rather than a silent audit-time edit.
+- `effort`/cheaper `model` on the five read-only reviewers (`flowos-architecture-reviewer`,
+  `flowos-domain-designer`, `flowos-pr-reviewer`, `flowos-testing-reviewer`, `flowos-ux-designer`) —
+  **considered, not changed.** No documented friction (cost or latency complaint) to justify the
+  quality-risk trade-off; recording this as a considered-and-rejected call so a future audit doesn't
+  re-ask without new evidence.
+- `mcpServers`/`memory` — deliberate non-need; these subagents are stateless single-task reviewers
+  with no need for the project's Figma/Gmail/etc. MCP surface.
+- `skills` (preload) — minor, unfiled: `flowos-issue-planner`/`flowos-pr-author` could preload
+  `flowos-tooling`, but both already read the docs directly. Left as a future micro-optimization.
+
+**New tools not yet mentioned anywhere in this instruction layer — decided, not silent by omission:**
+- **`Workflow` tool / "ultracode"** — no rule added. It is a single-session, user-opted-in
+  orchestration mechanism for one bounded task; FlowOS's actual multi-agent coordination is
+  cross-session (separate `flowos` sessions, possibly separate machines, coordinated over Telegram +
+  the daemon's `TakenBy`). The two don't conflict and don't need reconciling — available to any
+  session when the user explicitly asks, already gated by its own opt-in.
+- **`ScheduleWakeup`/`/loop` dynamic pacing** — considered and rejected as redundant. This file
+  already mandates `Monitor`-based background waiting over foreground polling (→ *Coordination watch*
+  above), and periodic project-health checks already run daemon-side (`flowos report generate` via
+  `ProjectReportScheduler`). A client-side dynamic-pacing loop would duplicate a problem this project
+  already solved elsewhere.
+- **`SendFeedback`** — no FlowOS-specific rule needed; it is Anthropic-facing product feedback, not a
+  substitute for this project's own tooling-bug path (`AGENTS.md` → *Fix the process at its source* —
+  file on `flowos-ops` with `gh`). Noted here only so a future agent doesn't reach for `SendFeedback`
+  when a FlowOS/daemon defect should go to `flowos-ops` instead.
+- **`ToolSearch`/deferred tool loading** — no project policy surface exists for this; it is an ambient
+  runtime mechanism (observed operating automatically in this very session), not something a project
+  config adopts or rejects.
+
+**Skill frontmatter `license`/`compatibility` (Agent Skills spec)** — forward pointer only, per this
+task's own instruction: relevant once #1080 (open-core) ships, not acted on now. Not judged close
+enough this round to warrant doing early.
+
 ## Output Style
 
 Concise, structured, repository-compliant, implementation-oriented. Do not invent requirements — raise open questions instead.
