@@ -880,6 +880,9 @@
   <data name="StudioClasses.TrialOfferDiscounted" xml:space="preserve">
     <value>Перше заняття зі знижкою</value>
   </data>
+  <data name="StudioClasses.TrialOfferDiscountedPrice" xml:space="preserve">
+    <value>Перше заняття — {0}</value>
+  </data>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>

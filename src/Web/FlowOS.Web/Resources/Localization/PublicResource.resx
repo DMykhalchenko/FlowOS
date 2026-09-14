@@ -880,6 +880,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.TrialOfferDiscounted" xml:space="preserve">
     <value>Discount on first class</value>
   </data>
+  <data name="StudioClasses.TrialOfferDiscountedPrice" xml:space="preserve">
+    <value>First class — {0}</value>
+  </data>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Book</value>
   </data>
