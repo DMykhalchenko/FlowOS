@@ -2575,6 +2575,15 @@
   <data name="MessengerSettings.ConnectFailed" xml:space="preserve">
     <value>Не вдалося підключити сторінку. Спробуйте ще раз.</value>
   </data>
+  <data name="MessengerSettings.ConnectFailedDeclined" xml:space="preserve">
+    <value>Підключення не завершилося на боці Facebook. Якщо ви закрили діалогове вікно випадково, спробуйте ще раз.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedSession" xml:space="preserve">
+    <value>Термін дії посилання для підключення сплив або воно було відкрито в іншому сеансі. Спробуйте ще раз із цієї сторінки.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedRefused" xml:space="preserve">
+    <value>Facebook відхилив підключення. Повторна спроба навряд чи допоможе — попросіть адміністратора платформи перевірити налаштування застосунку Meta.</value>
+  </data>
   <data name="MessengerSettings.NotConfigured" xml:space="preserve">
     <value>Підключити Facebook та Instagram тут неможливо: у цьому середовищі FlowOS не налаштовано застосунок Meta. Зверніться до адміністратора платформи.</value>
   </data>
