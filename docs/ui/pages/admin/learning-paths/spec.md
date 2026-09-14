@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/learning-paths/new` (create) and `/admin/learning-paths/{Id:guid}` (edit) — **the same page file**, the `CreateSlotPage`/`ContentBlockEditor` shape: one form, `Id` present or absent decides its mode. |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/LearningPaths/CreateLearningPathPage.razor` (new — spec-first #5241) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/LearningPaths/CreateLearningPathPage.razor` — not yet created (#5241) |
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | gate / auth |
 | **Archetype** | §4a Form — **the one real dedicated route in this whole task**; everything else #5241 specs is a feed cell or a detail sheet (page-canon §6, DoD item 3). |
