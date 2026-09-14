@@ -1,10 +1,10 @@
 // probe-5612-platform-nav.js — one-off verification for #5612: platform-admin routes in the
 // account menu. Logs in as the dev-seeded platform admin (dev-owner@flowos.local, granted via
-// Platform:Admins in appsettings.Development.json), opens FlowAccountMenu at 390px and 1440px,
-// screenshots the panel showing the four platform rows, then does a REAL click on one of them
-// and confirms the app actually navigated there (not just that the link exists).
+// Platform:Admins in appsettings.Development.json), opens FlowAccountMenu at 390px and 1440px in
+// BOTH themes, screenshots the panel showing the four platform rows, then does a REAL click on one
+// of them and confirms the app actually navigated there (not just that the link exists).
 const fs = require('fs');
-const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics, sleep } = require('./_cdp');
+const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics, setTheme, sleep } = require('./_cdp');
 
 const port = process.argv[2] || '9222';
 const base = process.argv[3] || 'http://host.containers.internal:5000';
@@ -43,15 +43,23 @@ async function shootAt(send, w, h, label) {
   console.log('login:', loginResult);
   await sleep(1500);
 
-  const mobileLinks = await shootAt(send, 390, 844, 'admin');
-  const desktopLinks = await shootAt(send, 1440, 900, 'admin');
-
   const expected = ['/platform/legal', '/platform/privacy-requests', '/platform/subscriptions', '/platform/conversion-leads'];
-  for (const href of expected) {
-    if (!mobileLinks.includes(href)) throw new Error(`390px panel missing ${href}`);
-    if (!desktopLinks.includes(href)) throw new Error(`1440px panel missing ${href}`);
+
+  for (const theme of ['light', 'dark']) {
+    const effective = await setTheme(send, base, theme);
+    await nav(send, `${base}/me/feed`);
+    const seen = await effective();
+    console.log(`theme=${theme} effective:`, seen);
+
+    const mobileLinks = await shootAt(send, 390, 844, theme);
+    const desktopLinks = await shootAt(send, 1440, 900, theme);
+
+    for (const href of expected) {
+      if (!mobileLinks.includes(href)) throw new Error(`[${theme}] 390px panel missing ${href}`);
+      if (!desktopLinks.includes(href)) throw new Error(`[${theme}] 1440px panel missing ${href}`);
+    }
+    console.log(`PASS [${theme}]: all four platform links present in the panel at both widths`);
   }
-  console.log('PASS: all four platform links present in the panel at both widths');
 
   // Real click, not just presence — DoD wants an actual action taken.
   const before = await evaluate(send, `location.pathname`);
