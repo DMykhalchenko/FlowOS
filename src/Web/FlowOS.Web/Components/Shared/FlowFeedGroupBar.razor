@@ -78,9 +78,21 @@
     // flash the section's FIRST cell before landing on the remembered one.
     private string? _pendingLeafId;
 
+    // The ActiveId this component last saw, so it can tell "the page moved us somewhere new" apart from
+    // "the page just re-rendered". _openSectionId is only ever set from OnRingActivate (a tap) — a page
+    // that hands us an ActiveId already inside a section (a ?group= deep link, a notification target)
+    // on first render, or after we ourselves closed it, otherwise stays collapsed on the section chip
+    // forever with no way to open (#5613). Gating the auto-open below on ActiveId having CHANGED is
+    // what keeps a deliberate Return (which clears _openSectionId without telling the page — see
+    // OnRingActivate) from being undone by the next unrelated re-render carrying the same ActiveId.
+    private string? _lastSeenActiveId;
+
     // What the RING considers active, which is not always what the page considers active: on the top
     // ring a cell inside a section is represented by that section's cell (§6a-group rule 3 — the top
-    // ring lights the section holding what is still on screen).
+    // ring lights the section holding what is still on screen). This branch now only fires right after
+    // a deliberate Return (OnRingActivate clears _openSectionId but leaves ActiveId inside the section)
+    // — any OTHER arrival at a sectioned ActiveId auto-descends in OnParametersSet below, so the ring
+    // names the actual leaf rather than just its section (#5613).
     private string? RingActiveId
     {
         get
@@ -121,6 +133,14 @@
         if (_openSectionId is not null && _pendingLeafId is null && active?.Section?.Id != _openSectionId)
             _openSectionId = null;
 
+        // The page moved us to a leaf inside a section we haven't opened — a deep link, a notification
+        // target, or any other externally-driven ActiveId that never went through OnRingActivate's own
+        // descend. Auto-descend so the ring shows that leaf instead of just lighting its section chip
+        // (#5613). Only on a genuine change: see _lastSeenActiveId above for why.
+        if (_openSectionId is null && active?.Section is not null && ActiveId != _lastSeenActiveId)
+            _openSectionId = active.Section.Id;
+
+        _lastSeenActiveId = ActiveId;
         _items = BuildItems();
     }
 
