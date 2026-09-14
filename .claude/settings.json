@@ -277,6 +277,15 @@
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-heartbeat.sh"
           }
         ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-invoke-log.sh"
+          }
+        ]
       }
     ],
     "Notification": [
@@ -295,6 +304,26 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/instructions-loaded-log.sh"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --pre"
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --post"
           }
         ]
       }
