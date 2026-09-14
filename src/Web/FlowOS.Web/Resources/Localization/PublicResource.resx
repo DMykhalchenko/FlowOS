@@ -98,7 +98,7 @@
     <value>Google sign-in is not available on this installation.</value>
   </data>
   <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
-    <value>Confirm in Telegram</value>
+    <value>Telegram</value>
   </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Send an SMS code instead</value>
@@ -215,7 +215,7 @@
     <value>Sign in</value>
   </data>
   <data name="Auth.Social" xml:space="preserve">
-    <value>Socials</value>
+    <value>Other ways</value>
   </data>
   <data name="Auth.SocialSheetTitle" xml:space="preserve">
     <value>Continue with</value>
