@@ -112,9 +112,19 @@
     function init() {
         scan(document);
         emitFromUrl();
+        // #5661 — attributes: true / attributeFilter, in addition to the original childList-only watch.
+        // A marker that only exists once the interactive circuit is up (rendered from OnAfterRender's
+        // first-render callback, so it's absent from the prerendered HTML entirely — see BookingPage.razor
+        // / StudioClassesPage.razor etc.) lands on an EXISTING node as a plain attribute addition, not a
+        // node swap: childList alone never saw it.
         var obs = new MutationObserver(function (mutations) {
             for (var i = 0; i < mutations.length; i++) {
-                var added = mutations[i].addedNodes;
+                var m = mutations[i];
+                if (m.type === 'attributes') {
+                    if (m.target.nodeType === 1 && m.target.hasAttribute('data-track-event')) emitFrom(m.target);
+                    continue;
+                }
+                var added = m.addedNodes;
                 for (var j = 0; j < added.length; j++) {
                     var node = added[j];
                     if (node.nodeType !== 1) continue;
@@ -123,7 +133,7 @@
                 }
             }
         });
-        obs.observe(document.body, { childList: true, subtree: true });
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-track-event'] });
     }
 
     if (document.readyState === 'loading') {

@@ -238,6 +238,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
     }
 
+    // #5661 — the begin_booking marker must settle onto the shell once the page is interactive
+    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
+    // docs/architecture/seo-analytics-attribution.md's Known emission defect note). bUnit's TestRenderer
+    // runs the whole lifecycle including OnAfterRender, so WaitForAssertion settles on the marker the
+    // same way a live browser settles after blazor.web.js's reconnect.
+    [Fact]
+    public void SignInRequired_SettlesWithTheBeginBookingMarker()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Equal("begin_booking", cut.Find(".bk-shell").GetAttribute("data-track-event")));
+    }
+
     // #5450 — who teaches. The name is a LINK exactly when the teacher has an Active public profile
     // (PublicSlotDetail.InstructorProfileSlug is non-null only then, resolved in GetSlotDetailAsync), so
     // the page never renders a dead link — the same rule #3728 and #4801 hold to.
