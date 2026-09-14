@@ -1279,17 +1279,11 @@
   <data name="Checkout.Client" xml:space="preserve">
     <value>Client</value>
   </data>
-  <data name="Checkout.OrderId" xml:space="preserve">
-    <value>Order ID</value>
+  <data name="Checkout.OrderNumber" xml:space="preserve">
+    <value>Order number</value>
   </data>
-  <data name="Checkout.OrderIdPlaceholder" xml:space="preserve">
-    <value>Unique order identifier</value>
-  </data>
-  <data name="Checkout.AmountKopecks" xml:space="preserve">
-    <value>Amount (kopecks)</value>
-  </data>
-  <data name="Checkout.AmountPlaceholder" xml:space="preserve">
-    <value>10000</value>
+  <data name="Checkout.AmountUah" xml:space="preserve">
+    <value>Amount, UAH</value>
   </data>
   <data name="Checkout.OrderDescription" xml:space="preserve">
     <value>Order {0}</value>

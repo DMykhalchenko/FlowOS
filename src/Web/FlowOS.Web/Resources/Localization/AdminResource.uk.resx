@@ -1279,17 +1279,11 @@
   <data name="Checkout.Client" xml:space="preserve">
     <value>Клієнт</value>
   </data>
-  <data name="Checkout.OrderId" xml:space="preserve">
+  <data name="Checkout.OrderNumber" xml:space="preserve">
     <value>Номер замовлення</value>
   </data>
-  <data name="Checkout.OrderIdPlaceholder" xml:space="preserve">
-    <value>Унікальний ідентифікатор замовлення</value>
-  </data>
-  <data name="Checkout.AmountKopecks" xml:space="preserve">
-    <value>Сума (копійки)</value>
-  </data>
-  <data name="Checkout.AmountPlaceholder" xml:space="preserve">
-    <value>10000</value>
+  <data name="Checkout.AmountUah" xml:space="preserve">
+    <value>Сума, грн</value>
   </data>
   <data name="Checkout.OrderDescription" xml:space="preserve">
     <value>Замовлення {0}</value>
