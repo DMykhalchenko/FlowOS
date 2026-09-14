@@ -7,7 +7,7 @@
 // Usage: node probe-5607-checkout-order-amount.js <cdpPort> <baseUrl> <outDir>
 
 const fs = require('fs');
-const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, clickSelector } = require('./_cdp');
+const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme, clickSelector } = require('./_cdp');
 
 const [, , port = '9222', base = 'http://host.containers.internal:5000', outDir = '.tmp'] = process.argv;
 // s10.host is the tenant with a Connected LiqPay demo placeholder credential (DemoPlaceholderCredential.cs)
@@ -51,22 +51,40 @@ async function shoot(send, name) {
   console.log('captured', out);
 }
 
+// #5607 (review, QA) — both themes, both widths, of the EMPTY form (the frontend-ux output contract:
+// 2 widths × 2 themes). Reuses the already-authenticated session; setTheme's own effective() readback
+// confirms the requested theme actually took before the shot, per the reused-CDP-profile trap _cdp.js
+// documents (a run that sets no theme silently inherits the previous run's).
+async function shootThemedEmpty(send, width, height, mobile, theme, label) {
+  await setDeviceMetrics(send, width, height, { mobile });
+  const readTheme = await setTheme(send, base, theme);
+  await nav(send, base + '/admin/payments/checkout');
+  await sleep(2000);
+  const effective = JSON.parse(await readTheme());
+  if (effective.documentElement !== theme)
+    throw new Error(`theme did not take: requested ${theme}, documentElement is ${effective.documentElement}`);
+  await shoot(send, label);
+}
+
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const { ws, send } = await connect(port);
   await setup(send);
 
-  // --- 390px: layout check only ---
+  // --- login once, then the frontend-ux output contract: 2 widths × 2 themes of the empty form ---
   await setDeviceMetrics(send, 390, 844, { mobile: true });
   await nav(send, base + '/admin/payments/checkout');
   await sleep(1500);
   const loginResult = await fillAndSubmitLogin(send, HOST.email, HOST.password);
   console.log('login:', loginResult);
-  await nav(send, base + '/admin/payments/checkout');
-  await sleep(2000);
-  await shoot(send, '390');
 
-  // --- 1440px: the functional pass ---
+  await shootThemedEmpty(send, 390, 844, true, 'light', '390-light');
+  await shootThemedEmpty(send, 390, 844, true, 'dark', '390-dark');
+  await shootThemedEmpty(send, 1440, 900, false, 'light', '1440-light');
+  await shootThemedEmpty(send, 1440, 900, false, 'dark', '1440-dark');
+
+  // --- 1440px, light: the functional pass (real submit, already verified separately) ---
+  await setTheme(send, base, 'light');
   await setDeviceMetrics(send, 1440, 900, { mobile: false });
   await nav(send, base + '/admin/payments/checkout');
   await sleep(2000);

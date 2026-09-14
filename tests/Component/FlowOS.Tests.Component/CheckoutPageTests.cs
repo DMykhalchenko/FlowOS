@@ -118,6 +118,28 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.False(panel.Instance.CanSave);
     }
 
+    // #5607 (code-review) — the amount parser widened from long.TryParse (raw kopecks, integer-only) to
+    // decimal.TryParse(NumberStyles.Number, ...), which structurally accepts negatives and thousands
+    // separators it didn't before. The sub-kopeck case above has its own test; this covers the rest of
+    // the now-wider surface: an exact zero and a negative amount must both stay unsubmittable.
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("-0.01")]
+    public async Task AZeroOrNegativeAmount_NeverBecomesSubmittable(string amountText)
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        var panel = cut.FindComponent<FlowCreatePanel>();
+
+        cut.Find("input[name=checkout-amount]").Change(amountText);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+
+        Assert.False(panel.Instance.CanSave);
+    }
+
     // #5175 — a direct URL visit bypasses /me/feed's own hiding of the «Новий чек» trigger, so this page
     // needs its own gate: no Connected online rail must show a dedicated explanation, never the form
     // that could only fail after «Згенерувати».
