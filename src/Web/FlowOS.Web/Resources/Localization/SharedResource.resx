@@ -871,6 +871,12 @@
   <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
     <value>An order was paid twice</value>
   </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
+    <value>Your payment wasn't completed</value>
+  </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
+    <value>Your payment still isn't complete</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -1048,6 +1054,24 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
+    <value>Your payment wasn't completed</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body" xml:space="preserve">
+    <value>Your online payment for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
+    <value>Your online payment of {Price} for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
+    <value>Your payment still isn't complete</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
+    <value>Your class starts soon and your online payment still has not gone through. Complete it in FlowOS to keep your seat.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
+    <value>Your class starts soon and your online payment of {Price} still has not gone through. Complete it in FlowOS to keep your seat.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>A subscription charge failed</value>

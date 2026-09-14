@@ -490,6 +490,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompl
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnVoidedOrderHandler>();
+// #5625 — reminds the client who abandoned an online checkout: 1h after the attempt, then 12h before the
+// booked class starts, then silence. ReconcileMonobankInvoicesHandler is already registered by the
+// Payments module (MonobankInvoiceReconciliationWorker's own dependency).
+builder.Services.AddScoped<FlowOS.Web.Payments.PaymentReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Payments.PaymentReminderService>(
+    "payment-checkout-abandoned-reminder", FlowOS.Web.Payments.PaymentReminderService.SweepInterval);
 // #3872 — the studio side of the same four settlement events, and the last leg of epic #3647: until this,
 // a client could pay and nobody at the studio was told. Fanned out over all four rather than one, so cash
 // is announced exactly as reliably as a card (see PaymentHostNotificationHandler for the decision).

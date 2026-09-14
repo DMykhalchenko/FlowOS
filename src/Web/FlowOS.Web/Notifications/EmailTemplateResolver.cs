@@ -31,6 +31,12 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["payment.host_received"] = ["Name", "Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
 
+        // #5625 — PaymentReminderSweeper always resolves the amount off the fresh Payment row it just
+        // reconciled, so this is supplied on every send; the static Body below is still the fallback of
+        // last resort, same discipline as every other entry in this table.
+        ["payment.client_checkout_abandoned"] = ["Price"],
+        ["payment.client_checkout_abandoned_final"] = ["Price"],
+
         // #5502 — the requester's email, resolved as-of-now by the arrival handler
         // (`PrivacyRequestArrivedNotificationHandler`). Missing exactly when the account no longer
         // resolves, same as every other key here: the static Body below is what a replay or a deleted
