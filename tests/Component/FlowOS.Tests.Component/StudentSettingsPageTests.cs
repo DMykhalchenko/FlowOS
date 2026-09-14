@@ -1,3 +1,14 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -5,7 +16,7 @@ namespace FlowOS.Tests.Component;
 // #2231 — the Student /me/settings page had the same literal `Error="_error"` binding bug the
 // Practitioner page already carried a guard for (#1890). A literal binding always renders the text
 // "_error" as a role=alert instead of the field's value. This guard mirrors that regression test.
-public sealed class StudentSettingsPageTests
+public sealed class StudentSettingsPageTests : FlowOSTestContext
 {
     [Fact]
     public void DisciplinesChips_BindsErrorAsExpression_NotLiteralString()
@@ -77,6 +88,82 @@ public sealed class StudentSettingsPageTests
 
         var onParametersSetBody = markup[onParametersSetIdx..];
         Assert.Contains("RequestedActive", onParametersSetBody[..onParametersSetBody.IndexOf("protected override async Task OnInitializedAsync()", StringComparison.Ordinal)]);
+    }
+
+    // #5611 — outside the hard gate, the disciplines category autosaves like every other settings
+    // row: no page-level save button, and a toggle commits directly (SetDisciplinePreferencesAsync
+    // only — no gate completion, no navigation) with a quiet success confirmation. Mirrors
+    // PractitionerSettingsPageTests' twin of this test.
+    [Fact]
+    public void DeepLink_ActiveDisciplines_OutsideHardGate_TogglingSavesInline_WithNoSaveRow()
+    {
+        var studentClient = new SpyStudentClient();
+        Services.AddSingleton<IStudentClient>(studentClient);
+        Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
+        Services.AddSingleton<StudentOnboardingState>();
+        Services.AddSingleton<ShellGateState>();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/settings?active=disciplines");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<SettingsPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+        Assert.Empty(cut.FindAll(".settings-save-row"));
+
+        cut.Find(".dms-row input[type=checkbox]").Change(false);
+
+        cut.WaitForAssertion(() => Assert.True(studentClient.SetDisciplinePreferencesCalled));
+        Assert.Contains("flow-inline-message-success", cut.Markup);
+        // Still on the disciplines category — an inline save never navigates away.
+        Assert.Contains("active=disciplines", nav.Uri);
+    }
+
+    // #5611 — one real entry so the outside-gate autosave test has a row to toggle.
+    private sealed class OneEntryTaxonomyReader : IDisciplineTaxonomyReader
+    {
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            element = "wood";
+            return true;
+        }
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [new("Yoga", "wood")];
+    }
+
+    // #5611 — records whether SetDisciplinePreferencesAsync was called, so the outside-hard-gate
+    // autosave test can assert a save actually happened.
+    private sealed class SpyStudentClient : IStudentClient
+    {
+        public bool SetDisciplinePreferencesCalled { get; private set; }
+
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<StudentProfileDto?>(new StudentProfileDto(
+                Guid.NewGuid(), actorId.Value, "Student", "Active", ["Yoga"], false, null, DateTimeOffset.UtcNow));
+
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+        {
+            SetDisciplinePreferencesCalled = true;
+            return Task.FromResult(new StudentProfileDto(
+                Guid.NewGuid(), actorId.Value, displayName, "Active", disciplines, false, null, DateTimeOffset.UtcNow));
+        }
+
+        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static string FindRepoRoot()
