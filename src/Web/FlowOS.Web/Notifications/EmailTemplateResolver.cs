@@ -25,6 +25,8 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // NotificationTarget.Resolve, never substituted into body text (same reason the host legs below
         // never list it).
         ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
+        // #5623 — the upcoming-class reminder (24h/2h before start).
+        ["booking.reminder.upcoming"] = ["ClassName", "When"],
         ["booking.host_notified"] = ["Name", "ClassName"],
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],
