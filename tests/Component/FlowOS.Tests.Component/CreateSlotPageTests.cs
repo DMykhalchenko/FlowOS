@@ -168,7 +168,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // #5606 — Cancel is ALSO DockKeyKind.Default (its own default), so the draft key is picked out
         // by its icon ("draft") rather than by kind alone.
         var draft = dock.Current!.Keys!.Single(k => k.IconName == "draft");
-        await cut.InvokeAsync(() => draft.OnClick());
+        await cut.InvokeAsync(() => draft.OnClick.InvokeAsync());
 
         await Task.Delay(1);
         Assert.True(_scheduleClient.CreateCalled);
@@ -263,7 +263,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var save = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Primary);
         Assert.True(save.Enabled, "the Save key must stay pressable so a missing field can be reported, not hidden behind a disabled control");
 
-        await cut.InvokeAsync(() => save.OnClick());
+        await cut.InvokeAsync(() => save.OnClick.InvokeAsync());
 
         Assert.False(_scheduleClient.CreateCalled);
         // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
@@ -273,7 +273,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("reaches no one", cut.Markup);
     }
 
-    // #4090 — the test above calls `save.OnClick()` as a bare delegate, which bUnit happens to re-render
+    // #4090 — the test above calls `save.OnClick.InvokeAsync()` as a bare delegate, which bUnit happens to re-render
     // `cut` for regardless; it does NOT reproduce the actual click path, which lands inside FlowDock's OWN
     // @onclick (FlowDock.razor's HandleKey), a component outside this page's render tree. Blazor's
     // automatic post-event StateHasChanged fires on the RECEIVER of the event — FlowDock — not on
@@ -1150,7 +1150,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // The dock danger key opens the two-step confirm; the confirm button performs the cancel.
         var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => danger.OnClick());
+        await cut.InvokeAsync(() => danger.OnClick.InvokeAsync());
 
         Assert.False(_scheduleClient.CancelCalled);   // first press only opens the confirm
 

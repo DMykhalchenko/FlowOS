@@ -133,7 +133,7 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var key = Assert.Single(dock.Current!.Keys!, k => k.Label == "Add as student");
-        await cut.InvokeAsync(() => key.OnClick());
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         Assert.Equal(TeacherActorId, calledTeacher!.Value.Value);
         Assert.Equal(row.ActorId, calledStudent!.Value.Value);

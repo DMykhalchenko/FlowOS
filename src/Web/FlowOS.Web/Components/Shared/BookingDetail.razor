@@ -93,14 +93,14 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CanCancel)
         {
             keys.Add(_askingReason
-                ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, CancelAsync), DockKeyKind.Danger,
                               Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Booking.Cancel"].Value, "cancel", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+                : new DockKey(Localizer["Booking.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, AskReason), DockKeyKind.Danger, Enabled: !_busy));
         }
 
         _dockToken = Dock.Enter(new DockContext(

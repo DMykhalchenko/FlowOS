@@ -97,9 +97,9 @@
     // primary key, disabled while a claim is in flight (matching EventDetail's busy handling).
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
         if (Slot.StudioTenantId is not null && _actor is not null)
-            keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
+            keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", EventCallback.Factory.Create(this, ClaimAsync), DockKeyKind.Primary, Enabled: !_busy));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,

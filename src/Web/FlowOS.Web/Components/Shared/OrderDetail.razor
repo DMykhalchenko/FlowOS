@@ -79,10 +79,10 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CanCancel)
-            keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", CancelAsync, DockKeyKind.Danger, Enabled: !_busy));
+            keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, CancelAsync), DockKeyKind.Danger, Enabled: !_busy));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,

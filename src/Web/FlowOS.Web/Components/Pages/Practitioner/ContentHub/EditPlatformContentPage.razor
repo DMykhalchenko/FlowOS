@@ -299,10 +299,10 @@ else
         // decision, not this fix's to make.
         var keys = new List<DockKey>
         {
-            new(Localizer["PlatformContentEditor.Close"].Value, "close", () => { GoBack(); return Task.CompletedTask; }),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default,
+            new(Localizer["PlatformContentEditor.Close"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
                 Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
-            new(saveLabel, publishing ? "publish" : "save", SaveOrPublishAsync, DockKeyKind.Primary,
+            new(saveLabel, publishing ? "publish" : "save", EventCallback.Factory.Create(this, SaveOrPublishAsync), DockKeyKind.Primary,
                 Enabled: !_isMutating && CanSave),
         };
 

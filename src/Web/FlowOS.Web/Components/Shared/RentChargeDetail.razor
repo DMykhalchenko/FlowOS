@@ -106,22 +106,22 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsDue)
         {
             if (_waiving)
             {
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.CancelWaive"].Value, "close", CancelWaiveAsync,
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.CancelWaive"].Value, "close", EventCallback.Factory.Create(this, CancelWaiveAsync),
                     DockKeyKind.Default, Enabled: !_busy));
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", WaiveAsync,
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", EventCallback.Factory.Create(this, WaiveAsync),
                     DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_reason) && !_busy));
             }
             else
             {
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", StartWaiveAsync,
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", EventCallback.Factory.Create(this, StartWaiveAsync),
                     DockKeyKind.Default, Enabled: !_busy));
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.Settle"].Value, "check", SettleAsync,
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync),
                     DockKeyKind.Primary, Enabled: !_busy));
             }
         }

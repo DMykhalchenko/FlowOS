@@ -59,7 +59,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         Assert.True(client.SettleCalled);
         Assert.Equal(TenantGuid, client.LastLandlordTenantId?.Value);
@@ -73,7 +73,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel");
-        cut.InvokeAsync(() => waiveKey.OnClick());
+        cut.InvokeAsync(() => waiveKey.OnClick.InvokeAsync());
 
         Assert.NotEmpty(cut.FindAll("input"));
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Primary && !k.Enabled);
@@ -91,11 +91,11 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var cut = RenderDetail(client, onResolved: () => resolved = true);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel").OnClick());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel").OnClick.InvokeAsync());
         cut.Find("input").Input("перший місяць у подарунок");
 
         var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => waiveKey.OnClick());
+        await cut.InvokeAsync(() => waiveKey.OnClick.InvokeAsync());
 
         Assert.True(client.WaiveCalled);
         Assert.Equal("перший місяць у подарунок", client.LastWaiveReason);
@@ -111,7 +111,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.False(resolved);

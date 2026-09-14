@@ -84,9 +84,9 @@
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading && State != CreateSlotState.Forbidden)"
-                 OnDelete="@(IsEdit ? RequestCancelEvent : null)"
+                 OnDelete="@(IsEdit ? RequestCancelEvent : null!)"
                  DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)"
-                 OnSaveAsDraft="@(IsEdit ? null : SaveAsDraftAsync)"
+                 OnSaveAsDraft="@(IsEdit ? null! : SaveAsDraftAsync)"
                  SaveAsDraftLabel="@Localizer["CreateSlot.SaveAsDraft"].Value"
                  TitleEditable="true"
                  OnTitleChanged="OnPanelTitleChanged">

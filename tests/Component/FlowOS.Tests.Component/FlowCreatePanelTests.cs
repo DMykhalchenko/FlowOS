@@ -118,7 +118,7 @@ public sealed class FlowCreatePanelTests : FlowOSTestContext
             .Add(c => c.SaveAsDraftLabel, "Чернетка")
             .Add(c => c.ChildContent, Body));
 
-        await dock.Current!.Keys![1].OnClick();
+        await dock.Current!.Keys![1].OnClick.InvokeAsync();
 
         Assert.True(draftCalled);
     }

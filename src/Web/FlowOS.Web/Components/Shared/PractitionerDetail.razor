@@ -280,7 +280,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsStudio)
         {
@@ -292,19 +292,19 @@
             {
                 keys.Add(new DockKey(
                     Localizer[$"Feed.Practitioner.Standing.{Practitioner.CollaborationStatus}"].Value,
-                    "check", () => Task.CompletedTask, DockKeyKind.Primary, Enabled: false));
+                    "check", default, DockKeyKind.Primary, Enabled: false));
             }
             else if (Practitioner.ProfileId is not null)
             {
                 keys.Add(new DockKey(
                     Localizer["Feed.Practitioner.Invite"].Value,
-                    "add", InviteAsync, DockKeyKind.Primary, Enabled: !_busy));
+                    "add", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
         }
         else if (_actor is not null)
         {
             var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
-            keys.Add(new DockKey(label, _isFollowing ? "check" : "add", ToggleFollowAsync, DockKeyKind.Primary, Enabled: !_busy));
+            keys.Add(new DockKey(label, _isFollowing ? "check" : "add", EventCallback.Factory.Create(this, ToggleFollowAsync), DockKeyKind.Primary, Enabled: !_busy));
 
             // #4953 — DEC-123 point 2's named exception. A SECONDARY key beside Follow, not a
             // replacement: following and the teacher-space edge are independent levers (DEC-032 does
@@ -315,8 +315,8 @@
             if (ViewerIsTeacher && _actor.Value.Value != Practitioner.ActorId)
             {
                 keys.Add(_isMyStudent
-                    ? new DockKey(Localizer["Feed.Practitioner.AlreadyStudent"].Value, "check", () => Task.CompletedTask, Enabled: false)
-                    : new DockKey(Localizer["Feed.Practitioner.MakeStudent"].Value, "add", EstablishAsync, Enabled: !_busy));
+                    ? new DockKey(Localizer["Feed.Practitioner.AlreadyStudent"].Value, "check", default, Enabled: false)
+                    : new DockKey(Localizer["Feed.Practitioner.MakeStudent"].Value, "add", EventCallback.Factory.Create(this, EstablishAsync), Enabled: !_busy));
             }
         }
 

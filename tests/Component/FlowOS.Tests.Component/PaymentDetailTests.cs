@@ -65,7 +65,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         cut.FindAll(".pd-opt")[1].Click(); // pos
         var dock = Services.GetRequiredService<ShellDockState>();
         var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => acceptKey.OnClick());
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
         Assert.True(paymentClient.AcceptCalled);
         Assert.Equal(TenantGuid, paymentClient.LastTenantId);
@@ -84,7 +84,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         cut.Find(".pd-opt").Click();
         var dock = Services.GetRequiredService<ShellDockState>();
         var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => acceptKey.OnClick());
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.False(accepted);
@@ -113,7 +113,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         Assert.True(paymentClient.SettleRefundCalled);
         Assert.Equal(TenantGuid, paymentClient.LastTenantId);
@@ -130,7 +130,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.False(settled);
@@ -149,7 +149,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("flow-inline-message-error", cut.Markup));
         Assert.False(settled);
@@ -165,7 +165,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => settleKey.OnClick());
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
 
         Assert.False(settled);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);

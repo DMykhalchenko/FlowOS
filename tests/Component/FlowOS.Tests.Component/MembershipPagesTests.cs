@@ -288,7 +288,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
         var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => danger.OnClick());
+        await cut.InvokeAsync(() => danger.OnClick.InvokeAsync());
 
         Assert.Null(_membershipClient.SuspendedMembershipId);   // first press only opens the confirm
 

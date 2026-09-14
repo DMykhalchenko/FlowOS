@@ -130,10 +130,10 @@ else
         // its label).
         var keys = new List<DockKey>
         {
-            new(Localizer["PlatformContentEditor.Close"].Value, "close", () => { GoBack(); return Task.CompletedTask; }),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", () => Task.CompletedTask, DockKeyKind.Default,
+            new(Localizer["PlatformContentEditor.Close"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
                 Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
-            new(label, "add", SubmitAsync, DockKeyKind.Primary, Enabled: !_saving),
+            new(label, "add", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: !_saving),
         };
 
         _dockToken = Dock.Enter(new DockContext(

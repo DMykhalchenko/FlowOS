@@ -153,14 +153,14 @@
     // Danger key with its own icon and asks for confirmation before it fires.
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (_card is { IsErased: false })
         {
             keys.Add(_editing
-                ? new DockKey(Admin["ClientDetail.SaveChanges"].Value, "save", SaveEditAsync,
+                ? new DockKey(Admin["ClientDetail.SaveChanges"].Value, "save", EventCallback.Factory.Create(this, SaveEditAsync),
                               Enabled: CanSaveEdit && !_busy)
-                : new DockKey(Admin["ClientDetail.Edit"].Value, "edit", ToggleEdit, Enabled: !_busy));
+                : new DockKey(Admin["ClientDetail.Edit"].Value, "edit", EventCallback.Factory.Create(this, ToggleEdit), Enabled: !_busy));
 
             // #2168 — «Запросити як учня» exists only where the domain would ACCEPT it. InviteClientAsStudentHandler
             // throws on an erased client, on a BLOCKED one, and on one already linked to an account — so the key is
@@ -168,14 +168,14 @@
             // Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
             if (!_card.IsLinked && _card.Status != "Blocked")
             {
-                keys.Add(new DockKey(Admin["ClientDetail.Invite"].Value, "share", InviteAsync, Enabled: !_busy));
+                keys.Add(new DockKey(Admin["ClientDetail.Invite"].Value, "share", EventCallback.Factory.Create(this, InviteAsync), Enabled: !_busy));
             }
 
             if (_card.Status == "Active")
             {
                 keys.Add(_askingInactivate
-                    ? new DockKey(Shared["Common.Confirm"].Value, "check", InactivateAsync, DockKeyKind.Danger, Enabled: !_busy)
-                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "cancel", AskInactivate, DockKeyKind.Danger, Enabled: !_busy));
+                    ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, InactivateAsync), DockKeyKind.Danger, Enabled: !_busy)
+                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "cancel", EventCallback.Factory.Create(this, AskInactivate), DockKeyKind.Danger, Enabled: !_busy));
             }
         }
 

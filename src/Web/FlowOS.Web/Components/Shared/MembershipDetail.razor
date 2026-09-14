@@ -85,18 +85,18 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
-        keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EditAsync, Enabled: !_busy));
+        keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EventCallback.Factory.Create(this, EditAsync), Enabled: !_busy));
 
         if (IsActive)
         {
             // Two steps on purpose: a suspension without a reason is not auditable, so the key first
             // reveals the field and only then confirms.
             keys.Add(_askingReason
-                ? new DockKey(Shared["Common.Confirm"].Value, "check", SuspendAsync, DockKeyKind.Danger,
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, SuspendAsync), DockKeyKind.Danger,
                               Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Membership.Suspend"].Value, "cancel", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+                : new DockKey(Localizer["Membership.Suspend"].Value, "cancel", EventCallback.Factory.Create(this, AskReason), DockKeyKind.Danger, Enabled: !_busy));
         }
 
         _dockToken = Dock.Enter(new DockContext(

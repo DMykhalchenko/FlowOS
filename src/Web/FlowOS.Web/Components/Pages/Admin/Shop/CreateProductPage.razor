@@ -27,7 +27,7 @@
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading)"
-                 OnDelete="@(IsEdit ? RequestDiscontinue : null)"
+                 OnDelete="@(IsEdit ? RequestDiscontinue : null!)"
                  DeleteLabel="@(IsEdit ? Localizer["EditProduct.Discontinue"].Value : null)">
 
     @if (_forbidden)

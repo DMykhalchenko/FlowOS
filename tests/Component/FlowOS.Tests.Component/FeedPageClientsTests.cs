@@ -95,7 +95,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "back-arrow").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "back-arrow").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -119,7 +119,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "back-arrow").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "back-arrow").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<ClientDetail>()));
 
         // A reload is what re-opened it: the query parameter is still in the URL. Switching the cell away

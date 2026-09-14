@@ -118,8 +118,8 @@
     {
         var keys = new List<DockKey>
         {
-            DockKey.Exit(Localizer, CloseAsync),
-            new(Localizer["Feed.NotificationsSend"].Value, "send", ConfirmAsync, DockKeyKind.Primary, Enabled: CanSend),
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(Localizer["Feed.NotificationsSend"].Value, "send", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanSend),
         };
 
         _dockToken = Dock.Enter(new DockContext(

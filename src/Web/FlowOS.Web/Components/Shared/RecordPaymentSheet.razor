@@ -129,8 +129,8 @@
     {
         var keys = new List<DockKey>
         {
-            DockKey.Exit(Localizer, CloseAsync),
-            new(AdminLocalizer["Payments.RecordShort"].Value, "check", ConfirmAsync, DockKeyKind.Primary, Enabled: CanRecord),
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(AdminLocalizer["Payments.RecordShort"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanRecord),
         };
 
         _dockToken = Dock.Enter(new DockContext(

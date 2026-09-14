@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Localization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Components;
@@ -8,7 +9,16 @@ namespace FlowOS.Web.Components;
 public sealed record DockKey(
     string Label,
     string IconName,
-    Func<Task> OnClick,
+    // #5650 — an EventCallback, NOT a Func<Task>. Same reasoning as DockContext.OnSave (#5226):
+    // FlowDock invokes this from its OWN click handler (HandleKey), so Blazor's automatic
+    // post-event re-render targets FlowDock, not the body that supplied the delegate — the two
+    // are separate subtrees. With a Func<Task>, a body whose handler set page-local state (e.g. an
+    // inline error message or a success panel) never got re-rendered — the write happened, the
+    // state was correctly set, and the result was invisible until an unrelated re-render reached
+    // it (FlowCreatePanel/checkout, reproduced live up to 6s later). EventCallback closes that by
+    // construction — invoking it re-renders its RECEIVER regardless of who calls InvokeAsync — so
+    // a body cannot forget. Build one with EventCallback.Factory.Create(this, Handler).
+    EventCallback OnClick,
     DockKeyKind Kind = DockKeyKind.Default,
     bool Enabled = true,
     // #5122 — a native tooltip, and it exists for exactly one shape: a key that is PERMANENTLY disabled.
@@ -21,6 +31,6 @@ public sealed record DockKey(
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to
     // close. One shared definition instead of four copy-pasted `(Localizer["Detail.Close"], "close", ...)`
     // literals — and an icon a destructive dock key (EventDetail's Cancel) can never collide with again.
-    internal static DockKey Exit(IStringLocalizer<PublicResource> localizer, Func<Task> onClick) =>
+    internal static DockKey Exit(IStringLocalizer<PublicResource> localizer, EventCallback onClick) =>
         new(localizer["Detail.Back"].Value, "back-arrow", onClick);
 }

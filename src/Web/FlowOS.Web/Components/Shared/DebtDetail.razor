@@ -122,11 +122,11 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CanRecord)
         {
-            keys.Add(new DockKey(AdminLocalizer["Payments.Record"].Value, "check", RecordAsync, DockKeyKind.Primary,
+            keys.Add(new DockKey(AdminLocalizer["Payments.Record"].Value, "check", EventCallback.Factory.Create(this, RecordAsync), DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy));
         }
 

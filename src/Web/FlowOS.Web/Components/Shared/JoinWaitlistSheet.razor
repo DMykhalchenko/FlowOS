@@ -74,8 +74,8 @@
     {
         var keys = new List<DockKey>
         {
-            DockKey.Exit(Localizer, CloseAsync),
-            new(Localizer["Feed.WaitlistJoin"].Value, "check", ConfirmAsync, DockKeyKind.Primary, Enabled: CanJoin),
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(Localizer["Feed.WaitlistJoin"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanJoin),
         };
 
         _dockToken = Dock.Enter(new DockContext(

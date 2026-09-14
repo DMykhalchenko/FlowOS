@@ -109,7 +109,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => claimKey.OnClick());
+        await cut.InvokeAsync(() => claimKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -134,7 +134,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => claimKey.OnClick());
+        await cut.InvokeAsync(() => claimKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup), Wait);
         Assert.Single(cut.FindAll(".fd .fd-item"));     // still there — claim failed, not removed
