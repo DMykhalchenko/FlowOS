@@ -438,10 +438,16 @@
         }
     }
 
-    /* #2846 — capacity states, text + colour. «Full» reads as spent (no warm accent); «Cancelled» is a
-       muted, struck card the visitor can't act on. */
+    /* #5595 — full reads warm, matching FlowCard's product-side `.fc-cap-full` chip (owner ruling
+       2026-09-14, superseding #2846's "no warm accent" call — see the spec's Capacity states table).
+       «Cancelled» stays a muted, struck card the visitor can't act on; that part of #2846 is unchanged. */
     .cls-spots--full {
-        color: var(--sumi-2, #574f43);
+        display: inline-block;
+        font-weight: 600;
+        color: var(--ouchre-ink, #b8923c);
+        background: var(--ouchre-lo, #f5ead0);
+        padding: 2px 6px;
+        border-radius: 4px;
     }
 
     .cls-card--cancelled {
