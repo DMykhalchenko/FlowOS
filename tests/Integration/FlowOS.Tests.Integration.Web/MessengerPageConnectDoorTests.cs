@@ -76,6 +76,36 @@ public sealed class MessengerPageConnectDoorTests
     }
 
     /// <summary>
+    /// #5664 — Facebook rejects the dialog outright ("The domain of this URL is not included in the app's
+    /// domains") when `redirect_uri` is not on the app's "Valid OAuth Redirect URIs" allow-list, and that
+    /// allow-list is configured on the LIVE Meta app dashboard, not in this repo — an external system this
+    /// test cannot reach. What this test pins instead is the one thing a code change COULD silently break:
+    /// the exact `redirect_uri` value FlowOS sends, per surface. Whoever configures the Meta app reads this
+    /// value to know what to register (see docs/operations/meta-integrations-setup.md §Step 3); if
+    /// `BuildCallbackUri` or the surface routing ever changes shape, this test fails instead of the drift
+    /// only surfacing as a live Facebook rejection with no diff to point at.
+    /// </summary>
+    [Theory]
+    [InlineData("facebook")]
+    [InlineData("instagram")]
+    public async Task Start_WithAMetaAppId_SendsTheExactPerSurfaceCallbackAsRedirectUri(string surface)
+    {
+        using var factory = new ConfiguredMetaAppWebFactory();
+        using var client = HostClient(factory);
+
+        var response = await client.GetAsync($"/connect/messenger-page/{surface}/start");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location;
+        Assert.NotNull(location);
+
+        var redirectUri = HttpUtility.ParseQueryString(location!.Query)["redirect_uri"];
+        Assert.Equal(
+            $"http://localhost/connect/messenger-page/{surface}/callback",
+            redirectUri);
+    }
+
+    /// <summary>
     /// An App ID with no App Secret is refused too. The dialog URL would be well-formed — Facebook would
     /// render the consent screen and the admin would grant — and only the code-for-token exchange, which is
     /// signed with the secret, would then fail. That is a worse failure than the reported one: it spends

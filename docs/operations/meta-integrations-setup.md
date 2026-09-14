@@ -142,6 +142,29 @@ the handler forwards internally after it completes. Facebook itself only ever ne
 `/signin-facebook`, and that **one** URI per stage covers both sign-in and account linking — the
 handler is shared, so there is nothing extra to register for linking.
 
+**A second, separate set of redirect URIs is needed for Messenger Page connect** (#3709/#3970 —
+the studio-admin "Підключити сторінку" flow at `/admin/settings?active=messenger`, distinct from
+Tier 1 login above). `MessengerPageConnectEndpoints.StartAsync` redirects to Facebook's own
+`/v19.0/dialog/oauth` with `redirect_uri` built by `BuildCallbackUri` — this **is** an OAuth
+redirect flow, and Facebook validates that `redirect_uri` against the app's "Valid OAuth Redirect
+URIs" exactly like the login flow does, so it needs its own entries, one pair per stage (Facebook
+and Instagram are separate callback paths even though they share one Meta app):
+
+| Stage | Redirect URIs (Messenger Page connect) |
+|-------|------------------------------------------|
+| **Local (dev)** | `http://localhost:8080/connect/messenger-page/facebook/callback`, `http://localhost:8080/connect/messenger-page/instagram/callback` |
+| **Staging** | `https://staging.<domain>/connect/messenger-page/facebook/callback`, `https://staging.<domain>/connect/messenger-page/instagram/callback` |
+| **Production** | `https://<domain>/connect/messenger-page/facebook/callback`, `https://<domain>/connect/messenger-page/instagram/callback` |
+
+`BuildCallbackUri` derives `<domain>` from the incoming request's scheme+host unless
+`Meta:OAuthRedirectBaseUrl` is set, in which case it overrides the base outright — check which
+applies on the target deployment before registering a URI, since a value here that no longer
+matches what the app actually sends is indistinguishable, from Facebook's side, from never having
+registered anything: both fail with the same generic "domain not included in the app's domains"
+error, regardless of `base_domains`/App Domains being correct (#5664). Missing this half — set up
+`/signin-facebook` but never these — is a normal thing to miss precisely because it reads like
+"the same redirect URI as login," and it is not.
+
 ---
 
 ## Step 4 — Required configuration keys (names for the app)
@@ -177,9 +200,22 @@ Meta__AppId      = <facebook app id>          # same Meta app as login, differen
 Meta__AppSecret  = <facebook app secret>       # SECRET
 ```
 
-`MetaAppOptions` has no `RedirectUri`/`Scopes`/`Instagram__Enabled` fields — Graph API calls are
-not an OAuth redirect flow, so there is no redirect URI to configure for this half, and Tier 2
-(Instagram) has no implementation to configure yet (see *Tier 2* above).
+`MetaAppOptions` itself has no `RedirectUri`/`Scopes`/`Instagram__Enabled` fields, but this IS an
+OAuth redirect flow (`MessengerPageConnectEndpoints.StartAsync` opens Facebook's `/dialog/oauth`,
+same as login) — see *A second, separate set of redirect URIs* in Step 3 for the callback paths
+that must be registered on the app. Its base is read directly off `IConfiguration`, not through
+`MetaAppOptions`:
+
+```
+Meta__OAuthRedirectBaseUrl = <optional — overrides the auto-detected scheme+host, e.g.
+                               https://staging.<domain>>
+```
+
+Unset by default: `BuildCallbackUri` falls back to the current request's own scheme and host, which
+is correct as long as the deployment terminates TLS (or forwards `X-Forwarded-Proto`, as staging's
+Cloudflare Tunnel does — #3345) and the Host header the app sees is the public domain. Set this key
+only when neither holds. Tier 2 (Instagram) has no implementation to configure beyond this shared
+callback registration (see *Tier 2* above).
 
 **What a missing `Meta:AppId` *or* `Meta:AppSecret` does now (#3970):** `/connect/messenger-page/{surface}/start` refuses in-app
 and returns the admin to `/admin/settings?active=messenger&messenger=unconfigured`, and the Messenger
