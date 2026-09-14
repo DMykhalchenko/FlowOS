@@ -2612,6 +2612,9 @@
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="Disciplines.Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
   <data name="PublicContent.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
