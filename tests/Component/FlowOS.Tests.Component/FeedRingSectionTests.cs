@@ -215,6 +215,41 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         Assert.Equal("DIV", cut.Find(".fr-active").TagName);
     }
 
+    [Fact]
+    public void MountingAlreadyInsideASection_OpensIt_InsteadOfShowingTheSectionChip()
+    {
+        // #5613 — a ?group= deep link (a workspace tile, a notification) can hand this component an
+        // ActiveId that already names a leaf inside a section on its very FIRST render, before anything
+        // has ever been tapped. _openSectionId defaults to null, so without an auto-descend the ring
+        // would show «Гроші» (the section) as active while the page's real, correct feed is «Оплати» —
+        // exactly the reported symptom: "a different, grouped feed tab opens instead of the one that was
+        // clicked".
+        var cut = RenderBar(Sectioned, "payments");
+
+        Assert.Equal("Оплати", cut.Find(".fr-active-label").TextContent);
+        Assert.NotNull(cut.Find(".fr-prev").QuerySelector(".fr-nav--up"));
+    }
+
+    [Fact]
+    public void ARerenderAfterReturning_WithTheSameActiveId_DoesNotReopenTheSection()
+    {
+        // The fix above must not undo Return (#4800): after backing out of a section, ActiveId still
+        // names a leaf inside it (Return "changes the ring, never the feed"), and the page can re-render
+        // for reasons that have nothing to do with feed navigation — a count ticking, an unrelated
+        // parameter — passing that SAME ActiveId again. That must not immediately re-descend.
+        var activated = new List<string>();
+        var cut = RenderBar(Sectioned, "actual", activated.Add);
+
+        cut.Find(".fr-next").Click();                       // descend «Гроші» → activates «Оплати»
+        cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
+        cut.Find(".fr-prev").Click();                        // ratchet past the edge → return to top
+
+        cut.Render(ps => ps.Add(p => p.ActiveId, "payments")); // an unrelated re-render, ActiveId unchanged
+
+        Assert.Equal("Гроші", cut.Find(".fr-active-label").TextContent);
+        Assert.Empty(cut.FindAll(".fr-nav--up"));
+    }
+
     private Bunit.IRenderedComponent<FlowFeedGroupBar> RenderBar(
         IReadOnlyList<FlowFeedTab> tabs, string activeId, Action<string>? onActivate = null)
         => Render<FlowFeedGroupBar>(ps =>
