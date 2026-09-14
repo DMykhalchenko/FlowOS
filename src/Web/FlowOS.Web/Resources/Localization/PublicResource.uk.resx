@@ -3720,7 +3720,7 @@
     <value>Саме так учні та практики знайдуть ваш простір.</value>
   </data>
   <data name="HostOnboarding.Step1.NamePlaceholder" xml:space="preserve">
-    <value>напр. Простір «Синтез»</value>
+    <value>напр. Студія «Тиха Хвиля»</value>
   </data>
   <data name="HostOnboarding.Step1.UseMyName" xml:space="preserve">
     <value>Взяти моє ім'я</value>
@@ -3735,7 +3735,7 @@
     <value>Вулиця і будинок</value>
   </data>
   <data name="HostOnboarding.Step2.StreetPlaceholder" xml:space="preserve">
-    <value>напр. Юрківська вулиця, 28</value>
+    <value>напр. вул. Тестова, 1</value>
   </data>
   <data name="HostOnboarding.Step2.City" xml:space="preserve">
     <value>Місто</value>
