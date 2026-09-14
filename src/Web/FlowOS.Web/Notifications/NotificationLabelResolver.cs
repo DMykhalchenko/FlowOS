@@ -46,6 +46,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
 
+            // #5625 — the client-facing counterpart: an online checkout started and never completed.
+            ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
+            ["payment.client_checkout_abandoned_final"] = "Notifications.Type.PaymentCheckoutAbandonedFinal",
+
             // #3883 — the privacy request types. Registered with the handlers that dispatch them rather
             // than after the fact: an unmapped key does not fail, it degrades to the generic title, which
             // is how booking.host_notified spent a release arriving as "Сповіщення".

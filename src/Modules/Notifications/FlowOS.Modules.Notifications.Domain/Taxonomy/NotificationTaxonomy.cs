@@ -46,6 +46,13 @@ public static class NotificationTaxonomy
         // studio that mutes payment pings should not keep hearing about this one either.
         ["payment.host_over_settled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5625 — the third of three reminders in epic #5591: an online checkout was started and never
+        // completed, so the booking stands unpaid while the seat is held. A prompt to act, not a receipt,
+        // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed
+        // above, whose payment-side counterpart this is.
+        ["payment.client_checkout_abandoned"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["payment.client_checkout_abandoned_final"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

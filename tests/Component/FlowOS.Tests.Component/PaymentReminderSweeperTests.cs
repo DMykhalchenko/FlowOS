@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Payments;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// #5625 — the third of three reminders in epic #5591. Owner ruling (2026-09-14): the client who abandoned
+// an online checkout is reminded 1h after the attempt, then once more 12h before the booked class starts,
+// then silence — the seat is not released automatically. Drives the sweeper directly (the PeriodicWorker is
+// a thin timer around it), with a real RequestNotificationHandler over an in-memory unique-key store so the
+// correlation-key dedup this sweep relies on for idempotency is exercised for real, not asserted about.
+//
+// The clock is moved by the SWEEP, not by backdating a Payment row: Payment.Create stamps CreatedAt from
+// UtcNow and nothing may overwrite it (PaymentApplicationTests' own convention), so `SweepAsync` is called
+// with a `now` computed as an offset from the row's real creation instant.
+public sealed class PaymentReminderSweeperTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    [Fact]
+    public async Task AbandonedOverOneHour_FarFromClassStart_SendsTheAbandonedReminder()
+    {
+        var h = new Harness();
+        var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(PaymentReminderSweeper.AbandonedTemplateKey, only.TemplateKey);
+        Assert.Equal($"client:{h.PayerClientId}", only.RecipientRef);
+        Assert.Equal(payment.Id.Value.ToString(), only.CorrelationKey);
+        Assert.Equal($"/me/event/{h.SlotId}", only.Parameters[NotificationParameterKeys.TargetRoute]);
+        _ = slotStart;
+    }
+
+    [Fact]
+    public async Task LessThanOneHourOld_FarFromClassStart_RemindsNobody()
+    {
+        var h = new Harness();
+        h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+        var payment = h.Store.Single();
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(30), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task RepeatSweepInTheSameStage_SendsNothingNew()
+    {
+        var h = new Harness();
+        h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+        var payment = h.Store.Single();
+
+        await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+        h.Attempted.Clear();
+
+        // An hour later, still nowhere near the 12h-before-class final window.
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(130), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task WithinTwelveHoursOfClassStart_SendsTheFinalReminder_WithoutResendingTheFirst()
+    {
+        var h = new Harness();
+        var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 20);
+
+        // Ordinary flow: the 1h reminder already went out on an earlier tick — well before the 12h-before
+        // -class window opens (slotStart - 12h is ~8h after creation here, comfortably past the 70min mark).
+        await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+        h.Attempted.Clear();
+
+        var sent = await h.Sweeper.SweepAsync(slotStart.AddHours(-11), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(PaymentReminderSweeper.FinalTemplateKey, only.TemplateKey);
+        // The already-sent abandoned-checkout reminder must not repeat — the dedup, not the sweep, holds the line.
+        Assert.DoesNotContain(h.Attempted, a => a.TemplateKey == PaymentReminderSweeper.AbandonedTemplateKey);
+    }
+
+    [Fact]
+    public async Task ClassAlreadyStarted_RemindsNobody()
+    {
+        var h = new Harness();
+        var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 0.1);
+
+        var sent = await h.Sweeper.SweepAsync(slotStart.AddHours(1), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task OrderAlreadySettledInCash_IsNotReminded()
+    {
+        var h = new Harness();
+        var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+        var order = h.Orders.Single();
+
+        // The client paid at the desk while their online attempt sat Pending — SeatReleaseOnPayment
+        // AbandonmentHandler reads the same signal for the same reason: the seat answers to the ORDER.
+        var cash = Payment.Create(
+            Tenant, order.Id, PaymentClientId.ForCrmClient(h.PayerClientId), "desk-" + Guid.NewGuid(),
+            order.AmountDueKopecks, "Desk payment", SettlementKind.Cash);
+        cash.MarkCompleted("{}", DateTimeOffset.UtcNow);
+        h.Store.Add(cash);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task MonobankPaymentAlreadyConfirmedByTheProvider_IsNotReminded()
+    {
+        // The hard acceptance criterion (owner ruling 2026-09-14): MonobankInvoiceReconciliationWorker
+        // settles a row late, on its own 15-minute tick, only once it is >70 minutes old — this reminder
+        // can fire as early as 60 minutes, before that sweep has necessarily asked. The sweeper must force
+        // the SAME live check itself rather than trust the cached Pending read.
+        var h = new Harness();
+        var (payment, _) = h.SeedMonobankCheckout(hoursUntilClassStarts: 240);
+        h.MonobankSaysSettled();
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+        Assert.Equal(PaymentStatus.Completed, h.Store.Single(p => p.Id == payment.Id).Status);
+    }
+
+    [Fact]
+    public async Task NonBookingCheckout_IsIgnored()
+    {
+        var h = new Harness();
+        // A membership purchase's subject-ref convention, not a booking's — BookingPaymentOrderId.
+        // TryParseBookingId reads this as "not mine", the same way ReleaseSeatOnPaymentAbandonmentHandler
+        // does for the identical shape.
+        var order = Order.Create(
+            Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            "membership-" + Guid.NewGuid(), 50000, "Membership", DateTimeOffset.UtcNow);
+        var payment = Payment.Create(
+            Tenant, order.Id, order.ClientId, order.CurrentSubjectRef, order.AmountDueKopecks, "Membership",
+            provider: PaymentProvider.LiqPay);
+        h.Store.Add(payment);
+        h.Orders.Add(order);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddDays(1), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    private sealed class Harness
+    {
+        public List<Payment> Store { get; } = [];
+        public List<Order> Orders { get; } = [];
+        public List<(string TemplateKey, string RecipientRef, string CorrelationKey, IReadOnlyDictionary<string, string> Parameters)> Attempted { get; } = [];
+        public PaymentReminderSweeper Sweeper { get; }
+
+        public Guid PayerClientId { get; } = Guid.NewGuid();
+        public Guid SlotId { get; private set; }
+
+        private readonly List<Booking> _bookings = [];
+        private readonly List<ScheduleSlot> _slots = [];
+        private readonly IMonobankApiClient _monobankApi = Substitute.For<IMonobankApiClient>();
+
+        public Harness()
+        {
+            var payments = Substitute.For<IPaymentRepository>();
+            payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Task.FromResult(Store.FirstOrDefault(
+                    p => p.Id == ci.Arg<PaymentId>() && p.TenantId == ci.Arg<TenantId>())));
+            payments.GetStalePendingAsync(Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var createdBefore = ci.Arg<DateTimeOffset>();
+                    var take = ci.Arg<int>();
+                    return (IReadOnlyList<Payment>)Store
+                        .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+                        .OrderBy(p => p.CreatedAt).Take(take).ToList();
+                });
+            payments.GetByOrderAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => (IReadOnlyList<Payment>)Store
+                    .Where(p => p.OrderId == ci.Arg<OrderId>() && p.TenantId == ci.Arg<TenantId>()).ToList());
+            payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
+
+            var orders = Substitute.For<IOrderRepository>();
+            orders.FindAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Task.FromResult(Orders.FirstOrDefault(
+                    o => o.Id == ci.Arg<OrderId>() && o.TenantId == ci.Arg<TenantId>())));
+            orders.FindBySubjectRefAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Task.FromResult(Orders.FirstOrDefault(
+                    o => o.TenantId == ci.Arg<TenantId>() && o.CurrentSubjectRef == ci.ArgAt<string>(1))));
+
+            var bookings = Substitute.For<IBookingRepository>();
+            bookings.FindAsync(Arg.Any<BookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Task.FromResult(_bookings.FirstOrDefault(b => b.Id == ci.Arg<BookingId>())));
+
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var ids = ci.Arg<IReadOnlyCollection<ScheduleSlotId>>().Select(i => i.Value).ToHashSet();
+                    return (IReadOnlyList<ScheduleSlot>)_slots.Where(s => ids.Contains(s.Id.Value)).ToList();
+                });
+
+            var credentials = Substitute.For<IPaymentProviderCredentialResolver>();
+            credentials.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+                .Returns(new ResolvedProviderCredential("token", IsPlatformFallback: false));
+
+            var reconcile = new ReconcileMonobankInvoicesHandler(
+                payments, orders, _monobankApi, credentials, NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+
+            // A real unique-key store (tenant, recipient, correlation, channel, template) — the actual
+            // mechanism the sweep's idempotency rests on, not a stand-in for it.
+            var added = new HashSet<(Guid TenantId, string RecipientRef, string CorrelationKey, NotificationChannel Channel, string TemplateKey)>();
+            var notifications = Substitute.For<INotificationRepository>();
+            notifications.ExistsForCorrelationAsync(
+                Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(ci => added.Contains((
+                    ci.ArgAt<TenantId>(0).Value, ci.ArgAt<string>(1), ci.ArgAt<string>(2), ci.ArgAt<NotificationChannel>(3), ci.ArgAt<string>(4))));
+            notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var r = ci.Arg<NotificationRequest>();
+                    var key = (r.TenantId.Value, r.RecipientRef, r.CorrelationKey, r.Channel, r.TemplateKey);
+                    if (!added.Add(key))
+                        return Task.FromResult(false);
+                    Attempted.Add((r.TemplateKey, r.RecipientRef, r.CorrelationKey, r.Parameters));
+                    return Task.FromResult(true);
+                });
+
+            var request = new RequestNotificationHandler(
+                notifications,
+                Substitute.For<INotificationPreferenceRepository>(),
+                Substitute.For<IPlatformNotificationPreferenceRepository>(),
+                Substitute.For<IQuietHoursRepository>(),
+                Substitute.For<IDigestPreferenceRepository>(),
+                Substitute.For<ITenantNotificationDefaultsRepository>());
+
+            Sweeper = new PaymentReminderSweeper(
+                payments, orders, bookings, new GetSlotsByIdsQueryHandler(slots), reconcile, request,
+                NullLogger<PaymentReminderSweeper>.Instance);
+        }
+
+        public void MonobankSaysSettled() =>
+            _monobankApi.GetInvoiceStatusAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new MonobankInvoiceStatusResult("success", FailureCode: null, RawBody: "{}"));
+
+        public (Payment Payment, DateTimeOffset SlotStart) SeedLiqPayCheckout(double hoursUntilClassStarts) =>
+            Seed(PaymentProvider.LiqPay, hoursUntilClassStarts);
+
+        public (Payment Payment, DateTimeOffset SlotStart) SeedMonobankCheckout(double hoursUntilClassStarts) =>
+            Seed(PaymentProvider.Monobank, hoursUntilClassStarts);
+
+        private (Payment, DateTimeOffset) Seed(PaymentProvider provider, double hoursUntilClassStarts)
+        {
+            var slotStart = DateTimeOffset.UtcNow.AddHours(hoursUntilClassStarts);
+            var slot = ScheduleSlot.Create(
+                Tenant, "Class", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New(),
+                priceKopecks: 30000);
+            _slots.Add(slot);
+            SlotId = slot.Id.Value;
+
+            var booking = Booking.Create(
+                Tenant, new BookingClientId(PayerClientId), new BookingSlotId(slot.Id.Value),
+                tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                slotStartUtc: slotStart, nowUtc: DateTimeOffset.UtcNow);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            _bookings.Add(booking);
+
+            // Booking.Create mints its own id — the subject ref must be derived FROM it, not from a
+            // separately generated guid, or BookingPaymentOrderId.TryParseBookingId resolves a booking
+            // this sweep can never find.
+            var bookingId = booking.Id.Value;
+            var subjectRef = BookingPaymentOrderId.For(bookingId);
+            var order = Order.Create(
+                Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(PayerClientId), subjectRef,
+                30000, "Class booking", DateTimeOffset.UtcNow);
+            Orders.Add(order);
+
+            var payment = Payment.Create(
+                Tenant, order.Id, order.ClientId, subjectRef, 30000, "Class booking", provider: provider);
+            if (provider == PaymentProvider.Monobank)
+                payment.AttachMonobankInvoice(new MonobankInvoiceId(Guid.NewGuid().ToString()), "https://pay.example/x", DateTimeOffset.UtcNow);
+            Store.Add(payment);
+
+            return (payment, slotStart);
+        }
+    }
+}

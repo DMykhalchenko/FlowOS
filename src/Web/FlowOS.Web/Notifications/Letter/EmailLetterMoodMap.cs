@@ -74,6 +74,11 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
+        // #5625 — an abandoned online checkout: a duty with a clock the seat itself imposes (held until
+        // the class starts, never released automatically by this reminder).
+        ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,
+        ["payment.client_checkout_abandoned_final"] = EmailLetterMood.Queue,
+
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
         // dunning limit is reached and the subscription is suspended (that terminal outcome has its own
         // Movement notice, above — this one is the warning, not the fact).
