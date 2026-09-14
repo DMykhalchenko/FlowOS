@@ -74,14 +74,17 @@ practice. Two consequences follow from the message-level row:
 wrong in this project more than once, and it does not decay slowly: it more than doubled overnight
 (2026-08-11) while #3847 wired the payment outcomes.
 
-Last run 2026-08-29 (#4701): **68 consumers over 38 event types**, and **38 of the 191** event types
-defined under `src/Modules/*/**/Domain/**/Events/` are consumed — four in five reach the outbox and
-are acted on by nobody. By source module: Payments 25, Platform 14, Scheduling 11, Booking 8,
-Practitioner 3, Notifications 2, Leasing 2, Attendance 2, Memberships 1. Payments spans every
-terminal outcome (`PaymentCompleted`/`Accepted`/`Failed`/`Expired`, their Monobank and POS twins,
-`OrderVoided`, `PaymentAbandonmentLapsed`); the busiest single event is `ScheduleCreated` at 5
-consumers. Platform events have consumers at all only since #3727 (`ConversionLeadCaptured`) and
-#3883 (the four privacy events, the first pair addressed to *a role* rather than to a person).
+Last run 2026-09-14 (#5633): **70 consumers over 38 event types**, and **38 of the 187** event types
+defined under `src/Modules/*/**/Domain/**/Events/` are consumed — still roughly four in five reach the
+outbox and are acted on by nobody. By source module: Payments 26, Platform 14, Scheduling 11, Booking
+9, Practitioner 3, Notifications 2, Leasing 2, Attendance 2, Memberships 1. The prior run (2026-08-29,
+#4701) read 68 consumers over 191 defined types — consumers grew by 2 (Payments +1, Booking +1) and
+the defined-type count dropped by 4 between the two runs; neither is investigated here, both are
+exactly what the census exists to catch rather than let stand. Payments spans every terminal outcome
+(`PaymentCompleted`/`Accepted`/`Failed`/`Expired`, their Monobank and POS twins, `OrderVoided`,
+`PaymentAbandonmentLapsed`); the busiest single event is still `ScheduleCreated` at 5 consumers.
+Platform events have consumers at all only since #3727 (`ConversionLeadCaptured`) and #3883 (the four
+privacy events, the first pair addressed to *a role* rather than to a person).
 
 ```bash
 # Start from the REGISTRATIONS, not from the files: an abstract base (MembershipPurchaseCancellationHandler)
