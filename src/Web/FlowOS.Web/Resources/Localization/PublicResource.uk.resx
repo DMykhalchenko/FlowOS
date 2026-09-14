@@ -880,6 +880,9 @@
   <data name="StudioClasses.TrialOfferDiscounted" xml:space="preserve">
     <value>Перше заняття зі знижкою</value>
   </data>
+  <data name="StudioClasses.TrialOfferDiscountedPrice" xml:space="preserve">
+    <value>Перше заняття — {0}</value>
+  </data>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
@@ -1009,6 +1012,9 @@
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>Це заняття потребує онлайн-передоплати.</value>
   </data>
+  <data name="Booking.PayInPersonNote" xml:space="preserve">
+    <value>Онлайн-оплата для цього заняття недоступна — оплатіть на місці.</value>
+  </data>
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Ваш активний абонемент покриває це заняття — оплата не потрібна.</value>
   </data>
@@ -1071,6 +1077,9 @@
   </data>
   <data name="Booking.Error.Generic" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Booking.Error.PaymentTermsChanged" xml:space="preserve">
+    <value>Поки сторінка була відкрита, умови оплати змінилися. Оберіть спосіб оплати й підтвердьте ще раз.</value>
   </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
@@ -2802,6 +2811,9 @@
     <value>Цю адресу ще не підтверджено.</value>
   </data>
   <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SecuritySettings.EmailConfirmedFull" xml:space="preserve">
     <value>Адресу підтверджено.</value>
   </data>
   <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
@@ -3756,6 +3768,9 @@
     <value>Підтвердити через Telegram</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerifiedFull" xml:space="preserve">
     <value>Номер підтверджено.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">

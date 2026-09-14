@@ -651,6 +651,16 @@ the latter.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: repointing to the subject the order already stands for is a no-op and raises nothing, so at-least-once delivery of whatever triggers it cannot grow the list
 
+### OrderAbandonedWithoutAttempt
+- Classification: Domain Event
+- Description: An order's window ran out with **no settlement row ever created against it** (#3988) — not a failed attempt, not an expired one, but an attempt that never began. The one abandonment no `Payment`-row predicate can see: `ExpireStalePaymentsCommand` and `LapseFailedPaymentsCommand` are both `.Where(p => …)` over Payments, and there is no row here for either to be true of. Raised by `Order.LapseWithoutAttempt` from `LapseUnattemptedOrdersCommand`'s sweep, which anti-joins Orders against Payments instead. It **announces and does not void**: what an unattempted order means depends on what it is for, and Payments must not know (ADR-0004).
+- Producer Context: Payments
+- Consumer Contexts: Memberships (`MembershipPurchaseOnOrderUnattemptedHandler` — #3988, a purchase with no money is nothing and is cancelled); Booking (`ReleaseSeatOnOrderUnattemptedHandler` — #5566, the seat goes back to the class under tenant policy Required + ReleaseOnExpiry, and is left standing under Off/Optional because an unpaid booking is a legal state there)
+- Required Data: TenantId, OrderId, SubjectRef, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by OrderId — `LapseWithoutAttempt` records `AttemptLapsedAt` and returns early on a repeat, so the 15-minute sweep raises no second event. That marker is a **one-way door**: a subject whose prefix is not in the sweep's announced set is never announced at all, and a row marked before its subscriber existed stays invisible to it (#4000 cleared exactly that residue by data migration).
+- Note: the sweep is **scoped** to subject prefixes that have a subscriber, supplied from `Program.cs` (#3991). Adding a consumer here means adding its prefix there in the same change — `UnattemptedSweepScopeCoversEverySubscriberTests` fails the build otherwise.
+
 ### StoredPaymentMethodSaved
 - Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
 - Classification: Domain Event

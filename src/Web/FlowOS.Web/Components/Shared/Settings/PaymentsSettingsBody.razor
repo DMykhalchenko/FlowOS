@@ -178,14 +178,16 @@ else
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
-                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                                       OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
+                                       OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
                             <FlowLineField Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                            Value="@row.SecondaryInput"
-                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                                           OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
+                                           OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                         }
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
@@ -216,7 +218,8 @@ else
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
-                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                               OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
+                               OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                 @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
                    #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
                 @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
@@ -225,7 +228,8 @@ else
                                    Name="@($"connect-{provider}-key")"
                                    Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                    Value="@row.SecondaryInput"
-                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                                   OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
+                                   OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                 }
                 <div class="ps-actions">
                     <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
@@ -299,14 +303,16 @@ else
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
-                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                                       OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
+                                       OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
                             <FlowLineField Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                            Value="@row.SecondaryInput"
-                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                                           OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
+                                           OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                         }
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
@@ -337,7 +343,8 @@ else
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
-                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                               OnValueChange="@(e => { row.CredentialInput = e.Value?.ToString() ?? string.Empty; row.CredentialLive = null; })"
+                               OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                 @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
                    #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
                 @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
@@ -346,7 +353,8 @@ else
                                    Name="@($"connect-{provider}-key")"
                                    Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                    Value="@row.SecondaryInput"
-                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                                   OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
+                                   OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
                 }
                 <div class="ps-actions">
                     <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
@@ -623,6 +631,8 @@ else
             {
                 row.CredentialInput = string.Empty;
                 row.SecondaryInput = string.Empty;
+                row.CredentialLive = null;
+                row.SecondaryLive = null;
                 await ReloadAsync();
             }
             else
@@ -652,6 +662,8 @@ else
             {
                 row.CredentialInput = string.Empty;
                 row.SecondaryInput = string.Empty;
+                row.CredentialLive = null;
+                row.SecondaryLive = null;
                 row.ShowRotateField = false;
                 await ReloadAsync();
             }
@@ -738,6 +750,13 @@ else
         var row = _rows[provider];
         row.ShowRotateField = !row.ShowRotateField;
         row.CredentialInput = string.Empty;
+        row.CredentialLive = null;
+        // #5568 (review) — the secondary field (PrivatBank Terminal's signing key, LiqPay's public key)
+        // must clear too: a typed-then-cancelled secondary secret used to survive closing and reopening
+        // the rotate editor, so a later rotate with only the primary field retyped would silently pair a
+        // fresh primary with a stale, previously-cancelled secondary.
+        row.SecondaryInput = string.Empty;
+        row.SecondaryLive = null;
     }
 
     private void TogglePayoutEditor(PaymentProvider provider)
@@ -784,15 +803,32 @@ else
         _ => null,
     };
 
+    // #5568 — the resolved value for each field: the LIVE mirror (updates per keystroke via OnLiveInput,
+    // and is reset back to null by the matching OnValueChange the moment a commit lands) falling back
+    // to the committed field whenever nothing has been typed SINCE that last commit. CredentialComplete
+    // (the button gate) and EncodeCredential (what actually gets submitted) both read through this SAME
+    // resolution — a review of this fix flagged that gating on Live while encoding Input-only left a gap
+    // if a click ever reached the button before blur had committed Input, so the two must never read
+    // different fields for what is "the current value" of a credential.
+    //
+    // The OnValueChange-side reset is load-bearing, not just tidiness: without it, Live would keep
+    // whatever was last TYPED even after a later commit supplies a DIFFERENT value through a path that
+    // never fires oninput (a password manager's autofill is the real one — some dispatch only `change`)
+    // — ResolvedCredential would then serve the stale typed value forever, silently ignoring the fresher
+    // committed one. Resetting Live to null on every commit makes it track "typed since the last commit"
+    // rather than "ever typed," so a change-only update is read correctly once Live has nothing newer to say.
+    private static string ResolvedCredential(RowState row) => row.CredentialLive ?? row.CredentialInput;
+    private static string ResolvedSecondary(RowState row) => row.SecondaryLive ?? row.SecondaryInput;
+
     private static bool CredentialComplete(PaymentProvider provider, RowState row) =>
-        !string.IsNullOrWhiteSpace(row.CredentialInput)
-        && (provider is not (PaymentProvider.PrivatBankTerminal or PaymentProvider.LiqPay) || !string.IsNullOrWhiteSpace(row.SecondaryInput));
+        !string.IsNullOrWhiteSpace(ResolvedCredential(row))
+        && (provider is not (PaymentProvider.PrivatBankTerminal or PaymentProvider.LiqPay) || !string.IsNullOrWhiteSpace(ResolvedSecondary(row)));
 
     private static string EncodeCredential(PaymentProvider provider, RowState row) => provider switch
     {
-        PaymentProvider.PrivatBankTerminal => PrivatBankTerminalCredential.Create(row.CredentialInput, row.SecondaryInput).Encode(),
-        PaymentProvider.LiqPay => LiqPayCredential.Create(row.CredentialInput, row.SecondaryInput).Encode(),
-        _ => row.CredentialInput,
+        PaymentProvider.PrivatBankTerminal => PrivatBankTerminalCredential.Create(ResolvedCredential(row), ResolvedSecondary(row)).Encode(),
+        PaymentProvider.LiqPay => LiqPayCredential.Create(ResolvedCredential(row), ResolvedSecondary(row)).Encode(),
+        _ => ResolvedCredential(row),
     };
 
     private string MapError(string? errorCode) => errorCode switch
@@ -816,6 +852,14 @@ else
         public string CredentialInput { get; set; } = string.Empty;
         // #2870 — the second secret for PrivatBank Terminal (signing key); CredentialInput holds the clid.
         public string SecondaryInput { get; set; } = string.Empty;
+        // #5568 — live mirrors of the two fields above, written per keystroke via FlowLineField's
+        // OnLiveInput (never through CurrentValue/@onchange). CredentialComplete reads these instead of
+        // the committed *Input fields, so the connect/rotate button enables while the field still has
+        // focus rather than only after a blur commits it. Null until the first keystroke — mirrors
+        // FlowLineField's own _typedLength ?? CurrentValueAsString?.Length fallback — so a value that
+        // arrived only through the committed field (no oninput ever fired) is still read correctly.
+        public string? CredentialLive { get; set; }
+        public string? SecondaryLive { get; set; }
         public string PayoutMaskedInput { get; set; } = string.Empty;
         public string PayoutRecipientInput { get; set; } = string.Empty;
         public bool ShowRotateField { get; set; }

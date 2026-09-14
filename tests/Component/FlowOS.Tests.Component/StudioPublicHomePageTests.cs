@@ -300,32 +300,45 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // ── #4903: the trial-offer mark. Unconditional on price — AvailableSlotDto carries none. ──
+    // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
 
     [Fact]
-    public void PolicyEnabled_ShowsTheTrialMarkOnEachRow()
+    public void PolicyEnabled_ShowsOneTrialLineAboveTheSchedule_NotOnEachRow()
     {
         var cut = RenderPage(
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
-            slots: [Slot(Guid.NewGuid())]);
+            slots: [Slot(Guid.NewGuid()), Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-trial")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
         Assert.Contains("First class free", cut.Markup);
+        Assert.Equal(2, cut.FindAll(".pub-fd-row").Count);
     }
 
     [Fact]
-    public void PolicyDisabled_ShowsNoTrialMark()
+    public void DiscountedPolicyEnabled_TrialLineCarriesThePrice()
+    {
+        var cut = RenderPage(
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
+        // #5594 — the amount, previously never shown anywhere on this mark.
+        Assert.Contains("First class — 200 ₴", cut.Markup);
+    }
+
+    [Fact]
+    public void PolicyDisabled_ShowsNoTrialLine()
     {
         var cut = RenderPage(trial: TrialClassPolicyResult.Disabled, slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row")));
-        Assert.Empty(cut.FindAll(".pub-fd-trial"));
+        Assert.Empty(cut.FindAll(".sh-trial-line"));
     }
 
-    // Gated rows lose the booking affordance but stay informational — the trial mark is informational
+    // Gated rows lose the booking affordance but stay informational — the trial line is informational
     // too, so it survives the gate (canon § Розклад addendum).
     [Fact]
-    public void GatedRow_StillShowsTheTrialMark()
+    public void GatedSchedule_StillShowsTheTrialLine()
     {
         var cut = RenderPage(
             isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5),
@@ -333,7 +346,20 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row--inert")));
-        Assert.Contains("Discount on first class", cut.Markup);
+        Assert.Contains("First class — 200 ₴", cut.Markup);
+    }
+
+    // No schedule to attach the line to — the same absence rule ScheduleEmpty already follows for
+    // every other row region (canon § Розклад addendum: "gated on there being a list to sit above").
+    [Fact]
+    public void NoUpcomingSlots_ShowsNoTrialLine_EvenWithPolicyEnabled()
+    {
+        var cut = RenderPage(
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            slots: []);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-fd-list")));
+        Assert.Empty(cut.FindAll(".sh-trial-line"));
     }
 
     [Fact]

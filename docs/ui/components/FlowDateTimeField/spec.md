@@ -29,6 +29,7 @@
 | `Disabled` | `bool` | |
 | `Value` / `ValueChanged` | `string?` | The native `datetime-local` string. |
 | `TimeOnlyMode` | `bool` | #2732 — the caller has already fixed the DATE half of `Value` (e.g. a calendar day-click) and only the time is still the person's to set. **Renders [`FlowTimeField`](../FlowTimeField/spec.md) — the guaranteed-24h select-pair — on every form factor (#3943)**, replacing both the mobile native `<input type="time">` and the desktop calendar+time popup this mode used to show. The bound value's date component is untouched either way — only `HH:mm` changes. |
+| `MinuteStep` | `int` (default `1`) | **#5606** — minute granularity for BOTH the desktop popup's own inline HH:MM select-pair and, when `TimeOnlyMode` is set, the `FlowTimeField` it renders instead. Default `1` gives the full native 00–59 listbox (60 rows); a native `<select>`'s open listbox cannot be height-capped by CSS in any engine, so create-slot passes `MinuteStep="5"` (12 rows) as the only implementable fix for "the minute list is too tall to open comfortably" rather than replacing the native control. A stored off-grid minute (e.g. `:37`, from data written before this or by a caller not opting in) still displays and round-trips unchanged — the step only trims the OPTION list, never rounds a value already held. |
 
 ## States
 

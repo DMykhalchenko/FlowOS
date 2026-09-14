@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Messenger;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -173,10 +174,66 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    /// <summary>
+    /// #5626 — before this fix, every callback failure rendered the same generic sentence regardless of
+    /// cause. A studio admin whose Meta App is misconfigured (App Domains, e.g.) and one who merely closed
+    /// the consent dialog both saw "Could not connect the page. Please try again." — indistinguishable, and
+    /// only one of the two can ever be fixed by trying again.
+    /// </summary>
+    [Theory]
+    [InlineData("declined", "MessengerSettings.ConnectFailedDeclined")]
+    [InlineData("session", "MessengerSettings.ConnectFailedSession")]
+    [InlineData("refused", "MessengerSettings.ConnectFailedRefused")]
+    public void ConnectError_WithReason_ShowsTheReasonSpecificMessage(string reason, string expectedResourceKey)
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameters(
+            new Dictionary<string, object?> { ["messenger"] = "error", ["reason"] = reason })));
+
+        cut.WaitForAssertion(() =>
+        {
+            var localized = ResolveAdminResourceString(cut, expectedResourceKey);
+            Assert.Contains(localized, cut.Markup);
+        });
+    }
+
+    /// <summary>
+    /// The control: an absent or unrecognized reason (an older bookmarked callback URL, or a failure that
+    /// never reaches this component — Meta's own dialog error page for a domain outside App Domains never
+    /// redirects back here at all) falls back to the pre-#5626 generic message rather than showing nothing
+    /// or throwing.
+    /// </summary>
+    [Fact]
+    public void ConnectError_WithNoReason_FallsBackToTheGenericMessage()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]), navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameter("messenger", "error")));
+
+        cut.WaitForAssertion(() =>
+        {
+            var localized = ResolveAdminResourceString(cut, "MessengerSettings.ConnectFailed");
+            Assert.Contains(localized, cut.Markup);
+        });
+    }
+
+    private static string ResolveAdminResourceString(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string key)
+    {
+        var localizer = cut.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AdminResource>>();
+        return localizer[key];
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeMessengerAdminClient client,
         string metaAppId = "test-meta-app-id",
-        string metaAppSecret = "test-meta-app-secret")
+        string metaAppSecret = "test-meta-app-secret",
+        Action<NavigationManager>? navigateBeforeRender = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -188,6 +245,11 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<IMessengerAdminClient>(client);
         Services.AddSingleton<IOptions<MetaAppOptions>>(
             Options.Create(new MetaAppOptions { AppId = metaAppId, AppSecret = metaAppSecret }));
+
+        // Navigating (which resolves NavigationManager from Services) must happen AFTER the AddSingleton
+        // calls above and BEFORE Render — bUnit locks the service collection against further registration
+        // the moment any service is first resolved.
+        navigateBeforeRender?.Invoke(Services.GetRequiredService<NavigationManager>());
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

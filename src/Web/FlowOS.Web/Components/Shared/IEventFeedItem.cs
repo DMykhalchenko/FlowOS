@@ -43,6 +43,15 @@ public interface IEventFeedItem : IFeedItem
     // the default keeps every existing projection byte-identical; the status-eyebrow ones override it.
     bool StudioNameIsEntityName => true;
 
+    // #5626 — whether a past row gets the completed mark («Відбулося» et al.) at all. Defaults true so
+    // every existing schedule-shaped row keeps it unchanged; the payment family (Payment/Debt/Credit
+    // feed items) overrides it false. Their EndUtc is a real past timestamp too (CompletedAt/FailedAt/
+    // CreatedAt — a financial record IS always "in the past" once it exists), so without this override
+    // every payments-cell row got «Відбулося» stacked under its own status word (StudioName already
+    // carries "Оплачено"/"Не оплачено"/etc, via PaymentStatusFormatter and siblings) — a mark that
+    // answers "did this happen", a question a payment record does not ask.
+    bool ShowPastMark => true;
+
     // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:
     // a StudioInstructor whose LinkedActorId holds an Active StudioCollaboration at that tenant. The
     // studio's own audience (FollowedStudiosFeedSource) and Discover both read the same eyebrow, so a

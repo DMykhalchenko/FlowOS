@@ -21,7 +21,7 @@ namespace FlowOS.Web.Payments;
 public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
 {
     Guid IFeedItem.Id => Credit.OrderId;
-    string IFeedItem.Title => Credit.Description;
+    string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Credit.Description);
     DateTimeOffset IFeedItem.FeedTime => Credit.CreatedAt;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
@@ -35,6 +35,9 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     // #4046 / DEC-081 — StudioName carries the credit's STATE word («переплата»), not a name, the same
     // convention DebtFeedItem uses for «не оплачено».
     bool IEventFeedItem.StudioNameIsEntityName => false;
+
+    // #5626 — EndUtc above (Credit.CreatedAt) is always in the past; see PaymentFeedItem's own note.
+    bool IEventFeedItem.ShowPastMark => false;
 
     string? IEventFeedItem.Location => Money.FromKopecks(-Credit.OutstandingKopecks).ToDisplay();
 

@@ -200,4 +200,50 @@ public sealed class ClassClosedNotificationAdapterTests
 
         Assert.Contains($"actor:{host}", notified);
     }
+
+    // #5599 — the notification this adapter requests used to carry no destination at all, so a class-closed
+    // email had nothing to route the reader into the trust step with (page-canon's whole reason a bell
+    // notification links anywhere; AGENTS.md → Required Content Contract).
+    [Fact]
+    public async Task NotifyClosedAsync_CarriesTargetRouteToTheOccurrencesTrustStep()
+    {
+        var host = Guid.NewGuid();
+        var occurrenceId = Guid.NewGuid();
+        var capturedParameters = new List<IReadOnlyDictionary<string, string>>();
+
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci => { capturedParameters.Add(ci.ArgAt<NotificationRequest>(0).Parameters); return Task.FromResult(true); });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        var bookingClient = Substitute.For<IBookingAdminClient>();
+        bookingClient.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<BookingDto>>([]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(request);
+        services.AddSingleton(bookingClient);
+        services.AddSingleton(Substitute.For<ICrmAdminClient>());
+        var provider = services.BuildServiceProvider();
+
+        var port = (IClassClosedNotificationPort)Activator.CreateInstance(
+            typeof(FlowOS.Web.Adapters.ClassClosedNotificationAdapter),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<FlowOS.Web.Adapters.ClassClosedNotificationAdapter>.Instance)!;
+
+        await port.NotifyClosedAsync(Tenant, occurrenceId, Guid.NewGuid(), [host], CancellationToken.None);
+
+        var parameters = Assert.Single(capturedParameters);
+        Assert.Equal($"/me/close/{occurrenceId}", parameters[NotificationParameterKeys.TargetRoute]);
+    }
 }

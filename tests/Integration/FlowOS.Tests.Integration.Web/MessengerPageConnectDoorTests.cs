@@ -111,6 +111,47 @@ public sealed class MessengerPageConnectDoorTests
     }
 
     /// <summary>
+    /// #5626 — every callback failure used to collapse into the same `messenger=error`, indistinguishable
+    /// from a misconfigured Meta App that no retry can ever fix. Meta redirecting back with its own
+    /// `error` query param (the admin closed the consent dialog, or declined) is the one case that IS
+    /// retriable, and now carries `reason=declined` so the settings page can say so.
+    /// </summary>
+    [Fact]
+    public async Task Callback_WithProviderError_RedirectsWithReasonDeclined()
+    {
+        using var factory = new ConfiguredMetaAppWebFactory();
+        using var client = HostClient(factory);
+
+        var response = await client.GetAsync(
+            "/connect/messenger-page/facebook/callback?error=access_denied&error_description=user+denied");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var target = Location(response);
+        Assert.Contains("messenger=error", target, StringComparison.Ordinal);
+        Assert.Contains("reason=declined", target, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// #5626 — no `error` from Meta, but no matching state cookie either (this client never visited
+    /// `/start`, so it never received one — the same shape as a stale or reused callback link). Distinct
+    /// from `declined`: a plain retry, starting a fresh `/start`, can succeed here.
+    /// </summary>
+    [Fact]
+    public async Task Callback_WithMissingOrMismatchedState_RedirectsWithReasonSession()
+    {
+        using var factory = new ConfiguredMetaAppWebFactory();
+        using var client = HostClient(factory);
+
+        var response = await client.GetAsync(
+            "/connect/messenger-page/facebook/callback?code=some-code&state=whatever-no-cookie-was-set");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var target = Location(response);
+        Assert.Contains("messenger=error", target, StringComparison.Ordinal);
+        Assert.Contains("reason=session", target, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// An unknown surface is still not-found — the unconfigured guard must not swallow the route check, or
     /// a typo'd link would report a credential problem the deployment does not have.
     ///

@@ -20,6 +20,7 @@ Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `I
 | `Name` | `string?` | `null` | Field name. |
 | `Disabled` | `bool` | `false` | Disabled. |
 | `Class` | `string?` | `null` | Extra CSS. |
+| `TrailingAction` | `FlowSelectTrailingAction?` (`Label`, `OnClick`) | `null` | **#5606** — a pinned row at the FOOT of the desktop listbox (e.g. "+ Add teacher"): an ACT, not a choice — no ✓ glyph, take-ink text, invokes `OnClick` instead of selecting a value, closes the popup on click. **Desktop only**: a native `<select>` cannot carry a non-`<option>` row, so a caller offering this needs its own mobile fallback (create-slot's `.cs-add-instructor` note is the precedent — shown only on touch via a `min-width: 768px` CSS hide, matching this component's own native/custom breakpoint). |
 | *(InputBase)* | — | — | `Value`/`ValueChanged`, `@bind-Value` in `EditForm`. |
 
 ## Behaviour & states (§2)
@@ -46,6 +47,7 @@ and wrap to a new line rather than shrinking. Standalone (no `.select-row` paren
 ## Composition
 
 - **Composed by:** admin filters/forms, discipline/type choosers.
+- **#5606** — create-slot's Викладач select is the first `TrailingAction` consumer: "+ Add teacher" pinned at the foot of the listbox, always present (not gated on an empty roster — a host adding a second teacher mid-form is as real a case as an empty one).
 
 ## Discrepancies / backlog
 

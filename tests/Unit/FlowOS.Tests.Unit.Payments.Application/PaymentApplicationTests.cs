@@ -1196,6 +1196,52 @@ public sealed class PaymentApplicationTests
                 CancellationToken.None));
     }
 
+    // #5582 — a Monobank checkout window closed without paying used to be unpayable forever: the guard
+    // blocked on ANY prior row for this OrderId regardless of status, so once PaymentExpiryWorker's 24h
+    // reaper flipped the abandoned row to Expired, every later attempt still found it and threw
+    // order_id_exists — with no code path that ever cleared it. Mirrors
+    // GenerateCheckout_MostRecentAttemptExpired_MintsAFreshAttemptInstead (#3655) for the Monobank rail.
+    [Fact]
+    public async Task CreateMonobankInvoice_MostRecentAttemptExpired_MintsAFreshAttemptInstead()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+
+        var first = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-retry", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+        var firstAttempt = await repo.FindByProviderOrderRefAsync(Tenant, "mono-retry", CancellationToken.None);
+        firstAttempt!.Expire(DateTimeOffset.UtcNow);
+
+        var second = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-retry", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(first.PaymentId, second.PaymentId);
+    }
+
+    // Regression guard: the refusal this fix narrowed must still fire for the case it was always meant for
+    // — a LIVE checkout the client simply hasn't finished yet.
+    [Fact]
+    public async Task CreateMonobankInvoice_MostRecentAttemptPending_StillRefusesWithOrderIdExists()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+
+        await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pending", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pending", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderIdExists, refusal.Message);
+    }
+
     // #4605 / INV-PAY-012 — the invoice is minted before the row is written, so a call that never comes
     // back leaves NOTHING behind. Before this, the row was saved first: a lost response (or a refusal)
     // stranded a Pending row with no invoice id on a credential monobank had not proven, which since
@@ -2296,6 +2342,139 @@ public sealed class PaymentApplicationTests
         Assert.Equal(0, settled);
         Assert.Equal(0, api.StatusCalls);
         Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // #5582 follow-up, THE BUG this session's repro named: closing a monobank checkout window left a payer
+    // with no way to retry until the background sweep or the 24h reaper got to the row, because
+    // ResumeLiqPayCheckoutHandler can only ever resume LiqPay. ReconcileNowAsync is the on-demand version of
+    // the same query, called from the retry path itself — here, unlike HandleAsync's batch, there is no
+    // Grace to wait out: the payer pressing "pay" again IS the signal the old attempt is abandoned.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptExpiredAtProvider_ReturnsNotLive()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-now");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("expired", null, "{\"status\":\"expired\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-now", CancellationToken.None);
+
+        Assert.False(stillLive);
+        Assert.Equal(PaymentStatus.Expired, payment.Status);
+    }
+
+    // The provider may say the old attempt actually succeeded (a lost callback) — that must read as "not
+    // live" too (nothing to wait on), but a caller must re-read the order's own status rather than assume
+    // "expired, safe to charge again", or this would double-charge the exact class of client #5582's own
+    // report worried about.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptActuallySucceeded_ReturnsNotLiveAndSettles()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-lost-success");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-lost-success", CancellationToken.None);
+
+        Assert.False(stillLive);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+    }
+
+    // Still genuinely within monobank's own validity window: the retry must be refused exactly as before,
+    // not just because the local row still says Pending but because monobank's own answer says so too.
+    [Fact]
+    public async Task ReconcileNowAsync_MonobankAttemptStillLiveAtProvider_ReturnsLive()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-retry-still-live");
+        var api = new FakeMonobankApiClient
+        {
+            StatusResult = new MonobankInvoiceStatusResult("processing", null, "{\"status\":\"processing\"}")
+        };
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-still-live", CancellationToken.None);
+
+        Assert.True(stillLive);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
+    // Nothing monobank-Pending under this reference at all (no order, a LiqPay attempt, or none) — the
+    // caller (the Web retry path) must not read that as "safe to open a fresh checkout" on its own; it is
+    // meant to fall back to whatever the ordinary CanOpenCheckout/CanResumeCheckout read already says.
+    [Fact]
+    public async Task ReconcileNowAsync_NoOrderForThisReference_ReturnsLiveWithoutQuerying()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient();
+
+        var stillLive = await Reconcile(repo, orders, api)
+            .ReconcileNowAsync(Tenant, "mono-retry-no-such-order", CancellationToken.None);
+
+        Assert.True(stillLive);
+        Assert.Equal(0, api.StatusCalls);
+    }
+
+    // #5582's actual complaint, closed properly: closing the checkout window and immediately retrying must
+    // hand back the SAME still-live monobank invoice, not refuse outright while its own validity window is
+    // still open — ReconcileNowAsync alone (above) correctly refuses a genuinely-live attempt, but the
+    // payer needs the checkout BACK, not just a "no". ResumeMonobankCheckoutHandler is the local,
+    // no-provider-call answer: the page url stored at AttachMonobankInvoice time.
+    [Fact]
+    public async Task ResumeMonobankCheckout_PendingAttemptWithStoredUrl_ReturnsTheSamePage()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-resume");
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-resume"), CancellationToken.None);
+
+        Assert.NotNull(resumed);
+        Assert.Equal(payment.Id.Value, resumed!.PaymentId);
+        Assert.Equal(payment.MonobankPageUrl, resumed.PageUrl);
+        Assert.False(string.IsNullOrWhiteSpace(resumed.PageUrl));
+    }
+
+    // Nothing to resume: no attempt was ever opened under this reference at all.
+    [Fact]
+    public async Task ResumeMonobankCheckout_NoAttempt_ReturnsNull()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-resume-none"), CancellationToken.None);
+
+        Assert.Null(resumed);
+    }
+
+    // A LiqPay attempt must never be handed back through the monobank resume path — that would be a
+    // checkout for the wrong rail entirely, mirroring ResumeLiqPayCheckoutHandler's own #5047 guard in the
+    // other direction.
+    [Fact]
+    public async Task ResumeMonobankCheckout_LiqPayAttempt_ReturnsNull()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        var orders = new FakeOrderRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "mono-vs-liqpay", orders);
+
+        var resumed = await new ResumeMonobankCheckoutHandler(repo, orders)
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-vs-liqpay"), CancellationToken.None);
+
+        Assert.Null(resumed);
     }
 
     // The control that makes the assertion above evidence rather than a setup that queries nothing: the

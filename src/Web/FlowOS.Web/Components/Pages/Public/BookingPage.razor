@@ -39,6 +39,7 @@
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
 @inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
 @inject IServiceScopeFactory ScopeFactory
+@inject ILogger<BookingPage> Logger
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -281,6 +282,16 @@ else
                 {
                     <p class="bk-pay-required">@Localizer["Booking.PrepayRequired"]</p>
                 }
+                else if (PayUnavailableReason == BookingPayUnavailableReason.NoProvider)
+                {
+                    @* #5571 — the collapse to StudioOnly has a genuine cause here (no online rail on this
+                       class's OWNER — which DEC-094 rule 2 can resolve to a hall-leasing practitioner, not
+                       this studio), not the owner's deliberate PolicyOff choice. Before this branch the price
+                       line rendered with no controls beneath it and no sub-block at all, indistinguishable
+                       from a stuck page: a priced class with a live "Підтвердити запис" button and nothing
+                       explaining how the amount above will actually be paid. *@
+                    <p class="bk-pay-required">@Localizer["Booking.PayInPersonNote"]</p>
+                }
             </div>
         }
 
@@ -425,14 +436,22 @@ else
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
 
-    // #4022 — a usable membership settles the class outright, which none of the resolver's three inputs
-    // (policy/priced/provider) can see: it composes Booking with Payments, never with Memberships (#1904).
-    // Folding the override in here, rather than at each call site, means CanConfirm, ConfirmLabel and
-    // ConfirmAsync's payOnline all inherit the right answer for free — StudioOnly asks for no choice and
-    // charges nothing online, exactly what a membership-drawn booking is.
-    private BookingPayFlow PayFlow => _hasMembership
-        ? BookingPayFlow.StudioOnly
-        : BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _onlineProviderConnected);
+    // #5571 — the resolver's full answer, computed ONCE rather than separately by `PayFlow` and
+    // `PayUnavailableReason` below (each used to call `.Resolve`/`.Describe` independently with the same
+    // three inputs — two resolutions per render, and a future edit to one call site with no reason to
+    // touch the other). #4022's membership override is folded in HERE, not per property, for the same
+    // reason it always was: a membership-drawn booking has nothing to explain about payment, so both
+    // derived properties inherit `StudioOnly`/`None` together rather than risking one of them forgetting
+    // the override the other already applies.
+    private BookingPaymentFlowResult PayFlowDescription => _hasMembership
+        ? new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.None, IsPriced)
+        : BookingPaymentFlowResolver.Describe(_policy, IsPriced, _onlineProviderConnected);
+
+    private BookingPayFlow PayFlow => PayFlowDescription.Flow;
+
+    // The REASON behind a StudioOnly collapse, so the confirm screen can tell a genuinely unavailable
+    // rail (`NoProvider`) apart from the owner's own choice (`PolicyOff`).
+    private BookingPayUnavailableReason PayUnavailableReason => PayFlowDescription.Reason;
 
     // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
     // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.
@@ -472,7 +491,13 @@ else
         _ => Localizer["Booking.Pay.NotPaid"],
     };
 
-    private string? ErrorMessage => _errorKey switch
+    private string? ErrorMessage => ErrorMessageFor(_errorKey);
+
+    // #5570 — keyed rather than reading _errorKey directly, so RefusalIsUnexplained can ask the SAME
+    // switch the student is shown. A second list of "codes we explain" would drift from this one, and
+    // the drift would be invisible: both halves would still compile and the log would quietly stop
+    // flagging the codes that need copy.
+    private string? ErrorMessageFor(string? key) => key switch
     {
         "booking.class_is_full" => Localizer["Booking.Error.ClassFull"],
         "booking.duplicate_active_booking" => Localizer["Booking.Error.Duplicate"],
@@ -490,6 +515,10 @@ else
         // #3881 — separate copy, because "not available right now" invites waiting for something that will
         // never happen. On a demo tenant nothing is broken and nothing will be fixed; say which it is.
         DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.Error.PaymentDemoTenant"],
+        // #5567 — submit re-resolves the payment flow against the studio's CURRENT policy/provider
+        // (not the page-load snapshot); when that now requires a choice this student was never shown,
+        // this says so instead of guessing one for them.
+        "booking.payment_terms_changed" => Localizer["Booking.Error.PaymentTermsChanged"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -497,10 +526,58 @@ else
     // be true and still mislead: it is the answer to a question they did not ask, printed where they are
     // looking for whether they are booked. So the booking is affirmed first, and the payment is the second
     // fact — the split the `Returned` state already makes for the same reason.
-    private string PayRefusalMessage => _payRefusalKey switch
+    private string PayRefusalMessage => PayRefusalMessageFor(_payRefusalKey);
+
+    // #5570 — keyed for the same reason ErrorMessageFor is: a held seat is told a DIFFERENT thing from an
+    // error box, so "was this code explained?" has two answers and each must ask its own switch.
+    private string PayRefusalMessageFor(string? key) => key switch
     {
         DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Booking.PayRefused.DemoTenant"],
         _ => Localizer["Booking.PayRefused.PayAtStudio"],
+    };
+
+    // #5570 — a refusal the student is SHOWN is a refusal the server records. Until this, both catches
+    // below assigned the code to a field and let the exception go: the person read «щось пішло не так»
+    // and nothing anywhere held which code refused. That is not merely thin logging — it destroys the
+    // evidence for the defect itself, and on 2026-09-10 it turned one production report into an
+    // afternoon of elimination that still could not name the cause.
+    //
+    // Two fields, because the seat and the surface are DIFFERENT questions and the first version of this
+    // conflated them (caught in review). `bookingId` is simply which seat exists, if any. `surface` is
+    // what the person is looking at — and only that decides whether they were told anything useful, so
+    // it is also what picks the switch `unexplained` is measured against. The resume path is exactly why:
+    // there a booking ALWAYS exists, yet a studio-credential refusal still renders the error box with a
+    // live Confirm, so a reader who inferred the surface from a non-null booking id would rule out the
+    // very state on screen.
+    //
+    // Ids only, never a name, email or phone: this line is read by whoever is on call.
+    private enum RefusalSurface
+    {
+        // The red box, Confirm still live — nothing was reserved, or nothing that this refusal is about.
+        ErrorBox,
+
+        // The seat IS held and only the payment refused: the person is told they are booked and to settle
+        // at the studio. Someone owes money for a seat they hold — a different problem from a failed click.
+        HeldSeat,
+    }
+
+    private void LogRefusal(string code, Guid? bookingId, RefusalSurface surface)
+        => Logger.LogWarning(
+            "Booking refused on slot {SlotId}: {ErrorCode} (booking {BookingId}, shown {Surface}, unexplained={Unexplained})",
+            SlotId, code, bookingId, surface, RefusalIsUnexplained(code, surface));
+
+    // True when the copy the person actually got is the catch-all one — so the code needs a message of its
+    // own. Each surface is compared against ITS OWN fallback rather than a shared list of "codes we
+    // explain": a held seat falls through to «сплатіть у студії», which explains the situation, while the
+    // error box falls through to «щось пішло не так», which explains nothing. Measured against the same
+    // switches the render uses (ErrorMessageFor / PayRefusalMessageFor), so neither can drift from what is
+    // on screen.
+    private bool RefusalIsUnexplained(string code, RefusalSurface surface) => surface switch
+    {
+        RefusalSurface.HeldSeat => string.Equals(
+            PayRefusalMessageFor(code), Localizer["Booking.PayRefused.PayAtStudio"].Value, StringComparison.Ordinal),
+        _ => string.Equals(
+            ErrorMessageFor(code), Localizer["Booking.Error.Generic"].Value, StringComparison.Ordinal),
     };
 
     protected override async Task OnParametersSetAsync()
@@ -545,13 +622,10 @@ else
         // #4544 — the owner's rail (DEC-094 rules 1 and 6). Asking the venue here is what made a
         // practitioner's own connection invisible on the page that decides whether they can be paid at all.
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
-        // #5014 — this used to check PaymentProvider.LiqPay specifically, so a studio that connected
-        // Monobank instead had a working online provider that "оплатити зараз" never saw. Any
-        // connected rail classified IsOnline() (Monobank or LiqPay) qualifies.
-        _onlineProviderConnected = connections.Any(c =>
-            c.Status == "Connected" &&
-            Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
-            provider.IsOnline());
+        // #5581 — shared with EventDetailClient and CreateSlotPage via
+        // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so the three surfaces cannot re-drift
+        // the way CreateSlotPage did (LiqPay-only, left behind when Monobank was wired in at #5014).
+        _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
 
         // #2982 — back from the hosted checkout. Read the payment's actual state; do NOT treat the
         // redirect as proof of payment (the student's browser performs it whether they paid, abandoned,
@@ -633,11 +707,16 @@ else
             // must find a way to pay.
             if (ex.Message == DomainErrorCodes.Payment.LiqPayDemoCredential)
             {
+                LogRefusal(ex.Message, booking, RefusalSurface.HeldSeat);
                 _payRefusalKey = ex.Message;
                 _state = BookState.Success;
                 return true;
             }
 
+            // A booking exists here and the seat is held — but the person is sent to the ordinary form
+            // with the error box, so ErrorBox is what they are LOOKING at. The booking id still rides
+            // along: it is what tells a reader the seat survives this refusal.
+            LogRefusal(ex.Message, booking, RefusalSurface.ErrorBox);
             _errorKey = ex.Message;
             return false;
         }
@@ -712,6 +791,27 @@ else
         // Set the moment the seat exists, so the catch below can tell a pre-booking refusal from a
         // post-booking one. The `booking` local lives inside the try and is not reachable from the catch.
         Guid? bookingId = null;
+
+        // #5567 — re-resolved HERE, not trusted from the fields OnParametersSetAsync set when the page
+        // loaded: a Blazor Server circuit keeps those alive for the whole page visit, and in-app
+        // navigation never re-enters that method, so a studio that changes its timing policy or
+        // connects a provider while this page sits open must still be seen at the moment money is
+        // decided — the same reason tenant status, membership and trial eligibility below are re-read
+        // rather than trusted from load time.
+        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
+        var currentConnections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
+        _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(currentConnections);
+
+        if (!CanConfirm)
+        {
+            // The fresh read moved the flow into Choice (or kept it there) and this student was never
+            // shown the pay-method question — picking a side for them, or booking for free, would both
+            // be exactly the silent charge/no-charge mismatch this fix exists to close. Tell them and
+            // let the now up-to-date form (PayFlow reads the fields just updated above) ask.
+            _isSubmitting = false;
+            _errorKey = "booking.payment_terms_changed";
+            return;
+        }
 
         var payOnline = PayFlow == BookingPayFlow.OnlineRequired
             || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
@@ -832,11 +932,13 @@ else
             // they were just shown had not worked. On a demo tenant that was the guaranteed outcome.
             if (bookingId is not null)
             {
+                LogRefusal(ex.Message, bookingId, RefusalSurface.HeldSeat);
                 _payRefusalKey = ex.Message;
                 _state = BookState.Success;
             }
             else
             {
+                LogRefusal(ex.Message, bookingId, RefusalSurface.ErrorBox);
                 _errorKey = ex.Message;
             }
         }

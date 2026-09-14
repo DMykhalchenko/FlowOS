@@ -22,10 +22,12 @@
 @using Microsoft.AspNetCore.WebUtilities
 @using FlowOS.Web.Payments
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Leasing
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
 @inject IStudioInstructorClient InstructorClient
 @inject IPaymentProviderConnectionsClient Payments
+@inject IHostLeaseClient HostLeases
 @inject IBookingAdminClient BookingClient
 @inject FlowOS.Web.Practitioner.IHostPaymentClient PaymentClient
 @inject IPractitionerClient PractitionerClient
@@ -68,6 +70,12 @@
    attempting to save, not by disabling the button in silence.
    (This comment lives ABOVE the tag on purpose: a Razor comment inside an attribute list is not
    stripped — the comment text is read as an attribute NAME and the page throws on every render.) *@
+@* #5606 — the separate «Назва» line-field is retired: the panel header itself now shows the composed/
+   typed class name (TitleEditable — a pencil reveals an inline edit, same #3304 composition rule
+   underneath, `OnTitleChanged` wired to the existing `OnTitleInput`), and the archetype label that used
+   to be the title ("Новий слот" / "Нова серія" / "Новий майстер-клас") moves to the subtitle instead.
+   OnSaveAsDraft/SaveAsDraftLabel are create-mode only — the dock now renders the draft action itself
+   (ghost weight, between Скасувати and Створити) instead of the inline .cs-save-as-draft link. *@
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
                  ContextBadge="@_calendarBadge"
@@ -77,7 +85,11 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading && State != CreateSlotState.Forbidden)"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
-                 DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)">
+                 DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)"
+                 OnSaveAsDraft="@(IsEdit ? null : SaveAsDraftAsync)"
+                 SaveAsDraftLabel="@Localizer["CreateSlot.SaveAsDraft"].Value"
+                 TitleEditable="true"
+                 OnTitleChanged="OnPanelTitleChanged">
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -174,14 +186,9 @@
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
 
-                @* #3304 — the title auto-composes as «<дисципліна> · <викладач>» while it is still the
-                   form's suggestion, and stops the moment the host types their own. OnTitleInput is what
-                   draws that line: it marks the field theirs, so a later discipline/instructor change
-                   never overwrites a name a human chose. *@
-                <FlowLineField Label="@Localizer["CreateSlot.SlotTitle"]"
-                               Name="slot-title"
-                               @bind-Value="_model.Title"
-                               @bind-Value:after="OnTitleInput" />
+                @* #5606 — the «Назва» line-field is retired: the panel header itself is now the name
+                   field (TitleEditable, OnPanelTitleChanged below), so #3304's auto-compose/ownership
+                   rule (OnTitleInput) still governs the same _model.Title, just from a different place. *@
 
                 @* #2732 — arriving from the calendar (?date=) already fixed the day; a full date+time
                    picker would ask the person to re-confirm a choice they already made by clicking the
@@ -194,16 +201,21 @@
                        courtesy — day granularity, not minute — the domain guard is what actually enforces
                        it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
                        already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
+                    @* #5606 — MinuteStep=5 cuts the desktop time popup's minute listbox from 60 rows to
+                       12 (the owner found the full native listbox too tall). A stored off-grid minute
+                       still round-trips (see FlowDateTimeField's MinuteOptions). *@
                     <FlowDateTimeField Name="slot-start"
                                        Label="@Localizer["CreateSlot.Start"]"
                                        Prefilled="_prefilled"
                                        TimeOnlyMode="_prefilled"
+                                       MinuteStep="5"
                                        Min="@MinStart"
                                        @bind-Value="_model.Start"
                                        @bind-Value:after="OnStartChanged" />
                     <FlowDateTimeField Name="slot-end"
                                        Label="@Localizer["CreateSlot.End"]"
                                        TimeOnlyMode="_prefilled"
+                                       MinuteStep="5"
                                        @bind-Value="_model.End" />
                 </FlowFieldRow>
 
@@ -221,19 +233,24 @@
                     @* Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
                        who that can be. Required in the Web layer only, exactly like Дисципліна and Простір above;
                        ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
-                       simply loads unselected here. *@
+                       simply loads unselected here.
+                       #5606 — TrailingAction folds "+ Add teacher" into the listbox itself, on desktop, always
+                       present (not gated on an empty roster) — a host adding a SECOND teacher mid-form is as
+                       real a case as an empty one. Native <select> (mobile) has no equivalent, so the inline
+                       .cs-add-instructor note below stays as the mobile fallback, hidden on desktop by CSS. *@
                     <FlowSelect Label="@Localizer["CreateSlot.Instructor"]"
                                 Name="slot-instructor"
                                 Options="_instructorOptions"
                                 Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
+                                TrailingAction="AddInstructorAction"
                                 @bind-Value="_selectedInstructorId"
                                 @bind-Value:after="ApplyDefaultTitle" />
                 </div>
 
-                @* An empty roster must not dead-end the form. Unlike the space-less Teacher (#2763), which
-                   swaps the whole panel because a class with nowhere to happen cannot be authored at all, a
-                   missing instructor blocks exactly one field — so this is inline and everything already
-                   typed survives the trip to add one. *@
+                @* Mobile fallback only (#5606) — desktop now folds this into the Select's TrailingAction
+                   above. An empty roster must not dead-end the form either way: unlike the space-less
+                   Teacher (#2763), which swaps the whole panel because a class with nowhere to happen cannot
+                   be authored at all, a missing instructor blocks exactly one field. *@
                 @if (_instructorsLoaded && _instructorOptions.Count == 0)
                 {
                     <p class="cs-mismatch cs-add-instructor">
@@ -257,11 +274,38 @@
                     </p>
                 }
 
+                @* #5606 — Місткість is no longer a form field: the hall already carries the number
+                   (#2530/#2534), and an editable-but-defaulted field only invited silent drift with
+                   nothing to explain it later. It is shown, read-only, next to Ціна; a narrow "Змінити"
+                   affordance (owner ruling) still allows capping a class BELOW its hall's max — never
+                   above it — for the smaller-class-in-a-big-room case. *@
                 <FlowFieldRow>
-                    <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
-                                   Name="slot-capacity"
-                                   Type="number"
-                                   @bind-Value="_model.Capacity" />
+                    @* Owner review (2026-09-14): this was still reading as a "big field" — a label
+                       stacked above a value stacked above a link, matching every other field's height.
+                       It carries ".flow-field" only for FlowFieldRow's two-up divider/flex rule (which
+                       recognises ".flow-field"/".lf"/".dtf" and nothing else — live-verified 2026-09-14
+                       that dropping it collides this block into Ціна's label); everything inside is now
+                       ONE compact line, not a field-shaped stack. *@
+                    <div class="cs-capacity flow-field">
+                        @if (_capacityOverrideEditing)
+                        {
+                            <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]:</span>
+                            <input type="number" class="cs-capacity-input" name="slot-capacity"
+                                   min="1" max="@SelectedHallCapacity"
+                                   @bind="_capacityOverride" @bind:event="oninput" />
+                            <button type="button" class="flow-btn-link cs-capacity-link" @onclick="CancelCapacityOverride">
+                                @Shared["Common.Cancel"]
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]:</span>
+                            <span class="cs-capacity-value">@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
+                            <button type="button" class="flow-btn-link cs-capacity-link" @onclick="() => _capacityOverrideEditing = true">
+                                @Localizer["CreateSlot.ChangeCapacity"]
+                            </button>
+                        }
+                    </div>
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154). *@
                     <FlowLineField Label="@Localizer["CreateSlot.Price"]"
                                    Name="slot-price"
@@ -286,6 +330,18 @@
                     </p>
                 }
 
+                @* #5571 — the priced counterpart of the note above: the class has a real price, but its
+                   owner (this studio, or a practitioner leasing the hall) has no rail connected, so online
+                   prepay collapses to pay-at-studio silently unless this says so. Same idiom, same
+                   never-disables-save rule. *@
+                @if (ShowNoProviderPrepayNote)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Localizer["CreateSlot.NoProviderPrepay"]
+                    </p>
+                }
+
                 @* #5010 — the trial policy's own blind spot, same idiom as #2981 above. A trial is a
                    discount on a PRICED class, never a price-setter for a free one
                    (TrialEligibilityLookup.ResolveAsync returns TrialEligibility.None whenever the slot
@@ -298,6 +354,31 @@
                         <FlowIcon Name="info" Size="14" />
                         @Localizer["CreateSlot.TrialNoPriceNote"]
                     </p>
+                }
+
+                @* #5606 — Учасники moves here, directly after Місткість/Ціна (+ its notes), matching
+                   component-canon §4a's own field-set order, which always placed Учасники right after
+                   the numeric pair. It had drifted to the very end of the page (after Опис/Обкладинка,
+                   outside the EditForm) as a side effect of #2247/#2095 inserting later optional fields
+                   without reconciling that order — no new ruling needed, §4a already said where it goes.
+                   Series and Участники are mutually exclusive (!IsSeries/IsSeries), so nothing collides. *@
+                @if (!IsSeries && !IsEdit)
+                {
+                    <FlowParticipants Participants="_participants"
+                                      SectionLabel="@Localizer["CreateSlot.Participants"]"
+                                      AddLabel="@Localizer["CreateSlot.AddParticipant"]"
+                                      ShowSettlement="IsPriced"
+                                      OnAdd="ToggleParticipantPicker"
+                                      OnRemove="RemoveParticipant"
+                                      OnSettlementChange="ChangeSettlement" />
+                }
+
+                @if (!IsSeries && !IsEdit && _pickerOpen && _tenantId is not null)
+                {
+                    <FlowClientPicker TenantId="@_tenantId.Value"
+                                      Selected="null"
+                                      SelectedChanged="AddParticipantFromClient"
+                                      Label="@Localizer["CreateSlot.AddParticipant"]" />
                 }
 
                 @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
@@ -325,94 +406,66 @@
 
                 @* Опис + Обкладинка (#2247/#2095) — OPTIONAL fields, placed AFTER the required cluster
                    (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config) per #2825:
-                   required before optional. *@
-                <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
-                              Name="slot-description"
-                              @bind-Value="_description" />
+                   required before optional.
+                   #5606 — paired into one compact row instead of two full-width stacked blocks: the
+                   cover control shrinks to a fixed-width tile, Опис shrinks to 2 rows and fills the
+                   remainder, collapsing to stacked below `sm` (same breakpoint every other two-up row
+                   in this form already collapses at). PAGE-LOCAL for now — no component-canon primitive
+                   is claimed here (no precedent existed for pairing dissimilar control types in one row);
+                   promoting this to a shared §4a row shape is a separate call. *@
+                <div class="cs-desc-cover-row">
+                    <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
+                                  Name="slot-description"
+                                  Rows="2"
+                                  @bind-Value="_description" />
 
-                @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
-                   shows the photo of the hall it happens in, exactly as the event detail will. The
-                   inherited photo is rendered from a SEPARATE field and is never written back — see
-                   _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
-                   chosen and the hall has no photo either, so there is genuinely nothing to show. *@
-                <div class="cs-cover-wrap">
-                    <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
-                    @if (_coverImagePreview is not null)
-                    {
-                        <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
-                    }
-                    else if (InheritedHallPhoto is { } hallPhoto)
-                    {
-                        <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview cs-cover-preview--inherited" />
-                        <p class="cs-cover-inherited-note">
-                            <FlowIcon Name="info" Size="14" />
-                            @Localizer["CreateSlot.CoverImageFromHall"]
-                        </p>
-                    }
-                    else
-                    {
-                        <div class="cs-cover-placeholder" aria-hidden="true">
-                            <FlowIcon Name="image" Size="24" />
-                        </div>
-                    }
-                    @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
-                       same 16:9 shape the event-detail hero renders into). TriggerContent reproduces the
-                       old FlowIcon + label chrome; Label still carries the aria-label FlowUpload hands to
-                       assistive tech when a custom trigger is set. *@
-                    <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
-                                TriggerClass="flow-btn-link"
-                                CropShape="CropShape.Wide"
-                                OnCropped="HandleCroppedCoverImage"
-                                OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
-                        <TriggerContent>
-                            <FlowIcon Name="image" Size="14" />
-                            @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
-                        </TriggerContent>
-                    </FlowUpload>
-                    @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
-                    {
-                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
-                    }
+                    @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
+                       shows the photo of the hall it happens in, exactly as the event detail will. The
+                       inherited photo is rendered from a SEPARATE field and is never written back — see
+                       _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
+                       chosen and the hall has no photo either, so there is genuinely nothing to show. *@
+                    <div class="cs-cover-wrap">
+                        <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
+                        @if (_coverImagePreview is not null)
+                        {
+                            <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
+                        }
+                        else if (InheritedHallPhoto is { } hallPhoto)
+                        {
+                            <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview cs-cover-preview--inherited" />
+                            <p class="cs-cover-inherited-note">
+                                <FlowIcon Name="info" Size="14" />
+                                @Localizer["CreateSlot.CoverImageFromHall"]
+                            </p>
+                        }
+                        else
+                        {
+                            <div class="cs-cover-placeholder" aria-hidden="true">
+                                <FlowIcon Name="image" Size="24" />
+                            </div>
+                        }
+                        @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
+                           same 16:9 shape the event-detail hero renders into). TriggerContent reproduces the
+                           old FlowIcon + label chrome; Label still carries the aria-label FlowUpload hands to
+                           assistive tech when a custom trigger is set. *@
+                        <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
+                                    TriggerClass="flow-btn-link"
+                                    CropShape="CropShape.Wide"
+                                    OnCropped="HandleCroppedCoverImage"
+                                    OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
+                            <TriggerContent>
+                                <FlowIcon Name="image" Size="14" />
+                                @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
+                            </TriggerContent>
+                        </FlowUpload>
+                        @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
+                        {
+                            <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
+                        }
+                    </div>
                 </div>
 
-                @* #3659 (owner ruling, variant 3, 2026-08-07) — the FIRST version of this fix was a hint
-                   saying the slot would still be a hidden Draft (page-canon §6c C idiom). Superseded: a
-                   hint would have needed a CONDITIONAL default to stay true, which is the same "I filled
-                   it in and it's still a draft, for a reason I have to remember" defect in a new shape.
-                   The actual fix changes the DOMAIN default instead — CreateAsync's `openForBooking`
-                   defaults to `true`, so the normal dock Save opens the class for booking immediately.
-                   This is the one place staying a Draft is still possible: an explicit, secondary,
-                   unmistakably-labelled action, never the accidental outcome of the primary one.
-                   Create-only — an edit already has a status of its own. *@
-                @if (!IsEdit)
-                {
-                    <button type="button" class="flow-btn-link cs-save-as-draft" disabled="@_isLoading" @onclick="SaveAsDraftAsync">
-                        @Localizer["CreateSlot.SaveAsDraft"]
-                    </button>
-                }
             </EditForm>
-
-            @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
-               client into the slot on save (orchestrated in CreateAsync). The × removes a row. Hidden
-               for a series (#2171): a single roster does not map to N generated occurrences. *@
-            @if (!IsSeries && !IsEdit)
-            {
-                <FlowParticipants Participants="_participants"
-                                  SectionLabel="@Localizer["CreateSlot.Participants"]"
-                                  AddLabel="@Localizer["CreateSlot.AddParticipant"]"
-                                  ShowSettlement="IsPriced"
-                                  OnAdd="ToggleParticipantPicker"
-                                  OnRemove="RemoveParticipant"
-                                  OnSettlementChange="ChangeSettlement" />
-            }
-
-            @if (!IsSeries && !IsEdit && _pickerOpen && _tenantId is not null)
-            {
-                <FlowClientPicker TenantId="@_tenantId.Value"
-                                  Selected="null"
-                                  SelectedChanged="AddParticipantFromClient"
-                                  Label="@Localizer["CreateSlot.AddParticipant"]" />
-            }
         </section>
     }
 </FlowCreatePanel>
@@ -476,12 +529,42 @@
     private string? _selectedHallId;
     private bool _hallsLoaded;
 
+    // #5606 — Місткість is read from the selected hall by default; null override = "use the hall's own
+    // number". A host may still cap a class below the hall's max (never above it — SelectedHallCapacity
+    // is the ceiling both here and in the input's own max=).
+    private string? _capacityOverride;
+    private bool _capacityOverrideEditing;
+
+    private int? SelectedHallCapacity =>
+        Guid.TryParse(_selectedHallId, out var id) ? _halls.FirstOrDefault(h => h.Id == id)?.Capacity : null;
+
+    private int? EffectiveCapacity =>
+        int.TryParse(_capacityOverride, out var over) && over > 0
+            ? Math.Min(over, SelectedHallCapacity ?? over)
+            : SelectedHallCapacity;
+
+    private void CancelCapacityOverride()
+    {
+        _capacityOverrideEditing = false;
+        _capacityOverride = null;
+    }
+
     // Викладач (#3261) — the tenant's studio-instructor roster; option value = the roster entry id carried
     // to Scheduling as a plain Guid. _instructorsLoaded distinguishes "not read yet" from "read, and the
     // studio genuinely has nobody" — only the second may show the add-an-instructor affordance.
     private IReadOnlyList<FlowSelectOption> _instructorOptions = [];
     private string? _selectedInstructorId;
     private bool _instructorsLoaded;
+
+    // #5606 — the desktop FlowSelect's pinned "+ Add teacher" row. Navigating away is the whole
+    // mechanism for v1 — same as the mobile fallback link below, no round-trip pre-selection.
+    private FlowSelectTrailingAction AddInstructorAction => new(
+        Localizer["CreateSlot.AddInstructorAction"].Value,
+        () =>
+        {
+            Navigation.NavigateTo($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}");
+            return Task.CompletedTask;
+        });
 
     // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
     // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
@@ -597,8 +680,16 @@
     private string[] _freqLabels = [];
     private string[] _endModeLabels = [];
 
-    private string PanelTitle => IsEdit
-        ? Localizer["EditSlot.Title"]
+    // #5606 — the header now shows the class's actual name (composed or host-typed, #3304) instead of a
+    // static archetype label. Never empty in practice: ApplyDefaultTitle recomposes the moment the title
+    // is cleared (OnTitleInput), and it only stays blank while Дисципліна is also unset — itself a
+    // required field checked before save.
+    private string PanelTitle => _model.Title ?? string.Empty;
+
+    // The archetype label that used to be the title now lives here instead — the header still answers
+    // "what kind of thing am I creating", just from the subtitle rather than the title.
+    private string PanelSubtitle => IsEdit
+        ? EditSubtitle
         : EffectiveType switch
         {
             "series" => Localizer["CreateSlot.SeriesTitle"],
@@ -606,20 +697,20 @@
             _ => Localizer["CreateSlot.Title"],
         };
 
-    private string PanelSubtitle => IsEdit
-        ? EditSubtitle
-        : EffectiveType switch
-        {
-            "series" => Localizer["CreateSlot.SeriesSubtitle"],
-            "masterclass" => Localizer["CreateSlot.MasterclassSubtitle"],
-            _ => Localizer["CreateSlot.Subtitle"],
-        };
-
     // Edit subtitle carries a booked-count when it is known (#2173): «N записаних». Falls back to a
     // plain «Редагування» while the count is still loading or unavailable.
     private string EditSubtitle => _bookedCount is { } booked
         ? Localizer["EditSlot.SubtitleBooked", booked]
         : Localizer["EditSlot.Subtitle"];
+
+    // #5606 — the header's pencil-edit commits here: same ownership rule OnTitleInput already enforces
+    // (a non-empty edit is the host's; emptying it hands the suggestion back), just entered from the
+    // panel's inline editor instead of the retired «Назва» field.
+    private void OnPanelTitleChanged(string? value)
+    {
+        _model.Title = value;
+        OnTitleInput();
+    }
 
     private string SaveLabel => IsEdit
         ? Localizer["EditSlot.Save"]
@@ -633,6 +724,12 @@
     private bool _payProviderConnected;
     private bool _payContextLoaded;
 
+    // #5571 review (flowos-devops) — UNKNOWN, not "confirmed no rail". A read that throws must not leave
+    // `_payProviderConnected`'s default (false) standing in for a verified answer — that is exactly the
+    // "no comparison" trap AGENTS.md's Evidence section names: a check that cannot tell must say so
+    // rather than reading as the honest negative. Both notes below check this before either fires.
+    private bool _payContextFailed;
+
     // #5010 — whether the tenant's trial-class policy is enabled, read on the same after-first-render
     // pass as the payment context above. Absent a policy row this reads Disabled, which is the honest
     // default: nothing is wrong to tell the host about.
@@ -644,13 +741,23 @@
     private bool IsPriced =>
         decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
 
-    // The single condition worth telling the owner about, decided by the resolver rather than re-derived
-    // here (#2981): everything they configured for payment is correct, and the free price is what stops
-    // the charge. A studio with no provider, or one that deliberately chose policy Off, is told nothing —
-    // there is nothing wrong to explain.
+    // The resolver's own decision, computed once rather than at each of the two notes below — both read
+    // the same `.Reason`, and re-deriving it twice would let the pair drift out of sync with each other.
+    private BookingPaymentFlowResult PayFlowDescription =>
+        BookingPaymentFlowResolver.Describe(_payPolicy, IsPriced, _payProviderConnected);
+
+    // A studio with no provider, or one that deliberately chose policy Off, is told nothing — there is
+    // nothing wrong to explain. #2981's own case: everything configured for payment is correct, and the
+    // free price is what stops the charge.
     private bool ShowFreeClassPrepayNote =>
-        _payContextLoaded
-        && BookingPaymentFlowResolver.Describe(_payPolicy, IsPriced, _payProviderConnected).OwnerShouldBeTold;
+        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.ClassNotPriced;
+
+    // #5571 — the OTHER half of `OwnerShouldBeTold`: a class that IS priced, whose owner (studio, or since
+    // #4626 a leasing practitioner — see `_payProviderConnected`'s own resolution above) has no rail
+    // connected. Split from the note above rather than folded into one, because the two say opposite
+    // things about the price field: "this class is free" would be false here.
+    private bool ShowNoProviderPrepayNote =>
+        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.NoProvider && IsPriced;
 
     // #5010 — the trial policy's own blind spot: it only ever discounts a price that already exists, so
     // an enabled policy against an unpriced class silently applies to nothing. Told only once the tenant
@@ -792,38 +899,68 @@
             return;
 
         _payContextLoaded = true;
+        await LoadPaymentContextAsync();
+        StateHasChanged();
+    }
+
+    // #5571 — extracted so a later hall change (`OnHallChanged`, below) can re-derive the same context
+    // instead of the note being frozen on whichever hall happened to be selected at first render.
+    private async Task LoadPaymentContextAsync()
+    {
+        if (_tenantId is null)
+            return;
 
         try
         {
             _payPolicy = await Payments.GetPaymentTimingPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
-            var connections = await Payments.GetConnectionsAsync(PaymentsSubject.Studio(_tenantId.Value.Value), CancellationToken.None);
 
-            // LiqPay SPECIFICALLY, mirroring BookingPage — not "any connected provider". The booking page
-            // offers online prepay through LiqPay alone, so a studio with only Monobank connected would be
-            // told the price is what blocks prepay when the real reason is that nothing would have charged
-            // anyway. A note that names the wrong cause is worse than no note: it sends the owner to fix
-            // something that was never the problem.
-            //
-            // The coupling is deliberate but duplicated — "which provider can take an online booking
-            // payment" now lives here and in BookingPage. If a second provider is ever wired into
-            // checkout, both must move together.
-            _payProviderConnected = connections.Any(c =>
-                c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+            // #5571 — DEC-094 rule 2 (#4626): the slot this form is about to create is owned by the
+            // STUDIO only when nobody holds a live lease over the selected hall. Asking the studio's own
+            // connections unconditionally, as this did before, left a leasing practitioner untold when
+            // THEY had no rail of their own — the studio's rail says nothing about theirs
+            // (`Slot.Owner.ToSubject()` on the booking page asks the same way, #4544). This predicts
+            // `HostLeaseOwnership.ResolveAsync`'s own decision read-only, from whichever hall is selected
+            // right now — advisory, not authoritative; the actual resolution at submit time is that
+            // method's alone to make, against Scheduling's own async projection of the grant (DEC-098),
+            // not this direct read of Leasing's aggregate — so a lease that just activated or ended can
+            // disagree with this note for a few seconds after the fact, same as any projection lag.
+            var payerSubject = PaymentsSubject.Studio(_tenantId.Value.Value);
+            if (await GetActorIdAsync() is { } actorId)
+            {
+                var selectedHallId = Guid.TryParse(_selectedHallId, out var parsedHallId) ? parsedHallId : (Guid?)null;
+                var now = DateTimeOffset.UtcNow;
+                var leases = await HostLeases.GetForGranteeAsync(actorId, CancellationToken.None);
+                var hasLiveLease = leases.Any(l => l.StudioTenantId == _tenantId.Value.Value && l.AuthorisesAt(now, selectedHallId));
+                if (hasLiveLease)
+                    payerSubject = PaymentsSubject.Practitioner(actorId.Value);
+            }
+
+            var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
+
+            // #5581 — shared with BookingPage.razor and EventDetailClient via
+            // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, closing the drift #5571's review
+            // caught here (this used to check LiqPay specifically and fell behind when Monobank was
+            // wired in at #5014).
+            _payProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
 
             // #5010 — same after-first-render read, same reasoning: needed only to add a sentence, never
             // to draw the form.
             var trialPolicy = await Payments.GetTrialClassPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
             _trialPolicyEnabled = trialPolicy.Enabled;
+            _payContextFailed = false;
         }
         catch (Exception ex)
         {
-            // Deliberately not surfaced: the owner came here to create a class, and an unavailable
-            // payments read is not their problem to solve on this screen.
+            // #5571 review (flowos-devops) — this used to swallow and simply not surface anything, which
+            // was safe because OnAfterRenderAsync's own `return` on the old inline try/catch left
+            // `ShowFreeClassPrepayNote`/`ShowNoProviderPrepayNote` reading their PREVIOUS (default: false)
+            // values. Extracting the read into its own re-runnable method removed that `return`, so a
+            // failed read now falls through to `StateHasChanged()` with `_payProviderConnected` still
+            // false — which reads as "confirmed no rail", a claim this read never verified. `_payContextFailed`
+            // is the honest third answer: unknown, not unconfigured, and both notes below check it.
+            _payContextFailed = true;
             Logger.LogWarning(ex, "Could not load the payment context for the free-class prepay / trial-no-price notes");
-            return;
         }
-
-        StateHasChanged();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -891,7 +1028,9 @@
         // made every save subtract the zone offset — silently, and again on each subsequent save.
         _model.Start = StudioTime.ToDisplay(slot.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = StudioTime.ToDisplay(slot.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.Capacity = slot.Capacity.ToString(CultureInfo.InvariantCulture);
+        // #5606 — the saved value seeds the override; if it happens to equal the hall's own capacity,
+        // EffectiveCapacity reads the same number either way, so no distinction is needed on load.
+        _capacityOverride = slot.Capacity.ToString(CultureInfo.InvariantCulture);
         _selectedHallId = slot.HallId?.ToString() ?? string.Empty;
         _selectedDiscipline = slot.Discipline ?? string.Empty;
         // #3261 — empty for a slot created before the field existed; the form then starts unselected and the
@@ -949,7 +1088,7 @@
         if (!IsEdit && string.IsNullOrWhiteSpace(_selectedHallId) && _halls.Count > 0)
         {
             _selectedHallId = _halls[0].Id.ToString();
-            OnHallChanged();
+            await OnHallChanged();
         }
     }
 
@@ -964,15 +1103,15 @@
         _instructorOptions = instructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName)).ToList();
     }
 
-    // Picking a hall defaults Capacity to that hall's capacity when the user hasn't typed one yet.
-    private void OnHallChanged()
+    private async Task OnHallChanged()
     {
-        if (string.IsNullOrWhiteSpace(_model.Capacity) && Guid.TryParse(_selectedHallId, out var hallId))
-        {
-            var hall = _halls.FirstOrDefault(h => h.Id == hallId);
-            if (hall is not null)
-                _model.Capacity = hall.Capacity.ToString(CultureInfo.InvariantCulture);
-        }
+        // #5571 — a live host-lease grant is scoped to a hall (or the whole studio), so which owner the
+        // free-class/no-rail note asks about can change with this very field. Re-derive it whenever the
+        // host changes halls, not only once after first render — otherwise switching from a studio-owned
+        // hall to a leased one keeps showing the FIRST hall's answer. A no-op before the initial load
+        // completes: OnAfterRenderAsync runs it once regardless of hall selection.
+        if (_payContextLoaded)
+            await LoadPaymentContextAsync();
     }
 
     // Prefill the pickers: Start = the next full hour (UTC), End = Start + 1h (typical session).
@@ -1178,19 +1317,6 @@
             _message = Localizer["CreateSlot.InvalidEndDate"];
             return;
         }
-        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.InvalidCapacity"];
-            return;
-        }
-        // Form-level guard: never create a slot we couldn't book the picked participants into.
-        if (_participants.Count > capacity)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.TooManyParticipants"];
-            return;
-        }
         // #2507 — a class without a practice is nobody's class: it reaches no student's feed (the
         // discipline hard-filters discovery, #2500). The dock's confirm key is already inert without
         // one, but the EditForm can be submitted directly (Enter in a field), so the rule is enforced
@@ -1205,6 +1331,8 @@
         // the EditForm can be submitted directly (Enter in a field), so the rule is enforced here too — as
         // a validation message, never a crash. Note this is the REQUIREMENT, not the mismatch hint: a space
         // that does not welcome the practice still saves (§6c C).
+        // #5606 — Hall is checked BEFORE Capacity now: capacity is derived from the selected hall, so
+        // there is nothing to derive it from until a hall is confirmed chosen.
         if (string.IsNullOrWhiteSpace(_selectedHallId))
         {
             _isSuccess = false;
@@ -1218,6 +1346,22 @@
         {
             _isSuccess = false;
             _message = Localizer["CreateSlot.InstructorRequired"];
+            return;
+        }
+        // #5606 — Місткість is no longer typed; it is EffectiveCapacity (the hall's own number, capped
+        // by an optional narrower override). A hall is confirmed selected above, so this can only be
+        // null/non-positive if the hall data itself is malformed.
+        if (EffectiveCapacity is not { } capacity || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidCapacity"];
+            return;
+        }
+        // Form-level guard: never create a slot we couldn't book the picked participants into.
+        if (_participants.Count > capacity)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.TooManyParticipants"];
             return;
         }
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
@@ -1398,7 +1542,12 @@
 
     private sealed class CreateSlotModel
     {
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+        // #5606 — [Required] is retired along with the separate «Назва» field. Title now always
+        // auto-composes from Дисципліна (ApplyDefaultTitle) whenever it isn't empty, so a Required
+        // check here would only ever fire when Дисципліна is ALSO unset — and EditContext.Validate()
+        // runs before CreateAsync's own custom checks, so a required Title would silently block the
+        // WHOLE submit before CreateAsync's clearer "DisciplineRequired" message could ever surface.
+        // MaxLength stays: it still bounds whatever the host types via the header's inline edit.
         [MaxLength(200, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleMaxLength))]
         public string? Title { get; set; }
 
@@ -1407,8 +1556,5 @@
 
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EndTimeRequired))]
         public string? End { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.CapacityRequired))]
-        public string? Capacity { get; set; }
     }
 }

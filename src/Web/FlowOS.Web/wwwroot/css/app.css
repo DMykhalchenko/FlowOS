@@ -2109,6 +2109,39 @@ a {
     color: var(--sumi-2, #574f43);
 }
 
+/* #5606 — TitleEditable's pencil affordance (FlowCreatePanel). Owner review 2026-09-14: this carried
+   NO styling at all before (a bare <button>, browser chrome only) and read as a floating box unrelated
+   to the title; `.flow-btn-link` (app.css) strips that chrome, and this only adds the inline alignment
+   `.flow-btn-link`'s own `display:inline` doesn't give an icon-only child on its own — vertical-centred
+   against the serif title's baseline, a small gap instead of sitting flush against the text. */
+.flow-create-title-edit {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-left: 6px;
+    color: var(--sumi-3);
+}
+
+@media (hover: hover) {
+    .flow-create-title-edit:hover { color: var(--take-ink); }
+}
+
+/* The inline editor swaps the <h1> for this <input> in place — same serif/size so nothing reflows,
+   just the underline every other editable field in this shell already carries. */
+.flow-create-title-input {
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 0 2px;
+}
+
+.flow-create-title-input:focus {
+    outline: none;
+    border-bottom-color: var(--take);
+}
+
 /* Flat body: fields flow directly, hairline-separated, full column — never a centred bordered card. */
 .flow-create-body {
     overflow-y: auto;

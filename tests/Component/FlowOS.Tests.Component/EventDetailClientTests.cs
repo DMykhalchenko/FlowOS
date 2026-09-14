@@ -593,10 +593,132 @@ public sealed class EventDetailClientTests
         Assert.Null(detail!.InstructorProfileSlug);
     }
 
-    private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10)
+    // #5569 — the four tests this bug's Definition of Done asks for. `timing` reached RegisterAsync and was
+    // read on no line of the method: «Оплатити зараз» and «Оплатити пізніше» both confirmed the booking and
+    // returned Booked, and the studio's timing policy was never consulted on this door at all — including
+    // `Required`, which the public storefront does enforce. Each of these fails on the pre-fix method,
+    // three of them by returning `Booked`.
+    [Fact]
+    public async Task RegisterAsync_PayNow_UnderRequiredPolicy_BooksAndOwesACheckout()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000));
+        var bookings = new FakeBookingRepository();
+
+        var client = BuildClient(
+            slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
+            onlineProviderConnected: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
+        // The seat IS held — book-then-pay, the same order the public door uses. This asserts the outcome
+        // does not come at the cost of the booking.
+        Assert.Single(bookings.Added);
+    }
+
+    // The half of `Required` that has nothing to do with what the student picked: the policy is the
+    // studio's, so it is prepay whatever answer arrives. The booking step withholds «пізніше» under this
+    // policy, and this is the guard behind that withheld key — a caller that sends it anyway is still owed
+    // a checkout, exactly as `BookingPage.razor` charges under OnlineRequired without asking.
+    [Fact]
+    public async Task RegisterAsync_PayAfter_UnderRequiredPolicy_StillOwesACheckout()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000));
+
+        var client = BuildClient(
+            slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
+            onlineProviderConnected: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
+    }
+
+    // Under `Optional` the picker is a real question, so the two answers must diverge — which is the thing
+    // that was not true before this fix, on any policy.
+    [Fact]
+    public async Task RegisterAsync_UnderOptionalPolicy_PayNowOwesACheckout_PayAfterDoesNot()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+
+        var payNowSlot = ScheduleSlotId.New();
+        var payNowClient = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, payNowSlot, priceKopecks: 30_000)),
+            new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional,
+            onlineProviderConnected: true);
+
+        var payAfterSlot = ScheduleSlotId.New();
+        var payAfterClient = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, payAfterSlot, priceKopecks: 30_000)),
+            new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional,
+            onlineProviderConnected: true);
+
+        Assert.Equal(
+            RegisterOutcome.BookedPaymentDue,
+            await payNowClient.RegisterAsync(payNowSlot.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None));
+        Assert.Equal(
+            RegisterOutcome.Booked,
+            await payAfterClient.RegisterAsync(payAfterSlot.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None));
+    }
+
+    // A studio with the policy set and priced classes but NO connected provider has nothing to charge with,
+    // so «Оплатити зараз» must not produce a payment-due outcome the surface would then fail to honour —
+    // the same collapse `BookingPaymentFlowResolver` already makes for the public page.
+    [Fact]
+    public async Task RegisterAsync_PayNow_WithNoConnectedProvider_JustBooks()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000));
+
+        var client = BuildClient(
+            slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
+            onlineProviderConnected: false);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+    }
+
+    // A free class charges nobody whatever the policy says, so the flow collapses before any of the above
+    // applies. This is also the guard on the fixture the rest of this file uses (an unpriced slot): if it
+    // ever started answering BookedPaymentDue, every unrelated test here would go red for the wrong reason.
+    [Fact]
+    public async Task RegisterAsync_PayNow_OnAFreeClass_JustBooks()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+
+        var client = BuildClient(
+            slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
+            onlineProviderConnected: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+    }
+
+    private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null)
     {
         var slot = ScheduleSlot.Create(
-            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New());
+            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New(),
+            priceKopecks: priceKopecks);
         // #4343 — ScheduleSlot.Create starts a slot at Draft; RegisterAsync now reads the real status
         // (SlotStatusIsBookingOpen), so a fixture that stays Draft is refused, correctly, by the very
         // guard this file exists to exercise. Every existing test here assumes a bookable slot.
@@ -628,6 +750,9 @@ public sealed class EventDetailClientTests
         bool phoneConfirmed = true,
         bool phoneGateEnabled = false,
         Action<ServiceCollection>? extraServices = null,
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy payTimingPolicy
+            = FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Off,
+        bool onlineProviderConnected = false,
         ITenantRepository? tenantRepository = null,
         IStudioInstructorRepository? instructorRepository = null,
         IPractitionerProfileRepository? practitionerProfileRepository = null)
@@ -648,6 +773,12 @@ public sealed class EventDetailClientTests
         services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
         services.AddScoped(_ => BuildMembershipLookup());
         services.AddScoped(_ => BuildTrialEligibilityLookup(bookings, slots));
+        // #5569 — RegisterAsync now reads the studio's pay-timing policy and its connections to decide
+        // whether the student's «Оплатити зараз» is owed a checkout, so this is no longer optional wiring.
+        // The defaults (policy Off, nothing connected) are the arrangement every test written before this
+        // issue assumed — no online route at all — so they keep answering Booked.
+        services.AddScoped<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>(
+            _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected));
         services.AddScoped(_ => new ActorEmailConfirmationLookup(new FakeUserManager(emailConfirmed)));
         // #4788 — the gate's own switch is configuration, so the fake carries a real IConfiguration rather
         // than a bool the lookup would not otherwise read. Default OFF, which is how it ships.
@@ -702,6 +833,62 @@ public sealed class EventDetailClientTests
     // #4787 — stands in for UserManager<FlowOSUser> the same way FakeUserManager does in
     // SecuritySettingsBodyTests: overrides only the one virtual member ActorEmailConfirmationLookup calls,
     // and the store is never reached because FindByIdAsync is overridden outright.
+    // #5569 — the two reads BookingPaymentFlowResolver needs, and nothing else. Every other member throws:
+    // a fixture that quietly answers a question this client is not supposed to ask is how a door acquires a
+    // dependency nobody meant it to have.
+    private sealed class FakePaymentConnections(
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, bool onlineConnected)
+        : FlowOS.Web.Payments.IPaymentProviderConnectionsClient
+    {
+        public Task<FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy> GetPaymentTimingPolicyAsync(
+            Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(policy);
+
+        public Task<IReadOnlyList<FlowOS.Modules.Payments.Application.Queries.PaymentProviderConnectionDto>> GetConnectionsAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, CancellationToken cancellationToken)
+        {
+            IReadOnlyList<FlowOS.Modules.Payments.Application.Queries.PaymentProviderConnectionDto> connections = onlineConnected
+                ?
+                [
+                    new FlowOS.Modules.Payments.Application.Queries.PaymentProviderConnectionDto(
+                        Guid.NewGuid(),
+                        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay.ToString(),
+                        "Connected", 1, null, null, Guid.NewGuid(),
+                        DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null),
+                ]
+                : [];
+            return Task.FromResult(connections);
+        }
+
+        public Task<bool> IsProAsync(FlowOS.Web.Payments.PaymentsSubject subject, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> ConnectAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
+            string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> RotateAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
+            string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> UpdatePayoutAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
+            string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> DisconnectAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> SetPaymentTimingPolicyAsync(
+            Guid tenantId, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy newPolicy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult> GetTrialClassPolicyAsync(
+            Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> SetTrialClassPolicyAsync(
+            Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode,
+            long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class FakeUserManager(bool emailConfirmed, bool phoneConfirmed = true) : UserManager<FlowOSUser>(
         new NullUserStore(), null!, null!, [], [], null!, null!, null!, null!)
     {

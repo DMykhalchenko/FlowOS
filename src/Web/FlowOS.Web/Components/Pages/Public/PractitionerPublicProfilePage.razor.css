@@ -265,7 +265,10 @@
 }
 
 /* #4903 — the session's studio's trial-class offer. Outlined pill (never filled), same visual
-   language as BookingPage's .bk-trial-badge / StudioClassesPage's .cls-trial-badge. */
+   language as BookingPage's .bk-trial-badge. This row is per-session, deliberately unlike
+   StudioClassesPage's own mark, which #5594 relocated to a single list-level line — #5594 is
+   scoped to the studio surfaces only (practitioners/spec.md rules the mark out of a practitioner's
+   own directory row entirely; this page's per-session row was not in scope either way). */
 .pub-session-trial {
     display: inline-block;
     align-self: flex-start;

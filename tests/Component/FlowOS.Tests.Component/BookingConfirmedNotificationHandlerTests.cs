@@ -10,8 +10,16 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace FlowOS.Tests.Component;
@@ -30,14 +38,22 @@ namespace FlowOS.Tests.Component;
 // unreachable path while keeping its old name (same reasoning as HostReachability.For's own default).
 public sealed class BookingConfirmedNotificationHandlerTests
 {
-    private static (BookingConfirmedNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef)> Attempted)
-        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true)
+    private static (BookingConfirmedNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef, IReadOnlyDictionary<string, string> Parameters)> Attempted)
+        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null)
     {
-        var attempted = new List<(NotificationChannel, string)>();
+        var attempted = new List<(NotificationChannel, string, IReadOnlyDictionary<string, string>)>();
 
         var clients = Substitute.For<IClientRepository>();
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(client));
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(slot));
+
+        var halls = Substitute.For<IHallRepository>();
+        halls.FindAsync(Arg.Any<HallId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(hall));
 
         var notifications = Substitute.For<INotificationRepository>();
         notifications.ExistsForCorrelationAsync(
@@ -47,7 +63,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
             .Returns(ci =>
             {
                 var request = ci.ArgAt<NotificationRequest>(0);
-                attempted.Add((request.Channel, request.RecipientRef));
+                attempted.Add((request.Channel, request.RecipientRef, request.Parameters));
                 return Task.FromResult(tryAddSucceeds(request.Channel));
             });
 
@@ -63,10 +79,19 @@ public sealed class BookingConfirmedNotificationHandlerTests
             request,
             clients,
             HostReachability.For(client?.LinkedActorId, telegramBound),
+            slots,
+            halls,
+            new StudioTime(new ConfigurationBuilder().Build()),
+            RealLocalizer(),
             NullLogger<BookingConfirmedNotificationHandler>.Instance);
 
         return (handler, attempted);
     }
+
+    private static IStringLocalizer<SharedResource> RealLocalizer() =>
+        new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
+            Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance));
 
     private static Client ALinkedClient(TenantId tenantId, Guid clientId)
     {
@@ -184,6 +209,74 @@ public sealed class BookingConfirmedNotificationHandlerTests
 
         var attempt = Assert.Single(attempted);
         Assert.Equal(NotificationChannel.Email, attempt.Channel);
+    }
+
+    // #5599 — event identity, the delivery address, and a deep link, so the receipt is no longer a dead
+    // end (AGENTS.md → notification-pipeline-blueprint.md → Required Content Contract).
+    [Fact]
+    public async Task HandleAsync_SlotHasAHall_ParametersCarryClassNameWhenWhereAndTargetRoute()
+    {
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var hall = Hall.Create(tenantId, "Studio Hall A", capacity: 20);
+        var startUtc = DateTimeOffset.UtcNow.AddDays(1);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Ranok Vinyasa",
+            new TimeRange(startUtc, startUtc.AddHours(1)),
+            capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: slot, hall: hall);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
+
+        // #5599 — the studio's own local time, not the raw UTC instant (StudioTime.ToDisplay is the fix
+        // #3058/#945 already put in place for this exact class of bug). Computed via the SAME StudioTime
+        // the handler uses, rather than hard-coding a UTC offset the DST calendar would eventually break.
+        var expectedWhen = new StudioTime(new ConfigurationBuilder().Build())
+            .ToDisplay(startUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+        Assert.All(attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
+        Assert.All(attempted, a => Assert.Equal("Studio Hall A", a.Parameters["Where"]));
+        Assert.All(attempted, a => Assert.Equal("/me/feed", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(attempted, a => Assert.Equal(expectedWhen, a.Parameters["When"]));
+        Assert.Contains(attempted, a => a.Channel == NotificationChannel.Email && a.Parameters["DeliveredTo"] == $"{clientId}@example.test");
+        Assert.Contains(attempted, a => a.Channel == NotificationChannel.Telegram && a.Parameters["DeliveredTo"] == "Telegram");
+    }
+
+    [Fact]
+    public async Task HandleAsync_VenuelessSlot_WhereIsOnline()
+    {
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var slot = ScheduleSlot.Create(
+            tenantId, "Online Flow",
+            new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)),
+            capacity: 10, discipline: "yoga", hallId: null, instructorId: null);
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: slot);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
+
+        // Rendered via NotificationCulture.Render() with no recipient culture known, so this resolves to
+        // the product default (Ukrainian, #2909) — "Online" in English is the wrong expectation, not "Where".
+        Assert.All(attempted, a => Assert.Equal("онлайн", a.Parameters["Where"]));
+    }
+
+    [Fact]
+    public async Task HandleAsync_SlotNotFound_StillCarriesTargetRoute_NoClassNameOrWhere()
+    {
+        // A slot deleted since the booking, or an event racing ahead of the read model: the destination is
+        // never conditional on the aggregate resolving, only the enrichment is (Required Content Contract's
+        // degrade rule).
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: null);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, clientId), CancellationToken.None);
+
+        Assert.All(attempted, a => Assert.Equal("/me/feed", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(attempted, a => Assert.False(a.Parameters.ContainsKey("ClassName")));
+        Assert.All(attempted, a => Assert.False(a.Parameters.ContainsKey("Where")));
     }
 
     [Fact]

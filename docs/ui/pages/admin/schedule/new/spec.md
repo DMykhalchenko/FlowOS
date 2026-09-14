@@ -15,25 +15,91 @@
 
 Create a new class slot: title, an optional description, an optional cover image, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
 
-## Event ownership (DEC-094 rule 2, #4553) — named here as a gap, not implemented
+## Event ownership (DEC-094 rule 2, #4553) — SHIPPED (#4626), still no picker on this form
 
 **DEC-094 rule 1: the owner of the event takes the payment, not the venue. Rule 2: an event may be
-created by a host, or by a teacher holding a TEMPORARY host role.** Today this form has no
-on-whose-behalf control at all — `CreateScheduleSlotCommand` carries no owner field, and every slot
-created here is implicitly owned by the tenant (the studio), because `PaymentProviderConnectionsClient`
-resolves the paying connection from `Slot.TenantId` unconditionally (decision log, DEC-094 "what
-contradicts it", item 2). A Teacher who creates a one-off class today (the existing Host-only /
-Teacher-with-one-option split above) is not thereby the event's *owner* in DEC-094's sense — ownership
-and who-may-create are two different questions this form currently answers with one control.
+created by a host, or by a teacher holding a TEMPORARY host role.** This section used to say rule 2
+"does not exist yet" — that stopped being true at #4626. The temporary host role is the **host lease**
+(`docs/ui/pages/practitioner/host-leases/spec.md`): a studio proposes one to a practitioner over a hall
+(or the whole studio, `HallId: null`) for a date window and a per-occurrence rate; once **Active**, the
+grantee owns every slot they create in that hall for as long as the lease is live —
+`HostLeaseOwnership.ResolveAsync` (`FlowOS.Modules.Scheduling.Application.Commands`) is the decision,
+consulted from `CreateScheduleSlotCommand` **and** `CreateSlotSeriesCommand` against Scheduling's own
+projection of the grant (`LeasedHostGrant`, kept current from Leasing's `HostLeaseActivated`/
+`HostLeaseEnded`, DEC-098 — no synchronous cross-module read). A studio host with no live lease is
+unaffected: the resolution falls through to `SlotOwner.Studio(tenantId)`, exactly as before #4626.
 
-The temporary host role (DEC-094's rule-5 "lease") that would let a teacher become the owner of an
-event they create inside someone else's studio **does not exist yet** — decision log item 6, and no
-child of epic #4542 builds it. So there is nothing for an on-whose-behalf control to select between
-today. When that grant exists, this form gains an owner picker (studio vs. the granted teacher)
-exactly where Викладач sits now, and the booking page (seller/PRRO, see its own spec) and the
-entitlement gate (`docs/ui/pages/practitioner/settings/spec.md`, #4545/DEC-095) both read whatever it
-resolves to. Until then: every event's owner is the studio, full stop, and this form should not be read
-as silently correct about ownership — it has no opinion on it.
+**Still true, and still this form's own gap: there is no on-whose-behalf CONTROL.** The resolution above
+is entirely server-side and silent to whoever is filling this form — the studio host creating a class in
+a hall they have leased out sees no indication that the resulting slot will be practitioner-owned, and
+neither does the practitioner filling the same form themselves. `CreateScheduleSlotCommand` threads
+`CreatedByActorId` (#5357) purely so the handler CAN resolve ownership; the form does not read the
+resolution back, so it cannot show it. Naming an actor is not itself a claim of ownership — every
+caller has one — so this is harmless for the common case (no live lease) and simply mute for the case
+DEC-094 rule 2 exists for. **The one place this form DOES act on the resolved owner today is the
+free-class prepay note below (#5571)** — narrower than a picker, and read-only.
+
+### The free-class prepay note now asks the RIGHT owner (#5571)
+
+`ShowFreeClassPrepayNote` (`BookingPaymentFlowResolver.Describe(...).OwnerShouldBeTold`) tells the host
+when a priced class's online-prepay step will not appear for a reason worth explaining — #2981 shipped
+this for a free class with everything else configured correctly; #5571 widens `OwnerShouldBeTold` itself
+to the SAME blind spot when the class is priced and the reason is `NoProvider` (nobody explains it, so a
+practitioner filling this form with no rail of their own reads exactly like a broken feature).
+
+That widened check is worthless here unless the connection it asks about is the right one. Before #5571
+this page asked `PaymentsSubject.Studio(tenantId)` **unconditionally** — correct for every slot before
+#4626 (every owner WAS the studio), and silently wrong for one created in a hall the current actor holds
+a live lease over: the resolved owner is the **practitioner**, DEC-094 rule 2's own case, and the
+studio's own rail says nothing about whether THAT owner has one. `LoadPaymentContextAsync` (extracted
+from what used to be inline in `OnAfterRenderAsync`) predicts the same resolution
+`HostLeaseOwnership.ResolveAsync` makes at submit time — a live lease (`IHostLeaseClient.GetForGranteeAsync`,
+matched via `HostLeaseDto.AuthorisesAt` — Active, its window covering now with the SAME exclusive
+`EffectiveToUtc` boundary the domain's own `HostLease.AuthorisesAt` uses, its `HallId` null or matching
+`_selectedHallId`) for the signed-in actor over this tenant — and asks the practitioner's own connections
+when one exists, the studio's otherwise.
+
+**Scoped to the SUBMITTER, deliberately, because that is who `ResolveOwnerAsync` asks too.**
+`CreateScheduleSlotHandler.ResolveOwnerAsync` calls `HostLeaseOwnership.ResolveAsync(_grants, tenantId,
+hall.Id, command.CreatedByActorId, …)` — the SAME `CreatedByActorId` this page threads from
+`GetActorIdAsync()` (#5357). There is no path today where a studio host creates a class in a hall leased
+to a DIFFERENT practitioner and has it resolve to that practitioner: ownership transfer requires the
+lessee themselves to be the one submitting the create. So this note's "ask the signed-in actor's own
+leases" is not a narrowing of the real rule — it is the real rule, restated for the UI's own read. A
+form that let a studio host pick "create as" a different practitioner would need its OWN resolution path
+before this note could follow it there; none exists yet.
+
+**Read-only and advisory, not authoritative** for two reasons that stay true independent of the scoping
+above: a lease's grant is scoped to a hall (or the whole studio), so `OnHallChanged` re-runs the same
+prediction whenever the host changes halls, not only once after first render — the note that answers for
+Hall A must not survive unchanged onto Hall B. What stays genuinely one-shot is `_payPolicy` and the
+trial-policy read alongside it, re-read together with the lease check on every hall change rather than
+split out, since both are cheap reads and the alternative (tracking which of three answers is stale) is
+not simpler. The actual ownership decision at submit time is unaffected either way and remains
+`HostLeaseOwnership.ResolveAsync`'s alone to make — against Scheduling's own async projection of the
+grant (DEC-098), not this direct read of Leasing's aggregate, so a lease that just activated or ended can
+disagree with this note for the length of that projection lag, same as any eventually-consistent read.
+
+**A failed read is UNKNOWN, not "confirmed no rail" (review finding, flowos-devops).** The first version
+of this fix let a thrown exception fall through to `StateHasChanged()` with `_payProviderConnected` still
+at its unset default (`false`) — which `PayFlowDescription` cannot tell apart from a verified "nothing
+connected", so an unavailable payments read would have painted the SAME "no rail" claim a verified
+absence does. `_payContextFailed` is the third, honest answer, and both notes below check it before
+either fires — an unreadable context says nothing, exactly as it did before this note existed at all.
+
+**Which provider counts as "online" is a THIRD copy of the same predicate, tracked rather than fixed
+here (review finding, flowos-devops; #5581).** This note used to check `PaymentProvider.LiqPay`
+specifically, with a comment claiming it mirrored `BookingPage.razor` — that stopped being true at #5014,
+which moved `BookingPage` to `IsOnline()` (any connected online rail). `EventDetailClient` carried its
+own LiqPay-only copy of the same read until #5569 corrected it the same way. This note now reads
+`IsOnline()` too, so the three surfaces agree again — but they are still three separate copies of one
+predicate, which is exactly how the drift happened the first time; #5581 is the follow-up to give it one
+home.
+
+When that grant exists for a lease covering the WHOLE studio rather than one hall, and no owner picker
+exists on this form at all (the gap the section above still names), the booking page (seller/PRRO, see
+its own spec) and the entitlement gate (`docs/ui/pages/practitioner/settings/spec.md`, #4545/DEC-095)
+both read whatever `HostLeaseOwnership` resolved, same as before this note existed.
 
 ## Component inventory
 
@@ -101,6 +167,83 @@ as silently correct about ownership — it has no opinion on it.
 | validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (required/max-length on title; required on start/end/capacity) plus three custom checks in code (invalid start, invalid/earlier end, invalid capacity) surfaced via the shared inline-message slot, not field-level. |
 | mutation pending | Submit button swaps label to "Creating…" and disables; no other field lock (a double-submit of *different* values while pending isn't prevented, just the button itself). Since #4796 it is no longer the **only** state that disables the Save key — `forbidden` (above) does too, for a different reason (there is nothing to submit, not that a submit is in flight). |
 | mutation failure | Domain errors localized via `DomainErrorLocalizer`; unexpected errors fall back to a generic message. |
+
+## #5606 — seven ergonomics changes from the owner's 2026-09-13 staging walkthrough
+
+Design pass by `flowos-ux-designer`, decisions confirmed by the owner where the change touched a
+shared component's own API surface (items 1, 2, 4) or reopened a previously-settled rule (item 3).
+
+1. **Назва is retired as a separate line-field; the panel header shows the composed/typed name.**
+   `FlowCreatePanel` gains `TitleEditable`/`OnTitleChanged` (see `../../../components/FlowCreatePanel/spec.md`):
+   the header's `<h1>` grows a trailing pencil (`FlowIcon "edit"`) that swaps it for an inline text
+   input on click; Enter/blur commits, Escape reverts with no emission. `PanelTitle` is now
+   `_model.Title` itself (the same #3304 composition — «\<дисципліна\> · \<викладач\>» while it is
+   still the form's suggestion, frozen the moment the host types their own) instead of a static
+   "Новий слот"/"Нова серія"/"Новий майстер-клас" string. **The archetype label moves to the
+   subtitle** (owner ruling) — `PanelSubtitle` now carries what used to be `PanelTitle`'s content, so
+   the header still answers "what kind of thing am I creating", just from the smaller line. In edit
+   mode the header shows the slot's actual (loaded, editable) title; the subtitle keeps its existing
+   booked-count/"Editing" content, unchanged. `OnPanelTitleChanged` routes an edit straight through the
+   existing `OnTitleInput` ownership rule — nothing about #3304's behaviour changed, only where it is
+   entered.
+2. **The desktop time popup's minute list is stepped to 5-minute increments** (`MinuteStep="5"` on
+   both `FlowDateTimeField`s for Початок/Кінець — see `../../../components/FlowDateTimeField/spec.md`),
+   cutting the native minute `<select>`'s open listbox from 60 rows to 12. A native `<select>`'s open
+   listbox cannot be height-capped by CSS in any engine, so this is the implementable fix rather than
+   a popup-height rule; a stored off-grid minute (`:37`, etc.) still displays and round-trips
+   unchanged. This steps BOTH minute controls this page can render: the inline pair inside the full
+   calendar+time popup (the common path, arriving with no `?date=`) and, when arriving with `?date=`
+   (`TimeOnlyMode`), the internal `FlowTimeField`'s own pair.
+3. **Місткість is no longer typed; it is read from the selected Зал, with a narrow capped override
+   (owner ruling — a slot may still hold fewer people than its hall, never more).** `CreateSlotModel`
+   drops `Capacity` entirely. `EffectiveCapacity` = an optional override (`_capacityOverride`, shown via
+   a small "Змінити"/"Change" link that reveals a bounded `<input type="number" max="{hall's capacity}">`)
+   clamped to, or defaulting to, `SelectedHallCapacity`. **Rendered as ONE compact line** ("Місткість: 20
+   Змінити"), not a field-shaped label/value/link stack — the first pass still read as "a big field"
+   for a derived default (owner review, 2026-09-14), which the DoD's own "no longer show it as a large
+   field" premise had already named. Still sits in the two-up row `FlowFieldRow` gives Ціна, carrying
+   `.flow-field` only so it participates in that row's divider/flex rule (which only recognises
+   `.flow-field`/`.lf`/`.dtf` — dropping it collided the block into Ціна's label, live-verified
+   2026-09-14). Validation order changed: Зал is now checked **before** capacity is derived (capacity
+   has nothing to derive from without a hall), so the Hall-required check moved ahead of the
+   (now-removed) capacity-required check. Server-side commands are unaffected — the Web layer still
+   resolves and passes a plain `int capacity`, only how it derives that number changed (per the issue's
+   own `Cmd Scope` note: no new command expected).
+4. **"+ Add teacher" folds into the Викладач select itself, on desktop, via `FlowSelect`'s new
+   `TrailingAction`** (see `../../../components/FlowSelect/spec.md`) — a pinned row at the foot of the
+   listbox, always present (not gated on an empty roster: a host adding a *second* teacher mid-form is
+   as real a case as an empty one). It is an act, not a choice — no ✓, take-ink text, closes the popup
+   and navigates to `/practitioner/instructors/new?returnUrl=…` on click, same as the retired link's own
+   target (**navigating away is the whole mechanism for v1** — owner ruling; no round-trip
+   pre-selection of the newly-created teacher). The existing inline `.cs-mismatch.cs-add-instructor`
+   note (shown only when the roster is genuinely empty) stays as the **mobile fallback only** — a
+   native `<select>` cannot carry a non-`<option>` row — hidden on desktop via a `min-width: 768px` CSS
+   rule matching `FlowSelect`'s own native/custom breakpoint.
+5. **The draft action moves from an inline `flow-btn-link` in the form body into the dock**, as a
+   third, secondary key ("Чернетка", ghost weight — `FlowCreatePanel`'s new `OnSaveAsDraft`/
+   `SaveAsDraftLabel`, create-mode only) rendered between Скасувати and Створити. The page-local
+   `.cs-save-as-draft` CSS (the `inline-block; padding:12px 0` hit-target fix, #3659) and the element
+   it styled are retired — the dock key already meets the touch-target law by construction, and
+   `SaveAsDraftAsync`'s own logic (create-only, `openForBooking: false`) is unchanged.
+6. **Учасники moves up to directly follow Місткість/Ціна (+ its notes)**, matching
+   `component-canon.md` §4a's own per-form field-set enumeration, which had always placed Учасники
+   right after the numeric pair — the live page had drifted to render it at the very end (after
+   Опис/Обкладинка/series-config, outside the `EditForm`) as a side effect of #2247/#2095 inserting
+   later optional fields without reconciling that order. No new ruling: the canon already said where
+   it goes. Series and Учасники stay mutually exclusive (`!IsSeries`/`IsSeries`), so nothing collides.
+   **Опис + Обкладинка pair into one compact row** (`.cs-desc-cover-row`, page-local CSS), **filling
+   the row EQUALLY** (`flex: 1 1 0` on both halves, owner review 2026-09-14 — the first pass gave the
+   cover a fixed 160px and let the textarea flex, which favoured the textarea's width over the photo's);
+   Опис shrinks to 2 rows (`FlowTextarea Rows="2"`), stacking below the `sm` (640px) breakpoint
+   `.select-row` already collapses at. **A same-scope selector cannot reach Опис's own root** — Опис
+   renders as `FlowTextarea`'s scoped `.lfa` div, a CHILD COMPONENT's root rather than plain markup in
+   this page's file, so `.cs-desc-cover-row > :first-child` silently never matched it (flex-grow stayed
+   0, live-verified 2026-09-14 as a 169px/455px split instead of 50/50) — the fix is `::deep .lfa`,
+   the same `::deep` pattern `FlowFieldRow.razor.css` already uses for `.lf`/`.dtf`, and
+   `CreateSlotPageCssGuardTests` now guards the same-scope shape from returning. **Not promoted to a
+   component-canon primitive** — no precedent existed for pairing dissimilar control types (upload +
+   textarea) in one row, and generalising it to every photo+description pairing in the
+   product (Venues' hall photo, etc.) is a separate, not-yet-made call.
 
 ## Discrepancies / backlog
 

@@ -22,6 +22,13 @@ not because they mean anything about security. What stays here does so on the ow
   carve-out reason (security-stamp bump).
 - **Password** and the **linked-provider rows** are literally the sign-in surface.
 
+**#5600 (2026-09-13) re-raised phone/email placement, unresolved.** The owner reported them again as
+belonging in Особисті дані — the exact two fields this split named and kept, for the reason given above.
+That is not unshipped scope from this section; it asks to supersede the categorization itself, which needs
+its own owner ruling (a DEC entry naming what it supersedes) before this section's placement changes. Not
+decided here — see #5600. What #5600 *does* change (unconditionally, regardless of the placement ruling)
+is how the confirmed state renders — see "Phone verification note" and "Resend confirmation" below.
+
 ## Phone number (#3887, instant-apply since #4718; READ-ONLY since #5138; changeable via SMS OTP since #5408/DEC-126)
 
 - **Phone number — the FIELD stays READ-ONLY (FlowOS#5138 — reversed), but the account KEY is now
@@ -109,7 +116,36 @@ not because they mean anything about security. What stays here does so on the ow
   is a fact about that row, and the person who has just typed a number is exactly who needs telling that a
   number is not proof of itself. Unverified → «Номер ще не підтверджено.» plus a `.sec-edit` text button
   («Підтвердити через Telegram») that mints a single-use code and navigates to the platform bot's deep
-  link. Verified → a quiet confirmation line, no action.
+  link. Verified → a small `.ctxbadge` reading «Підтверджено», beside the field's own label in
+  `.sec-phone-head` — not a line under the row (#5600, corrected below).
+
+  **Confirmed state moved from a full-row sentence to a label-adjacent badge (#5600).** The line used to
+  read «Номер підтверджено.» as its own `<p role="status">` under the field, in the same visual weight as
+  the unconfirmed prompt above it. Reported from staging (owner, 2026-09-13) as reading like a body
+  sentence where the two-word fact it states («confirmed», about the field right above it) should be
+  small and attached to that field's label instead — the same misreading-by-proximity shape #4774 named
+  (a bare confirmation word must visibly tie to the field it confirms). The badge renders in `.sec-phone-
+  head`, the same header row that already holds the field and its «Змінити номер» toggle, reusing
+  component-canon §4a's global `.ctxbadge` class (`wwwroot/css/app.css` — `--take-lo` background,
+  `--take-ink` text, 10.5px bold, radius 7) directly, the same way `FlowCreatePanel`'s context-prefill
+  badge already does. **This is not the `.sec-edit` borrowed-scoped-class trap** (#4663, #4736): that
+  trap is about a class scoped by Blazor to a *different* component's own `.razor.css`, which renders
+  unstyled here; `.ctxbadge` lives in the global, unscoped stylesheet loaded on every page, so reusing it
+  needs no local reimplementation. Unconfirmed and no-bot-configured states are unchanged: they carry an
+  action or an explanation a badge cannot hold, so they keep the full-row `.sec-phone-verify` sentence
+  form. **The row wraps (`flex-wrap`) rather than squeezing the field** when the badge and the «Змінити
+  номер» toggle no longer both fit beside it at mobile width — the same stack-under-rather-than-squeeze
+  fix the email row's own submit step already uses (#5378).
+
+  **Accessible name carries the full sentence, not the badge's visible word.** `aria-label` on the badge
+  is the original «Номер підтверджено.» — shrinking the *visible* text to «Підтверджено» would otherwise
+  also shrink what a screen reader announces, for a `<span>` sibling that (unlike the FlowLineField's own
+  `<label>`) is not part of the input's accessible name and so cannot rely on visual proximity to say
+  which field it confirms.
+
+  **Placement (which settings category holds Phone/Email) is unchanged by #5600** — see the note under
+  "What split out, and why (#5323)" above. #5600 only changes how the *confirmed* state renders, not where
+  the field lives; the owner's placement question is open pending a ruling, tracked on the issue.
 
   **Rendered whenever a bot exists to verify with — a stored number is NOT a precondition (#5137).** A
   stand where the platform bot is unconfigured shows nothing at all rather than a dead link
@@ -136,7 +172,7 @@ not because they mean anything about security. What stays here does so on the ow
   |---|---|---|
   | no number stored | «Номер не додано» — and it says the number will come *from* Telegram, so nothing is asked of the person first | «Підтвердити через Telegram» |
   | number stored, unconfirmed | «Номер ще не підтверджено.» | «Підтвердити через Telegram» |
-  | confirmed | quiet confirmation line | none |
+  | confirmed | `.ctxbadge` «Підтверджено» beside the label, in `.sec-phone-head` (#5600) | none |
 
   The first row is new. Its copy must not ask the person to type anything: the whole point is that the
   number arrives as evidence, not as a claim.
@@ -238,7 +274,9 @@ not because they mean anything about security. What stays here does so on the ow
   ahead of the now-collapsed password/submit step so it stays adjacent to the field it's a fact about,
   rather than trailing after the whole form), the same shape as the phone's verification note above it
   (#4823) and for the same reason. Gated by `ShowResendConfirmation` (`!string.IsNullOrWhiteSpace(_email)
-  && !_emailConfirmed`) — a confirmed address shows a quiet confirmation line and no action. **The
+  && !_emailConfirmed`) — a confirmed address shows a small `.ctxbadge` reading «Підтверджено» beside the
+  field's own label in `.sec-email-head` instead (#5600 — previously a quiet full-row confirmation line;
+  see the phone row's own note above for the reasoning, shared verbatim). **The
   predicate now also gates the hidden `resend-confirmation` `<form>` itself** (FlowOS#5378 — it used to
   render unconditionally alongside the note; the two could not previously drift apart in practice since
   they shared one `@if`, but hoisting the hidden form outside `<form class="sec-email">` — to avoid an

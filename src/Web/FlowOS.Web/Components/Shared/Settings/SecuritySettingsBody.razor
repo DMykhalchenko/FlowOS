@@ -55,6 +55,21 @@
                        Name="PhoneNumber" Type="tel" Autocomplete="tel"
                        Value="@_phoneNumber"
                        Disabled="true" />
+        @* #5600 — the confirmed state used to be its own full-row sentence below the field ("Номер
+           підтверджено."); it now reads as a small badge beside the label it confirms, the same way
+           #4774's precedent named the pattern (a bare confirmation word must visibly tie to the field it
+           confirms, not float where it can be misread as confirming something else). The unconfirmed /
+           no-bot-configured states below keep their sentence form — they carry an action or an
+           explanation a badge cannot hold.
+           aria-label carries the full sentence ("Номер підтверджено.") rather than the bare visible
+           word: shrinking the badge's own text loses the tie to which field it confirms for a
+           screen-reader user the same way it would have visually, since this is a sibling <span>, not
+           part of the FlowLineField's own accessible name. *@
+        @if (PhoneConfirmedWithNumber)
+        {
+            <span class="ctxbadge sec-phone-verified" role="status"
+                  aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
+        }
         <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
             @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
         </button>
@@ -87,11 +102,7 @@
             </button>
         </p>
     }
-    else if (!string.IsNullOrWhiteSpace(_phoneNumber) && _phoneConfirmed)
-    {
-        <p class="sec-phone-verify sec-phone-verified" role="status">@Localizer["SecuritySettings.PhoneVerified"]</p>
-    }
-    else
+    else if (!PhoneConfirmedWithNumber)
     {
         @* #5138 — the case the field's own read-only-ness would otherwise leave unexplained: no bot
            configured, so the verify-via-Telegram line above never renders and there is no other row
@@ -99,6 +110,7 @@
            it is a hidden door (#3842), not a closed one. *@
         <p class="sec-phone-verify" role="status">@Localizer["SecuritySettings.PhoneReadOnlyReason"]</p>
     }
+    @* else: confirmed and numbered — the badge in .sec-phone-head above already said so. *@
 
     @* #5408/DEC-126 — CHANGING the key phone, a separate affordance from the Telegram note above.
        Reuses the email row's header-toggle + progressive-disclosure shape (#5378) rather than a third
@@ -182,23 +194,28 @@
             <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
                            Name="Email" Type="email" Autocomplete="email" Required="true"
                            Value="@_email" />
+            @* #5600 — same badge-beside-the-label treatment as the phone row above, including the
+               aria-label carrying the full sentence; see its comment for the #4774 precedent this
+               follows. *@
+            @if (EmailConfirmedWithAddress)
+            {
+                <span class="ctxbadge sec-email-confirmed" role="status"
+                      aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
+            }
             <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
                 @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
             </button>
         </div>
 
-        @* The email's CONFIRMED state and the one way to fix it — a fact about the row directly above, same
-           placement rule as the phone's verification note (#4823). *@
+        @* The email's UNCONFIRMED state and the one way to fix it — a fact about the row directly above, same
+           placement rule as the phone's verification note (#4823). The confirmed state renders as the badge
+           in .sec-email-head above instead. *@
         @if (ShowResendConfirmation)
         {
             <p class="sec-email-verify" role="status">
                 <span>@Localizer["SecuritySettings.EmailNotConfirmed"]</span>
                 <button type="submit" form="resend-confirmation" class="sec-edit">@Localizer["SecuritySettings.ResendConfirmation"]</button>
             </p>
-        }
-        else if (!string.IsNullOrWhiteSpace(_email) && _emailConfirmed)
-        {
-            <p class="sec-email-verify sec-email-confirmed" role="status">@Localizer["SecuritySettings.EmailConfirmed"]</p>
         }
 
         @* Re-authentication, and the reason it is stricter here than it looks: this write moves the LOGIN
@@ -445,6 +462,14 @@
     // #5378 — shared by the hidden resend form and its visible note so the two can never render out of
     // step with each other (an already-confirmed account should carry neither).
     private bool ShowResendConfirmation => !string.IsNullOrWhiteSpace(_email) && !_emailConfirmed;
+
+    // #5600 — shared by the .sec-phone-head badge and the read-only-reason fallback below it (as its
+    // negation), same reason ShowResendConfirmation above is shared rather than the raw condition
+    // written out twice.
+    private bool PhoneConfirmedWithNumber => !string.IsNullOrWhiteSpace(_phoneNumber) && _phoneConfirmed;
+
+    // #5600 — the email row's own version of PhoneConfirmedWithNumber above.
+    private bool EmailConfirmedWithAddress => !string.IsNullOrWhiteSpace(_email) && _emailConfirmed;
 
     // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
     // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live

@@ -250,6 +250,36 @@ Adapters must:
 
 ---
 
+## 11a. Required Content Contract (#5599)
+
+Every Transactional notification **body** (never the subject line, which stays generic and static — see
+below) must be able to answer three questions without the recipient leaving the message: **what happened**
+(the concrete thing — class name, amount, request — never a generic restatement of the subject), **what to
+do next** (a deep link to the exact screen that completes or reviews it, stored as
+`NotificationParameterKeys.TargetRoute` and resolved by `NotificationTarget`), and, where delivery could
+plausibly be doubted, **where it landed** (the literal address for a channel that has one, e.g. email; the
+channel's own name otherwise, e.g. Telegram). These are template *parameters*, resolved at request time from
+the aggregate the event names — never invented in the static fallback text.
+
+The **subject line is out of scope for this contract, deliberately**: every existing template
+(`booking.host_notified`, `booking.confirmed`, …) keeps one static, parameter-free `Email.<key>.Subject`
+resx entry with no `.Subject.Templated` counterpart — substituting a placeholder into it would either leak
+`{ClassName}` verbatim when the parameter is missing (the raw-placeholder failure this whole contract
+exists to prevent) or require a second complete degrade path alongside the Body's. A generic subject
+("Your booking is confirmed") opened by a Templated body naming the specifics is the accepted shape, not a
+gap to close.
+
+Degrade rule (already the code's shape, stated here for completeness): a template with declared
+`RequiredParameters` (`EmailTemplateResolver`) renders its `.Body.Templated` resx entry only when every
+parameter is present; any missing parameter degrades the whole body to the parameter-free `.Body` entry —
+never a partially-filled string, never a raw `{Placeholder}` reaching a reader. A template with no declared
+required parameters is exempt from this contract only when its subject is already self-evident from
+context (e.g. a plain read receipt with nothing to link to). `TargetRoute` is never substituted into body
+text — it is consumed directly by `NotificationTarget.Resolve` — so it never appears in
+`RequiredParameters`.
+
+---
+
 ## 12. Read Models and Projections
 
 | Read Model | Source | Purpose |

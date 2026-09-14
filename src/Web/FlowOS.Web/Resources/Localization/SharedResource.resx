@@ -898,6 +898,9 @@
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
+  <data name="Notifications.Where.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
   </data>
@@ -1002,6 +1005,11 @@
   </data>
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Your place is confirmed. See the details in FlowOS.</value>
+  </data>
+  <!-- #5599 — used only when the request carries ClassName + When + Where + DeliveredTo; a request
+       missing any of the four degrades to the static Body above rather than a partially-filled string. -->
+  <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
+    <value>Your place in {ClassName} is confirmed for {When} at {Where}. Sent to {DeliveredTo}.</value>
   </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>New booking for your class</value>

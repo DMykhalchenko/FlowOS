@@ -22,6 +22,44 @@
     margin-bottom: 14px;
 }
 
+/* #5606 — desktop folds "add teacher" into FlowSelect's own TrailingAction (the listbox's pinned foot
+   row); this inline note stays only as the native-<select> (mobile) fallback, matching the same
+   768px breakpoint FlowSelect's own CSS switches native/custom at. */
+@media (min-width: 768px) {
+    .cs-add-instructor { display: none; }
+}
+
+/* #5606 — Опис + Обкладинка share one row on desktop: the cover tile shrinks to a fixed width, Опис
+   (2 rows) fills the rest. Mobile-first, stacked by default; row layout only from 640px — the same
+   breakpoint .select-row (app.css) already collapses several FlowSelects at. */
+.cs-desc-cover-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+@media (min-width: 640px) {
+    /* Owner review (2026-09-14): Опис and Обкладинка should fill the row EQUALLY on web, not a
+       fixed-160px photo beside a flexed textarea — corrected from the first pass, which favoured the
+       textarea's width over the photo's. */
+    .cs-desc-cover-row {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    /* Опис is FlowTextarea's OWN root (.lfa) — a child COMPONENT, not plain markup in this file, so it
+       carries FlowTextarea's scope token rather than this page's. A same-scope selector (`> :first-
+       child`) compiles to require THIS page's scope attribute and silently never matches it — measured
+       live 2026-09-14 (flex-grow stayed 0, width 169px vs the cover's 455px, no equal split at all).
+       `::deep` is exactly FlowFieldRow.razor.css's `::deep .lf`/`.dtf` pattern for the same reason. */
+    .cs-desc-cover-row ::deep .lfa,
+    .cs-desc-cover-row .cs-cover-wrap {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+    }
+}
+
 /* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
    a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
 .cs-cover-wrap {
@@ -78,12 +116,47 @@
     margin: 0 2px;
 }
 
-/* #3659 — the draft escape hatch is a SAVE action, so it has to be TAPPABLE, not merely visible.
-   The shared `.flow-btn-link` idiom is `display:inline; padding:0`, which measures 12px tall live —
-   right for an inline «додати викладача» link inside a sentence, too thin for a mis-tap-sensitive
-   save on a phone. `display:inline-block` is what makes the padding count at all: under
-   `display:inline` the layout box stays at the line box and the hit target does not grow. */
-.cs-save-as-draft {
-    display: inline-block;
-    padding: 12px 0;
+/* #5606 — Місткість is read, not typed: one compact line ("Місткість: 20 Змінити"), not a field-shaped
+   label/value/link stack — owner review 2026-09-14 called the earlier stacked version still "a big
+   field" for a value that is a derived default in the common case. Carries ".flow-field" (app.css)
+   only so it participates in FlowFieldRow's own two-up divider rule, which only recognises
+   ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and its value ran
+   into Ціна's label on the same line (live-verified 2026-09-14). Vertically centred against that same
+   padding-top rather than stacked under a floating label, so the row's rhythm still lines up with Ціна. */
+.cs-capacity {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 18px;
+}
+
+.cs-capacity-label {
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.cs-capacity-value {
+    font-size: 13px;
+    color: var(--sumi);
+}
+
+.cs-capacity-link {
+    font-size: 12px;
+}
+
+.cs-capacity-input {
+    width: 60px;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    font: 500 13px/1 var(--num, var(--sans));
+    color: var(--sumi);
+    padding: 0 0 2px;
+}
+
+.cs-capacity-input:focus {
+    outline: none;
+    border-bottom-color: var(--take);
 }

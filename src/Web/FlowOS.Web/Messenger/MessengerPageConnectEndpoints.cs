@@ -89,7 +89,7 @@ internal static class MessengerPageConnectEndpoints
             return Results.Redirect(UnconfiguredReturnUrl);
 
         if (!TenantIntegrationAdminEndpoints.TryGetTenantId(request.HttpContext.User, out var tenantId))
-            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error");
+            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error&reason=session");
 
         var cookieName = StateCookiePrefix + surface;
         var expectedState = request.Cookies[cookieName];
@@ -99,12 +99,19 @@ internal static class MessengerPageConnectEndpoints
         var state = request.Query["state"].ToString();
         var providerError = request.Query["error"].ToString();
 
-        if (!string.IsNullOrEmpty(providerError)
-            || string.IsNullOrWhiteSpace(code)
+        // #5626 — every failure below used to collapse into the same "messenger=error", so an admin (and
+        // whoever triaged their report) could not tell "you clicked Cancel" from "your session expired,
+        // try again" from "the platform's Meta App is misconfigured, this can't succeed on a retry" — the
+        // last of which needs a platform admin, not another click. `reason` is read-only diagnostic
+        // detail for MessengerSettingsBody; it changes no behaviour here.
+        if (!string.IsNullOrEmpty(providerError))
+            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error&reason=declined");
+
+        if (string.IsNullOrWhiteSpace(code)
             || string.IsNullOrWhiteSpace(expectedState)
             || !string.Equals(expectedState, state, StringComparison.Ordinal))
         {
-            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error");
+            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error&reason=session");
         }
 
         var redirectUri = BuildCallbackUri(request, configuration, surface);
@@ -117,9 +124,11 @@ internal static class MessengerPageConnectEndpoints
         }
         catch (InvalidOperationException)
         {
-            // Domain/adapter refusal (no manageable page, exchange rejected, provider error, …) — same
-            // honesty rule #3708's callback follows: an inline error, never a half-connected artifact.
-            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error");
+            // Domain/adapter refusal (no manageable page, exchange rejected, …) — same honesty rule
+            // #3708's callback follows: an inline error, never a half-connected artifact. Distinct reason
+            // from "declined"/"session" above: this one will not clear on a retry, because it means the
+            // Graph API itself rejected the exchange or reported no manageable Page.
+            return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=error&reason=refused");
         }
 
         return Results.Redirect($"{SettingsReturnPath}?active=messenger&messenger=connected");

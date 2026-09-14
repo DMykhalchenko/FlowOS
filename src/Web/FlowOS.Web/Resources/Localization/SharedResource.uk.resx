@@ -898,6 +898,9 @@
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
+  <data name="Notifications.Where.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Опції з'являться тут, коли їх стане більше.</value>
   </data>
@@ -1002,6 +1005,9 @@
   </data>
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
+    <value>Ваше місце в «{ClassName}» підтверджено на {When}, {Where}. Надіслано на {DeliveredTo}.</value>
   </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>Новий запис на ваше заняття</value>

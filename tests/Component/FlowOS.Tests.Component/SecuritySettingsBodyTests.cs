@@ -253,8 +253,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5600 — the confirmed state is a badge in the field's own header row now, not a full-row sentence
+    // under it (the shape UnconfirmedEmail_SaysSo_AndOffersTheResend above still asserts, unchanged).
     [Fact]
-    public void ConfirmedEmail_ShowsTheQuietLine_AndNoResend()
+    public void ConfirmedEmail_ShowsTheBadgeBesideTheLabel_AndNoResend()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("confirmed@studio.test"), "confirmed@studio.test");
         user.EmailConfirmed = true;
@@ -264,7 +266,9 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("sec-email-confirmed", cut.Markup);
+            var badge = cut.Find(".sec-email-head .ctxbadge");
+            Assert.Contains("sec-email-confirmed", badge.GetAttribute("class"));
+            Assert.Empty(cut.FindAll(".sec-email-verify .sec-email-confirmed"));
             Assert.Empty(cut.FindAll("form[action='/account/resend-confirmation']"));
         });
     }
@@ -315,6 +319,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
     // The verified state still renders correctly once the field can no longer be edited away from it —
     // there is no longer a "change drops verification" path to test, only that the state persists.
+    // #5600 — and it now renders as a badge in the field's own header row, not a full-row sentence below
+    // it (see .sec-phone-head in the component and the "Phone verification note" section of its spec).
     [Fact]
     public void PhoneNumberField_StaysVerified_WhenAlreadyConfirmed()
     {
@@ -327,7 +333,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         var cut = Render<SecuritySettingsBody>();
 
-        cut.WaitForAssertion(() => Assert.Contains("sec-phone-verified", cut.Markup));
+        cut.WaitForAssertion(() =>
+        {
+            var badge = cut.Find(".sec-phone-head .ctxbadge");
+            Assert.Contains("sec-phone-verified", badge.GetAttribute("class"));
+            Assert.Empty(cut.FindAll(".sec-phone-verify .sec-phone-verified"));
+        });
     }
 
     private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient

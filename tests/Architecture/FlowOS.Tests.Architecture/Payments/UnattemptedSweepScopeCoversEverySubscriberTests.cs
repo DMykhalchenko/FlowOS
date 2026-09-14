@@ -30,6 +30,18 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
 
     private static readonly string WebPaymentsDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Payments");
 
+    /// <summary>
+    /// #5566 — the subscribers are not all in one folder. A booking's unattempted order releases a SEAT, so
+    /// its handler lives beside the other seat-release handlers in <c>Web/Booking</c>, not in
+    /// <c>Web/Payments</c>. Scanning one folder made this guard read a subscriber that exists as absent —
+    /// which is the exact failure mode it was written to prevent, one directory over.
+    /// </summary>
+    private static readonly string[] SubscriberDirs =
+    [
+        WebPaymentsDir,
+        Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Booking"),
+    ];
+
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     [Fact]
@@ -47,6 +59,15 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
         Assert.Contains("MembershipPurchaseOrderId", ConfiguredPrefixSymbols());
     }
 
+    /// <summary>
+    /// #5566 — and the control for the second folder specifically. Without this, a subscriber directory
+    /// dropped from <see cref="SubscriberDirs"/> would take its prefix out of the expected set along with
+    /// it, and the equality above would go on holding while the sweep stopped announcing that kind at all.
+    /// </summary>
+    [Fact]
+    public void TheBookingSubscriber_IsFoundOutsideThePaymentsFolder()
+        => Assert.Contains("BookingPaymentOrderId", SubjectConventionsOfRegisteredSubscribers());
+
     // A symbol in that list is only worth anything if it resolves to a real prefix constant. `X.Prefix`
     // compiles or it does not, but the parse above reads TEXT, so it would happily match a name that no
     // longer declares one.
@@ -55,10 +76,12 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
     {
         foreach (var symbol in ConfiguredPrefixSymbols())
         {
-            var file = Path.Combine(WebPaymentsDir, symbol + ".cs");
+            var file = SubscriberDirs
+                .Select(dir => Path.Combine(dir, symbol + ".cs"))
+                .FirstOrDefault(File.Exists);
 
-            Assert.True(File.Exists(file), $"{symbol}.Prefix is configured but {symbol}.cs does not exist.");
-            Assert.Matches(@"public const string Prefix = ""[^""]+"";", File.ReadAllText(file));
+            Assert.True(file is not null, $"{symbol}.Prefix is configured but {symbol}.cs does not exist.");
+            Assert.Matches(@"public const string Prefix = ""[^""]+"";", File.ReadAllText(file!));
         }
     }
 
@@ -72,7 +95,7 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
         var program = WithoutComments(File.ReadAllText(ProgramFile));
         var conventions = new HashSet<string>();
 
-        foreach (var file in Directory.EnumerateFiles(WebPaymentsDir, "*.cs"))
+        foreach (var file in SubscriberDirs.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs")))
         {
             var source = WithoutComments(File.ReadAllText(file));
 

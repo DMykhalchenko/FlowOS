@@ -628,9 +628,6 @@
   <data name="CreateSlot.FormAria" xml:space="preserve">
     <value>Створення слота розкладу</value>
   </data>
-  <data name="CreateSlot.SlotTitle" xml:space="preserve">
-    <value>Назва *</value>
-  </data>
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Опис</value>
   </data>
@@ -662,10 +659,13 @@
     <value>Час студії (UTC)</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Місткість *</value>
+    <value>Місткість</value>
   </data>
   <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
     <value>12</value>
+  </data>
+  <data name="CreateSlot.ChangeCapacity" xml:space="preserve">
+    <value>Змінити</value>
   </data>
   <data name="CreateSlot.CreateSlot" xml:space="preserve">
     <value>Створити</value>
@@ -693,9 +693,6 @@
   </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
     <value>Ціна повинна бути невід'ємною сумою у гривнях.</value>
-  </data>
-  <data name="CreateSlot.Subtitle" xml:space="preserve">
-    <value>Разова подія</value>
   </data>
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>з календаря</value>
@@ -733,17 +730,23 @@
   <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
     <value>Додати викладача</value>
   </data>
+  <data name="CreateSlot.AddInstructorAction" xml:space="preserve">
+    <value>+ Додати викладача</value>
+  </data>
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Ціна</value>
   </data>
   <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
     <value>Це заняття безкоштовне, тож онлайн-передоплата не пропонуватиметься. Задайте ціну, якщо хочете, щоб клієнти платили наперед.</value>
   </data>
+  <data name="CreateSlot.NoProviderPrepay" xml:space="preserve">
+    <value>Це заняття платне, але онлайн-передоплата не пропонуватиметься — у його власника ще не підключено спосіб оплати.</value>
+  </data>
   <data name="CreateSlot.TrialNoPriceNote" xml:space="preserve">
     <value>Ви ввімкнули політику пробних занять, але в цього заняття немає ціни, тож знижка на пробне заняття не діятиме. Задайте ціну, якщо хочете пропонувати новим клієнтам пробне заняття зі знижкою.</value>
   </data>
   <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
-    <value>Зберегти чернеткою (клієнти поки не побачать)</value>
+    <value>Чернетка</value>
   </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>₴</value>
@@ -766,14 +769,8 @@
   <data name="CreateSlot.SeriesTitle" xml:space="preserve">
     <value>Нова серія</value>
   </data>
-  <data name="CreateSlot.SeriesSubtitle" xml:space="preserve">
-    <value>Повторюване заняття</value>
-  </data>
   <data name="CreateSlot.MasterclassTitle" xml:space="preserve">
     <value>Майстер-клас</value>
-  </data>
-  <data name="CreateSlot.MasterclassSubtitle" xml:space="preserve">
-    <value>Разова подія</value>
   </data>
   <data name="CreateSlot.CreateSeries" xml:space="preserve">
     <value>Створити</value>
@@ -806,9 +803,6 @@
     <value>Дата завершення недійсна.</value>
   </data>
   <data name="EditSlot.PageTitle" xml:space="preserve">
-    <value>Редагувати заняття</value>
-  </data>
-  <data name="EditSlot.Title" xml:space="preserve">
     <value>Редагувати заняття</value>
   </data>
   <data name="EditSlot.Subtitle" xml:space="preserve">
@@ -2571,6 +2565,15 @@
   </data>
   <data name="MessengerSettings.ConnectFailed" xml:space="preserve">
     <value>Не вдалося підключити сторінку. Спробуйте ще раз.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedDeclined" xml:space="preserve">
+    <value>Підключення не завершилося на боці Facebook. Якщо ви закрили діалогове вікно випадково, спробуйте ще раз.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedSession" xml:space="preserve">
+    <value>Термін дії посилання для підключення сплив або воно було відкрито в іншому сеансі. Спробуйте ще раз із цієї сторінки.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedRefused" xml:space="preserve">
+    <value>Facebook відхилив підключення. Повторна спроба навряд чи допоможе — попросіть адміністратора платформи перевірити налаштування застосунку Meta.</value>
   </data>
   <data name="MessengerSettings.NotConfigured" xml:space="preserve">
     <value>Підключити Facebook та Instagram тут неможливо: у цьому середовищі FlowOS не налаштовано застосунок Meta. Зверніться до адміністратора платформи.</value>

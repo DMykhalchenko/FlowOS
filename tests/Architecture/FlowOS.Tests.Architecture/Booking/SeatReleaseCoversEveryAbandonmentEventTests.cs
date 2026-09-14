@@ -38,6 +38,14 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
     private const string ExpiredEvent = EventsNamespace + "PaymentExpired";
     private const string LapsedEvent = EventsNamespace + "PaymentAbandonmentLapsed";
 
+    /// <summary>
+    /// #5566 — the third route, and the only one NOT raised by <c>Payment</c>. Every abandonment this file
+    /// derives from the aggregate presupposes a payment row; a booking whose checkout never started has
+    /// none, so its release is announced by <c>Order.LapseWithoutAttempt</c> instead. It is asserted here
+    /// rather than derived, because the surface it comes from is a different aggregate.
+    /// </summary>
+    private const string UnattemptedEvent = EventsNamespace + "OrderAbandonedWithoutAttempt";
+
     private static readonly string RepoRoot = FindRepoRoot();
 
     private static readonly string PaymentAggregate =
@@ -48,15 +56,18 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     /// <summary>
-    /// The two routes exist and are wired. Without this the "no refusal is subscribed" assertion below
-    /// would pass on a codebase where the seat is never released at all — which is #3639 and #3832 both.
+    /// Every release route exists and is wired. Without this the "no refusal is subscribed" assertion below
+    /// would pass on a codebase where the seat is never released at all — which is #3639, #3832 and #5566
+    /// all three.
     /// </summary>
     [Fact]
-    public void BothReleaseRoutes_AreRegistered()
+    public void EveryReleaseRoute_IsRegistered()
     {
         var subscribed = RegisteredSeatReleaseHandlerEventTypes();
 
-        Assert.Equal(new[] { LapsedEvent, ExpiredEvent }.OrderBy(e => e), subscribed.OrderBy(e => e));
+        Assert.Equal(
+            new[] { LapsedEvent, ExpiredEvent, UnattemptedEvent }.OrderBy(e => e),
+            subscribed.OrderBy(e => e));
     }
 
     /// <summary>

@@ -293,6 +293,9 @@ public sealed class BookingHostCancellationNotificationHandlerTests
     [InlineData("studio_closed_class", BookingHostCancellationNotificationHandler.CancelledTemplateKey)]
     [InlineData("payment_expired", BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey)]
     [InlineData("payment_failed", BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey)]
+    // #5566 — the third automatic release. Its default is the OTHER key, so a lapse code left out of
+    // LapseReasonCodes does not fail loudly: it tells the host that someone decided to leave their class.
+    [InlineData("payment_never_started", BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey)]
     public async Task HandleAsync_ReasonCode_SelectsTheTemplateThatTellsTheTruth(
         string reasonCode, string expectedTemplateKey)
     {

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -80,6 +82,43 @@ public sealed class ReconcileMonobankInvoicesHandler
         _api = api;
         _credentials = credentials;
         _logger = logger;
+    }
+
+    // #5582 follow-up — the same query as ReconcileOneAsync below, pulled forward from the 15-minute
+    // background sweep to the moment a payer actually retries. ResumeLiqPayCheckoutHandler can only ever
+    // resume a LiqPay attempt (a monobank invoice's hosted page URL is not replayable — it exists only in
+    // the MonobankInvoiceCreated event this repository does not replay), so a payer retrying a monobank
+    // checkout they abandoned used to hit a dead end: the row stayed Pending, and nothing asked monobank
+    // about it until this handler's own sweep got to it — up to ~85 minutes later (Grace + one tick), or
+    // the 24h reaper on any tick this sweep's own MaxAge had already dropped it from. Same read, same
+    // safety: it is read-only and idempotent regardless of how many times or how soon it is asked; unlike
+    // the sweep it is not gated on Grace, because a payer pressing "pay" IS the signal that they are done
+    // waiting on their own abandoned attempt — asking monobank a little earlier than the background sweep
+    // would have costs nothing but one GET.
+    /// <returns>
+    /// true when the attempt under this reference is still genuinely live (still Pending after asking
+    /// monobank, or there was nothing monobank-Pending to ask about — the caller must not open a second
+    /// checkout in either case); false once the provider's own answer has moved it out of Pending, at
+    /// which point a fresh checkout may be opened.
+    /// </returns>
+    public async Task<bool> ReconcileNowAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken)
+    {
+        var order = await _orders.FindBySubjectRefAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+            return true;
+
+        var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var attempt = settlements.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
+        if (attempt is not { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank })
+            return attempt is { Status: PaymentStatus.Pending };
+
+        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+
+        // Reload rather than trust `attempt`'s in-memory state: a lost concurrency race inside
+        // ReconcileOneAsync applies the same provider fact to a RELOADED row, not to this instance.
+        var refreshed = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var current = refreshed.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
+        return current is { Status: PaymentStatus.Pending };
     }
 
     /// <returns>How many payments the provider's answer actually SETTLED (completed or failed).</returns>

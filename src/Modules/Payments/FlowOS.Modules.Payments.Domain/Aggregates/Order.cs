@@ -179,7 +179,8 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // It announces and does NOT void, and that asymmetry against Void is the whole point. What an
     // unattempted order MEANS depends on what it is for, and Payments is the one module that must not
     // know: a membership purchase without money is nothing and must be cancelled, while a booking's is a
-    // held seat the studio can still settle at the desk (the pay-then-get / book-then-pay asymmetry).
+    // held seat the studio can still settle at the desk (the pay-then-get / book-then-pay asymmetry) —
+    // or must give back, if that studio made online prepay Required (#5566). Both are the subscriber's call.
     // Voiding here would destroy the second to fix the first. The subscriber that understands the subject
     // decides; this says only that nothing was ever attempted.
     //

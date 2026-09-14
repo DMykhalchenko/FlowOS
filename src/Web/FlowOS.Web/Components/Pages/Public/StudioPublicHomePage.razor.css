@@ -5,7 +5,9 @@
 .sh-shell {
     max-width: 56rem;
     margin: 0 auto;
-    padding: 1.5rem 1rem 4rem;
+    /* #5594 — top padding widened 1.5rem → 2.5rem: owner-reported gap that was too tight between
+       LandingLayout's sticky nav and this page's first text (canon § Chrome, locale, SEO). */
+    padding: 2.5rem 1rem 4rem;
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
@@ -281,13 +283,16 @@ a.pub-fd-row:focus-visible {
     opacity: 0.75;
 }
 
-/* #4903 — the trial-offer mark. Outlined pill (never filled), same visual language as BookingPage's
-   .bk-trial-badge — must not compete with the row's own book affordance. */
-.pub-fd-trial {
+/* #5594 — the trial-offer mark, relocated from a per-row pill to one line above the schedule list
+   (canon § Розклад addendum, owner ruling 2026-09-14). Outlined pill (never filled), same visual
+   language as BookingPage's .bk-trial-badge. */
+.sh-trial-line {
     display: inline-block;
-    font-size: 0.6875rem;
+    width: fit-content;
+    margin: 0 0 0.75rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    padding: 2px 9px;
+    padding: 4px 12px;
     border-radius: 999px;
     color: var(--take-ink, #b5502e);
     box-shadow: inset 0 0 0 1px var(--take, #b5502e);

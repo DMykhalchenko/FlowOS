@@ -27,6 +27,7 @@ using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -334,10 +335,87 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("/s/demo-studio/classes", backLink.GetAttribute("href"));
     }
 
+    // #5570, found in review — the two surfaces are told DIFFERENT things, so "was this explained?" has
+    // two answers. A held seat falls through to «сплатіть у студії», which explains the situation; the
+    // error box falls through to «щось пішло не так», which explains nothing. This case is the one that
+    // separates them: `payment.provider_not_connected` HAS a message in the error-box switch and none in
+    // the pay-refusal one, so measuring it against the wrong switch reports a code as explained while the
+    // person was handed the catch-all — and sends whoever is on call looking for copy that is already
+    // there, or past copy that is missing.
+    [Fact]
+    public void RefusalOnAHeldSeat_MeasuresUnexplainedAgainstThePayRefusalCopy()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ResolvedProviderCredential>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
+
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        // The seat is held and the refusal is about the money — the student is told they are booked.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains("shown HeldSeat", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=True", record.Message, StringComparison.Ordinal);
+    }
+
+    // #5570 — a refusal the student is SHOWN must leave a record. Both of these were silent before:
+    // ConfirmAsync assigned the code to a field and dropped the exception, so a production report of
+    // «щось пішло не так» could not be traced to a code by anyone, at any log level.
+    //
+    // Seen failing first, both of them, against the pre-fix page: zero log records either way.
+    [Fact]
+    public void RefusalBeforeTheBooking_IsLoggedWithItsCodeAndTheSlot()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("tenant.suspended"));
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("tenant.suspended", record.Message, StringComparison.Ordinal);
+        Assert.Contains(SlotId.ToString(), record.Message, StringComparison.Ordinal);
+        // The code HAS its own copy, so nothing is owed to the student here — the flag exists to separate
+        // this case from the one below, which is the one that needs a message written.
+        Assert.Contains("shown ErrorBox", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=False", record.Message, StringComparison.Ordinal);
+    }
+
+    // The case the production report was: a code with no mapping, so the student is told «щось пішло не
+    // так» and the page cannot say more. The log line is then the ONLY thing that can name it, which is
+    // why it also carries that the copy is missing rather than leaving that to be noticed by a human.
+    [Fact]
+    public void UnmappedRefusal_IsLoggedAsUnexplained()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("some.code_with_no_copy"));
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains("some.code_with_no_copy", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=True", record.Message, StringComparison.Ordinal);
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
-        bool providerConnected = true)
+        bool providerConnected = true, Exception? tenantStatusThrows = null,
+        IPaymentProviderConnectionsClient? paymentsClient = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -346,11 +424,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         // pre-confirm price row (bk-pay-price) actually renders — under the default (Off) test fixture the
         // row is gated off entirely, which would make this fix untestable. `providerConnected: false`
         // (#5451) forces the StudioOnly collapse the other way — via NoProvider rather than a free class —
-        // so a priced class's price row can be asserted under that cause too.
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(providerConnected
+        // so a priced class's price row can be asserted under that cause too. `paymentsClient` (#5567)
+        // overrides both when a test needs the resolver's ANSWER to differ between the page-load read and
+        // the submit-time re-read, which neither fixed fake can express.
+        Services.AddSingleton(paymentsClient ?? (providerConnected
             ? new ConnectedOptionalPayments(connectedProvider)
-            : new DisconnectedOptionalPayments());
-        Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
+            : new DisconnectedOptionalPayments()));
+        // #5570 — the confirm path's FIRST await inside its try, so a throw here lands in the catch with
+        // no booking created: the pre-booking branch, which is the one that renders the error box.
+        Services.AddScoped<ITenantStatusQuery>(_ =>
+        {
+            var status = Substitute.For<ITenantStatusQuery>();
+            if (tenantStatusThrows is not null)
+                status.GetStatusAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                    .Returns<Task<FlowOS.Modules.Platform.Domain.Tenants.TenantStatus?>>(_ => throw tenantStatusThrows);
+            return status;
+        });
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(trialPolicy);
@@ -450,6 +539,74 @@ public sealed class BookingPageTests : FlowOSTestContext
         // The two halves of the trap, both gone: no failure framing, and nothing left to press twice.
         Assert.Empty(cut.FindAll(".bk-error-box"));
         Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // #5567 — the production repro: the page loads under a studio with online payment Off (Confirm needs
+    // no choice, plain "Confirm booking"), the owner then connects a provider and sets Required while the
+    // page stays open, and the student presses the SAME button without a reload. Before this fix, Confirm
+    // decided payOnline from the page-load snapshot (Off → no charge) and booked the class for free even
+    // though every server-side input, read fresh, already said "online only". The charge must follow what
+    // the studio has configured NOW, not what it was configured when the page was fetched.
+    [Fact]
+    public void Confirm_ResolvesPaymentFromTheCurrentPolicy_NotThePageLoadSnapshot()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        // A resolved credential with no public key — GenerateLiqPayCheckoutHandler refuses with
+        // "payment.liqpay_public_key_missing" the moment the checkout branch is actually entered. That
+        // refusal is the observable here: under the ORIGINAL bug, payOnline is false and this branch is
+        // never reached at all, so a stale Off snapshot books for free with no payment status shown.
+        // Reaching it — and being refused for a missing key, not by policy — is proof the fresh Required
+        // read is what decided to charge.
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential(PlaintextCredential: "", IsPlatformFallback: false, PublicKey: null));
+
+        var payments = new PolicyChangesAfterLoadPayments(
+            policyAfterChange: PaymentTimingPolicy.Required, connectedAfterChange: true);
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver, paymentsClient: payments);
+
+        // The rendered form is exactly what a stale Off snapshot produces: no pay-choice controls, a plain
+        // "Confirm booking" label — matching what the student actually saw before pressing it.
+        Assert.Empty(cut.FindAll(".bk-pay-opt"));
+        Assert.Empty(cut.FindAll(".bk-pay-required"));
+
+        cut.Find(".bk-confirm-btn").Click();
+
+        // Book-then-pay: the seat is reserved, THEN the checkout is attempted — reaching that branch at
+        // all is only possible if payOnline was true, i.e. the submit decided under the fresh Required
+        // read, not the page-load Off snapshot. `_payRefusalKey` is what renders `.bk-pay-status`, and only
+        // a refusal reached AFTER the booking exists sets it (an unattempted, free StudioOnly booking never
+        // does) — so a booked student who was actually invited to pay is told which, not left to wonder.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-status"));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+    }
+
+    // #5567 — a narrower change while the page sat open: Off → Optional (not Required), which moves the
+    // resolved flow into Choice. Unlike OnlineRequired, Choice needs an answer only the student can give,
+    // and they were never shown the question — the stale form rendered no radiogroup at all. Silently
+    // picking a side here would be exactly the mismatch the fix exists to close, whichever side was picked
+    // (online charges someone who never agreed to pay now; studio-only reproduces the original bug). The
+    // submit must refuse and let the now-current form ask, rather than book under either guess.
+    [Fact]
+    public void Confirm_WhenTheCurrentPolicyNowNeedsAChoiceNeverShown_RefusesInstead_OfGuessingOrBookingFree()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var payments = new PolicyChangesAfterLoadPayments(
+            policyAfterChange: PaymentTimingPolicy.Optional, connectedAfterChange: true);
+        var cut = RenderReady(trialPolicy: null, paymentsClient: payments);
+
+        Assert.Empty(cut.FindAll(".bk-pay-opt"));
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        // Not booked, not redirected to checkout, and the form now shows what changed — the choice the
+        // stale render never offered — so the student can actually answer it and try again.
+        Assert.Empty(cut.FindAll(".bk-success-box"));
+        Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+        Assert.Equal(2, cut.FindAll(".bk-pay-opt").Count);
     }
 
     // A studio that connected Monobank (not LiqPay) still has an online rail (PaymentProviderRail.IsOnline)
@@ -553,15 +710,22 @@ public sealed class BookingPageTests : FlowOSTestContext
     // no online provider is connected) reached Ready with no price stated anywhere, though the schedule
     // card one click earlier already showed it. The confirm screen is the commitment and must say at least
     // as much as the card that led to it.
+    //
+    // #5571 — the price is no longer the WHOLE story: before that fix, this exact fixture (priced,
+    // NoProvider) rendered the price with no pay-choice controls AND no explanation beneath it — the
+    // reported bug (a practitioner-owned class in a rail-connected studio looks identical to a broken
+    // page). `.bk-pay-required` now carries the explanatory note for this reason too, same element the
+    // OnlineRequired branch already used — asserted via `PayInPersonNote`'s own text, not the CSS class
+    // alone, so a future reason sharing that class cannot pass this test by accident.
     [Fact]
-    public void StudioOnlyCollapse_StillShowsPrice_ButNoPayChoiceControls()
+    public void StudioOnlyCollapse_StillShowsPrice_AndExplainsWhyThereIsNoOnlineOption()
     {
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
         Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
         Assert.Contains("350 ₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-pay-options"));
-        Assert.Empty(cut.FindAll(".bk-pay-required"));
+        Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     // Confirm needs no pay-method choice under StudioOnly — same as the membership case, but here because
@@ -614,6 +778,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        // #5569 — BookingPage resolves its own PayFlow inline; this member belongs to EventDetail's booking
+        // step and is unreachable from this suite, so it refuses like every other unused member here.
+        public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
             => throw new NotSupportedException();
@@ -696,5 +864,75 @@ public sealed class BookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    // #5567 — the page reads timing policy and provider connection TWICE now: once in
+    // OnParametersSetAsync (page load) and once in ConfirmAsync (submit). Every fixture above answers the
+    // same way both times, which cannot exercise the bug — a stale page-load snapshot is indistinguishable
+    // from a fresh one unless the answer actually changes between the two reads. This fake starts as the
+    // studio the repro opens against (Off, nothing connected — a plain, no-charge booking) and switches to
+    // whatever the test configures from the SECOND call of each method onward, standing in for the studio
+    // owner changing settings while the student's page sits open.
+    private sealed class PolicyChangesAfterLoadPayments(
+        PaymentTimingPolicy policyAfterChange, bool connectedAfterChange,
+        PaymentProvider connectedProvider = PaymentProvider.LiqPay) : IPaymentProviderConnectionsClient
+    {
+        private int _policyCalls;
+        private int _connectionCalls;
+
+        public Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(++_policyCalls == 1 ? PaymentTimingPolicy.Off : policyAfterChange);
+
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+        {
+            var connected = ++_connectionCalls == 1 ? false : connectedAfterChange;
+            return Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>(connected
+                ?
+                [
+                    new PaymentProviderConnectionDto(
+                        Guid.NewGuid(), connectedProvider.ToString(), "Connected", 1,
+                        null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
+                ]
+                : []);
+        }
+
+        public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}
+
+// #5570 — records what the page logged, so the two tests above can assert on a real log line rather than
+// on a substitute's received-calls list: the assertion then holds whatever logger the component injects.
+file sealed class CapturingLoggerProvider : ILoggerProvider
+{
+    public List<(LogLevel Level, string Message)> Records { get; } = [];
+
+    public ILogger CreateLogger(string categoryName) => new Recorder(Records);
+
+    public void Dispose() { }
+
+    private sealed class Recorder(List<(LogLevel, string)> records) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => records.Add((logLevel, formatter(state, exception)));
     }
 }

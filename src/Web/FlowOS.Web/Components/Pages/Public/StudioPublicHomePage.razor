@@ -5,6 +5,7 @@
 @using System.Globalization
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.ContentHub
@@ -190,6 +191,14 @@ else
             }
             else
             {
+                @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once
+                   here instead of repeated on every row (supersedes #4903's per-row placement,
+                   canon § Розклад addendum). Still gated on there being a list to sit above — a
+                   studio with no upcoming slots shows neither. *@
+                @if (_home.Trial is { Enabled: true } trial)
+                {
+                    <p class="sh-trial-line">@TrialSummary(trial)</p>
+                }
                 <ul class="pub-fd-list">
                     @foreach (var slot in _home.UpcomingSlots)
                     {
@@ -207,7 +216,6 @@ else
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     @Price(slot)
                                     <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
-                                    @TrialBadge()
                                 </a>
                             </li>
                         }
@@ -218,7 +226,6 @@ else
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     @Price(slot)
-                                    @TrialBadge()
                                 </span>
                             </li>
                         }
@@ -438,14 +445,12 @@ else
         _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
     };
 
-    // #4903 — the tenant's trial-class offer (spec → Розклад addendum). Unconditional on price, same as
-    // the classes page's own trial mark.
-    private RenderFragment TrialBadge() => @<text>
-        @if (_home?.Trial is { Enabled: true } trial)
-        {
-            <span class="pub-fd-trial">@(trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
-        }
-    </text>;
+    // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
+    // Validate refuses Discounted with no price), so the amount is always available to format; Free
+    // needs none and keeps its existing copy (canon § Розклад addendum / Trial offer mark).
+    private string TrialSummary(TrialClassPolicyResult trial) => trial.Mode == TrialPricingMode.Discounted
+        ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)].Value
+        : Localizer["StudioClasses.TrialOfferFree"].Value;
 
     // #5030 — price, in the same place a visitor sees it one navigation later on /s/{slug}/book/{id} and
     // on /s/{slug}/classes (StudioClassesPage.Price). Null and 0 are one state — «Безкоштовно» — matching

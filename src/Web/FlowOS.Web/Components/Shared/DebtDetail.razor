@@ -25,7 +25,7 @@
     <header class="dd-hero">
         <div class="dd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
         <h1 class="dd-hero-title">@Money.FromKopecks(Debt.Debt.OutstandingKopecks).ToDisplay()</h1>
-        <div class="dd-hero-sub">@Debt.Debt.Description</div>
+        <div class="dd-hero-sub">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
     </header>
 
     @if (Debt.IsPartiallySettled)

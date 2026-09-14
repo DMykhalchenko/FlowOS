@@ -254,6 +254,45 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal("2026-07-10T14:05", captured);
     }
 
+    // #5606 — MinuteStep trims the native minute listbox (the owner found the full 60-row list too tall
+    // to open comfortably); a native <select>'s open listbox cannot be height-capped by CSS, so this is
+    // the implementable fix.
+    [Fact]
+    public void MinuteStep_TrimsTheMinuteSelectToTheSteppedValues()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)   // 2026-07-10T14:30 — :30 is on-grid for a 5-step
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.MinuteStep, 5)
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+
+        var minuteOptions = cut.FindAll(".dtf-time-sel")[1].QuerySelectorAll("option");
+        Assert.Equal(12, minuteOptions.Length);
+        Assert.All(minuteOptions, o => Assert.Equal(0, int.Parse(o.GetAttribute("value")!) % 5));
+    }
+
+    // A minute the stored value already holds, but the step cannot represent (e.g. :37 under step 5),
+    // must still display and round-trip — the step trims the OPTION list, it never rounds a value
+    // already held.
+    [Fact]
+    public void MinuteStep_PreservesAnOffGridStoredMinute()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, "2026-07-10T14:37")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.MinuteStep, 5)
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+
+        var minuteOptions = cut.FindAll(".dtf-time-sel")[1].QuerySelectorAll("option");
+        Assert.Equal(13, minuteOptions.Length);   // the usual 12 stepped rows + the off-grid :37
+        var selected = Assert.Single(minuteOptions, o => o.HasAttribute("selected"));
+        Assert.Equal("37", selected.GetAttribute("value"));
+    }
+
     [Fact]
     public void TimeOnlyMode_ChangingTheFlowTimeFieldSelects_KeepsTheDate_ChangesOnlyTheTime()
     {

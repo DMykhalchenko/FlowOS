@@ -1,3 +1,4 @@
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using Xunit;
@@ -41,10 +42,31 @@ public sealed class BookingPaymentFlowResolverTests
         Assert.False(result.OwnerShouldBeTold);
     }
 
-    [Fact]
-    public void Describe_NamesTheMissingProvider_WhenPaymentsWereNeverSetUp()
+    // #5571 — a SECOND blind spot #2981 did not close: a class that IS priced, whose owner has no rail
+    // connected at all. Reproduced on staging as a practitioner-owned slot (DEC-094 rule 2, #4626) hosted
+    // in a studio that DOES have a rail of its own — `BookingPage.razor` asks the OWNER's connections
+    // (`Slot.Owner.ToSubject()`, #4544), so the studio's own rail is irrelevant here; what matters to this
+    // resolver is only the boolean it was handed, which is why the case is exercised directly rather than
+    // through any particular caller.
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Optional)]
+    [InlineData(PaymentTimingPolicy.Required)]
+    public void Describe_NamesTheMissingProvider_AndSaysTheOwnerShouldBeTold_WhenTheClassIsPriced(PaymentTimingPolicy policy)
     {
-        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Optional, priced: true, providerConnected: false);
+        var result = BookingPaymentFlowResolver.Describe(policy, priced: true, providerConnected: false);
+
+        Assert.Equal(BookingPayFlow.StudioOnly, result.Flow);
+        Assert.Equal(BookingPayUnavailableReason.NoProvider, result.Reason);
+        Assert.True(result.OwnerShouldBeTold);
+    }
+
+    // The free-class counterpart stays UNTOLD: nobody has set payments up at all, and a booking page
+    // behaving as a plain booking for a free class is the honest, unremarkable result (unchanged by
+    // #5571 — only the PRICED half of this reason gained a voice).
+    [Fact]
+    public void Describe_NamesTheMissingProvider_ButStaysSilent_WhenTheClassIsFree()
+    {
+        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Optional, priced: false, providerConnected: false);
 
         Assert.Equal(BookingPayUnavailableReason.NoProvider, result.Reason);
         Assert.False(result.OwnerShouldBeTold);
@@ -87,4 +109,43 @@ public sealed class BookingPaymentFlowResolverTests
         Assert.Equal(BookingPayUnavailableReason.None, result.Reason);
         Assert.False(result.OwnerShouldBeTold);
     }
+
+    // #5581 — "which connected rail can charge" used to be a copy of this same lambda at each of
+    // BookingPage.razor, EventDetailClient and CreateSlotPage.razor, and one of the three (CreateSlotPage)
+    // silently fell behind at LiqPay-only when Monobank was wired in at #5014. This pins the shared
+    // predicate all three now call, so a Monobank-only, Connected connection classifies the same way
+    // everywhere — the regression this issue asked for, seen failing against the old CreateSlotPage check.
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsTrue_ForAMonobankOnlyConnectedRail()
+    {
+        var connections = new[] { Connection(PaymentProvider.Monobank, "Connected") };
+
+        Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsTrue_ForALiqPayOnlyConnectedRail()
+    {
+        var connections = new[] { Connection(PaymentProvider.LiqPay, "Connected") };
+
+        Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsFalse_WhenNoConnectionIsConnected()
+    {
+        var connections = new[] { Connection(PaymentProvider.Monobank, "Disconnected") };
+
+        Assert.False(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+    }
+
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsFalse_ForNoConnections()
+        => Assert.False(BookingPaymentFlowResolver.AnyConnectedRailCanCharge([]));
+
+    private static PaymentProviderConnectionDto Connection(PaymentProvider provider, string status) => new(
+        Guid.NewGuid(), provider.ToString(), status, CredentialVersion: 1,
+        PayoutMaskedAccountDisplay: null, PayoutRecipientDisplayName: null,
+        ConnectedByUserId: Guid.NewGuid(), ConnectedAt: DateTimeOffset.UtcNow, UpdatedAt: DateTimeOffset.UtcNow,
+        DisconnectedAt: null, LastVerifiedAt: null);
 }

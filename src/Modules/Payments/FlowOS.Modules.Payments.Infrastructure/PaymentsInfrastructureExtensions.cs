@@ -175,6 +175,7 @@ public static class PaymentsInfrastructureExtensions
         // #3637 — handing that same checkout back to a payer who left the page. Registered next to the query
         // above because the two are asked in sequence: CanResumeCheckout decides, this one delivers.
         services.AddScoped<ResumeLiqPayCheckoutHandler>();
+        services.AddScoped<ResumeMonobankCheckoutHandler>();
 
         services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
         services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();

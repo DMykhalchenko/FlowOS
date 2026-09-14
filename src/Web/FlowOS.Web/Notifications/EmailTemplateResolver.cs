@@ -20,6 +20,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
     // Every other key resolves exactly as before: no entry here, no substitution attempted.
     private static readonly Dictionary<string, string[]> RequiredParameters = new(StringComparer.Ordinal)
     {
+        // #5599 — the Required Content Contract (AGENTS.md → notification-pipeline-blueprint.md): event
+        // identity, delivery address, and a deep link. TargetRoute is not here — it is consumed directly by
+        // NotificationTarget.Resolve, never substituted into body text (same reason the host legs below
+        // never list it).
+        ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
         ["booking.host_notified"] = ["Name", "ClassName"],
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],

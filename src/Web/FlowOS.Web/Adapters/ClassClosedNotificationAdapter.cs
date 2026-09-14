@@ -53,6 +53,11 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
             return;
 
         var request = sp.GetRequiredService<RequestNotificationHandler>();
+        // #5599 — the destination this notification always had and never carried: the trust step
+        // it exists to route the reader into (page-canon's whole reason for a per-notification link,
+        // AGENTS.md → Required Content Contract). Not a placeholder substituted into body text (this
+        // key has no `.Body.Templated`), so it lives only in Parameters for NotificationTarget.Resolve.
+        var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = $"/me/close/{occurrenceId}" };
 
         foreach (var actorId in recipients)
         {
@@ -69,7 +74,8 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
                         NotificationChannel.Email,
                         "attendance.class.closed",
                         $"actor:{actorId}",
-                        occurrenceId.ToString()),
+                        occurrenceId.ToString(),
+                        parameters),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

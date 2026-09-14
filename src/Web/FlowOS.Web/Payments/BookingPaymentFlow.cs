@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Web.Payments;
@@ -35,25 +36,76 @@ public enum BookingPayUnavailableReason
     // The owner chose no online payment. Not a problem, and nothing should nag about it.
     PolicyOff,
 
-    // No online provider connected. The owner has not set payments up; the booking page behaving as a
-    // plain booking is the honest result.
+    // No online provider connected. For a FREE class this is simply an unconfigured studio, and the
+    // booking page behaving as a plain booking is the honest result — nothing to tell anyone. For a
+    // PRICED one it is #5571's blind spot: everything else the owner configured may be correct, and the
+    // owner in DEC-094 rule 2's sense can be a practitioner leasing the hall, not the studio being asked —
+    // so `OwnerShouldBeTold` also fires here when `Priced` is true.
     NoProvider,
 
-    // The blind spot: everything the owner configured IS correct, and the class is free, so there is
-    // nothing to charge. Only this case warrants telling them, and only where they can act on it.
+    // The blind spot #2981 closed first: everything the owner configured IS correct, and the class is
+    // free, so there is nothing to charge. Always told, regardless of `Priced` (which is always false
+    // here by construction — see `Describe`).
     ClassNotPriced,
 }
 
-public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, BookingPayUnavailableReason Reason)
+public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, BookingPayUnavailableReason Reason, bool Priced)
 {
-    // True only when the owner has done everything payment-related correctly and the class price is what
-    // stops the charge. This is the one combination worth surfacing on an OWNER surface — the student's
-    // page stays exactly as it is, because from a student's side a free class is simply free.
-    public bool OwnerShouldBeTold => Reason == BookingPayUnavailableReason.ClassNotPriced;
+    // #5571 — widened from `Reason == ClassNotPriced` alone. A priced class whose owner has no rail
+    // (`NoProvider`) is the SAME blind spot #2981 closed for an unpriced one: everything the owner
+    // configured (policy, provider) may be exactly what they intended, or it may be that THIS class's
+    // owner — which DEC-094 rule 2 can now resolve to a practitioner leasing the hall, not the studio
+    // asking the question — simply never connected a rail of their own. Either way, a priced class that
+    // silently collapses to pay-at-studio is indistinguishable from "I chose this", and only telling the
+    // owner when the price is zero left the practitioner-owned case untold. `PolicyOff` still never
+    // qualifies: that is the owner's own explicit choice, reported ahead of both other reasons in
+    // `Describe` below, and there is nothing to explain about a class the owner deliberately priced with
+    // no rail attached to charge it.
+    public bool OwnerShouldBeTold =>
+        Reason == BookingPayUnavailableReason.ClassNotPriced
+        || (Reason == BookingPayUnavailableReason.NoProvider && Priced);
 }
+
+// #5569 — WHICH DOORS CHARGE. Five call sites in `src/Web` reach `CreateBookingCommand`, and the answer
+// used to be inferable only by opening each file and noticing whether a checkout appeared anywhere in it.
+// It is written here, once, because the failure it prevents is silent: a door that does not consult the
+// policy looks exactly like a door that consulted it and found nothing owed.
+//
+// Every FlowOS door is book-then-pay — the seat is reserved first and the money follows — so a `Required`
+// policy can never mean "refuse the booking". It means "this booking must be ROUTED to a checkout", which
+// only a door with a surface to route to can do:
+//
+//   CHARGES — `BookingPage.razor` (the public storefront) and `EventDetailClient.RegisterAsync` (the
+//   in-app door: /calendar, /me/event/{id}, /me/feed). Both resolve the flow through the resolver below,
+//   both honour `PayNow`, and both treat `OnlineRequired` as prepay whatever the student picked. #5569
+//   is the issue where the second one stopped merely accepting the pay-timing argument and started
+//   reading it.
+//
+//   DOES NOT CHARGE, and cannot — `TelegramBookingAdapter` (the bot has no checkout surface) and
+//   `PublicBookingEndpoints`' POST /public/{slug}/book/{slotId} (a JSON API, nothing to redirect). A
+//   booking made through either follows the same book-then-pay path and leaves a debt the studio collects
+//   like any other. That is a REAL residual gap under `Required`, not a designed exemption: it is the
+//   unreleased-unpaid-hold problem, #2951 / #5566, and it is theirs rather than this file's.
+//
+//   DOES NOT CHARGE, by design — `BookingAdminClient` and `BookingEndpoints`' POST /bookings (a host or
+//   admin recording a booking for a named client, at the studio's own desk: the money question is already
+//   settled off-screen), and `RescheduleClient` (a MOVE, not a new sale — the money rides the original
+//   order and a second charge is exactly what ADR-0017 / #3443 exist to prevent). The seeding scenarios
+//   under `FlowOS.Web.Seeding` are fixtures, not doors.
 
 public static class BookingPaymentFlowResolver
 {
+    // #5581 — the single home for "can any connected rail actually charge", asked identically by
+    // BookingPage.razor, EventDetailClient.ResolvePayFlowAsync, and CreateSlotPage.razor. It used to be
+    // a copy of this same lambda at each call site, each with its own comment promising to stay in sync
+    // with the others — and one of the three (CreateSlotPage, LiqPay-only) silently fell behind when
+    // Monobank was wired in at #5014. A duplicated rule with a warning comment is still a duplicated rule.
+    public static bool AnyConnectedRailCanCharge(IEnumerable<PaymentProviderConnectionDto> connections) =>
+        connections.Any(c =>
+            c.Status == "Connected"
+            && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
+            && provider.IsOnline());
+
     // Online is only offered when the class is priced AND the studio has an online provider connected —
     // otherwise there is nothing to charge with, so any policy collapses to pay-at-studio. A free class
     // (priced == false) never charges, whatever the policy.
@@ -66,16 +118,16 @@ public static class BookingPaymentFlowResolver
     public static BookingPaymentFlowResult Describe(PaymentTimingPolicy policy, bool priced, bool providerConnected)
     {
         if (policy == PaymentTimingPolicy.Off)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.PolicyOff);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.PolicyOff, priced);
 
         if (!providerConnected)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.NoProvider);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.NoProvider, priced);
 
         if (!priced)
-            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.ClassNotPriced);
+            return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.ClassNotPriced, priced);
 
         return policy == PaymentTimingPolicy.Required
-            ? new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None)
-            : new(BookingPayFlow.Choice, BookingPayUnavailableReason.None);
+            ? new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None, priced)
+            : new(BookingPayFlow.Choice, BookingPayUnavailableReason.None, priced);
     }
 }
