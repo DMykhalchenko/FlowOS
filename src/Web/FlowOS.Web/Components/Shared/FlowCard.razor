@@ -189,7 +189,7 @@
     // #3334 — a living-stream row never wears the past-mark (§6c is timeline-facet only): the drum whose
     // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
     // out. Only the mark is gated; the row's own time (fc-rtime/fc-rwhen) still says when.
-    private bool _showPastMark => _isPast && !Stream;
+    private bool _showPastMark => _isPast && !Stream && Item.ShowPastMark;
 
     private string _cardClass =>
         (BeltManaged

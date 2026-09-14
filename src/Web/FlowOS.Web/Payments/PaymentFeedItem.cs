@@ -13,7 +13,7 @@ namespace FlowOS.Web.Payments;
 public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
 {
     Guid IFeedItem.Id => Payment.Id;
-    string IFeedItem.Title => Payment.Description;
+    string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Payment.Description);
     DateTimeOffset IFeedItem.FeedTime => Payment.CreatedAt;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
@@ -28,6 +28,10 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     // #4046 / DEC-081 — StudioName carries the payment's STATE, not a name; the accent letter must fall
     // through to the essence instead of spelling the status.
     bool IEventFeedItem.StudioNameIsEntityName => false;
+
+    // #5626 — EndUtc above is always in the past once a payment exists (CompletedAt/FailedAt/CreatedAt);
+    // the past mark («Відбулося») would otherwise stack under StudioName's own status word for every row.
+    bool IEventFeedItem.ShowPastMark => false;
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

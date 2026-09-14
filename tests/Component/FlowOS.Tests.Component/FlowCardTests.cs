@@ -321,6 +321,38 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-past-label"));
     }
 
+    // #5626 — a payment/debt/credit row's EndUtc is always in the past by construction (it is a
+    // financial record's own completion/creation instant, not a class occurrence), and its status word
+    // already lives in the eyebrow (StudioName). ShowPastMark=false is how the payment family opts out
+    // of a mark meant for "did this happen", a question such a row never asks.
+    [Fact]
+    public void FlowCard_PastPaymentLikeItem_WithShowPastMarkFalse_ShowsNoPastMark_EvenThoughItIsPast()
+    {
+        var item = MakePaymentLikeItem(endUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        // Still "past" for time-display purposes (relative day etc.) — only the mark itself is withheld.
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    // The control: a payment-like item that still HAS ShowPastMark=true (the interface default, so a
+    // fourth implementer that forgets to override it behaves like every existing schedule row, not
+    // silently like the payment family).
+    [Fact]
+    public void FlowCard_PastPaymentLikeItem_DefaultShowPastMark_StillShowsThePastMark()
+    {
+        var item = MakePaymentLikeItem(endUtc: DateTimeOffset.UtcNow.AddHours(-3), showPastMark: true);
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+    }
+
     // ── The scoped past marks (#3110, canon §6c) ────────────────────────────
 
     [Fact]
@@ -642,6 +674,33 @@ public sealed class FlowCardTests : FlowOSTestContext
             (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element,
             capacityTotal, capacityBooked, bookingId, "Олена", photoRef,
             viewerMark, runCount);
+
+    // #5626 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/
+    // CreditFeedItem's own shape: a financial record's completion/creation instant, never a class
+    // occurrence's own end time), ShowPastMark overridable so both the override and the default can be
+    // pinned against the same item shape.
+    private static TestPaymentLikeItem MakePaymentLikeItem(DateTimeOffset endUtc, bool showPastMark = false) =>
+        new(Guid.NewGuid(), "Оплачено", endUtc, showPastMark);
+
+    private sealed record TestPaymentLikeItem(Guid Id, string StudioNameValue, DateTimeOffset EndUtcValue, bool ShowPastMarkValue)
+        : IEventFeedItem
+    {
+        string IFeedItem.Title => "Йога-фло";
+        DateTimeOffset IFeedItem.FeedTime => EndUtcValue;
+        string? IFeedItem.AccentElement => null;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
+        DateTimeOffset IEventFeedItem.StartUtc => EndUtcValue;
+        DateTimeOffset IEventFeedItem.EndUtc => EndUtcValue;
+        string? IEventFeedItem.InstructorName => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.StudioPhotoUrl => null;
+        string IEventFeedItem.StudioName => StudioNameValue;
+        string? IEventFeedItem.Location => null;
+        int IEventFeedItem.CapacityTotal => 0;
+        int? IEventFeedItem.CapacityBooked => null;
+        Guid? IEventFeedItem.BookingId => null;
+        bool IEventFeedItem.ShowPastMark => ShowPastMarkValue;
+    }
 
     private sealed record TestEventItem(
         Guid Id, string Title,

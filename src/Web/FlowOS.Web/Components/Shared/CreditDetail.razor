@@ -19,7 +19,7 @@
     <header class="cd-hero">
         <div class="cd-hero-ctx">@(Credit.Credit.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
         <h1 class="cd-hero-title">@Money.FromKopecks(-Credit.Credit.OutstandingKopecks).ToDisplay()</h1>
-        <div class="cd-hero-sub">@Credit.Credit.Description</div>
+        <div class="cd-hero-sub">@PaymentDescriptionFormatter.Localize(Credit.Credit.Description)</div>
     </header>
 
     <div class="cd-rows">

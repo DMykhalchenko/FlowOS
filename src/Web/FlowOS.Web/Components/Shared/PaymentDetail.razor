@@ -24,7 +24,7 @@
     <header class="pd-hero">
         <div class="pd-hero-ctx">@(Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
         <h1 class="pd-hero-title">@Money.FromKopecks(Payment.Payment.AmountKopecks).ToDisplay()</h1>
-        <div class="pd-hero-sub">@Payment.Payment.Description</div>
+        <div class="pd-hero-sub">@PaymentDescriptionFormatter.Localize(Payment.Payment.Description)</div>
     </header>
 
     @if (IsPending)
