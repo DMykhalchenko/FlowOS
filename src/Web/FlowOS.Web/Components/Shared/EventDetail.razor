@@ -225,7 +225,7 @@
         {
             <div class="ev-banner ev-banner--own" role="status">
                 <FlowIcon Name="schedule" Size="15" />
-                <span>@Localizer["Detail.CancelWindowNotice", (int)(_model?.CancellationWindow.TotalHours ?? 0)]</span>
+                <span>@Localizer["Detail.CancelWindowNotice", (int)_model.CancellationWindow.TotalHours]</span>
             </div>
         }
 
