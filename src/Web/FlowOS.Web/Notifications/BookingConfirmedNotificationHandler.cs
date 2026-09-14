@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Notifications;
 
@@ -22,24 +29,38 @@ namespace FlowOS.Web.Notifications;
 // It lives in the Web layer because Web is the composition root: Booking must not reference
 // Notifications (AGENTS.md), and until the projection layer exists this is where two modules are
 // allowed to meet (#1904).
-public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
+// internal, not public — its constructor takes IStringLocalizer<SharedResource> (#5599), and SharedResource
+// itself is internal (CS0051 otherwise); the same reason EmailTemplateResolver is internal.
+internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
     // #3893 built this for the host-addressed handlers, but the "does this channel have a deliverable
     // binding for this actor" question it asks is not host-specific — reused here rather than copied.
     private readonly HostChannelReachability _reachability;
+    private readonly IScheduleSlotRepository _slots;
+    private readonly IHallRepository _halls;
+    private readonly StudioTime _studioTime;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<BookingConfirmedNotificationHandler> _logger;
 
     public BookingConfirmedNotificationHandler(
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
         HostChannelReachability reachability,
+        IScheduleSlotRepository slots,
+        IHallRepository halls,
+        StudioTime studioTime,
+        IStringLocalizer<SharedResource> localizer,
         ILogger<BookingConfirmedNotificationHandler> logger)
     {
         _requestNotification = requestNotification;
         _clients = clients;
         _reachability = reachability;
+        _slots = slots;
+        _halls = halls;
+        _studioTime = studioTime;
+        _localizer = localizer;
         _logger = logger;
     }
 
@@ -57,8 +78,29 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             ?? throw new InvalidOperationException("outbox.booking_created_unreadable");
 
         var tenantId = new TenantId(payload.TenantId.Value);
-        var channels = await ReachableChannelsAsync(tenantId, new ClientId(payload.ClientId.Value), cancellationToken)
+        var clientId = new ClientId(payload.ClientId.Value);
+        var client = await _clients.FindAsync(clientId, tenantId, cancellationToken).ConfigureAwait(false);
+        var channels = await ReachableChannelsAsync(tenantId, client, cancellationToken).ConfigureAwait(false);
+
+        // #5599 — event identity + the destination, resolved here where the aggregate that names them is
+        // still in hand (AGENTS.md → Required Content Contract: what happened, where it goes). Either read
+        // can come back null/missing (a slot deleted since, a venue-less "Online" class); the resolvers
+        // degrade to the parameter-free static text rather than leak a raw placeholder — the same rule
+        // BookingHostNotifiedNotificationHandler already relies on.
+        var slot = await _slots.FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
             .ConfigureAwait(false);
+        var sharedParameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = "/me/feed" };
+        if (!string.IsNullOrWhiteSpace(slot?.Title))
+            sharedParameters["ClassName"] = slot.Title;
+        // #5599 — the studio's own local time, not the raw UTC instant: a class stored at 17:00Z reads as
+        // 19:00/20:00 in Kyiv (StudioTime is the fix #3058/#945 already put in place for this exact class
+        // of bug — WaitlistPromotedNotificationHandler.cs predates it and still gets this wrong; new code
+        // must not repeat that).
+        if (slot is not null)
+            sharedParameters["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+        var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
+        if (where is not null)
+            sharedParameters["Where"] = where;
 
         // Delivery is at-least-once, so this handler WILL sometimes see the same event twice — a
         // crash between the send and the stamp is enough. Idempotency is not added here: it already
@@ -71,6 +113,24 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // bot configured) must not prevent the other (Email) from being requested at all.
         foreach (var channel in channels)
         {
+            // #5599 — "where it landed" is channel-specific, so it is added per iteration rather than once:
+            // Email gets the literal address it is about to be sent to (the same fact this page's delivery
+            // caption reads back later, #3672's family), Telegram gets its own localized channel name — no
+            // stable per-user Telegram "address" string exists cheaply enough to show one.
+            var parameters = new Dictionary<string, string>(sharedParameters);
+            string? deliveredTo;
+            if (channel == NotificationChannel.Email)
+            {
+                deliveredTo = client is { IsErased: false } ? client.Email : null;
+            }
+            else
+            {
+                using var culture = NotificationCulture.Render();
+                deliveredTo = _localizer["Notifications.Channel.Telegram"].Value;
+            }
+            if (!string.IsNullOrWhiteSpace(deliveredTo))
+                parameters["DeliveredTo"] = deliveredTo;
+
             try
             {
                 await _requestNotification.HandleAsync(
@@ -79,7 +139,8 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
                         channel,
                         "booking.confirmed",
                         $"client:{payload.ClientId.Value}",
-                        payload.BookingId.Value.ToString()),
+                        payload.BookingId.Value.ToString(),
+                        parameters),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -112,13 +173,32 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     // own doc). So an unlinked client has no actor id to check a binding for, and Telegram is skipped
     // rather than requested against nobody.
     private async Task<IReadOnlyList<NotificationChannel>> ReachableChannelsAsync(
-        TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        TenantId tenantId, Client? client, CancellationToken cancellationToken)
     {
-        var client = await _clients.FindAsync(clientId, tenantId, cancellationToken).ConfigureAwait(false);
-
         return client?.LinkedActorId is { } actorId
             ? await _reachability.FilterAsync(Channels, tenantId, actorId, cancellationToken).ConfigureAwait(false)
             : [NotificationChannel.Email];
+    }
+
+    // #5599 — the display place text: the hall's name when the slot has one, the localized "Online" label
+    // for a venue-less class (the same fallback ScheduleSlot.Create bakes into its own domain events at
+    // creation time, ScheduleSlot.cs:260 — this handler cannot read that string back off the entity, so it
+    // re-derives the same rule from the same field rather than inventing a second one). Rendered inside a
+    // NotificationCulture scope: this is a resx lookup built at REQUEST time, before the letter's own
+    // dispatch-time culture scope exists (NotificationCulture's own doc — same reasoning as the "When"
+    // date format above, just for a translated string instead of a number).
+    private async Task<string?> ResolveWhereAsync(ScheduleSlot? slot, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        if (slot is null)
+            return null;
+        if (slot.HallId is not { } hallId)
+        {
+            using var culture = NotificationCulture.Render();
+            return _localizer["Notifications.Where.Online"].Value;
+        }
+
+        var hall = await _halls.FindAsync(hallId, tenantId, cancellationToken).ConfigureAwait(false);
+        return hall?.Name;
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
