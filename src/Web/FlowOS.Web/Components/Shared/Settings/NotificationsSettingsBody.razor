@@ -39,7 +39,9 @@ else
        of leaving it implied — the personal-scope twin of TenantDefaults.Title ("Studio defaults") above.
        Renders for every audience (student/practitioner/host), not only when the tenant-defaults body is
        present, since this body's own scope is worth naming regardless of what precedes it. *@
-    <div class="ns-cat">@Shared["Notifications.Personal.Title"]</div>
+    @* #5603 — the mockup has always shown this, the FIRST category eyebrow, with no top padding (nothing
+       above it to separate from); the component never implemented that override. *@
+    <div class="ns-cat ns-cat-first">@Shared["Notifications.Personal.Title"]</div>
 
     @* #2570 — WHERE a notification goes, above WHICH notifications you get. This row is the only way to
        connect Telegram from inside the product; until it existed, the delivery path had no recipient and
@@ -109,47 +111,41 @@ else
 
         @* #3858 — three states again, same shape as the Telegram row above: the corrected link-code
            mechanism (docs/architecture/messenger-identity-binding.md) mints an m.me deep link instead
-           of #3708's retired OAuth redirect. *@
-        <AssistRow Icon="bell"
-                   Title="@Shared["Notifications.Messenger.Title"].Value"
-                   Detail="@MessengerDetail">
-            <Trailing>
-                @if (_messenger?.IsConnected == true)
-                {
-                    @if (_messengerDisconnecting)
+           of #3708's retired OAuth redirect.
+           #5603 — a Messenger binding is inherently a studio Page/IG connection; there is no host-addressed
+           Messenger delivery path, so a pure-staff person (resolved tenant with no CRM client relationship
+           of their own) has nothing this row could ever offer them and it does not render for them at all. *@
+        @if (_showMessengerRow)
+        {
+            <AssistRow Icon="bell"
+                       Title="@Shared["Notifications.Messenger.Title"].Value"
+                       Detail="@MessengerDetail">
+                <Trailing>
+                    @if (_messenger?.IsConnected == true)
                     {
-                        <button class="ns-row-action destructive" disabled="@_messengerBusy" @onclick="DisconnectMessengerAsync">
-                            @Shared["Notifications.Messenger.ConfirmDisconnect"]
-                        </button>
+                        @if (_messengerDisconnecting)
+                        {
+                            <button class="ns-row-action destructive" disabled="@_messengerBusy" @onclick="DisconnectMessengerAsync">
+                                @Shared["Notifications.Messenger.ConfirmDisconnect"]
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="ns-row-action" @onclick="() => _messengerDisconnecting = true">
+                                @Shared["Notifications.Messenger.Disconnect"]
+                            </button>
+                        }
                     }
-                    else
+                    else if (_messenger?.DeepLink is { } messengerLink)
                     {
-                        <button class="ns-row-action" @onclick="() => _messengerDisconnecting = true">
-                            @Shared["Notifications.Messenger.Disconnect"]
-                        </button>
+                        <a class="ns-row-action" href="@messengerLink" target="_blank" rel="noopener">
+                            @Shared["Notifications.Messenger.Connect"]
+                        </a>
                     }
-                }
-                else if (_messenger?.DeepLink is { } messengerLink)
-                {
-                    <a class="ns-row-action" href="@messengerLink" target="_blank" rel="noopener">
-                        @Shared["Notifications.Messenger.Connect"]
-                    </a>
-                }
-            </Trailing>
-        </AssistRow>
+                </Trailing>
+            </AssistRow>
+        }
 
-        @* #2677 — THE OTHER PLACE A NOTIFICATION CAN GO, and until #1967 there was no such place.
-           Email is the channel that takes a PERSON's own address, reaching a teacher or a host with no
-           setup at all. (Telegram ALSO reaches staff, via an actor-keyed binding — #2671 fixed the old
-           `client:<guid>`-only restriction; see TelegramNotificationDispatchWorker.ResolveActorAsync — but
-           that still requires the person to have connected Telegram via the row above, which Email does not.)
-           It has no «connect» action and never will: nothing to bind, nothing to authorise. The address is
-           the one they signed in with. So the row states where mail goes, and that is the whole of it — a
-           row with no action is not an unfinished row when there is no action to take. *@
-        <AssistRow Icon="mail"
-                   Static="true"
-                   Title="@Shared["Notifications.Email.Title"].Value"
-                   Detail="@_email" />
     </div>
 }
 
@@ -200,11 +196,11 @@ else
                 var connected = IsChannelConnected(type.Channel);
                 <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type)">
                     <Trailing>
-                        @if (!classification.IsOptOutable)
-                        {
-                            <span class="ns-alwayson">@Shared["Notifications.AlwaysOn"]</span>
-                        }
-                        else
+                        @* #5603 — a Transactional row renders no trailing indicator at all: the category
+                           header above ("Транзакційні · завжди увімкнено") already states "always on" for
+                           the whole section, and repeating it per-row (the section's only row today) added
+                           no information. *@
+                        @if (classification.IsOptOutable)
                         {
                             <FlowCheckbox Value="@GetEnabled(type.Key)"
                                           Disabled="@(_saving.Contains(type.Key) || !connected)"
@@ -312,6 +308,12 @@ else
     private bool _messengerDisconnecting;
     private bool _messengerBusy;
 
+    // #5603 — a resolved tenant with no CRM client relationship of the reader's own: a teacher/host reading
+    // about THEIR events, not a studio's clients. Drives the Telegram copy's connected/connectable framing
+    // and whether the Messenger row (which has no host-addressed delivery path at all) renders.
+    private bool _isStaffTenant;
+    private bool _showMessengerRow;
+
     // #2861 — the person's quiet-hours window. Starts as the disabled default; the browser's timezone is
     // captured after first render (OnAfterRenderAsync) so a first save records the real zone.
     private QuietHoursDto _quietHours = QuietHoursDto.Disabled("UTC");
@@ -337,14 +339,24 @@ else
     // yet" talks past — so when one is active, say so instead, without claiming the studio-addressed
     // delivery this binding does not feed (TelegramNotificationDispatchWorker still resolves through the
     // tenant-scoped binding only).
+    //
+    // #5603 — connected/connectable copy branches on _isStaffTenant: a person reached here via a bare staff
+    // tenant claim (no CRM client relationship of their own) is reading about THEIR OWN event notifications,
+    // not a studio's client-facing booking/waitlist updates, so the sentence names that instead. The
+    // unavailable/no-studio branches are unchanged — they name the studio or its absence, not who the
+    // notifications are for, so they read correctly for either audience.
     private string TelegramDetail => _tenantId == Guid.Empty
         ? (_platformTelegramConnected
             ? Shared["Notifications.Telegram.PlatformConnectedNoStudio"].Value
             : Shared["Notifications.Telegram.NoStudio"].Value)
         : _telegram switch
         {
-            { IsConnected: true } => Shared["Notifications.Telegram.Connected"].Value,
-            { DeepLink: not null } => Shared["Notifications.Telegram.NotConnected"].Value,
+            { IsConnected: true } => Shared[_isStaffTenant
+                ? "Notifications.Telegram.ConnectedStaff"
+                : "Notifications.Telegram.Connected"].Value,
+            { DeepLink: not null } => Shared[_isStaffTenant
+                ? "Notifications.Telegram.NotConnectedStaff"
+                : "Notifications.Telegram.NotConnected"].Value,
             _ => string.IsNullOrEmpty(_studioName)
                 ? Shared["Notifications.Telegram.Unavailable"].Value
                 : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value,
@@ -482,6 +494,14 @@ else
             _studioName = tenantName;
         }
 
+        // #5603 — a resolved tenant with no CRM client hit is a bare staff claim (teacher/host), not a
+        // client relationship. Drives the Telegram copy's framing and whether the Messenger row renders.
+        // Messenger is hidden only for a PURE-staff person: someone genuinely nobody's client at all
+        // (_tenantId still Guid.Empty here) keeps the existing #3868 "no studio" honest state — hiding the
+        // row for them would be a different, unrelated regression, not what this fix is about.
+        _isStaffTenant = _tenantId != Guid.Empty && studios.Count == 0;
+        _showMessengerRow = !_isStaffTenant;
+
         // Where a notification would go, resolved before we talk about which ones you want. Only asked when
         // a real tenant was just resolved above (from the CRM lookup, or a staff tenant claim) — there is
         // nothing tenant-specific to say about delivery for a person who is nobody's client (#3868).
@@ -491,7 +511,12 @@ else
 
             // #3708 — the second delivery row. #3854 removed the OAuth callback that used to redirect here
             // with `?messenger=error`, so there is no longer a result to read off the query string.
-            _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+            // #5603 — only fetched when the row can actually render (studios.Count > 0); a pure-staff
+            // person has nothing this row could ever show.
+            if (_showMessengerRow)
+            {
+                _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+            }
         }
         else
         {
