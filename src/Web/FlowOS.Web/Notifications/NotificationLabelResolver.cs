@@ -29,6 +29,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
+            // #5624 — the studio-side counterpart: a class that ended but was never closed.
+            ["attendance.occurrence_needs_closing"] = "Notifications.Type.OccurrenceNeedsClosing",
+            ["attendance.occurrence_needs_closing_escalation"] = "Notifications.Type.OccurrenceNeedsClosingEscalation",
+
             // #5623 — the upcoming-class reminder (24h/2h before start), registered with the handler that
             // dispatches it, same reason every entry here is: an unmapped key degrades silently to the
             // generic title.

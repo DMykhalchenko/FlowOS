@@ -74,6 +74,11 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
+        // #5624 — close the class before OccurrenceTimeoutService resolves it silently: a duty with a
+        // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
+        ["attendance.occurrence_needs_closing"] = EmailLetterMood.Queue,
+        ["attendance.occurrence_needs_closing_escalation"] = EmailLetterMood.Queue,
+
         // #5625 — an abandoned online checkout: a duty with a clock the seat itself imposes (held until
         // the class starts, never released automatically by this reminder).
         ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,

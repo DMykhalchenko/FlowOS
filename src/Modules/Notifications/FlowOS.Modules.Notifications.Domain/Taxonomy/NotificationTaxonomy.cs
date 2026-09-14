@@ -72,6 +72,13 @@ public static class NotificationTaxonomy
         // (opt-out-able) at Normal urgency — quiet hours may defer it and a digest may batch it.
         ["attendance.class.closed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5624 — a class that ended but was never closed reminds the teacher (2h), then teacher+host
+        // (24h, escalation) before OccurrenceTimeoutService silently resolves it. A prompt to act, not a
+        // receipt of the recipient's own action, so Operational (opt-out-able) — same reasoning as
+        // attendance.class.closed above, whose reflection prompt this is the studio-side counterpart to.
+        ["attendance.occurrence_needs_closing"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["attendance.occurrence_needs_closing_escalation"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #3883 — the GDPR request notifications, all six Transactional/Normal.
         //
         // TRANSACTIONAL IS "NON-NEGOTIABLE", not merely "a receipt of your own action" — the subject half

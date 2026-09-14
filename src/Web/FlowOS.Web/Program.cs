@@ -370,6 +370,13 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
+// #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
+// then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/
+// RequestNotificationHandler are already registered above/below respectively.
+builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
+    "attendance-unclosed-occurrence-reminder",
+    FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
 // #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
 // 24h and 2h before it starts. Same shape as the sweeper/service pair above.
 builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
