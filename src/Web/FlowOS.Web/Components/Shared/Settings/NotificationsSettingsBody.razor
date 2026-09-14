@@ -9,7 +9,6 @@
    #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
 
 @using System.Globalization
-@using System.Security.Claims
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
@@ -284,12 +283,6 @@ else
     // name it WITH. Only populated for the CRM-resolved (client) path; a staff tenant claim carries no name.
     private string? _studioName;
 
-    // #2677 — the address email is delivered to. It is the one they signed in with: ASP.NET Identity puts the
-    // email in the name claim, and EmailNotificationDispatchWorker resolves an `actor:` ref through exactly
-    // this user record. So the row shows the address the sender will actually write to, not a second copy of
-    // it kept somewhere else and free to drift.
-    private string _email = string.Empty;
-
     private TelegramConnectionDto? _telegram;
     private bool _disconnecting;
     private bool _busy;
@@ -473,7 +466,6 @@ else
         _ = Guid.TryParse(tenantValue, out _tenantId);
 
         _actorId = actorId;
-        _email = state.User.FindFirst(ClaimTypes.Email)?.Value ?? state.User.Identity?.Name ?? string.Empty;
 
         // #3868 — resolve the studios this person is a CRM client of BEFORE asking Telegram/Messenger where a
         // notification would go. A student holds no tenant claim (#2659 above), so _tenantId is Guid.Empty
