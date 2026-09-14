@@ -1771,7 +1771,17 @@
     // release, because the card had no home of its own: /admin/crm/{id} was itself a redirect into the
     // list screen's inspector, so retiring the list would have DELETED the card rather than moved it.
     // ClientDetail is that home, so the screen retires with this change.
-    private void OpenClient(ClientFeedItem item) => _selectedClient = item;
+    //
+    // #5614 — ClearSelection() first, matching every generic-sheet opener (OpenRecordFromClient et al.):
+    // «Записати платіж»/«Надіслати» stay open across an active-group change (RecordPaymentSheet reachable
+    // from ClientDetail's own «Оплата» while _active is still Clients), so a client row click without this
+    // left _recordOpen/_sendOpen dangling true underneath the newly-opened ClientDetail — silently
+    // discarding a half-filled payment form with no warning, and leaving stale state for the next render.
+    private void OpenClient(ClientFeedItem item)
+    {
+        ClearSelection();
+        _selectedClient = item;
+    }
 
     // Editing, inactivating or noting a client changes the row that opened the sheet — reload the cell so
     // the drum tells the truth rather than the state it was opened with.
