@@ -519,8 +519,17 @@ Owner ruling 2026-09-14, #5619.
   people on. `SecuritySettingsBody` owns passkey registration in full; a second ceremony here would be
   the same "second visual language for the same action" the `secure-your-account` spec already declined.
 - **Bottom-anchored means ABOVE the dock, never over it** — the same law as §12/§13. `z-index: 38`, one
-  below `InstallPrompt`'s `39`: not expected to coincide in practice (`InstallPrompt` needs ≥2 in-app
-  navigations before it is even eligible; this banner's entire premise is the earliest possible screen),
-  ordered defensively regardless.
+  below `InstallPrompt`'s `39`: not expected to coincide with `InstallPrompt` in practice (it needs ≥2
+  in-app navigations before it is even eligible; this banner's entire premise is the earliest possible
+  screen), ordered defensively regardless.
+- **`CookieConsent` DOES coincide, on the most common path — caught live, not at design time.** Both
+  banners occupy the identical rectangle; `CookieConsent`'s z-index (40) sits above this one's (38), so
+  a brand-new account's very first screen — consent undecided by definition — rendered the offer
+  correctly and buried it, unreadable, behind the consent notice. The first version of this section
+  reasoned only about `InstallPrompt`'s timing and never considered `CookieConsent` at all. Fixed with
+  the same mechanism `InstallPrompt` already needed: wait for `window.flowosConsent.get().decided`
+  (`wwwroot/js/passkey-prompt.js`, a narrow file that reads `CookieConsent`'s state — it holds none of
+  this component's own) before revealing, re-checking on the `flowos:consent-changed` event. The
+  server-side gate above still resolves first and is unaffected — only the reveal waits.
 - **Wide viewport (`min-width: 768px`) reuses `InstallPrompt`'s #4972 placement change** — quiet corner
   card near the header instead of a page-spanning band, same content, same keys, one CSS breakpoint.

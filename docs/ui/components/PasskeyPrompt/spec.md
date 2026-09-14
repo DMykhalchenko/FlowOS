@@ -34,7 +34,8 @@ not general in-app engagement, so there is no reason to re-evaluate it on every 
 ## When it shows — the gate (`IPasskeyPromptClient.ShouldOfferAsync`)
 
 Both of the following, both server-side, both re-checked on **every** mount (this page is the one the
-account returns to after every sign-in, so "checked once" would mean "checked never again"):
+account returns to after every sign-in, so "checked once" would mean "checked never again") — **plus
+one client-side gate, added after live verification caught the collision it prevents (see below)**:
 
 1. **The account has zero registered passkeys** — `UserManager.GetPasskeysAsync(user).Count == 0`. A
    `NotSupportedException` (passkey support not configured on this deployment) is read as "nothing to
@@ -55,6 +56,24 @@ inventing a mechanism the ruling does not actually call for.
 Shown to Telegram- and social-signed-in accounts too, per the same ruling — condition 1 alone already
 covers this; there is no separate carve-out or exclusion for how the account was created.
 
+**Third gate, client-side: `CookieConsent` must have reached a decided state.** Both are bottom-anchored
+banners occupying the identical rectangle (`left/right/bottom` are byte-for-byte the same CSS, per
+component-canon §0's "one visual family" rule for this surface kind), and `CookieConsent`'s own z-index
+(40) sits above this component's (38, §15) — so on the single most common path this feature exists for
+(a brand-new account's very first screen, where consent is *by definition* still undecided) the offer
+rendered **and was immediately buried, unreadable, behind the consent notice**. This was not reasoned
+through at design time — the spec originally argued only about `InstallPrompt`'s timing (their
+navigation-count gate keeps them from coinciding) and never considered `CookieConsent` at all — and it
+shipped exactly that way once. Caught live (`docs/ui/components/verify` skill, #5619 self-review,
+2026-09-14): a DOM probe showed `section.pp` present and correctly gated the very first time, but the
+screenshot showed only the consent banner — the gap between "the key exists" and "it works" the DoD's
+own rule names. Fixed the same way `InstallPrompt` already had to solve it: `wwwroot/js/passkey-prompt.js`
+exposes `flowosPasskeyPrompt.isConsentDecided()` (reads `window.flowosConsent.get().decided`) and
+`onConsentChanged(dotNetRef)` (subscribes to the `flowos:consent-changed` event `consent.js` dispatches on
+decision); the component checks the former on first render and, if not yet decided, registers the latter
+and reveals itself once the callback fires. The server-side gate (zero passkeys, no active dismissal) is
+still resolved first and does not depend on consent — only the *reveal* waits.
+
 ## Dismissal — server-side, unlike `InstallPrompt`
 
 **«Не зараз»** calls `IPasskeyPromptClient.DismissAsync(userId)`, which sets
@@ -65,10 +84,15 @@ persists it through `UserManager.UpdateAsync`. This is a deliberate divergence f
 from more than one device is the entire reason this feature exists. A client-side-only dismissal would
 re-offer on every new device, which is not "at the next sign-in" — it is "immediately, elsewhere."
 
-No JS, no CSP exception, no first-party JS state file the way `InstallPrompt`/`CookieConsent` need one:
-those two must work on anonymous, potentially static-SSR public pages. This component only ever renders
-inside an authenticated `MainLayout`/`FeedPage` circuit, so it is an ordinary interactive Razor
-component — the dismiss/accept round trip is a normal server call, not a JS interop bridge.
+No JS for the STATE itself — unlike `InstallPrompt`/`CookieConsent`, which must work on anonymous,
+potentially static-SSR public pages and so own a first-party JS file holding their actual dismissal/
+consent state. This component only ever renders inside an authenticated `MainLayout`/`FeedPage` circuit,
+so its dismiss/accept round trip is a normal server call (`IPasskeyPromptClient`), not a JS interop
+bridge — the account IS the state. The one JS file it does carry
+(`wwwroot/js/passkey-prompt.js`) is narrower: it does not hold any of this component's own state, it
+only *reads* `CookieConsent`'s (see the consent-decided gate above) — the smallest surface that could
+answer "has the other banner finished deciding" without this component reaching into `consent.js`'s
+internals directly.
 
 ## Accepting the offer — routes to Security settings, does not duplicate the ceremony
 
@@ -99,7 +123,7 @@ funnel renders bare would be its own second language).
 
 | State | Handling |
 |---|---|
-| initial loading | The gate is awaited in `OnInitializedAsync`; the banner renders nothing until it resolves — no skeleton (a system-surface banner popping in a beat after the feed's own content is the same entrance `InstallPrompt`/`CookieConsent` already use, and a skeleton for a single-line banner would be more layout noise than the thing it guards). |
+| initial loading | The server-side gate is awaited in `OnInitializedAsync`; if it passes, the banner still withholds itself until the client-side consent-decided check resolves (`OnAfterRenderAsync`) — no skeleton for either wait (a system-surface banner popping in a beat after the feed's own content is the same entrance `InstallPrompt`/`CookieConsent` already use, and a skeleton for a single-line banner would be more layout noise than the thing it guards). |
 | mutation pending (dismiss) | The ghost key disables itself for the round trip's duration — sub-second (one indexed `FindByIdAsync` + one `UpdateAsync`), so no separate spinner state; matches `secure-your-account`'s own documented absence of a mutation-pending state on comparably small posts. |
 | mutation success (dismiss) | Banner disappears. |
 | mutation failure (dismiss) | Not surfaced distinctly — the banner simply stays, and the next mount re-evaluates the gate. A failed dismiss here carries none of the risk a failed payment or booking write would; re-showing the same closeable offer is a fully acceptable failure mode. |
