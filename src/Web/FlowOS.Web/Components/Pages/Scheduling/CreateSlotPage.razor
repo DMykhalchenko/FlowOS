@@ -280,17 +280,17 @@
                    affordance (owner ruling) still allows capping a class BELOW its hall's max — never
                    above it — for the smaller-class-in-a-big-room case. *@
                 <FlowFieldRow>
-                    @* Live-verified 2026-09-14: without ".flow-field" this div sat outside FlowFieldRow's
-                       own two-up divider rule (`.flow-field-two ::deep .flow-field/.lf/.dtf` — it only
-                       recognises those three classes), so it got no flex/divider treatment and its
-                       "20" collided visually with Ціна's label on the same line. ".flow-field" hooks it
-                       into the existing rule (and supplies the same padding/bottom-hairline every other
-                       field in this row already carries) instead of inventing a parallel one. *@
+                    @* Owner review (2026-09-14): this was still reading as a "big field" — a label
+                       stacked above a value stacked above a link, matching every other field's height.
+                       It carries ".flow-field" only for FlowFieldRow's two-up divider/flex rule (which
+                       recognises ".flow-field"/".lf"/".dtf" and nothing else — live-verified 2026-09-14
+                       that dropping it collides this block into Ціна's label); everything inside is now
+                       ONE compact line, not a field-shaped stack. *@
                     <div class="cs-capacity flow-field">
-                        <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]</span>
                         @if (_capacityOverrideEditing)
                         {
-                            <input type="number" class="flow-input cs-capacity-input" name="slot-capacity"
+                            <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]:</span>
+                            <input type="number" class="cs-capacity-input" name="slot-capacity"
                                    min="1" max="@SelectedHallCapacity"
                                    @bind="_capacityOverride" @bind:event="oninput" />
                             <button type="button" class="flow-btn-link cs-capacity-link" @onclick="CancelCapacityOverride">
@@ -299,6 +299,7 @@
                         }
                         else
                         {
+                            <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]:</span>
                             <span class="cs-capacity-value">@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
                             <button type="button" class="flow-btn-link cs-capacity-link" @onclick="() => _capacityOverrideEditing = true">
                                 @Localizer["CreateSlot.ChangeCapacity"]

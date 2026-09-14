@@ -137,6 +137,20 @@ public sealed class FlowCreatePanelTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input.flow-create-title-input"));
     }
 
+    // Owner review (2026-09-14) — the pencil is an affordance on an EXISTING name, not a standing
+    // control: it must not appear beside empty/whitespace text (a page composing its title from other
+    // fields, e.g. create-slot's Дисципліна/Викладач, starts with nothing to edit yet).
+    [Fact]
+    public void TitleEditable_True_ButTitleEmpty_RendersNoPencil()
+    {
+        var cut = Render<FlowCreatePanel>(p => p
+            .Add(c => c.Title, string.Empty).Add(c => c.ParentLabel, "Назад").Add(c => c.ParentHref, "/back")
+            .Add(c => c.TitleEditable, true)
+            .Add(c => c.ChildContent, Body));
+
+        Assert.Empty(cut.FindAll("button.flow-create-title-edit"));
+    }
+
     // #5606 — the pencil reveals an inline editor; committing (blur) emits the edited text via
     // OnTitleChanged and reverts to the plain header display.
     [Fact]

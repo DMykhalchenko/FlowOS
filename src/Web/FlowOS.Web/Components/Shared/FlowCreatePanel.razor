@@ -37,9 +37,12 @@
         {
             <h1 class="flow-create-title">
                 @Title
-                @if (TitleEditable)
+                @* Owner review (2026-09-14): the pencil is an affordance on an existing name, not a
+                   standing control — it must not appear beside empty/whitespace text (there is nothing
+                   there to edit yet), and it reads as a quiet inline link, not a bordered icon button. *@
+                @if (TitleEditable && !string.IsNullOrWhiteSpace(Title))
                 {
-                    <button type="button" class="flow-create-title-edit" aria-label="@Shared["Common.Edit"]" @onclick="StartTitleEdit">
+                    <button type="button" class="flow-create-title-edit flow-btn-link" aria-label="@Shared["Common.Edit"]" @onclick="StartTitleEdit">
                         <FlowIcon Name="edit" Size="14" />
                     </button>
                 }

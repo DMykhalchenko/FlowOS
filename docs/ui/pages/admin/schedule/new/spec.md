@@ -198,13 +198,17 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    (owner ruling — a slot may still hold fewer people than its hall, never more).** `CreateSlotModel`
    drops `Capacity` entirely. `EffectiveCapacity` = an optional override (`_capacityOverride`, shown via
    a small "Змінити"/"Change" link that reveals a bounded `<input type="number" max="{hall's capacity}">`)
-   clamped to, or defaulting to, `SelectedHallCapacity`. The two-up row that used to pair a
-   `FlowLineField` Місткість with Ціна now pairs a read-only label+value (+ the override link) with
-   Ціна — visually the same row, no longer two typed fields. Validation order changed: Зал is now
-   checked **before** capacity is derived (capacity has nothing to derive from without a hall), so the
-   Hall-required check moved ahead of the (now-removed) capacity-required check. Server-side commands
-   are unaffected — the Web layer still resolves and passes a plain `int capacity`, only how it derives
-   that number changed (per the issue's own `Cmd Scope` note: no new command expected).
+   clamped to, or defaulting to, `SelectedHallCapacity`. **Rendered as ONE compact line** ("Місткість: 20
+   Змінити"), not a field-shaped label/value/link stack — the first pass still read as "a big field"
+   for a derived default (owner review, 2026-09-14), which the DoD's own "no longer show it as a large
+   field" premise had already named. Still sits in the two-up row `FlowFieldRow` gives Ціна, carrying
+   `.flow-field` only so it participates in that row's divider/flex rule (which only recognises
+   `.flow-field`/`.lf`/`.dtf` — dropping it collided the block into Ціна's label, live-verified
+   2026-09-14). Validation order changed: Зал is now checked **before** capacity is derived (capacity
+   has nothing to derive from without a hall), so the Hall-required check moved ahead of the
+   (now-removed) capacity-required check. Server-side commands are unaffected — the Web layer still
+   resolves and passes a plain `int capacity`, only how it derives that number changed (per the issue's
+   own `Cmd Scope` note: no new command expected).
 4. **"+ Add teacher" folds into the Викладач select itself, on desktop, via `FlowSelect`'s new
    `TrailingAction`** (see `../../../components/FlowSelect/spec.md`) — a pinned row at the foot of the
    listbox, always present (not gated on an empty roster: a host adding a *second* teacher mid-form is
@@ -227,11 +231,18 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    Опис/Обкладинка/series-config, outside the `EditForm`) as a side effect of #2247/#2095 inserting
    later optional fields without reconciling that order. No new ruling: the canon already said where
    it goes. Series and Учасники stay mutually exclusive (`!IsSeries`/`IsSeries`), so nothing collides.
-   **Опис + Обкладинка pair into one compact row** (`.cs-desc-cover-row`, page-local CSS): the cover
-   control shrinks to a fixed 160px tile, Опис shrinks to 2 rows (`FlowTextarea Rows="2"`) and fills
-   the remainder, stacking below the `sm` (640px) breakpoint `.select-row` already collapses at. **Not
-   promoted to a component-canon primitive** — no precedent existed for pairing dissimilar control
-   types (upload + textarea) in one row, and generalising it to every photo+description pairing in the
+   **Опис + Обкладинка pair into one compact row** (`.cs-desc-cover-row`, page-local CSS), **filling
+   the row EQUALLY** (`flex: 1 1 0` on both halves, owner review 2026-09-14 — the first pass gave the
+   cover a fixed 160px and let the textarea flex, which favoured the textarea's width over the photo's);
+   Опис shrinks to 2 rows (`FlowTextarea Rows="2"`), stacking below the `sm` (640px) breakpoint
+   `.select-row` already collapses at. **A same-scope selector cannot reach Опис's own root** — Опис
+   renders as `FlowTextarea`'s scoped `.lfa` div, a CHILD COMPONENT's root rather than plain markup in
+   this page's file, so `.cs-desc-cover-row > :first-child` silently never matched it (flex-grow stayed
+   0, live-verified 2026-09-14 as a 169px/455px split instead of 50/50) — the fix is `::deep .lfa`,
+   the same `::deep` pattern `FlowFieldRow.razor.css` already uses for `.lf`/`.dtf`, and
+   `CreateSlotPageCssGuardTests` now guards the same-scope shape from returning. **Not promoted to a
+   component-canon primitive** — no precedent existed for pairing dissimilar control types (upload +
+   textarea) in one row, and generalising it to every photo+description pairing in the
    product (Venues' hall photo, etc.) is a separate, not-yet-made call.
 
 ## Discrepancies / backlog

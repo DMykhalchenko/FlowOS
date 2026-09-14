@@ -105,8 +105,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         _scheduleClient.ThrowOnCreate = true;
         var cut = RenderPage();
 
-        SetTitle(cut, "Morning Flow");
+        // #5606 — the pencil only renders once Title is non-empty (it is an affordance on an EXISTING
+        // name, not a standing control), so Дисципліна must be picked first to compose a starting title
+        // before SetTitle's own edit can override it.
         SelectDiscipline(cut);
+        SetTitle(cut, "Morning Flow");
         SelectSpace(cut);
         SelectInstructor(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)

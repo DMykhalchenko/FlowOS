@@ -39,19 +39,24 @@
 }
 
 @media (min-width: 640px) {
+    /* Owner review (2026-09-14): Опис and Обкладинка should fill the row EQUALLY on web, not a
+       fixed-160px photo beside a flexed textarea — corrected from the first pass, which favoured the
+       textarea's width over the photo's. */
     .cs-desc-cover-row {
         flex-direction: row;
         align-items: flex-start;
     }
 
-    .cs-desc-cover-row > :first-child {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
+    /* Опис is FlowTextarea's OWN root (.lfa) — a child COMPONENT, not plain markup in this file, so it
+       carries FlowTextarea's scope token rather than this page's. A same-scope selector (`> :first-
+       child`) compiles to require THIS page's scope attribute and silently never matches it — measured
+       live 2026-09-14 (flex-grow stayed 0, width 169px vs the cover's 455px, no equal split at all).
+       `::deep` is exactly FlowFieldRow.razor.css's `::deep .lf`/`.dtf` pattern for the same reason. */
+    .cs-desc-cover-row ::deep .lfa,
     .cs-desc-cover-row .cs-cover-wrap {
-        flex: 0 0 160px;
-        width: 160px;
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
     }
 }
 
@@ -111,17 +116,19 @@
     margin: 0 2px;
 }
 
-/* #5606 — Місткість is read, not typed: a label + the derived number, with a quiet "Змінити" link that
-   reveals a narrow override input capped at the hall's own capacity (see EffectiveCapacity). Also
-   carries ".flow-field" (app.css) so it participates in FlowFieldRow's own two-up divider rule, which
-   only recognises ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and
-   its value ran into Ціна's label on the same line (live-verified 2026-09-14). ".flow-field" already
-   supplies the padding + bottom hairline every other field in this row carries, so this only adds the
-   label/value layout on top of it, not a duplicate padding-top. */
+/* #5606 — Місткість is read, not typed: one compact line ("Місткість: 20 Змінити"), not a field-shaped
+   label/value/link stack — owner review 2026-09-14 called the earlier stacked version still "a big
+   field" for a value that is a derived default in the common case. Carries ".flow-field" (app.css)
+   only so it participates in FlowFieldRow's own two-up divider rule, which only recognises
+   ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and its value ran
+   into Ціна's label on the same line (live-verified 2026-09-14). Vertically centred against that same
+   padding-top rather than stacked under a floating label, so the row's rhythm still lines up with Ціна. */
 .cs-capacity {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 18px;
 }
 
 .cs-capacity-label {
@@ -131,15 +138,25 @@
 }
 
 .cs-capacity-value {
-    font-size: 15px;
+    font-size: 13px;
     color: var(--sumi);
 }
 
 .cs-capacity-link {
-    align-self: flex-start;
     font-size: 12px;
 }
 
 .cs-capacity-input {
-    width: 100%;
+    width: 60px;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    font: 500 13px/1 var(--num, var(--sans));
+    color: var(--sumi);
+    padding: 0 0 2px;
+}
+
+.cs-capacity-input:focus {
+    outline: none;
+    border-bottom-color: var(--take);
 }
