@@ -6,6 +6,7 @@ using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
@@ -81,22 +82,28 @@ public sealed class EditContentPageTests : FlowOSTestContext
     [Fact]
     public void ChangingSlug_ShowsWarning_AndBlocksSaveUntilAcknowledged()
     {
+        // #5611 — Save moved off the page (no more `.flow-form-actions button`) and onto the shell
+        // dock's own Save key, so the "still blocked" assertion reads the dock's own key state via
+        // ShellDockState — same pattern as DockSaveRepaintsTheBodyTests — rather than a page-local CSS
+        // selector.
         _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.Find("input[name='content-slug']").Change("new-slug");
 
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("cf-slug-warn", cut.Markup);
-            Assert.True(cut.Find(".flow-form-actions button").HasAttribute("disabled"));
+            Assert.False(dock.Current!.Keys!.First(k => k.IconName == "save").Enabled);
         });
 
         cut.Find(".cf-slug-warn input[type='checkbox']").Change(true);
 
         cut.WaitForAssertion(() =>
-            Assert.False(cut.Find(".flow-form-actions button").HasAttribute("disabled")));
+            Assert.True(dock.Current!.Keys!.First(k => k.IconName == "save").Enabled));
     }
 
     // #2270 — the SEO preview must actually be wired into the page and reflect the field as committed

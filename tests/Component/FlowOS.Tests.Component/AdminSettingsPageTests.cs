@@ -10,6 +10,7 @@ using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Settings;
 using FlowOS.Web.Components.Pages.Admin.Settings.Telegram;
 using FlowOS.Web.Messenger;
@@ -113,6 +114,34 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=tablist]"));
         Assert.Empty(cut.FindAll(".disc-gate"));
         Assert.Empty(cut.FindAll(".fdrum"));
+    }
+
+    // #5611 — outside the hard gate the disciplines category is an ordinary settings row: no dock, no
+    // page-level Save button, autosave-on-toggle with the quiet #2943 confirmation. Before this fix
+    // AdminDisciplinesSettingsBody kept the Save/Guide/Close dock wired even after the gate cleared.
+    [Fact]
+    public void DeepLink_ActiveDisciplines_OutsideHardGate_TogglingSavesInline_WithNoDock()
+    {
+        var studioClient = new SpyStudioSettingsClient(disciplinesWelcomed: ["Yoga"]);
+        Services.RemoveAll<IStudioSettingsClient>();
+        Services.AddSingleton<IStudioSettingsClient>(studioClient);
+        Services.RemoveAll<IDisciplineTaxonomyReader>();
+        Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
+
+        var cut = RenderPage(activeQuery: "disciplines");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")), Liveness);
+
+        // Not gated (disciplines already welcomed) — the shell dock must not be wired for this category.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.False(dock.ContextActive);
+        Assert.Empty(cut.FindAll(".settings-save-row"));
+
+        cut.Find(".dms-row input[type=checkbox]").Change(false);
+
+        cut.WaitForAssertion(() => Assert.True(studioClient.SetDisciplinesCalled), Liveness);
+        Assert.Contains("flow-inline-message-success", cut.Markup);
+        // Still on the disciplines category — an inline save never navigates away.
+        Assert.Single(cut.FindAll(".dms-row"));
     }
 
     // #1313 — the new «Інтеграції» tab: one group per provider, a health row per capability, and a
@@ -300,6 +329,66 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         }
 
         public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [];
+    }
+
+    // #5611 — one real entry so the ordinary-settings autosave test has a row to toggle.
+    private sealed class OneEntryTaxonomyReader : IDisciplineTaxonomyReader
+    {
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            element = "wood";
+            return true;
+        }
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [new("Yoga", "wood")];
+    }
+
+    // #5611 — a StudioSettingsClient that records whether/what SetDisciplinesWelcomedAsync was called
+    // with, so the autosave test can assert a save actually happened instead of only reading UI state.
+    private sealed class SpyStudioSettingsClient(IReadOnlyList<string> disciplinesWelcomed) : IStudioSettingsClient
+    {
+        private IReadOnlyList<string> _disciplines = disciplinesWelcomed;
+
+        public bool SetDisciplinesCalled { get; private set; }
+        public IReadOnlyList<string>? LastSetDisciplines { get; private set; }
+
+        public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<StudioSettingsDto?>(new StudioSettingsDto(
+                "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<string?>("demo-studio");
+
+        public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(_disciplines);
+
+        public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+        {
+            SetDisciplinesCalled = true;
+            LastSetDisciplines = disciplines;
+            _disciplines = disciplines;
+            return Task.CompletedTask;
+        }
+
+        public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetBillingContactEmailAsync(TenantId tenantId, string? email, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeStudioSettingsClient(IReadOnlyList<string>? disciplinesWelcomed = null) : IStudioSettingsClient
