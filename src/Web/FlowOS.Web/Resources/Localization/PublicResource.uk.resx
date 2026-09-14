@@ -2811,6 +2811,9 @@
     <value>Цю адресу ще не підтверджено.</value>
   </data>
   <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SecuritySettings.EmailConfirmedFull" xml:space="preserve">
     <value>Адресу підтверджено.</value>
   </data>
   <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
@@ -3765,6 +3768,9 @@
     <value>Підтвердити через Telegram</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerifiedFull" xml:space="preserve">
     <value>Номер підтверджено.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">

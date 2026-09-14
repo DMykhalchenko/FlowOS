@@ -99,7 +99,8 @@
 /* The negative top margin below pulls this line up under a FILLED phone row, which is what it was
    written for (#4823). With no number stored the row above renders empty, so label, input, note and
    button collapsed into one heap — reported from staging as «контролы сползлись в кучу» (#5153). The
-   pull-up is therefore conditional on there being something to pull up under. */
+   pull-up is therefore conditional on there being something to pull up under. This now covers only the
+   unconfirmed / no-bot-configured states — the confirmed state is the global .ctxbadge below (#5600). */
 .sec-phone-verify {
     display: flex;
     align-items: center;
@@ -110,15 +111,26 @@
     color: var(--sumi-2);
 }
 
-.sec-phone-verified {
-    color: var(--take-ink);
-}
+/* #5600 — the confirmed state, beside the field label in .sec-phone-head/.sec-email-head rather than as
+   its own full-row sentence below the field. Reuses component-canon §4a's global `.ctxbadge` class
+   (wwwroot/css/app.css, loaded on every page) directly, the same way FlowCreatePanel already does —
+   this is NOT the borrowed-scoped-class trap the .sec-edit comment above warns about, because .ctxbadge
+   lives in the global, unscoped stylesheet rather than another component's `.razor.css`; only a class
+   scoped by Blazor to a *different* component would render unstyled here. .sec-phone-verified/
+   .sec-email-confirmed carry no styling of their own; they are left on the element as state markers
+   only (component tests assert them). */
 
 /* #5408/DEC-126 — the phone field and its "Змінити номер"/"Скасувати" trigger, same row-sharing shape
    as .sec-email-head/.sec-email-toggle above and for the same reason: the action must read as
-   belonging to the phone field, not whatever renders last inside this block. */
+   belonging to the phone field, not whatever renders last inside this block.
+   flex-wrap (#5600) — the row now also carries the .ctxbadge when confirmed, a second non-shrinking
+   sibling next to the toggle button. Without wrap, only the field (min-width:0, flex 1 1 auto) can give
+   up space, so it gets squeezed arbitrarily thin at 390px to make room for both fixed-size siblings.
+   Wrapping instead drops the badge/toggle to their own line under the field, the same "stack under
+   rather than squeeze" fix .sec-email already uses for its submit step below (#5378). */
 .sec-phone-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 10px;
 }
@@ -164,9 +176,13 @@
    belonging to Email, rather than to whatever control happens to render last inside the form (it used
    to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button). No
    ::deep into FlowLineField's own markup needed — the flex row only cares that the field is its first
-   child, not what's inside it. */
+   child, not what's inside it.
+   flex-wrap (#5600) — same reason as .sec-phone-head above: a confirmed address now adds a second
+   non-shrinking sibling (the .ctxbadge) next to the toggle, and this row has already shown the squeeze
+   this guards against — the truncated «s2.student@demo.flow» this file's own comment above records. */
 .sec-email-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 10px;
 }
@@ -201,10 +217,6 @@
     margin: 10px 0 12px;
     font-size: 13px;
     color: var(--sumi-2);
-}
-
-.sec-email-confirmed {
-    color: var(--take-ink);
 }
 
 /* #5325 — passkeys. The explanation belongs to the section rather than to any one row: what a passkey
