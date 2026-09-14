@@ -69,6 +69,15 @@ public sealed class Tenant : IHasDomainEvents
     // moving the date is a one-value edit that keeps the announcement and the behaviour in sync.
     public DateTimeOffset? BookingOpensAtUtc { get; private set; }
 
+    // #5621 — owner ruling (Telegram, 2026-09-14): one value per studio, no per-class-type or per-slot
+    // override. Applies to bookings already made, not only new ones — Booking.Cancel computes its
+    // deadline from the slot's own start time at the moment of cancellation (#3082), so there is no
+    // stored policy snapshot for a changed setting to leave stale. Default 4h — a DELIBERATE behaviour
+    // change from the 24h every one of the four call sites previously hardcoded, not a preserved default.
+    public int CancellationWindowHours { get; private set; } = DefaultCancellationWindowHours;
+
+    public const int DefaultCancellationWindowHours = 4;
+
     // #5499 — the studio's own accounts elsewhere, rendered on `/s/{slug}`. Same shared value object and
     // canon render order as `PractitionerProfile.SocialLinks` (#5514) — a studio's front door and a
     // practitioner's speak the same language for this region. Held in `SocialNetwork`'s own declaration
@@ -271,6 +280,14 @@ public sealed class Tenant : IHasDomainEvents
     public void SetBookingOpensAt(DateTimeOffset? bookingOpensAtUtc)
     {
         BookingOpensAtUtc = bookingOpensAtUtc;
+    }
+
+    public void SetCancellationWindowHours(int hours)
+    {
+        if (hours < 0)
+            throw new InvalidOperationException("tenant.invalid_cancellation_window");
+
+        CancellationWindowHours = hours;
     }
 
     // #5501 — same invariants as PractitionerProfile.AddGalleryItem: no product reason for a studio's

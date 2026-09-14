@@ -224,6 +224,9 @@ internal sealed class ShopAlwaysActiveTenantStatusQuery : ITenantStatusQuery
 
     public Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult(true);
+
+    public Task<int> GetCancellationWindowHoursAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult(4);
 }
 
 internal sealed class ShopAlwaysProEntitlementQuery : IProEntitlementQuery

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,21 +39,21 @@ public interface IBookingAdminClient
     // always passes.
     //
     // Neither value is the operator's to give: the class start is a FACT OF THE SLOT (the system knows it),
-    // and the window is a STUDIO POLICY. So this resolves the start from Scheduling and applies the same
-    // 24h window the Telegram path already uses (TelegramBookingAdapter.DefaultCancellationWindow) rather
-    // than inventing a third convention. That the window is a constant in two places, and not a studio
-    // setting, is recorded as an open question — not multiplied here.
+    // and the window is a STUDIO POLICY. So this resolves the start from Scheduling and reads the window
+    // from the studio's own tenant setting (#5621 — ITenantStatusQuery.GetCancellationWindowHoursAsync),
+    // the same setting the Telegram path reads, rather than a literal repeated per caller.
     // #3082 — the overload that TOOK `classStartUtc` and `cancellationWindow` from its caller is gone, not
     // deprecated. It had no production caller left (only test stubs throwing NotSupportedException), and
     // leaving an unsafe shape available is how the HTTP endpoint came to use it in the first place: the
     // safe path above was written for the admin form and the dangerous one stayed reachable beside it.
     Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
 
-    // #4344 — the window this client passes to CancelBookingCommand, exposed so BookingDetail can withhold
-    // the key when Booking.Cancel would refuse it, by asking this value rather than re-typing 24h. That the
-    // AGGREGATE owns the deadline (#2536, above) is why the operator no longer TYPES it — it was never a
-    // reason for the sheet to offer the key regardless of it.
-    TimeSpan CancellationWindow { get; }
+    // #4344/#5621 — the window this client passes to CancelBookingCommand, exposed so BookingDetail can
+    // withhold the key when Booking.Cancel would refuse it, by asking this value rather than re-typing a
+    // literal. That the AGGREGATE owns the deadline (#2536, above) is why the operator no longer TYPES
+    // it — it was never a reason for the sheet to offer the key regardless of it. Now the studio's own
+    // setting (#5621), not a shared constant, so it is asked per tenant rather than read as a property.
+    Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
@@ -174,12 +175,16 @@ public sealed class BookingAdminClient : IBookingAdminClient
             .ToList();
     }
 
-    // The studio's cancellation window. The same 24h the Telegram path uses — one convention, not a third.
-    // It belongs in studio settings; that it is a constant repeated in two places is an OPEN QUESTION
-    // (#2536), recorded rather than multiplied.
-    private static readonly TimeSpan DefaultCancellationWindow = TimeSpan.FromHours(24);
-
-    public TimeSpan CancellationWindow => DefaultCancellationWindow;
+    // #5621 — the studio's own cancellation-window setting, replacing the 24h constant the Telegram path
+    // used to share with this client (one repeated literal, not a studio setting, was the OPEN QUESTION
+    // #2536 recorded rather than multiplied).
+    public async Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var hours = await scope.ServiceProvider.GetRequiredService<ITenantStatusQuery>()
+            .GetCancellationWindowHoursAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return TimeSpan.FromHours(hours);
+    }
 
     public async Task<BookingDto> CancelBookingWithReasonAsync(
         TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
@@ -202,8 +207,11 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var slot = slots.FirstOrDefault()
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
+        var cancellationWindowHours = await sp.GetRequiredService<ITenantStatusQuery>()
+            .GetCancellationWindowHoursAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
         return await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
-            new CancelBookingCommand(tenantId, new BookingId(bookingId), slot.StartUtc, DefaultCancellationWindow, reasonCode),
+            new CancelBookingCommand(tenantId, new BookingId(bookingId), slot.StartUtc, TimeSpan.FromHours(cancellationWindowHours), reasonCode),
             cancellationToken).ConfigureAwait(false);
     }
 

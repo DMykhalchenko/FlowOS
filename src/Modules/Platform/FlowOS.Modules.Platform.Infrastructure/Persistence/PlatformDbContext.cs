@@ -197,6 +197,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(t => t.Telephone).HasColumnName("telephone").HasMaxLength(50);
             b.Property(t => t.GoogleBusinessProfileUrl).HasColumnName("google_business_profile_url").HasMaxLength(2048);
             b.Property(t => t.BookingOpensAtUtc).HasColumnName("booking_opens_at_utc");
+            // #5621 — .HasDefaultValue() alone makes EF Core treat this as store-generated-on-add: when
+            // the CLR value equals the type's default (0), EF omits the column from the INSERT and lets
+            // the SQL default (4) apply — silently turning a deliberate SetCancellationWindowHours(0)
+            // (cancellable right up to class start) into 4 on every insert (caught live by
+            // TenantCancellationWindowPersistenceTests.ZeroWindow_RoundTrips). .ValueGeneratedNever()
+            // overrides that: EF always sends the entity's actual value, and the SQL default (still set by
+            // the migration) only ever applies to a row nothing but raw SQL inserted.
+            b.Property(t => t.CancellationWindowHours).HasColumnName("cancellation_window_hours")
+             .HasDefaultValue(Tenant.DefaultCancellationWindowHours)
+             .ValueGeneratedNever();
             // #4086 — the studio's brand mark. A media KEY, not a URL, for the same reason as
             // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row
             // survives the storage moving. Same 512 length for the same opaque-key shape.

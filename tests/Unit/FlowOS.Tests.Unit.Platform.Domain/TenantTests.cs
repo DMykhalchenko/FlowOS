@@ -303,6 +303,47 @@ public sealed class TenantTests
         Assert.True(tenant.IsBookingOpen(Now));
     }
 
+    // #5621 — owner ruling (Telegram, 2026-09-14): default 4h, a deliberate change from the previously
+    // hardcoded 24h every booking-cancellation caller used to repeat.
+    [Fact]
+    public void CancellationWindowHours_DefaultsToFourHours()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        Assert.Equal(4, tenant.CancellationWindowHours);
+        Assert.Equal(4, Tenant.DefaultCancellationWindowHours);
+    }
+
+    [Fact]
+    public void SetCancellationWindowHours_SetsTheValue()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetCancellationWindowHours(12);
+
+        Assert.Equal(12, tenant.CancellationWindowHours);
+    }
+
+    // Zero is legitimate — a studio may choose to let clients cancel right up until class start.
+    [Fact]
+    public void SetCancellationWindowHours_Zero_IsAccepted()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetCancellationWindowHours(0);
+
+        Assert.Equal(0, tenant.CancellationWindowHours);
+    }
+
+    [Fact]
+    public void SetCancellationWindowHours_Negative_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetCancellationWindowHours(-1));
+        Assert.Equal("tenant.invalid_cancellation_window", ex.Message);
+    }
+
     [Fact]
     public void ChangeSlug_NormalizesLikeCreate()
     {
