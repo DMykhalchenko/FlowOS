@@ -370,6 +370,11 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
+// #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
+// 24h and 2h before it starts. Same shape as the sweeper/service pair above.
+builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminderService>(
+    "notifications-participant-reminder", FlowOS.Web.Notifications.ParticipantReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).

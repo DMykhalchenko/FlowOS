@@ -802,6 +802,9 @@
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Бронювання підтверджено</value>
   </data>
+  <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
+    <value>Найближче заняття</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
@@ -1008,6 +1011,15 @@
   </data>
   <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
     <value>Ваше місце в «{ClassName}» підтверджено на {When}, {Where}. Надіслано на {DeliveredTo}.</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Subject" xml:space="preserve">
+    <value>Скоро ваше заняття</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body" xml:space="preserve">
+    <value>У вас скоро заняття. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
+    <value>«{ClassName}» починається {When}. До зустрічі.</value>
   </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>Новий запис на ваше заняття</value>

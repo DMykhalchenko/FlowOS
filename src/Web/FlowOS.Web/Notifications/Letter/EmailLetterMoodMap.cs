@@ -61,6 +61,9 @@ internal static class EmailLetterMoodMap
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
         ["collaboration.invited"] = EmailLetterMood.Window,
+        // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
+        // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
+        ["booking.reminder.upcoming"] = EmailLetterMood.Window,
 
         // 5 · ЧЕРГА — a duty with a clock someone else set.
         [PrivacyNotificationTemplateKeys.ExportRequested] = EmailLetterMood.Queue,

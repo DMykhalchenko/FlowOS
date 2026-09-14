@@ -55,6 +55,11 @@ public static class NotificationTaxonomy
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
         ["telegram.waitlist.promoted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5623 — a class you're booked on starts soon (24h and 2h before). Owner ruling (2026-09-14):
+        // Operational (opt-out-able) and Normal — quiet hours may defer it, matching every other reminder
+        // in this catalog; a person may reasonably mute this like any other useful-not-mandatory ping.
+        ["booking.reminder.upcoming"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #3145 — a class you took part in has closed; go confirm you were there and move trust (the
         // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational
         // (opt-out-able) at Normal urgency — quiet hours may defer it and a digest may batch it.

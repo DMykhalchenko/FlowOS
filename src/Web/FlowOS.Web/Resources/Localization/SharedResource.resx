@@ -802,6 +802,9 @@
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Booking confirmed</value>
   </data>
+  <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
+    <value>Upcoming class</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
@@ -1010,6 +1013,17 @@
        missing any of the four degrades to the static Body above rather than a partially-filled string. -->
   <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
     <value>Your place in {ClassName} is confirmed for {When} at {Where}. Sent to {DeliveredTo}.</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Subject" xml:space="preserve">
+    <value>Your class is coming up</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body" xml:space="preserve">
+    <value>You have a class coming up. See the details in FlowOS.</value>
+  </data>
+  <!-- #5623 — used only when the request carries ClassName + When; a request missing either degrades to
+       the static Body above rather than a partially-filled string. -->
+  <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
+    <value>{ClassName} starts {When}. See you there.</value>
   </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>New booking for your class</value>

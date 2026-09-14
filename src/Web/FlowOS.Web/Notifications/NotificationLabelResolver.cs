@@ -29,6 +29,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
+            // #5623 — the upcoming-class reminder (24h/2h before start), registered with the handler that
+            // dispatches it, same reason every entry here is: an unmapped key degrades silently to the
+            // generic title.
+            ["booking.reminder.upcoming"] = "Notifications.Type.BookingReminderUpcoming",
 
             // The studio-facing booking types. `booking.host_notified` was dispatched from #3645 but never
             // added here, so the one notification a host actually receives arrived in their own feed and
