@@ -161,6 +161,40 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll(".fd-item").Count);
     }
 
+    // #5626 — a completed payment's CompletedAt is, by definition, always in the past, so the card used
+    // to get the class-attendance past-mark («Відбулося») stacked under its own already-localized status
+    // word (StudioName). It never should have: a payment is not "attended".
+    [Fact]
+    public void ACompletedPayment_ShowsNoPastMark_EvenThoughItsCompletedAtIsInThePast()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000, "Completed", DateTimeOffset.UtcNow.AddDays(-2))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".fd-item"));
+            Assert.Empty(cut.FindAll(".fc-past-label"));
+        });
+    }
+
+    // #5626 — the two synthetic descriptions OrderOnBookingConfirmedHandler writes when there is no slot
+    // price to name ("Booking" for a comp order, "Trial class (discounted)" for a discounted trial claim)
+    // must not leak to the UI unlocalized — the same rule already applied to PaymentDto.Status.
+    [Fact]
+    public void ATrialClassPayment_ShowsTheLocalizedDescription_NotTheRawEnglishLiteral()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Trial class (discounted)", 0, "Completed", DateTimeOffset.UtcNow.AddDays(-1))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Пробне заняття (зі знижкою)", cut.Markup);
+            Assert.DoesNotContain("Trial class (discounted)", cut.Markup);
+        });
+    }
+
     // The row must read as an OVERPAYMENT, never as a receipt or a debt — «Переплата», not «Оплачено» or
     // «Не оплачено».
     [Fact]
