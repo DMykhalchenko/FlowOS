@@ -13,6 +13,9 @@ using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using CollaborationId = FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId;
+using CollaborationParty = FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty;
+using CollaborationPartyRole = FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationPartyRole;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -121,70 +124,184 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         Assert.NotEqual(woodColour, fireColour);
     }
 
-    // #4785 — the tile's request action must call InviteCollaborationCommand with the VIEWING
-    // practitioner's own actor/profile id and the tile's tenant id (practitioner-initiated), reusing
-    // the same command a host uses to invite (PractitionerDetail.InviteAsync) with the roles reversed.
+    // #5609 — the propose action lives on the contextual nav-dock, not on the tile: selecting a tile
+    // morphs ShellDockState the same way EventDetail/HostLeaseDetail do (owner ruling, 2026-09-14).
     [Fact]
-    public void RequestCollaboration_CallsInviteWithOwnActorAndTileTenant()
+    public void SelectingATile_MorphsDockToProposeKey()
+    {
+        var tenantId = Guid.NewGuid();
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
+        });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+
+        cut.Find(".fsp-tile").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var keys = dock.Current!.Keys!;
+        var action = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("Request collaboration", action.Label);
+        Assert.True(action.Enabled);
+    }
+
+    // #4785/#5609 — the dock key must call InviteCollaborationCommand with the VIEWING practitioner's
+    // own actor/profile id and the tile's tenant id (practitioner-initiated), reusing the same command
+    // a host uses to invite (PractitionerDetail.InviteAsync) with the roles reversed. On success the
+    // tile switches to the persisted "sent" state carrying the date (#5609).
+    [Fact]
+    public async Task ProposeKey_CallsInviteWithOwnActorAndTileTenant_AndTileShowsSentState()
     {
         var actorId = Guid.NewGuid();
         var profileId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        var practitionerClient = new FakePractitionerClient
-        {
-            Profile = new PractitionerProfileDto(
-                profileId, actorId, "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
-        };
-        var discoverClient = new FakeDiscoverClient
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId, profileId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
         {
             Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
-        };
+        });
         var collaborationClient = new CapturingCollaborationClient();
-        Services.AddSingleton<IPractitionerClient>(practitionerClient);
-        Services.AddSingleton<IDiscoverClient>(discoverClient);
         Services.AddSingleton<ICollaborationClient>(collaborationClient);
 
         var cut = RenderPage(actorId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile-action")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        cut.Find(".fsp-tile").Click();
 
-        cut.Find(".fsp-tile-action").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.True(collaborationClient.Invited));
+        Assert.True(collaborationClient.Invited);
         Assert.Equal(tenantId, collaborationClient.CapturedTenantId);
         Assert.Equal(actorId, collaborationClient.CapturedActorId);
         Assert.Equal(profileId, collaborationClient.CapturedProfileId);
-        cut.WaitForAssertion(() => Assert.Contains("Collaboration requested", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
     }
 
     // #4785 — the shared practitioner.collaboration_already_exists guard must be shown, not swallowed,
     // same rule PractitionerDetail.InviteAsync already follows for the host-initiated direction.
     [Fact]
-    public void RequestCollaboration_DuplicateGuard_ShowsRefusalMessage()
+    public async Task ProposeKey_DuplicateGuard_ShowsRefusalMessage()
     {
-        var practitionerClient = new FakePractitionerClient
-        {
-            Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
-        };
-        var discoverClient = new FakeDiscoverClient
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
         {
             Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])],
-        };
-        Services.AddSingleton<IPractitionerClient>(practitionerClient);
-        Services.AddSingleton<IDiscoverClient>(discoverClient);
+        });
         Services.AddSingleton<ICollaborationClient>(
             new CapturingCollaborationClient { Throws = new InvalidOperationException("practitioner.collaboration_already_exists") });
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile-action")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        cut.Find(".fsp-tile").Click();
 
-        cut.Find(".fsp-tile-action").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("practitioner.collaboration_already_exists", cut.Markup));
-        Assert.DoesNotContain("Collaboration requested", cut.Markup);
+        Assert.DoesNotContain("Requested", cut.Markup);
     }
+
+    // #5609 — a request already sent must survive a reload: seeded from GetOwnCollaborationsAsync
+    // (Invited + InitiatedBy=Practitioner), not from in-memory-only page state, and the tile then
+    // offers Withdraw instead of Propose on select.
+    [Fact]
+    public void ExistingOwnRequest_SeedsSentState_AndOffersWithdrawOnSelect()
+    {
+        var actorId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var collaborationId = Guid.NewGuid();
+        var invitedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
+        });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient
+        {
+            OwnCollaborations =
+            [
+                new CollaborationDto(collaborationId, tenantId, actorId, Guid.NewGuid(), "Invited", false,
+                    InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: invitedAt),
+            ],
+        });
+
+        var cut = RenderPage(actorId);
+        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
+
+        cut.Find(".fsp-tile").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var action = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("Withdraw proposal", action.Label);
+    }
+
+    // #5609 — withdraw is the initiator's OWN transition (StudioCollaboration.Withdraw); the dock key
+    // must call WithdrawAsync with the collaboration id the sent state was seeded from.
+    [Fact]
+    public async Task WithdrawKey_CallsWithdraw_AndClearsSentState()
+    {
+        var actorId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var collaborationId = Guid.NewGuid();
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
+        });
+        var collaborationClient = new CapturingCollaborationClient
+        {
+            OwnCollaborations =
+            [
+                new CollaborationDto(collaborationId, tenantId, actorId, Guid.NewGuid(), "Invited", false,
+                    InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: DateTimeOffset.UtcNow),
+            ],
+        };
+        Services.AddSingleton<ICollaborationClient>(collaborationClient);
+
+        var cut = RenderPage(actorId);
+        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
+        cut.Find(".fsp-tile").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.True(collaborationClient.Withdrawn);
+        Assert.Equal(collaborationId, collaborationClient.CapturedWithdrawId);
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Requested", cut.Markup));
+    }
+
+    // #5609 — item 1: a tile opens the studio's public page, independent of selecting it for the
+    // propose/withdraw dock action.
+    [Fact]
+    public void Tile_LinksToStudioPublicPage()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "my-studio-slug", ["Yoga"])],
+        });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("/s/my-studio-slug", cut.Find(".fsp-tile-name").GetAttribute("href")));
+    }
+
+    private static FakePractitionerClient PractitionerClientWithYoga(Guid? actorId = null, Guid? profileId = null) => new()
+    {
+        Profile = new PractitionerProfileDto(
+            profileId ?? Guid.NewGuid(), actorId ?? Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+            [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
+    };
 
     // #4780 — every string on this page was hardcoded English, with zero @Localizer usage: the page
     // rendered identically regardless of the active locale. A markup-only assertion under the default
@@ -375,13 +492,16 @@ public sealed class FindSpacePageTests : FlowOSTestContext
     private sealed class CapturingCollaborationClient : ICollaborationClient
     {
         public bool Invited { get; private set; }
+        public bool Withdrawn { get; private set; }
         public Guid CapturedTenantId { get; private set; }
         public Guid CapturedActorId { get; private set; }
         public Guid CapturedProfileId { get; private set; }
+        public Guid CapturedWithdrawId { get; private set; }
         public Exception? Throws { get; set; }
+        public IReadOnlyList<CollaborationDto> OwnCollaborations { get; set; } = [];
 
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+            => Task.FromResult(OwnCollaborations);
 
         public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
@@ -410,8 +530,14 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public Task<CollaborationDto> DeclineAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty declinedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<CollaborationDto> WithdrawAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty withdrawnBy, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CollaborationParty withdrawnBy, CancellationToken cancellationToken)
+        {
+            if (Throws is not null) throw Throws;
+
+            Withdrawn = true;
+            CapturedWithdrawId = id.Value;
+            return Task.FromResult(new CollaborationDto(id.Value, Guid.Empty, Guid.Empty, Guid.Empty, "Withdrawn", false));
+        }
 
         public Task<CollaborationDto> PauseAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty pausedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();

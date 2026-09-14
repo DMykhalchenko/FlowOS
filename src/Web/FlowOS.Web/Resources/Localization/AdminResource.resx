@@ -4342,11 +4342,17 @@
   <data name="FindSpace.EditProfile" xml:space="preserve">
     <value>Edit profile</value>
   </data>
-  <data name="FindSpace.CollaborationRequested" xml:space="preserve">
-    <value>Collaboration requested</value>
-  </data>
   <data name="FindSpace.RequestCollaboration" xml:space="preserve">
     <value>Request collaboration</value>
+  </data>
+  <data name="FindSpace.CloseSelection" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="FindSpace.WithdrawProposal" xml:space="preserve">
+    <value>Withdraw proposal</value>
+  </data>
+  <data name="FindSpace.RequestedOn" xml:space="preserve">
+    <value>Requested {0}</value>
   </data>
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Something went wrong while searching for studios. Please try again.</value>

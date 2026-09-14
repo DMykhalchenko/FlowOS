@@ -26,7 +26,10 @@ public sealed record CollaborationDto(
     // The studio's pending-requests surface has no roster row to take a name from: a person asking for
     // space is by definition not on the roster yet, and a request row showing a raw actor id is not a
     // request anyone can act on.
-    string? PractitionerName = null)
+    string? PractitionerName = null,
+    // #5609 — when it was sent, for the sender's own "sent 14 September" line (find-space tile). See
+    // StudioCollaboration.InvitedAt for the backfill note on rows invited before this field existed.
+    DateTimeOffset InvitedAt = default)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,
@@ -36,5 +39,6 @@ public sealed record CollaborationDto(
             collaboration.Status.ToString(),
             collaboration.PorukaGranted,
             InitiatedBy: collaboration.InitiatedBy,
-            PausedBy: collaboration.PausedBy);
+            PausedBy: collaboration.PausedBy,
+            InvitedAt: collaboration.InvitedAt);
 }

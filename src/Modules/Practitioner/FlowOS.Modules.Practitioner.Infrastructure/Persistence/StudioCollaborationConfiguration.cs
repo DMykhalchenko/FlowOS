@@ -42,6 +42,10 @@ internal sealed class StudioCollaborationConfiguration : IEntityTypeConfiguratio
         // aggregate clears it on Resume/End, so a stale value cannot outlive the pause it describes.
         b.Property(x => x.PausedBy).HasColumnName("paused_by");
 
+        // #5609 — existing rows predate this column; the migration backfills them to its own run time
+        // (StudioCollaboration.InvitedAt carries the honesty note).
+        b.Property(x => x.InvitedAt).HasColumnName("invited_at");
+
         b.Ignore(x => x.DomainEvents);
 
         b.HasIndex(nameof(StudioCollaboration.TenantId))

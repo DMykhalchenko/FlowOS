@@ -33,6 +33,16 @@ public sealed class StudioCollaborationTests
     }
 
     [Fact]
+    public void Invite_RecordsInvitedAt()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.InRange(collab.InvitedAt, before, after);
+    }
+
+    [Fact]
     public void Accept_TransitionsToActive()
     {
         var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);

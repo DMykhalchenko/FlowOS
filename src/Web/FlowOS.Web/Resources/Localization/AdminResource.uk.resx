@@ -4342,11 +4342,17 @@
   <data name="FindSpace.EditProfile" xml:space="preserve">
     <value>Редагувати профіль</value>
   </data>
-  <data name="FindSpace.CollaborationRequested" xml:space="preserve">
-    <value>Запит надіслано</value>
-  </data>
   <data name="FindSpace.RequestCollaboration" xml:space="preserve">
     <value>Запросити до співпраці</value>
+  </data>
+  <data name="FindSpace.CloseSelection" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="FindSpace.WithdrawProposal" xml:space="preserve">
+    <value>Скасувати пропозицію</value>
+  </data>
+  <data name="FindSpace.RequestedOn" xml:space="preserve">
+    <value>Запит надіслано {0}</value>
   </data>
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>

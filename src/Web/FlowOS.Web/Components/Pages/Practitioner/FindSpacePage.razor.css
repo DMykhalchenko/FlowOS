@@ -43,6 +43,12 @@
     padding: 1rem;
     border: 1px solid color-mix(in srgb, var(--sumi, #1a1a14) 12%, transparent);
     border-radius: 6px;
+    cursor: pointer;
+}
+
+.fsp-tile--selected {
+    border-color: var(--take, #1a1a14);
+    background: color-mix(in srgb, var(--take, #1a1a14) 6%, transparent);
 }
 
 .fsp-tile--skeleton {
@@ -58,6 +64,15 @@
 
 .fsp-tile-name {
     font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+    align-self: flex-start;
+}
+
+@media (hover: hover) {
+    .fsp-tile-name[href]:hover {
+        text-decoration: underline;
+    }
 }
 
 .fsp-tile-disciplines {
@@ -82,23 +97,6 @@
 .fsp-link {
     color: inherit;
     font-weight: 500;
-}
-
-.fsp-tile-action {
-    align-self: flex-start;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.fsp-tile-action:disabled {
-    cursor: default;
-    opacity: 0.5;
-    text-decoration: none;
 }
 
 .fsp-link--sent {

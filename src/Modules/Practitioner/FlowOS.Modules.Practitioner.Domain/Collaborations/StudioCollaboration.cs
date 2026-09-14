@@ -30,6 +30,13 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // collaboration leaves Paused, so it never outlives the pause it describes. Unknown = paused before
     // this field existed, or not paused at all.
     public CollaborationPartyRole PausedBy { get; private set; }
+    // #5609 — WHEN it was sent, for the sender's own "sent Sep 14" line: the aggregate is the only
+    // place that knows, and CollaborationInvited's OccurredAt is an event payload, not a queryable
+    // fact once the outbox has drained it. Existing rows predate this field; the migration backfills
+    // them to the migration's own run time (an approximation, same honesty gap InitiatedBy/PausedBy
+    // already carry for their own pre-field rows) — acceptable here because Invited is short-lived
+    // (StudioCollaboration.RequireInitiator's own comment), so the gap drains on its own.
+    public DateTimeOffset InvitedAt { get; private set; }
     // #4456 — opaque, host-designated at invite time: "this invite is for that existing StudioInstructor
     // placeholder row". Practitioner cannot reference Scheduling's StudioInstructorId, so this is a raw
     // Guid the aggregate never interprets — it only carries it from Invite through to CollaborationActivated
@@ -50,7 +57,8 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         PlatformActorId practitionerActorId,
         PractitionerProfileId profileId,
         CollaborationPartyRole initiatedBy,
-        Guid? targetStudioInstructorId)
+        Guid? targetStudioInstructorId,
+        DateTimeOffset invitedAt)
     {
         Id = id;
         TenantId = tenantId;
@@ -59,6 +67,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         Status = CollaborationStatus.Invited;
         InitiatedBy = initiatedBy;
         TargetStudioInstructorId = targetStudioInstructorId;
+        InvitedAt = invitedAt;
     }
 
     // The inviter hands over their OWN identities and this decides which side that makes them, the same
@@ -74,12 +83,13 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         Guid? targetStudioInstructorId = null)
     {
         var initiatedBy = ResolveParty(invitedBy, tenantId, practitionerActorId);
+        var invitedAt = DateTimeOffset.UtcNow;
 
         var collaboration = new StudioCollaboration(
-            CollaborationId.New(), tenantId, practitionerActorId, profileId, initiatedBy, targetStudioInstructorId);
+            CollaborationId.New(), tenantId, practitionerActorId, profileId, initiatedBy, targetStudioInstructorId, invitedAt);
 
         collaboration.AddDomainEvent(new CollaborationInvited(
-            collaboration.Id, tenantId, practitionerActorId, profileId, DateTimeOffset.UtcNow));
+            collaboration.Id, tenantId, practitionerActorId, profileId, invitedAt));
 
         return collaboration;
     }
