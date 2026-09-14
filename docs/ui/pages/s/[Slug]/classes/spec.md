@@ -77,7 +77,7 @@ A class's own description — authored by the studio on `CreateScheduleSlotComma
 - **Absent** (`null`, matching `ScheduleSlot.Description`'s own "null = no description" contract): renders **nothing** — no empty block, no placeholder copy. The same absence rule the *Price* section above states for `PriceKopecks`.
 - **Plain text only.** Rendered as an ordinary Razor expression (`@slot.Description`), never wrapped in `MarkupString` — Blazor HTML-encodes interpolated text by default, so an author-supplied field carries no markup onto the page without extra code. No bespoke sanitizer is added or needed.
 
-## Trial offer mark (#4903)
+## Trial offer mark (#4903, relocated to list level by #5594 / owner ruling 2026-09-14)
 
 A studio may configure a first-class offer (`TenantTrialPolicy`, Payments module) — `Free` or
 `Discounted`. Until #4903 nothing on any public surface said so; a visitor could only discover it by
@@ -93,20 +93,33 @@ tenant, one policy) in the same fresh DI child scope `PublicScheduleClient.GetPu
 already opens (ADR-0014) — no new `ProjectReference` between Scheduling and Payments; the Web layer
 composes the two reads, the query itself does not join them.
 
+**Superseded placement (#4903 as shipped): one pill per priced card/row.** Owner walkthrough,
+2026-09-13: the mark repeated on every card of a studio's schedule while never stating what the offer
+actually cost, even though `TrialClassPolicyResult.DiscountedPriceKopecks` was already in hand at
+render time (#5594). **Owner ruling, 2026-09-14:** «Бейдж выносится на уровень списка, одной строкой
+над занятиями, с ценой из `TenantTrialPolicy` (`DiscountedPriceKopecks`), например «Перше заняття —
+150 ₴». На карточке бейдж не дублируется.» — the offer is a fact about the **studio** (one policy, one
+tenant), not about any individual class, and there is today no model in which it varies row to row; if
+one is ever introduced, a per-row mark returns as the stated exception, not the rule.
+
 | State | Condition | Copy (key) | Placement |
 |---|---|---|---|
-| **Trial offered** | `PriceKopecks > 0` **and** tenant policy `Enabled` | «Перше заняття безкоштовне» (`StudioClasses.TrialOfferFree`, Mode = `Free`) / «Перше заняття зі знижкою» (`StudioClasses.TrialOfferDiscounted`, Mode = `Discounted`) | Outlined pill beside the price (footer line), reusing `.bk-trial-badge`'s visual language (`--take` outline, `--take-ink` text, never filled — must not compete with the book affordance) |
-| **No mark** | `PriceKopecks == 0`/`null`, **or** `Cancelled`, **or** policy not `Enabled` | — nothing rendered | — |
+| **Trial offered, discounted** | tenant policy `Enabled`, Mode = `Discounted` | «Перше заняття — 150 ₴» (`StudioClasses.TrialOfferDiscountedPrice`, `{0}` = `PublicPriceDisplay.Format(DiscountedPriceKopecks)` — always present: `TenantTrialPolicy.Validate` refuses `Discounted` with no price) | One line above the schedule (agenda/week/month — the same fact regardless of which view or period the visitor is on), outlined pill, reusing `.bk-trial-badge`'s visual language (`--take` outline, `--take-ink` text, never filled) |
+| **Trial offered, free** | tenant policy `Enabled`, Mode = `Free` | «Перше заняття безкоштовне» (`StudioClasses.TrialOfferFree`) | Same placement as above |
+| **No mark** | policy not `Enabled` | — nothing rendered | — |
 
-**Free classes never carry the mark**, even when the policy is on: the row already says
-«Безкоштовно» (§ Price above), and restating "first class free" on a class that is free for everyone
-would be a redundant, confusing claim about a class the offer does not distinguish. **Absence reads
+**No longer conditioned on any individual slot's price, status, or which view/period is showing.**
+The old per-row table gated the mark on `PriceKopecks > 0` and hid it on a `Cancelled` card — both
+were about **not restating a fact a specific row already showed** (a free row already says
+«Безкоштовно»; a cancelled row has nothing to buy). Once the mark is not on a row at all, that
+reasoning no longer applies: the line states a studio-wide policy, so it renders whenever the policy
+is `Enabled`, independent of what happens to be bookable, cancelled, or in view at that moment —
+paging to an empty week does not make the studio's trial offer stop existing. **Absence still reads
 as "no information," never as "this studio charges for a trial"** — the same absence rule the page's
 own Price section states for price itself (`#3416` trap): a tenant that never configured a policy
 must not read as having refused one. **No per-discipline check.** `TenantTrialPolicy` carries no
 discipline field — enforcement of the one-attempt-per-discipline rule stays exactly where it is today
-(`Booking.cs:152`, unchanged) — so the mark is the same for every priced row on the page, regardless
-of the row's own discipline.
+(`Booking.cs:152`, unchanged) — so the line is the same regardless of which classes are on the page.
 
 ## Cover image (#5445)
 
@@ -440,3 +453,4 @@ No mutation states — booking happens on the child route.
 - ~~**The studio avatar initial and book-button label sit under AA on `--take` in light theme (3.70:1); the empty-state link and today-markers sit under AA on `--paper` (3.60:1).**~~ **RESOLVED (#3493)** — measured while fixing #3438. Two distinct token swaps, both reusing existing tokens rather than new colours: (1) `--ink-on-take`-on-fill contexts (`.cls-studio-avatar`, `.cls-book-btn`, `.cls-month-num--today`) moved their background from `--take` to `--take-dark` (== `--take-hi`, 4.71:1 with `--ink-on-take`), the same pattern `Home.razor.css`'s `.lp-btn-primary` already used; (2) `--take`-as-text contexts (`.cls-empty-action`, `.cls-week-daynum--today .cls-week-dom`, `.cls-month-density`) moved to `--take-ink`, the text-safe darkened variant already defined in `radzen-theme.css` for exactly this case (5.11:1 on light `--paper`). Neither theme's button fill changed — dark theme's `--take` already cleared AA (6.49:1).
 - ~~**The JSON-LD `ServiceList` omits the price it now has.**~~ **RESOLVED (#3963)** — each `Service` now carries an `offers` node built from the same `PublicClassSlot.PriceKopecks` the card renders (`JsonLdSchemas.ServiceList`), so the two cannot disagree. Three decisions worth keeping, because each had a plausible alternative that would have shipped a false statement: a **free** class (`null` or `0`, one state per *Price* above) is a zero-priced `Offer`, matching «Безкоштовно» rather than omitting the field, which would read as *price unknown*; one title run at **two prices** — a weekday and a weekend rate — becomes an `AggregateOffer` with `lowPrice`/`highPrice`, because picking either one is a false claim about the other; and the price is written **invariant** (`888.00`), since a comma separator under a `uk-UA` request is unparseable to a crawler and nothing on the page would look wrong.
 - **`IPublicScheduleClient.GetPublicClassesAsync` has no production caller.** This spec calls it "the `/slots` list fallback for a non-calendar consumer"; grep finds only its declaration and its implementation. It is the only other public slot read, so anyone asking "does another public list still hide the price?" gets a misleading yes. Either delete it or keep this line current.
+- **#5594 — card-structure complaint scoped to this page and `s/[Slug]/spec.md` only, not `/practitioners`.** The owner's 2026-09-13 walkthrough named all three public catalog surfaces, but `practitioners/spec.md`'s own Discrepancies entry (owner ruling 2026-09-01, #4903) already rules the trial mark out there — a practitioner row has no single `TenantId` — and its row carries no price/time/teacher/place fields to reorder in the first place (`PractitionerSearchResultReadModel` is name + avatar + disciplines). Removing the per-card trial pill here is what resolves the "marks compete on the footer line" half of that complaint for the two surfaces that actually have one.

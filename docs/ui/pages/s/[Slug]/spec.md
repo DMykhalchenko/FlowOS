@@ -365,19 +365,32 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > visitor previously saw no price anywhere on `/p/{slug}` or `/s/{slug}`, only one
    > navigation later on `/s/{slug}/book/{id}`.
    >
-   > **Trial offer mark (#4903).** When the tenant's `TenantTrialPolicy` is `Enabled`
-   > (`GetTrialClassPolicyQueryHandler`, Payments module — read once per page load,
-   > same fresh DI scope `StudioPublicHomeClient.GetAsync` already opens, ADR-0014),
-   > every row carries the outlined mark «Перше заняття безкоштовне» /
-   > «Перше заняття зі знижкою» (Mode-dependent), same copy keys and visual as
-   > `classes/spec.md` → *Trial offer mark*. **Still unconditional on price**, deliberately:
-   > `classes/spec.md`'s row gates the mark on `PriceKopecks > 0` because a free row already
-   > says so and the mark would read as redundant beside it. #5030 adds the price display
-   > above but does not fold this region onto `PublicClassSlot` or revisit the gating —
-   > that migration is still the separate task the *Discrepancies* entry below describes.
-   > No mark while the tenant's policy is unconfigured or disabled — same absence rule
-   > `classes/spec.md` states. Gated rows (booking not yet open, above) still carry
-   > it: the offer is informational, same posture the rest of this region takes.
+   > **Trial offer mark (#4903), relocated to list level by #5594 / owner ruling 2026-09-14.**
+   > When the tenant's `TenantTrialPolicy` is `Enabled` (`GetTrialClassPolicyQueryHandler`,
+   > Payments module — read once per page load, same fresh DI scope
+   > `StudioPublicHomeClient.GetAsync` already opens, ADR-0014), **one line renders above this
+   > region's row list** — «Перше заняття — 150 ₴» when Mode = `Discounted` (the amount from
+   > `DiscountedPriceKopecks`, formatted `PublicPriceDisplay.Format`, always present because
+   > `TenantTrialPolicy.Validate` refuses `Discounted` with no price) or «Перше заняття
+   > безкоштовне» when Mode = `Free` — same copy keys and visual as `classes/spec.md` → *Trial
+   > offer mark*, which this page mirrors exactly rather than defining its own variant.
+   >
+   > **Superseded: a pill per row.** #4903 as shipped repeated the mark on every row and never
+   > stated the amount, even though it was already in hand at render time — the defect #5594
+   > reported live on staging 2026-09-13. The owner's ruling is explicit about why the relocation
+   > is correct rather than merely tidier: the trial offer is a fact about the **studio** (one
+   > policy, one tenant), not about any individual class, and no model exists today in which it
+   > varies row to row — a per-row mark returns only if such a model is introduced, as the stated
+   > exception rather than the rule.
+   >
+   > **No longer conditioned on price or on which rows are gated.** The line is not attached to
+   > any specific row, so `PriceKopecks > 0`/the gate state no longer decide whether it renders —
+   > only `TenantTrialPolicy.Enabled` does. It still renders only when this region has a list to
+   > sit above (see *nothing published yet* → **Розклад ще не опубліковано**, above): a studio
+   > with no upcoming slots shows neither the list nor a trial line floating over nothing. No mark
+   > while the tenant's policy is unconfigured or disabled — same absence rule `classes/spec.md`
+   > states. A gated schedule (booking not yet open, above) still carries the line: the offer is
+   > informational, same posture the rest of this region takes.
 6. **Абонементи** (#3730) — the studio's **active** `MembershipPlan`s, one row each: name · what it
    grants · price · a «Придбати» affordance, each row leading to `/s/{Slug}/buy/{PlanId}`. Placed
    directly after Розклад because the two are one question asked twice — the schedule says what a
@@ -583,6 +596,12 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
   own (#3612), and the locale switcher must remain hit-testable over the page's content (#3614).
 - The page is indexable and must carry its own title/description and be reachable in the sitemap
   sweep that #3606 established for public routes.
+- **Top spacing below the sticky header (#5594).** Owner-reported on staging 2026-09-13: the gap
+  between `LandingLayout`'s sticky `.lp-nav` and this page's first text (the hero) read as too
+  tight. `.sh-shell`'s own top padding is what sits in that gap — this page owns it because
+  `LandingLayout` deliberately contributes none beyond the nav bar's own height (every other page
+  on the layout sets its own top rhythm). Widened from `1.5rem` to `2.5rem`; the side/bottom values
+  are unchanged and unrelated to this complaint.
 
 ## Listing rule — what this page must NOT become
 

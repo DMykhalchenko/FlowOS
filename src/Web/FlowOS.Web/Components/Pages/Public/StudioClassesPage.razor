@@ -185,6 +185,15 @@ else
             <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
         </div>
 
+        @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once here
+           instead of repeated on every card (supersedes #4903's per-row placement, canon § Trial
+           offer mark). Independent of the active view/period — paging to an empty week does not
+           make the studio's policy stop existing. *@
+        @if (_trial.Enabled)
+        {
+            <p class="cls-trial-line">@TrialSummary()</p>
+        }
+
         @* Only the active view is in the DOM. Mobile stays on Agenda because the switcher is CSS-hidden
            there (agenda-locked by construction) — so this is a view-state branch, not a server-side device check. *@
         @if (_view == PublicCalendarView.Agenda)
@@ -764,7 +773,6 @@ else
             @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
             {
                 <span class="cls-price">@PublicPriceDisplay.Format(kopecks)</span>
-                @TrialBadge()
             }
             else
             {
@@ -773,14 +781,12 @@ else
         }
     </text>;
 
-    // #4903 — the trial-offer mark, only ever beside a PRICED row: a free row already says so (canon §
-    // Trial offer mark, "free classes never carry the mark").
-    private RenderFragment TrialBadge() => @<text>
-        @if (_trial.Enabled)
-        {
-            <span class="cls-trial-badge">@(_trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
-        }
-    </text>;
+    // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
+    // Validate refuses Discounted with no price), so the amount is always available to format; Free
+    // needs none and keeps its existing copy (canon § Trial offer mark).
+    private string TrialSummary() => _trial.Mode == TrialPricingMode.Discounted
+        ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(_trial.DiscountedPriceKopecks!.Value)].Value
+        : Localizer["StudioClasses.TrialOfferFree"].Value;
 
     // The one capacity affordance reused by every view: cancelled is inert (no book link); full still links
     // to the book route (which owns the waitlist branch); filling-up and open link to book.

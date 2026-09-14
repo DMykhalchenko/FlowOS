@@ -367,7 +367,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("cls-book-btn", classes[2]);
     }
 
-    // ── #4903: the trial-offer mark ──
+    // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
 
     private IRenderedComponent<StudioClassesPage> RenderPageWithTrial(TrialClassPolicyResult trial, params PublicClassSlot[] slots)
     {
@@ -376,60 +376,67 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PricedSlot_WithFreePolicyEnabled_ShowsTheFreeTrialMark()
+    public void FreePolicyEnabled_ShowsOneTrialLineAboveTheSchedule_NotOnTheCard()
     {
         var cut = RenderPageWithTrial(
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-badge")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
         Assert.Contains("First class free", cut.Markup);
+        // The line sits outside the card entirely, not inside its footer (canon § Trial offer mark).
+        Assert.Empty(cut.Find(".cls-card-footer").QuerySelectorAll(".cls-trial-line"));
     }
 
     [Fact]
-    public void PricedSlot_WithDiscountedPolicyEnabled_ShowsTheDiscountedTrialMark()
+    public void DiscountedPolicyEnabled_ShowsOneTrialLineWithThePrice()
     {
         var cut = RenderPageWithTrial(
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-badge")));
-        Assert.Contains("Discount on first class", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        // #5594 — the amount, previously never shown anywhere on this mark.
+        Assert.Contains("First class — 200 ₴", cut.Markup);
+    }
+
+    // #5594 — proves the mark is list-level, not per-card: three priced slots still produce exactly
+    // one line, where the pre-#5594 behaviour would have produced three.
+    [Fact]
+    public void MultiplePricedSlots_StillShowExactlyOneTrialLine()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800),
+            Slot(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open, priceKopecks: 50_000),
+            Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open, priceKopecks: 30_000));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
     }
 
     [Fact]
-    public void PricedSlot_WithPolicyDisabled_ShowsNoTrialMark()
+    public void PolicyDisabled_ShowsNoTrialLine()
     {
         var cut = RenderPageWithTrial(
             TrialClassPolicyResult.Disabled,
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price")));
-        Assert.Empty(cut.FindAll(".cls-trial-badge"));
+        Assert.Empty(cut.FindAll(".cls-trial-line"));
     }
 
-    // A free class already says «Безкоштовно» — restating "first class free" would be a redundant,
-    // confusing claim about a class the offer does not distinguish (canon § Trial offer mark).
+    // #5594 supersedes this: the mark is no longer attached to any one row, so a free slot or a
+    // cancelled slot elsewhere on the page no longer has anything to say about whether the studio-wide
+    // line renders — only the policy's own Enabled flag does (canon § Trial offer mark).
     [Fact]
-    public void FreeSlot_WithPolicyEnabled_ShowsNoTrialMark()
-    {
-        var cut = RenderPageWithTrial(
-            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
-            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 0));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
-        Assert.Empty(cut.FindAll(".cls-trial-badge"));
-    }
-
-    [Fact]
-    public void CancelledSlot_WithPolicyEnabled_ShowsNoTrialMark()
+    public void PolicyEnabled_TrialLineShowsRegardlessOfIndividualSlotPriceOrStatus()
     {
         var cut = RenderPageWithTrial(
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
-        Assert.Empty(cut.FindAll(".cls-trial-badge"));
+        Assert.Single(cut.FindAll(".cls-trial-line"));
     }
 
     // ── #3963: the same price, in the field a crawler reads ──
