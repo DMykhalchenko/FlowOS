@@ -6,15 +6,19 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Application.Places
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
-@using FlowOS.Web.Components
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Components
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
 @inject IDiscoverClient DiscoverClient
 @inject IPractitionerClient PractitionerClient
 @inject ICollaborationClient CollaborationClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject ShellDockState Dock
 @inject IStringLocalizer<AdminResource> Localizer
 
 <PageTitle>@Localizer["FindSpace.PageTitle"] — FlowOS</PageTitle>
@@ -57,8 +61,18 @@
         <div class="fsp-grid">
             @foreach (var space in _results)
             {
-                <div class="fsp-tile">
-                    <div class="fsp-tile-name">@space.TenantName</div>
+                var tenantId = space.TenantId;
+                <div class="fsp-tile @(_selectedTenantId == tenantId ? "fsp-tile--selected" : null)"
+                     role="button" tabindex="0" aria-pressed="@(_selectedTenantId == tenantId)"
+                     @onclick="@(() => SelectTile(tenantId))" @onkeydown="@(e => SelectTileByKey(e, tenantId))">
+                    @if (!string.IsNullOrEmpty(space.TenantSlug))
+                    {
+                        <a class="fsp-tile-name" href="/s/@space.TenantSlug" @onclick:stopPropagation="true">@space.TenantName</a>
+                    }
+                    else
+                    {
+                        <div class="fsp-tile-name">@space.TenantName</div>
+                    }
                     @if (space.DisciplinesWelcomed.Count > 0)
                     {
                         <div class="fsp-tile-disciplines">
@@ -70,22 +84,13 @@
                         </div>
                     }
 
-                    @{ var tenantId = space.TenantId; }
-                    @if (_requested.Contains(tenantId))
+                    @if (_ownRequests.TryGetValue(tenantId, out var sent))
                     {
-                        <span class="fsp-link fsp-link--sent">@Localizer["FindSpace.CollaborationRequested"]</span>
+                        <span class="fsp-link fsp-link--sent">@Localizer["FindSpace.RequestedOn", FormatDate(sent.InvitedAt)]</span>
                     }
-                    else
+                    @if (_selectedTenantId == tenantId && _actionError is not null)
                     {
-                        <button type="button" class="fsp-link fsp-tile-action"
-                                disabled="@_requestBusy.Contains(tenantId)"
-                                @onclick="@(() => RequestCollaborationAsync(tenantId))">
-                            @Localizer["FindSpace.RequestCollaboration"]
-                        </button>
-                    }
-                    @if (_requestErrors.TryGetValue(tenantId, out var requestError))
-                    {
-                        <p class="fsp-error" role="alert">@requestError</p>
+                        <p class="fsp-error" role="alert">@_actionError</p>
                     }
                 </div>
             }
@@ -104,9 +109,14 @@
 
     private PlatformActorId? _actorId;
     private PractitionerProfileId? _ownProfileId;
-    private readonly HashSet<Guid> _requestBusy = [];
-    private readonly HashSet<Guid> _requested = [];
-    private readonly Dictionary<Guid, string> _requestErrors = [];
+    // #5609 — the practitioner's own sent, still-Invited requests, keyed by studio: what makes a tile
+    // render "sent 14 September" and offer Withdraw instead of Propose, even after a page reload.
+    private readonly Dictionary<Guid, CollaborationDto> _ownRequests = [];
+
+    private Guid? _selectedTenantId;
+    private bool _actionBusy;
+    private string? _actionError;
+    private int _dockToken;
 
     protected override async Task OnInitializedAsync()
     {
@@ -133,6 +143,19 @@
             _ownProfileId = PractitionerProfileId.From(profile.Id);
             var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
             _results = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+
+            // #5609 — seeds the "sent" state from what is actually on the aggregate rather than
+            // in-memory-only page state, so it survives a reload: only THIS practitioner's own, still
+            // Invited requests count — a studio-sent invitation is not something this tile withdraws.
+            var own = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+            foreach (var collaboration in own)
+            {
+                if (collaboration.Status == nameof(CollaborationStatus.Invited)
+                    && collaboration.InitiatedBy == CollaborationPartyRole.Practitioner)
+                {
+                    _ownRequests[collaboration.TenantId] = collaboration;
+                }
+            }
         }
         catch (InvalidOperationException)
         {
@@ -142,17 +165,71 @@
         _loading = false;
     }
 
+    // #5609 — tapping a tile a second time deselects it; the dock morph itself lives in RefreshDock.
+    private void SelectTile(Guid tenantId)
+    {
+        _selectedTenantId = _selectedTenantId == tenantId ? null : tenantId;
+        _actionError = null;
+        RefreshDock();
+    }
+
+    private void SelectTileByKey(KeyboardEventArgs e, Guid tenantId)
+    {
+        if (e.Key is "Enter" or " " or "Spacebar")
+            SelectTile(tenantId);
+    }
+
+    // #5609 — the propose/withdraw action lives on the contextual nav-dock, not on the tile (owner
+    // ruling): selecting a tile morphs the dock the same way EventDetail/HostLeaseDetail do, instead of
+    // growing a second per-tile button. Re-Enter()ed on every selection change.
+    private void RefreshDock()
+    {
+        if (_selectedTenantId is not { } tenantId)
+        {
+            Dock.Exit(_dockToken);
+            return;
+        }
+
+        var keys = new List<DockKey>
+        {
+            new(Localizer["FindSpace.CloseSelection"].Value, "close", EventCallback.Factory.Create(this, ClearSelection))
+        };
+
+        if (_ownRequests.ContainsKey(tenantId))
+        {
+            keys.Add(new DockKey(Localizer["FindSpace.WithdrawProposal"].Value, "cancel",
+                EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_actionBusy));
+        }
+        else
+        {
+            keys.Add(new DockKey(Localizer["FindSpace.RequestCollaboration"].Value, "check",
+                EventCallback.Factory.Create(this, ProposeAsync), DockKeyKind.Primary, Enabled: !_actionBusy));
+        }
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void ClearSelection()
+    {
+        _selectedTenantId = null;
+        _actionError = null;
+        Dock.Exit(_dockToken);
+    }
+
     // #4785 — reuses InviteCollaborationHandler as-is: it takes (tenant, practitioner actor, profile),
     // with no notion of which side initiated. A host calls it with the invited practitioner's identity
     // (PractitionerDetail.InviteAsync); here the viewing practitioner calls it with their OWN identity, so
     // the same command and the same practitioner.collaboration_already_exists guard cover both directions.
-    private async Task RequestCollaborationAsync(Guid tenantId)
+    private async Task ProposeAsync()
     {
-        if (_actorId is not { } actorId || _ownProfileId is not { } profileId || _requestBusy.Contains(tenantId))
+        if (_actorId is not { } actorId || _ownProfileId is not { } profileId
+            || _selectedTenantId is not { } tenantId || _actionBusy)
             return;
 
-        _requestBusy.Add(tenantId);
-        _requestErrors.Remove(tenantId);
+        _actionBusy = true;
+        _actionError = null;
 
         try
         {
@@ -162,20 +239,57 @@
             var invitedBy = AuthenticationStateTask is null
                 ? CollaborationParty.Caller(null, null)
                 : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
-            await CollaborationClient.InviteAsync(
+            var collaboration = await CollaborationClient.InviteAsync(
                 new TenantId(tenantId), actorId, profileId, invitedBy, CancellationToken.None);
-            _requested.Add(tenantId);
+            _ownRequests[tenantId] = collaboration;
         }
         catch (InvalidOperationException ex)
         {
             // A domain refusal is shown, not swallowed — same rule as PractitionerDetail.InviteAsync.
-            _requestErrors[tenantId] = ex.Message;
+            _actionError = ex.Message;
         }
         finally
         {
-            _requestBusy.Remove(tenantId);
+            _actionBusy = false;
+            RefreshDock();
         }
     }
+
+    // #5609 — withdraw is the initiator's own transition (StudioCollaboration.Withdraw,
+    // RequireInitiator) and needs the caller's own identities for the same reason ProposeAsync's
+    // invite does; the domain, not this page, decides whether the caller is allowed to take it back.
+    private async Task WithdrawAsync()
+    {
+        if (_selectedTenantId is not { } tenantId
+            || !_ownRequests.TryGetValue(tenantId, out var collaboration) || _actionBusy)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+
+        try
+        {
+            var withdrawnBy = AuthenticationStateTask is null
+                ? CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+            await CollaborationClient.WithdrawAsync(
+                CollaborationId.From(collaboration.Id), withdrawnBy, CancellationToken.None);
+            _ownRequests.Remove(tenantId);
+            _selectedTenantId = null;
+            Dock.Exit(_dockToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _actionError = ex.Message;
+        }
+        finally
+        {
+            _actionBusy = false;
+            RefreshDock();
+        }
+    }
+
+    private static string FormatDate(DateTimeOffset invitedAt) => invitedAt.LocalDateTime.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture);
 
     private string GetElement(string disciplineName)
     {
@@ -190,4 +304,6 @@
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
+
+    public void Dispose() => Dock.Exit(_dockToken);
 }

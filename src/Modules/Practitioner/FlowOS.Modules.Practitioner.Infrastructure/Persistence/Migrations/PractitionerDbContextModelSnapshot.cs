@@ -284,6 +284,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("initiated_by");
 
+                    b.Property<DateTimeOffset>("InvitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invited_at");
+
                     b.Property<int>("PausedBy")
                         .HasColumnType("integer")
                         .HasColumnName("paused_by");
