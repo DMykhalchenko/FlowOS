@@ -45,11 +45,66 @@ public sealed class StudentBookingClientTests
             new FakeBookingRepository(booking, forClientId: client.Id.Value),
             new FakeClientRepository(actor, client),
             new FakeSlotRepository(SeedFutureSlot(tenantId, slotId)),
-            new NullTenantRepository());
+            new NullTenantRepository(),
+            new FakeInstructorRepository());
 
         var upcoming = await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None);
 
         Assert.Equal(booking.Id.Value, Assert.Single(upcoming).BookingId);
+    }
+
+    // #5565 — a student's own booked class carried neither the instructor's name nor their face: this
+    // client never resolved the slot's instructor at all. Paired with the no-instructor case below,
+    // because "the name/actor is set" passes just as well on a client that always returns something.
+    [Fact]
+    public async Task Upcoming_SlotHasALinkedInstructor_CarriesTheirNameAndActorId()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var teacherActor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Маргарита");
+        instructor.LinkActor(teacherActor);
+
+        var client = Client.CreateLinked(tenantId, actor, "student@example.com");
+        var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        var sut = Build(
+            new FakeBookingRepository(booking, forClientId: client.Id.Value),
+            new FakeClientRepository(actor, client),
+            new FakeSlotRepository(SeedFutureSlot(tenantId, slotId, instructor.Id)),
+            new NullTenantRepository(),
+            new FakeInstructorRepository(instructor));
+
+        var upcoming = Assert.Single(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+
+        Assert.Equal("Маргарита", upcoming.InstructorDisplayName);
+        Assert.Equal(teacherActor.Value, upcoming.InstructorActorId);
+    }
+
+    [Fact]
+    public async Task Upcoming_SlotHasNoInstructor_LeavesInstructorFieldsEmpty()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+
+        var client = Client.CreateLinked(tenantId, actor, "student@example.com");
+        var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        var sut = Build(
+            new FakeBookingRepository(booking, forClientId: client.Id.Value),
+            new FakeClientRepository(actor, client),
+            new FakeSlotRepository(SeedFutureSlot(tenantId, slotId)),
+            new NullTenantRepository(),
+            new FakeInstructorRepository());
+
+        var upcoming = Assert.Single(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+
+        Assert.Equal(string.Empty, upcoming.InstructorDisplayName);
+        Assert.Null(upcoming.InstructorActorId);
     }
 
     [Fact]
@@ -61,16 +116,19 @@ public sealed class StudentBookingClientTests
             new FakeBookingRepository(booking: null, forClientId: Guid.Empty),
             new FakeClientRepository(actor, linked: null),
             new FakeSlotRepository(seeded: null),
-            new NullTenantRepository());
+            new NullTenantRepository(),
+            new FakeInstructorRepository());
 
         Assert.Empty(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
     }
 
-    private static ScheduleSlot SeedFutureSlot(TenantId tenantId, ScheduleSlotId slotId)
+    private static ScheduleSlot SeedFutureSlot(TenantId tenantId, ScheduleSlotId slotId, StudioInstructorId? instructorId = null)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(start, start.AddHours(1)), 10, "Yoga", HallId.New());
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
+        if (instructorId is { } id)
+            slot.AssignInstructor(id);
         return slot;
     }
 
@@ -79,13 +137,15 @@ public sealed class StudentBookingClientTests
     // #3138 — the client resolves its reads from a child scope now, so wire the fakes through a real
     // ServiceProvider and hand it the scope factory (the StudentPaymentMethodsClient test pattern).
     private static StudentBookingClient Build(
-        IBookingRepository bookings, IClientRepository clients, IScheduleSlotRepository slots, ITenantRepository tenants)
+        IBookingRepository bookings, IClientRepository clients, IScheduleSlotRepository slots, ITenantRepository tenants,
+        IStudioInstructorRepository instructors)
     {
         var services = new ServiceCollection();
         services.AddScoped(_ => bookings);
         services.AddScoped(_ => clients);
         services.AddScoped(_ => slots);
         services.AddScoped(_ => tenants);
+        services.AddScoped(_ => instructors);
         services.AddScoped<GetClientBookingsAcrossTenantsQueryHandler>();
         var provider = services.BuildServiceProvider();
         return new StudentBookingClient(provider.GetRequiredService<IServiceScopeFactory>());
@@ -153,6 +213,19 @@ public sealed class StudentBookingClientTests
         public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, HallId? hallId, StudioInstructorId? instructorId, ScheduleSlotId? excludeSlotId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(ScheduleSlot slot, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeInstructorRepository(params StudioInstructor[] instructors) : IStudioInstructorRepository
+    {
+        public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioInstructor>>([.. instructors.Where(i => ids.Contains(i.Id))]);
+
+        public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task RemoveAsync(StudioInstructor instructor, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class NullTenantRepository : ITenantRepository

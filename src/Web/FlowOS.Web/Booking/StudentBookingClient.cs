@@ -6,6 +6,7 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +23,12 @@ public sealed record EnrichedBookingDto(
     string Status,
     DateTimeOffset? ConfirmedAtUtc,
     DateTimeOffset? CancelledAtUtc,
-    string? CancellationReasonCode);
+    string? CancellationReasonCode,
+    // #5565 — a student's own «Актуальне» rows carried neither the instructor's name nor their face:
+    // this client never resolved the slot's instructor at all. Null when the slot has no instructor or
+    // the instructor record is not linked to an actor.
+    string InstructorDisplayName = "",
+    Guid? InstructorActorId = null);
 
 public interface IStudentBookingClient
 {
@@ -81,6 +87,7 @@ public sealed class StudentBookingClient : IStudentBookingClient
         var bookingsHandler = sp.GetRequiredService<GetClientBookingsAcrossTenantsQueryHandler>();
         var tenants = sp.GetRequiredService<ITenantRepository>();
         var slots = sp.GetRequiredService<IScheduleSlotRepository>();
+        var instructors = sp.GetRequiredService<IStudioInstructorRepository>();
 
         // #2965 — resolve the actor to every CRM client they are (one per studio they belong to); a booking
         // is stored under that per-tenant CRM client id, never the actor id. No linked client ⇒ no bookings.
@@ -101,6 +108,27 @@ public sealed class StudentBookingClient : IStudentBookingClient
         var deduped = bookings.DistinctBy(b => b.Id).ToList();
 
         var tenantNames = new Dictionary<Guid, string>();
+        var slotsById = new Dictionary<Guid, ScheduleSlot?>();
+        foreach (var b in deduped)
+        {
+            if (!slotsById.ContainsKey(b.SlotId))
+                slotsById[b.SlotId] = await slots
+                    .FindAsync(new ScheduleSlotId(b.SlotId), new TenantId(b.TenantId), cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        // #5565 — the instructor, batch-resolved same as the role feeds: one query for every distinct
+        // instructor across this student's bookings, not one per row.
+        var instructorIds = slotsById.Values
+            .Where(s => s?.InstructorId is not null)
+            .Select(s => s!.InstructorId!.Value)
+            .Distinct()
+            .ToList();
+        var instructorMap = instructorIds.Count == 0
+            ? []
+            : (await instructors.GetByIdsAsync(instructorIds, cancellationToken).ConfigureAwait(false))
+                .ToDictionary(i => i.Id);
+
         var result = new List<EnrichedBookingDto>(deduped.Count);
         foreach (var b in deduped)
         {
@@ -112,7 +140,10 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 tenantNames[b.TenantId] = tenantName;
             }
 
-            var slot = await slots.FindAsync(new ScheduleSlotId(b.SlotId), tenantId, cancellationToken).ConfigureAwait(false);
+            var slot = slotsById[b.SlotId];
+            var instructor = slot?.InstructorId is { } instructorId && instructorMap.TryGetValue(instructorId, out var inst)
+                ? inst
+                : null;
             result.Add(new EnrichedBookingDto(
                 b.Id,
                 b.TenantId,
@@ -124,7 +155,9 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 b.Status,
                 b.ConfirmedAtUtc,
                 b.CancelledAtUtc,
-                b.CancellationReasonCode));
+                b.CancellationReasonCode,
+                instructor?.DisplayName ?? string.Empty,
+                instructor?.LinkedActorId?.Value));
         }
         return result;
     }

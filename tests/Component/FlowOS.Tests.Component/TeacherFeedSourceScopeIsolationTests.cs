@@ -5,6 +5,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -76,9 +77,19 @@ public sealed class TeacherFeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<IScheduleSlotRepository>());
         services.AddScoped(_ => Substitute.For<ITenantRepository>());
         services.AddScoped(_ => Substitute.For<IHallRepository>());
+        services.AddScoped(_ => AvatarsWithNoFaces());
         services.AddScoped<GetTeacherFeedHandler>();
         provider = services.BuildServiceProvider();
         return new TeacherFeedSource(provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private static IPersonAvatarClient AvatarsWithNoFaces()
+    {
+        var avatars = Substitute.For<IPersonAvatarClient>();
+        avatars
+            .GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<Guid, string>)new Dictionary<Guid, string>());
+        return avatars;
     }
 
     private static IStudioInstructorRepository InstructorRepository(ScopeIsolationProbe probe)
