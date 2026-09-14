@@ -2575,6 +2575,15 @@
   <data name="MessengerSettings.ConnectFailed" xml:space="preserve">
     <value>Could not connect the page. Please try again.</value>
   </data>
+  <data name="MessengerSettings.ConnectFailedDeclined" xml:space="preserve">
+    <value>The connection was not completed on Facebook's side. If you closed the dialog by mistake, you can try again.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedSession" xml:space="preserve">
+    <value>The connection link expired or was opened in a different session. Please try again from this page.</value>
+  </data>
+  <data name="MessengerSettings.ConnectFailedRefused" xml:space="preserve">
+    <value>Facebook refused the connection. This is unlikely to be fixed by trying again — ask the platform administrator to check the Meta app configuration.</value>
+  </data>
   <data name="MessengerSettings.NotConfigured" xml:space="preserve">
     <value>Facebook and Instagram cannot be connected here: this FlowOS deployment has no Meta app configured. Ask the platform administrator to set one up.</value>
   </data>

@@ -111,6 +111,13 @@ else
     [SupplyParameterFromQuery(Name = "messenger")]
     public string? ConnectResult { get; set; }
 
+    // #5626 — the twin of ConnectResult: which of several distinct failures produced "error", so the
+    // message can say whether a retry could ever work. Absent on links from before this reason existed
+    // (or if the callback never reached this point at all, as with a Meta-side dialog error), in which
+    // case the generic ConnectFailed text below is what a plain retry-and-see-what-happens deserves.
+    [SupplyParameterFromQuery(Name = "reason")]
+    public string? ConnectFailureReason { get; set; }
+
     // DEC-064 — one shared FlowOS Meta App for every tenant, so this is a DEPLOYMENT-level condition, not
     // a per-tenant or per-surface one. Both halves, matching MessengerPageConnectEndpoints' own guard: a
     // link this page offers and that endpoint then refuses is the same dead end in a different place.
@@ -145,7 +152,7 @@ else
                 _isError = false;
                 break;
             case "error":
-                _message = Localizer["MessengerSettings.ConnectFailed"];
+                _message = Localizer[ConnectFailedMessageKey(ConnectFailureReason)];
                 _isError = true;
                 break;
             default:
@@ -164,8 +171,11 @@ else
         if (!firstRender || string.IsNullOrEmpty(ConnectResult))
             return;
 
+        // Both params are consumed together — a stripped `messenger` with a leftover `reason` would still
+        // re-announce nothing today, but would silently reattach to whatever `messenger=` a later feature
+        // adds to this same URL shape.
         Nav.NavigateTo(
-            Nav.GetUriWithQueryParameter("messenger", (string?)null),
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["messenger"] = null, ["reason"] = null }),
             forceLoad: false,
             replace: true);
     }
@@ -216,6 +226,17 @@ else
             _busySurface = null;
         }
     }
+
+    // #5626 — falls back to the pre-existing generic key for an absent/unrecognized reason: an older
+    // bookmarked callback URL, or a failure that never reaches this component at all (Meta's own dialog
+    // error page for a domain outside the app's App Domains never redirects back here).
+    private static string ConnectFailedMessageKey(string? reason) => reason switch
+    {
+        "declined" => "MessengerSettings.ConnectFailedDeclined",
+        "session" => "MessengerSettings.ConnectFailedSession",
+        "refused" => "MessengerSettings.ConnectFailedRefused",
+        _ => "MessengerSettings.ConnectFailed",
+    };
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
