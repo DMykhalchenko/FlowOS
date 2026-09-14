@@ -305,6 +305,24 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     [Fact]
+    public void FlowCard_BookedEndedClass_InStream_ShowsNeitherThePastMarkNorTheBookedLabel()
+    {
+        // #5598 — a Stream row (#3334) drops the past-MARK, but the booked-label gate was never
+        // conditioned on _isPast at all: a student's own finished booking kept reading «У вас є запис»,
+        // present tense, as if the seat were still ahead of them. Dropping the mark must not leave the
+        // present-tense label as the only thing left standing.
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty)
+            .Add(c => c.Stream, true));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fc-booked-label"));
+    }
+
+    [Fact]
     public void FlowCard_EndedClass_NotStream_StillShowsThePastMark()
     {
         // The scoping cuts both ways: outside the stream (the operational teacher/host facet), the mark

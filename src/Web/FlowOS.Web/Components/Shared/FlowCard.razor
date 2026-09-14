@@ -121,7 +121,11 @@
                 <span class="fc-cap-count">@Item.CapacityTotal @Localizer["Feed.Spots"]</span>
             }
         </div>
-        @if (Item.BookingId.HasValue)
+        @* #5598 — «У вас є запис» is a present-tense commitment; on a row whose class already ended it
+           reads as still ahead of the viewer. This is a separate gate from _showPastMark: a Stream row
+           (#3334) drops the past-MARK but this label was never conditioned on _isPast at all, so a
+           finished booking kept claiming the present tense even outside the timeline facet. *@
+        @if (Item.BookingId.HasValue && !_isPast)
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
