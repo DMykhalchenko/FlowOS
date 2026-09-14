@@ -4,6 +4,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
@@ -29,6 +30,9 @@ internal sealed class TeacherCommitmentFeedSource
         var feed = scope.ServiceProvider.GetRequiredService<GetTeacherCommitmentsHandler>();
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
+        // #5565 — resolves its own child scope per operation, so this does not put a
+        // circuit-lifetime DbContext back in the load (ADR-0014).
+        var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
         var attendance = scope.ServiceProvider.GetRequiredService<ISlotAttendanceProjectionClient>();
 
         var slots = await feed
@@ -39,6 +43,6 @@ internal sealed class TeacherCommitmentFeedSource
         var attended = await FeedSlotMapper
             .ResolveAttendedCountsAsync(slots, attendance, DateTimeOffset.UtcNow, CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, tenants, halls, CancellationToken.None, attended).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None, attended).ConfigureAwait(false);
     }
 }

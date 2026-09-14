@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
 
@@ -16,6 +18,10 @@ internal static class FeedSlotMapper
         IReadOnlyList<FeedSlotDto> slots,
         ITenantRepository tenants,
         IHallRepository halls,
+        // #5565 — the instructor's face. Every row this mapper produces left InstructorPhotoUrl at its
+        // null default, so «Актуальне» drew the monogram for a teacher whose photo «Обране» rendered one
+        // cell away. Batched, not per row: a feed load is one query for all the faces in it (#2681).
+        IPersonAvatarClient personAvatar,
         CancellationToken cancellationToken,
         // #3110 — present-count per slot for a PAST class the viewer RUNS. Supplied only by the commitment
         // sources ("classes I ran"); default empty leaves RunAttendedCount null → plain «Відбулося», so the
@@ -36,6 +42,17 @@ internal static class FeedSlotMapper
 
         var hallNames = await ResolveHallNamesAsync(slots, halls, cancellationToken).ConfigureAwait(false);
 
+        // Only people who HAVE a face come back — a missing key is «no photo», which FlowCard already
+        // renders as the initial-letter fallback.
+        var faces = await personAvatar
+            .GetManyAsync(
+                [.. slots
+                    .Where(s => s.InstructorActorId.HasValue)
+                    .Select(s => new PlatformActorId(s.InstructorActorId!.Value))
+                    .Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return slots
             .Select(s =>
             {
@@ -45,6 +62,9 @@ internal static class FeedSlotMapper
                 int? attended = attendedBySlot is not null && attendedBySlot.TryGetValue(s.Id, out var count)
                     ? count
                     : null;
+                var face = s.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var avatarRef)
+                    ? avatarRef
+                    : null;
                 return (IEventFeedItem)new FeedEventItemDto(
                     s.Id,
                     s.Title,
@@ -53,6 +73,9 @@ internal static class FeedSlotMapper
                     studioName,
                     s.InstructorDisplayName,
                     CapacityTotal: s.CapacityTotal,
+                    // A bare media ref, not a URL — FlowCard builds /media/{ref} itself, and the field
+                    // name is the contract: a *Ref is a key, only a *Url carries the prefix (#3328).
+                    InstructorPhotoUrl: face,
                     Location: Place(s.HallId, hallNames, city),
                     AttendedCount: attended);
             })

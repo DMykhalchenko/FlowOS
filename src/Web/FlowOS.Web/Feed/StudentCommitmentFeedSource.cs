@@ -4,6 +4,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
 
@@ -22,11 +23,14 @@ internal sealed class StudentCommitmentFeedSource
 
     private readonly IStudentBookingClient _bookings;
     private readonly ISlotAttendanceProjectionClient _attendance;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public StudentCommitmentFeedSource(IStudentBookingClient bookings, ISlotAttendanceProjectionClient attendance)
+    public StudentCommitmentFeedSource(
+        IStudentBookingClient bookings, ISlotAttendanceProjectionClient attendance, IPersonAvatarClient personAvatar)
     {
         _bookings = bookings;
         _attendance = attendance;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -51,7 +55,18 @@ internal sealed class StudentCommitmentFeedSource
         var now = DateTimeOffset.UtcNow;
         var outcomes = await ResolvePastOutcomesAsync(bookings, now, CancellationToken.None).ConfigureAwait(false);
 
-        return bookings.Select(b => Map(b, actorId, now, outcomes)).ToList<IEventFeedItem>();
+        // #5565 — the instructor's face, batch-resolved same as the role feeds (#2681): one query for
+        // every distinct instructor across this student's own bookings, not one per row.
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. bookings
+                    .Where(b => b.InstructorActorId.HasValue)
+                    .Select(b => new PlatformActorId(b.InstructorActorId!.Value))
+                    .Distinct()],
+                CancellationToken.None)
+            .ConfigureAwait(false);
+
+        return bookings.Select(b => Map(b, actorId, now, outcomes, faces)).ToList<IEventFeedItem>();
     }
 
     private async Task<IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome>> ResolvePastOutcomesAsync(
@@ -70,11 +85,18 @@ internal sealed class StudentCommitmentFeedSource
 
     private static FeedEventItemDto Map(
         EnrichedBookingDto b, PlatformActorId actorId, DateTimeOffset now,
-        IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome> outcomes)
+        IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome> outcomes,
+        IReadOnlyDictionary<Guid, string> faces)
     {
         var pastMark = b.EndUtc <= now && outcomes.TryGetValue((b.TenantId, b.SlotId), out var outcome)
             ? outcome.MarkFor(actorId.Value)
             : ViewerAttendanceMark.Unknown;
+
+        // Only people who HAVE a face come back — a missing key is «no photo», which FlowCard already
+        // renders as the initial-letter fallback (same contract as FeedSlotMapper, #5565).
+        var face = b.InstructorActorId is { } actorRef && faces.TryGetValue(actorRef, out var avatarRef)
+            ? avatarRef
+            : null;
 
         return new FeedEventItemDto(
             SlotId: b.SlotId,
@@ -82,7 +104,9 @@ internal sealed class StudentCommitmentFeedSource
             StartUtc: b.StartUtc,
             EndUtc: b.EndUtc,
             StudioName: b.TenantName,
-            InstructorDisplayName: string.Empty,
+            InstructorDisplayName: b.InstructorDisplayName,
+            // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
+            InstructorPhotoUrl: face,
             BookingId: b.BookingId,
             PastMark: pastMark);
     }

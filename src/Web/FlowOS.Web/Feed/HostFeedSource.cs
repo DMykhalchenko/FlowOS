@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
@@ -27,10 +28,13 @@ internal sealed class HostFeedSource
         var feed = scope.ServiceProvider.GetRequiredService<GetHostFeedHandler>();
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
+        // #5565 — resolves its own child scope per operation, so this does not put a
+        // circuit-lifetime DbContext back in the load (ADR-0014).
+        var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
 
         var slots = await feed
             .HandleAsync(new GetHostFeedQuery(tenantId, from, to), CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, tenants, halls, CancellationToken.None).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None).ConfigureAwait(false);
     }
 }

@@ -140,6 +140,7 @@ public sealed class FeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<IStudioInstructorRepository>());
         services.AddScoped(_ => Substitute.For<ITenantRepository>());
         services.AddScoped(_ => Substitute.For<IHallRepository>());
+        services.AddScoped(_ => Substitute.For<IPersonAvatarClient>());
         services.AddScoped<GetHostFeedHandler>();
         return services.BuildServiceProvider();
     }
