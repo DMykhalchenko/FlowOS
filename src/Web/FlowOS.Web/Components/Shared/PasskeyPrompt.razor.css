@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PasskeyPrompt — bottom-anchored passkey offer banner (component-canon §15, #5619).
+   Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. No solid-fill
+   card shadows (TRC-UI-LIGHTNESS-001): depth is tone + hairline. CSP: scoped file, no inline styles.
+   Only ever mounted on /me/feed, which always renders FlowDock — so the --bottom-bar-h offset applies
+   unconditionally, same as InstallPrompt. */
+
+.pp {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--bottom-bar-h) + 8px);
+    z-index: 38; /* one below InstallPrompt's 39 — not expected to coincide in practice (InstallPrompt
+                    needs >=2 in-app navigations before it is even eligible; this banner's entire
+                    premise is the earliest possible screen), ordered defensively regardless. */
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 14px 16px;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+}
+
+/* Same #4972-shaped placement change as InstallPrompt §13: a quiet corner card near the header at
+   the desktop breakpoint, not a redesign — same content, same keys. */
+@media (min-width: 768px) {
+    .pp {
+        left: auto;
+        right: 16px;
+        bottom: auto;
+        top: calc(54px + env(safe-area-inset-top, 0px) + 16px);
+        width: min(360px, calc(100vw - 32px));
+        margin-inline: 0;
+    }
+}
+
+.pp-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Single sanctioned entrance; nothing animates at rest. */
+@media (prefers-reduced-motion: no-preference) {
+    .pp {
+        animation: pp-rise .18s ease-out both;
+    }
+}
+
+@keyframes pp-rise {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+.pp-copy {
+    flex: 1 1 180px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+}
+
+.pp-keys {
+    display: flex;
+    flex: none;
+    gap: 10px;
+}
+
+.pp-key {
+    min-height: 44px;
+    padding: 11px 16px;
+    font: 600 14px var(--sans);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pp-key:hover { background: var(--paper-deep); }
+}
+.pp-key:active { transform: translateY(1px); }
+.pp-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.pp-key:disabled { opacity: .6; cursor: default; }
+
+/* Primary = add a passkey. The one lit key. */
+.pp-key-primary {
+    min-height: 48px;
+    color: var(--ink-on-take);
+    background: var(--take-dark);
+    border-color: transparent;
+}
+@media (hover: hover) {
+    .pp-key-primary:hover { background: var(--take-hi); }
+}
+
+/* Ghost = «Не зараз». Equal-prominence dismissal, no dark pattern. */
+.pp-key-ghost {
+    padding-inline: 8px;
+    color: var(--sumi-2);
+    background: transparent;
+    border-color: transparent;
+}
+@media (hover: hover) {
+    .pp-key-ghost:hover { background: transparent; color: var(--sumi); }
+}

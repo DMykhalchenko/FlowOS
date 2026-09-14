@@ -1,0 +1,64 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Account
+@inject IPasskeyPromptClient PromptClient
+@inject IStringLocalizer<PublicResource> L
+@inject NavigationManager Nav
+
+@* Passkey offer (docs/ui/components/PasskeyPrompt/spec.md, component-canon §15, #5619). Mounted only
+   in FeedPage (`/me/feed`) — every sign-in door lands there, so "first screen after sign-in" and "this
+   route" are the same claim. Unlike InstallPrompt/CookieConsent, the gate is resolved server-side in
+   OnInitializedAsync before first paint: this component only ever renders inside an authenticated
+   circuit, so there is no anonymous/static-SSR case to accommodate and no JS bridge is needed. *@
+@if (_shouldOffer)
+{
+    <section class="pp" role="region" aria-label="@L["PasskeyPrompt.RegionLabel"]">
+        <div class="pp-body">
+            <p class="pp-copy">@L["PasskeyPrompt.NoticeText"]</p>
+            <div class="pp-keys">
+                <button type="button" class="pp-key pp-key-primary" @onclick="Accept">@L["PasskeyPrompt.Accept"]</button>
+                <button type="button" class="pp-key pp-key-ghost" @onclick="DismissAsync" disabled="@_dismissing">@L["PasskeyPrompt.Dismiss"]</button>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private Guid? _userId;
+    private bool _shouldOffer;
+    private bool _dismissing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var state = await AuthenticationStateTask;
+        if (!TryGetUserId(state.User, out var userId))
+            return;
+
+        _userId = userId;
+        _shouldOffer = await PromptClient.ShouldOfferAsync(userId, CancellationToken.None);
+    }
+
+    private void Accept() => Nav.NavigateTo("/me/settings?active=security");
+
+    private async Task DismissAsync()
+    {
+        if (_userId is not { } userId || _dismissing)
+            return;
+
+        _dismissing = true;
+        await PromptClient.DismissAsync(userId, CancellationToken.None);
+        _shouldOffer = false;
+        _dismissing = false;
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out userId);
+    }
+}

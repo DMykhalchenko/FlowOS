@@ -3098,6 +3098,18 @@
   <data name="Install.IosAcknowledge" xml:space="preserve">
     <value>Зрозуміло</value>
   </data>
+  <data name="PasskeyPrompt.RegionLabel" xml:space="preserve">
+    <value>Додати ключ доступу</value>
+  </data>
+  <data name="PasskeyPrompt.NoticeText" xml:space="preserve">
+    <value>Додайте ключ доступу — увійдете без пароля, швидше й безпечніше.</value>
+  </data>
+  <data name="PasskeyPrompt.Accept" xml:space="preserve">
+    <value>Додати ключ доступу</value>
+  </data>
+  <data name="PasskeyPrompt.Dismiss" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Політика приватності</value>
   </data>

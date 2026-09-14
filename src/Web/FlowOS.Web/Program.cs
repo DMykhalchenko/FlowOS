@@ -719,6 +719,8 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 // The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
 builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
+// #5619 — the passkey offer banner's gating (zero passkeys + 7-day dismissal floor) and its dismiss verb.
+builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.Account.PasskeyPromptClient>();
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();

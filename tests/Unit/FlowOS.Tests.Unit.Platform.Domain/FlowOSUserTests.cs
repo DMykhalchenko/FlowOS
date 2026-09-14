@@ -292,4 +292,39 @@ public sealed class FlowOSUserTests
 
         Assert.False(user.IsInternal);
     }
+
+    // #5619 — the passkey offer's dismissal floor.
+
+    [Fact]
+    public void NewUser_HasNoPasskeyOfferDismissal()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+
+        Assert.Null(user.PasskeyOfferDismissedUntil);
+    }
+
+    [Fact]
+    public void DismissPasskeyOffer_RecordsTheGivenInstant()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+        var until = new DateTimeOffset(2026, 9, 21, 0, 0, 0, TimeSpan.Zero);
+
+        user.DismissPasskeyOffer(until);
+
+        Assert.Equal(until, user.PasskeyOfferDismissedUntil);
+    }
+
+    // The caller decides the floor (owner ruling: 7 days) — this only proves the domain stores whatever
+    // instant it is handed, and a later dismissal overwrites an earlier one rather than accumulating.
+    [Fact]
+    public void DismissPasskeyOffer_CalledAgain_OverwritesThePreviousFloor()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+        user.DismissPasskeyOffer(new DateTimeOffset(2026, 9, 21, 0, 0, 0, TimeSpan.Zero));
+        var later = new DateTimeOffset(2026, 10, 5, 0, 0, 0, TimeSpan.Zero);
+
+        user.DismissPasskeyOffer(later);
+
+        Assert.Equal(later, user.PasskeyOfferDismissedUntil);
+    }
 }
