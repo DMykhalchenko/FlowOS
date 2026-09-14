@@ -142,6 +142,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-tabs">
   <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready (Актуальне)</button>
   <button data-state="ns" aria-pressed="false" onclick="showState('ns')">Ready (Учні)</button>
+  <button data-state="lp" aria-pressed="false" onclick="showState('lp')">Ready (Шляхи)</button>
   <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Loading</button>
   <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty (assist)</button>
 </div>
@@ -201,6 +202,25 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
   <!-- «Привітано» history — same row law, collapsed under a details disclosure (unchanged IA from the
        pre-#2417 two-bucket split; only the row rendering changed, not the bucketing). -->
+</div>
+
+<div class="state-panel" data-state="lp">
+  <!-- #5241: the FIRST cells whose right column carries a STATUS PILL instead of a clock — HasTime=false,
+       same shape as «Тарифи»/«Товари», new only in what fills fd-right. Draft sits above «зараз» (still
+       the operator's move); Published sits below. «Навчання» (student facet, not shown as a separate
+       panel — identical shape, one column swapped) reads the SAME row with fd-det carrying a progress
+       fraction ("2/5 кроків") instead of a step count, and fd-when carrying the enrollment's own status
+       pill (Активний/Завершено/Відкликано) instead of Чернетка/Опубліковано/Архів. -->
+  <div class="ring" role="tablist">
+    <div class="tab" aria-selected="false">Актуальне</div>
+    <div class="tab" aria-selected="false">Студія</div>
+    <div class="tab" aria-selected="true">Шляхи<span class="cnt">1</span></div>
+  </div>
+  <div class="fd-belt">
+    <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Й</div><div class="fd-body"><div class="fd-ctx">Шлях</div><div class="fd-title">Йога для початківців</div><div class="fd-det">3 кроки</div></div><div class="fd-right"><div class="fd-when">Чернетка</div></div></div>
+    <div class="fd-item fd-item--d1"><div class="fd-av fd-av--water">А</div><div class="fd-body"><div class="fd-ctx">Шлях</div><div class="fd-title">Аштанга: перший рік</div><div class="fd-det">6 кроків</div></div><div class="fd-right"><div class="fd-when">Опубліковано</div></div></div>
+    <div class="fd-item fd-item--d2"><div class="fd-av fd-av--metal">М</div><div class="fd-body"><div class="fd-ctx">Шлях</div><div class="fd-title">Медитація: основи</div><div class="fd-det">4 кроки</div></div><div class="fd-right"><div class="fd-when">Архів</div></div></div>
+  </div>
 </div>
 
 <div class="state-panel" data-state="loading">
