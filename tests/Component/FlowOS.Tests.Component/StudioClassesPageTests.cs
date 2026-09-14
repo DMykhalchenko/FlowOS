@@ -58,6 +58,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             capacity, booked, status, priceKopecks, InstructorName: null, ImageUrl: imageUrl, Description: description);
 
+    // #5661 — the view_storefront marker must settle onto the shell once the page is interactive
+    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
+    // docs/architecture/seo-analytics-attribution.md's Known emission defect note).
+    [Fact]
+    public void ViewStorefrontMarker_SettlesOnTheShell()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal("view_storefront", cut.Find(".cls-shell").GetAttribute("data-track-event")));
+    }
+
     [Fact]
     public void SpotsLeft_ShowsAvailableCount_AndBookLink()
     {

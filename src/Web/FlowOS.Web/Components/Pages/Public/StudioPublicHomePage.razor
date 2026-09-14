@@ -70,7 +70,7 @@ else if (_home is null)
 }
 else
 {
-    <div class="sh-shell" data-track-event="view_storefront">
+    <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         <header class="sh-hero">
             @* #4086 — the studio mark. Required by this page's spec since #3629 and never built until now.
@@ -370,6 +370,10 @@ else
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
+    // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
+    // interactive circuit's own first render has happened, so it is never present in the prerendered
+    // HTML at all.
+    private bool _interactive;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
 
@@ -412,6 +416,15 @@ else
             : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
         _loading = false;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
     }
 
     private string WhenLabel(DateTimeOffset startUtc)
