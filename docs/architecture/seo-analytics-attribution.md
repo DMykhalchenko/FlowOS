@@ -59,7 +59,53 @@ Events are pushed to `window.dataLayer` via `window.flowosAnalytics.track(name, 
 - **`[data-track-event="<name>"]`** on a rendered element — fired once when it appears (initial scan + a `MutationObserver`, so it works for both static-SSR pages and interactive Blazor states that render after a circuit update). Optional `data-track-*` attributes become event params.
 - **`?fos_evt=<name>`** on a URL — for server-side redirects that can't render a marker on the landing page (registration → the disciplines gate). Fired once, then stripped from the URL so a refresh can't re-fire.
 
-Current emitters: `complete_booking` + `begin_booking` (`Public/BookingPage`), `generate_lead` (`Public/ConversionFormPage` success), `signup_complete` (`/account/register` redirect). `view_storefront` / `start_trial` / `subscribe` remain to be wired as those surfaces are instrumented.
+Current emitters: `complete_booking` + `begin_booking` (`Public/BookingPage`), `generate_lead` (`Public/ConversionFormPage` success), `signup_complete` (`/account/register` redirect), `view_storefront` (`Public/StudioPublicHomePage`, `Public/StudioClassesPage`, `Public/StudioShopPage`, `Public/PractitionerPublicProfilePage` — #5627). `start_trial` / `subscribe` remain to be wired — `Public/PricingPage`'s CTAs leave the page without completing a purchase in-page (the free tier to `/account/sign-in?mode=register`, the paid tier to `/bring-flowos` — neither carries a plan parameter), and no surface currently announces the funnel's other end (the platform's own trial/subscribe completion) with a `data-track-event` marker.
+
+### Coverage audit (#5627, 2026-09-14)
+
+Every public studio/practitioner surface (`src/Web/FlowOS.Web/Components/Pages/Public/`), the event(s) it emits today, and the one the taxonomy above says it should:
+
+| Surface | Route | Emits today | Should emit |
+|---|---|---|---|
+| `StudioPublicHomePage` | `/s/{Slug}` | `view_storefront` (#5627) | `view_storefront` ✅ |
+| `StudioClassesPage` | `/s/{Slug}/classes` | `view_storefront` (#5627) | `view_storefront` ✅ |
+| `StudioShopPage` | `/s/{Slug}/shop` | `view_storefront` (#5627) | `view_storefront` ✅ |
+| `PractitionerPublicProfilePage` | `/p/{Slug}` | `view_storefront` (#5627) | `view_storefront` ✅ |
+| `BookingPage` | `/s/{Slug}/book/{SlotId}` | `begin_booking`, `complete_booking` | unchanged ✅ |
+| `MembershipPurchasePage` | `/s/{Slug}/buy/{PlanId}` | nothing | **gap** — a membership purchase completing is a conversion with no taxonomy event to name it. `complete_booking` is the wrong name (this is not a booking) and inventing an ad-hoc one violates this task's own DoD item 3. Needs a taxonomy decision (new event, e.g. `complete_purchase` with a `kind` param) before it can be wired — not done in this pass. |
+| `ConversionFormPage` | `/bring-flowos` | `generate_lead` | unchanged ✅ |
+| `PricingPage` | `/pricing` | nothing | `start_trial` / `subscribe` per the taxonomy, but the CTA leaves the page (free tier → `/account/sign-in?mode=register`, paid tier → `/bring-flowos`, neither carrying a plan reference) before anything completes — the funnel's landing side isn't wired anywhere yet. Out of scope for a studio-pages task; tracked as a taxonomy/platform-funnel gap, not fixed here. |
+| `PractitionerDirectoryPage` | `/practitioners` | nothing | arguably `view_storefront` (a directory listing, not an offering page) — taxonomy doesn't clearly cover a list surface; left unwired rather than guessing. |
+| `ContactsPage`, `FeedbackPage`, `LegalDocumentPage`, `DataDeletionPage`, `PublicContentPage`, `PlatformContentPublicPage` | various | nothing | none of these are conversion surfaces per the taxonomy — no gap. |
+
+**Known emission defect, filed rather than patched here (2026-09-14).** Measured live on a local dev
+server: `blazor.web.js` prerenders every page (a full server round-trip whose response already
+contains any `[data-track-event]` a surface renders synchronously — `view_storefront` on page load
+included, not just interaction-triggered markers), then reconnects the interactive circuit as a
+separate component instance and swaps in its own render — replacing the prerendered element with one
+that carries no `data-tracked` marker, so `gtm-loader.js`'s per-element dedup fires the SAME visit's
+event twice. Confirmed for both the new `view_storefront` markers and the pre-existing
+`begin_booking` (`Public/BookingPage`) — this is not new, it is a standing defect in the shared
+mechanism that predates this task and was simply never measured before. Two fixes were attempted and
+both failed under direct testing: a wall-clock recency window silently drops a genuine repeat of the
+same event name landing inside the window (e.g. two different slots' `begin_booking` opened in quick
+succession via Blazor's in-place route reparameterization — same script instance, no reload); an
+occurrence-position counter ("suppress the 2nd-ever occurrence of a key") was then shown, by directly
+forcing a third/fourth synthetic occurrence in the same browser session, to ALSO misfire — the
+prerender/reconnect duplicate does not happen on every page load, so "the 2nd occurrence" is not a
+reliable proxy for "the reconnect echo" either. Shipping either as verified would have been the exact
+failure mode this repo's own Evidence section warns about. The mechanism is left **unchanged** (see
+`gtm-loader.js`) and the defect is filed as [FlowOS#5661](https://github.com/DMykhalchenko/FlowOS/issues/5661) rather than patched under uncertainty; a
+correct fix likely needs a Razor-side change (rendering the marker only from `OnAfterRenderAsync`'s
+first-render callback, so it never exists in the prerendered HTML at all) rather than a JS-side
+heuristic, and needs its own review.
+
+**Payment conversion (DoD item 3, not implemented in this pass).** Owner ruling (2026-09-14, issue #5627): server-side, via Measurement Protocol — a client-side hit on the success page loses every visitor who closed the tab after paying at the bank, which is a meaningful share of the LiqPay/Monobank redirect flow. That mechanism decision is settled; the attribution design it needs is not, and both open pieces are genuinely blocking, not busywork:
+
+- **No GA4 Measurement ID / API Secret exist in config yet** (`appsettings.*.json` only carries `Analytics:Gtm:ContainerId`, no `Analytics:Ga4:*`). Measurement Protocol calls need both, per environment, before anything can be verified — this task's own DoD item 4 (GA4 DebugView on staging) is unreachable without them.
+- **Client-session attribution has no carrier today.** GA4 MP needs the visitor's `client_id` (confirmed live on staging: consent → GTM load → a working `_ga` cookie, 2026-09-14) to attribute the conversion to the session that actually converted, rather than opening a phantom new one. Nothing currently threads a value from the browser through to where `PaymentCompleted`/`MonobankPaymentCompleted` drain from the outbox (`src/Web/FlowOS.Web/Payments/*OnPaymentCompletedHandler.cs` — see `MembershipGrantOnSettlementHandler` for the established outbox-consumer shape this would follow). The candidate carrier is the `Order` aggregate (every checkout rail creates one via `Order.Create`) picking up a `GaClientId` alongside `ClientId`, read from the `_ga` cookie at checkout time — but that is a Payments-domain change (new field, migration, three call sites) that deserves its own review rather than landing inside an instrumentation task's diff.
+
+Recorded here rather than silently built or silently skipped, per this doc's own contract for the row below.
 
 **Consent gate.** `dataLayer.push` is always safe — it is a plain array append. GTM is loaded (and therefore any event delivered to GA4) **only after** the visitor grants analytics consent (`flowos:consent-changed`, from the consent banner #3340); before that, events queue in `dataLayer` and are never sent. Default is denied (Consent Mode).
 
@@ -81,7 +127,7 @@ Current emitters: `complete_booking` + `begin_booking` (`Public/BookingPage`), `
 | Structured data (JSON-LD) and Open Graph on public pages | ✅ Done (#739, #740) |
 | NAP consistency and GBP deep-link integration | ✅ Done (#741) |
 | Consent-gated GTM/GA4 tag layer with Consent Mode | 🔧 Code shipped (#2636) — cookie-consent banner (#3340) + `gtm-loader.js` (loads GTM only post-consent, Consent Mode default-denied), container id per-env config. **Live GA4 DebugView / GTM Preview verification pending** (needs the published GTM container + GA4 property; staging carries `GTM-PD358J4X`). |
-| Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`). `view_storefront`/`start_trial`/`subscribe` still to wire. Live verification pending with the row above. |
+| Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636, #5627) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`), and the four public storefront/profile surfaces (`view_storefront`, #5627). `start_trial`/`subscribe` still to wire (blocked on the platform funnel itself, not on tagging — see coverage audit). Payment conversion (server-side, per #5627's owner ruling) blocked on GA4 MP credentials + a client_id attribution carrier — see coverage audit. Live verification pending with the row above. |
 | UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
 | Search Console / Bing verification + sitemap submission | ⏳ Pending |
 
