@@ -46,7 +46,10 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         // The lit key submits THAT form, not some other one — the two are separable and were.
         var confirm = cut.Find(".adk-confirm");
         Assert.Equal("af", confirm.GetAttribute("form"));
-        Assert.Contains("Telegram", confirm.TextContent);
+        // #5618 — exact text, not Contains: "Telegram" alone (shortened from "Confirm in Telegram")
+        // is the whole label now, and Contains passed identically before and after that change,
+        // giving no regression protection against the label growing back.
+        Assert.Equal("Telegram", confirm.QuerySelector("span")!.TextContent.Trim());
     }
 
     // DEC-122 ruling 2 — present on FIRST PAINT, which is what this renders: no error, no prior

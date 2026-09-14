@@ -12,6 +12,10 @@ const fs = require('fs');
 const { connect, setup, setTheme, nav, evaluate, setDeviceMetrics, clickSelector } = require('./_cdp');
 
 const THEMES = ['light', 'dark'];
+const VIEWPORTS = [
+  { label: '390', width: 390, height: 844, mobile: true },
+  { label: '1440', width: 1440, height: 900, mobile: false },
+];
 
 (async () => {
   const [, , port, baseUrl, outDir] = process.argv;
@@ -27,7 +31,8 @@ const THEMES = ['light', 'dark'];
   let failures = 0;
   const fail = (msg) => { failures++; console.log(`FAIL ${msg}`); };
 
-  await setDeviceMetrics(send, 390, 844, { mobile: true });
+  for (const vp of VIEWPORTS) {
+  await setDeviceMetrics(send, vp.width, vp.height, { mobile: vp.mobile });
 
   for (const theme of THEMES) {
     await setTheme(send, baseUrl, theme);
@@ -56,18 +61,18 @@ const THEMES = ['light', 'dark'];
     const fitsOk = !!rect && rect.right <= viewportWidth && rect.left >= 0;
 
     if (labelsOk) {
-      console.log(`ok   labels ${theme} — confirm=«${confirmLabel.trim()}» other=«${otherWaysLabel.trim()}» aria=«${otherWaysAria}»`);
+      console.log(`ok   labels ${vp.label} ${theme} — confirm=«${confirmLabel.trim()}» other=«${otherWaysLabel.trim()}» aria=«${otherWaysAria}»`);
     } else {
-      fail(`labels ${theme} — confirm=${confirmLabel} other=${otherWaysLabel} aria=${otherWaysAria}`);
+      fail(`labels ${vp.label} ${theme} — confirm=${confirmLabel} other=${otherWaysLabel} aria=${otherWaysAria}`);
     }
 
     if (fitsOk) {
-      console.log(`ok   fits  ${theme} — dock [${rect.left.toFixed(1)}, ${rect.right.toFixed(1)}] within [0, ${viewportWidth}]`);
+      console.log(`ok   fits  ${vp.label} ${theme} — dock [${rect.left.toFixed(1)}, ${rect.right.toFixed(1)}] within [0, ${viewportWidth}]`);
     } else {
-      fail(`fits  ${theme} — dock rect=${dockRect} viewport=${viewportWidth}`);
+      fail(`fits  ${vp.label} ${theme} — dock rect=${dockRect} viewport=${viewportWidth}`);
     }
 
-    const file = path.join(outDir, `5618-door-390-${theme}.png`);
+    const file = path.join(outDir, `5618-door-${vp.label}-${theme}.png`);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
 
@@ -81,14 +86,15 @@ const THEMES = ['light', 'dark'];
       `Array.from(document.querySelectorAll('.auth-sheet .auth-prov span')).some(s => /email/i.test(s.textContent))`);
 
     if (['Other ways', 'Інші способи'].includes(sheetAria) && hasEmailRow) {
-      console.log(`ok   sheet ${theme} — aria=«${sheetAria}», email row present`);
+      console.log(`ok   sheet ${vp.label} ${theme} — aria=«${sheetAria}», email row present`);
     } else {
-      fail(`sheet ${theme} — aria=${sheetAria} hasEmailRow=${hasEmailRow}`);
+      fail(`sheet ${vp.label} ${theme} — aria=${sheetAria} hasEmailRow=${hasEmailRow}`);
     }
 
-    const sheetFile = path.join(outDir, `5618-sheet-390-${theme}.png`);
+    const sheetFile = path.join(outDir, `5618-sheet-${vp.label}-${theme}.png`);
     const sheetShot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(sheetFile, Buffer.from(sheetShot.data, 'base64'));
+  }
   }
 
   ws.close();
