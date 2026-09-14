@@ -105,4 +105,58 @@ public sealed class FlowSelectTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fs-opt--sel"));
         Assert.DoesNotContain("Оберіть", cut.Find(".fs-list").TextContent);
     }
+
+    // #5606 — TrailingAction pins one extra row at the foot of the desktop listbox, always present when
+    // set (not conditioned on Options being empty), styled distinctly from a real choice.
+    [Fact]
+    public void TrailingAction_RendersPinnedRowAtTheFootOfTheListbox()
+    {
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, _value)
+            .Add(c => c.TrailingAction, new FlowSelectTrailingAction("+ Add teacher", () => Task.CompletedTask))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".fs-trigger").Click();
+
+        var rows = cut.FindAll(".fs-list > li");
+        Assert.Equal(Opts.Count + 1, rows.Count);
+        var action = rows[^1];
+        Assert.Contains("fs-opt--action", action.ClassName);
+        Assert.Equal("+ Add teacher", action.TextContent.Trim());
+    }
+
+    [Fact]
+    public void TrailingAction_Click_InvokesCallback_AndClosesTheListbox_WithoutChangingValue()
+    {
+        string? captured = _value;
+        var invoked = false;
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.TrailingAction, new FlowSelectTrailingAction("+ Add teacher", () => { invoked = true; return Task.CompletedTask; }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".fs-trigger").Click();
+        cut.Find(".fs-opt--action").Click();
+
+        Assert.True(invoked);
+        Assert.Equal("b", captured);   // unchanged — the action is an act, not a selection
+        Assert.Empty(cut.FindAll(".fs-list"));
+    }
+
+    [Fact]
+    public void NoTrailingAction_RendersNoExtraRow()
+    {
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".fs-trigger").Click();
+
+        Assert.Equal(Opts.Count, cut.FindAll(".fs-list > li").Count);
+        Assert.Empty(cut.FindAll(".fs-opt--action"));
+    }
 }

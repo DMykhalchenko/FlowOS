@@ -123,3 +123,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* #5606 — the pinned trailing action row ("+ Add teacher"): an ACT, not a choice, so it takes the
+   take-ink accent colour rather than the neutral option tone and never shows the ✓ glyph. The hairline
+   above it is the ordinary .fs-opt divider on whichever real option now precedes it (no extra rule
+   needed — .fs-opt:last-child already moves "no divider" onto this row instead). */
+.fs-opt--action {
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+@media (hover: hover) {
+    .fs-opt--action:hover { background: var(--take-lo); }
+}

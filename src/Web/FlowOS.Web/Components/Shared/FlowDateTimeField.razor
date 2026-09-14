@@ -30,6 +30,7 @@
                        Disabled="@Disabled"
                        HourLabel="@EffectiveHoursLabel"
                        MinuteLabel="@EffectiveMinutesLabel"
+                       MinuteStep="@MinuteStep"
                        Class="@(invalid ? "dtf-time-invalid" : null)"
                        Value="@_time"
                        ValueChanged="OnTimeOnlyValueChanged" />
@@ -160,6 +161,12 @@
     [Parameter] public string? PrevMonthLabel { get; set; }
     [Parameter] public string? NextMonthLabel { get; set; }
 
+    /// <summary>#5606 — minute granularity for the desktop popup's HH:MM select-pair (both here and the
+    /// TimeOnlyMode FlowTimeField below). 1 gives the full 00–59 native listbox (60 rows); the owner
+    /// found that too tall to open comfortably, so this page steps it to 5 (12 rows). A stored off-grid
+    /// minute still displays and round-trips — see MinuteOptions below, same rule as FlowTimeField's.</summary>
+    [Parameter] public int MinuteStep { get; set; } = 1;
+
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
     private string EffectiveHoursLabel => Localizer["DateTimeField.Hours"];
     private string EffectiveMinutesLabel => Localizer["DateTimeField.Minutes"];
@@ -270,8 +277,21 @@
     // before it is reassigned, so the untouched half is preserved.
     private static readonly string[] HourOptions =
         [.. Enumerable.Range(0, 24).Select(h => h.ToString("D2", CultureInfo.InvariantCulture))];
-    private static readonly string[] MinuteOptions =
-        [.. Enumerable.Range(0, 60).Select(m => m.ToString("D2", CultureInfo.InvariantCulture))];
+
+    // #5606 — stepped by MinuteStep (default 1, the full 60-row list). Adding the CURRENTLY stored
+    // minute back in when the step cannot represent it (e.g. :37 under a step of 5) beats rounding: a
+    // value someone already saved must survive being merely displayed, never get silently edited by it —
+    // same rule FlowTimeField's own MinuteOptions already follows.
+    private IEnumerable<string> MinuteOptions
+    {
+        get
+        {
+            var step = MinuteStep < 1 ? 1 : MinuteStep;
+            var options = new SortedSet<int>(Enumerable.Range(0, 60).Where(m => m % step == 0));
+            if (int.TryParse(TimeMinute, out var stored)) options.Add(stored);
+            return options.Select(m => m.ToString("D2", CultureInfo.InvariantCulture));
+        }
+    }
 
     private string TimeHour => _time.Split(':') is [{ Length: > 0 } h, ..] ? h.PadLeft(2, '0') : "09";
     private string TimeMinute => _time.Split(':') is [_, { Length: > 0 } m, ..] ? m.PadLeft(2, '0') : "00";

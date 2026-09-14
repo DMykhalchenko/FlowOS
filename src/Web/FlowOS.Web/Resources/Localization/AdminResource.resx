@@ -628,9 +628,6 @@
   <data name="CreateSlot.FormAria" xml:space="preserve">
     <value>Create schedule slot</value>
   </data>
-  <data name="CreateSlot.SlotTitle" xml:space="preserve">
-    <value>Title *</value>
-  </data>
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Description</value>
   </data>
@@ -662,10 +659,13 @@
     <value>Studio time (UTC)</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Capacity *</value>
+    <value>Capacity</value>
   </data>
   <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
     <value>12</value>
+  </data>
+  <data name="CreateSlot.ChangeCapacity" xml:space="preserve">
+    <value>Change</value>
   </data>
   <data name="CreateSlot.CreateSlot" xml:space="preserve">
     <value>Create slot</value>
@@ -693,9 +693,6 @@
   </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
     <value>Price must be a non-negative amount in UAH.</value>
-  </data>
-  <data name="CreateSlot.Subtitle" xml:space="preserve">
-    <value>One-off event</value>
   </data>
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>from calendar</value>
@@ -733,6 +730,9 @@
   <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
     <value>Add a teacher</value>
   </data>
+  <data name="CreateSlot.AddInstructorAction" xml:space="preserve">
+    <value>+ Add teacher</value>
+  </data>
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Price</value>
   </data>
@@ -746,7 +746,7 @@
     <value>Your trial policy is enabled, but this class has no price, so the trial discount won't apply. Set a price if you want new clients to get a discounted trial.</value>
   </data>
   <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
-    <value>Save as draft (clients won't see it yet)</value>
+    <value>Draft</value>
   </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>UAH</value>
@@ -769,14 +769,8 @@
   <data name="CreateSlot.SeriesTitle" xml:space="preserve">
     <value>New series</value>
   </data>
-  <data name="CreateSlot.SeriesSubtitle" xml:space="preserve">
-    <value>Recurring class</value>
-  </data>
   <data name="CreateSlot.MasterclassTitle" xml:space="preserve">
     <value>Masterclass</value>
-  </data>
-  <data name="CreateSlot.MasterclassSubtitle" xml:space="preserve">
-    <value>One-off event</value>
   </data>
   <data name="CreateSlot.CreateSeries" xml:space="preserve">
     <value>Create series</value>
@@ -810,9 +804,6 @@
   </data>
   <data name="EditSlot.PageTitle" xml:space="preserve">
     <value>Edit Class</value>
-  </data>
-  <data name="EditSlot.Title" xml:space="preserve">
-    <value>Edit class</value>
   </data>
   <data name="EditSlot.Subtitle" xml:space="preserve">
     <value>Editing</value>

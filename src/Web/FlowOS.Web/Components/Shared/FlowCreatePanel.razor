@@ -19,7 +19,35 @@
 
 <div class="flow-create-view">
     <div class="flow-create-head">
-        <h1 class="flow-create-title">@Title</h1>
+        @* #5606 — TitleEditable folds a page's own separate "title" line-field into the header itself:
+           the header shows the composed/typed name directly, with a small pencil affordance to edit it
+           in place, rather than the field standing again in the body. Off by default — every other
+           consumer keeps the plain, non-interactive <h1> unchanged. *@
+        @if (TitleEditable && _titleEditing)
+        {
+            <input class="flow-create-title flow-create-title-input"
+                   name="panel-title"
+                   value="@_titleDraft"
+                   @oninput="OnTitleDraftInput"
+                   @onblur="CommitTitleEdit"
+                   @onkeydown="OnTitleEditKeyDown"
+                   @ref="_titleInputRef" />
+        }
+        else
+        {
+            <h1 class="flow-create-title">
+                @Title
+                @* Owner review (2026-09-14): the pencil is an affordance on an existing name, not a
+                   standing control — it must not appear beside empty/whitespace text (there is nothing
+                   there to edit yet), and it reads as a quiet inline link, not a bordered icon button. *@
+                @if (TitleEditable && !string.IsNullOrWhiteSpace(Title))
+                {
+                    <button type="button" class="flow-create-title-edit flow-btn-link" aria-label="@Shared["Common.Edit"]" @onclick="StartTitleEdit">
+                        <FlowIcon Name="edit" Size="14" />
+                    </button>
+                }
+            </h1>
+        }
         @if (!string.IsNullOrWhiteSpace(Subtitle) || !string.IsNullOrWhiteSpace(ContextBadge))
         {
             <p class="flow-create-sub">
@@ -64,10 +92,56 @@
     [Parameter] public Func<Task>? OnDelete { get; set; }
     [Parameter] public string? DeleteLabel { get; set; }
 
+    /// <summary>#5606 — a third, secondary dock key ("Чернетка") between Cancel/Delete and the confirm
+    /// key, for a create surface that offers a non-primary save variant. Absent by default; every other
+    /// consumer's 2-key dock is unaffected.</summary>
+    [Parameter] public Func<Task>? OnSaveAsDraft { get; set; }
+    [Parameter] public string? SaveAsDraftLabel { get; set; }
+
+    /// <summary>#5606 — see the header markup above: shows a pencil-edit affordance next to `Title` and
+    /// lets the header itself be the editable "name" field. Off by default.</summary>
+    [Parameter] public bool TitleEditable { get; set; }
+    [Parameter] public EventCallback<string?> OnTitleChanged { get; set; }
+
     private bool _entered;
     private bool _lastCanSave;
     private bool _lastHasDelete;
+    private bool _lastHasDraft;
     private string? _lastSaveLabel;
+
+    private bool _titleEditing;
+    private string? _titleDraft;
+    private ElementReference _titleInputRef;
+
+    private void StartTitleEdit()
+    {
+        _titleDraft = Title;
+        _titleEditing = true;
+    }
+
+    private void OnTitleDraftInput(ChangeEventArgs e) => _titleDraft = e.Value?.ToString();
+
+    private async Task CommitTitleEdit(FocusEventArgs _)
+    {
+        if (!_titleEditing) return;
+        _titleEditing = false;
+        await OnTitleChanged.InvokeAsync(_titleDraft);
+    }
+
+    private async Task OnTitleEditKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Enter":
+                _titleEditing = false;
+                await OnTitleChanged.InvokeAsync(_titleDraft);
+                break;
+            case "Escape":
+                // Cancel: revert to display mode without emitting — the caller's Title is unchanged.
+                _titleEditing = false;
+                break;
+        }
+    }
 
     private string CancelLabelResolved => string.IsNullOrWhiteSpace(CancelLabel) ? Shared["Common.Cancel"] : CancelLabel;
 
@@ -83,11 +157,13 @@
         if (!_entered
             || _lastCanSave != CanSave
             || _lastHasDelete != (OnDelete is not null)
+            || _lastHasDraft != (OnSaveAsDraft is not null)
             || _lastSaveLabel != SaveLabel)
         {
             _entered = true;
             _lastCanSave = CanSave;
             _lastHasDelete = OnDelete is not null;
+            _lastHasDraft = OnSaveAsDraft is not null;
             _lastSaveLabel = SaveLabel;
             SyncDock();
         }
@@ -95,12 +171,18 @@
 
     private void SyncDock()
     {
-        var keys = new List<DockKey>(2);
+        var keys = new List<DockKey>(3);
 
         if (OnDelete is not null)
             keys.Add(new DockKey(DeleteLabel ?? string.Empty, "trash", OnDelete, DockKeyKind.Danger));
         else
             keys.Add(new DockKey(CancelLabelResolved, "close", CancelAsync));
+
+        // #5606 — a secondary, ghost-weight key ("Чернетка") between Cancel/Delete and the confirm key.
+        // DockKeyKind.Default already has this exact "secondary, not primary/danger" treatment
+        // (RentChargeDetail/HostLeaseDetail precedent) — no new dock-key kind needed.
+        if (OnSaveAsDraft is not null)
+            keys.Add(new DockKey(SaveAsDraftLabel ?? string.Empty, "draft", OnSaveAsDraft, DockKeyKind.Default));
 
         keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave!, DockKeyKind.Primary, Enabled: CanSave));
 

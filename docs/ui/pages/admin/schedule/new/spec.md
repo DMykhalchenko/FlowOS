@@ -168,6 +168,83 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
 | mutation pending | Submit button swaps label to "Creating…" and disables; no other field lock (a double-submit of *different* values while pending isn't prevented, just the button itself). Since #4796 it is no longer the **only** state that disables the Save key — `forbidden` (above) does too, for a different reason (there is nothing to submit, not that a submit is in flight). |
 | mutation failure | Domain errors localized via `DomainErrorLocalizer`; unexpected errors fall back to a generic message. |
 
+## #5606 — seven ergonomics changes from the owner's 2026-09-13 staging walkthrough
+
+Design pass by `flowos-ux-designer`, decisions confirmed by the owner where the change touched a
+shared component's own API surface (items 1, 2, 4) or reopened a previously-settled rule (item 3).
+
+1. **Назва is retired as a separate line-field; the panel header shows the composed/typed name.**
+   `FlowCreatePanel` gains `TitleEditable`/`OnTitleChanged` (see `../../../components/FlowCreatePanel/spec.md`):
+   the header's `<h1>` grows a trailing pencil (`FlowIcon "edit"`) that swaps it for an inline text
+   input on click; Enter/blur commits, Escape reverts with no emission. `PanelTitle` is now
+   `_model.Title` itself (the same #3304 composition — «\<дисципліна\> · \<викладач\>» while it is
+   still the form's suggestion, frozen the moment the host types their own) instead of a static
+   "Новий слот"/"Нова серія"/"Новий майстер-клас" string. **The archetype label moves to the
+   subtitle** (owner ruling) — `PanelSubtitle` now carries what used to be `PanelTitle`'s content, so
+   the header still answers "what kind of thing am I creating", just from the smaller line. In edit
+   mode the header shows the slot's actual (loaded, editable) title; the subtitle keeps its existing
+   booked-count/"Editing" content, unchanged. `OnPanelTitleChanged` routes an edit straight through the
+   existing `OnTitleInput` ownership rule — nothing about #3304's behaviour changed, only where it is
+   entered.
+2. **The desktop time popup's minute list is stepped to 5-minute increments** (`MinuteStep="5"` on
+   both `FlowDateTimeField`s for Початок/Кінець — see `../../../components/FlowDateTimeField/spec.md`),
+   cutting the native minute `<select>`'s open listbox from 60 rows to 12. A native `<select>`'s open
+   listbox cannot be height-capped by CSS in any engine, so this is the implementable fix rather than
+   a popup-height rule; a stored off-grid minute (`:37`, etc.) still displays and round-trips
+   unchanged. This steps BOTH minute controls this page can render: the inline pair inside the full
+   calendar+time popup (the common path, arriving with no `?date=`) and, when arriving with `?date=`
+   (`TimeOnlyMode`), the internal `FlowTimeField`'s own pair.
+3. **Місткість is no longer typed; it is read from the selected Зал, with a narrow capped override
+   (owner ruling — a slot may still hold fewer people than its hall, never more).** `CreateSlotModel`
+   drops `Capacity` entirely. `EffectiveCapacity` = an optional override (`_capacityOverride`, shown via
+   a small "Змінити"/"Change" link that reveals a bounded `<input type="number" max="{hall's capacity}">`)
+   clamped to, or defaulting to, `SelectedHallCapacity`. **Rendered as ONE compact line** ("Місткість: 20
+   Змінити"), not a field-shaped label/value/link stack — the first pass still read as "a big field"
+   for a derived default (owner review, 2026-09-14), which the DoD's own "no longer show it as a large
+   field" premise had already named. Still sits in the two-up row `FlowFieldRow` gives Ціна, carrying
+   `.flow-field` only so it participates in that row's divider/flex rule (which only recognises
+   `.flow-field`/`.lf`/`.dtf` — dropping it collided the block into Ціна's label, live-verified
+   2026-09-14). Validation order changed: Зал is now checked **before** capacity is derived (capacity
+   has nothing to derive from without a hall), so the Hall-required check moved ahead of the
+   (now-removed) capacity-required check. Server-side commands are unaffected — the Web layer still
+   resolves and passes a plain `int capacity`, only how it derives that number changed (per the issue's
+   own `Cmd Scope` note: no new command expected).
+4. **"+ Add teacher" folds into the Викладач select itself, on desktop, via `FlowSelect`'s new
+   `TrailingAction`** (see `../../../components/FlowSelect/spec.md`) — a pinned row at the foot of the
+   listbox, always present (not gated on an empty roster: a host adding a *second* teacher mid-form is
+   as real a case as an empty one). It is an act, not a choice — no ✓, take-ink text, closes the popup
+   and navigates to `/practitioner/instructors/new?returnUrl=…` on click, same as the retired link's own
+   target (**navigating away is the whole mechanism for v1** — owner ruling; no round-trip
+   pre-selection of the newly-created teacher). The existing inline `.cs-mismatch.cs-add-instructor`
+   note (shown only when the roster is genuinely empty) stays as the **mobile fallback only** — a
+   native `<select>` cannot carry a non-`<option>` row — hidden on desktop via a `min-width: 768px` CSS
+   rule matching `FlowSelect`'s own native/custom breakpoint.
+5. **The draft action moves from an inline `flow-btn-link` in the form body into the dock**, as a
+   third, secondary key ("Чернетка", ghost weight — `FlowCreatePanel`'s new `OnSaveAsDraft`/
+   `SaveAsDraftLabel`, create-mode only) rendered between Скасувати and Створити. The page-local
+   `.cs-save-as-draft` CSS (the `inline-block; padding:12px 0` hit-target fix, #3659) and the element
+   it styled are retired — the dock key already meets the touch-target law by construction, and
+   `SaveAsDraftAsync`'s own logic (create-only, `openForBooking: false`) is unchanged.
+6. **Учасники moves up to directly follow Місткість/Ціна (+ its notes)**, matching
+   `component-canon.md` §4a's own per-form field-set enumeration, which had always placed Учасники
+   right after the numeric pair — the live page had drifted to render it at the very end (after
+   Опис/Обкладинка/series-config, outside the `EditForm`) as a side effect of #2247/#2095 inserting
+   later optional fields without reconciling that order. No new ruling: the canon already said where
+   it goes. Series and Учасники stay mutually exclusive (`!IsSeries`/`IsSeries`), so nothing collides.
+   **Опис + Обкладинка pair into one compact row** (`.cs-desc-cover-row`, page-local CSS), **filling
+   the row EQUALLY** (`flex: 1 1 0` on both halves, owner review 2026-09-14 — the first pass gave the
+   cover a fixed 160px and let the textarea flex, which favoured the textarea's width over the photo's);
+   Опис shrinks to 2 rows (`FlowTextarea Rows="2"`), stacking below the `sm` (640px) breakpoint
+   `.select-row` already collapses at. **A same-scope selector cannot reach Опис's own root** — Опис
+   renders as `FlowTextarea`'s scoped `.lfa` div, a CHILD COMPONENT's root rather than plain markup in
+   this page's file, so `.cs-desc-cover-row > :first-child` silently never matched it (flex-grow stayed
+   0, live-verified 2026-09-14 as a 169px/455px split instead of 50/50) — the fix is `::deep .lfa`,
+   the same `::deep` pattern `FlowFieldRow.razor.css` already uses for `.lf`/`.dtf`, and
+   `CreateSlotPageCssGuardTests` now guards the same-scope shape from returning. **Not promoted to a
+   component-canon primitive** — no precedent existed for pairing dissimilar control types (upload +
+   textarea) in one row, and generalising it to every photo+description pairing in the
+   product (Venues' hall photo, etc.) is a separate, not-yet-made call.
+
 ## Discrepancies / backlog
 
 - ~~**Time-zone reasoning may diverge from the list page**~~ — **CONFIRMED and fixed** (#3058, then #3750). It was a real defect, and this line is worth keeping as a record of how it went: the discrepancy was written down here, correctly, complete with the observation that the form's own "studio time" copy contradicted the code — and then carried for two releases as "not confirmed from this spec pass alone", because nobody ran the one measurement that would have settled it. Opening a class and pressing save was all it took. **A spec that names a suspicion and stops is only as good as whoever measures it**; if a line like this appears again, the next step is a measurement, not another pass.
