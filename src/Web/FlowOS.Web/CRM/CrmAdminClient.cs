@@ -12,6 +12,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
@@ -180,7 +181,13 @@ public sealed class CrmAdminClient : ICrmAdminClient
                                 cancellationToken)
                             .ConfigureAwait(false);
                     }
-                    catch (InvalidOperationException ex)
+                    // Two distinct failure shapes here: Client.Link itself throws InvalidOperationException
+                    // for a domain guard (erased client, linked to a different actor — neither should be
+                    // reachable given we already resolved this client by its own LinkedActorId, but the
+                    // guard is the contract, not an assumption); SaveChangesAsync throws DbUpdateException
+                    // (or DbUpdateConcurrencyException, a subtype) for the persist-layer race the comment
+                    // above actually describes. Both degrade the same way — QA (PR #5672 review).
+                    catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
                     {
                         sp.GetRequiredService<ILogger<CrmAdminClient>>()
                             .LogWarning(ex, "CRM phone backfill failed for client {ClientId}; card still shows the account phone this time", clientId);
