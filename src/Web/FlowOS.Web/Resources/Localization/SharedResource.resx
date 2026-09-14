@@ -730,6 +730,12 @@
   <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
     <value>Not connected. Connect opens the studio's own Telegram bot — the same one used for bookings — and starting it turns delivery on.</value>
   </data>
+  <data name="Notifications.Telegram.ConnectedStaff" xml:space="preserve">
+    <value>Connected — notifications about your own events (bookings, cancellations, payments) arrive here.</value>
+  </data>
+  <data name="Notifications.Telegram.NotConnectedStaff" xml:space="preserve">
+    <value>Not connected. Connect opens your studio's Telegram bot — the same one clients use for bookings — and notifications about your own events start once you start it.</value>
+  </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>This studio has not set up a Telegram bot yet.</value>
   </data>
@@ -913,9 +919,6 @@
   <data name="Notifications.Category.Marketing" xml:space="preserve">
     <value>Marketing</value>
   </data>
-  <data name="Notifications.AlwaysOn" xml:space="preserve">
-    <value>Always</value>
-  </data>
   <data name="Notifications.ConnectTelegramHint" xml:space="preserve">
     <value>Connect Telegram above to receive these.</value>
   </data>
@@ -990,9 +993,6 @@
   </data>
   <data name="Notifications.TenantDefaults.QuietHoursHint" xml:space="preserve">
     <value>For members who set no quiet hours of their own. Urgent notifications always come through; receipts are unaffected.</value>
-  </data>
-  <data name="Notifications.Email.Title" xml:space="preserve">
-    <value>Email</value>
   </data>
   <data name="Email.collaboration.invited.Subject" xml:space="preserve">
     <value>You have been invited to collaborate</value>

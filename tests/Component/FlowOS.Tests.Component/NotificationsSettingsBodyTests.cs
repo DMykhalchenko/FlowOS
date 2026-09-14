@@ -62,9 +62,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("A seat freed up for you", labels);
 
         // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
-        // Operational (a live toggle). So the client sees ONE checkbox (waitlist) and one always-on row.
+        // Operational (a live toggle). So the client sees ONE checkbox (waitlist) and no toggle for the
+        // Transactional row (#5603 — its trailing slot renders nothing; the category header already says
+        // "завжди увімкнено").
         Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
-        Assert.Single(cut.FindAll(".ns-alwayson"));
     }
 
     [Fact]
@@ -84,7 +85,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // under, so the switch would have applied to nothing. The preference is now keyed by the PERSON, so the
     // switch saves and the sender reads it. Asserting its ABSENCE now would defend the gap, which is the
     // third time this file has had to learn that lesson.
-    public void ATeacher_IsToldWhereTheirMailGoes_AndGetsALiveSwitch()
+    public void ATeacher_GetsALiveSwitch()
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
@@ -92,7 +93,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // resolved instructor), so this asserts the collaboration.invited switch exists rather than
         // asserting it is the ONLY one.
         Assert.NotEmpty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
-        Assert.Contains("someone@flowos.ua", cut.Markup);
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
     }
 
@@ -128,16 +128,14 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    // The Email row states a fact and offers nothing to press. Rendered as an ordinary AssistRow it was an
-    // `<a href="">` wearing a chevron — a link to nowhere promising to open something (canon: the fact row).
-    public void TheEmailRow_IsAFact_NotAnAffordance()
+    // #5603 — the static Email delivery row is gone: it duplicated the editable address already shown on
+    // Безпека (FlowOS#5015). Nothing in this body renders as a plain "fact" AssistRow any more.
+    public void TheEmailRow_NoLongerRenders()
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
-        var emailRow = cut.FindAll(".asr--fact");
-        Assert.Single(emailRow);
-        Assert.Empty(emailRow[0].QuerySelectorAll(".asr-chev"));
-        Assert.Empty(cut.FindAll("a.asr[href='']"));
+        Assert.Empty(cut.FindAll(".asr--fact"));
+        Assert.DoesNotContain("someone@flowos.ua", cut.Markup);
     }
 
     [Fact]
@@ -354,16 +352,17 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.False(toggle.HasAttribute("checked"));
     }
 
-    // #2860 — booking.confirmed is Transactional: always-on, shown with the always-on indicator and NO
-    // toggle, so a person cannot turn off the receipt of a booking they made.
+    // #2860 — booking.confirmed is Transactional: always-on, no toggle, so a person cannot turn off the
+    // receipt of a booking they made. #5603 — no per-row "always on" badge either: the category header
+    // itself already states "завжди увімкнено" for the whole (one-row) section.
     [Fact]
     public void BookingConfirmed_IsAlwaysOn_WithNoToggle()
     {
         var cut = RenderFor(teacher: false, isClient: true);
 
-        // The Transactional category header renders, and its row carries the always-on chip.
+        // The Transactional category header renders; its row has no trailing indicator at all.
         Assert.Contains("Transactional", cut.Markup);
-        Assert.Single(cut.FindAll(".ns-alwayson"));
+        Assert.Empty(cut.FindAll(".ns-alwayson"));
         // Only the Operational waitlist toggle exists — never one for booking.confirmed.
         Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
     }
@@ -672,6 +671,73 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.Contains($"{FakeCrm.TenantNameValue} has not set up a Telegram bot yet.", cut.Markup);
         Assert.DoesNotContain("This studio has not set up a Telegram bot yet.", cut.Markup);
+    }
+
+    // #5603 — a practitioner (staff tenant claim, no CRM client relationship of their own) reads about
+    // THEIR OWN events, not a studio's client-facing bookings — the copy must say so, not reuse the
+    // client-framed sentence.
+    [Fact]
+    public void APureStaffPerson_SeesStaffFramedTelegramCopy_NotClientFramedCopy()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.Contains("your own events", cut.Markup);
+        Assert.DoesNotContain("booking and waitlist updates arrive here", cut.Markup);
+    }
+
+    [Fact]
+    public void APureStaffPerson_TelegramConnectable_SeesStaffFramedCopy()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
+
+        Assert.Contains("notifications about your own events start", cut.Markup);
+        Assert.DoesNotContain("the same one used for bookings", cut.Markup);
+    }
+
+    // A CRM client (student) keeps the original client-framed copy — the branch must not regress the
+    // far more common audience while fixing the staff one.
+    [Fact]
+    public void AClientOfTheStudio_KeepsClientFramedTelegramCopy()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains("booking and waitlist updates arrive here", cut.Markup);
+        Assert.DoesNotContain("your own events", cut.Markup);
+    }
+
+    // #5603 — a Messenger binding is inherently a studio Page/IG connection (no host-addressed delivery
+    // path exists); a pure-staff person, resolved only via a staff tenant claim with no CRM client
+    // relationship of their own, has nothing this row could ever offer and must not see it at all.
+    [Fact]
+    public void APureStaffPerson_SeesNoMessengerRowAtAll()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.DoesNotContain("Facebook", cut.Markup);
+        Assert.DoesNotContain("Instagram", cut.Markup);
+    }
+
+    // The control: a CRM client still sees the Messenger row (unchanged behaviour for the far more
+    // common audience).
+    [Fact]
+    public void AClientOfTheStudio_StillSeesTheMessengerRow()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains("Facebook", cut.Markup);
+    }
+
+    // #5603 — the first category eyebrow ("Ваші сповіщення") carries the no-top-padding modifier the
+    // mockup has always shown; every subsequent eyebrow (Transactional, Operational, …) does not.
+    [Fact]
+    public void FirstCategoryEyebrow_CarriesTheNoTopPaddingModifier()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var eyebrows = cut.FindAll(".ns-cat");
+        Assert.True(eyebrows.Count > 1);
+        Assert.Contains("ns-cat-first", eyebrows[0].GetAttribute("class"));
+        Assert.All(eyebrows.Skip(1), e => Assert.DoesNotContain("ns-cat-first", e.GetAttribute("class")));
     }
 
     private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto, bool platformConnected = false)

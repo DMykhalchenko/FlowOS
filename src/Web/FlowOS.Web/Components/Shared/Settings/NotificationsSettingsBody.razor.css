@@ -82,19 +82,10 @@
     color: var(--sumi-3, #897e6c);
 }
 
-/* A Transactional row is always-on: it shows this positive indicator instead of a toggle. `--take` is the
-   mastery-map bamboo green already used for an "ok" status on the studio settings body. */
-.ns-alwayson {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-xs, 11px);
-    color: var(--take-ink);
-}
-
-.ns-alwayson::before {
-    content: "\2713"; /* ✓ */
+/* #5603 — the first category eyebrow has nothing above it to separate from; the mockup has always shown
+   this override, the component never implemented it. */
+.ns-cat-first {
+    padding-top: 0;
 }
 
 /* The hint under a preference row whose delivery channel is not connected — the toggle is disabled and this

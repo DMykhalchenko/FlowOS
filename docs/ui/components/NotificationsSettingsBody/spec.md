@@ -94,13 +94,23 @@ Order, top to bottom:
        connected Page for and mints the link code / deep link for that one — there is no per-surface
        picker in this pass. A studio with both connected is a two-Page/two-binding case with no design
        yet; deferred, not silently guessed at.
-   - **Email** `AssistRow` (`Static`) — the address the person signed in with; no action (nothing to bind).
+   - **Removed (#5603).** A static, unactionable `AssistRow` naming the sign-in address used to render here.
+     It duplicated the editable "Email address" row `SecuritySettingsBody` already shows on the same settings
+     ring's Безпека tab (FlowOS#5015) — a person reading top-to-bottom saw the identical address twice, once
+     as an inert fact and once as an editable field, with no reason for the pair. "Where mail goes" stays
+     answered by the `booking.confirmed` row's own composed channel label ("Email" / "Email · Telegram")
+     below, which is the row that actually depends on the address being reachable — a bare delivery-row
+     duplicate of an editable field elsewhere is not information this body needs to restate.
 2. **Preference sections**, one per taxonomy `NotificationCategory` that has ≥1 delivered type for this
    person, in order **Transactional → Operational → Marketing**. Each section is a small eyebrow header
    (`.ns-cat`) followed by its type rows (`AssistRow`, `Icon="bell"`, title + channel-label detail):
-   - **Transactional** rows show an **always-on** indicator in the trailing slot (not a toggle) —
-     transparency, never editable off (blueprint line 46; taxonomy `IsOptOutable == false`). *booking.confirmed*
-     is the one always-on receipt today (#2860 split ruling).
+   - **Transactional** rows render **no toggle** in the trailing slot (never editable off — blueprint line
+     46; taxonomy `IsOptOutable == false`). *booking.confirmed* is the one always-on receipt today (#2860
+     split ruling), and it is also the section's only row: the category header itself already reads
+     "Транзакційні · завжди увімкнено" ("Transactional · always on"), so a per-row "Завжди" badge repeating
+     that fact under a header that already states it added no information — **removed (#5603)**. If a second
+     Transactional type is ever added, revisit whether the per-row marker earns its place back (two rows
+     under one header is a different reading than one).
    - **`booking.confirmed` is the first type delivered on more than one channel (#3671).** A studio
      without a working Telegram bot previously left the client with zero delivered channels for their own
      booking receipt. Email now has no binding precondition, so it is requested unconditionally alongside
@@ -227,6 +237,31 @@ decision they can reverse; an absent binding means there was never anywhere to w
   `Notifications.Messenger.UnavailableNamed`, `"{0} has not set up a Telegram bot yet."`) rather than the
   unnamed "this studio…" text. The staff (tenant-claim) path does not yet resolve a name and keeps the
   unnamed text — naming that path is a follow-up, not part of this fix.
+- **Staff vs client framing (#5603).** `_tenantId != Guid.Empty` used to mean one thing to the Telegram/
+  Messenger copy regardless of *how* it got resolved — a CRM client relationship (`studios[0]`) and a bare
+  staff tenant claim (teacher/host with no client relationship of their own) read the identical, client-
+  framed sentences ("сповіщення про бронювання та чергу приходять сюди" — a studio's booking/waitlist
+  language). That is wrong for a practitioner reading about *their own* event notifications, not a studio's
+  client-facing ones. The component now tracks `_isStaffTenant` (`_tenantId != Guid.Empty && studios.Count
+  == 0` — a resolved tenant with no CRM client hit) and branches the Telegram connected/connectable copy on
+  it: `Notifications.Telegram.ConnectedStaff` / `NotConnectedStaff` name the reader's own events (bookings,
+  cancellations, payments) instead of a studio's clients. The unavailable/no-studio branches are unchanged —
+  they already name the studio or its absence without claiming who the notifications are *for*, so they read
+  correctly either way.
+
+  The Facebook/Instagram row gates on the same signal: it renders whenever `!_isStaffTenant` — i.e. for a
+  CRM client (`studios.Count > 0`) and, deliberately, for a person with no resolved tenant at all
+  (`_tenantId == Guid.Empty`, the pre-existing #3868 "no studio" honest state — unrelated to this fix and
+  left unchanged). Only a **pure-staff** person (`_isStaffTenant` true — a resolved tenant with no CRM
+  client relationship of their own) sees no row at all. There is no host-addressed Messenger delivery path
+  (`docs/architecture/messenger-identity-binding.md` — a Messenger binding is inherently a studio Page/IG
+  connection), so that audience has nothing this row could ever offer them; showing it would only ever
+  resolve to "unavailable," which is a state to not render rather than a state to explain.
+
+  **Deliberately not solved here: the dual-hat person** — a teacher/host who is *also* someone's CRM client
+  elsewhere. `_isStaffTenant` is computed from the single resolved tenant this component already carries
+  (see the "one studio for now" limitation above), so such a person sees whichever framing that one tenant
+  resolves to. Filed as a follow-up, not decided inside #5603.
 - **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
 - **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
 - **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).
@@ -315,3 +350,20 @@ instead of arriving individually.
 - **Tenant-level defaults** (a studio pre-setting categories/channels) is a separate feature (#2863); this
   body edits the person's own preferences only.
 - **Quiet hours / digest cadence** rows are separate features (#2861/#2862) — not in this body yet.
+- **Category-header eyebrow padding (#5603).** The first `.ns-cat` ("Ваші сповіщення") is rendered with the
+  same `18px 16px 6px` padding as every other category eyebrow, even though it is the first thing in the
+  list with nothing above it to separate from — the mockup has carried `padding-top:0` on this one instance
+  since it was written, and the component never implemented the override. Fixed as a narrow, mockup-matching
+  CSS change. **Not** the bigger idea the owner also raised — baking a category's label text into an actual
+  divider line rather than a standalone eyebrow above the list. No canon (spec, mockup, or `component-canon.md`)
+  describes a divider-with-embedded-text primitive anywhere in the product today, and the plain-eyebrow shape
+  this component uses is reused identically across 6+ sibling settings bodies (`TenantNotificationDefaultsBody`,
+  `PaymentsSettingsBody`, `StudioSettingsBody`, `TelegramSettingsBody`, `IntegrationsSettingsBody`,
+  `MessengerSettingsBody`). Redesigning it here alone would fork a shared primitive rather than fix this
+  component — that redesign belongs in its own `component-canon.md` proposal, scoped to the primitive across
+  every implementation, not to this issue.
+- **`booking.host_notified`/Messenger send-side drift.** `BookingHostNotifiedNotificationHandler` requests
+  delivery on `[Email, Telegram, Messenger]`, but no `NotificationTypeOption` in this body ever carries
+  `NotificationChannel.Messenger` as a `Channel` or `SecondaryChannel` — a practitioner has no switch for the
+  Messenger leg of their own booking notification, on any framing. Noticed while auditing #5603's Facebook/
+  Instagram gating; not fixed here — it is a send-side gap, not a rendering one, and belongs in its own bug.
