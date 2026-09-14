@@ -55,7 +55,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
     {
         var greeted = false;
         var closed = false;
-        Render<StudentDetail>(p => p
+        var cut = Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.IsWelcomed, false)
             .Add(c => c.OnGreet, () => greeted = true)
@@ -63,7 +63,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var greetKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await greetKey.OnClick();
+        await cut.InvokeAsync(greetKey.OnClick.InvokeAsync);
 
         Assert.True(greeted);
         Assert.True(closed);
@@ -116,7 +116,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
-        await cut.InvokeAsync(() => severKey.OnClick());
+        await cut.InvokeAsync(() => severKey.OnClick.InvokeAsync());
 
         Assert.Equal(teacherId, calledTeacher);
         Assert.Equal(student.StudentId, calledStudent!.Value.Value);
@@ -139,7 +139,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
-        await cut.InvokeAsync(() => severKey.OnClick());
+        await cut.InvokeAsync(() => severKey.OnClick.InvokeAsync());
 
         Assert.False(severed);
         Assert.False(closed);

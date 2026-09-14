@@ -44,7 +44,7 @@
                  Subtitle="@PanelSubtitle"
                  ParentLabel="@Localizer["ImportSchedule.Parent"]"
                  ParentHref="@SlotsFeedHref"
-                 OnSave="@(_forbidden ? null : ConfirmStepAsync)"
+                 OnSave="@(_forbidden ? null! : ConfirmStepAsync)"
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isBusy)">
 

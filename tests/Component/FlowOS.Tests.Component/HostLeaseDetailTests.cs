@@ -50,7 +50,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => key.OnClick());
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         Assert.True(client.WithdrawCalled);
         Assert.Equal(TenantGuid, client.LastTenantId?.Value);
@@ -76,7 +76,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         var cut = RenderDetail(client, Item("Active"));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
         // The domain refuses a blank reason (host_lease.reason_code_required), so the key waits on its
         // own argument rather than being offered and then refused.
@@ -88,7 +88,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         var confirm = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
         Assert.True(confirm.Enabled);
-        await cut.InvokeAsync(() => confirm.OnClick());
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
 
         Assert.Equal("зал на ремонті", client.LastReasonCode);
     }
@@ -114,7 +114,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         var cut = RenderDetail(client);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
         Assert.Single(cut.FindAll(".flow-inline-message-error"));
         Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);

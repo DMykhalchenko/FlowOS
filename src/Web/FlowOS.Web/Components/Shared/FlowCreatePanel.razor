@@ -80,7 +80,13 @@
     [Parameter] public string? ContextBadge { get; set; }
 
     // The form's confirm action, surfaced as the take-coloured confirm dock key (#2065). CanSave gates it.
-    [Parameter] public Func<Task>? OnSave { get; set; }
+    // #5650 — EventCallback, not Func<Task>: FlowDock invokes this key from its own click handler, in a
+    // subtree that is a sibling of the page (MainLayout), not a descendant. An EventCallback bound by
+    // Razor's own `OnSave="SubmitAsync"` markup captures the PAGE as receiver, so InvokeAsync() re-renders
+    // the page regardless of which component actually calls it. A raw Func<Task> carried no receiver, so
+    // the page's own post-submit state (an inline error, a success panel) went unrendered until some
+    // unrelated re-render reached it (reproduced live on /admin/payments/checkout).
+    [Parameter] public EventCallback OnSave { get; set; }
     [Parameter] public string? SaveLabel { get; set; }
     [Parameter] public bool CanSave { get; set; } = true;
 
@@ -89,13 +95,13 @@
 
     /// <summary>Edit surfaces only: the leading danger key (e.g. «Скасувати подію»). When set it replaces
     /// the cancel key (matching the ratified edit mockup: danger · confirm).</summary>
-    [Parameter] public Func<Task>? OnDelete { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
     [Parameter] public string? DeleteLabel { get; set; }
 
     /// <summary>#5606 — a third, secondary dock key ("Чернетка") between Cancel/Delete and the confirm
     /// key, for a create surface that offers a non-primary save variant. Absent by default; every other
     /// consumer's 2-key dock is unaffected.</summary>
-    [Parameter] public Func<Task>? OnSaveAsDraft { get; set; }
+    [Parameter] public EventCallback OnSaveAsDraft { get; set; }
     [Parameter] public string? SaveAsDraftLabel { get; set; }
 
     /// <summary>#5606 — see the header markup above: shows a pencil-edit affordance next to `Title` and
@@ -147,7 +153,7 @@
 
     protected override void OnParametersSet()
     {
-        if (OnSave is null) return;
+        if (!OnSave.HasDelegate) return;
 
         // Re-sync the dock only when something the keys depend on changed, to avoid render churn.
         // #4338 — SaveLabel is in this list because a form may CHANGE what its confirm key says: the
@@ -156,14 +162,14 @@
         // understated what pressing it would do — the one thing that label exists to make honest.
         if (!_entered
             || _lastCanSave != CanSave
-            || _lastHasDelete != (OnDelete is not null)
-            || _lastHasDraft != (OnSaveAsDraft is not null)
+            || _lastHasDelete != OnDelete.HasDelegate
+            || _lastHasDraft != OnSaveAsDraft.HasDelegate
             || _lastSaveLabel != SaveLabel)
         {
             _entered = true;
             _lastCanSave = CanSave;
-            _lastHasDelete = OnDelete is not null;
-            _lastHasDraft = OnSaveAsDraft is not null;
+            _lastHasDelete = OnDelete.HasDelegate;
+            _lastHasDraft = OnSaveAsDraft.HasDelegate;
             _lastSaveLabel = SaveLabel;
             SyncDock();
         }
@@ -173,21 +179,21 @@
     {
         var keys = new List<DockKey>(3);
 
-        if (OnDelete is not null)
+        if (OnDelete.HasDelegate)
             keys.Add(new DockKey(DeleteLabel ?? string.Empty, "trash", OnDelete, DockKeyKind.Danger));
         else
-            keys.Add(new DockKey(CancelLabelResolved, "close", CancelAsync));
+            keys.Add(new DockKey(CancelLabelResolved, "close", EventCallback.Factory.Create(this, CancelAsync)));
 
         // #5606 — a secondary, ghost-weight key ("Чернетка") between Cancel/Delete and the confirm key.
         // DockKeyKind.Default already has this exact "secondary, not primary/danger" treatment
         // (RentChargeDetail/HostLeaseDetail precedent) — no new dock-key kind needed.
-        if (OnSaveAsDraft is not null)
+        if (OnSaveAsDraft.HasDelegate)
             keys.Add(new DockKey(SaveAsDraftLabel ?? string.Empty, "draft", OnSaveAsDraft, DockKeyKind.Default));
 
-        keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave!, DockKeyKind.Primary, Enabled: CanSave));
+        keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave, DockKeyKind.Primary, Enabled: CanSave));
 
         _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Factory.Create(this, OnSave!),
+            OnSave: OnSave,
             SaveLabel: SaveLabel ?? string.Empty,
             OnClose: () => Nav.NavigateTo(ParentHref),
             CloseLabel: CancelLabelResolved,

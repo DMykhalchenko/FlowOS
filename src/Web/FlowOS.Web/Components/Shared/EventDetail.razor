@@ -940,16 +940,16 @@
     {
         // «Назад» is present in EVERY event-dock state — including loading/error/not-found and the
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
         // confirm — and «Назад» leaves the step without acting, rather than a scrim you must find.
         if (_step != Step.None)
         {
-            keys = new List<DockKey> { DockKey.Exit(Localizer, BackFromStep) };
+            keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, BackFromStep)) };
             if (_step == Step.Booking)
             {
-                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", ConfirmBookingAsync, DockKeyKind.Primary,
+                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, ConfirmBookingAsync), DockKeyKind.Primary,
                     Enabled: _payTiming is not null && !_busy));
             }
             else if (_step == Step.Conduct)
@@ -960,14 +960,14 @@
                 // pattern. A sealed act has nothing left to confirm, so the key goes.
                 if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
-                    keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", SealFromConductAsync,
+                    keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync),
                         DockKeyKind.Primary, Enabled: !_conductBusy));
                 }
             }
             else if (_step == Step.Reschedule)
             {
                 // A move, not a destructive act — Primary, and enabled only once a new slot is picked.
-                keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", ConfirmReschedule, DockKeyKind.Primary,
+                keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmReschedule), DockKeyKind.Primary,
                     Enabled: _selectedNewSlotId is not null && !_busy));
             }
             else if (_step == Step.Pay)
@@ -978,7 +978,7 @@
             }
             else
             {
-                keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", ConfirmCancel, DockKeyKind.Danger,
+                keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmCancel), DockKeyKind.Danger,
                     Enabled: !string.IsNullOrWhiteSpace(_cancelReason) && !_busy));
             }
 
@@ -998,7 +998,7 @@
             // editing a started slot, so the key must not offer an action the aggregate rejects).
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
-                keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", OpenEditAsync, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -1009,7 +1009,7 @@
             // ends» would have quietly taken the in-room check-in away.
             if (_canEdit && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
             {
-                keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", OpenConductFromDock, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
             }
 
             // #3298 — «Хто записався» no longer has a dock key: the list auto-loads inline in the body for
@@ -1034,12 +1034,12 @@
                 // window is ASKED of the client rather than re-typed here, so this offer and the command
                 // CancelAsync issues read the same value and cannot drift.
                 if (CanCancelBooking)
-                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy));
                 // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
                 // booking. Cancel refuses a class that has already begun, so offering a move on a started
                 // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).
                 if (_model.StartUtc > DateTimeOffset.UtcNow)
-                    keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", OpenRescheduleFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", EventCallback.Factory.Create(this, OpenRescheduleFromDock), DockKeyKind.Primary, Enabled: !_busy));
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
                 // payment gets a real route back to it.
@@ -1070,7 +1070,7 @@
                     // the verb only". The pay STEP in the body still names the sum — it is the last
                     // surface before the provider, and sending someone to pay without saying how much is
                     // a different defect from this one.
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", () => OpenPayFromDock(), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, () => OpenPayFromDock()), DockKeyKind.Primary, Enabled: !_busy));
                 }
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
@@ -1101,9 +1101,9 @@
                 // no booking key — the gate line above says why
             }
             else if (_model.IsFull)
-                keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, OnWaitlist), DockKeyKind.Primary, Enabled: !_busy));
             else
-                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, OpenSheetFromDock), DockKeyKind.Primary, Enabled: !_busy));
         }
 
         _dockToken = Dock.Enter(new DockContext(

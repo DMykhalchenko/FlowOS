@@ -197,10 +197,10 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsDraft)
-            keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", OpenForBookingAsync, DockKeyKind.Primary, Enabled: !_busy));
+            keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", EventCallback.Factory.Create(this, OpenForBookingAsync), DockKeyKind.Primary, Enabled: !_busy));
 
         // #5025 — no aggregate guard exists (SetIncludeInPublicFeed always succeeds), so the absence here is
         // the feed READ's rule instead: GetPublishedForFeedByTenantIdsAsync requires BookingOpen, and Cancel
@@ -209,16 +209,16 @@
         if (!IsCancelled)
         {
             keys.Add(_includeInPublicFeed
-                ? new DockKey(Localizer["Slot.RemoveFromFeed"].Value, "visibility_off", ToggleFeedAsync, Enabled: !_busy)
-                : new DockKey(Localizer["Slot.AddToFeed"].Value, "visibility", ToggleFeedAsync, Enabled: !_busy));
+                ? new DockKey(Localizer["Slot.RemoveFromFeed"].Value, "visibility_off", EventCallback.Factory.Create(this, ToggleFeedAsync), Enabled: !_busy)
+                : new DockKey(Localizer["Slot.AddToFeed"].Value, "visibility", EventCallback.Factory.Create(this, ToggleFeedAsync), Enabled: !_busy));
         }
 
         if (!IsCancelled && NotYetStarted)
         {
             keys.Add(_askingReason
-                ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, CancelAsync), DockKeyKind.Danger,
                               Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Slot.Cancel"].Value, "cancel", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+                : new DockKey(Localizer["Slot.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, AskReason), DockKeyKind.Danger, Enabled: !_busy));
         }
 
         _dockToken = Dock.Enter(new DockContext(

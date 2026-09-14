@@ -74,7 +74,7 @@ public sealed class SpaceDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => claimKey.OnClick());
+        await cut.InvokeAsync(() => claimKey.OnClick.InvokeAsync());
 
         Assert.True(scheduleClient.ClaimCalled);
         Assert.Equal(StudioTenantId, scheduleClient.LastTenantId);
@@ -91,7 +91,7 @@ public sealed class SpaceDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => claimKey.OnClick());
+        await cut.InvokeAsync(() => claimKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.False(claimed);

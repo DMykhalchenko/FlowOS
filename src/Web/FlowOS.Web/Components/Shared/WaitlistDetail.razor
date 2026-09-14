@@ -80,7 +80,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         // Only a QUEUED entry can be removed. A promoted or removed one is history; offering the key would
         // be offering an action that does nothing — the same lie as a chevron that opens nothing (#2506).
@@ -89,7 +89,7 @@
         // (OrderDetail/SlotDetail Cancel, MembershipDetail Suspend), never `close` (reserved wording, and
         // it is not an exit) and never Primary (which reads as a benign confirm).
         if (IsQueued)
-            keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "cancel", RemoveAsync, DockKeyKind.Danger, Enabled: !_busy));
+            keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "cancel", EventCallback.Factory.Create(this, RemoveAsync), DockKeyKind.Danger, Enabled: !_busy));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,

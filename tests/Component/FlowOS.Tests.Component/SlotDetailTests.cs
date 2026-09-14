@@ -150,7 +150,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
 
         var key = dock.Current!.Keys!.Single(k => k.Label == "Hide from feed");
-        await cut.InvokeAsync(key.OnClick);
+        await cut.InvokeAsync(key.OnClick.InvokeAsync);
 
         var call = Assert.Single(client.FeedCalls);
         Assert.Equal(slot.Id, call.SlotId);
@@ -177,7 +177,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
 
-        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Label == "Hide from feed").OnClick);
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Label == "Hide from feed").OnClick.InvokeAsync);
 
         // Positive control in the same render: the toggle DID run (so a zero here means "not raised",
         // not "nothing happened at all").

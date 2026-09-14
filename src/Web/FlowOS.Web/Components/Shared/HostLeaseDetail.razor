@@ -134,7 +134,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         // ASK THE DOMAIN, do not invent the key. Withdraw calls RequireProposed(), so it is offered on a
         // Proposed lease only — on an Active one it would be offered-then-refused, and the two acts are
@@ -142,23 +142,23 @@
         // somebody accepted and may already have built a schedule on.
         if (IsProposed)
         {
-            keys.Add(new DockKey(AdminLocalizer["HostLease.Withdraw"].Value, "cancel", WithdrawAsync,
+            keys.Add(new DockKey(AdminLocalizer["HostLease.Withdraw"].Value, "cancel", EventCallback.Factory.Create(this, WithdrawAsync),
                 DockKeyKind.Primary, Enabled: !_busy));
         }
         else if (IsActive)
         {
             if (_ending)
             {
-                keys.Add(new DockKey(AdminLocalizer["HostLease.CancelEnd"].Value, "close", CancelEndAsync,
+                keys.Add(new DockKey(AdminLocalizer["HostLease.CancelEnd"].Value, "close", EventCallback.Factory.Create(this, CancelEndAsync),
                     DockKeyKind.Default, Enabled: !_busy));
                 // End refuses a blank reason at the domain (host_lease.reason_code_required), so the key
                 // waits on its own argument rather than being offered and then refused.
-                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", EndAsync,
+                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", EventCallback.Factory.Create(this, EndAsync),
                     DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_reason) && !_busy));
             }
             else
             {
-                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", StartEndAsync,
+                keys.Add(new DockKey(AdminLocalizer["HostLease.End"].Value, "cancel", EventCallback.Factory.Create(this, StartEndAsync),
                     DockKeyKind.Primary, Enabled: !_busy));
             }
         }

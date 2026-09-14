@@ -455,7 +455,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
         Assert.True(acceptKey.Enabled);
-        await cut.InvokeAsync(() => acceptKey.OnClick());
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -498,7 +498,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
         Assert.True(recordKey.Enabled);
-        await cut.InvokeAsync(() => recordKey.OnClick());
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -582,7 +582,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
-        await cut.InvokeAsync(() => acceptKey.OnClick());
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.Single(cut.FindComponents<PaymentDetail>()); // sheet stays open with the error

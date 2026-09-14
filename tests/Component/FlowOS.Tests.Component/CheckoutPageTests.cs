@@ -70,7 +70,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // false forever. It must become true once every remaining, actually-rendered field is filled.
         cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
 
-        await cut.InvokeAsync(() => panel.Instance.OnSave!());
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
 
         Assert.Equal("ORDER-1", _paymentClient.LastOrderId);
         Assert.False(string.IsNullOrWhiteSpace(_paymentClient.LastDescription));
@@ -157,10 +157,10 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
         var panel = cut.FindComponent<FlowCreatePanel>();
         cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
-        await cut.InvokeAsync(() => panel.Instance.OnSave!());
-
-        // See the note in ALiqPayCheckout_StillRendersTheHostedForm.
-        cut.FindComponent<CheckoutPage>().Render();
+        // #5650 — no manual re-render here. OnSave is an EventCallback bound to CheckoutPage itself
+        // (Razor's own `OnSave="SubmitAsync"` wiring), so InvokeAsync() re-renders its receiver — the
+        // page — automatically, exactly as a real click through FlowDock's HandleKey does in production.
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
 
         Assert.NotEmpty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
         Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
@@ -198,14 +198,15 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
         var panel = cut.FindComponent<FlowCreatePanel>();
         cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
-        await cut.InvokeAsync(() => panel.Instance.OnSave!());
-
-        // FlowCreatePanel hands OnSave to a DockKey rendered by FlowDock, OUTSIDE this page's markup, so
-        // in production the re-render comes from FlowDock's event dispatch. Invoking the delegate here is
-        // a plain call, not an event-handler dispatch, so nothing re-renders on its own — the result is in
-        // state and not yet in markup. Re-render the PAGE, not the cascading wrapper: re-rendering the
-        // wrapper drops its Value parameter and throws.
-        cut.FindComponent<CheckoutPage>().Render();
+        // #5650 — FlowCreatePanel hands OnSave to a DockKey rendered by FlowDock, OUTSIDE this page's
+        // markup: FlowDock lives in MainLayout, a sibling ancestor of the page, so a re-render FlowDock
+        // triggers on itself cannot reach the page's own markup. Before #5650, OnSave was a raw
+        // Func<Task>, so calling it here was a plain call with no re-render at all, and the page's own
+        // written state (the LiqPay form / Monobank link) stayed invisible until something unrelated
+        // repainted it — the exact live defect this issue reports. OnSave is now an EventCallback bound
+        // to CheckoutPage itself (Razor's own `OnSave="SubmitAsync"` wiring), so InvokeAsync() re-renders
+        // its receiver — the page — regardless of who calls it, with no manual Render() needed.
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
 
         Assert.NotEmpty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
         Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));

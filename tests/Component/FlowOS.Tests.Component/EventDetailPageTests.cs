@@ -313,7 +313,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
         var book = dock.Current!.Keys!.First(k => k.Label == "Book");
-        await cut.InvokeAsync(() => book.OnClick());
+        await cut.InvokeAsync(() => book.OnClick.InvokeAsync());
 
         // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
         Assert.Contains("ev-step", cut.Markup);
@@ -349,7 +349,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         Assert.Contains("Visit from membership", cut.Markup);
         Assert.DoesNotContain("Pay now", cut.Markup);
@@ -375,7 +375,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         // No pay-timing step opened, and the booking went through directly.
         cut.WaitForAssertion(() => Assert.True(client.Registered));
@@ -402,7 +402,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         Assert.Contains("Pay now", cut.Markup);
         Assert.DoesNotContain("Pay after", cut.Markup);
@@ -439,7 +439,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
         Assert.Contains("Pay after", cut.Markup);
@@ -471,7 +471,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
         Assert.Contains("Pay after", cut.Markup);
@@ -509,11 +509,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         // Pick «Оплатити зараз» in the body, then confirm from the dock — the step's own grammar (#2494).
         await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Pay now")).Click());
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Equal(BookingPayTiming.PayNow, client.RegisteredTiming);
@@ -538,7 +538,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
         Assert.Empty(cut.FindAll(".ev-scrim"));
         Assert.Empty(cut.FindAll(".ev-sheet"));
@@ -1500,7 +1500,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
         var key = dock.Current!.Keys!.First(k => k.Label == "Run the class");
-        cut.InvokeAsync(() => key.OnClick());
+        cut.InvokeAsync(() => key.OnClick.InvokeAsync());
         return cut;
     }
 
@@ -1756,7 +1756,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
         await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
@@ -1939,7 +1939,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // button in the body, and the step is not a sheet.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Finish the class"));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Finish the class").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Finish the class").OnClick.InvokeAsync());
 
         Assert.Equal(1, _attendanceClient.SealCalls);
         Assert.Contains("Not all participants are confirmed yet", cut.Markup);
@@ -2010,7 +2010,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Cancel").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Cancel").OnClick.InvokeAsync());
 
         // No notify-teacher control renders at all — the product offers consent only where sending exists.
         Assert.Empty(cut.FindAll(".ev-notify"));
@@ -2022,7 +2022,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find(".ev-reason").Input("Change of plans");
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Confirm" && k.Enabled));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Confirm").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Confirm").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("Booking cancelled.", cut.Markup));
         Assert.DoesNotContain("notified", cut.Markup, StringComparison.OrdinalIgnoreCase);
@@ -2166,7 +2166,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == PayKeyLabel);
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Contains("encoded-data", cut.Markup);
@@ -2269,7 +2269,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-notice", cut.Markup));
         // The remedy is named, and no LiqPay form was rendered for a checkout that never existed.

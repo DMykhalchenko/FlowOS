@@ -28,7 +28,7 @@
                  OnSave="SaveAsync"
                  SaveLabel="@SaveLabel"
                  CanSave="@(CanSave && !_isSaving)"
-                 OnDelete="@(IsEdit ? RequestSuspend : null)"
+                 OnDelete="@(IsEdit ? RequestSuspend : null!)"
                  DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)">
 
     @if (State == CreateMembershipState.Forbidden)

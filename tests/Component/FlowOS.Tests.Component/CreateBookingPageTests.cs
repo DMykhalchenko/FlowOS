@@ -72,7 +72,7 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
 
         var picker = cut.FindComponent<FlowOS.Web.Components.Shared.FlowSlotPicker>();
         await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(slot));
-        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.FlowCreatePanel>().Instance.OnSave!());
+        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.FlowCreatePanel>().Instance.OnSave.InvokeAsync());
 
         Assert.Single(_bookingClient.Bookings);
         Assert.Equal(client.Id, _bookingClient.Bookings[0].ClientId);

@@ -104,11 +104,11 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
         var send = SendKey();
         Assert.True(send.Enabled, "the send key is disabled — the form was not filled in");
 
-        await cut.InvokeAsync(send.OnClick);
+        await cut.InvokeAsync(send.OnClick.InvokeAsync);
         // The success path deliberately does not RefreshDock: the parent closes the sheet on OnSent, so
         // the dock is left holding the busy key list from the send that just succeeded. Re-invoke the
         // same key the admin's first click used, rather than re-reading a dock nobody refreshed.
-        await cut.InvokeAsync(send.OnClick);
+        await cut.InvokeAsync(send.OnClick.InvokeAsync);
 
         Assert.Equal(2, _requested.Count);
         Assert.NotEqual(_requested[0].CorrelationKey, _requested[1].CorrelationKey);
@@ -172,7 +172,7 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
         var send = SendKey();
         Assert.True(send.Enabled, "the send key is disabled — the form was not filled in");
 
-        await cut.InvokeAsync(send.OnClick);
+        await cut.InvokeAsync(send.OnClick.InvokeAsync);
     }
 
     // Read off the ambient ShellDockState, which is safe only because each test keeps ONE sheet alive:

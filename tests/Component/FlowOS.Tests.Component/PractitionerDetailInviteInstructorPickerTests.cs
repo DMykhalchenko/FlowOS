@@ -143,7 +143,7 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var inviteKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "add");
-        await cut.InvokeAsync(() => inviteKey.OnClick());
+        await cut.InvokeAsync(() => inviteKey.OnClick.InvokeAsync());
 
         Assert.True(collaborations.Invited);
         Assert.Equal(instructorId, collaborations.CapturedTargetStudioInstructorId);
@@ -165,7 +165,7 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var inviteKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "add");
-        await cut.InvokeAsync(() => inviteKey.OnClick());
+        await cut.InvokeAsync(() => inviteKey.OnClick.InvokeAsync());
 
         Assert.True(collaborations.Invited);
         Assert.Null(collaborations.CapturedTargetStudioInstructorId);

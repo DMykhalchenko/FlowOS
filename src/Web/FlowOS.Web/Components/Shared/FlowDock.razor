@@ -189,10 +189,14 @@
 
     private void HandleGuide() => Dock.Current?.OnGuide?.Invoke();
 
+    // #5650 — key.OnClick is an EventCallback (see DockKey), so InvokeAsync() re-renders the key's
+    // owning component when the handler completes, exactly like HandleSave below. Calling it as a
+    // bare delegate re-rendered FlowDock instead — the owning page's own state change never reached
+    // the screen.
     private static async Task HandleKey(DockKey key)
     {
         if (key.Enabled)
-            await key.OnClick();
+            await key.OnClick.InvokeAsync();
     }
 
     // Prim = the lit take key (like the settings save key); Danger = rose; Default = quiet.
