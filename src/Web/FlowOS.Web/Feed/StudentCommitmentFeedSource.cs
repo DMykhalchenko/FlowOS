@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
@@ -24,13 +26,16 @@ internal sealed class StudentCommitmentFeedSource
     private readonly IStudentBookingClient _bookings;
     private readonly ISlotAttendanceProjectionClient _attendance;
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly IBookingPaymentMarkClient _paymentMarks;
 
     public StudentCommitmentFeedSource(
-        IStudentBookingClient bookings, ISlotAttendanceProjectionClient attendance, IPersonAvatarClient personAvatar)
+        IStudentBookingClient bookings, ISlotAttendanceProjectionClient attendance, IPersonAvatarClient personAvatar,
+        IBookingPaymentMarkClient paymentMarks)
     {
         _bookings = bookings;
         _attendance = attendance;
         _personAvatar = personAvatar;
+        _paymentMarks = paymentMarks;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -66,7 +71,14 @@ internal sealed class StudentCommitmentFeedSource
                 CancellationToken.None)
             .ConfigureAwait(false);
 
-        return bookings.Select(b => Map(b, actorId, now, outcomes, faces)).ToList<IEventFeedItem>();
+        // #5622 — one Payments read per booking (batched into one DI scope), so the card can say
+        // Оплачено/Очікує оплату/Абонемент/Повернено instead of only "booked". A membership-drawn seat
+        // skips the Payments read entirely (MembershipId is the whole answer — see the client).
+        var paymentMarks = await _paymentMarks.GetManyAsync(
+            [.. bookings.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))],
+            CancellationToken.None).ConfigureAwait(false);
+
+        return bookings.Select(b => Map(b, actorId, now, outcomes, faces, paymentMarks)).ToList<IEventFeedItem>();
     }
 
     private async Task<IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome>> ResolvePastOutcomesAsync(
@@ -86,7 +98,8 @@ internal sealed class StudentCommitmentFeedSource
     private static FeedEventItemDto Map(
         EnrichedBookingDto b, PlatformActorId actorId, DateTimeOffset now,
         IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome> outcomes,
-        IReadOnlyDictionary<Guid, string> faces)
+        IReadOnlyDictionary<Guid, string> faces,
+        IReadOnlyDictionary<Guid, BookingPaymentMark> paymentMarks)
     {
         var pastMark = b.EndUtc <= now && outcomes.TryGetValue((b.TenantId, b.SlotId), out var outcome)
             ? outcome.MarkFor(actorId.Value)
@@ -108,6 +121,7 @@ internal sealed class StudentCommitmentFeedSource
             // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
             InstructorPhotoUrl: face,
             BookingId: b.BookingId,
-            PastMark: pastMark);
+            PastMark: pastMark,
+            PaymentMark: paymentMarks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None));
     }
 }

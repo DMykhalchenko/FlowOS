@@ -438,6 +438,79 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".fc-dot"));
     }
 
+    // ── The payment mark (#5622) — orthogonal to booked/past, one case per state ───────────────
+
+    [Fact]
+    public void FlowCard_PaymentNone_RendersNoMark()
+    {
+        // Covers both "not booked" and "booked for a free class" — the owner ruling was that
+        // absence is more honest than a false «Оплачено» for something that cost nothing.
+        var item = MakeItem(bookingId: Guid.NewGuid(), paymentMark: BookingPaymentMark.None);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Empty(cut.FindAll(".fc-payment-label"));
+    }
+
+    [Fact]
+    public void FlowCard_PaymentPaid_ShowsPaidMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), paymentMark: BookingPaymentMark.Paid);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-payment-label--paid"));
+        Assert.Contains("Paid", cut.FindAll(".fc-payment-label--paid")[0].TextContent);
+    }
+
+    [Fact]
+    public void FlowCard_PaymentAwaiting_ShowsAwaitingMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), paymentMark: BookingPaymentMark.AwaitingPayment);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-payment-label--awaiting"));
+        Assert.Contains("Awaiting payment", cut.FindAll(".fc-payment-label--awaiting")[0].TextContent);
+    }
+
+    [Fact]
+    public void FlowCard_PaymentMembership_ShowsMembershipMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), paymentMark: BookingPaymentMark.Membership);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-payment-label--membership"));
+        Assert.Contains("Membership", cut.FindAll(".fc-payment-label--membership")[0].TextContent);
+    }
+
+    [Fact]
+    public void FlowCard_PaymentRefunded_ShowsRefundedMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), paymentMark: BookingPaymentMark.Refunded);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-payment-label--refunded"));
+        Assert.Contains("Refunded", cut.FindAll(".fc-payment-label--refunded")[0].TextContent);
+    }
+
+    // The mark is orthogonal to the past/booked split — it must survive on a PAST row too (a refund can
+    // land on a class already attended), unlike fc-booked-label which is deliberately suppressed there.
+    [Fact]
+    public void FlowCard_PaymentMark_SurvivesOnAPastRow()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            paymentMark: BookingPaymentMark.Refunded);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fc-booked-label"));
+        Assert.Single(cut.FindAll(".fc-payment-label--refunded"));
+    }
+
     [Fact]
     public void FlowCard_PastMark_IsCarriedBySaturation_NeverByOpacity()
     {
@@ -687,11 +760,12 @@ public sealed class FlowCardTests : FlowOSTestContext
     private static TestEventItem MakeItem(
         string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null,
         ViewerAttendanceMark viewerMark = ViewerAttendanceMark.Unknown, int? runCount = null,
-        int capacityTotal = 6, int? capacityBooked = 2) =>
+        int capacityTotal = 6, int? capacityBooked = 2,
+        BookingPaymentMark paymentMark = BookingPaymentMark.None) =>
         new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),
             (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element,
             capacityTotal, capacityBooked, bookingId, "Олена", photoRef,
-            viewerMark, runCount);
+            viewerMark, runCount, paymentMark);
 
     // #5626 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/
     // CreditFeedItem's own shape: a financial record's completion/creation instant, never a class
@@ -726,7 +800,8 @@ public sealed class FlowCardTests : FlowOSTestContext
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, string? InstructorNameValue, string? InstructorPhotoRef,
-        ViewerAttendanceMark ViewerMark, int? RunCount) : IEventFeedItem
+        ViewerAttendanceMark ViewerMark, int? RunCount,
+        BookingPaymentMark PaymentMarkValue = BookingPaymentMark.None) : IEventFeedItem
     {
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
@@ -737,6 +812,7 @@ public sealed class FlowCardTests : FlowOSTestContext
         string? IEventFeedItem.Location => null;
         ViewerAttendanceMark IEventFeedItem.ViewerPastMark => ViewerMark;
         int? IEventFeedItem.RunAttendedCount => RunCount;
+        BookingPaymentMark IEventFeedItem.PaymentMark => PaymentMarkValue;
     }
 
     private static string ReadFlowCardCss()

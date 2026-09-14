@@ -130,6 +130,15 @@
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
         }
+        @* #5622 — whether the SEAT is paid for, orthogonal to whether it happened (_showPastMark above)
+           or is still ahead (fc-booked-label above): a refund can land on a class already attended, and
+           a payment can still be awaited on one that has not started. Rendered outside both branches so
+           it survives on a past row too. None (not booked, or a free class) renders nothing — the owner
+           ruling was that absence is more honest than a false «Оплачено» for something that cost nothing. *@
+        @if (Item.PaymentMark != BookingPaymentMark.None)
+        {
+            <span class="fc-payment-label fc-payment-label--@_paymentMarkModifier">@_paymentMarkLabel</span>
+        }
         @* A pending trust reflection is the one row in the feed that ASKS something rather than telling
            you something, so it has to read as a question — otherwise it is indistinguishable from the
            class row it replaces, and the door stays as hidden as it was when nothing linked to it at all
@@ -194,6 +203,26 @@
     // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
     // out. Only the mark is gated; the row's own time (fc-rtime/fc-rwhen) still says when.
     private bool _showPastMark => _isPast && !Stream && Item.ShowPastMark;
+
+    // #5622 — CSS modifier + localized label for the payment mark. None never reaches here (gated at
+    // the call site), so the switch has no default arm left unhandled by construction.
+    private string _paymentMarkModifier => Item.PaymentMark switch
+    {
+        BookingPaymentMark.Paid => "paid",
+        BookingPaymentMark.AwaitingPayment => "awaiting",
+        BookingPaymentMark.Membership => "membership",
+        BookingPaymentMark.Refunded => "refunded",
+        _ => "paid",
+    };
+
+    private string _paymentMarkLabel => Item.PaymentMark switch
+    {
+        BookingPaymentMark.Paid => Localizer["Feed.PaymentPaid"],
+        BookingPaymentMark.AwaitingPayment => Localizer["Feed.PaymentAwaiting"],
+        BookingPaymentMark.Membership => Localizer["Feed.PaymentMembership"],
+        BookingPaymentMark.Refunded => Localizer["Feed.PaymentRefunded"],
+        _ => string.Empty,
+    };
 
     private string _cardClass =>
         (BeltManaged

@@ -306,6 +306,9 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, Flo
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
+// #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
+// GetBookingPaymentStateAsync (no slot reload per row).
+builder.Services.AddScoped<FlowOS.Web.Payments.IBookingPaymentMarkClient, FlowOS.Web.Payments.BookingPaymentMarkClient>();
 // #3006 — resolves a booked-for CRM client to the person behind it, for the staff paths that never see a
 // PlatformActorId. Composed in Web because it spans CRM and Scheduling (#1904).
 builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
