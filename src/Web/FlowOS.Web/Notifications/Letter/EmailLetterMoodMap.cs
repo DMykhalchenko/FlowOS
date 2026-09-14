@@ -71,6 +71,11 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
+        // #5624 — close the class before OccurrenceTimeoutService resolves it silently: a duty with a
+        // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
+        ["attendance.occurrence_needs_closing"] = EmailLetterMood.Queue,
+        ["attendance.occurrence_needs_closing_escalation"] = EmailLetterMood.Queue,
+
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
         // dunning limit is reached and the subscription is suspended (that terminal outcome has its own
         // Movement notice, above — this one is the warning, not the fact).

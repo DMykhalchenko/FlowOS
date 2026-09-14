@@ -874,6 +874,12 @@
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
+  <data name="Notifications.Type.OccurrenceNeedsClosing" xml:space="preserve">
+    <value>Class needs closing</value>
+  </data>
+  <data name="Notifications.Type.OccurrenceNeedsClosingEscalation" xml:space="preserve">
+    <value>Class still needs closing</value>
+  </data>
   <data name="Notifications.Type.SubscriptionChargeFailed" xml:space="preserve">
     <value>A subscription charge failed</value>
   </data>
@@ -1204,6 +1210,18 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Body" xml:space="preserve">
     <value>A class you took part in has closed. Confirm your attendance and share your trust in FlowOS.</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing.Subject" xml:space="preserve">
+    <value>Your class needs closing</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing.Body" xml:space="preserve">
+    <value>A class you ran has ended but has not been closed yet. Close it so attendance and trust can be recorded.</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing_escalation.Subject" xml:space="preserve">
+    <value>A class still needs closing</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing_escalation.Body" xml:space="preserve">
+    <value>A class ended over a day ago and still has not been closed. Close it soon — it will otherwise be resolved automatically, with no attendance recorded.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>A seat freed up for you</value>

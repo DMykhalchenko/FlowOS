@@ -29,6 +29,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
+            // #5624 — the studio-side counterpart: a class that ended but was never closed.
+            ["attendance.occurrence_needs_closing"] = "Notifications.Type.OccurrenceNeedsClosing",
+            ["attendance.occurrence_needs_closing_escalation"] = "Notifications.Type.OccurrenceNeedsClosingEscalation",
 
             // The studio-facing booking types. `booking.host_notified` was dispatched from #3645 but never
             // added here, so the one notification a host actually receives arrived in their own feed and

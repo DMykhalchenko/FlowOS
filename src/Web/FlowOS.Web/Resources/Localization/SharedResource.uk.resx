@@ -874,6 +874,12 @@
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
   </data>
+  <data name="Notifications.Type.OccurrenceNeedsClosing" xml:space="preserve">
+    <value>Заняття потрібно закрити</value>
+  </data>
+  <data name="Notifications.Type.OccurrenceNeedsClosingEscalation" xml:space="preserve">
+    <value>Заняття досі не закрито</value>
+  </data>
   <data name="Notifications.Type.SubscriptionChargeFailed" xml:space="preserve">
     <value>Не вдалося списати оплату підписки</value>
   </data>
@@ -1181,6 +1187,18 @@ Email: {Email}
   </data>
   <data name="Email.attendance.class.closed.Body" xml:space="preserve">
     <value>Заняття, у якому ви брали участь, завершилося. Підтвердіть присутність і поділіться довірою у FlowOS.</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing.Subject" xml:space="preserve">
+    <value>Ваше заняття потрібно закрити</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing.Body" xml:space="preserve">
+    <value>Заняття, яке ви провели, завершилося, але досі не закрите. Закрийте його, щоб зафіксувати відвідуваність і довіру.</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing_escalation.Subject" xml:space="preserve">
+    <value>Заняття досі потребує закриття</value>
+  </data>
+  <data name="Email.attendance.occurrence_needs_closing_escalation.Body" xml:space="preserve">
+    <value>Заняття завершилося більше доби тому і досі не закрите. Закрийте його найближчим часом — інакше воно закриється автоматично, без запису відвідуваності.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>Для вас звільнилося місце</value>

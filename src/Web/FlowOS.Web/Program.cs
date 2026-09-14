@@ -370,6 +370,13 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
+// #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
+// then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/
+// RequestNotificationHandler are already registered above/below respectively.
+builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
+    "attendance-unclosed-occurrence-reminder",
+    FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
