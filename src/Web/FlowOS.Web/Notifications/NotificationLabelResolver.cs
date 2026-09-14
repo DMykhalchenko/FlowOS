@@ -33,6 +33,11 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["attendance.occurrence_needs_closing"] = "Notifications.Type.OccurrenceNeedsClosing",
             ["attendance.occurrence_needs_closing_escalation"] = "Notifications.Type.OccurrenceNeedsClosingEscalation",
 
+            // #5623 — the upcoming-class reminder (24h/2h before start), registered with the handler that
+            // dispatches it, same reason every entry here is: an unmapped key degrades silently to the
+            // generic title.
+            ["booking.reminder.upcoming"] = "Notifications.Type.BookingReminderUpcoming",
+
             // The studio-facing booking types. `booking.host_notified` was dispatched from #3645 but never
             // added here, so the one notification a host actually receives arrived in their own feed and
             // inbox under the generic fallback title — the exact "a dotted key or a meaningless title
@@ -44,6 +49,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
             ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
+
+            // #5625 — the client-facing counterpart: an online checkout started and never completed.
+            ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
+            ["payment.client_checkout_abandoned_final"] = "Notifications.Type.PaymentCheckoutAbandonedFinal",
 
             // #3883 — the privacy request types. Registered with the handlers that dispatch them rather
             // than after the fact: an unmapped key does not fail, it degrades to the generic title, which

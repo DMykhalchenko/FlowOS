@@ -802,6 +802,9 @@
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Booking confirmed</value>
   </data>
+  <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
+    <value>Upcoming class</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
@@ -870,6 +873,12 @@
   </data>
   <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
     <value>An order was paid twice</value>
+  </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
+    <value>Your payment wasn't completed</value>
+  </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
+    <value>Your payment still isn't complete</value>
   </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
@@ -1017,6 +1026,17 @@
   <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
     <value>Your place in {ClassName} is confirmed for {When} at {Where}. Sent to {DeliveredTo}.</value>
   </data>
+  <data name="Email.booking.reminder.upcoming.Subject" xml:space="preserve">
+    <value>Your class is coming up</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body" xml:space="preserve">
+    <value>You have a class coming up. See the details in FlowOS.</value>
+  </data>
+  <!-- #5623 — used only when the request carries ClassName + When; a request missing either degrades to
+       the static Body above rather than a partially-filled string. -->
+  <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
+    <value>{ClassName} starts {When}. See you there.</value>
+  </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>New booking for your class</value>
   </data>
@@ -1054,6 +1074,24 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
+    <value>Your payment wasn't completed</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body" xml:space="preserve">
+    <value>Your online payment for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
+    <value>Your online payment of {Price} for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
+    <value>Your payment still isn't complete</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
+    <value>Your class starts soon and your online payment still has not gone through. Complete it in FlowOS to keep your seat.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
+    <value>Your class starts soon and your online payment of {Price} still has not gone through. Complete it in FlowOS to keep your seat.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>A subscription charge failed</value>

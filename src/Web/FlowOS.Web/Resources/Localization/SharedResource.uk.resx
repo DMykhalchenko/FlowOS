@@ -802,6 +802,9 @@
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Бронювання підтверджено</value>
   </data>
+  <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
+    <value>Найближче заняття</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
@@ -870,6 +873,12 @@
   </data>
   <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
     <value>Замовлення оплачено двічі</value>
+  </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
+    <value>Вашу оплату не завершено</value>
+  </data>
+  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
+    <value>Вашу оплату досі не завершено</value>
   </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
@@ -1015,6 +1024,15 @@
   <data name="Email.booking.confirmed.Body.Templated" xml:space="preserve">
     <value>Ваше місце в «{ClassName}» підтверджено на {When}, {Where}. Надіслано на {DeliveredTo}.</value>
   </data>
+  <data name="Email.booking.reminder.upcoming.Subject" xml:space="preserve">
+    <value>Скоро ваше заняття</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body" xml:space="preserve">
+    <value>У вас скоро заняття. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
+    <value>«{ClassName}» починається {When}. До зустрічі.</value>
+  </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>Новий запис на ваше заняття</value>
   </data>
@@ -1050,6 +1068,24 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення від {Name} оплачено двічі — лишився невирішений залишок {Price} на користь клієнта. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
+    <value>Вашу оплату не завершено</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body" xml:space="preserve">
+    <value>Вашу онлайн-оплату за заброньоване заняття не завершено. Місце ще утримується — завершіть оплату у FlowOS, щоб зберегти його.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
+    <value>Вашу онлайн-оплату {Price} за заброньоване заняття не завершено. Місце ще утримується — завершіть оплату у FlowOS, щоб зберегти його.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
+    <value>Вашу оплату досі не завершено</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
+    <value>Ваше заняття скоро почнеться, а онлайн-оплату досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
+  </data>
+  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
+    <value>Ваше заняття скоро почнеться, а онлайн-оплату {Price} досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>Не вдалося списати оплату підписки</value>

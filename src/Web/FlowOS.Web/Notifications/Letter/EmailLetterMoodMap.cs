@@ -61,6 +61,9 @@ internal static class EmailLetterMoodMap
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
         ["collaboration.invited"] = EmailLetterMood.Window,
+        // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
+        // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
+        ["booking.reminder.upcoming"] = EmailLetterMood.Window,
 
         // 5 · ЧЕРГА — a duty with a clock someone else set.
         [PrivacyNotificationTemplateKeys.ExportRequested] = EmailLetterMood.Queue,
@@ -75,6 +78,11 @@ internal static class EmailLetterMoodMap
         // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
         ["attendance.occurrence_needs_closing"] = EmailLetterMood.Queue,
         ["attendance.occurrence_needs_closing_escalation"] = EmailLetterMood.Queue,
+
+        // #5625 — an abandoned online checkout: a duty with a clock the seat itself imposes (held until
+        // the class starts, never released automatically by this reminder).
+        ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,
+        ["payment.client_checkout_abandoned_final"] = EmailLetterMood.Queue,
 
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
         // dunning limit is reached and the subscription is suspended (that terminal outcome has its own

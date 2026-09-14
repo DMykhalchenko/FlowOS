@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Telegram;
@@ -49,6 +50,12 @@ public sealed class TelegramBookingAdapterTests
         // for any positive window. The substitute returns null by default.
         var slotRepo = Substitute.For<IScheduleSlotRepository>();
 
+        // #5621 — the window is now asked of the studio's own setting rather than a shared constant;
+        // 24h keeps this test's own boundary (see the comment above) unchanged.
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.GetCancellationWindowHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(24);
+
         var adapter = new TelegramBookingAdapter(
             createBooking: null!,
             cancelBooking: new CancelBookingHandler(bookingRepo),
@@ -62,7 +69,7 @@ public sealed class TelegramBookingAdapterTests
             students: null!,
             practitioners: null!,
             usableMembership: null!,
-            tenantStatus: null!);
+            tenantStatus: tenantStatus);
 
         var result = await adapter.CancelBookingAsync(Tenant, bookingId, CancellationToken.None);
 

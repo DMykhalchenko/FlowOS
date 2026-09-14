@@ -41,7 +41,11 @@ public sealed record StudioSettingsDto(
     // media keys, resolved to `/media/{ref}` at the render boundary. Trailing and defaulted for the
     // same reason as LogoRef/About above.
     IReadOnlyList<string>? GalleryRefs = null,
-    string? DefaultGalleryRef = null);
+    string? DefaultGalleryRef = null,
+    // #5621 — the studio's own booking-cancellation deadline, replacing the 24h literal every booking-
+    // cancellation call site used to repeat. Defaulted, like every other field on this DTO after the
+    // original eight — a caller that omits it is asking about the DTO's core identity, not this policy.
+    int CancellationWindowHours = Tenant.DefaultCancellationWindowHours);
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
@@ -53,6 +57,10 @@ public interface IStudioSettingsClient
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
+
+    // #5621 — the studio's booking-cancellation deadline. Negative refused by the aggregate
+    // (tenant.invalid_cancellation_window); zero is a legitimate value (cancellable right up to start).
+    Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken);
     // The studio's public slug — the first segment of every public URL it owns (#2510). Read through this
     // already scope-isolated client rather than by injecting ITenantRepository into a feed source, which
     // would put a circuit-lifetime repository back on the drum's own circuit (ADR-0014).
@@ -131,7 +139,8 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         tenant.About?.Text,
         tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         tenant.Gallery.Select(g => g.Key).ToList(),
-        tenant.DefaultGalleryItem?.Key);
+        tenant.DefaultGalleryItem?.Key,
+        tenant.CancellationWindowHours);
 
     public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
     {
@@ -250,6 +259,13 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetFacebookSignInEnabledHandler>();
         await handler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetTenantCancellationWindowHandler>();
+        await handler.HandleAsync(new SetTenantCancellationWindowCommand(tenantId, hours), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken)

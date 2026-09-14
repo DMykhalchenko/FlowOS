@@ -62,6 +62,16 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
         return tenant is not null && tenant.IsBookingOpen(nowUtc);
     }
 
+    public async Task<int> GetCancellationWindowHoursAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var hours = await _db.Tenants
+            .Where(t => t.Id == tenantId)
+            .Select(t => (int?)t.CancellationWindowHours)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return hours ?? Tenant.DefaultCancellationWindowHours;
+    }
+
     public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)
     {
         _db.Tenants.Add(tenant);

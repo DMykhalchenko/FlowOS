@@ -321,6 +321,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        public Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<string?>("demo-studio");
 
 
@@ -389,6 +392,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             => Task.CompletedTask;
 
         public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)

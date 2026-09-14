@@ -377,6 +377,11 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweep
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
     "attendance-unclosed-occurrence-reminder",
     FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
+// #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
+// 24h and 2h before it starts. Same shape as the sweeper/service pair above.
+builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminderService>(
+    "notifications-participant-reminder", FlowOS.Web.Notifications.ParticipantReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
@@ -497,6 +502,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompl
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnVoidedOrderHandler>();
+// #5625 — reminds the client who abandoned an online checkout: 1h after the attempt, then 12h before the
+// booked class starts, then silence. ReconcileMonobankInvoicesHandler is already registered by the
+// Payments module (MonobankInvoiceReconciliationWorker's own dependency).
+builder.Services.AddScoped<FlowOS.Web.Payments.PaymentReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Payments.PaymentReminderService>(
+    "payment-checkout-abandoned-reminder", FlowOS.Web.Payments.PaymentReminderService.SweepInterval);
 // #3872 — the studio side of the same four settlement events, and the last leg of epic #3647: until this,
 // a client could pay and nobody at the studio was told. Fanned out over all four rather than one, so cash
 // is announced exactly as reliably as a card (see PaymentHostNotificationHandler for the decision).

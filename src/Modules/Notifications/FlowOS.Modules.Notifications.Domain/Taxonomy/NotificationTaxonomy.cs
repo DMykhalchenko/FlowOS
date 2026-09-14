@@ -46,6 +46,13 @@ public static class NotificationTaxonomy
         // studio that mutes payment pings should not keep hearing about this one either.
         ["payment.host_over_settled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5625 — the third of three reminders in epic #5591: an online checkout was started and never
+        // completed, so the booking stands unpaid while the seat is held. A prompt to act, not a receipt,
+        // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed
+        // above, whose payment-side counterpart this is.
+        ["payment.client_checkout_abandoned"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["payment.client_checkout_abandoned_final"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
@@ -54,6 +61,11 @@ public static class NotificationTaxonomy
         // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
         ["telegram.waitlist.promoted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
+        // #5623 — a class you're booked on starts soon (24h and 2h before). Owner ruling (2026-09-14):
+        // Operational (opt-out-able) and Normal — quiet hours may defer it, matching every other reminder
+        // in this catalog; a person may reasonably mute this like any other useful-not-mandatory ping.
+        ["booking.reminder.upcoming"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #3145 — a class you took part in has closed; go confirm you were there and move trust (the
         // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational

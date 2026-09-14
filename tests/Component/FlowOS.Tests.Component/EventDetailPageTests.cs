@@ -2093,7 +2093,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var start = DateTimeOffset.UtcNow.AddHours(hoursFromNow);
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+        // #5621 — CancellationWindow is now the studio's own setting rather than a shared constant, so
+        // this fixture states the 24h window explicitly to keep testing the same boundary it always did.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(24)),
             myBooking: Guid.NewGuid());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -2124,7 +2127,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var start = DateTimeOffset.UtcNow.AddHours(-48);
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(24)),
             myBooking: Guid.NewGuid());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(

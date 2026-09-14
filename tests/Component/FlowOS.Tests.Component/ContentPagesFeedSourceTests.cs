@@ -135,6 +135,7 @@ public sealed class ContentPagesFeedSourceTests
         public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken ct) => throw new NotSupportedException();
         public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken ct) => throw new NotSupportedException();
         public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetCancellationWindowHoursAsync(TenantId tenantId, int hours, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken ct) => throw new NotSupportedException();
         public Task<string> UploadLogoAsync(TenantId tenantId, string contentType, byte[] bytes, CancellationToken ct) => throw new NotSupportedException();

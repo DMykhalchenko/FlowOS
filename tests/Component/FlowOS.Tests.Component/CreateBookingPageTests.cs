@@ -197,7 +197,8 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
-        public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
+        public Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TimeSpan.FromHours(24));
 
         public List<(Guid ClientId, Guid SlotId)> Bookings { get; } = [];
 

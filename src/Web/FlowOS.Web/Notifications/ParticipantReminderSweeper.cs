@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Logging;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Web.Notifications;
+
+// #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
+// before it starts. Owner ruling (2026-09-14): two stages, 24h and 2h before the slot's start; whichever
+// channel the person has already enabled, Telegram preferred over Email, no separate channel picker for
+// this reminder; an unpaid booking gets this reminder too — Booking carries no payment/settlement state at
+// all (ADR-0017: an Order carries the ledger), so nothing in this due-query path can accidentally exclude
+// one, and #5625 is the separate payment nudge. Venueless/practitioner-owned event participants are
+// explicitly OUT OF SCOPE for this task (owner ruling) — a tenant-less slot is skipped, not handled.
+//
+// Composed in Web because it spans Scheduling (the slot's start time), Booking (who is confirmed on it) and
+// Notifications (dispatch), and no module may reference another (#1904) — same shape as the #5624 sibling
+// sweeper (UnclosedOccurrenceReminderSweeper).
+//
+// BOUNDED AND IDEMPOTENT WITHOUT A SECOND SOURCE OF TRUTH: "due" is read straight off ScheduleSlot's own
+// TimeRange.StartUtc via the existing cross-tenant GetAllBookingOpenByDateRangeAsync query, at two windows
+// instead of one — no reminder state is stored on the slot or the booking. Repeat sends within a stage are
+// refused by Notifications' own correlation-key dedup (RequestNotificationCommand's unique index on
+// tenant/recipient/correlation/channel/template); the correlation key carries the stage suffix so the two
+// deadlines dedup independently of each other.
+//
+// All window comparisons are plain UTC-to-UTC (TimeRange.StartUtc is true UTC per the #3058 fix) — no
+// timezone math decides WHEN to fire. StudioTime is only used for the message's own "When" text, exactly as
+// BookingConfirmedNotificationHandler already does for booking.confirmed.
+public sealed class ParticipantReminderSweeper
+{
+    public const string TemplateKey = "booking.reminder.upcoming";
+
+    internal const string Stage24h = "H24";
+    internal const string Stage2h = "H2";
+
+    internal static readonly TimeSpan Stage24hOffset = TimeSpan.FromHours(24);
+    internal static readonly TimeSpan Stage2hOffset = TimeSpan.FromHours(2);
+
+    // Wider than the sweep's own tick interval (ParticipantReminderOptions.PollInterval) so a slot starting
+    // between two ticks is never skipped — the correlation-key dedup above is what makes the resulting
+    // overlap safe rather than duplicative, the same reasoning #5624's doubled-cutoff design relies on.
+    internal static readonly TimeSpan WindowWidth = TimeSpan.FromMinutes(30);
+
+    // Priority Telegram → Email (owner ruling): HostChannelReachability.FilterAsync preserves this order
+    // and includes Email unconditionally (it needs no binding), so the reachable list is never empty and
+    // its first element is always the higher-priority channel that can actually be reached.
+    private static readonly NotificationChannel[] PreferredChannels =
+        [NotificationChannel.Telegram, NotificationChannel.Email];
+
+    private readonly IScheduleSlotRepository _slots;
+    private readonly IBookingRepository _bookings;
+    private readonly IClientRepository _clients;
+    private readonly HostChannelReachability _reachability;
+    private readonly RequestNotificationHandler _requestNotification;
+    private readonly StudioTime _studioTime;
+    private readonly ILogger<ParticipantReminderSweeper> _logger;
+
+    public ParticipantReminderSweeper(
+        IScheduleSlotRepository slots,
+        IBookingRepository bookings,
+        IClientRepository clients,
+        HostChannelReachability reachability,
+        RequestNotificationHandler requestNotification,
+        StudioTime studioTime,
+        ILogger<ParticipantReminderSweeper> logger)
+    {
+        _slots = slots;
+        _bookings = bookings;
+        _clients = clients;
+        _reachability = reachability;
+        _requestNotification = requestNotification;
+        _studioTime = studioTime;
+        _logger = logger;
+    }
+
+    // Returns the number of reminder notifications actually requested this sweep (for logging only —
+    // callers must not infer booking counts from it, since one slot can produce any number of reminders,
+    // one per confirmed participant, and one participant can produce zero if every channel refuses).
+    public async Task<int> SweepAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var sent = 0;
+        sent += await SweepStageAsync(now, Stage24hOffset, Stage24h, cancellationToken).ConfigureAwait(false);
+        sent += await SweepStageAsync(now, Stage2hOffset, Stage2h, cancellationToken).ConfigureAwait(false);
+        return sent;
+    }
+
+    private async Task<int> SweepStageAsync(
+        DateTimeOffset now, TimeSpan offset, string stage, CancellationToken cancellationToken)
+    {
+        var from = now + offset;
+        var to = from + WindowWidth;
+
+        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(from, to, cancellationToken).ConfigureAwait(false);
+        var sent = 0;
+
+        foreach (var slot in slots)
+        {
+            // Owner scope (2026-09-14): venueless/practitioner-owned participants are out of scope for now.
+            if (slot.TenantId is not { } tenantId)
+                continue;
+
+            try
+            {
+                sent += await RemindForSlotAsync(slot, tenantId, stage, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // One slot's failure must not abort the sweep for the rest — same reasoning as
+                // UnclosedOccurrenceReminderSweeper's own per-occurrence catch (#5624).
+                _logger.LogWarning(ex, "Failed to sweep {Stage} reminders for ScheduleSlot {SlotId}", stage, slot.Id.Value);
+            }
+        }
+
+        return sent;
+    }
+
+    private async Task<int> RemindForSlotAsync(
+        ScheduleSlot slot, TenantId tenantId, string stage, CancellationToken cancellationToken)
+    {
+        var bookings = await _bookings
+            .GetBySlotAsync(tenantId, new BookingSlotId(slot.Id.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
+        if (confirmed.Count == 0)
+            return 0;
+
+        // #2506-shaped batch lookup: N confirmed bookings on one slot would otherwise cost N FindAsync
+        // calls on a circuit-scoped DbContext — GetByIdsAsync resolves the whole set in one round-trip.
+        // Booking.ClientId and CRM.ClientId are distinct value objects over the same Guid (modules never
+        // reference each other's types) — converted here, in Web, where the two meet.
+        var clientIds = confirmed
+            .Select(b => new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(b.ClientId.Value))
+            .Distinct()
+            .ToList();
+        var clients = await _clients.GetByIdsAsync(tenantId, clientIds, cancellationToken).ConfigureAwait(false);
+        var clientById = clients.ToDictionary(c => c.Id);
+
+        var parameters = new Dictionary<string, string>
+        {
+            [NotificationParameterKeys.TargetRoute] = "/me/feed",
+            ["ClassName"] = slot.Title,
+            ["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
+            ["HoursBefore"] = stage == Stage24h ? "24" : "2",
+        };
+
+        var sent = 0;
+        foreach (var booking in confirmed)
+        {
+            var crmClientId = new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value);
+            if (!clientById.TryGetValue(crmClientId, out var client) || client.IsErased)
+                continue;
+
+            sent += await RemindOneAsync(tenantId, booking, client, stage, parameters, cancellationToken).ConfigureAwait(false);
+        }
+
+        return sent;
+    }
+
+    private async Task<int> RemindOneAsync(
+        TenantId tenantId,
+        BookingAggregate booking,
+        Client client,
+        string stage,
+        IReadOnlyDictionary<string, string> parameters,
+        CancellationToken cancellationToken)
+    {
+        var channels = client.LinkedActorId is { } actorId
+            ? await _reachability.FilterAsync(PreferredChannels, tenantId, actorId, cancellationToken).ConfigureAwait(false)
+            : [NotificationChannel.Email];
+
+        var recipientRef = client.LinkedActorId is { } linkedActorId
+            ? RecipientRef.ForActor(linkedActorId.Value).ToString()
+            : RecipientRef.ForClient(client.Id.Value).ToString();
+
+        var correlationKey = $"{booking.Id.Value}:{stage}";
+
+        foreach (var channel in channels)
+        {
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipientRef, correlationKey, parameters),
+                    cancellationToken).ConfigureAwait(false);
+                // Priority Telegram → Email: stop at the first channel that accepted the request.
+                return 1;
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+                // Already reminded for this booking at this stage — the correct outcome of a re-sweep while
+                // the same slot stays inside the window, not an error.
+                return 0;
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.ChannelNotConfigured)
+            {
+                // The person opted this channel out — try the next reachable one. Email is always reachable
+                // (HostChannelReachability), so this loop always has either a next step or a terminal state.
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning(
+                    ex, "{TemplateKey} reminder refused on channel {Channel} for booking {BookingId}.",
+                    TemplateKey, channel, booking.Id.Value);
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+}

@@ -2131,6 +2131,18 @@
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
   </data>
+  <data name="StudioSettings.CancellationWindowHeading" xml:space="preserve">
+    <value>Скасування бронювання</value>
+  </data>
+  <data name="StudioSettings.CancellationWindowIntro" xml:space="preserve">
+    <value>За скільки годин до заняття клієнт ще може скасувати своє бронювання. Стосується і вже зроблених бронювань, не лише нових.</value>
+  </data>
+  <data name="StudioSettings.CancellationWindowLabel" xml:space="preserve">
+    <value>Вікно скасування (год)</value>
+  </data>
+  <data name="StudioSettings.CancellationWindowInvalidNumber" xml:space="preserve">
+    <value>Введіть ціле число годин, нуль або більше.</value>
+  </data>
   <data name="StudioSettings.SocialLinksHeading" xml:space="preserve">
     <value>Соцмережі</value>
   </data>

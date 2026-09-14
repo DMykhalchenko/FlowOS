@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Notifications;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Component;
+
+// #5623 — the first of three reminders in epic #5591. Owner ruling (2026-09-14): a person booked on an
+// upcoming class is reminded 24h and 2h before it starts, on whichever channel they've already enabled
+// (Telegram preferred over Email), and an unpaid booking gets this reminder too (Booking carries no
+// payment state at all — nothing here can exclude one). Drives the sweeper directly (the PeriodicWorker is
+// a thin timer around it), with a real RequestNotificationHandler over an in-memory unique-key store so the
+// correlation-key dedup this sweep relies on for idempotency is exercised for real, not asserted about.
+public sealed class ParticipantReminderSweeperTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task ConfirmedBookingStartingIn24Hours_RemindsOnTelegramWhenBound()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        h.HasTelegramBinding(tenantId, actorId);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(ParticipantReminderSweeper.TemplateKey, only.TemplateKey);
+        Assert.Equal(NotificationChannel.Telegram, only.Channel);
+        Assert.Equal($"actor:{actorId.Value}", only.RecipientRef);
+        Assert.Equal($"{booking.Id.Value}:{ParticipantReminderSweeper.Stage24h}", only.CorrelationKey);
+    }
+
+    [Fact]
+    public async Task LinkedParticipantWithNoTelegramBinding_FallsBackToEmail()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage2hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        // No Telegram binding registered — HostChannelReachability filters it out, leaving only Email.
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        Assert.Equal(NotificationChannel.Email, Assert.Single(h.Attempted).Channel);
+    }
+
+    [Fact]
+    public async Task TelegramOptedOut_FallsBackToEmailRatherThanSendingNothing()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        h.HasTelegramBinding(tenantId, actorId);
+        // The person has a deliverable Telegram binding but opted the channel itself out — reachability
+        // says "yes", the person's own preference says "no", and the sweeper must fall through to Email
+        // rather than treating the domain refusal as a terminal failure.
+        h.OptOut(actorId, NotificationChannel.Telegram);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        Assert.Equal(NotificationChannel.Email, Assert.Single(h.Attempted).Channel);
+    }
+
+    [Fact]
+    public async Task UnlinkedClient_IsRemindedOnEmailByClientRef()
+    {
+        var tenantId = TenantId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.Create(tenantId, "First", "Last", "walkin@example.com", gdprConsentGiven: true);
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(NotificationChannel.Email, only.Channel);
+        Assert.Equal($"client:{client.Id.Value}", only.RecipientRef);
+    }
+
+    [Fact]
+    public async Task UnconfirmedBooking_IsNotReminded()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        // Requested, never Confirm()'d.
+        var booking = BookingAggregate.Create(
+            tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: slotStart, nowUtc: Now);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task RepeatSweepAtSameWindow_SendsNothingNew()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        h.Attempted.Clear();
+
+        // The window is 30 minutes wide, so a re-sweep a few minutes later still finds the same slot due
+        // for the SAME stage — the correlation-key dedup, not the sweep's own bookkeeping, must hold the
+        // line (mirrors the #5624 sibling's own idempotency test).
+        var sent = await h.Sweeper.SweepAsync(Now.AddMinutes(5), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
+    public async Task BothStagesAreIndependentlyIdempotent()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        // First sweep: only the 24h stage is due.
+        var first = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        Assert.Equal(1, first);
+        Assert.Equal(ParticipantReminderSweeper.Stage24h, ExtractStage(Assert.Single(h.Attempted).CorrelationKey));
+        h.Attempted.Clear();
+
+        // 22 hours later: the 2h stage is now due for the SAME booking — a different stage, so the
+        // correlation-key dedup (which is per-stage) must let this one through despite the 24h reminder
+        // having already fired for this exact booking.
+        var second = await h.Sweeper.SweepAsync(Now + ParticipantReminderSweeper.Stage24hOffset - ParticipantReminderSweeper.Stage2hOffset, CancellationToken.None);
+        Assert.Equal(1, second);
+        Assert.Equal(ParticipantReminderSweeper.Stage2h, ExtractStage(Assert.Single(h.Attempted).CorrelationKey));
+    }
+
+    [Fact]
+    public async Task WhenParameter_RendersInStudiosConfiguredTimeZone()
+    {
+        // #3058 — the acceptance condition: a tenant in a non-UTC zone must see the right REAL-WORLD hour,
+        // not the raw UTC instant. StudioTime's default zone is Europe/Kyiv (docs/ui + AGENTS.md ruling).
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        // 2026-09-14T17:00:00Z is 20:00 in Kyiv (UTC+3, still summer DST-equivalent offset that date).
+        var slotStartUtc = new DateTimeOffset(2026, 9, 14, 17, 0, 0, TimeSpan.Zero);
+        var now = slotStartUtc - ParticipantReminderSweeper.Stage24hOffset - TimeSpan.FromMinutes(1);
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Yoga", new TimeRange(slotStartUtc, slotStartUtc.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStartUtc);
+
+        var h = new Harness([slot], [booking], [client]);
+        h.HasTelegramBinding(tenantId, actorId);
+
+        await h.Sweeper.SweepAsync(now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.Contains("20:00", only.Parameters["When"]);
+    }
+
+    private static string ExtractStage(string correlationKey) => correlationKey.Split(':')[^1];
+
+    private static BookingAggregate ConfirmedBooking(
+        TenantId tenantId, CrmClientId clientId, ScheduleSlotId slotId, DateTimeOffset slotStartUtc)
+    {
+        var booking = BookingAggregate.Create(
+            tenantId, new BookingClientId(clientId.Value), new BookingSlotId(slotId.Value),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: slotStartUtc, nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        return booking;
+    }
+
+    private sealed class Harness
+    {
+        private readonly List<ScheduleSlot> _slots;
+        private readonly List<BookingAggregate> _bookings;
+        private readonly List<Client> _clients;
+        private readonly Dictionary<(TenantId, PlatformActorId), TelegramIdentityBinding> _telegramBindings = [];
+        private readonly Dictionary<(PlatformActorId, NotificationChannel), bool> _preferences = [];
+
+        public List<(string TemplateKey, string RecipientRef, string CorrelationKey, NotificationChannel Channel, IReadOnlyDictionary<string, string> Parameters)> Attempted { get; } = [];
+        public ParticipantReminderSweeper Sweeper { get; }
+
+        public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients)
+        {
+            _slots = [.. slots];
+            _bookings = [.. bookings];
+            _clients = [.. clients];
+
+            var slotRepo = Substitute.For<IScheduleSlotRepository>();
+            slotRepo.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var from = ci.ArgAt<DateTimeOffset>(0);
+                    var to = ci.ArgAt<DateTimeOffset>(1);
+                    return (IReadOnlyList<ScheduleSlot>)_slots
+                        .Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc < to)
+                        .ToList();
+                });
+
+            var bookingRepo = Substitute.For<IBookingRepository>();
+            bookingRepo.GetBySlotAsync(Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var slotId = ci.ArgAt<BookingSlotId>(1);
+                    return (IReadOnlyList<BookingAggregate>)_bookings.Where(b => b.SlotId == slotId).ToList();
+                });
+
+            var clientRepo = Substitute.For<IClientRepository>();
+            clientRepo.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<CrmClientId>>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var ids = ci.ArgAt<IReadOnlyCollection<CrmClientId>>(1).ToHashSet();
+                    return (IReadOnlyList<Client>)_clients.Where(c => ids.Contains(c.Id)).ToList();
+                });
+
+            var telegramBindings = Substitute.For<ITelegramIdentityBindingRepository>();
+            telegramBindings.FindActiveByActorIdAsync(Arg.Any<TenantId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var key = (ci.ArgAt<TenantId>(0), ci.ArgAt<PlatformActorId>(1));
+                    return _telegramBindings.TryGetValue(key, out var binding) ? binding : null;
+                });
+            var messengerBindings = Substitute.For<IMessengerIdentityBindingRepository>();
+            var messengerPages = Substitute.For<IMessengerPageConnectionRepository>();
+            var reachability = new HostChannelReachability(telegramBindings, messengerBindings, messengerPages);
+
+            // A real unique-key store (tenant, recipient, correlation, channel, template) — the actual
+            // mechanism the sweep's idempotency rests on, not a stand-in for it (mirrors #5624's harness).
+            var added = new HashSet<(Guid TenantId, string RecipientRef, string CorrelationKey, NotificationChannel Channel, string TemplateKey)>();
+            var notifications = Substitute.For<INotificationRepository>();
+            notifications.ExistsForCorrelationAsync(
+                Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(ci => added.Contains((
+                    ci.ArgAt<TenantId>(0).Value, ci.ArgAt<string>(1), ci.ArgAt<string>(2), ci.ArgAt<NotificationChannel>(3), ci.ArgAt<string>(4))));
+            notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var r = ci.Arg<NotificationRequest>();
+                    var key = (r.TenantId.Value, r.RecipientRef, r.CorrelationKey, r.Channel, r.TemplateKey);
+                    if (!added.Add(key))
+                        return Task.FromResult(false);
+                    Attempted.Add((r.TemplateKey, r.RecipientRef, r.CorrelationKey, r.Channel, r.Parameters));
+                    return Task.FromResult(true);
+                });
+
+            var platformPreferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
+            platformPreferences.FindAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    var key = (ci.ArgAt<PlatformActorId>(0), ci.ArgAt<NotificationChannel>(2));
+                    if (!_preferences.TryGetValue(key, out var isEnabled))
+                        return (PlatformNotificationPreference?)null;
+                    return PlatformNotificationPreference.Create(key.Item1, ci.ArgAt<string>(1), key.Item2, isEnabled, isMandatory: false);
+                });
+
+            var request = new RequestNotificationHandler(
+                notifications,
+                Substitute.For<INotificationPreferenceRepository>(),
+                platformPreferences,
+                Substitute.For<IQuietHoursRepository>(),
+                Substitute.For<IDigestPreferenceRepository>(),
+                Substitute.For<ITenantNotificationDefaultsRepository>());
+
+            var studioTime = new StudioTime(new ConfigurationBuilder().Build());
+
+            Sweeper = new ParticipantReminderSweeper(
+                slotRepo, bookingRepo, clientRepo, reachability, request, studioTime,
+                NullLogger<ParticipantReminderSweeper>.Instance);
+        }
+
+        public void HasTelegramBinding(TenantId tenantId, PlatformActorId actorId)
+        {
+            var binding = TelegramIdentityBinding.CreatePending(tenantId, telegramUserId: 999, telegramChatId: 12345, displayName: null, languageCode: null);
+            binding.Activate(actorId);
+            _telegramBindings[(tenantId, actorId)] = binding;
+        }
+
+        public void OptOut(PlatformActorId actorId, NotificationChannel channel)
+            => _preferences[(actorId, channel)] = false;
+    }
+}
