@@ -363,6 +363,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<DateTimeOffset?>("PasskeyOfferDismissedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("passkey_offer_dismissed_until");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 

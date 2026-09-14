@@ -81,6 +81,9 @@
     <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3840 — after consent.js, whose decided-state it reads before ever showing. *@
     <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #5619 — same reason as install-prompt.js above: reads consent.js's decided-state before
+       PasskeyPrompt.razor reveals itself, so the two bottom-anchored banners never stack. *@
+    <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@

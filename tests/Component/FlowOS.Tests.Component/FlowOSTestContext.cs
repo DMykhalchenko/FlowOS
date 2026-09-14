@@ -307,6 +307,11 @@ public abstract class FlowOSTestContext : BunitContext
         // registers its own FakeHostEnvironment (last registration wins).
         Services.AddSingleton<IHostEnvironment>(new FakeHostEnvironment("Test"));
 
+        // #5619 — FeedPage now mounts PasskeyPrompt. Default: never offer (the quiet state — no
+        // existing FeedPage test starts seeing the banner); a test about the offer itself registers
+        // its own fake (last registration wins), same convention as every Null* default in this file.
+        Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, NullPasskeyPromptClient>();
+
         // #5355 / DEC-122 ruling 7 — SignInPage asks whether an SMS channel exists before offering it,
         // so every suite that renders the door needs this port present or the render throws. The default
         // is CONFIGURED, which preserves what those suites already assert (the alternative is on screen)
@@ -639,6 +644,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    // #5619 — never offers, no-ops on dismiss. A test about PasskeyPrompt itself registers its own fake.
+    private sealed class NullPasskeyPromptClient : FlowOS.Web.Account.IPasskeyPromptClient
+    {
+        public Task<bool> ShouldOfferAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task DismissAsync(Guid userId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     internal sealed class AllowAuthorizationService : IAuthorizationService

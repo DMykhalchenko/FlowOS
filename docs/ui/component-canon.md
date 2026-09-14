@@ -490,3 +490,47 @@ catalogue are owned by [`../architecture/notification-architecture.md`](../archi
   letter is a server-composed string rendered by a mail client under no CSP of ours, where inline
   style is mandatory. The symmetric mistake is equally available and equally wrong: **do not write the
   letter as a `.razor` component** to reuse app styling.
+
+## 15. Passkey offer (system surface) — `PasskeyPrompt`
+
+An **unobtrusive, dismissible, bottom-anchored** offer to set up a passkey, shown on the first screen
+after sign-in to any account that still has none. Same surface kind as §12/§13 — not a Feed, Form or
+Settings, not a §4 modal. Full spec: [`components/PasskeyPrompt/spec.md`](components/PasskeyPrompt/spec.md).
+Owner ruling 2026-09-14, #5619.
+
+- **Mounted on `/me/feed` only, not shell-wide like `InstallPrompt`.** Every sign-in door redirects
+  here, so "first screen after sign-in" and "this route" are the same claim; `InstallPrompt`'s
+  whole-shell mount answers a different question (general engagement) and is not a pattern to copy for
+  a narrower one.
+- **The gate is two conditions, resolved server-side before first paint — no third "weaker key" check.**
+  Zero registered passkeys (`UserManager.GetPasskeysAsync`, the same call `SecuritySettingsBody` already
+  makes, including its `NotSupportedException` guard) AND no active dismissal floor. The owner's "show
+  again at the next sign-in with a weaker key" describes the ordinary circumstance of an account with no
+  passkey — it cannot sign in any other way — not a third condition needing its own
+  `AuthenticationMethod` claim across every sign-in door.
+- **Dismissal is stored ON THE ACCOUNT, not `localStorage` — the one deliberate divergence from
+  `InstallPrompt`/`CookieConsent`.** `FlowOSUser.PasskeyOfferDismissedUntil` (`DismissPasskeyOffer`,
+  Platform domain), a 7-day floor from the moment of dismissal. Those two system surfaces must work on
+  anonymous, possibly static-SSR public pages and so own first-party JS state files; this component only
+  ever renders inside an authenticated circuit, so its dismiss/accept round trip is an ordinary server
+  call — no JS, no CSP exception, no `localStorage`, because the whole point of the feature is reaching
+  someone who signs in from more than one device, which a client-side-only dismissal would defeat.
+- **Accepting routes to Security settings; it does not duplicate the WebAuthn ceremony.**
+  `/me/settings?active=security` — the same route+query `MainLayout`'s account-key gate already lands
+  people on. `SecuritySettingsBody` owns passkey registration in full; a second ceremony here would be
+  the same "second visual language for the same action" the `secure-your-account` spec already declined.
+- **Bottom-anchored means ABOVE the dock, never over it** — the same law as §12/§13. `z-index: 38`, one
+  below `InstallPrompt`'s `39`: not expected to coincide with `InstallPrompt` in practice (it needs ≥2
+  in-app navigations before it is even eligible; this banner's entire premise is the earliest possible
+  screen), ordered defensively regardless.
+- **`CookieConsent` DOES coincide, on the most common path — caught live, not at design time.** Both
+  banners occupy the identical rectangle; `CookieConsent`'s z-index (40) sits above this one's (38), so
+  a brand-new account's very first screen — consent undecided by definition — rendered the offer
+  correctly and buried it, unreadable, behind the consent notice. The first version of this section
+  reasoned only about `InstallPrompt`'s timing and never considered `CookieConsent` at all. Fixed with
+  the same mechanism `InstallPrompt` already needed: wait for `window.flowosConsent.get().decided`
+  (`wwwroot/js/passkey-prompt.js`, a narrow file that reads `CookieConsent`'s state — it holds none of
+  this component's own) before revealing, re-checking on the `flowos:consent-changed` event. The
+  server-side gate above still resolves first and is unaffected — only the reveal waits.
+- **Wide viewport (`min-width: 768px`) reuses `InstallPrompt`'s #4972 placement change** — quiet corner
+  card near the header instead of a page-spanning band, same content, same keys, one CSS breakpoint.

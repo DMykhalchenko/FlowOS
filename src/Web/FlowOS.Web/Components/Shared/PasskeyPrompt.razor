@@ -1,0 +1,98 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Account
+@inject IPasskeyPromptClient PromptClient
+@inject IStringLocalizer<PublicResource> L
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* Passkey offer (docs/ui/components/PasskeyPrompt/spec.md, component-canon §15, #5619). Mounted only
+   in FeedPage (`/me/feed`) — every sign-in door lands there, so "first screen after sign-in" and "this
+   route" are the same claim. The account-side gate (zero passkeys, no active dismissal) resolves
+   server-side in OnInitializedAsync; the REVEAL additionally waits for CookieConsent's decided state
+   (wwwroot/js/passkey-prompt.js) — caught live: both are bottom-anchored banners in the identical
+   rectangle, and on a brand-new account's very first screen consent is undecided by definition, so the
+   offer rendered correctly and sat buried behind the consent notice (CookieConsent's z-index is above
+   this component's). Same fix InstallPrompt already needed for the same reason. *@
+@if (_shouldOffer && _consentDecided)
+{
+    <section class="pp" role="region" aria-label="@L["PasskeyPrompt.RegionLabel"]">
+        <div class="pp-body">
+            <p class="pp-copy">@L["PasskeyPrompt.NoticeText"]</p>
+            <div class="pp-keys">
+                <button type="button" class="pp-key pp-key-primary" @onclick="Accept">@L["PasskeyPrompt.Accept"]</button>
+                <button type="button" class="pp-key pp-key-ghost" @onclick="DismissAsync" disabled="@_dismissing">@L["PasskeyPrompt.Dismiss"]</button>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private Guid? _userId;
+    private bool _shouldOffer;
+    private bool _consentDecided;
+    private bool _dismissing;
+    private DotNetObjectReference<PasskeyPrompt>? _selfReference;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var state = await AuthenticationStateTask;
+        if (!TryGetUserId(state.User, out var userId))
+            return;
+
+        _userId = userId;
+        _shouldOffer = await PromptClient.ShouldOfferAsync(userId, CancellationToken.None);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // No JS interop needed at all when the server-side gate already refused — the common case
+        // (an account that already has a passkey, or FeedPage rendered for no authenticated user).
+        if (!firstRender || !_shouldOffer)
+            return;
+
+        _consentDecided = await JS.InvokeAsync<bool>("flowosPasskeyPrompt.isConsentDecided");
+        if (_consentDecided)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _selfReference = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("flowosPasskeyPrompt.onConsentChanged", _selfReference);
+    }
+
+    [JSInvokable]
+    public void OnConsentDecided()
+    {
+        _consentDecided = true;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Accept() => Nav.NavigateTo("/me/settings?active=security");
+
+    private async Task DismissAsync()
+    {
+        if (_userId is not { } userId || _dismissing)
+            return;
+
+        _dismissing = true;
+        await PromptClient.DismissAsync(userId, CancellationToken.None);
+        _shouldOffer = false;
+        _dismissing = false;
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out userId);
+    }
+
+    public void Dispose() => _selfReference?.Dispose();
+}

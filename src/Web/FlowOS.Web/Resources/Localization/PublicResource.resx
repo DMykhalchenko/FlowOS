@@ -3110,6 +3110,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Install.IosAcknowledge" xml:space="preserve">
     <value>Got it</value>
   </data>
+  <data name="PasskeyPrompt.RegionLabel" xml:space="preserve">
+    <value>Add a passkey</value>
+  </data>
+  <data name="PasskeyPrompt.NoticeText" xml:space="preserve">
+    <value>Add a passkey — sign in without a password, faster and safer.</value>
+  </data>
+  <data name="PasskeyPrompt.Accept" xml:space="preserve">
+    <value>Add a passkey</value>
+  </data>
+  <data name="PasskeyPrompt.Dismiss" xml:space="preserve">
+    <value>Not now</value>
+  </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Privacy Policy</value>
   </data>

@@ -68,6 +68,17 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // semantics and gates no booking/enrollment path.
     public SocialMediaLink? SocialMediaLink { get; private set; }
 
+    // #5619 — owner ruling 2026-09-14: an account with no passkey is offered one on its first screen
+    // after sign-in, and if closed, offered again at the next sign-in but no more than once per 7 days.
+    // Null means "never dismissed, or the floor has already passed" is NOT what this field says — it
+    // says "no active dismissal is on record". The 7-day floor itself is a value the offering surface
+    // computes (now + 7 days) and hands in; the domain holds the resulting instant, not the rule.
+    //
+    // Stored ON THE ACCOUNT rather than client-side (unlike InstallPrompt's localStorage) because the
+    // owner ruling requires it survive a device change — the whole point of a passkey offer is reaching
+    // someone who signs in from more than one device.
+    public DateTimeOffset? PasskeyOfferDismissedUntil { get; private set; }
+
     // #5423 — THIS ACCOUNT IS NOT A PERSON. Null for everyone real, which is almost every row; a
     // non-empty reason means the platform itself operates this account (the E2E harness, an operator
     // login, the mailbox behind a public address).
@@ -206,4 +217,9 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     public void SetSocialMediaLink(SocialMediaLink link) => SocialMediaLink = link;
 
     public void ClearSocialMediaLink() => SocialMediaLink = null;
+
+    // #5619 — the person closed the offer; do not ask again until the given instant. The caller decides
+    // the floor (owner ruling: 7 days), not this method — same split as MarkInternal taking a reason
+    // rather than inventing one.
+    public void DismissPasskeyOffer(DateTimeOffset until) => PasskeyOfferDismissedUntil = until;
 }

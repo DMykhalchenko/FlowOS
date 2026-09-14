@@ -170,6 +170,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  raw => string.IsNullOrEmpty(raw) ? (SocialMediaLink?)null : SocialMediaLink.Create(raw))
              .HasColumnName("social_media_link")
              .HasMaxLength(2048);
+            // #5619 — the offer's 7-day re-show floor, on the account so it survives a device change.
+            b.Property(u => u.PasskeyOfferDismissedUntil)
+             .HasColumnName("passkey_offer_dismissed_until");
         });
 
         builder.Entity<Tenant>(b =>

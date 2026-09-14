@@ -49,6 +49,10 @@
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
 <div class="me-shell me-feed">
+    @* #5619 — every sign-in door lands on this page, so it is the one place "first screen after
+       sign-in" (owner ruling, component-canon §15) actually IS. PasskeyPrompt renders nothing when
+       its own server-side gate fails — no [hidden] reveal step, unlike InstallPrompt. *@
+    <PasskeyPrompt />
     @* #3299 — the ring and search span the FULL feed width and sit ABOVE the master-detail split, as
        direct children of the shell (OUTSIDE FlowMasterDetail's master pane). Opening an item's detail
        narrows ONLY the list items below them, never the ring or the search — the original "ring stays
