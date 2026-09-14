@@ -306,6 +306,9 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, Flo
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
+// #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
+// GetBookingPaymentStateAsync (no slot reload per row).
+builder.Services.AddScoped<FlowOS.Web.Payments.IBookingPaymentMarkClient, FlowOS.Web.Payments.BookingPaymentMarkClient>();
 // #3006 — resolves a booked-for CRM client to the person behind it, for the staff paths that never see a
 // PlatformActorId. Composed in Web because it spans CRM and Scheduling (#1904).
 builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
@@ -370,6 +373,13 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
+// #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
+// then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/
+// RequestNotificationHandler are already registered above/below respectively.
+builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
+    "attendance-unclosed-occurrence-reminder",
+    FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
 // #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
 // 24h and 2h before it starts. Same shape as the sweeper/service pair above.
 builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();

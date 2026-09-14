@@ -1,0 +1,63 @@
+# EnrollmentDetail — spec
+
+| field | value |
+|---|---|
+| **Type** | `EnrollmentDetail` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/EnrollmentDetail.razor` (new — spec-first #5241) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
+| **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · [`LearningPathDetail`](../LearningPathDetail/spec.md) · **EnrollmentDetail** |
+| **Vocabulary** | FeedItem (expanded) — **enrollment** kind, `EnrollmentFeedItem` |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-first, not yet implemented (#5241, epic #4900 — the domain shipped with no surface at all) |
+
+The **expanded view of one of the student's own enrollments** — the drill-in of a row in the «Навчання» cell (`pages/me/feed`, student facet). A curriculum the client is working through, its steps, and how far along they are.
+
+FOCUS = **what you're doing, and how far you've gotten** — the learning path's title is the focus, the enrollment status the eyebrow, the required-steps fraction the sub-line. Unlike its sibling `LearningPathDetail` (the STUDIO'S review of who is enrolled), this sheet is the STUDENT'S own working surface — it is where a step actually gets marked complete, not merely reported on.
+
+## Why this is not `LearningPathDetail` (and not a status row on the enrollment)
+
+Same aggregate family, opposite subject and opposite next-move. `LearningPathDetail` reviews **everyone** enrolled in one curriculum and offers no domain mutation of its own; this sheet acts on **one person's own** progress through it and is where `Enrollment.MarkStepComplete`/`Enrollment.Withdraw` are actually called. §6b's family test — a different kind of next-move earns a different sheet — applies exactly as it does between `HostLeaseDetail` and `RentChargeDetail`.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Enrollment` | `EnrollmentFeedItem` | — | **EditorRequired.** The row (id, learning path id + title, status, progress fraction); no fetch on open for the hero. |
+| `TenantId` | `Guid` | — | **EditorRequired.** Scopes `MarkStepComplete`/`Withdraw`. |
+| `OnStepCompleted` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a step is successfully marked complete, carrying the state **read back** from `GetEnrollmentProgressQueryHandler` (already exists — `GetEnrollmentProgressQuery`) — never inferred client-side, so a `MarkStepComplete` call that also silently completed the WHOLE enrollment (the last required step) is reflected honestly rather than left showing "Active" one tap after the domain moved to "Completed." |
+| `OnResolved` | `EventCallback<EnrollmentDto>` | no-op | Raised after a successful **Withdraw**. The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
+
+## Content
+
+- **Hero** — the learning path's title as the focus, the localized enrollment status (Активний/Завершено/Відкликано) as the ctx eyebrow, the required-steps fraction («2/5 кроків») as the sub-line.
+- **Step list** — one line-row per `PathStep`, in `Order`: title, an `IsRequired` marker (an optional step reads «необов'язковий», never a bare asterisk — page-canon §8's "no raw technical value" rule applies to a boolean exactly as it does to a GUID), and its own completion state.
+  - **A pending required/optional step carries an inline INPUT, not a page-level trigger** (component-canon §6b — "body may own an input, never a trigger"; the trigger this rule protects is a state-changing ACT gated behind confirmation, which a single, low-stakes, per-item checkmark is not, the same reasoning that lets a settings row save itself inline). Tapping it calls `MarkStepComplete(stepId, now)` immediately — no confirm step, no dock round-trip — and the row flips to its complete state on success. A failure (e.g. the enrollment withdrew in another tab between load and tap: `enrollment.not_active`) renders the localized error under that ROW, not the whole sheet, and leaves the checkbox unticked.
+  - **A completed step is not reversible in this UI, because it is not reversible in the domain.** `StepProgress.Complete()` has no inverse (`Enrollment.cs` — no `UncompleteStep` exists), so a completed row renders its checkmark **disabled**, not merely checked. Inventing an "undo" affordance here would offer a key the domain refuses before it is even tapped — §6b's named failure.
+  - **The last required step completing transitions the WHOLE enrollment**, silently, inside `MarkStepComplete` (`Enrollment.cs`: `if (_progress.Where(p => p.IsRequired).All(p => p.IsComplete)) Transition_Complete(now)`). The hero's status pill and the dock (see below) must read the **freshly re-fetched** enrollment after that tap, not the value held from before it — this is exactly why `OnStepCompleted` carries a read-back rather than a bare success flag.
+- **Completion line** — for a `Completed` enrollment: the completed date (`CompletedAt`), plain fact, no further action implied.
+- **Error** — a localized domain error under the body for a `Withdraw` refusal (`enrollment.not_active` — already withdrawn or completed), same placement and rule as every §6b sibling's error slot.
+
+## Dock
+
+| State | The dock offers |
+|---|---|
+| **Active** | «Назад» + **«Відкликати»** (danger — `Withdraw` takes no argument beyond the clock, one tap is the whole act, the `HostLeaseDetail`/«Відкликати» shape) |
+| a withdraw is in flight | «Відкликати» shows "…" and disables; «Назад» stays as-is |
+| **Completed** or **Withdrawn** (terminal) | «Назад» only |
+
+Marking a step complete is **never** a dock key — it is a per-row body action (see *Step list* above), because there are as many of them as there are steps, and a dock holds one act at a time.
+
+### Why «Відкликати» needs no argument
+
+Asked of the aggregate, not assumed: `Enrollment.Withdraw(now)` takes only the clock and refuses anything but `Active` (`enrollment.not_active`). No reason is collected because the domain records none — unlike `HostLease.End`, which requires one. If a future ruling asks students to state why they left a curriculum, that is a domain change (`Withdraw(reason, now)`) before it is a UI one; this sheet does not invent a reason field the aggregate cannot store.
+
+## What this sheet deliberately does not offer
+
+- **No editing the curriculum's own steps, title, or lifecycle.** That is the studio's [`LearningPathDetail`](../LearningPathDetail/spec.md)/editor; a student enrolled in a path has no authoring right over it.
+- **No re-enrolling from a `Withdrawn` state.** `Enrollment` carries no "reactivate"; a fresh commitment is a new `Enrol()` call from wherever enrolling itself happens — a surface `docs/ui/pages/me/feed/spec.md`'s own Discrepancies section already records as not-yet-specced.
+- **No un-completing a step.** See *Step list* above — the domain has no such transition, so the UI must not pretend one exists.
+
+## Open
+
+- **Where a step's own content is reached from.** A step may name a `ContentPageId` and/or a `ClassTypeId` (`PathStep.cs`); whether tapping a step's TITLE (as opposed to its completion input) navigates to that lesson page or class listing is left to wiring time (#5242) — recorded here as a real gap, not assumed away, because the epic's own AC ("a student sees their own progress") is silent on whether progress alone is the whole surface or a launchpad into the content itself.

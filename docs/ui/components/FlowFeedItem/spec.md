@@ -115,6 +115,24 @@ Once `EndUtc` has passed, the row carries `fc-card--past`: the avatar goes **gra
 
 **Three things this deliberately is not.** It is **not opacity** — `fc-depth-N` and the belt's scroll-timeline already spend opacity on distance from «зараз», so a finished class at the scrollport centre would render brighter than tomorrow's at the rim; the one channel that cannot carry time is the one already carrying position. It is **not `StartUtc`** — that is the booking gates' boundary (you cannot commit to a class already running), while the eye is asking whether the thing is *over*, so a class in progress stays present. And it is **not «Відвідано»** — that needs attendance the feed contract does not carry (`IEventFeedItem` has capacity and `BookingId`, no attendance; #3110), and deriving it from `BookingId` would tell a person they attended a class they missed.
 
+### Whether the seat was PAID for — orthogonal to whether it happened (#5622)
+
+The booked-label answers *do I have a seat*; `fc-payment-label` (`IEventFeedItem.PaymentMark`, `BookingPaymentMark`) answers a different question, *did I pay for it* — the two do not gate each other and both can be true or false independently of the past mark above. A refund can land on a class already attended; a payment can still be awaited on one that has not started yet. So this mark renders **outside** both the `_showPastMark`/`fc-booked-label` branches, on past rows and future rows alike, whenever the projection has something to say.
+
+Four states, an owner ruling (2026-09-14, #5622) that settled an open question the task shipped with — a booking can be unpaid-and-not-required (free), refunded, or paid by a membership rather than money, none of which the original "Оплачено / Очікує оплату" pair covered:
+
+| `BookingPaymentMark` | Label | Ink | When |
+|---|---|---|---|
+| `None` | *(nothing renders)* | — | Not booked, **or** a free class. Absence is the honest answer here — «Оплачено» for something that cost nothing is not true, and «Очікує оплату» invites a payment that was never due. |
+| `Paid` | «Оплачено» | `--take-ink` | Settled in money (`PaymentStatus.Completed`/`Accepted`). Same word `PaymentStatusFormatter` already uses for the studio-facing payments cell — #5622's own ask was that the two surfaces share vocabulary. |
+| `AwaitingPayment` | «Очікує оплату» | `--ouchre-ink` | Money is owed and nothing (or nothing settled) has been paid. The mark is not a separate button — the row's existing tap → `EventDetail` is the route, **for a FUTURE class only**: `EventDetail` renders `Detail.Pay` when `_paymentState.OwesPayment && _model.StartUtc > DateTimeOffset.UtcNow` (#3402/#4345), which is the route back #3402 found missing for a still-prospective class. **A PAST unpaid class has no self-serve pay key at all** — #4345's own owner ruling: debt for a class already held is settled through the STUDIO's side (`RecordPaymentSheet`/`DebtDetail`'s «Записати платіж»), never through the future-booking prepay flow, so the mark there is informational only, same as `Refunded`/`Membership`. |
+| `Membership` | «Абонемент» | `--sumi` | Drawn from a `MembershipPlan` rather than money (`Booking.MembershipId` non-null) — resolved from the booking alone, without asking Payments at all, so a membership visit can never disagree with itself about whether it was "paid". |
+| `Refunded` | «Повернено» | `--sumi` | `PaymentStatus.Refunded` or `RefundOwed` — the payer's own card reads "getting money back" the same way whether or not the provider call has actually completed (`RefundOwed`'s own doc comment: a human settles it manually); that operational distinction is the studio's business, not the payer's. |
+
+`Paid`/`AwaitingPayment` reuse the exact semantic inks `Attended`/`Missed` already carry (`--take-ink`/`--ouchre-ink`) — they are exempt from §6a-ink for the same reason those are: real meaning, not a neutral run. `Membership`/`Refunded` are neutral *facts*, not warnings, so they take `--sumi` like `fc-past-label--count`.
+
+Today only `StudentCommitmentFeedSource` (the student's own «Актуальне» — the surface the owner actually asked about) populates `PaymentMark`; every other `IEventFeedItem` implementer keeps the interface default (`None`) and is visually unchanged.
+
 ## States
 
 `default` (receded per depth) · `focus` (Depth 0 — lit bottom border + swelled aura, title ×1.06) · `booked` (`fc-card--booked` + a `--take` check badge on the avatar) · `hover` (the row's **bottom border lights to the take line + glow** — see below) · `focus-visible` (take outline on the row). No card fill, no frame, no drop-shadow in any state — **only the bottom border** expresses the row (canon §0/§6).

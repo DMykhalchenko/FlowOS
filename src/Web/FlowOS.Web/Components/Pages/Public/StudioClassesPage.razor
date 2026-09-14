@@ -82,7 +82,7 @@ else
 {
     @* data-view drives which view shows on desktop; below the tablet breakpoint CSS ignores it and shows
        agenda only (the switcher is hidden), so the mobile collapse is pure CSS, not a server-side device check. *@
-    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
+    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()" data-track-event="view_storefront">
         <header class="cls-header">
             @* #4086 — the studio's own mark when it has one; the initial disc, unchanged, when it does
                not. Same slot, same 56px circle, same aria-hidden: the name beside it is the identity. *@

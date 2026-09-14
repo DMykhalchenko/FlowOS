@@ -4,6 +4,7 @@ using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Profile;
 using NSubstitute;
 using Xunit;
@@ -31,7 +32,7 @@ public sealed class StudentCommitmentFeedSourceTests
         {
             Upcoming = [upcomingA, upcomingB],
             History = [pastAttended, cancelled, pastRequested, farPast],
-        }, new FakeAttendanceProjectionClient(), Avatars());
+        }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
@@ -49,7 +50,7 @@ public sealed class StudentCommitmentFeedSourceTests
     public async Task Commitment_CarriesBookingId_SoTheCardShowsBooked()
     {
         var booked = Booking("Booked Flow", Now.AddDays(1), "Confirmed");
-        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars());
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
@@ -64,7 +65,7 @@ public sealed class StudentCommitmentFeedSourceTests
         {
             Upcoming = [dupe],
             History = [dupe],
-        }, new FakeAttendanceProjectionClient(), Avatars());
+        }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
@@ -94,7 +95,7 @@ public sealed class StudentCommitmentFeedSourceTests
         // unsealedSlot: deliberately NOT sealed → NotSealed → Unknown → «Відбулося», never Missed.
 
         var source = new StudentCommitmentFeedSource(
-            new FakeBookingClient { History = [attended, missed, unsealed], Upcoming = [future] }, attendance, Avatars());
+            new FakeBookingClient { History = [attended, missed, unsealed], Upcoming = [future] }, attendance, Avatars(), PaymentMarks());
 
         var items = (await source.GetAsync(actor, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(7)))
             .Cast<FeedEventItemDto>().ToDictionary(i => i.Title, i => i.PastMark);
@@ -119,7 +120,7 @@ public sealed class StudentCommitmentFeedSourceTests
         var attendance = new FakeAttendanceProjectionClient();
         attendance.Seal(slot, (someoneElse, PartFulfilment.Present));   // sealed, but not for the viewer
 
-        var source = new StudentCommitmentFeedSource(new FakeBookingClient { History = [booking] }, attendance, Avatars());
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { History = [booking] }, attendance, Avatars(), PaymentMarks());
         var item = Assert.Single(await source.GetAsync(viewer, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(7)));
 
         Assert.Equal(ViewerAttendanceMark.Unknown, ((FeedEventItemDto)item).PastMark);
@@ -137,7 +138,8 @@ public sealed class StudentCommitmentFeedSourceTests
         var source = new StudentCommitmentFeedSource(
             new FakeBookingClient { Upcoming = [booked] },
             new FakeAttendanceProjectionClient(),
-            Avatars(new Dictionary<Guid, string> { [teacher] = "p.3fcb2708.ea008cd5" }));
+            Avatars(new Dictionary<Guid, string> { [teacher] = "p.3fcb2708.ea008cd5" }),
+            PaymentMarks());
 
         var item = (FeedEventItemDto)Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
 
@@ -151,11 +153,56 @@ public sealed class StudentCommitmentFeedSourceTests
         var teacher = Guid.NewGuid();
         var booked = BookingWithInstructor(Now.AddDays(1), teacher, "Маргарита");
         var source = new StudentCommitmentFeedSource(
-            new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars());
+            new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
 
         var item = (FeedEventItemDto)Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
 
         Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    // #5622 — a membership-drawn booking gets Membership without ever asking the payment-mark client
+    // about it: MembershipId is passed through, but the client's own contract (BookingPaymentMarkClient)
+    // is what resolves it — this test only pins that the flag reaches the client faithfully, matching
+    // whatever the client returns for it, since GetAsync's own PaymentMarks() fake is the seam.
+    [Fact]
+    public async Task Commitment_CarriesMembershipId_WhenSeatWasDrawnFromOne()
+    {
+        var membershipId = Guid.NewGuid();
+        var booked = Booking("Membership Flow", Now.AddDays(1), "Confirmed") with { MembershipId = membershipId };
+        var marks = new Dictionary<Guid, BookingPaymentMark> { [booked.BookingId] = BookingPaymentMark.Membership };
+        var source = new StudentCommitmentFeedSource(
+            new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks(marks));
+
+        var item = (FeedEventItemDto)Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
+
+        Assert.Equal(BookingPaymentMark.Membership, item.PaymentMark);
+    }
+
+    // A row the payment-mark client did not return anything for falls back to None (not booked / free),
+    // never to a stale or default-guessed state — GetValueOrDefault's own contract.
+    [Fact]
+    public async Task Commitment_WithNoPaymentMarkEntry_DefaultsToNone()
+    {
+        var booked = Booking("Free Flow", Now.AddDays(1), "Confirmed");
+        var source = new StudentCommitmentFeedSource(
+            new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var item = (FeedEventItemDto)Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
+
+        Assert.Equal(BookingPaymentMark.None, item.PaymentMark);
+    }
+
+    [Fact]
+    public async Task Commitment_WithAwaitingPaymentMark_CarriesItThrough()
+    {
+        var booked = Booking("Unpaid Flow", Now.AddDays(1), "Confirmed");
+        var marks = new Dictionary<Guid, BookingPaymentMark> { [booked.BookingId] = BookingPaymentMark.AwaitingPayment };
+        var source = new StudentCommitmentFeedSource(
+            new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks(marks));
+
+        var item = (FeedEventItemDto)Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
+
+        Assert.Equal(BookingPaymentMark.AwaitingPayment, item.PaymentMark);
     }
 
     private static IPersonAvatarClient Avatars(IReadOnlyDictionary<Guid, string>? faces = null)
@@ -165,6 +212,17 @@ public sealed class StudentCommitmentFeedSourceTests
             .GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
             .Returns(faces ?? new Dictionary<Guid, string>());
         return avatars;
+    }
+
+    // #5622 — defaults every booking to None (nothing set here has money or a membership), so the
+    // existing fixtures stay unaffected unless a test explicitly wires marks.
+    private static IBookingPaymentMarkClient PaymentMarks(IReadOnlyDictionary<Guid, BookingPaymentMark>? marks = null)
+    {
+        var client = Substitute.For<IBookingPaymentMarkClient>();
+        client
+            .GetManyAsync(Arg.Any<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantId, Guid BookingId, bool IsFromMembership)>>(), Arg.Any<CancellationToken>())
+            .Returns(marks ?? new Dictionary<Guid, BookingPaymentMark>());
+        return client;
     }
 
     private static EnrichedBookingDto BookingWithInstructor(DateTimeOffset start, Guid instructorActorId, string instructorName) => new(

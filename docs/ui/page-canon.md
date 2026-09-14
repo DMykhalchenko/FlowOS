@@ -178,7 +178,7 @@ The feed's search is a **client-side filter over a loaded window** (`FeedPage.Vi
 
 - A cell declares its **window** — the range of time it loads (Актуальне is already `now ± 7d`; other cells already declare 90-day forward windows).
 - For a high-volume cell the window is **narrowed by the user through a date range** (calendar-driven; a small range at a time), and search filters *within* it. **An admin list is not an unbounded table you search — it is a window over time you narrow.** That is what a feed already is; the fold makes the admin lists honest about it rather than pretending an unbounded table was ever viable.
-- A cell whose items are **not time-shaped** (a product catalogue, a practitioner roster) declares that, and states what bounds it instead — that is a per-cell design question its own spec must answer, not a gap to leave silent.
+- A cell whose items are **not time-shaped** (a product catalogue, a practitioner roster, a curriculum) declares that, and states what bounds it instead — that is a per-cell design question its own spec must answer, not a gap to leave silent. A **document with a lifecycle** (a page, a learning path) is the STATUS-axis variant of this: it carries no instant to place it on a clock, but Draft/Published/Archived still orders it exactly as a payment's own status does (`docs/ui/pages/admin/content/spec.md`'s precedent, extended by `docs/ui/components/LearningPathDetail/spec.md` — #5241). A step **inside** such a document (`PathStep`) carrying no timestamp of its own is not a gap either: it is one more item this rule already covers, one level down.
 
 #### Ring composition — explicitly deferred (#2473, smith)
 
