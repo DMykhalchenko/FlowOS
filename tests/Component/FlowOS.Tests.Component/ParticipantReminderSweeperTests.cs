@@ -208,7 +208,7 @@ public sealed class ParticipantReminderSweeperTests
         var slot = ScheduleSlot.CreateHistoricalFixture(
             tenantId, "Yoga", new TimeRange(slotStartUtc, slotStartUtc.AddHours(1)), 10, "yoga", HallId.New());
         var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
-        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStartUtc);
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStartUtc, nowUtc: now);
 
         var h = new Harness([slot], [booking], [client]);
         h.HasTelegramBinding(tenantId, actorId);
@@ -222,12 +222,13 @@ public sealed class ParticipantReminderSweeperTests
     private static string ExtractStage(string correlationKey) => correlationKey.Split(':')[^1];
 
     private static BookingAggregate ConfirmedBooking(
-        TenantId tenantId, CrmClientId clientId, ScheduleSlotId slotId, DateTimeOffset slotStartUtc)
+        TenantId tenantId, CrmClientId clientId, ScheduleSlotId slotId, DateTimeOffset slotStartUtc,
+        DateTimeOffset? nowUtc = null)
     {
         var booking = BookingAggregate.Create(
             tenantId, new BookingClientId(clientId.Value), new BookingSlotId(slotId.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: slotStartUtc, nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: slotStartUtc, nowUtc: nowUtc ?? DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
         return booking;
     }
