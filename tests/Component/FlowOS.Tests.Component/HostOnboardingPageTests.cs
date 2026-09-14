@@ -276,6 +276,39 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         }
     }
 
+    // #5610 — the uk placeholders named the real reference studio («Простір «Синтез»») and its real
+    // street («Юрківська вулиця, 28») instead of the neutral examples the spec requires (§ Copy is
+    // resource-backed): «вул. Тестова, 1» / «Київ» for the address, and any invented name for the
+    // studio field. Asserted against the resolved culture, not the resx file, so a future add of a
+    // second Ukrainian resource carrying the same keys cannot silently reintroduce the leak unseen.
+    [Fact]
+    public async Task Step1And2_UkrainianPlaceholders_NameNoRealStudioOrAddress()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+
+            var authState = BuildAuthState();
+            var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+            await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+
+            Assert.DoesNotContain("Синтез", cut.Markup, StringComparison.Ordinal);
+
+            cut.Find("input[type=text]").Input("студія");
+            cut.Find("button.adk-confirm").Click();
+
+            Assert.DoesNotContain("Синтез", cut.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("Юрківська", cut.Markup, StringComparison.Ordinal);
+            Assert.Contains("вул. Тестова, 1", cut.Markup, StringComparison.Ordinal);
+            Assert.Contains("Київ", cut.Markup, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     // The culture test above proves the strings RESOLVE; it cannot prove the next author will not
     // add a fifth hardcoded one, which is how this page got here. This reads the committed markup.
     //
