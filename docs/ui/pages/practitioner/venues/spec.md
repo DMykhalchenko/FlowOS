@@ -48,15 +48,21 @@ the Settings ring or a bookmark/deep-link, not a state a dock is already trackin
 link rather than a dock key that only exists while something is open — is component-canon §6b's other
 named shape, and the right one here.
 
-**Facet-gated destination (#5596 review — flowos-devops).** `VenuesPage` is reachable by BOTH facets
-(`PractitionerOrHost`, the `Practitioner/_Imports.razor` folder default — a space is authored by a
-studio host or by a teacher hosting their own place, per *Purpose* above), but `/admin/settings` is
-`StudioStaff` (Host-only, `FlowOSAuthorizationPolicies.cs`). Pointing every viewer at it regardless of
-active facet lands a Teacher-facet viewer on a 403 — the escape hatch itself becomes the dead end. The
-eyebrow's `href` therefore follows `ActiveFacetRoles.IsActiveAsync(user, AppFacet.Host)`: `/admin/settings?active=spaces`
-when the Host facet is active, `/practitioner/settings` (the Teacher-facing settings hub — no
-«Простори» category of its own yet, since teacher-authored spaces are still the unbuilt half of #2498)
-otherwise. Same visible copy, same leading-arrow shape, in both cases.
+**Facet-gated destination (#5596 review — flowos-devops, then Zenbook).** `VenuesPage` is reachable by
+BOTH facets (`PractitionerOrHost`, the `Practitioner/_Imports.razor` folder default — a space is
+authored by a studio host or by a teacher hosting their own place, per *Purpose* above), but
+`/admin/settings` is `StudioStaff` (Host-only) and `/practitioner/settings` is `Practitioner`
+(Teacher-only, `FlowOSAuthorizationPolicies.cs`) — each 403s the OTHER facet. A first pass picked
+between only those two (Host active → `/admin/settings?active=spaces`, else →
+`/practitioner/settings`), which flips the same defect onto a Host-only account: `MainLayout` restores
+the stored facet asynchronously (#2583), so there is a genuine THIRD state — Active still `null` — in
+which neither `IsActiveAsync` call is true yet, and the "else" branch pointed a not-yet-resolved Host
+account at a Teacher-only route it does not hold. Live verification never caught this because the demo
+account (`s7.host@demo.flowos.ua`) holds both facets. The fix mirrors `MainLayout.SettingsRouteFor`'s
+own three-way switch: `IsActiveAsync(Teacher)` → `/practitioner/settings`, else `IsActiveAsync(Host)` →
+`/admin/settings?active=spaces`, else (unresolved, or a facet this route's own policy would never admit)
+→ `/me/settings` — `[Authorize]`, no role required, exactly the route `MainLayout` itself falls back to
+for the same reason. Same visible copy, same leading-arrow shape, in all three cases.
 
 **Header contents, and why each is there (#5509, +eyebrow #5596):**
 
