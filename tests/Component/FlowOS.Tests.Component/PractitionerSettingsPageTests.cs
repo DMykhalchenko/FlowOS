@@ -141,6 +141,18 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
     }
 
+    // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the
+    // practitioner picks disciplines to TEACH, not the generic «Дисципліни» every role used to share —
+    // see StudentSettingsPageTests' twin asserting the LEARN wording.
+    [Fact]
+    public void DisciplinesTab_UsesTeachWording_NotTheGenericSharedKey()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
+
+        Assert.Contains("(\"disciplines\", Localizer[\"Disciplines.SectionDisciplines.Teach\"]),", markup);
+    }
+
     // #3379 — the same query-driven-tab-activation lifecycle bug fixed on Student/SettingsPage.razor:
     // OnInitialized runs exactly once per component instance, but the router reuses this instance
     // across a query-string-only navigation, so resolving `_active` from `?active=` there left a

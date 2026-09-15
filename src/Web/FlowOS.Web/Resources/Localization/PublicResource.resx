@@ -2288,6 +2288,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Disciplines.SectionDisciplines" xml:space="preserve">
     <value>Disciplines</value>
   </data>
+  <data name="Disciplines.SectionDisciplines.Learn" xml:space="preserve">
+    <value>Disciplines you learn</value>
+  </data>
+  <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
+    <value>Disciplines you teach</value>
+  </data>
   <data name="Disciplines.SectionRole" xml:space="preserve">
     <value>Role &amp; Studios</value>
   </data>
@@ -2794,6 +2800,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
     <value>Social media link</value>
+  </data>
+  <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
+    <value>Any link — Instagram, Telegram, a personal site.</value>
   </data>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Email address</value>

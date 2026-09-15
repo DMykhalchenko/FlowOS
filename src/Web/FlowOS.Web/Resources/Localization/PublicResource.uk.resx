@@ -2288,6 +2288,12 @@
   <data name="Disciplines.SectionDisciplines" xml:space="preserve">
     <value>Дисципліни</value>
   </data>
+  <data name="Disciplines.SectionDisciplines.Learn" xml:space="preserve">
+    <value>Дисципліни, які вивчаю</value>
+  </data>
+  <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
+    <value>Дисципліни, які викладаю</value>
+  </data>
   <data name="Disciplines.SectionRole" xml:space="preserve">
     <value>Роль і студії</value>
   </data>
@@ -2794,6 +2800,9 @@
   </data>
   <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
     <value>Посилання на соцмережу</value>
+  </data>
+  <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
+    <value>Будь-яке посилання — Instagram, Telegram, особистий сайт.</value>
   </data>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Електронна пошта</value>

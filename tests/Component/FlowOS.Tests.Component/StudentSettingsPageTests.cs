@@ -127,6 +127,18 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
         Assert.Contains("active=disciplines", nav.Uri);
     }
 
+    // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the
+    // student picks disciplines to LEARN, not the generic «Дисципліни» every role used to share — see
+    // PractitionerSettingsPageTests' twin asserting the TEACH wording.
+    [Fact]
+    public void DisciplinesTab_UsesLearnWording_NotTheGenericSharedKey()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+
+        Assert.Contains("ids.Add((\"disciplines\", Localizer[\"Disciplines.SectionDisciplines.Learn\"]));", markup);
+    }
+
     // #5611 — one real entry so the outside-gate autosave test has a row to toggle.
     private sealed class OneEntryTaxonomyReader : IDisciplineTaxonomyReader
     {

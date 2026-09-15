@@ -41,6 +41,7 @@
     @if (ShowSocialMediaLink)
     {
         <FlowLineField Label="@Localizer["SecuritySettings.SocialMediaLink"]"
+                       Hint="@Localizer["SecuritySettings.SocialMediaLinkHint"]"
                        Name="SocialMediaLink" Type="url" Autocomplete="url" Required="false"
                        Value="@_socialMediaLink"
                        OnValueChange="OnSocialMediaLinkChangedAsync" />
