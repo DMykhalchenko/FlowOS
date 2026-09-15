@@ -83,6 +83,23 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
+    // #5690/#5695 — the eyebrow back-edge to the directory. Found missing from this suite in peer
+    // review after #5694 (the eyebrow itself) had already merged: the eyebrow was implemented and
+    // live-verified, but the suite built specifically to catch a missing discovery-graph edge (#3720)
+    // was not updated to assert it.
+    [Fact]
+    public void StudioFrontDoor_LinksBackToTheDirectory()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), "/practitioners",
+                "the eyebrow above the hero — a visitor arriving at a studio's front door must be able to get back to the directory, not just onward into it (page-canon §3)"));
+    }
+
     // The control for the test above: the region is absent because there is nothing published, NOT
     // because the page failed to render its content regions at all. Without this, "no page links" would
     // pass for a page that rendered nothing.
@@ -318,6 +335,23 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
             AssertLinks(LinkList(cut), $"/p/{ActorSlug}/pages/pro-zasnovnytsyu",
                 "measured live on staging: a founder's published bio was reachable only by typing its URL"));
+    }
+
+    // #5690/#5695 — the eyebrow back-edge to the directory (see StudioFrontDoor_LinksBackToTheDirectory
+    // above for the same edge on the sibling storefront and why this suite needed it).
+    [Fact]
+    public void PractitionerProfile_LinksBackToTheDirectory()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(Profile()));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient());
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), "/practitioners",
+                "the eyebrow above the hero — a visitor arriving at a practitioner's profile must be able to get back to the directory, not just onward into it (page-canon §3)"));
     }
 
     // The pages edge did NOT get shipped by overloading «Заняття»/«Студії» — neither means "pages". This
