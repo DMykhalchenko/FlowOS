@@ -149,8 +149,9 @@
         else
         {
             @* Search moved to the shell header (#3299 — full-width, above the master-detail split; see the
-               ShowSearch gate). It stays count-gated (Smith 2026-07-07): a short feed you can take in at a
-               glance shows none, and the gate is on the unfiltered count so it never vanishes mid-search. It
+               ShowSearch gate). It is NOT count-gated: the plate is part of the pinned header, so it
+               renders in every cell and every state once an actor is resolved (#3332 — see ShowSearch for
+               why, and #5593 for the deferred question of bringing the gate back). It
                no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
@@ -1180,7 +1181,9 @@
     // gone: the search renders whenever an actor is resolved — every cell, every state, including empty and
     // error, where an inert search costs nothing and a re-appearing 48px plate would cost the whole rule.
     // (The «в календар» terminus keeps its own count-gate — it scrolls with the content and moves nothing
-    // that is pinned.)
+    // that is pinned.) Whether the gate should come back is open and deferred by the owner 2026-09-14
+    // (#5593); if it ever does, it must reserve this plate's height and render it inert rather than remove
+    // it, or #3332's 48px jump returns. component-canon.md §6a states the same rule.
     private bool ShowSearch => _actorId is not null;
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
