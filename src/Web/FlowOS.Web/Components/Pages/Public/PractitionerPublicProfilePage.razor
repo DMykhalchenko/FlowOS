@@ -67,7 +67,7 @@
 }
 else
 {
-    <div class="pub-shell @(_sessions.Count > 0 ? "pub-shell--has-cta" : null)" data-track-event="view_storefront">
+    <div class="pub-shell @(_sessions.Count > 0 ? "pub-shell--has-cta" : null)" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* Hero — nebula aura + nebula avatar, centred *@
         <div class="pub-hero">
@@ -360,6 +360,11 @@ else
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
 
+    // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
+    // interactive circuit's own first render has happened, so it is never present in the prerendered
+    // HTML at all.
+    private bool _interactive;
+
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
 
     // #3884 — an absolute URL: a social crawler fetching og:image cannot resolve the relative "/media/…"
@@ -413,6 +418,15 @@ else
             : [];
 
         await ResolveFollowStateAsync();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
     }
 
     private async Task ResolveFollowStateAsync()

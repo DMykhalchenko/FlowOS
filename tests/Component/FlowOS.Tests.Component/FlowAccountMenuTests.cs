@@ -15,7 +15,8 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
 {
     private IRenderedComponent<FlowAccountMenu> RenderMenu(
         IReadOnlyList<FacetOption>? heldFacets = null, AppFacet activeFacet = AppFacet.Student, bool withAuthState = false,
-        IReadOnlyList<FacetActivation>? activatableFacets = null)
+        IReadOnlyList<FacetActivation>? activatableFacets = null,
+        IReadOnlyList<PlatformLink>? platformLinks = null)
     {
         if (!withAuthState)
         {
@@ -26,6 +27,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
+                .Add(c => c.PlatformLinks, platformLinks ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet));
         }
 
@@ -42,6 +44,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
+                .Add(c => c.PlatformLinks, platformLinks ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet)))
             .FindComponent<FlowAccountMenu>();
     }
@@ -158,6 +161,47 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
 
         Assert.True(settingsIndex < feedbackIndex);
         Assert.True(feedbackIndex < signOutIndex);
+    }
+
+    // #5612 — the /platform/* routes, gated by the PlatformLinks parameter (empty = not a platform
+    // admin). Absence case: no rows, no hairline either side.
+    [Fact]
+    public void NoPlatformLinks_RendersNoPlatformRows()
+    {
+        var cut = RenderMenu();
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href")!.StartsWith("/platform/"));
+    }
+
+    // Presence case: every configured link renders as its own row, between Settings and Feedback.
+    [Fact]
+    public void PlatformLinks_RenderBetweenSettingsAndFeedback()
+    {
+        var links = new List<PlatformLink>
+        {
+            new("/platform/legal", "Legal documents", "content"),
+            new("/platform/privacy-requests", "Privacy requests", "lock"),
+        };
+        var cut = RenderMenu(platformLinks: links);
+
+        cut.Find(".fam-trigger").Click();
+
+        var items = cut.FindAll("a.fam-item, form.fam-signout-form").ToList();
+        var settingsIndex = items.FindIndex(e => e.GetAttribute("href")?.Contains("settings") == true);
+        var legalIndex = items.FindIndex(e => e.GetAttribute("href") == "/platform/legal");
+        var privacyIndex = items.FindIndex(e => e.GetAttribute("href") == "/platform/privacy-requests");
+        var feedbackIndex = items.FindIndex(e => e.GetAttribute("href") == "/me/feedback");
+        var signOutIndex = items.FindIndex(e => e.TagName == "FORM");
+
+        Assert.True(settingsIndex < legalIndex);
+        Assert.True(legalIndex < privacyIndex);
+        Assert.True(privacyIndex < feedbackIndex);
+        Assert.True(feedbackIndex < signOutIndex);
+
+        var legalLink = cut.FindAll("a.fam-item").Single(a => a.GetAttribute("href") == "/platform/legal");
+        Assert.Contains("Legal documents", legalLink.TextContent);
     }
 
     [Fact]

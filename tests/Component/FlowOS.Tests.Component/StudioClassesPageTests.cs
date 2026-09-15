@@ -58,6 +58,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             capacity, booked, status, priceKopecks, InstructorName: null, ImageUrl: imageUrl, Description: description);
 
+    // #5661 — the view_storefront marker must settle onto the shell once the page is interactive
+    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
+    // docs/architecture/seo-analytics-attribution.md's Known emission defect note).
+    [Fact]
+    public void ViewStorefrontMarker_SettlesOnTheShell()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal("view_storefront", cut.Find(".cls-shell").GetAttribute("data-track-event")));
+    }
+
     [Fact]
     public void SpotsLeft_ShowsAvailableCount_AndBookLink()
     {
@@ -693,23 +704,106 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MonthView_ShowsDayDensity_AndTappingADayOpensItsAgenda()
+    public void MonthView_ShowsDayDensityLines_AndTappingADayOpensItsAgenda()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
         SwitchTo(cut, 1); // Month
 
         cut.WaitForAssertion(() => Assert.Equal(42, cut.FindAll(".cls-month-cell").Count));
-        Assert.Single(cut.FindAll(".cls-month-density"));                    // one day carries a class
+        Assert.Single(cut.FindAll(".cls-month-lines"));   // one day carries a class
+        Assert.Single(cut.FindAll(".cls-month-line"));
 
         // Tap the day that has classes → its agenda panel opens with the bookable card.
-        cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-density") is not null).Click();
+        cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-card")));
         Assert.Contains(cut.FindAll(".cls-month-panel a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
         // The tap-day panel renders the agenda card, so it carries the price too (#3391) — the month CELLS
-        // show density only, which is why this is the month view's one price assertion.
+        // show density lines only, which is why this is the month view's one price assertion.
         Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
+    }
+
+    // #5592 — a bare count said a day was busy but never what those classes were. Each line now colours by
+    // the same capacity-state precedence the agenda/week rows already render as text (Capacity()).
+    [Fact]
+    public void MonthView_LineTone_MatchesTheSameCapacityStatePrecedenceAsTheRows()
+    {
+        var cut = RenderPage(
+            SlotToday(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open),       // 7 left → open
+            SlotToday(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open),    // 1 left → urgent
+            SlotToday(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled));
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-lines")));
+        var lines = cut.Find(".cls-month-lines").QuerySelectorAll(".cls-month-line");
+
+        Assert.Equal(3, lines.Length);
+        Assert.Contains(lines, l => l.ClassList.Contains("cls-month-line--open"));
+        Assert.Contains(lines, l => l.ClassList.Contains("cls-month-line--urgent"));
+        Assert.Contains(lines, l => l.ClassList.Contains("cls-month-line--cancelled"));
+        Assert.Empty(cut.FindAll(".cls-month-more"));   // 3 slots, MonthMaxLines is 3 — no overflow yet
+    }
+
+    [Fact]
+    public void MonthView_FullSlot_LineToneMatchesTheFullCapacityState()
+    {
+        var cut = RenderPage(SlotToday(FullId, capacity: 10, booked: 10, PublicClassStatus.Open)); // 0 left
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--full")));
+    }
+
+    // #3747 — a slot that has already started is checked ahead of Full/Filling-up/Spots-left, same as the
+    // agenda/week rows; the month density line follows the same precedence.
+    [Fact]
+    public void MonthView_StartedSlot_LineToneMatchesTheClosedCapacityState()
+    {
+        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--closed")));
+    }
+
+    [Fact]
+    public void MonthView_MoreSlotsThanMonthMaxLines_ShowsOverflowMark_AndCapsTheVisibleLines()
+    {
+        var cut = RenderPage(
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open),
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open),
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open),
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open));   // 4th slot pushes past MonthMaxLines (3)
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-lines")));
+        var container = cut.Find(".cls-month-lines");
+
+        Assert.Equal(3, container.QuerySelectorAll(".cls-month-line").Length);
+        Assert.Single(container.QuerySelectorAll(".cls-month-more"));
+        Assert.Equal("1 more", container.QuerySelector(".cls-month-more")!.TextContent);
+    }
+
+    // The lines are decorative; the exact count stays available to assistive tech via the cell button's own
+    // aria-label (StudioClasses.MonthDayCount), unaffected by this change.
+    [Fact]
+    public void MonthView_DensityLines_AreAriaHidden_CellAriaLabelStillCarriesTheCount()
+    {
+        var cut = RenderPage(
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open),
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open));
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(cut.FindAll(".cls-month-cell"), c => c.QuerySelector(".cls-month-lines") is not null));
+        var cell = cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null);
+
+        Assert.Equal("true", cell.QuerySelector(".cls-month-lines")!.GetAttribute("aria-hidden"));
+        Assert.Contains("2 classes", cell.GetAttribute("aria-label"));
     }
 
     // ── #3667: an empty WEEK and an empty MONTH say so, like the agenda already did ──

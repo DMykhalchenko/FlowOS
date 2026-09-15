@@ -78,27 +78,39 @@ Every public studio/practitioner surface (`src/Web/FlowOS.Web/Components/Pages/P
 | `PractitionerDirectoryPage` | `/practitioners` | nothing | arguably `view_storefront` (a directory listing, not an offering page) — taxonomy doesn't clearly cover a list surface; left unwired rather than guessing. |
 | `ContactsPage`, `FeedbackPage`, `LegalDocumentPage`, `DataDeletionPage`, `PublicContentPage`, `PlatformContentPublicPage` | various | nothing | none of these are conversion surfaces per the taxonomy — no gap. |
 
-**Known emission defect, filed rather than patched here (2026-09-14).** Measured live on a local dev
+**Emission defect — fixed (2026-09-14, [FlowOS#5661](https://github.com/DMykhalchenko/FlowOS/issues/5661)).** Measured live on a local dev
 server: `blazor.web.js` prerenders every page (a full server round-trip whose response already
 contains any `[data-track-event]` a surface renders synchronously — `view_storefront` on page load
 included, not just interaction-triggered markers), then reconnects the interactive circuit as a
 separate component instance and swaps in its own render — replacing the prerendered element with one
 that carries no `data-tracked` marker, so `gtm-loader.js`'s per-element dedup fires the SAME visit's
-event twice. Confirmed for both the new `view_storefront` markers and the pre-existing
-`begin_booking` (`Public/BookingPage`) — this is not new, it is a standing defect in the shared
-mechanism that predates this task and was simply never measured before. Two fixes were attempted and
-both failed under direct testing: a wall-clock recency window silently drops a genuine repeat of the
-same event name landing inside the window (e.g. two different slots' `begin_booking` opened in quick
-succession via Blazor's in-place route reparameterization — same script instance, no reload); an
-occurrence-position counter ("suppress the 2nd-ever occurrence of a key") was then shown, by directly
-forcing a third/fourth synthetic occurrence in the same browser session, to ALSO misfire — the
-prerender/reconnect duplicate does not happen on every page load, so "the 2nd occurrence" is not a
-reliable proxy for "the reconnect echo" either. Shipping either as verified would have been the exact
-failure mode this repo's own Evidence section warns about. The mechanism is left **unchanged** (see
-`gtm-loader.js`) and the defect is filed as [FlowOS#5661](https://github.com/DMykhalchenko/FlowOS/issues/5661) rather than patched under uncertainty; a
-correct fix likely needs a Razor-side change (rendering the marker only from `OnAfterRenderAsync`'s
-first-render callback, so it never exists in the prerendered HTML at all) rather than a JS-side
-heuristic, and needs its own review.
+event twice. Confirmed for `view_storefront`, the pre-existing `begin_booking`
+(`Public/BookingPage`), and — found live while verifying the fix, not named in the original report —
+`complete_booking`'s two OTHER render paths: the `Returned` state (a return-from-checkout redirect)
+and the `Success` state when `TryResumeOwedPaymentAsync` resolves it from `OnParametersSetAsync` on
+page load (an already-held seat whose payment was refused, e.g. a demo tenant's LiqPay credential) —
+both page-load renders, not the click-driven `ConfirmAsync` success path, which was never affected.
+Two JS-side fixes were attempted first and both failed under direct testing: a wall-clock recency
+window silently drops a genuine repeat of the same event name landing inside the window (e.g. two
+different slots' `begin_booking` opened in quick succession via Blazor's in-place route
+reparameterization — same script instance, no reload); an occurrence-position counter ("suppress the
+2nd-ever occurrence of a key") was then shown, by directly forcing a third/fourth synthetic occurrence
+in the same browser session, to ALSO misfire — the prerender/reconnect duplicate does not happen on
+every page load, so "the 2nd occurrence" is not a reliable proxy for "the reconnect echo" either.
+Shipping either as verified would have been the exact failure mode this repo's own Evidence section
+warns about.
+
+**The actual fix is Razor-side, as anticipated here**: every affected marker now renders conditionally
+on a private `_interactive` field, set `true` (with a `StateHasChanged()`) only from
+`OnAfterRender(firstRender: true)` — which never runs during prerender — so the marker is absent from
+the prerendered HTML entirely rather than present-then-swapped. `gtm-loader.js`'s `MutationObserver`
+was widened (`attributes: true`, `attributeFilter: ['data-track-event']`) alongside the existing
+`childList` watch, because the marker's *second* appearance is now a plain attribute addition on the
+SAME DOM node (the interactive circuit's own first render, then a follow-up render once
+`_interactive` flips), not a node swap. Verified live against a local dev server (`FLOWOS_SEED_PROFILE=demo`,
+`/s/demo-stand/classes` and `/s/demo-stand/book/{slotId}`): `window.dataLayer` carries exactly one
+entry per event across `view_storefront`, `begin_booking`, and `complete_booking`, including on a hard
+reload (full prerender+reconnect cycle) and on the `TryResumeOwedPaymentAsync` page-load path.
 
 **Payment conversion (DoD item 3, not implemented in this pass).** Owner ruling (2026-09-14, issue #5627): server-side, via Measurement Protocol — a client-side hit on the success page loses every visitor who closed the tab after paying at the bank, which is a meaningful share of the LiqPay/Monobank redirect flow. That mechanism decision is settled; the attribution design it needs is not, and both open pieces are genuinely blocking, not busywork:
 

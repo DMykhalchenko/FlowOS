@@ -103,7 +103,7 @@ else if (_state == BookState.SignInRequired)
        and how much before anything asks them to sign in, instead of the bare sign-in form #5030 reported
        (738 chars, zero occurrences of the class name or its price). Booking itself still requires an
        account (#3794 — unchanged), so this state offers sign-in inline rather than removing the wall. *@
-    <div class="bk-shell" data-track-event="begin_booking">
+    <div class="bk-shell" data-track-event="@(_interactive ? "begin_booking" : null)">
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
@@ -139,7 +139,7 @@ else if (_state == BookState.SignInRequired)
 else if (_state == BookState.Success)
 {
     <div class="bk-shell">
-        <div class="bk-success-box" data-track-event="complete_booking" data-track-pay="direct">
+        <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="direct">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -168,7 +168,7 @@ else if (_state == BookState.Returned)
        settling callback is server-to-server and races the student's own redirect home. Claiming
        "paid" here because the browser came back would be a guess dressed as a receipt. *@
     <div class="bk-shell">
-        <div class="bk-success-box" data-track-event="complete_booking" data-track-pay="online_return">
+        <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="online_return">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -221,7 +221,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
 }
 else
 {
-    <div class="bk-shell" data-track-event="begin_booking">
+    <div class="bk-shell" data-track-event="@(_interactive ? "begin_booking" : null)">
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
@@ -425,6 +425,19 @@ else
     // CRM client just to check (a mere viewer must not). True only when UsableMembershipLookup — the single
     // place the selection rule lives (#3096) — names a membership this client would actually draw on today.
     private bool _hasMembership;
+
+    // #5661 — see docs/architecture/seo-analytics-attribution.md's Known emission defect note. Gates
+    // every data-track-event marker this page renders from OnParametersSetAsync (page load) rather
+    // than from a click handler: begin_booking, the Returned state's complete_booking (reached only by
+    // a return-from-checkout redirect, never a click), and the Success state's complete_booking when
+    // TryResumeOwedPaymentAsync resolves it on load (an already-held seat with a payment refusal, e.g.
+    // a demo tenant's LiqPay credential) rather than from ConfirmAsync's own click. Set true only once
+    // the interactive circuit's own first render has happened (OnAfterRender never runs during
+    // prerender), so none of these are ever present in the prerendered HTML, and blazor.web.js's
+    // reconnect swap can no longer make gtm-loader.js's per-element dedup see two elements for the
+    // same visit. ConfirmAsync's own Success/PayRedirect transitions are unaffected — by the time a
+    // visitor can click Confirm, _interactive is already true.
+    private bool _interactive;
 
     private bool IsPriced => Slot?.PriceKopecks is > 0;
 
@@ -653,6 +666,15 @@ else
         _trial = await ResolveTrialEligibilityAsync();
 
         _state = BookState.Ready;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
     }
 
     // Reuses the three calls /me/event/{SlotId} already makes for the same question (#3402) rather than

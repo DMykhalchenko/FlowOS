@@ -6486,3 +6486,41 @@ broken one (#4788).
   A `Paused` row the **studio** paused offers that page no Resume at all — it says whose move it is
   instead, because a key that is simply missing reads as a broken row. `End` stays on that row, which
   is the point of the ruling in point 3.
+
+## DEC-130
+- Title: A passkey is preferred by ORDERING and by BROWSER OFFER, never by the door taking the
+  ceremony over the person's head
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-14, recorded on #5620)
+- Supersedes: nothing. Ratifies, after the fact, the ordering and conditional-mediation shape #5325
+  already shipped on 2026-09-07 as an engineering judgment call rather than an owner-decided one —
+  this entry is what makes that shape the canon rather than a choice nobody had signed off on.
+- Related: #5620 (this task), #5590 (parent epic), #5325 (passkey/Face ID on the door — the
+  implementation this ruling ratifies), `docs/ui/pages/account/sign-in/spec.md` §"Passkey / Face ID"
+- Context: the owner asked that a passkey be "the preferred way to sign in, not one option among
+  several." Three shapes were on the table, differing in cost and in lockout risk:
+  - **A — Ordering only.** The passkey is the first key on the door for an account that has one.
+  - **B — Default action.** The door invokes the passkey ceremony automatically whenever a known
+    account has one, with the other keys one tap away.
+  - **C — Browser-level.** Conditional UI / autofill offers the passkey before any button is pressed.
+- Decision: **A + C, B rejected.**
+  1. **A — the sheet's passkey row is first**, ahead of email/password and the social providers,
+     wherever it renders at all (`SignInPage.razor`'s `.auth-sheet`, `data-passkey-optional`).
+  2. **C — the number field doubles as a conditional-mediation passkey picker** from first paint
+     (`autocomplete="tel webauthn"` + `PublicKeyCredential.isConditionalMediationAvailable`,
+     `passkey.js`'s `startConditional`), so the browser offers the passkey inside the field a person
+     was already going to fill, before they press anything.
+  3. **B is rejected.** A door that launches the ceremony itself cannot tell whether the device in
+     front of it holds the passkey — on a device that doesn't, the person meets a modal they cannot
+     complete and must guess how to cancel it. Ordering (A) and browser offer (C) both degrade to
+     "nothing visible happens" on such a device; an auto-launched ceremony degrades to a stuck modal.
+  4. **The escape hatch is non-negotiable under every shape.** The typed phone number remains the
+     account key (DEC-116) and stays reachable and functional whether or not a passkey exists on the
+     device — a person on a passkey-less device must sign in with no support contact.
+- Consequences: none — the code `#5325` shipped already implements A and C exactly as ratified here
+  (`SignInPage.razor`'s sheet order, `passkey.js`'s `startConditional`), and no B-shaped code exists
+  to remove. What changes is that `docs/ui/pages/account/sign-in/spec.md` now cites this entry rather
+  than describing the ordering as this page's own design choice, and the DoD's "owner ruling
+  recorded" gate on #5620 is satisfied by this entry rather than left open against already-shipped
+  behaviour.

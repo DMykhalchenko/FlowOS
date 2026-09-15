@@ -39,18 +39,33 @@
                         <p>@Localizer["Disciplines.GuideText"]</p>
                     </div>
                 }
+                else if (_error is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+                else if (_savedMessage is not null)
+                {
+                    @* #5611 — outside the hard gate this row saves itself inline, like every other
+                       settings category (page-canon §5a): no dock, no page-level Save button. *@
+                    <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+                }
                 <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
                                         Mode="DisciplineMultiSelectMode.Inline"
                                         MaxSelected="DisciplineSelectionLimit.Max"
-                                        Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
-                @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). This is the
-                   onboarding hard-gate's activation action; every other section stays a locked sibling until it saves. *@
-                <div class="settings-save-row">
-                    <FlowButton Style="FlowButtonStyle.Primary"
-                                Disabled="@(_selected.Count == 0 || _saving)"
-                                Text="@Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"]"
-                                Click="SubmitDisciplinesAsync" />
-                </div>
+                                        Label="@Localizer["Disciplines.SectionDisciplines"]"
+                                        Error="@(ShellGate.HardGateActive ? _error : null)" />
+                @* The hard-gate save activates the account and navigates away — a manual, page-level
+                   action, not something a toggle should trigger. Outside the gate, Toggle/ToggleAll
+                   below save inline and this row does not render at all (#5611). *@
+                @if (ShellGate.HardGateActive)
+                {
+                    <div class="settings-save-row">
+                        <FlowButton Style="FlowButtonStyle.Primary"
+                                    Disabled="@(_selected.Count == 0 || _saving)"
+                                    Text="@Localizer["Disciplines.SaveAndActivate"]"
+                                    Click="SubmitGateAsync" />
+                    </div>
+                }
                 break;
             case "payments":
                 <StoredPaymentMethodsBody />
@@ -90,6 +105,7 @@
     private string GateCategory => ShellGate.HardGateCategory ?? "disciplines";
     private bool _saving;
     private string? _error;
+    private string? _savedMessage;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
     private IReadOnlyList<SettingsCategory> _categories = [];
@@ -181,16 +197,19 @@
         _active = id;
     }
 
-    private void Toggle(string name)
+    private async Task Toggle(string name)
     {
         if (_selected.Contains(name))
             _selected.Remove(name);
         else if (_selected.Count < DisciplineSelectionLimit.Max)
             _selected.Add(name);
         RefreshCategories();
+
+        if (!ShellGate.HardGateActive)
+            await SaveInlineAsync();
     }
 
-    private void ToggleAll(bool selectAll)
+    private async Task ToggleAll(bool selectAll)
     {
         if (selectAll)
             foreach (var entry in _all)
@@ -198,9 +217,14 @@
         else
             _selected.Clear();
         RefreshCategories();
+
+        if (!ShellGate.HardGateActive)
+            await SaveInlineAsync();
     }
 
-    private async Task SubmitDisciplinesAsync()
+    // The hard-gate save: activates the account and navigates on to the surface the gate exists to
+    // unlock. Only reachable while the gate is active — see the page-level Save button above.
+    private async Task SubmitGateAsync()
     {
         if (_saving || _selected.Count == 0) return;
         _saving = true;
@@ -218,6 +242,25 @@
             _error = ex.Message;
         }
         finally { _saving = false; }
+    }
+
+    // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and
+    // reports a quiet confirmation instead of activating anything or navigating away (#5611).
+    private async Task SaveInlineAsync()
+    {
+        _error = null;
+        _savedMessage = null;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, await GetDisplayNameAsync(), [.._selected], CancellationToken.None);
+            _savedMessage = Localizer["Disciplines.Saved"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()

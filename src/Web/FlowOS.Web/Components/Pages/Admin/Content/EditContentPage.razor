@@ -13,6 +13,8 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<PublicResource> PublicLocalizer
 @inject ILogger<EditContentPage> Logger
+@inject ShellDockState Dock
+@implements IDisposable
 
 <PageTitle>@Localizer["EditContent.PageTitle"] — FlowOS</PageTitle>
 
@@ -56,7 +58,7 @@
                 </div>
             }
 
-            <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
+            <EditForm EditContext="@_editContext" OnValidSubmit="@DockSaveAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
                     <FlowLineField Label="@Localizer["EditContent.FieldTitle"]"
@@ -125,12 +127,16 @@
                         <p class="@MessageClass" role="status">@_message</p>
                     }
 
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isMutating ? Localizer["EditContent.Saving"] : Localizer["EditContent.Save"])"
-                                    Icon="save"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@(_isMutating || !CanSave)" />
-                    </div>
+                    @* #5611 — Save lives on the contextual dock (see RefreshDock below), never a
+                       page-level `flow-form-actions` row (component-canon §4a bans it by name;
+                       docs/ui/pages/admin/content/spec.md already asserted the whole lifecycle lives
+                       in the editor's dock, which this page did not actually do for Save). Publish/
+                       Unpublish/Archive stay page-level, explicitly confirmed actions, unchanged
+                       (#2225) — this fix moves WHERE Save lives, not whether a lifecycle transition
+                       still asks "are you sure". This hidden button keeps the form's native
+                       Enter-to-submit working for keyboard users — it is the form's submit semantics,
+                       not a second visible action (§6b). *@
+                    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">submit</button>
                 </FlowForm>
             </EditForm>
         </section>
@@ -210,6 +216,13 @@
 
     private readonly EditContentModel _model = new();
     private List<ContentBlockEditorItem> _blocks = [];
+    private EditContext? _editContext;
+    private int _dockToken;
+
+    // Re-enter the dock only when one of the three values its keys are derived from actually moves —
+    // mirrors EditPlatformContentPage.razor's own guard, so a render that changed nothing else does not
+    // re-render the shell for nothing.
+    private (string? Status, bool Mutating, bool CanSave) _dockState;
 
     private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
 
@@ -249,6 +262,8 @@
         return localized.ResourceNotFound ? status : localized.Value;
     }
 
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
@@ -260,6 +275,80 @@
         }
 
         await LoadPageAsync();
+    }
+
+    // #5611 — the shell dock carries Close/Guide/Save (component-canon §4a: never a page-level
+    // `flow-form-actions` row). Publish/Unpublish/Archive are unaffected — still page-level, still
+    // gated by an explicit confirm (#2225) — this only moves WHERE Save lives. Refreshed from
+    // OnAfterRender rather than from each handler that moves _isMutating: there are several of them
+    // and a missed one leaves a stale key (mirrors EditPlatformContentPage.razor's own RefreshDock,
+    // save-only rather than save-or-publish).
+    protected override void OnAfterRender(bool firstRender) => RefreshDock();
+
+    private void RefreshDock()
+    {
+        if (_page is null)
+            return;
+
+        var next = (_page.Status, _isMutating, CanSave);
+        if (next == _dockState && Dock.ContextActive)
+            return;
+
+        _dockState = next;
+
+        var saveLabel = _isMutating
+            ? Localizer["EditContent.Saving"].Value
+            : Localizer["EditContent.Save"].Value;
+
+        var keys = new List<DockKey>
+        {
+            new(Shared["Nav.ContentHub"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
+            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
+                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
+            new(saveLabel, "save", EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Primary,
+                Enabled: !_isMutating && CanSave),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Factory.Create(this, DockSaveAsync), SaveLabel: saveLabel,
+            OnClose: GoBack, CloseLabel: Shared["Nav.ContentHub"].Value,
+            Keys: keys));
+    }
+
+    private void GoBack() => Navigation.NavigateTo("/admin/content");
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    // A dock key is a click handler, not a form submit — the EditForm's [Required]/[MaxLength] rules
+    // have to be asked for explicitly or they are silently skipped (mirrors EditPlatformContentPage's
+    // own dock-save handler, including the re-entrancy guard: `Enabled: !_isMutating` cannot prevent a
+    // double press by itself, since the flag flips inside SaveAsync, after this component's last render
+    // before the click).
+    private async Task DockSaveAsync()
+    {
+        if (_isMutating || _editContext is null)
+            return;
+
+        if (!_editContext.Validate())
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _isMutating = true;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await SaveAsync();
+        }
+        finally
+        {
+            _isMutating = false;
+            RefreshDock();
+            StateHasChanged();
+        }
     }
 
     private async Task LoadPageAsync()

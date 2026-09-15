@@ -82,7 +82,7 @@ else
 {
     @* data-view drives which view shows on desktop; below the tablet breakpoint CSS ignores it and shows
        agenda only (the switcher is hidden), so the mobile collapse is pure CSS, not a server-side device check. *@
-    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()" data-track-event="view_storefront">
+    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()" data-track-event="@(_interactive ? "view_storefront" : null)">
         <header class="cls-header">
             @* #4086 — the studio's own mark when it has one; the initial disc, unchanged, when it does
                not. Same slot, same 56px circle, same aria-hidden: the name beside it is the identity. *@
@@ -313,7 +313,8 @@ else
                 @foreach (var day in MonthCells)
                 {
                     var inMonth = day.Month == _anchor.Month && day.Year == _anchor.Year;
-                    var count = SlotsOn(day).Count;
+                    var daySlots = SlotsOn(day);
+                    var count = daySlots.Count;
                     var isSelected = _selectedDay == day;
                     <button type="button"
                             class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "")"
@@ -323,7 +324,21 @@ else
                         <span class="cls-month-num @(day == Today ? "cls-month-num--today" : "")">@day.Day</span>
                         @if (count > 0)
                         {
-                            <span class="cls-month-density">@count</span>
+                            @* #5592 — a bare count said a day was busy but never what those slots were: a fully
+                               booked day and a wide-open one both read as e.g. "3". §5's month-grid law (copied
+                               from FlowCalendar, canon spec § Views) is stacked per-event lines, coloured by the
+                               same capacity states the week/agenda rows already show text + colour for — so the
+                               grid's own density mark carries the same signal instead of a number nothing keys off. *@
+                            <div class="cls-month-lines" aria-hidden="true">
+                                @foreach (var slot in daySlots.Take(MonthMaxLines))
+                                {
+                                    <span class="cls-month-line @MonthLineTone(slot)"></span>
+                                }
+                                @if (count > MonthMaxLines)
+                                {
+                                    <span class="cls-month-more">@Localizer["Calendar.MoreEvents", count - MonthMaxLines]</span>
+                                }
+                            </div>
                         }
                     </button>
                 }
@@ -356,6 +371,11 @@ else
     private string? _subscribeUrl;
     private bool _notFound;
     private bool _loaded;
+    // #5661 — the view_storefront marker renders only once the interactive circuit's own first render
+    // has happened (OnAfterRender never runs during prerender), so it is never present in the
+    // prerendered HTML at all and blazor.web.js's reconnect swap can no longer make gtm-loader.js's
+    // per-element dedup see two elements for the same visit.
+    private bool _interactive;
     private IReadOnlyList<PublicClassSlot> _slots = [];
     // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
     private TrialClassPolicyResult _trial = TrialClassPolicyResult.Disabled;
@@ -383,6 +403,11 @@ else
     // «Filling up» threshold: at or below this many open spots the card warms to urgency. One named constant
     // (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
     private const int FillingUpThreshold = 2;
+
+    // #5592 — month-grid density lines (§5 grid law, canon spec § Views). `.cls-month-cell` is a much
+    // smaller square than FlowCalendar's own 56px admin cell (7 columns, no responsive line-count tier),
+    // so a single fixed cap is used rather than FlowCalendar's DesktopMaxLines/MobileMaxLines split.
+    private const int MonthMaxLines = 3;
 
     // #5446 — a description at or under this length never shows the expand toggle, even if it happens to
     // wrap past the 2-line clamp at a narrow width: this is a length check, not a live layout measurement
@@ -555,6 +580,19 @@ else
     // (SlotsFeedSource.StatusKey) and shows «Запис закрито» instead of a live book button once a slot starts.
     private static bool Started(PublicClassSlot slot) => slot.StartUtc <= DateTimeOffset.UtcNow;
 
+    // #5592 — the month grid's per-day density line, coloured by the same capacity-state precedence
+    // `Capacity()` already renders as text on the agenda/week rows (cancelled > started > full >
+    // filling-up > open), so the grid's decorative mark and the rows it summarizes never disagree.
+    private static string MonthLineTone(PublicClassSlot slot)
+    {
+        if (slot.Status == PublicClassStatus.Cancelled) return "cls-month-line--cancelled";
+        if (Started(slot)) return "cls-month-line--closed";
+        var available = Available(slot);
+        if (available == 0) return "cls-month-line--full";
+        if (available <= FillingUpThreshold) return "cls-month-line--urgent";
+        return "cls-month-line--open";
+    }
+
     // #4086 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef); the `/media/` prefix is
     // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
     private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
@@ -585,6 +623,15 @@ else
             Localizer["StudioClasses.ViewAgenda"],
         ];
         _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
     }
 
     // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing

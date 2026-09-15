@@ -60,8 +60,12 @@ public sealed class GtmTagLayerGuardTests
 
     [Theory]
     // The taxonomy is emitted at the three surfaces the task names.
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"complete_booking\"")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"begin_booking\"")]
+    // #5661 — BookingPage's two markers moved behind `_interactive` (rendered only once
+    // OnAfterRender(firstRender: true) has run, never during prerender — the double-fire fix) so the
+    // literal `data-track-event="complete_booking"` no longer appears verbatim; assert the conditional
+    // pattern itself instead.
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"@(_interactive ? \"complete_booking\" : null)\"")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"@(_interactive ? \"begin_booking\" : null)\"")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "data-track-event=\"generate_lead\"")]
     [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "fos_evt=signup_complete")]
     public void ConversionEvent_IsEmittedAtSurface(string file, string marker)

@@ -9,7 +9,8 @@
    one indicator row among the switchable ones. Multi-facet users see the OTHER held facets below a
    hairline (still #2057's rule: you can't "switch to" the role you're already in — it's the header
    now, not a row); a single-facet user sees no switch section at all, just the header. Then
-   Налаштування, a hairline, «Зворотній зв'язок» (#5404), a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
+   Налаштування, a hairline, the platform-admin rows (#5612 — PlatformLinks, empty for every other
+   account), a hairline, «Зворотній зв'язок» (#5404), a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
    (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
    Escape, or an invisible full-viewport catch-click behind the panel. *@
 @using FlowOS.Web.Components
@@ -97,6 +98,25 @@
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
             </a>
+            @* #5612 — the /platform/* routes, reachable only by URL until now (#4899 established that
+               role-gated tools are reached via a projection — a Settings row, a Feed-cell AssistRow, a
+               chained button — never an extra FlowDock key; FlowDock is guarded to exactly three keys).
+               PlatformAdmin is authorization, not a facet (DEC-075), so there is no dock key or feed
+               ring to project into either — this account menu, already the home for authorization-driven
+               rows, carries them instead. Empty for every account MainLayout did not resolve as
+               PlatformAdmin, so nothing renders (and nothing hairlines) for anyone else. *@
+            @if (PlatformLinks.Count > 0)
+            {
+                <span class="fam-sep" aria-hidden="true"></span>
+                @foreach (var link in PlatformLinks)
+                {
+                    var platformLink = link;
+                    <a class="fam-item" role="menuitem" href="@platformLink.Href" @onclick="Close">
+                        <span class="s-crest"><FlowIcon Name="@platformLink.Icon" Size="18" /></span>
+                        <span>@platformLink.Label</span>
+                    </a>
+                }
+            }
             <span class="fam-sep" aria-hidden="true"></span>
             @* #5404 — «Зворотній зв'язок», after Налаштування and before the terminal Sign-out
                hairline. Renders unconditionally: every authenticated user, in every facet, can leave
@@ -128,6 +148,10 @@
     [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
     // #2890 — facets the user does NOT hold yet, offered for activation (moved here from «Роль і студії»).
     [Parameter] public IReadOnlyList<FacetActivation> ActivatableFacets { get; set; } = [];
+    // #5612 — the /platform/* routes, resolved by MainLayout (AuthorizationPolicies.PlatformAdmin) and
+    // empty for every non-platform-admin account, same "caller resolves, component just renders" shape
+    // as HeldFacets/ActivatableFacets above.
+    [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];
     [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;

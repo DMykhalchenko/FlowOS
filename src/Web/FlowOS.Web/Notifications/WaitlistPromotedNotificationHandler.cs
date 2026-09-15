@@ -8,6 +8,7 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Notifications;
 
@@ -26,13 +27,16 @@ namespace FlowOS.Web.Notifications;
 public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly StudioTime _studioTime;
     private readonly ILogger<WaitlistPromotedNotificationHandler> _logger;
 
     public WaitlistPromotedNotificationHandler(
         RequestNotificationHandler requestNotification,
+        StudioTime studioTime,
         ILogger<WaitlistPromotedNotificationHandler> logger)
     {
         _requestNotification = requestNotification;
+        _studioTime = studioTime;
         _logger = logger;
     }
 
@@ -56,7 +60,7 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         // which recipient language will render it. #1015 (a persisted per-user language) is what closes it.
         var parameters = new Dictionary<string, string>
         {
-            ["DeadlineAt"] = payload.PromotionExpiresAtUtc.ToString("d MMMM, HH:mm", NotificationCulture.Of()),
+            ["DeadlineAt"] = _studioTime.ToDisplay(payload.PromotionExpiresAtUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
 
         try
