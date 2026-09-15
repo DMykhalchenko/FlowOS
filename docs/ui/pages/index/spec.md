@@ -54,6 +54,92 @@ the same section structure. Register switches to **ти** (informal singular) th
 
 ---
 
+## Copy v3 (#5616) — the capability layer, and «що» before «навіщо»
+
+Owner-reported on staging 2026-09-13, for the fifth time in five weeks: the page says very little
+about what FlowOS actually does. #3976, #4400, #4738 and #5096 each rewrote the prose and none of
+them fixed it, which is what makes the cause structural rather than editorial. Two measurements,
+both taken before a word was written:
+
+1. **A feature inventory per role, resolved to files** (posted on #5616; DoD item 1). Every claim
+   below is traceable to a command, an aggregate or a route, and the inventory's *hazard* list is
+   load-bearing in the other direction — it names the claims this page may NOT make.
+2. **A landing-page survey of eight competitors** (alteg.io, Momence, ABC Glofox, Arketa, bsport,
+   Booksy Biz, EasyWeek, OfferingTree, plus Urban Sports Club as the marketplace case; Mindbody,
+   ClassPass and Fitogram could not be fetched — 403/403/domain-parked — and nothing is claimed
+   about them). Seven of eight open by naming the product category in the H1.
+
+**The diagnosis the two measurements agree on.** The page answered «навіщо» before it answered
+«що». A visitor met a triptych of stances and two screens of manifesto before a single capability,
+and the capabilities, when they arrived, were three columns of three-to-four-word noun phrases
+(«Оплати та нові учні»). Nothing on the page named online booking, a timetable, memberships or a
+client base — the four words by which a studio owner recognises this category at all.
+
+### What changed
+
+1. **Hero keeps the #4002 triptych** — it is the product's own identity and the owner approved it —
+   **and gains the category underneath it.** `Home.HeroLede` now names what the software is and for
+   whom, in the vocabulary the market uses (measured on alteg.io/uk and easyweek.com.ua:
+   **онлайн-запис** is the head term, not «бронювання»; **абонемент**, not «підписка», which in this
+   market means the SaaS fee; **клієнтська база**; **розклад занять**; **тариф**, not «план»).
+   `Home.HeroPromise` keeps «Одна платформа. Три ролі.» and adds the differentiator, because the
+   survey found it unoccupied — see item 4.
+2. **The role block becomes the capability layer and moves directly under the hero**, ahead of the
+   barrier/manifesto section. Order is now hero → **what it does** → why it exists → breadth →
+   steps → FAQ → final CTA. This is the order seven of the eight surveyed pages converge on, and it
+   is the one the owner's own complaint asks for: a visitor who cannot yet recognise the product
+   has no reason to read its philosophy.
+3. **Each role column gains a lead sentence in the owner's «FlowOS допомагає» framing and eight
+   concrete capabilities** drawn from the inventory, replacing the three-to-four-word noun
+   phrases. Social-network integrations are placed in the role block they belong to rather than
+   listed centrally, per the owner's instruction: sign-in providers with the student, the Telegram
+   announcement group and two-way Google Calendar with the teacher, Facebook-Page and Instagram
+   replies with the studio.
+
+   **The lead is a whole sentence, not a continuation of the heading.** It was drafted lowercase so
+   that «FlowOS допомагає» + «знайти, у кого вчитися…» read as one sentence — but the essence word
+   («Цікавість») sits between them, and on the rendered page the lead reads as a fragment with no
+   antecedent. Measured at 1440 before the fix. Each lead now stands on its own and the heading
+   frames all three rather than grammatically owning one.
+4. **The absence of advertising and of inflated ratings is stated, and stated student-side.** The
+   survey's sharpest finding: none of the eight makes any claim about honest ranking. The two that
+   come closest — alteg.io («застосунок, а не маркетплейс», «Ваша виручка залишається вашою») and
+   StudioGrowth — phrase it **owner-side** ("your clients are yours"). Nobody phrases it toward the
+   person choosing a teacher. So it appears twice, deliberately: in the hero promise, and as the
+   closing line of the studio column, where it reads as a competitive promise («жодного платного
+   просування») rather than as a boast.
+5. **Column order now follows the hero triptych.** The hero names цікавість → знання → простір;
+   the role block listed Хост → Викладач → Учень, the exact reverse. The two were four sections
+   apart and the mismatch was invisible; moving the block directly under the hero made them
+   adjacent. Columns are now Учень → Викладач → Хост. The essence and the elemental colour travel
+   with the role, not with the position.
+
+### The rule this section leaves behind
+
+**Every capability line on this page is a claim about shipped code, and the inventory's hazard list
+is part of the spec, not a note on the issue.** The copy may not say: a shop or merch (Pro-gated,
+the storefront has no checkout, and `PricingPage` removed it from the Pro list on purpose, #4894);
+courses or learning paths (module exists, zero Razor UI); "near me", a map or a radius (city chips
+only — `Geo/GeoSuggestionEndpoints` is address autocomplete); one-tap subscription to a studio
+calendar (the ICS link is owner-issued and linked from no public page, and studio-follow has a
+command but no button); online card payments without naming the paid tariff; an "admin panel" or a
+"dashboard" (`/admin` is a redirect — the product is a feed ring plus a settings ring); a Viber
+integration (a profile link field); ratings or reviews in any positive sense; or a trust *score*
+(trust is direction-only and the multiplier is forced neutral pre-community, INV-TRUST-008 — say
+recorded, never scored).
+
+**One hazard was found in the inventory itself and is recorded here because it is the shape that
+recurs.** The inventory reported anonymous self-booking from `[AllowAnonymous]` on
+`Public/BookingPage.razor`. The attribute is real and the conclusion is false: the app's default
+policy demands an authenticated user unless a page opts out, so the attribute is what lets the page
+reach its own code **and redirect itself** at the branch that converts (`SignInUrl`,
+`IsAuthenticated != true`, and page-canon §8's note on the public funnel). Anonymous visitors see
+the class, the price and the detail; confirming needs an account. The copy therefore says the
+booking is two taps and that the price is visible before signing in — never that no account is
+needed.
+
+---
+
 ## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections; copy superseded by #4002 above
 
 The blueprint under *FlowOS Landing Page & Public Website Blueprint* below is a **pre-launch,

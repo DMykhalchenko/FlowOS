@@ -57,6 +57,66 @@
         </div>
     </section>
 
+    @* #5616 — the capability layer. It carries what the product DOES, and it sits directly under
+       the hero because four prior rewrites (#3976, #4400, #4738, #5096) each improved the prose
+       while leaving the page answering "навіщо" before "що" — see docs/ui/pages/index/spec.md,
+       "Copy v3 (#5616)". Every line here is a claim about shipped code; the spec's hazard list is
+       what the copy may NOT say, and is part of the spec rather than a note on the issue.
+       Column order follows the hero triptych (цікавість → знання → простір); the essence and the
+       elemental colour travel with the role, not with the position. *@
+    <section class="lp-b3" aria-labelledby="lp-b3-title">
+        <div class="lp-section-inner">
+            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
+            <div class="lp-roles">
+                <div class="lp-rc lp-rc-water lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role1Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point8"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-wood lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point8"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-fire lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role3Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point8"]</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
     @* #3976 — distills narrative-foundation-the-why.md's barrier-of-distrust mechanism instead of
        leaving the manifesto entirely implicit. Two columns ≥880px, stacked on mobile, matching the
        lp-b3/lp-roles responsive rule. *@
@@ -125,43 +185,6 @@
                 }
                 <li class="lp-scope-item lp-scope-open">@Localizer["Home.ScopeOpenEnd"]</li>
             </ul>
-        </div>
-    </section>
-
-    <section class="lp-b3" aria-labelledby="lp-b3-title">
-        <div class="lp-section-inner">
-            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
-            <div class="lp-roles">
-                <div class="lp-rc lp-rc-fire lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
-                    </ul>
-                </div>
-                <div class="lp-rc lp-rc-wood lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
-                    </ul>
-                </div>
-                <div class="lp-rc lp-rc-water lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
-                    </ul>
-                </div>
-            </div>
         </div>
     </section>
 
