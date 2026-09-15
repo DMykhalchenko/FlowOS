@@ -8,7 +8,10 @@
    City (#5602) — moved here from the two places it used to edit (the student profile hero's inline
    editor, the practitioner's «Основне» drum category): the profile is where a person is SHOWN,
    settings is where they are EDITED, for every role. Same instant-apply row law, same
-   PlaceSuggestField/#3886 suggestion mechanism StudioSettingsBody's city row already uses. *@
+   PlaceSuggestField/#3886 suggestion mechanism StudioSettingsBody's city row already uses. Row order
+   is deliberate hierarchy, not append-at-the-end: name (primary identity) first, then the
+   student-only social link (#4789, already sat here before city arrived), then city last — the
+   field the owner's report was actually about, and the one most recently added, closes the row. *@
 
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform

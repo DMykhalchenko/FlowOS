@@ -168,8 +168,9 @@
     [Parameter] public bool OwnEditable { get; set; }
 
     /// <summary>Own-mode consolidated edit entry (#2823): when set, the hero shows a single «Edit» button
-    /// → the §4a drum and the city read-only, instead of the scattered inline editors. Null keeps the
-    /// legacy inline location editor (e.g. the student profile, which has no edit drum).</summary>
+    /// → the §4a drum. Null (e.g. the student profile, which has no edit drum) leaves the hero with no
+    /// further own-mode edit affordance — the inline location editor this comment used to describe was
+    /// retired by #5602; city now edits only in settings' «Особисті дані», for every role.</summary>
     [Parameter] public string? EditHref { get; set; }
     [Parameter] public string? EditLabel { get; set; }
 

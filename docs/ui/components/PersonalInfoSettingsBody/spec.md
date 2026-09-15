@@ -45,6 +45,9 @@ authenticator. The split line is the owner's own: **authenticators, password, se
 - **Does not carry a header repeating its own name** — the category tab already says «Особисті дані»; the
   field-name label on each row is sufficient (matches `AppearanceSettingsBody`/`PrivacySettingsBody`,
   neither of which re-prints its own category name as an internal section header).
+- **Row order is deliberate hierarchy, not append-at-the-end.** Name (primary identity) first, then the
+  student-only social link (#4789, already sat here before city arrived), then city last — the field
+  the owner's #5602 report was actually about, and the most recently added, closes the row.
 - **City (#5602)** — a [`PlaceSuggestField`](../PlaceSuggestField/spec.md) (locality-only Places/Photon
   suggestion entry, #3886's shared mechanism), same instant-apply row law as every other row here:
   `ValueChanged` fires on commit or a suggestion pick and writes immediately, no dock. Moved here from
@@ -59,6 +62,12 @@ authenticator. The split line is the owner's own: **authenticators, password, se
   client directly rather than guessing and catching. A blank commit is a no-op (no clear affordance —
   neither of the two editors this replaces offered one either); neither facet existing shows
   `SecuritySettings.Status.LocationNoProfile` rather than a silent no-op, mirroring `NoProfile` above.
+  **Divergent-city edge case:** the pre-fill takes the practitioner value when both facets exist (same
+  precedence as `_displayName`), and a commit writes that one value to every facet — so a dual-facet
+  actor whose practitioner and student cities already differ loses the student one on first save here.
+  Correct per the owner's one-place rule above (there is no longer a UI surface where the two could
+  independently diverge again going forward), just worth stating rather than leaving as a silent side
+  effect of the write-to-every-facet behaviour.
 - **No claim-refresh redirect duplicated here.** `SecuritySettingsBody.OnInitializedAsync` redirects
   through `/account/refresh-claims` when the phone-confirmed claim is stale (#5137) — that mechanism stays
   solely there, keyed to phone state this component never reads. The account-key hard gate forces the

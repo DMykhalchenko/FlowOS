@@ -109,13 +109,15 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    /* #5602 — top was 8px; on the canon 4px scale (--sp-1) now, tightened to close roughly half of the
+    /* #5602 — top was 8px; on the canon 4px scale (step 1, 4px) now, tightened to close roughly half of the
        measured 41px role→discipline-line gap (the other half came from .pf-hero's own bottom padding,
        tightened alongside this). */
     padding: 4px 20px 4px;
-    /* #4081 — contains every z-index inside this block so none of them can outrank `.pf-hero`'s sticky
-       plate above (z-index 2). `isolation` creates a local stacking context without positioning this
-       element or giving it a z-index of its own. */
+    /* Contains every z-index inside this block (.pf-name/.pf-role/.pf-discs/.pf-meta all sit at z-index 1
+       for their own internal layering) so none of them can outrank `.pf-hero`'s sticky plate above
+       (z-index 2, #3949). `isolation` creates a local stacking context without positioning this element
+       or giving it a z-index of its own. Originally added for #4081's now-retired inline location editor
+       (#5602) — kept deliberately, since the block still contains z-indexed children regardless. */
     isolation: isolate;
 }
 
@@ -190,7 +192,7 @@
 }
 
 .pf-meta--second {
-    /* #5602 — was 2px, off the canon 4px scale in the tight direction; snapped to --sp-1 (4px). */
+    /* #5602 — was 2px, off the canon 4px scale in the tight direction; snapped to step 1 (4px). */
     margin-top: 4px;
 }
 
@@ -201,7 +203,7 @@
     z-index: 1;
     font: var(--text-sm)/1.5 var(--sans);
     color: var(--sumi-2);
-    /* #5602 — top was 14px, off the canon 4px scale; snapped down to --sp-3 (12px). */
+    /* #5602 — top was 14px, off the canon 4px scale; snapped down to step 3 (12px). */
     margin: 12px auto 0;
     max-width: 46ch;
     text-align: center;
@@ -211,7 +213,7 @@
 /* Role content below the hero (about text, host halls) + the role-scoped event list (#2131 — the
    action row is retired). Page-supplied fragments, styled across the isolation boundary with ::deep. */
 .pf-about-wrap {
-    /* #5602 — top was 6px, off the canon 4px scale; snapped down to --sp-1 (4px). */
+    /* #5602 — top was 6px, off the canon 4px scale; snapped down to step 1 (4px). */
     padding: 4px 4px 0;
 }
 
@@ -225,8 +227,8 @@
     color: var(--sumi-2);
     /* #2823 — was 28px; the oversized top gap (between the gallery/edit block and «Викладає в») broke the
        page rhythm. Tightened once the scattered inline editors were folded behind the single «Edit».
-       #5602 — both values were still off the canon 4px scale (14px, 6px); snapped to --sp-3 (12px) /
-       --sp-1 (4px), tightening further rather than rounding up, per the same "too large" report. */
+       #5602 — both values were still off the canon 4px scale (14px, 6px); snapped to step 3 (12px) /
+       step 1 (4px), tightening further rather than rounding up, per the same "too large" report. */
     margin: 12px 4px 4px;
 }
 

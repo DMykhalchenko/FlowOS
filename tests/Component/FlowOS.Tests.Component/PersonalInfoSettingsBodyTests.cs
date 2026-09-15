@@ -200,6 +200,70 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.Null(spyPractitioner.LastLocation);
     }
 
+    // The student-only branch of OnLocationChangedAsync — every city test above exercises the
+    // practitioner facet only, and WireUp's studentClient parameter existed unused for it (caught in
+    // review on PR #5685).
+    [Fact]
+    public void ChangingCity_WithOnlyAStudentFacet_CommitsThroughStudentClient_NeverTouchesPractitioner()
+    {
+        var spyPractitioner = new SpyPractitionerClient();
+        var spyStudent = new SpyStudentClient
+        {
+            Profile = new StudentProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "Active", [], false, "Kyiv", DateTimeOffset.UtcNow),
+        };
+        WireUp(
+            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: spyPractitioner,
+            studentClient: spyStudent);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Equal("Kyiv", cut.Find("input[name='Location']").GetAttribute("value")));
+
+        cut.Find("input[name='Location']").Change("Львів");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Львів", spyStudent.LastLocation);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+        Assert.Null(spyPractitioner.LastLocation);
+    }
+
+    // The spec's explicit rule (PersonalInfoSettingsBody/spec.md — City #5602) is "written to EVERY
+    // facet the actor holds", unlike the display-name row's exception-based degrade. A dual-facet actor
+    // is the only case that can tell "wrote to one" apart from "wrote to every".
+    [Fact]
+    public void ChangingCity_WithBothFacets_CommitsThroughBothClients()
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "slug", "Active", [], [], "Kyiv", null, DateTimeOffset.UtcNow),
+        };
+        var spyStudent = new SpyStudentClient
+        {
+            Profile = new StudentProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "Active", [], false, "Kyiv", DateTimeOffset.UtcNow),
+        };
+        WireUp(
+            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: spyPractitioner,
+            studentClient: spyStudent);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Equal("Kyiv", cut.Find("input[name='Location']").GetAttribute("value")));
+
+        cut.Find("input[name='Location']").Change("Львів");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Львів", spyPractitioner.LastLocation);
+            Assert.Equal("Львів", spyStudent.LastLocation);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
     // A blank commit is a no-op — neither of the two editors this row replaced offered a way to clear
     // the city either, and the domain write path takes a non-nullable string.
     [Fact]
@@ -328,6 +392,26 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         // exists for the Relationships module yet, per AccountEndpoints.cs's own comment).
         public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new InvalidOperationException("student.profile_not_found");
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    // #5602 (review follow-up, PR #5685) — the student-facet mirror of SpyPractitionerClient above, so
+    // the student-only and both-facets city-write branches of OnLocationChangedAsync can be exercised
+    // rather than left to NullStudentClient's throws.
+    private sealed class SpyStudentClient : IStudentClient
+    {
+        public StudentProfileDto? Profile { get; set; }
+        public string? LastLocation { get; private set; }
+
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(Profile);
+        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+        {
+            LastLocation = city;
+            return Task.FromResult(Profile!);
+        }
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
