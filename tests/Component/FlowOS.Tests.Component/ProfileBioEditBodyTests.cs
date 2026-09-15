@@ -11,15 +11,13 @@ using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #3886 — ProfileBioEditBody's location row now offers the same suggestion-driven entry as
-// StudioSettingsBody's city row, via the shared PlaceSuggestField. Unlike StudioSettingsBody this body
-// batches into the contextual dock's Save (#2823) — a selected suggestion updates the local field only,
-// nothing is persisted until Save is pressed.
+// City/location (#2823) shipped in this body's «Основне» category too, via a suggestion-driven
+// PlaceSuggestField — #5602 moved it out entirely to settings' «Особисті дані», for every role, so this
+// suite no longer covers a location field at all (see PersonalInfoSettingsBodyTests for its own coverage).
 public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 {
     private readonly FakePractitionerClient _client = new();
@@ -28,48 +26,6 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
     public ProfileBioEditBodyTests()
     {
         Services.AddSingleton<IPractitionerClient>(_client);
-    }
-
-    [Fact]
-    public void SelectingALocationSuggestion_UpdatesTheFieldButDoesNotSaveYet()
-    {
-        _client.Profile = MakeProfile(location: null);
-        // The "resolve" mock must be configured BEFORE the component's first render — its own
-        // OnAfterRenderAsync imports the module immediately (photon is the always-on default), and a
-        // setup registered afterward never reaches the reference that import already returned.
-        var body = Render(new PlaceSuggestField.ResolvedPlace("Some Street", "Одеса", 1, 2));
-        var locationField = body.FindComponent<PlaceSuggestField>();
-
-        locationField.WaitForAssertion(() => Assert.NotEmpty(locationField.FindAll("input[name=practitioner-city]")));
-
-        locationField.InvokeAsync(() => locationField.Instance.OnSuggestions([
-            new PlaceSuggestField.PlaceSuggestion("place-1", "Some Street", "Одеса, Україна")
-        ]));
-
-        locationField.WaitForAssertion(() => Assert.NotEmpty(locationField.FindAll(".psf-opt")));
-        locationField.Find(".psf-opt").Click();
-
-        locationField.WaitForAssertion(() =>
-            Assert.Equal("Одеса", locationField.Find("input[name=practitioner-city]").GetAttribute("value")));
-
-        // The dock's Save has not been pressed — nothing persisted yet.
-        Assert.False(_client.SetLocationCalled);
-    }
-
-    [Fact]
-    public void TypedLocation_PersistsOnlyWhenSavePressed()
-    {
-        _client.Profile = MakeProfile(location: null);
-        var body = Render();
-
-        body.Find("input[name=practitioner-city]").Change("Львів");
-        Assert.False(_client.SetLocationCalled);
-
-        // Trigger the dock's save through the client-facing path this body registers on init.
-        body.InvokeAsync(() => _saveInvoker!());
-
-        Assert.True(_client.SetLocationCalled);
-        Assert.Equal("Львів", _client.LastLocation);
     }
 
     // #5129 — the handle field. The four behaviours the canon spec commits to: the field carries the
@@ -231,19 +187,8 @@ public sealed class ProfileBioEditBodyTests : FlowOSTestContext
 
     private Func<Task>? _saveInvoker;
 
-    private IRenderedComponent<ProfileBioEditBody> Render(PlaceSuggestField.ResolvedPlace? resolved = null)
+    private IRenderedComponent<ProfileBioEditBody> Render()
     {
-        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:SuggestionProvider"] = "photon" })
-            .Build());
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        var module = JSInterop.SetupModule("./js/geo-suggest.js");
-        // resolve() lives on the per-instance HANDLE start() returns (#3886). No explicit "start" setup
-        // needed: bUnit's Loose mode auto-answers an unconfigured InvokeAsync<IJSObjectReference> with a
-        // working loose-mode reference (not null), and its own invocations route through this module's
-        // registered Setups below.
-        module.Setup<PlaceSuggestField.ResolvedPlace?>("resolve", _ => true).SetResult(resolved);
-
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, _actorId.ToString()),

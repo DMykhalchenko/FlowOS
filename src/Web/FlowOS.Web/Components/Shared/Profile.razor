@@ -5,8 +5,9 @@
    optional role content below the hero (about text, host halls), the horizontal <Gallery> feed-drum
    (§6a; practitioner & host only — a student carries no gallery), and the role-scoped event list
    (ProfileEventRow). No action row — the profile is identity + a list, not an action surface (#2131).
-   On one's OWN profile the avatar and location are inline-editable (the only edit affordances; structured
-   config lives in settings). Довіра is never rendered here; there are no reviews. *@
+   On one's OWN profile the avatar is inline-editable (the only hero edit affordance; the city and every
+   other structured field edit in settings — #5602: a person's city edits in exactly one place, never
+   on Profile). Довіра is never rendered here; there are no reviews. *@
 
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -79,55 +80,15 @@
         }
 
         @* #2823 — consolidated own-profile editing. A page that provides EditHref (the practitioner
-           profile) folds every per-field edit behind ONE «Edit» button (→ the §4a drum): the city is
-           edited in the drum's «Основне» category, not inline here. #3654 — the city itself is already
-           shown, read-only, on the pf-meta line above (MetaPrimary) for every viewing angle; a second
-           `pf-loc-line` render here duplicated it verbatim right above the Edit button. Pages WITHOUT
-           EditHref (the student profile, which has no edit drum) keep the inline location editor below
-           unchanged — the two paths are mutually exclusive, so no page shows both. *@
+           profile) folds every per-field edit behind ONE «Edit» button (→ the §4a drum). #3654 — the city
+           itself is already shown, read-only, on the pf-meta line above (MetaPrimary) for every viewing
+           angle. #5602 — the student's own former inline location editor (the branch that used to sit
+           here when EditHref was null) is retired outright, not folded into a drum: the city now edits in
+           exactly one place for every role, settings' «Особисті дані» — never on Profile itself, own-mode
+           or not. So this hero has no location-editing affordance of its own any more, for any role. *@
         @if (OwnEditable && EditHref is not null)
         {
             <a class="pf-edit" href="@EditHref">@EffectiveEditLabel</a>
-        }
-        else if (OwnEditable && OnLocationSaved.HasDelegate)
-        {
-            @* #4081 — the same locality-only Places/Photon entry the other two city fields offer
-               (StudioSettingsBody's city row, ProfileBioEditBody's location row), via the shared
-               PlaceSuggestField. It replaces a raw boxed <input>, which broke component-canon §2's
-               line-field law three ways at once (a bordered box instead of a bottom line, no floating
-               label, a Save key under the 44px touch floor) — the whole reason #3886's grep of
-               FlowLineField labels could not see this field at all.
-
-               `oninput` and `onkeydown` go on the INPUT (via PlaceSuggestField's InputAttributes), not on
-               this wrapper, and neither placement is incidental — see that parameter's own comment for the
-               two measured defects. In short: no `change` event fires on Enter outside a <form>, so a draft
-               fed only by `ValueChanged` is stale exactly when Enter reads it; and a wrapper handler also
-               catches keydowns bubbling out of the suggestion menu's option buttons.
-
-               `Value` is bound to `_locationOpenedWith`, NOT to the live draft, and that is what keeps the
-               `oninput` tracking safe: the parameter never changes while typing, so no re-render can reset
-               the box to a lagging value — the exact hazard FlowLineField binds on `change` to avoid. *@
-            @if (_editingLocation)
-            {
-                <div class="pf-loc-edit">
-                    <PlaceSuggestField Label="@EffectiveLocationLabel"
-                                       Name="student-city"
-                                       Value="@_locationOpenedWith"
-                                       ValueChanged="@(v => _locationDraft = v)"
-                                       MaxLength="120"
-                                       oninput="@LocationInputCallback"
-                                       onkeydown="@LocationKeyCallback" />
-                    <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@EffectiveLocationSaveLabel</button>
-                </div>
-            }
-            else if (string.IsNullOrWhiteSpace(Location))
-            {
-                <button type="button" class="pf-loc-add" @onclick="StartEditingLocation">＋ @EffectiveLocationAddLabel</button>
-            }
-            else
-            {
-                <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@EffectiveLocationEditLabel</button>
-            }
         }
     </div>
 
@@ -205,7 +166,6 @@
 
     // Own-mode editing (page-canon §5a: "own profile = editable"). Off for a peer/read-only view.
     [Parameter] public bool OwnEditable { get; set; }
-    [Parameter] public string? Location { get; set; }
 
     /// <summary>Own-mode consolidated edit entry (#2823): when set, the hero shows a single «Edit» button
     /// → the §4a drum and the city read-only, instead of the scattered inline editors. Null keeps the
@@ -230,35 +190,11 @@
 
     /// The browser could not decode the picked file. Same contract as <see cref="OnAvatarTooLarge"/>.
     [Parameter] public EventCallback OnAvatarUnsupported { get; set; }
-    [Parameter] public EventCallback<string> OnLocationSaved { get; set; }
     [Parameter] public string? AvatarEditLabel { get; set; }
-    [Parameter] public string? LocationAddLabel { get; set; }
-    [Parameter] public string? LocationEditLabel { get; set; }
-    /// #4081 — the line-field's floating LABEL, not a placeholder: `LocationPlaceholder` went out with the
-    /// raw `&lt;input&gt;` it fed. `FlowLineField` sets `placeholder=" "` itself (a single space) to drive its
-    /// `:not(:placeholder-shown)` label float, so a caller-supplied placeholder had nowhere left to land.
-    [Parameter] public string? LocationLabel { get; set; }
-    [Parameter] public string? LocationSaveLabel { get; set; }
 
     private string EffectiveEditLabel => EditLabel ?? Localizer["ProfileSocial.EditProfile"];
     private string EffectiveGalleryEditLabel => GalleryEditLabel ?? Localizer["ProfileSocial.EditGallery"];
     private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
-    private string EffectiveLocationAddLabel => LocationAddLabel ?? Localizer["ProfileSocial.AddLocation"];
-    private string EffectiveLocationEditLabel => LocationEditLabel ?? Localizer["ProfileSocial.EditLocation"];
-    private string EffectiveLocationLabel => LocationLabel ?? Localizer["ProfileSocial.LocationLabel"];
-    private string EffectiveLocationSaveLabel => LocationSaveLabel ?? Localizer["ProfileSocial.LocationSave"];
-
-    private bool _editingLocation;
-    private bool _locationBusy;
-
-    // The live text, updated on every keystroke (see the markup's InputAttributes note) — the value Save
-    // and Enter read.
-    private string _locationDraft = string.Empty;
-
-    // What the field was SEEDED with when the editor opened. Deliberately a separate field bound to
-    // PlaceSuggestField's `Value`: binding `Value` to the live draft would re-render the input on every
-    // keystroke, which is precisely the character-dropping FlowLineField's change-binding exists to avoid.
-    private string _locationOpenedWith = string.Empty;
 
     private string Initial => DisplayName.Length > 0
         ? char.ToUpperInvariant(DisplayName[0]).ToString()
@@ -279,47 +215,4 @@
         ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
         Disciplines="@AuraWeights" Practice="@Practice" Size="140" />;
 
-    // These go into PlaceSuggestField's `InputAttributes`, whose value type is `object`. A bare
-    // `@OnLocationKey` there is a METHOD GROUP conversion to object — CS8974 — because Razor only builds
-    // an event binding for an attribute IT owns; a splatted one is an ordinary dictionary entry, so the
-    // method group falls back to its natural delegate type and is boxed.
-    //
-    // That does happen to work at runtime (the renderer treats a delegate-valued splatted attribute as a
-    // handler, and it was measured working in a Debug build) — but it is a warning, and the solution is
-    // built with -warnaserror in RELEASE, so it fails the CI `build` step while a local `dev.ps1 fast`
-    // (Debug) reports success. Which is exactly how it got here: green locally, red on CI.
-    //
-    // An explicit EventCallback states the binding instead of relying on that boxing, and carries the
-    // receiver, so re-render dispatch is correct rather than incidental.
-    private EventCallback<ChangeEventArgs> LocationInputCallback => EventCallback.Factory.Create<ChangeEventArgs>(
-        this, e => _locationDraft = e.Value?.ToString() ?? string.Empty);
-
-    private EventCallback<KeyboardEventArgs> LocationKeyCallback =>
-        EventCallback.Factory.Create<KeyboardEventArgs>(this, OnLocationKey);
-
-    private void StartEditingLocation()
-    {
-        _locationDraft = Location ?? string.Empty;
-        _locationOpenedWith = _locationDraft;
-        _editingLocation = true;
-    }
-
-    private async Task SaveLocationAsync()
-    {
-        var city = _locationDraft.Trim();
-        if (city.Length == 0 || _locationBusy) return;
-        _locationBusy = true;
-        try
-        {
-            await OnLocationSaved.InvokeAsync(city);
-            _editingLocation = false;
-        }
-        finally { _locationBusy = false; }
-    }
-
-    private async Task OnLocationKey(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") await SaveLocationAsync();
-        else if (e.Key == "Escape") _editingLocation = false;
-    }
 }
