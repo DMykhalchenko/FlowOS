@@ -9,9 +9,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Profile
-@using FlowOS.Web.Student
 @inject IProfileHeroClient HeroClient
-@inject IStudentClient StudentClient
 @inject IStudentMembershipClient MembershipClient
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
@@ -72,16 +70,10 @@ else
              MetaSecondary="@_metaSecondary"
              ShowGallery="false"
              OwnEditable="true"
-             Location="@_hero.Location"
-             OnLocationSaved="HandleLocationSavedAsync"
              OnAvatarCropped="HandleAvatarCroppedAsync"
              OnAvatarTooLarge="ShowAvatarTooLarge"
              OnAvatarUnsupported="ShowAvatarUnsupported"
-             AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
-             LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
-             LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
-             LocationLabel="@Localizer["ProfileSocial.LocationLabel"].Value"
-             LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
+             AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value">
         <ListContent>
             @* Membership fact-row (#2903) — moved here when /me/membership folded (now a redirect).
                A membership is a fact, not an event, so it is a Static AssistRow (component-canon §6a),
@@ -198,13 +190,6 @@ else
         _hero = await HeroClient.GetStudentHeroAsync(_actorId.Value, CancellationToken.None);
         if (_hero is not null)
             (_metaPrimary, _metaSecondary) = ProfileMetaFormatter.Build(_hero, ProfileRole.Student, Localizer);
-    }
-
-    private async Task HandleLocationSavedAsync(string city)
-    {
-        if (_actorId is null) return;
-        await StudentClient.SetLocationAsync(_actorId.Value, city, CancellationToken.None);
-        await ReloadHeroAsync();
     }
 
     // #2666 — mirrors the practitioner's handler, including every failure it learned the hard way (#2492):

@@ -9,11 +9,11 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
 | **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
-| **Status** | live — ships **Основне** (handle/slug **#5129** + bio #2773 + city/location **#2823**) + **Соцмережі** (**#5514**) + **Галерея** (#2324) categories |
+| **Status** | live — ships **Основне** (handle/slug **#5129** + bio #2773; city/location **#2823** shipped here too, moved out by **#5602**) + **Соцмережі** (**#5514**) + **Галерея** (#2324) categories |
 
 ## Purpose
 
-`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edits (avatar, location). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships **Основне** (handle/slug **#5129** + bio #2773 + city/location **#2823** — one body: a `FlowLineField` for the public handle, a FlowTextarea for the bio and a suggestion-driven `PlaceSuggestField` for the city (**#3886** — the same Places/Photon mechanism StudioSettingsBody's address row shipped in #3519/#3529, extended to a shared component), all persisted on the dock's Save; blank bio clears it, the city is set/updated when provided, the handle is written only when it actually changed) and **Галерея** (#2324). The rest are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and the **name** half of Основне's name/handle slice still has no editor here (the display name edits in `/practitioner/settings` identity row, #3887) — none are decided here.
+`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edit (avatar). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships **Основне** (handle/slug **#5129** + bio #2773 — one body: a `FlowLineField` for the public handle and a FlowTextarea for the bio, both persisted on the dock's Save; blank bio clears it, the handle is written only when it actually changed) and **Галерея** (#2324). City/location shipped in «Основне» too under #2823, via a suggestion-driven `PlaceSuggestField` (#3886); **#5602 moved it out** to settings' «Особисті дані», for every role — a person's city edits in exactly one place, never on a profile-scoped drum. The rest are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and the **name** half of Основне's name/handle slice still has no editor here (the display name edits in `/practitioner/settings` identity row, #3887) — none are decided here.
 
 ## Entry point
 
@@ -21,7 +21,7 @@ Reached from the **single «Редагувати» button** on `/practitioner/pr
 
 ## Component inventory
 
-`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowLineField` for the **public handle** (#5129) + a `FlowTextarea` for bio + a `PlaceSuggestField` for the city (#3886), dock-Save persists them via `SetSlugAsync` + `SetBioAsync` + `SetLocationAsync`, blank clears bio; #2823) · `ProfileSocialLinksEditBody` (`social` = «Соцмережі», **#5514** — one `FlowLineField` per network in the
+`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowLineField` for the **public handle** (#5129) + a `FlowTextarea` for bio, dock-Save persists them via `SetSlugAsync` + `SetBioAsync`, blank clears bio; #2823 — the city field this body also carried is gone, moved to settings by #5602) · `ProfileSocialLinksEditBody` (`social` = «Соцмережі», **#5514** — one `FlowLineField` per network in the
 canon order Instagram · Telegram · Facebook · TikTok · YouTube · Viber · Сайт, all batched into the same
 dock Save via `SetSocialLinksAsync`; an emptied field clears that network, an unparsable one is refused on
 its own row and the Save is refused as a whole) · `ProfileGalleryEditBody` (`gallery`).
@@ -36,7 +36,8 @@ its own row and the Save is refused as a whole) · `ProfileGalleryEditBody` (`ga
 
 The practitioner's public profile is routed by slug (`../../p/[slug]/spec.md`), and until #5129 that
 slug was derived once from the display name at `PractitionerProfile.Create` with no owner-facing way
-to change it. It is now the **first field of «Основне»**, above city / practice-since / bio:
+to change it. It is now the **first field of «Основне»**, above practice-since / bio (city, the
+field it used to sit above too, moved to settings by #5602):
 the handle is the profile's *address*, and the fields under it are what the address points at —
 hierarchy, not habit.
 
@@ -66,7 +67,7 @@ hierarchy, not habit.
 - **Unchanged handle writes nothing.** Save calls `SetSlugAsync` only when the value actually moved,
   so re-saving «Основне» for a bio edit cannot fail on a uniqueness race against the profile's own
   slug. An **emptied** handle is a change, not a no-op, and is refused before any write at all.
-- **The handle is written LAST of the four fields, on purpose.** Bio, city and practice-since are
+- **The handle is written LAST of the three fields, on purpose.** Bio and practice-since are
   benign and idempotent; this one has a consequence *outside* the app — every existing link to the
   old `/p/{slug}` dies the moment it lands. So it happens only after everything that could still
   fail has succeeded. Written first (the shape this shipped as until review), a later bio rejection

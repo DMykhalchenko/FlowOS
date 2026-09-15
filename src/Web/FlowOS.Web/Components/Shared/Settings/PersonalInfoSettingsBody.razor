@@ -4,7 +4,11 @@
    Безпека because they rendered next to the phone row (which IS the account key). Instant-apply
    line-rows, same row-law as StudioSettingsBody/SecuritySettingsBody (page-canon §5a) — no dock, no
    Save button, each row commits on the change that leaves it. What stayed in Безпека and why:
-   docs/ui/components/SecuritySettingsBody/spec.md. *@
+   docs/ui/components/SecuritySettingsBody/spec.md.
+   City (#5602) — moved here from the two places it used to edit (the student profile hero's inline
+   editor, the practitioner's «Основне» drum category): the profile is where a person is SHOWN,
+   settings is where they are EDITED, for every role. Same instant-apply row law, same
+   PlaceSuggestField/#3886 suggestion mechanism StudioSettingsBody's city row already uses. *@
 
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -41,12 +45,22 @@
                        Value="@_socialMediaLink"
                        OnValueChange="OnSocialMediaLinkChangedAsync" />
     }
+
+    @* #5602 — city, for every role: same instant-apply-per-row law, via the shared PlaceSuggestField
+       (#3886 — locality-only suggestion entry, accelerator not a gate). *@
+    <PlaceSuggestField Label="@Localizer["ProfileSocial.LocationLabel"]"
+                       Name="Location"
+                       Value="@(_location ?? string.Empty)"
+                       ValueChanged="OnLocationChangedAsync" />
 </div>
 
 @code {
     private Guid _userId;
     private string? _displayName;
     private string? _socialMediaLink;
+    private string? _location;
+    private bool _hasPractitionerProfile;
+    private bool _hasStudentProfile;
     private string? _message;
     private bool _isError;
 
@@ -70,6 +84,9 @@
         var practitionerProfile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
         var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
         _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
+        _hasPractitionerProfile = practitionerProfile is not null;
+        _hasStudentProfile = studentProfile is not null;
+        _location = practitionerProfile?.Location ?? studentProfile?.Location;
     }
 
     // #4718 — instant-apply, mirroring StudioSettingsBody's OnField/SaveInfoAsync shape: commit on the
@@ -152,6 +169,46 @@
         }
 
         _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
+        _isError = false;
+    }
+
+    // #5602 — instant-apply, PlaceSuggestField's contract (see that component's spec): ValueChanged
+    // fires on every commit, typed or a suggestion pick, and does not distinguish the two. Written to
+    // whichever facet(s) this actor actually holds (already known from OnInitializedAsync's own fetch —
+    // no exception-based "profile absent" degrade needed, unlike RenameFacetsAsync above, because we
+    // never guess which facets exist).
+    private async Task OnLocationChangedAsync(string value)
+    {
+        var city = value.Trim();
+        _location = city;
+        _message = null;
+
+        if (city.Length == 0) return;
+
+        if (!_hasPractitionerProfile && !_hasStudentProfile)
+        {
+            _message = Localizer["SecuritySettings.Status.LocationNoProfile"].Value;
+            _isError = true;
+            return;
+        }
+
+        var actorId = PlatformActorId.From(_userId);
+        var rejection = await DomainAction.TryAsync(async () =>
+        {
+            if (_hasPractitionerProfile)
+                await PractitionerClient.SetLocationAsync(actorId, city, CancellationToken.None);
+            if (_hasStudentProfile)
+                await StudentClient.SetLocationAsync(actorId, city, CancellationToken.None);
+        });
+
+        if (rejection is not null)
+        {
+            _message = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
+            _isError = true;
+            return;
+        }
+
+        _message = Localizer["SecuritySettings.Status.LocationChanged"].Value;
         _isError = false;
     }
 }

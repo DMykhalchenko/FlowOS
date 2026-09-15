@@ -42,6 +42,20 @@ authenticator. The split line is the owner's own: **authenticators, password, se
 - **Does not carry a header repeating its own name** — the category tab already says «Особисті дані»; the
   field-name label on each row is sufficient (matches `AppearanceSettingsBody`/`PrivacySettingsBody`,
   neither of which re-prints its own category name as an internal section header).
+- **City (#5602)** — a [`PlaceSuggestField`](../PlaceSuggestField/spec.md) (locality-only Places/Photon
+  suggestion entry, #3886's shared mechanism), same instant-apply row law as every other row here:
+  `ValueChanged` fires on commit or a suggestion pick and writes immediately, no dock. Moved here from
+  the two places it used to edit — the student profile hero's inline editor (`/me/profile`) and the
+  practitioner's «Основне» drum category (`/practitioner/profile/edit`) — per the owner's rule: a
+  person's city edits in exactly **one** place, for every role, and the profile itself only ever shows
+  it (`Profile`'s `pf-meta` line reads it, read-only, unchanged). Pre-filled from whichever facet(s) the
+  actor holds (`practitionerProfile?.Location ?? studentProfile?.Location`, same precedence as
+  `_displayName` above) and written to **every** facet the actor holds — unlike the display-name row,
+  which goes through `AccountEndpoints.RenameFacetsAsync`'s exception-based "facet absent" degrade, this
+  row already knows which facet(s) exist from the same `OnInitializedAsync` fetch, so it calls each
+  client directly rather than guessing and catching. A blank commit is a no-op (no clear affordance —
+  neither of the two editors this replaces offered one either); neither facet existing shows
+  `SecuritySettings.Status.LocationNoProfile` rather than a silent no-op, mirroring `NoProfile` above.
 - **No claim-refresh redirect duplicated here.** `SecuritySettingsBody.OnInitializedAsync` redirects
   through `/account/refresh-claims` when the phone-confirmed claim is stale (#5137) — that mechanism stays
   solely there, keyed to phone state this component never reads. The account-key hard gate forces the
@@ -57,10 +71,13 @@ and provider links are literally the sign-in surface. None of it moved. See
 
 ## Composition
 
+- **Composes:** [`PlaceSuggestField`](../PlaceSuggestField/spec.md) (the city row, #5602).
 - **Composed by:** `Practitioner/SettingsPage.razor`, `Student/SettingsPage.razor` (with
   `ShowSocialMediaLink="true"`), `Admin/Settings/SettingsPage.razor` — the same three hosts
   `SecuritySettingsBody` serves, immediately after the `security` category in each page's ring.
-- **Supersedes:** the "Personal info" section of `SecuritySettingsBody` (#3887/#4718/#4789).
+- **Supersedes:** the "Personal info" section of `SecuritySettingsBody` (#3887/#4718/#4789); the city
+  row supersedes `Profile`'s retired inline hero editor and `ProfileBioEditBody`'s «Основне» city field
+  (#5602).
 
 ## Discrepancies / backlog
 

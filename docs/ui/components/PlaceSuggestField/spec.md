@@ -12,13 +12,22 @@
 
 A `FlowLineField` extended with the Places/Photon suggestion mechanism `StudioSettingsBody`'s street-address row shipped in #3519/#3529/#3537: same JS modules (`geo-suggest.js` / `places-autocomplete.js`), same server-side `/geo/suggest` proxy, same `Geo:SuggestionProvider` switch, same "accelerator, never a gate" rule — the field stays a plain line-field that saves whatever text it is given, suggestions or not.
 
-**LOCALITY-ONLY, unlike the street row it was extracted from.** A city/location field has no house-number component to capture, so selecting a suggestion resolves and applies **only** the locality text — never a street, never coordinates. `StudioSettingsBody`'s own street-address row is **not** built on this component: it keeps its own hardened implementation (two-field fill + coordinate capture, `#3519`/`#3583`/`#2708`), because rebuilding working, security-reviewed production code onto a shared abstraction the day the abstraction is introduced is not this task's scope. This component exists for the **two locality-only call sites** that needed the same mechanism without that extra coupling:
+**LOCALITY-ONLY, unlike the street row it was extracted from.** A city/location field has no house-number component to capture, so selecting a suggestion resolves and applies **only** the locality text — never a street, never coordinates. `StudioSettingsBody`'s own street-address row is **not** built on this component: it keeps its own hardened implementation (two-field fill + coordinate capture, `#3519`/`#3583`/`#2708`), because rebuilding working, security-reviewed production code onto a shared abstraction the day the abstraction is introduced is not this task's scope. This component exists for the **two locality-only call sites** that need the same mechanism without that extra coupling:
 
 - `StudioSettingsBody`'s city row (next to the street row, same form — #3886)
-- `ProfileBioEditBody`'s location row (`/practitioner/profile/edit` → Основне — #3886)
-- `Profile`'s drum-less inline hero location editor (`/me/profile`, the student — #4081)
+- `PersonalInfoSettingsBody`'s city row (`/…/settings` → «Особисті дані», every role — #5602)
 
-**The third call site was invisible to #3886's own audit and is worth naming as a lesson.** That task closed on a grep of `FlowLineField` label text for city/location words. The student editor matched nothing, because it was not a `FlowLineField` at all — a raw `<input class="pf-loc-input">`. **A search keyed on the canonical control cannot find the field that never adopted it, which is precisely the field an audit for consistency is looking for.** A location-field sweep must grep for the *concept* (`location`/`city`/`місто`/`локац` across `.razor` markup and label keys) and then check each hit's control, not start from the control.
+**The set of call sites moved twice, and the second move is the reason there is only one now.** #3886
+originally shipped two (`StudioSettingsBody`, `ProfileBioEditBody`'s `/practitioner/profile/edit` →
+Основне row), then #4081 added a third — `Profile`'s drum-less inline hero editor on the student's own
+`/me/profile` — which had been invisible to #3886's own audit (a grep of `FlowLineField` label text
+matched nothing, because that editor was not a `FlowLineField` at all, a raw `<input
+class="pf-loc-input">`; **a search keyed on the canonical control cannot find the field that never
+adopted it**). #5602 then retired both the `ProfileBioEditBody` row and the `Profile` hero editor
+outright and replaced both with the one row above: a person's city edits in exactly one place, for
+every role, never on a profile-scoped surface. Net two call sites, same count as #3886 shipped, but not
+the same two — a location-field sweep still must grep for the *concept*
+(`location`/`city`/`місто`/`локац`) rather than trust this list to be exhaustive on its own.
 
 ## API
 
@@ -27,7 +36,7 @@ A `FlowLineField` extended with the Places/Photon suggestion mechanism `StudioSe
 | `Label` | `string` *(required)* | Passed straight to the inner `FlowLineField`. |
 | `Name` | `string?` | Passed straight to the inner `FlowLineField`. |
 | `Value` | `string` | The field's current text. |
-| `ValueChanged` | `EventCallback<string>` | Fires on **every** commit — typed (on change/blur, matching `FlowLineField`) **and** on a suggestion pick. The component cannot tell the two apart and does not need to: it owns typing + suggestions only, **never a save**. `StudioSettingsBody` auto-saves per row (#2648) from this callback; `ProfileBioEditBody` batches into its contextual dock (§4a) instead. Neither save timing belongs in this component — both call sites drive their own from the same callback. |
+| `ValueChanged` | `EventCallback<string>` | Fires on **every** commit — typed (on change/blur, matching `FlowLineField`) **and** on a suggestion pick. The component cannot tell the two apart and does not need to: it owns typing + suggestions only, **never a save**. Both current call sites auto-save per row from this callback (`StudioSettingsBody` since #2648, `PersonalInfoSettingsBody` since #5602) — the save timing does not belong in this component, each caller drives its own from the same callback. |
 
 | `InputAttributes` | captured unmatched | #4081 — any other attribute is splatted onto the **input element itself** (via `FlowLineField`'s own `AdditionalAttributes`), so a caller can attach `maxlength`, `oninput`, `onkeydown`, `autocomplete`… to the real control rather than to a wrapper. |
 
@@ -50,8 +59,8 @@ Both halves were live defects on the student profile before this parameter exist
 
 ## Placement
 
-No independent placement of its own — it renders wherever a caller drops it, in place of a plain `FlowLineField`, inside whatever layout (settings row, form line) that surface already uses. See `StudioSettingsBody/spec.md`, `../../pages/practitioner/profile/edit/spec.md` and `../Profile/spec.md` for the three call sites' own layout context.
+No independent placement of its own — it renders wherever a caller drops it, in place of a plain `FlowLineField`, inside whatever layout (settings row, form line) that surface already uses. See `StudioSettingsBody/spec.md` and `PersonalInfoSettingsBody/spec.md` for the two call sites' own layout context.
 
 **Escape does not close the menu** — the only dismiss path is a `.psf-backdrop` click, at all three call sites. On `Profile` that means Escape (the conventional close-the-menu key) reaches the caller and cancels the whole editor, discarding the typed text along with the menu. Noted rather than fixed in #4081: the fix belongs here, once, for every call site — not in one caller.
 
-**One thing a caller outside a form must supply: a stacking floor.** `.psf-menu` is `position: absolute; z-index: 5` — but `z-index` only ranks against siblings *inside the nearest stacking context*, so the number is worth nothing if the caller's own wrapper is itself z-indexed low. The `Profile` hero is exactly that case (`.pf-loc-edit` sat at `z-index: 1`, the same as the `.pf-bio` block below it, which paints later in DOM order and would therefore cover the open menu); `Profile.razor.css` raises the wrapper and carries the reason at the CSS site. A caller dropping this into a plain form row needs none of this.
+**One thing a caller outside a form must supply: a stacking floor.** `.psf-menu` is `position: absolute; z-index: 5` — but `z-index` only ranks against siblings *inside the nearest stacking context*, so the number is worth nothing if the caller's own wrapper is itself z-indexed low. *(Historical case, retired with the call site: the `Profile` hero's own inline editor had exactly this problem — `.pf-loc-edit` sat at `z-index: 1`, tied with the `.pf-bio` block below it, which would paint over an open menu — and `Profile.razor.css` carried a dedicated fix at the CSS site. #5602 removed that editor along with the fix; noted here as the reason a future caller dropping this into anything but a plain settings/form row should re-check this, not because it applies to either current call site.)*

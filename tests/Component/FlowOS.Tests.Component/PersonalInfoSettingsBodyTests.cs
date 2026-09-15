@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Seeding;
@@ -142,27 +143,118 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5602 — the city row: instant-apply, pre-filled from whichever facet's profile carries a Location,
+    // written to that facet's client on commit.
+    [Fact]
+    public void CityRow_RendersThePractitionerProfilesStoredLocation()
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "slug", "Active", [], [], "Kyiv", null, DateTimeOffset.UtcNow),
+        };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Equal("Kyiv", cut.Find("input[name='Location']").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void ChangingCity_CommitsInline_ThroughPractitionerClient()
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow),
+        };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='Location']")));
+
+        cut.Find("input[name='Location']").Change("Львів");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Львів", spyPractitioner.LastLocation);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    // Neither facet exists (NullPractitionerClient/NullStudentClient both answer no profile): the row
+    // still renders — same posture as the display-name row — but a commit reports the same "no profile
+    // yet" degrade, not a silent no-op and not a write to nothing.
+    [Fact]
+    public void ChangingCity_WithNeitherFacet_ShowsNoProfileMessage_NeverCallsAClient()
+    {
+        var spyPractitioner = new SpyPractitionerClient();
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='Location']")));
+
+        cut.Find("input[name='Location']").Change("Львів");
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Null(spyPractitioner.LastLocation);
+    }
+
+    // A blank commit is a no-op — neither of the two editors this row replaced offered a way to clear
+    // the city either, and the domain write path takes a non-nullable string.
+    [Fact]
+    public void BlankCity_IsANoOp_NeverCallsTheClient()
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "slug", "Active", [], [], "Kyiv", null, DateTimeOffset.UtcNow),
+        };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Equal("Kyiv", cut.Find("input[name='Location']").GetAttribute("value")));
+
+        cut.Find("input[name='Location']").Change("   ");
+
+        Assert.Null(spyPractitioner.LastLocation);
+    }
+
     private void WireUp(
         FlowOSUser? user,
         IPractitionerClient? practitionerClient = null,
-        IUserStore<FlowOSUser>? userStore = null)
+        IUserStore<FlowOSUser>? userStore = null,
+        IStudentClient? studentClient = null)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, userStore ?? new NullUserStore()));
         Services.AddSingleton<IPractitionerClient>(practitionerClient ?? new NullPractitionerClient());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddSingleton<IStudentClient>(studentClient ?? new NullStudentClient());
+
+        // #5602 — the city row is a PlaceSuggestField, which imports its JS module unconditionally on
+        // first render (Photon is the always-on default, same reasoning as ProfileBioEditBodyTests):
+        // every test in this class renders PersonalInfoSettingsBody, so every test needs this, not just
+        // the city-specific ones below.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./js/geo-suggest.js")
+            .Setup<PlaceSuggestField.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(null);
     }
 
     // #4718 — records the value SetDisplayNameAsync was called with, so a test can assert the instant-apply
     // row actually reached the client rather than only checking the input's own value.
+    // #5602 — extended with a settable `Profile` (so `_hasPractitionerProfile` reads true and the city row
+    // can be exercised) and the same call-recording for SetLocationAsync.
     private sealed class SpyPractitionerClient : IPractitionerClient
     {
         public string? LastDisplayName { get; private set; }
+        public PractitionerProfileDto? Profile { get; set; }
+        public string? LastLocation { get; private set; }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<PractitionerProfileDto?>(null);
+            => Task.FromResult(Profile);
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
         {
             LastDisplayName = displayName;
@@ -180,7 +272,11 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         public Task<PractitionerProfileDto> RemoveDisciplineAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+        {
+            LastLocation = city;
+            return Task.FromResult(Profile!);
+        }
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken cancellationToken) => throw new NotSupportedException();
