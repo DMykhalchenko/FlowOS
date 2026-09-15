@@ -52,6 +52,7 @@
                                          SignOutLabel="@Localizer["Header.SignOut"]"
                                          HeldFacets="_facets"
                                          ActivatableFacets="_activatable"
+                                         PlatformLinks="_platformLinks"
                                          ActiveFacetValue="_activeFacet" />
                     </Authorized>
                 </AuthorizeView>
@@ -96,6 +97,9 @@
 
     private List<FacetOption> _facets = [];
     private List<FacetActivation> _activatable = [];
+    // #5612 — the /platform/* routes, resolved once per circuit alongside _facets/_activatable below;
+    // empty for every account BuildFacetsAsync does not resolve as PlatformAdmin.
+    private List<PlatformLink> _platformLinks = [];
     private AppFacet _activeFacet;
 
     // #5137 — the settings route this circuit is held on, or null when no key gate is active.
@@ -390,6 +394,7 @@
     {
         var isTeacher = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
         var isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
+        var isPlatformAdmin = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.PlatformAdmin);
 
         var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
         if (isTeacher)
@@ -410,6 +415,19 @@
         if (!isHost)
             activatable.Add(new(AppFacet.Host, Localizer["Facet.Activate.Host"], IsPost: false, "/onboarding/host"));
         _activatable = activatable;
+
+        // #5612 — the /platform/* routes: legal documents, privacy requests, subscriptions, conversion
+        // leads. PlatformAdmin is authorization, not a facet (DEC-075), so this is a straight boolean
+        // gate rather than a held/activatable split like the facets above — there is no "not yet, but
+        // could activate" state for it.
+        _platformLinks = isPlatformAdmin
+            ? [
+                new("/platform/legal", Localizer["Nav.Platform.Legal"], "content"),
+                new("/platform/privacy-requests", Localizer["Nav.Platform.PrivacyRequests"], "lock"),
+                new("/platform/subscriptions", Localizer["Nav.Platform.Subscriptions"], "membership"),
+                new("/platform/conversion-leads", Localizer["Nav.Platform.ConversionLeads"], "person_add"),
+              ]
+            : [];
 
         if (ActiveFacet.Active is { } live)
         {
