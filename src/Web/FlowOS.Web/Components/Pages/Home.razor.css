@@ -240,6 +240,18 @@ p { margin: 0; }
     line-height: 1.25;
     margin-bottom: 14px;
 }
+/* #5616 — the essence word says WHICH stance the column is; this line says what FlowOS does for
+   it, in the owner's «FlowOS допомагає …» framing, so the section heading and each column's first
+   line form one sentence. Sits between the essence and the capability list, at the list's own
+   size, so it reads as a lead-in rather than as a ninth bullet. --sumi-2, not --sumi-3: #3393
+   measured --sumi-3 at 2.96:1 on --paper and moved every body-text use off it. This line is told
+   apart from the bullets by position and by carrying no dot, never by being fainter. */
+.lp-rlead {
+    font-size: var(--text-md);
+    color: var(--sumi-2);
+    line-height: 1.5;
+    margin: -8px 0 12px;
+}
 .lp-rl {
     list-style: none;
     margin: 0;
