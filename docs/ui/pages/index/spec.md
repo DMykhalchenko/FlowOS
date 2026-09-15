@@ -140,6 +140,57 @@ needed.
 
 ---
 
+## Footer — company social accounts, and the marks that are NOT there (#5617)
+
+The owner asked for two additions: the marks of Monobank, Hetzner and Cloudflare, and links to the
+company's own LinkedIn / Facebook / Instagram.
+
+### Social accounts — shipped, from configuration
+
+They live in the **Контакти** cluster, because that cluster is what a visitor scans when they want a
+human and these are another way to reach one. Each is rendered from `Public:Social`
+(`PublicSocialLinksOptions`), never from literal markup — **#5194's rule**, which removed the literal
+string "LiqPay" from this same footer because a hardcoded provider name becomes a false claim the
+moment the provider changes. It changed within the month. An account can be renamed, moved or closed,
+and a dead link in a footer is exactly the kind of thing nobody notices, because nobody clicks their
+own footer.
+
+**An unconfigured account renders nothing** — not a placeholder, not a "soon" tag. #4911 demoted this
+footer's two dead links from `<a>` to non-interactive `<span>`, and #5096 deleted them outright, on the
+reasoning that inside a **labelled cluster of destinations** a non-destination is worse than a 404: the
+label promises its members are places you can go. A value that is not an absolute http(s) URL is
+dropped for a sharper reason — a relative `href` resolves against our own host, producing a footer link
+to a FlowOS page that does not exist.
+
+### Infrastructure marks — deliberately not added, and this is the record so it is not re-asked
+
+**Owner ruling, 2026-09-15: not important enough to pursue.** Asked whether rights were needed, he
+answered that if so it is «не принципіально». So the Hetzner and Cloudflare marks are not added. What
+was measured before that ruling, kept here because the question recurs:
+
+- **Cloudflare's trademark policy requires written permission for its logo**, with one narrow exception
+  — its own *web badges* ("protected and accelerated by Cloudflare"), used unaltered, from its press
+  kit. That exception is exactly the footer case, so this one WAS available without asking. It is still
+  not added, per the ruling.
+- **Hetzner publishes no permissive policy**, so the default applies: permission needed.
+- **A brand's NAME in word form is ordinary nominative use** and needs nobody's approval. That is why
+  the social links above are text (`LinkedIn`, `Facebook`, `Instagram`) rather than icons — the same
+  legal line, applied consistently, not a visual preference.
+
+### The acquirer mark is a different case, and it is currently rendering nothing
+
+`lp-footer-marks` is **not** decoration: #5021 added it because the acquirer *requires* its mark on any
+site processing payments through it. #5194 then made the row read the CONFIGURED acquirer
+(`PlatformBilling:Provider`) rather than always showing LiqPay.
+
+**Measured 2026-09-15: production's acquirer is Monobank, no Monobank mark asset exists, and the row
+therefore renders empty.** That is #5194 working as designed — better an absent mark than a false claim
+that we process through LiqPay — but it means the obligation #5021 exists to satisfy is currently
+unmet for the acquirer actually in use. Whether Monobank imposes the same requirement is a question for
+the owner and the merchant agreement, not a code decision, so it is raised rather than guessed.
+
+---
+
 ## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections; copy superseded by #4002 above
 
 The blueprint under *FlowOS Landing Page & Public Website Blueprint* below is a **pre-launch,
