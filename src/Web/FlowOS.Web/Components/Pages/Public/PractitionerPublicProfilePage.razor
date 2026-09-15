@@ -69,6 +69,14 @@ else
 {
     <div class="pub-shell @(_sessions.Count > 0 ? "pub-shell--has-cta" : null)" data-track-event="@(_interactive ? "view_storefront" : null)">
 
+        @* #5690 — a named-destination link back to the directory (page-canon §3): LandingLayout's
+           sticky «Викладачі» nav item is global site navigation, not a contextual toward-parent
+           affordance on this page itself, which is the gap #5596 closed for /practitioner/venues and
+           left open here. Same class-of-thing as PublicContentPage's pub-content-eyebrow /
+           VenuesPage's ven-eyebrow: a standalone leading link, not folded into the pub-plate action
+           toolbar below. *@
+        <a class="pub-eyebrow" href="/practitioners">← @Localizer["Directory.Title"]</a>
+
         @* Hero — nebula aura + nebula avatar, centred *@
         <div class="pub-hero">
             <div class="pub-nebula" @attributes="@_nebulaAttrs" aria-hidden="true"></div>
