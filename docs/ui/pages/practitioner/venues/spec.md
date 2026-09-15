@@ -39,6 +39,25 @@ established (`← @Page.TenantName`, #3720) for exactly this purpose: the arrow 
 makes the row read as a link rather than a static label, the name is what makes it correct navigation
 rather than a bare back-arrow.
 
+**Not the navdock (#5596, in reply to the issue's own DoD wording).** The issue asked for the back
+affordance "placed per the navdock canon", citing #3353's contextual «Назад» on `EventDetail`'s
+`ShellDockState` dock. That idiom is for a surface **drilled into** from a list the dock can spring
+back to (a feed item opened as a detail, e.g.) — this route is a standalone destination reached from
+the Settings ring or a bookmark/deep-link, not a state a dock is already tracking, so there is no
+`ShellDockState` for a "← Налаштування" key to close back into. The eyebrow — a static, always-present
+link rather than a dock key that only exists while something is open — is component-canon §6b's other
+named shape, and the right one here.
+
+**Facet-gated destination (#5596 review — flowos-devops).** `VenuesPage` is reachable by BOTH facets
+(`PractitionerOrHost`, the `Practitioner/_Imports.razor` folder default — a space is authored by a
+studio host or by a teacher hosting their own place, per *Purpose* above), but `/admin/settings` is
+`StudioStaff` (Host-only, `FlowOSAuthorizationPolicies.cs`). Pointing every viewer at it regardless of
+active facet lands a Teacher-facet viewer on a 403 — the escape hatch itself becomes the dead end. The
+eyebrow's `href` therefore follows `ActiveFacetRoles.IsActiveAsync(user, AppFacet.Host)`: `/admin/settings?active=spaces`
+when the Host facet is active, `/practitioner/settings` (the Teacher-facing settings hub — no
+«Простори» category of its own yet, since teacher-authored spaces are still the unbuilt half of #2498)
+otherwise. Same visible copy, same leading-arrow shape, in both cases.
+
 **Header contents, and why each is there (#5509, +eyebrow #5596):**
 
 | Element | Role | Why it's in the header |

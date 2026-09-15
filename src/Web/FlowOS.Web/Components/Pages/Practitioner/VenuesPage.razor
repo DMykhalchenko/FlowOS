@@ -1,11 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues"
+@implements IDisposable
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
+@inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -16,8 +18,13 @@
        no way back at all: on a phone the browser back gesture was the only escape from a deep link.
        Page-canon §3 forbids a bare "← Назад" — navigation must move toward a NAMED destination — so
        this names the actual parent (the Settings ring's «Простори» entry point), the same
-       leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720). *@
-    <a class="ven-eyebrow" href="/admin/settings?active=spaces">← @Localizer["Settings.Title"]</a>
+       leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720).
+       This route is reachable by BOTH facets (PractitionerOrHost, folder default) — a space is
+       authored by a studio host or by a teacher hosting their own place (spec.md "Purpose") — but
+       `/admin/settings` is `StudioStaff` (Host-only). Pointing every viewer at it regardless of facet
+       would land a Teacher-active visitor on a 403: a locked door is a worse dead end than none.
+       So the eyebrow's destination follows the ACTIVE facet, not mere page reachability. *@
+    <a class="ven-eyebrow" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
     <header class="ven-hero">
         <div class="ven-hero-txt">
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
@@ -223,6 +230,8 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Guid? _tenantId;
+    private bool _isHost;
+    private string _settingsHref = "/practitioner/settings";
     private readonly List<HallView> _halls = [];
     private bool _loading = true;
     private bool _busy;
@@ -244,6 +253,8 @@
     // Delete
     private HallView? _deleteHall;
 
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
     protected override async Task OnInitializedAsync()
     {
         await ResolveIdentityAsync();
@@ -256,7 +267,22 @@
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+
+        // #5596 — MainLayout restores the stored facet asynchronously (#2583), so this can run before
+        // Active is resolved. IsActiveAsync answers false while unresolved, which is the safe default
+        // here: the Teacher-facing settings href, never the Host-only one. See OnFacetChanged below for
+        // the same reasoning EventDetail/CalendarPage/PractitionerProfilePage carry (#3129).
+        _isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        _settingsHref = _isHost ? "/admin/settings?active=spaces" : "/practitioner/settings";
     }
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveIdentityAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     private async Task LoadAsync()
     {
