@@ -59,19 +59,36 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
     // fact, and the second fact's insert collides on `ix_tenants_slug` with the first fact's row. Cache
     // the seed+fetch as a Lazy<Task> keyed by the shared world instance so it runs exactly once per class
     // run, however many facts share it; ConditionalWeakTable lets each world's entry go with it.
-    private static readonly ConditionalWeakTable<ScenarioWorld, Lazy<Task<IReadOnlyList<string>>>> SitemapByWorld = new();
+    // Caches the raw DOCUMENT rather than the parsed <loc> list: since #5635 a URL carries a lastmod
+    // as well as an address, and a cache of addresses cannot answer a question about dates.
+    private static readonly ConditionalWeakTable<ScenarioWorld, Lazy<Task<string>>> SitemapByWorld = new();
 
+    private static readonly XNamespace SitemapNs = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+    private string _document = string.Empty;
     private IReadOnlyList<string> _locations = [];
 
     public async Task InitializeAsync()
-        => _locations = await SitemapByWorld.GetValue(
+    {
+        _document = await SitemapByWorld.GetValue(
             world,
-            w => new Lazy<Task<IReadOnlyList<string>>>(
+            w => new Lazy<Task<string>>(
                 () => SeedAndFetchAsync(w), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+        _locations = Urls().Select(url => url.Element(SitemapNs + "loc")!.Value).ToList();
+    }
+
+    private IEnumerable<XElement> Urls() =>
+        XDocument.Parse(_document).Root!.Elements(SitemapNs + "url");
+
+    /// <summary>The <c>lastmod</c> of one advertised URL, or null when it carries none.</summary>
+    private string? LastModifiedOf(string loc) =>
+        Urls().Single(url => url.Element(SitemapNs + "loc")!.Value == loc)
+              .Element(SitemapNs + "lastmod")?.Value;
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static async Task<IReadOnlyList<string>> SeedAndFetchAsync(ScenarioWorld world)
+    private static async Task<string> SeedAndFetchAsync(ScenarioWorld world)
     {
         await SeedAsync(world);
 
@@ -85,12 +102,11 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var xml = await response.Content.ReadAsStringAsync();
-        XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
-        return XDocument.Parse(xml)
-            .Root!
-            .Elements(ns + "url")
-            .Select(url => url.Element(ns + "loc")!.Value)
-            .ToList();
+
+        // Parsed here purely to fail loudly on a malformed document at fetch time rather than inside
+        // whichever test happens to read it first.
+        _ = XDocument.Parse(xml);
+        return xml;
     }
 
     /// <summary>
@@ -139,6 +155,37 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.Contains($"{BaseUrl}/refund-policy", _locations);
         Assert.Contains($"{BaseUrl}/pricing", _locations);
         Assert.Contains($"{BaseUrl}/contacts", _locations);
+
+        // #5635 — these three answered 200 in production while absent from the sitemap, and this test
+        // asserted "the static public pages" without them, so it was green the whole time. A list that
+        // names its members can only assert what its author remembered; SitemapCoverageGuardTests is the
+        // half that reads the routing table instead, and it is what stops the next one going missing.
+        Assert.Contains($"{BaseUrl}/bring-flowos", _locations);
+        Assert.Contains($"{BaseUrl}/feedback", _locations);
+        Assert.Contains($"{BaseUrl}/data-deletion", _locations);
+    }
+
+    /// <summary>
+    /// #5635 — <c>lastmod</c> where the content carries a real modification time, and nowhere else.
+    /// </summary>
+    /// <remarks>
+    /// Both halves matter. A crawler that is told every URL changed at fetch time learns to ignore the
+    /// field on this site, so the absence on undatable URLs is the load-bearing assertion, not the
+    /// presence on datable ones.
+    /// </remarks>
+    [Fact]
+    public void Dates_only_the_urls_whose_content_carries_a_modification_time()
+    {
+        Assert.NotNull(LastModifiedOf($"{BaseUrl}/pages/syntez/pro-prostir"));
+        Assert.Null(LastModifiedOf($"{BaseUrl}/practitioners"));
+        Assert.Null(LastModifiedOf($"{BaseUrl}/s/syntez"));
+    }
+
+    [Fact]
+    public void Emits_neither_changefreq_nor_priority()
+    {
+        Assert.DoesNotContain("changefreq", _document, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("priority", _document, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

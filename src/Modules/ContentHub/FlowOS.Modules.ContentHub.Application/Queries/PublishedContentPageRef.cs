@@ -9,4 +9,4 @@ namespace FlowOS.Modules.ContentHub.Application.Queries;
 /// every published page on the platform, and loading whole aggregates (with their blocks) to read two
 /// strings would make the cost of the read grow with the size of the content rather than its count.
 /// </summary>
-public sealed record PublishedContentPageRef(TenantId TenantId, string Slug);
+public sealed record PublishedContentPageRef(TenantId TenantId, string Slug, DateTimeOffset UpdatedAt);
