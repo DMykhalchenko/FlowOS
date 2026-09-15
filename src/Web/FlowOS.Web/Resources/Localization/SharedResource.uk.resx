@@ -175,6 +175,18 @@
   <data name="Nav.Feedback" xml:space="preserve">
     <value>Зворотній зв'язок</value>
   </data>
+  <data name="Nav.Platform.Legal" xml:space="preserve">
+    <value>Юридичні документи</value>
+  </data>
+  <data name="Nav.Platform.PrivacyRequests" xml:space="preserve">
+    <value>Запити на приватність</value>
+  </data>
+  <data name="Nav.Platform.Subscriptions" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="Nav.Platform.ConversionLeads" xml:space="preserve">
+    <value>Ліди</value>
+  </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>

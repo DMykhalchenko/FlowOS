@@ -221,12 +221,21 @@ Surfaces that administer the **platform**, not a studio. `PlatformAdmin` is auth
 (DEC-075) — there is no ring to project these into, which is why they are dedicated routes and not feed
 cells (`pages/platform/legal/spec.md` → *Why this is not a feed cell*).
 
+**Nav entry point (#5612).** All four routes below were reachable only by typing the URL until #5612:
+`FlowDock` is guarded to exactly three keys (`NavDockThreeKeysGuardTests`, page-canon §1) and, per the
+line above, there is no feed ring to project into either — so the entry point is a conditional group in
+`FlowAccountMenu` (`docs/ui/components/FlowAccountMenu/spec.md` § *#5612*), resolved by `MainLayout` from
+the same `AuthorizationPolicies.PlatformAdmin` check each page already does in-page, and empty for every
+other account. This closes the platform-admin slice of the row below (`page-canon.md`'s permission &
+visibility section, still not written for the general case).
+
 | Route | Page | Kind | Auth |
 |---|---|---|---|
 | `/platform/legal` | `Platform/Legal/LegalDocumentsPage.razor` | `admin-op` | auth + **platform-admin** gate rendered in-page (`IClientPermissionCheck` → `AuthorizationPolicies.PlatformAdmin`), not a route attribute — see the spec's *permission-denied* state and the note below |
 | `/platform/legal/{Id:guid}` | `Platform/Legal/LegalDocumentEditorPage.razor` | `drill-in` | as above |
 | `/platform/privacy-requests` | `Platform/Privacy/PrivacyRequestsPage.razor` | `admin-op` | as above — the operator queue for GDPR export/deletion requests (#3860). A request concerns a whole account, which spans studios, so a studio `Host` must never see it |
 | `/platform/subscriptions` | `Platform/Billing/SubscriptionsPage.razor` | `admin-op` | as above — the subscription ledger and the only caller of `GrantSubscriptionDiscountHandler` (#4571). A `Host` who could comp their own studio's subscription is the authorization twin of a missing `TenantId` |
+| `/platform/conversion-leads` | `Platform/Conversion/ConversionLeadsPage.razor` | `admin-op` | as above — the operator queue for public-visitor conversion leads (`pages/platform/conversion-leads/spec.md`); missing from this table until #5612 |
 
 **Why the gate is in-page here.** A route-level `[Authorize(Policy = …)]` falls through
 `Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which sends an authenticated-but-unauthorized

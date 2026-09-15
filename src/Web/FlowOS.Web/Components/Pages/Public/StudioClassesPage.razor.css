@@ -792,6 +792,10 @@
             font-weight: 600;
             color: var(--sumi, #2a2620);
             line-height: 1.25;
+            /* #5592 — a title with no break point (a long compound word, common in Ukrainian) has no
+               wrap opportunity in a 1/7-width column and renders past the row edge; `anywhere` is the
+               same fix `.ins-name`/`DisciplineMultiSelect` already apply to narrow-column text. */
+            overflow-wrap: anywhere;
         }
 
         /* the shared capacity chip sits under the week row title; the book button shrinks to fit a column */
@@ -799,7 +803,9 @@
         .cls-week-row .cls-price { font-size: 11px; }
         .cls-week-row .cls-book-btn { margin-top: 4px; padding: 3px 10px; font-size: 11px; align-self: flex-start; }
 
-        /* ── Month: §5 day-cell density grid (rounded cells, fixed day number, per-day count) ── */
+        /* ── Month: §5 day-cell density grid (rounded cells, fixed day number, stacked per-event lines
+           coloured by capacity state, +N overflow — #5592, same grid law FlowCalendar's admin month
+           view already implements) ── */
         .cls-month-dow {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
@@ -879,12 +885,39 @@
             justify-content: center;
         }
 
-        .cls-month-density {
+        /* #5592 — one thin line per event (up to MonthMaxLines), stacked, aria-hidden (the button's own
+           aria-label already carries the count via StudioClasses.MonthDayCount). Coloured by the same
+           capacity-state precedence Capacity() renders as text on the agenda/week rows, so a cell full
+           of «Full · join waitlist» classes and a cell full of open ones no longer read the same. */
+        .cls-month-lines {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 2px;
+            width: 100%;
+        }
+
+        .cls-month-line {
+            height: 2px;
+            border-radius: 2px;
+        }
+
+        .cls-month-line--open { background: var(--take, #5e7a3f); }
+        .cls-month-line--urgent { background: var(--ouchre-ink, #b8923c); }
+
+        /* Full/started/cancelled share the same muted tone the text states already use
+           (.cls-spots--full/.cls-spots--cancelled) — --sumi-3, not --sumi-4 (#3438 AA fix). */
+        .cls-month-line--full,
+        .cls-month-line--closed,
+        .cls-month-line--cancelled { background: var(--sumi-3, #6a6153); }
+
+        .cls-month-line--cancelled { opacity: .6; }
+
+        .cls-month-more {
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-            font-size: 11px;
-            font-weight: 600;
-            /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
-            color: var(--take-ink, #4b6132);
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--sumi-3, #6a6153);
         }
 
         .cls-month-panel {
