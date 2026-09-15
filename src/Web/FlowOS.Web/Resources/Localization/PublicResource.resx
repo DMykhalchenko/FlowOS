@@ -3953,7 +3953,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>This device only · added {0}</value>
   </data>
   <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>find someone worth learning from — and not lose it in a chat thread.</value>
+    <value>Find someone worth learning from — and not lose it in a chat thread.</value>
   </data>
   <data name="Home.B3Role1Point5" xml:space="preserve">
     <value>A queue for a full class — when a seat frees up, you hear first</value>
@@ -3968,7 +3968,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>What you say after a class stays private. No stars, no reviews</value>
   </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>run your classes, find a room, and build your own name.</value>
+    <value>Run your classes, find a room, and build your own name.</value>
   </data>
   <data name="Home.B3Role2Point5" xml:space="preserve">
     <value>Two-way Google Calendar, and one calendar link for your students</value>
@@ -3983,7 +3983,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Money at the class — cash or a PrivatBank terminal, free</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>fill the timetable without paying for it in honesty.</value>
+    <value>Fill the timetable without paying for it in honesty.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
     <value>Memberships; visits deduct themselves when the class closes</value>

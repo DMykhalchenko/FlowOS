@@ -3953,7 +3953,7 @@
     <value>Лише цей пристрій · додано {0}</value>
   </data>
   <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>знайти, у кого вчитися, і не загубити це в переписці.</value>
+    <value>Знайти, у кого вчитися, і не загубити це в переписці.</value>
   </data>
   <data name="Home.B3Role1Point5" xml:space="preserve">
     <value>Черга на заповнене заняття — звільниться місце, дізнаєшся першим</value>
@@ -3968,7 +3968,7 @@
     <value>Довіра після заняття — приватна. Ніяких зірочок і відгуків</value>
   </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>вести заняття, знайти зал і будувати своє ім'я.</value>
+    <value>Вести заняття, знайти зал і будувати своє ім'я.</value>
   </data>
   <data name="Home.B3Role2Point5" xml:space="preserve">
     <value>Двосторонній Google Calendar і один календарний лінк для учнів</value>
@@ -3983,7 +3983,7 @@
     <value>Гроші на місці — готівка або термінал ПриватБанку, безкоштовно</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>заповнити розклад і не платити за це чесністю.</value>
+    <value>Заповнити розклад і не платити за це чесністю.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
     <value>Абонементи; відвідування списуються при закритті заняття</value>

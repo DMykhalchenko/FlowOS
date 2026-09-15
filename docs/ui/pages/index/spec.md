@@ -89,12 +89,18 @@ client base — the four words by which a studio owner recognises this category 
    steps → FAQ → final CTA. This is the order seven of the eight surveyed pages converge on, and it
    is the one the owner's own complaint asks for: a visitor who cannot yet recognise the product
    has no reason to read its philosophy.
-3. **Each role column gains a lead sentence in the owner's «FlowOS допомагає» framing and six to
-   eight concrete capabilities** drawn from the inventory, replacing the three-to-four-word noun
+3. **Each role column gains a lead sentence in the owner's «FlowOS допомагає» framing and eight
+   concrete capabilities** drawn from the inventory, replacing the three-to-four-word noun
    phrases. Social-network integrations are placed in the role block they belong to rather than
    listed centrally, per the owner's instruction: sign-in providers with the student, the Telegram
    announcement group and two-way Google Calendar with the teacher, Facebook-Page and Instagram
    replies with the studio.
+
+   **The lead is a whole sentence, not a continuation of the heading.** It was drafted lowercase so
+   that «FlowOS допомагає» + «знайти, у кого вчитися…» read as one sentence — but the essence word
+   («Цікавість») sits between them, and on the rendered page the lead reads as a fragment with no
+   antecedent. Measured at 1440 before the fix. Each lead now stands on its own and the heading
+   frames all three rather than grammatically owning one.
 4. **The absence of advertising and of inflated ratings is stated, and stated student-side.** The
    survey's sharpest finding: none of the eight makes any claim about honest ranking. The two that
    come closest — alteg.io («застосунок, а не маркетплейс», «Ваша виручка залишається вашою») and
