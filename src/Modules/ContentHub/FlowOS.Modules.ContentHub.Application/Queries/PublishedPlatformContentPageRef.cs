@@ -13,4 +13,4 @@ namespace FlowOS.Modules.ContentHub.Application.Queries;
 /// cannot resolve the actor id to a slug has no URL to emit, which is the correct outcome rather than a
 /// guessed one.
 /// </remarks>
-public sealed record PublishedPlatformContentPageRef(PlatformActorId ActorId, string Slug);
+public sealed record PublishedPlatformContentPageRef(PlatformActorId ActorId, string Slug, DateTimeOffset UpdatedAt);

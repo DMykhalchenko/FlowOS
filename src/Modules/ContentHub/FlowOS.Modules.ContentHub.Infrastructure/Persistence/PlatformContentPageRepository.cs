@@ -32,13 +32,13 @@ public sealed class PlatformContentPageRepository : IPlatformContentPageReposito
         // ContentPageRepository and the #3658 note in SitemapEndpoints for what happens otherwise.
         var rows = await _db.PlatformContentPages
             .Where(p => p.Status == ContentPageStatus.Published)
-            .Select(p => new { p.ActorId, p.Slug })
+            .Select(p => new { p.ActorId, p.Slug, p.UpdatedAt })
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
         return rows
             .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
-            .Select(row => new PublishedPlatformContentPageRef(row.ActorId, row.Slug.Value))
+            .Select(row => new PublishedPlatformContentPageRef(row.ActorId, row.Slug.Value, row.UpdatedAt))
             .ToList();
     }
 
