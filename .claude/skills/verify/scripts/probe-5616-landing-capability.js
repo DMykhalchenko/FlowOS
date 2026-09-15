@@ -13,7 +13,7 @@
 // Usage: node probe-5616-landing-capability.js <wsPort> <baseUrl> <outDir> <W>x<H> <light|dark>
 const fs = require('fs');
 const path = require('path');
-const { connect, setup, setTheme, nav, sleep, evaluate, setDeviceMetrics, clickSelector } = require('./_cdp');
+const { connect, setup, setTheme, nav, sleep, evaluate, setDeviceMetrics } = require('./_cdp');
 
 const [port, base, outDir, vp, theme] = process.argv.slice(2);
 const [W, H] = vp.split('x').map(Number);
