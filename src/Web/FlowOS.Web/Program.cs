@@ -474,6 +474,12 @@ builder.Services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowO
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
 
+// #5617 — FlowOS's own social accounts, linked from the public footer. Bound unconditionally; an unset
+// or malformed URL is dropped by the options type itself, so the footer simply carries fewer links
+// rather than needing a registration that differs per stand.
+builder.Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(
+    builder.Configuration.GetSection(FlowOS.Web.Platform.PublicSocialLinksOptions.SectionName));
+
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.

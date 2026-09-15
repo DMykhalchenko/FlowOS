@@ -9,6 +9,8 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IOptions<PlatformBillingOptions> BillingOptions
+@using FlowOS.Web.Platform
+@inject IOptions<PublicSocialLinksOptions> SocialLinks
 
 @if (!_redirecting)
 {
@@ -310,6 +312,17 @@
                 <p class="lp-footer-group-title">@Localizer["Home.FooterGroupContact"]</p>
                 <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
                 <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
+                @* #5617 — FlowOS's own accounts, in the Contacts cluster because they are another way to
+                   reach a human, which is what this cluster is scanned for. Each is a WORD mark, not a
+                   logo: a third party's logo needs written permission (Cloudflare's policy says so, with
+                   a narrow exception for its own unaltered badges; Hetzner publishes none, so the default
+                   applies), while naming a brand in text is ordinary nominative use. Rendered from
+                   configuration and omitted entirely when unset — never a placeholder, per #5096/#4911:
+                   inside a labelled cluster of destinations, a non-destination is worse than a 404. *@
+                @foreach (var (label, url) in SocialLinks.Value.Configured)
+                {
+                    <a class="lp-link" href="@url" target="_blank" rel="noopener noreferrer me">@label</a>
+                }
             </nav>
         </div>
         @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes

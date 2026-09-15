@@ -216,7 +216,11 @@ const FOOT=[
  ['Продукт',['Створити свою практику','Увійти','Тарифи','Питання']],
  ['Спільнота',['Практики','Привести FlowOS у своє місто']],
  ['Правове',['Приватність','Умови','Оферта','Повернення коштів','Файли cookie']],
- ['Контакти',['Контакти','Зворотний зв`язок']]];
+ // #5617 — the company's own accounts join the Контакти cluster: it is what a visitor scans when
+ // they want a human. Drawn here because a mockup shows INTENT; at runtime each link renders only
+ // when Public:Social configures it, and an unset one renders nothing rather than a placeholder.
+ // Text, not icons — naming a brand in words is nominative use, while its logo needs permission.
+ ['Контакти',['Контакти','Зворотний зв`язок','LinkedIn','Facebook','Instagram']]];
 function footer(){return `<div class="foot"><div class="foot-groups">`+
   FOOT.map(([t,ls])=>`<div class="foot-g"><h4>${t}</h4>`+ls.map(l=>`<a>${l}</a>`).join('')+`</div>`).join('')+
   `</div><div class="foot-copy">flowOS · довіра · намір · відповідальність</div></div>`;}
