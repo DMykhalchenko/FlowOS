@@ -3017,13 +3017,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Margaret</value>
   </data>
   <data name="Feedback.EmailLabel" xml:space="preserve">
-    <value>Email (optional)</value>
+    <value>Email</value>
   </data>
   <data name="Feedback.EmailPlaceholder" xml:space="preserve">
     <value>you@example.com</value>
   </data>
   <data name="Feedback.EmailHint" xml:space="preserve">
-    <value>Leave your email if you'd like a personal reply.</value>
+    <value>We need your email so we can reply.</value>
   </data>
   <data name="Feedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
@@ -3041,7 +3041,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Thank you</value>
   </data>
   <data name="Feedback.DoneBody" xml:space="preserve">
-    <value>We've received your message. If you left an email, we'll write back.</value>
+    <value>We've received your message, and we'll write back.</value>
   </data>
   <data name="Feedback.BackHome" xml:space="preserve">
     <value>Back to home</value>
@@ -3050,7 +3050,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>That name is too long.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
-    <value>Please enter a valid email.</value>
+    <value>Please enter a valid email — we need it to reply.</value>
   </data>
   <data name="Feedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>

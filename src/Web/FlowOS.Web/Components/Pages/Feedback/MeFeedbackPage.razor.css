@@ -39,7 +39,10 @@
     line-height: 1.5;
 }
 
-/* §4a flat line-fields: label · value · hairline underline (a live line, not a box). */
+/* §4a flat line-field: label · value · hairline underline (a live line, not a box). Only the
+   message field renders inside .mf-field now (#5604 — name/email are hidden inputs, never
+   rendered here), so this no longer needs an `input` selector or the autofill override that
+   existed solely for the account-email field's own visible box (#5426). */
 .mf-field {
     margin-bottom: 22px;
 }
@@ -53,7 +56,6 @@
     margin-bottom: 6px;
 }
 
-.mf-field input,
 .mf-field textarea {
     width: 100%;
     font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
@@ -66,18 +68,13 @@
     padding: 8px 2px;
     min-height: 44px; /* touch target */
     resize: none;
-}
-
-.mf-field textarea {
     line-height: 1.5;
 }
 
-.mf-field input::placeholder,
 .mf-field textarea::placeholder {
     color: var(--sumi-3);
 }
 
-.mf-field input:focus,
 .mf-field textarea:focus {
     outline: none;
     border-bottom-color: var(--take);
@@ -85,33 +82,10 @@
     padding-bottom: 7px; /* compensate the extra 1px so the field does not jump */
 }
 
-.mf-field input:focus-visible,
 .mf-field textarea:focus-visible {
     outline: none;
 }
 
-/* Suppress Chrome/Safari autofill's own background/text-colour override — otherwise the browser
-   paints the field with its internal autofill box the moment a value is chosen from the
-   suggestion list, which reads as the field having lost the flat-underline style entirely
-   (same fix as FlowLineField.razor.css's .lf-input:-webkit-autofill, #5426). */
-.mf-field input:-webkit-autofill,
-.mf-field input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
-    box-shadow: 0 0 0 100px var(--paper) inset;
-    -webkit-text-fill-color: var(--sumi);
-    transition: background-color 5000s ease-in-out 0s;
-}
-
-@media (hover: hover) {
-    .mf-field input:-webkit-autofill:hover {
-        -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
-        box-shadow: 0 0 0 100px var(--paper) inset;
-        -webkit-text-fill-color: var(--sumi);
-        transition: background-color 5000s ease-in-out 0s;
-    }
-}
-
-.mf-field.err input,
 .mf-field.err textarea {
     border-bottom-color: var(--ouchre);
 }

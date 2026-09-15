@@ -3017,13 +3017,13 @@
     <value>Маргарита</value>
   </data>
   <data name="Feedback.EmailLabel" xml:space="preserve">
-    <value>Email (необов'язково)</value>
+    <value>Email</value>
   </data>
   <data name="Feedback.EmailPlaceholder" xml:space="preserve">
     <value>you@example.com</value>
   </data>
   <data name="Feedback.EmailHint" xml:space="preserve">
-    <value>Залиште email, якщо хочете, щоб ми відповіли особисто.</value>
+    <value>Email потрібен, щоб ми могли відповісти.</value>
   </data>
   <data name="Feedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
@@ -3041,7 +3041,7 @@
     <value>Дякуємо</value>
   </data>
   <data name="Feedback.DoneBody" xml:space="preserve">
-    <value>Ми отримали ваше повідомлення. Якщо ви залишили email, ми напишемо у відповідь.</value>
+    <value>Ми отримали ваше повідомлення і напишемо у відповідь.</value>
   </data>
   <data name="Feedback.BackHome" xml:space="preserve">
     <value>На головну</value>
@@ -3050,7 +3050,7 @@
     <value>Це ім'я задовге.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
-    <value>Будь ласка, вкажіть коректний email.</value>
+    <value>Будь ласка, вкажіть коректний email — він потрібен для відповіді.</value>
   </data>
   <data name="Feedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>

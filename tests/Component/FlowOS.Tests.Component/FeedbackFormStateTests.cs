@@ -23,6 +23,16 @@ public sealed class FeedbackFormStateTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fb-done"));
     }
 
+    // #5604 — email is now required for an anonymous visitor (no other way to be reached).
+    [Fact]
+    public void Default_EmailFieldIsRequired()
+    {
+        Navigate("/feedback");
+        var cut = Render<FeedbackPage>();
+
+        Assert.True(cut.Find("input[name=Email]").HasAttribute("required"));
+    }
+
     [Fact]
     public void Done_RendersConfirmation_AndHidesForm()
     {

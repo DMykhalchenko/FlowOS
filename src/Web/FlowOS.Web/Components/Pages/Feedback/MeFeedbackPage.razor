@@ -1,10 +1,16 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/feedback"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Student
 @inject ShellDockState Dock
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IJSRuntime Js
 @inject NavigationManager Nav
+@inject IStudentClient Students
+@inject IPractitionerClient Practitioners
 @implements IDisposable
 
 @* Authenticated Feedback page (#5404) — docs/ui/pages/me/feedback/{spec.md,mockup.html}. Reached
@@ -13,7 +19,11 @@
    a ReturnTo hidden field so the PRG redirect comes back here. The confirm action lives in the
    shared ShellDock (Close·Save), not a page-local footer button — this page IS inside the shell,
    unlike the public form, so it uses the ordinary §4a shape rather than that page's standalone
-   adaptation (component-canon.md §4a). *@
+   adaptation (component-canon.md §4a).
+   #5604 — a signed-in person is not ASKED for name/email at all (owner walkthrough finding: the form
+   asked for data the account already has). Both travel as hidden fields, resolved once on first load
+   from the auth claims (email) and the account's own Student/Practitioner profile (display name, same
+   resolution order as LinkedClientIdentityResolver) — never a visible, editable field on this page. *@
 
 <PageTitle>@Localizer["MeFeedback.PageTitle"] — FlowOS</PageTitle>
 
@@ -39,28 +49,12 @@
         <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
             <input type="hidden" name="ReturnTo" value="/me/feedback" />
 
-            <div class="mf-field @(Failed("name") ? "err" : null)">
-                <label for="mf-name">@Localizer["MeFeedback.NameLabel"]</label>
-                <input id="mf-name" name="Name" value="@Name" maxlength="200"
-                       autocomplete="name" placeholder="@Localizer["MeFeedback.NamePlaceholder"]"
-                       aria-describedby="@(Failed("name") ? "mf-name-err" : null)" />
-                @if (Failed("name"))
-                {
-                    <p id="mf-name-err" class="mf-err">@Localizer["MeFeedback.ErrorName"]</p>
-                }
-            </div>
-
-            <div class="mf-field @(Failed("email") ? "err" : null)">
-                <label for="mf-email">@Localizer["MeFeedback.EmailLabel"]</label>
-                <input id="mf-email" name="Email" type="email" value="@Email" maxlength="256"
-                       autocomplete="email"
-                       aria-describedby="mf-email-hint @(Failed("email") ? "mf-email-err" : null)" />
-                @if (Failed("email"))
-                {
-                    <p id="mf-email-err" class="mf-err">@Localizer["MeFeedback.ErrorEmail"]</p>
-                }
-            </div>
-            <p id="mf-email-hint" class="mf-hint">@Localizer["MeFeedback.EmailHint"]</p>
+            @* #5604 — name/email are NEVER a visible field on this page: they travel as hidden
+               inputs, resolved once from the account (OnInitializedAsync below) rather than asked
+               for. The reply-context hint stays so a person knows a reply is possible at all. *@
+            <input type="hidden" name="Name" value="@Name" />
+            <input type="hidden" name="Email" value="@Email" />
+            <p class="mf-hint">@Localizer["MeFeedback.EmailHint"]</p>
 
             <div class="mf-field @(Failed("message") ? "err" : null)">
                 <label for="mf-message">@Localizer["MeFeedback.MessageLabel"]</label>
@@ -105,12 +99,21 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Prefill only on the FIRST load — a validation-error round-trip already carries the
-        // visitor's own typed value in the query string, which must win over the claim.
-        if (string.IsNullOrEmpty(Email) && string.IsNullOrEmpty(Error) && !Done && AuthState is not null)
+        // Resolve only on the FIRST load — a validation-error round-trip already carries the
+        // server-echoed values in the query string (FeedbackEndpoints.BuildErrorRedirect), which
+        // must win over a second lookup rather than being silently overwritten by it.
+        if (string.IsNullOrEmpty(Email) && string.IsNullOrEmpty(Name) && string.IsNullOrEmpty(Error) && !Done && AuthState is not null)
         {
             var auth = await AuthState;
             Email = auth.User.FindFirst(ClaimTypes.Email)?.Value;
+
+            var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value;
+            if (actorRaw is not null && Guid.TryParse(actorRaw, out var actorGuid))
+            {
+                var (displayName, _) = await LinkedClientIdentityResolver.ResolveAsync(
+                    Students, Practitioners, user: null, new PlatformActorId(actorGuid), CancellationToken.None);
+                Name = displayName;
+            }
         }
 
         if (!Done)

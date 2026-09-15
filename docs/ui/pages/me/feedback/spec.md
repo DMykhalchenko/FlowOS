@@ -30,14 +30,14 @@ Submits through the same backend as the public form: `SubmitFeedbackCommand`/`Su
 
 ## Component inventory
 
-Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) · page header (eyebrow · serif title · subtitle, same voice as the public page) · three flat line-fields — **Ім'я** (optional) · **Email** (optional, validated if given, **prefilled from the account's email claim when present**) · **Повідомлення** (required, multi-line) · the confirm action is the `FlowDock` Save key (label «Надіслати»), entered via `ShellDockState.Enter` on page load and exited on dispose — same idiom as `NewAccountProfilePage`'s dock-driven native-form submit (`Js.InvokeVoidAsync("flowosSubmitForm", <id>)`). On success the form is replaced **in place** by a submitted state, same as the public page.
+Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) · page header (eyebrow · serif title · subtitle, same voice as the public page) · **one** visible flat line-field — **Повідомлення** (required, multi-line) — plus a short informational line that a reply uses the account's own name/email; **Ім'я** and **Email** are never shown or asked for (#5604 — owner walkthrough finding: the form asked a signed-in person for data the account already has), only carried as hidden form fields resolved once from the account. The confirm action is the `FlowDock` Save key (label «Надіслати»), entered via `ShellDockState.Enter` on page load and exited on dispose — same idiom as `NewAccountProfilePage`'s dock-driven native-form submit (`Js.InvokeVoidAsync("flowosSubmitForm", <id>)`). On success the form is replaced **in place** by a submitted state, same as the public page.
 
 `FlowIcon Name="feedback"` for the new menu row's icon (`FlowIcon.razor` registry — a new generic line-icon, not a role icon); `FlowIcon Name="check"` for the confirmation mark, matching the public page.
 
 ## Behaviour
 
-- **Fields:** identical constraints to the public page — name optional, email optional (validated only if non-blank), message required, non-blank, capped length (`FeedbackSubmission.Max*Length`).
-- **Email prefill:** on first render (not on a validation-error round-trip, where the submitted value already won), read `ClaimTypes.Email` from the authenticated principal and prefill the Email field if present. Convenience only — see *Reuse* above; nothing is persisted differently because of it.
+- **Fields:** message is the only field a person interacts with — required, non-blank, capped length (`FeedbackSubmission.MaxMessageLength`). Name and email travel as hidden fields, never edited.
+- **Identity resolution (#5604):** on first render (not on a validation-error round-trip, where the server-echoed hidden values already won), resolve **Email** from `ClaimTypes.Email` on the authenticated principal, and **Name** from the account's own Student/Practitioner profile display name — the same Student-first, Practitioner-fallback order `LinkedClientIdentityResolver` already establishes for a first booking (every account has a Student profile, #4375, so this resolves for everyone with a display name set; blank otherwise). Convenience only — see *Reuse* above; nothing is persisted differently because of it, and neither field gates submission.
 - **Submit** posts through the same `/public/feedback` endpoint as the public page, with a hidden `ReturnTo=/me/feedback` field so the PRG redirect returns here (not to the marketing page) — see *Reuse* above.
 - **Dock:** `ShellDockState.Enter(new DockContext(OnSave: <submit the native form>, SaveLabel: «Надіслати», OnClose: <navigate to /calendar>, CloseLabel: «Назад»))`, `SetCanSave(true)` unconditionally — same as `NewAccountProfilePage`: live client-side gating is not worth the added state here, and the server-side PRG error round-trip already covers the required-message case (identical UX contract to the public page, which also degrades gracefully with no JS).
 - **Confirmation** is the same plain acknowledgement as the public page: the message was received, not a promise of a reply.
@@ -48,17 +48,17 @@ Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) �
 
 | State | Handling |
 |---|---|
-| `ready` | the form (header + fields + dock Save key) |
-| `error` | server-side validation returns via the `error` query parameter; form re-renders with submitted `name`/`email`/`message` preserved, dock stays entered |
+| `ready` | the form (header + message field + reply-context hint + dock Save key) |
+| `error` | server-side validation returns via the `error` query parameter; form re-renders with the hidden `name`/`email` and the submitted `message` preserved, dock stays entered |
 | `done` *(page-specific)* | `?done=1` → confirmation panel in place of the form; dock exits (nothing left to save) |
 
-No `loading` (nothing is fetched on entry besides the claims-based email prefill, which is synchronous from the already-resolved auth state), no `empty`, no `permission-denied` (the page requires only `[Authorize]`, no facet-specific policy).
+No `loading` (the identity resolution on entry is a single synchronous-feeling profile read from the already-resolved auth state, not a visible fetch), no `empty`, no `permission-denied` (the page requires only `[Authorize]`, no facet-specific policy).
 
-**Browser autofill is not a distinct state** — a field the browser fills from its own saved-address suggestions must render identically to `ready`'s default flat-underline look, not the browser's own autofill box (#5426: Chrome/Safari otherwise paint an opaque background over the field the moment a value is picked from the suggestion list, which reads as the field having lost its styling). `MeFeedbackPage.razor.css` neutralises this via `:-webkit-autofill`, the same fix `FlowLineField.razor.css` already ships.
+**Browser autofill no longer applies (#5604)** — name and email were the only fields a browser's saved-address suggestions could fill, and both are now hidden inputs a person never focuses. `MeFeedbackPage.razor.css`'s `:-webkit-autofill` override (#5426) was removed along with the visible fields; the message `<textarea>` was never autofill-eligible.
 
 ## Accessibility & mobile (frontend-ux Step 4)
 
-Same bar as the public page: ≤ ~560px column; body/input ≥ 16px (no iOS zoom); touch targets ≥ 44px; AA contrast in both themes (tokens only); status by text + colour, never colour alone; native `<input type="email">`. Verified at 390px and 1440px, both themes.
+Same bar as the public page: ≤ ~560px column; body/input ≥ 16px (no iOS zoom); touch targets ≥ 44px; AA contrast in both themes (tokens only); status by text + colour, never colour alone. Verified at 390px and 1440px, both themes.
 
 ## Canon cross-reference
 

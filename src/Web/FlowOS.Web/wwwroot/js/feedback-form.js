@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /* Progressive enhancement for the public feedback form (#4153). The form is fully functional
    without JS (server-side validation + PRG redirect); this only adds the live states the spec asks
-   for — disable-until-valid and a loading label that also blocks a double-submit. Only the message is
-   required; email is optional but validated client-side if given, mirroring conversion-form.js. */
+   for — disable-until-valid and a loading label that also blocks a double-submit. Message AND email
+   are required (#5604 — an anonymous visitor has no other way to be reached); name stays optional. */
 (function () {
     function init() {
         var form = document.querySelector('[data-feedback-form]');
@@ -17,8 +17,9 @@
         var loadingText = submit.getAttribute('data-loading-label');
 
         function emailLooksValid(value) {
-            // A light client-side gate only — the server (Email VO) is the real validator.
-            return value.length === 0 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+            // A light client-side gate only — the server (Email VO) is the real validator. Required
+            // now (#5604), so an empty value no longer passes.
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
         }
 
         function refresh() {

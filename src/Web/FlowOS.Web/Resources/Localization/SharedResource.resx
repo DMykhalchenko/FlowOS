@@ -1486,17 +1486,8 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
     <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
   </data>
-  <data name="MeFeedback.NameLabel" xml:space="preserve">
-    <value>Name (optional)</value>
-  </data>
-  <data name="MeFeedback.NamePlaceholder" xml:space="preserve">
-    <value>Margaret</value>
-  </data>
-  <data name="MeFeedback.EmailLabel" xml:space="preserve">
-    <value>Email (optional)</value>
-  </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>Prefilled from your account — change it if you'd rather we reply elsewhere.</value>
+    <value>We'll reply using your account's name and email — no need to enter them again.</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
@@ -1515,12 +1506,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
     <value>We've received your message. If you left an email, we'll write back.</value>
-  </data>
-  <data name="MeFeedback.ErrorName" xml:space="preserve">
-    <value>That name is too long.</value>
-  </data>
-  <data name="MeFeedback.ErrorEmail" xml:space="preserve">
-    <value>Please enter a valid email.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
