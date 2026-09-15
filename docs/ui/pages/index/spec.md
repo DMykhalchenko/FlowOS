@@ -155,6 +155,22 @@ moment the provider changes. It changed within the month. An account can be rena
 and a dead link in a footer is exactly the kind of thing nobody notices, because nobody clicks their
 own footer.
 
+**The three accounts, confirmed 2026-09-15 and shipped as defaults in `appsettings.json`** rather than
+as per-stand env, because they are product facts identical on every stand and none of them is a secret —
+they are public profiles:
+
+| network | address | how it was established |
+|---|---|---|
+| LinkedIn | `linkedin.com/company/flowos-in-ua/` | supplied by the owner |
+| Facebook | `facebook.com/flowos.in.ua` | opened the Page by its id (1337544506105100) in Meta Business Suite and followed the redirect to its vanity URL |
+| Instagram | `instagram.com/flowos.in.ua` | **identified by content, not by a matching name**: the bio carries FlowOS's own copy verbatim — «Для тих, хто шукає знання, хто їх передає, і хто створює для цього простір» plus «Записи, розклад, оплати. 0% з твого доходу». A same-named account proves nothing; the copy does |
+
+**Operational finding while looking them up, unrelated to the footer:** the Instagram account is **not
+attached to the Meta business portfolio** — its Instagram-accounts list reads "No Instagram accounts
+added". That matters beyond tidiness, because FlowOS ships Instagram DM support through the Meta
+Messenger integration (`MessengerSurface.Instagram`), and that transport needs the account connected on
+the Meta side. Raised rather than fixed: connecting it is an account action in Meta, not code.
+
 **An unconfigured account renders nothing** — not a placeholder, not a "soon" tag. #4911 demoted this
 footer's two dead links from `<a>` to non-interactive `<span>`, and #5096 deleted them outright, on the
 reasoning that inside a **labelled cluster of destinations** a non-destination is worse than a 404: the
