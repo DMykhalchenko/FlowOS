@@ -27,10 +27,23 @@ The welcomed-discipline list **conditions** the space; it does not police it. A 
 
 **Instructors moved out of the header (#5509).** The hero carries exactly one action now: **«Додати»** (create a space) — a page action on this page's own resource. «Інструктори» was sitting beside it at the same visual weight despite being a **navigation to a sibling surface**, not a thing this page does; that is the concrete form of the owner's "overloaded with controls" complaint (Telegram, 2026-09-09). It now renders as a plain text-and-chevron row (`ven-next`, deliberately unstyled as a button — no pill, no border, matching neither `.ven-add` nor the per-card icon buttons) below the spaces list, in the "what next" position rather than the header. Its role: **next step, not page action.**
 
-**Header contents, and why each is there (#5509):**
+**Way back (#5596).** This route carried no way back at all — not even the generic public-page
+header this facet's other authenticated surfaces lack too, since `PractitionerGateLayout` renders no
+breadcrumb (page-canon §1 — "Header path / breadcrumb: removed"). On a phone the browser back
+gesture was the only escape from a deep link. Page-canon §3 rules out a bare "← Назад": navigation
+must move **toward a named destination**. The documented parent of this route is the Settings ring's
+own «Простори» entry point (`docs/ui/pages/admin/settings/spec.md`, above) — so the fix is an eyebrow
+link reading **"← Налаштування"** (reusing `Settings.Title`, not a new synonym), the same
+named-destination-with-a-leading-arrow shape `PublicContentPage`'s tenant-name eyebrow already
+established (`← @Page.TenantName`, #3720) for exactly this purpose: the arrow is the affordance that
+makes the row read as a link rather than a static label, the name is what makes it correct navigation
+rather than a bare back-arrow.
+
+**Header contents, and why each is there (#5509, +eyebrow #5596):**
 
 | Element | Role | Why it's in the header |
 |---|---|---|
+| «← Налаштування» eyebrow | Toward-parent navigation | The route has no breadcrumb and no other way back to where it's entered from; names the actual parent (page-canon §3). |
 | Title + subtitle | Identity | Names the surface. |
 | «Додати» | Page action, primary | The one thing this page's own resource (a space) needs a header affordance for — creating one. |
 
