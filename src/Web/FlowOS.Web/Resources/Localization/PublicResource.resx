@@ -1239,15 +1239,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>This image could not be opened. Try a JPEG, PNG or WebP photo.</value>
   </data>
-  <data name="ProfileSocial.AddLocation" xml:space="preserve">
-    <value>Add city</value>
-  </data>
-  <data name="ProfileSocial.EditLocation" xml:space="preserve">
-    <value>Change city</value>
-  </data>
-  <data name="ProfileSocial.LocationSave" xml:space="preserve">
-    <value>Save</value>
-  </data>
   <data name="ProfileSocial.EditGallery" xml:space="preserve">
     <value>Edit gallery</value>
   </data>
@@ -2889,6 +2880,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
     <value>That doesn't look like a valid link.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationChanged" xml:space="preserve">
+    <value>City updated.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
+    <value>No profile to update yet — finish onboarding first.</value>
   </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Password</value>

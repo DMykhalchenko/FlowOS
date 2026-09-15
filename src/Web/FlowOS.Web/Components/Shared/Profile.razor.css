@@ -30,8 +30,12 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    /* No extra top gap under the top-bar (#2057): the hero sits directly beneath it. */
-    padding: 16px 20px 18px;
+    /* No extra top gap under the top-bar (#2057): the hero sits directly beneath it. #5602 — bottom
+       was 18px, off the canon 4px scale and, paired with .pf-hero-meta's own top padding below,
+       measured a 41px gap between the role line and the first line of .pf-hero-meta (getBoundingClientRect,
+       not eyeballed) — the owner's "spacing between text blocks is too large" report. 12px (canon step)
+       is enough separation from the sticky plate's edge; .pf-hero-meta's own padding supplies the rest. */
+    padding: 16px 20px 12px;
     /* TRUE full-bleed to the WINDOW (#2490). Breaking out of .flow-content's padding was not enough:
        the profile column is centred and capped, so the hero stayed column-wide, its overflow:hidden
        clipped the ambient cloud to that box, and the aura read as a tinted PANEL with two hard vertical
@@ -96,7 +100,7 @@
     align-items: center;
 }
 
-/* #3949 — the identity SURROUND (disciplines, meta, the Edit/location affordance): not part of the
+/* #3949 — the identity SURROUND (disciplines, meta, the Edit affordance): not part of the
    pinned cluster (see .pf-hero above), so it lives in normal flow right after the sticky hero and
    scrolls away with the rest of the page. Its own top spacing replaces what used to be .pf-hero's
    bottom padding for these rows, now that they render outside that box. */
@@ -105,12 +109,13 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 8px 20px 4px;
+    /* #5602 — top was 8px; on the canon 4px scale (--sp-1) now, tightened to close roughly half of the
+       measured 41px role→discipline-line gap (the other half came from .pf-hero's own bottom padding,
+       tightened alongside this). */
+    padding: 4px 20px 4px;
     /* #4081 — contains every z-index inside this block so none of them can outrank `.pf-hero`'s sticky
-       plate above (z-index 2). `.pf-loc-edit` needs a number high enough to beat its own siblings (the
-       bio/gallery blocks sit at z-index 1) and must NOT be high enough to paint over the pinned identity
-       band; without a local stacking context those two requirements are the same axis and cannot both
-       hold. `isolation` creates one without positioning this element or giving it a z-index of its own. */
+       plate above (z-index 2). `isolation` creates a local stacking context without positioning this
+       element or giving it a z-index of its own. */
     isolation: isolate;
 }
 
@@ -185,7 +190,8 @@
 }
 
 .pf-meta--second {
-    margin-top: 2px;
+    /* #5602 — was 2px, off the canon 4px scale in the tight direction; snapped to --sp-1 (4px). */
+    margin-top: 4px;
 }
 
 /* «Про себе» bio (#2773) — the first below-hero block, centred to match the hero's centred identity
@@ -195,7 +201,8 @@
     z-index: 1;
     font: var(--text-sm)/1.5 var(--sans);
     color: var(--sumi-2);
-    margin: 14px auto 0;
+    /* #5602 — top was 14px, off the canon 4px scale; snapped down to --sp-3 (12px). */
+    margin: 12px auto 0;
     max-width: 46ch;
     text-align: center;
     white-space: pre-wrap;
@@ -204,7 +211,8 @@
 /* Role content below the hero (about text, host halls) + the role-scoped event list (#2131 — the
    action row is retired). Page-supplied fragments, styled across the isolation boundary with ::deep. */
 .pf-about-wrap {
-    padding: 6px 4px 0;
+    /* #5602 — top was 6px, off the canon 4px scale; snapped down to --sp-1 (4px). */
+    padding: 4px 4px 0;
 }
 
 .pf-list-wrap {
@@ -216,8 +224,10 @@
     font-size: 13px;
     color: var(--sumi-2);
     /* #2823 — was 28px; the oversized top gap (between the gallery/edit block and «Викладає в») broke the
-       page rhythm. Tightened once the scattered inline editors were folded behind the single «Edit». */
-    margin: 14px 4px 6px;
+       page rhythm. Tightened once the scattered inline editors were folded behind the single «Edit».
+       #5602 — both values were still off the canon 4px scale (14px, 6px); snapped to --sp-3 (12px) /
+       --sp-1 (4px), tightening further rather than rounding up, per the same "too large" report. */
+    margin: 12px 4px 4px;
 }
 
 .pf-list-wrap ::deep .pf-list-empty {
@@ -318,85 +328,13 @@
 }
 .pf-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
-.pf-loc-add {
-    position: relative;
-    z-index: 1;
-    margin-top: 8px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: var(--text-sm)/1.4 var(--sans);
-    color: var(--take-ink);
-}
-
-.pf-loc-add--set { color: var(--sumi-3); }
-@media (hover: hover) {
-    .pf-loc-add:hover { color: var(--take-ink); text-decoration: underline; }
-}
-.pf-loc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
-
-/* #4081 — the drum-less inline city editor (student only; the practitioner path renders .pf-edit
-   instead). The former `.pf-loc-input` — a bordered, 8px-radius, 160px box — is gone: the field is a
-   PlaceSuggestField, i.e. a FlowLineField, so component-canon §2's line law (bottom line only, no box,
-   floating label, ≥16px text) is owned by that component and must not be re-stated here.
-
-   z-index 3, not 1. `.psf-menu` carries `z-index: 5`, but that ranks it only INSIDE this wrapper's
-   stacking context — which `z-index: 1` creates. At 1 the whole wrapper tied with `.pf-bio` and the
-   below-hero blocks, and a tie is broken by DOM order, so the content BELOW would paint over an open
-   suggestion menu.
-
-   The `isolation: isolate` on `.pf-hero-meta` is what makes 3 safe, and it is load-bearing: without it
-   this wrapper competes in the ROOT stacking context, where 3 beats `.pf-hero`'s sticky plate (z-index 2)
-   and the open editor paints straight over the pinned avatar+name band as the page scrolls under it —
-   breaking the opaque-sticky-plate law `.pf-hero`'s own comment cites. `.pf-hero-meta` neither positions
-   nor z-indexes itself, so it created no context of its own and nothing local could contain this number
-   (caught in review; the first version of this comment asserted the containment that was missing). */
-.pf-loc-edit {
-    position: relative;
-    z-index: 3;
-    margin-top: 8px;
-    display: flex;
-    gap: 8px;
-    /* flex-end, not center: FlowLineField reserves 18px above its input for the floating label, so
-       centring would hang the Save key off the label's whitespace instead of the input's baseline. */
-    align-items: flex-end;
-    /* The hero column is centred; the field is a left-aligned line-field, so the ROW is what gets
-       centred and capped — never a full-width input (frontend-ux Proportion). */
-    width: min(260px, 100%);
-    margin-inline: auto;
-    text-align: left;
-}
-
-.pf-loc-edit ::deep .psf { flex: 1 1 auto; }
-
-.pf-loc-save {
-    font: 600 var(--text-sm)/1 var(--sans);
-    color: var(--take-ink);
-    background: none;
-    border: none;
-    cursor: pointer;
-    /* 44px hit area (#2135) — the old `padding: 5px 4px` gave roughly 26px, below the touch floor on
-       the one surface a student edits their profile from. */
-    min-height: 44px;
-    padding: 0 8px;
-    white-space: nowrap;
-}
-
-.pf-loc-save:disabled { opacity: .6; cursor: not-allowed; }
-
-@media (hover: hover) {
-    .pf-loc-save:not(:disabled):hover { text-decoration: underline; }
-}
-
-.pf-loc-save:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
-
 /* Gallery drum --------------------------------------------------------- */
 .pf-gallery-wrap {
     padding: 8px 0;
 }
 
 /* Own-mode edit entry point (#2324) — into the Profile §4a edit-form drum's Галерея category. Same
-   text-link idiom as .pf-loc-add's own-mode quick-edit affordance. */
+   text-link idiom as .pf-edit's own-mode quick-edit affordance. */
 .pf-gallery-head {
     display: flex;
     justify-content: flex-end;

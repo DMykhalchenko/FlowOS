@@ -70,7 +70,6 @@ else
              GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
              GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
              OwnEditable="true"
-             Location="@_hero.Location"
              Bio="@_hero.Bio"
              AvatarBusy="_avatarBusy"
              OnAvatarCropped="HandleAvatarCroppedAsync"
@@ -156,10 +155,10 @@ else
     // #4735 — «Редагувати» opens /practitioner/profile/edit, which edits a PractitionerProfile and is
     // Teacher-policy'd. A host who has not also activated Teacher has neither, so offering the key would
     // hand them an /error/403 — the very defect this issue is about, moved one click along. Null hides it
-    // (Profile.razor:88). It leaves NOTHING in its place: the inline location editor there is gated on
-    // `OnLocationSaved.HasDelegate`, which this page has never wired, so a host has no way to set a city.
-    // That is a real gap, tracked separately rather than widened into here — a host's location has no
-    // store of its own yet (the field being hidden read off the practitioner profile).
+    // (Profile.razor). This gate now decides only whether the bio/handle/gallery drum is offered — city
+    // editing moved out of this drum entirely (#5602, to settings' «Особисті дані»), so a host without a
+    // PractitionerProfile is in the same position there as everywhere else this gate already applied:
+    // unaffected by this button, not newly gapped by it either.
     private string? EditHref => _hero is { HasPractitionerProfile: true } ? "/practitioner/profile/edit" : null;
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;

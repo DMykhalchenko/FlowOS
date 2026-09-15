@@ -1239,15 +1239,6 @@
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>Не вдалося відкрити це зображення. Спробуйте фото у форматі JPEG, PNG або WebP.</value>
   </data>
-  <data name="ProfileSocial.AddLocation" xml:space="preserve">
-    <value>Додати місто</value>
-  </data>
-  <data name="ProfileSocial.EditLocation" xml:space="preserve">
-    <value>Змінити місто</value>
-  </data>
-  <data name="ProfileSocial.LocationSave" xml:space="preserve">
-    <value>Зберегти</value>
-  </data>
   <data name="ProfileSocial.EditGallery" xml:space="preserve">
     <value>Редагувати галерею</value>
   </data>
@@ -2889,6 +2880,12 @@
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
     <value>Це не схоже на дійсне посилання.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationChanged" xml:space="preserve">
+    <value>Місто оновлено.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
+    <value>Поки немає профілю для оновлення — спершу завершіть онбординг.</value>
   </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Пароль</value>
