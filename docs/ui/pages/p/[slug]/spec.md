@@ -115,6 +115,7 @@ hard rule for this page:
 **Tenant-Desktop** (§4.2) is the enhancement. Both themes (§6).
 
 ```
+[eyebrow: ← Викладачі]                             ← named-destination link (#5690, page-canon §3)
 [top bar: brand seal + share]                     (notch-aware, ~42px top pad)
 [hero: avatar (sun-disc glow), name (serif H1),
        discipline chips, tier-trust badge]
@@ -144,6 +145,7 @@ studios right. CTA returns to bounded width.
 
 | Region | Content | Source |
 |--------|---------|--------|
+| Eyebrow (#5690) | «← Викладачі» — a named-destination link to `/practitioners`, above the hero. Labelled with the directory's own title (`Directory.Title`), the same rule `p/[ActorSlug]/pages/[PageSlug]/spec.md`'s back-to-author link and `s/[Slug]/spec.md`'s tenant-name eyebrow already follow: the link's text names the destination, never a bare "← Назад" (page-canon §3). | static — no query |
 | Hero | Avatar, practitioner name (serif), discipline chips, tier-trust badge | `GetPractitionerPublicProfile` |
 
 **Avatar sizing (#3947).** The hero avatar is `FlowAvatar Size="140"` — the same profile-hero size `components/Profile/spec.md` §*Identity hero* defines, so this page's identity hero reads at the same visual weight as `/me/profile`'s own-profile hero. The photo is composited by `FlowAvatar` itself via `ImageSrc` (an SVG `<image>` clipped into the core), not a separately-sized `<img>` overlay — the previous hand-rolled overlay (`Size="96"`, a fixed-inset `<img>`) is what let the two heroes drift to different pixel sizes with no shared token. **#5481** — the call site no longer pins `CorePortion="0.85"`: that value is now `FlowAvatar`'s own default at/above icon size (canon §7 core:nebula ratio), not a profile-hero-only deviation.
@@ -201,6 +203,28 @@ has no equivalent for — the `#3745` booking-acceptance gate and the "no bookab
 exist" row, both of which that spec resolves by keeping the CTA and changing its words. **Ruled on
 (#5511, 2026-09-10): the two storefronts diverge deliberately, not just for now** — see that spec's
 own Page regions → CTA note for the reasoning.
+
+### Eyebrow — closing the other half of #5596 (#5690)
+
+**The gap was real, and #5596's own review found it.** LandingLayout's sticky header carries a
+«Викладачі» link (#3612) reachable on every `/p/{slug}` page, and #5596 was closed believing that
+covered this page's "way back" requirement — but that link is **global site navigation**, not a
+**contextual toward-parent affordance on the page itself**, which is exactly what page-canon §3
+distinguishes and exactly the gap #5596 closed for `/practitioner/venues` (Зали). Neither this spec
+nor `s/[Slug]/spec.md` prescribed an in-page link back to `/practitioners` before this task.
+
+**Destination and label.** `/practitioners` — the directory lists both practitioners and studios
+(#3610), so it is the correct "up" destination from either public storefront, not just this one.
+Labelled with the directory's own title (`Directory.Title` = «Викладачі»), not a route-derived string
+and not a bare "← Назад" — the same naming rule the two sibling back-links (`p/[ActorSlug]/pages/
+[PageSlug]`'s back-to-author link, `s/[Slug]`'s tenant-name eyebrow) already follow.
+
+**Placement — above the hero, not on the `pub-plate` toolbar.** The toolbar (Follow/Share/Соцмережі)
+is this page's **action** surface — things a visitor *does* to or with this profile. Movement to a
+different page entirely is a **navigation** affordance, and page-canon §3's own examples ("До списку
+клієнтів", "До розкладу") are always rendered as a standalone leading link, never folded into an
+action toolbar. `PublicContentPage`'s `pub-content-eyebrow` and `VenuesPage`'s `ven-eyebrow` both
+follow this same split.
 
 ### Сторінки — why this region, and why not a toolbar key (#3720)
 
