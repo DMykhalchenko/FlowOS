@@ -462,6 +462,18 @@ builder.Services.AddHeartbeatWorker<PersonalDataProjectionWorker>(
 builder.Services.AddAnalyticsProjection(
     builder.Configuration.GetConnectionString("Platform")
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the analytics projection worker."));
+// #5628 — IndexNow. Inert unless Seo:IndexNow:Key is a well-formed key: the options bind either way, the
+// key endpoint is not mapped without one, and the submitter returns before any HTTP call. The two
+// handlers are registered unconditionally so that turning the key on is a configuration change and not a
+// deployment shape change — a handler that exists and does nothing is cheaper to reason about than a
+// registration that silently differs between stands.
+builder.Services.Configure<FlowOS.Web.SEO.IndexNow.IndexNowOptions>(
+    builder.Configuration.GetSection(FlowOS.Web.SEO.IndexNow.IndexNowOptions.SectionName));
+builder.Services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowOS.Web.SEO.IndexNow.IndexNowSubmitter>(
+    http => http.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantContentPagePublishedIndexNowHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
+
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
@@ -1184,6 +1196,7 @@ app.MapPractitionerGoogleCalendarConnectEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapRobotsTxtEndpoint();
+FlowOS.Web.SEO.IndexNow.IndexNowKeyEndpoints.MapIndexNowKeyEndpoint(app);
 app.MapTelegramWebhookEndpoints();
 app.MapPlatformTelegramWebhookEndpoints();
 app.MapMessengerWebhookEndpoints();
