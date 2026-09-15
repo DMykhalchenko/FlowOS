@@ -98,7 +98,7 @@
     <value>Вхід через Google недоступний на цій інсталяції.</value>
   </data>
   <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
-    <value>Підтвердити в Telegram</value>
+    <value>Telegram</value>
   </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Надіслати код у SMS</value>
@@ -215,7 +215,7 @@
     <value>Вхід</value>
   </data>
   <data name="Auth.Social" xml:space="preserve">
-    <value>Соцмережі</value>
+    <value>Інші способи</value>
   </data>
   <data name="Auth.SocialSheetTitle" xml:space="preserve">
     <value>Продовжити через</value>

@@ -7,8 +7,9 @@ namespace FlowOS.Tests.Component;
 
 // #988: sign-in / register must render a social provider button only when that provider's credentials
 // are configured (its auth scheme is registered); an unconfigured provider's button would error on click.
-// Post #1518 redesign: providers live in a bottom-sheet (.auth-sheet) revealed by the "Socials" dock
-// button; the email/password form is always rendered directly (no <details> disclosure).
+// Post #1518 redesign: providers live in a bottom-sheet (.auth-sheet) revealed by the "Other ways" dock
+// button (renamed from "Socials" by #5618 — the sheet also holds email/password and the passkey row,
+// neither a social network); the email/password form is always rendered directly (no <details> disclosure).
 public sealed class AuthProviderButtonsTests : FlowOSTestContext
 {
     [Fact]
@@ -92,5 +93,5 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
     }
 
     private static void OpenSocialSheet(IRenderedComponent<SignInPage> cut)
-        => cut.Find("button[aria-label='Socials']").Click();
+        => cut.Find("button[aria-label='Other ways']").Click();
 }
