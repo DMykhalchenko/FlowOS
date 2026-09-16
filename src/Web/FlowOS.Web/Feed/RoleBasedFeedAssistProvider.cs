@@ -118,6 +118,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Spaces, FeedGroupPolicy.SpacesId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
+        // #5655 — «Запити» is empty whenever nothing is in flight, which is most of the time, and the one
+        // move from there is the act the cell is about: go and find a studio to ask. That is the SAME card
+        // «Простори» already carries — the intention is identical, so it is the same card, not a second one.
+        (FeedRole.CollaborationRequests, FeedGroupPolicy.CollaborationRequestsId) => new FeedAssistSet(
+            [PractitionerJoinStudio]),
+
         // Discover used to fall through to the generic «порожньо» message — acceptable when the cell was
         // unfiltered (empty genuinely meant "nobody is teaching anything anywhere"). Under the hard
         // discipline filter it means something entirely different and far more actionable (#2500).

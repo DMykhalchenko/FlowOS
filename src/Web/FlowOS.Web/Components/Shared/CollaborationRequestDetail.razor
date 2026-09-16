@@ -1,0 +1,149 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* CollaborationRequestDetail — the «Запити» detail sheet for one collaboration request this practitioner
+   SENT and nobody has answered yet (#5655, canon docs/ui/components/CollaborationRequestDetail).
+   The MIRROR of HostLeaseDetail rather than a copy of it: there a studio offers its hall, here a
+   practitioner asks a studio for space (Practitioner.StudioCollaboration) — different aggregate,
+   opposite direction, and one single next-move.
+
+   Same grammar as the family: no per-detail button row, «Назад»/«Скасувати пропозицію» live on the
+   always-present contextual nav-dock. Everything shown is already on the loaded row — no fetch.
+
+   Own `.crd-*` scoped classes rather than borrowing a sibling's: component-canon §6b asks each member for
+   its own scoped shell, and Blazor scopes a stylesheet to the component that declares it — markup that
+   borrows another component's class name inherits the name and none of the rules. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject ICollaborationClient Collaborations
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject StudioTime StudioTime
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<CollaborationRequestDetail> Logger
+@implements IDisposable
+
+<div class="crd-shell">
+    <header class="crd-hero">
+        <div class="crd-hero-ctx">@CollaborationRequestFormatter.StateLabel()</div>
+        <h1 class="crd-hero-title">@StudioName</h1>
+        <div class="crd-hero-sub">@CollaborationRequestFormatter.SentOn(Request.Request.InvitedAt, StudioTime)</div>
+    </header>
+
+    @* Said at the moment of the decision, for the same reason HostLeaseDetail states its own
+       end-consequence there: withdrawing takes back an offer nobody accepted, and nothing was agreed, so
+       nothing already arranged can be unwound by it. *@
+    <p class="crd-note">@AdminLocalizer["CollaborationRequest.WithdrawNote"]</p>
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    private int _dockToken;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter, EditorRequired] public CollaborationRequestFeedItem Request { get; set; } = default!;
+
+    // Raised after a successful withdraw, carrying the state read BACK from the store — never one inferred
+    // here. The cell DROPS the row (unlike «Оренда», which keeps a terminal lease): this cell holds only
+    // requests that are still open, and a withdrawn one is not.
+    [Parameter] public EventCallback<CollaborationDto> OnResolved { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedId;
+
+    // The row's own strings, read out of the SAME formatter the cell's rows use (the HostLeaseDetail /
+    // HostLeaseStateFormatter shape): a localized twin of these would make the row and this sheet — one
+    // tap apart — state the same fact in two different languages.
+    private string StudioName => string.IsNullOrWhiteSpace(Request.Request.TenantName)
+        ? CollaborationRequestFormatter.StudioFallback()
+        : Request.Request.TenantName!;
+
+    protected override void OnParametersSet()
+    {
+        // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an error the
+        // practitioner has just been shown — only a real selection change resets the sheet.
+        if (Request.Request.Id == _loadedId)
+            return;
+
+        _loadedId = Request.Request.Id;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        // ONE key, and it is asked of the domain rather than invented. StudioCollaboration.Withdraw
+        // requires the caller to be the request's own initiator (RequireInitiator, DEC-129) and refuses
+        // anything but Invited — and every row that reaches this sheet is both, because the cell's source
+        // selects on exactly those two facts. «Прийняти»/«Відхилити» are absent for the same reason they
+        // are absent from HostLeaseDetail, one direction over: only the other party answers.
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(AdminLocalizer["FindSpace.WithdrawProposal"].Value, "cancel",
+                EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_busy),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task WithdrawAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            // The acting party is built by the shared resolver, exactly as FindSpacePage builds it: the
+            // aggregate decides whether these identities make the caller this request's initiator, and
+            // this sheet must not pre-empt that decision with one of its own.
+            var withdrawnBy = AuthenticationStateTask is null
+                ? CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+
+            var updated = await Collaborations.WithdrawAsync(
+                CollaborationId.From(Request.Request.Id), withdrawnBy, CancellationToken.None);
+
+            _busy = false;
+            await OnResolved.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Withdrawing collaboration request {CollaborationId} failed", Request.Request.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

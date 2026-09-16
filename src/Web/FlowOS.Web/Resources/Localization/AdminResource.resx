@@ -4360,6 +4360,9 @@
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Something went wrong while searching for studios. Please try again.</value>
   </data>
+  <data name="CollaborationRequest.WithdrawNote" xml:space="preserve">
+    <value>The studio stops seeing this request. Nothing else changes — you have not agreed on anything yet.</value>
+  </data>
   <data name="Instructors.EndCollaboration" xml:space="preserve">
     <value>End collaboration</value>
   </data>

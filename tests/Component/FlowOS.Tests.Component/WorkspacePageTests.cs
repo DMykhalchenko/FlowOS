@@ -42,10 +42,12 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // TeacherRankOrder: 17 cells (includes «Учні»/new-students, restored by #4953).
+        // TeacherRankOrder: 18 cells (includes «Учні»/new-students restored by #4953, and «Запити»
+        // appended by #5655 — the requests this practitioner sent to studios).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(17, hrefs.Count);
+        Assert.Equal(18, hrefs.Count);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.DoesNotContain("/me/settings/disciplines", hrefs);
     }
 
