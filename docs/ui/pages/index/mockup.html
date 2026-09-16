@@ -94,7 +94,9 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .roles{display:flex;gap:14px}
 .rc{flex:1;padding:0 6px;position:relative}
 .rc + .rc::before{content:'';position:absolute;left:0;top:6%;bottom:6%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 16% 84%,transparent)}
-.rc .rrole{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--rc,var(--sumi-3))}
+.rc .rrole{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--rc,var(--sumi-3));display:flex;align-items:center;gap:8px}
+/* #5709 — the owner's role glyph (FlowIcon role-*, reference SVG) in the role's element colour */
+.rc .ric{width:24px;height:24px;flex:none;background:currentColor;-webkit-mask:var(--ric) center/contain no-repeat;mask:var(--ric) center/contain no-repeat}
 .rc .ress{font-family:'Zen Old Mincho',serif;font-size:19px;color:var(--sumi);margin:3px 0 11px}
 .rc .rlead{font-size:12.5px;color:var(--sumi-2);line-height:1.45;margin:0 0 11px}
 .rc .rl{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--sumi-2);line-height:1.45;margin-bottom:9px}
@@ -164,13 +166,13 @@ function blockBarrier(){return `<div class="barrier">`+
   `<p>Світ звик міряти знання дипломами й рейтингами. Але диплом не гарантує вміння, а рейтинг можна купити. Справжній учитель часто лишається невидимим.</p>`+
   `<p>Обмін по-справжньому починається лише тоді, коли <b>людина вирішує довіритись</b>. Не диплом. Не алгоритм. Це робить довіра.</p></div>`+
   `<div class="threshold">`+
-    `<div class="t-step"><div class="tl">Тягнешся до знання</div><div class="ts">Шукаєш того, хто справді вміє.</div></div>`+
+    `<div class="t-step"><div class="tl">Тягнешся до знання</div><div class="ts">Шукаєш того, хто справді вміє і кому можна повірити.</div></div>`+
     `<div class="t-step"><div class="tl">Перетинаєш бар'єр недовіри</div><div class="ts">Бачиш зроблене, не обіцянки.</div></div>`+
     `<div class="t-step final"><div class="tl">Знаходиш свого Учителя</div><div class="ts">Учителем робить не диплом, а довіра.</div></div>`+
   `</div>`+
   `<div class="instruments">`+
     `<div class="in"><div class="il">Видимість</div><div class="it">Тебе видно за ділами</div><div class="ib">Репутація складається з проведених занять. Не з паперів.</div></div>`+
-    `<div class="in"><div class="il">Зворотний зв'язок</div><div class="it">Довіру видно</div><div class="ib">Кожне заняття — видимий крок. Факти, не зірочки.</div></div>`+
+    `<div class="in"><div class="il">Зворотний зв'язок</div><div class="it">Чесно, бо не напоказ</div><div class="ib">Після заняття можна зміцнити або послабити свою довіру. Ця відповідь не публікується.</div></div>`+
     `<div class="in"><div class="il">Обіг</div><div class="it">Довіра йде за тобою</div><div class="ib">Змінюєш студію, місто — вона лишається з тобою.</div></div>`+
   `</div></div>`;}
 
@@ -190,25 +192,25 @@ function block2(){return `<div class="feed"><div class="feed-head"><div class="e
 // (цікавість → знання → простір); the essence and the elemental colour travel with the role.
 // Every line is a claim about shipped code — the spec's hazard list governs what may NOT appear here.
 const RV=[
- ['--water','Учень','Цікавість','Знайти, у кого вчитися, і не загубити це в переписці.',
-  ['Заняття з дисциплін, які тобі цікаві','Викладачі й студії у твоєму місті',
-   'Запис у два дотики — ціну й деталі видно ще до входу','Абонемент онлайн; відвідування списуються самі',
-   'Черга на заповнене заняття — звільниться місце, дізнаєшся першим',
-   'Сповіщення про зміни й скасування — Telegram, пошта чи застосунок, у твої години тиші',
-   'Вхід через Telegram, Google або Facebook','Довіра після заняття — приватна. Ніяких зірочок і відгуків']],
- ['--wood','Викладач','Знання','Вести заняття, знайти зал і будувати своє ім\'я.',
-  ['Заняття, серія або майстерклас — за кілька кроків','Пошук залу й домовленість про оренду — усередині платформи',
-   'Заняття у своєму просторі чи в парку — запис працює так само','Розклад, повторювані заняття та імпорт наявного розкладу',
-   'Двосторонній Google Calendar і один календарний лінк для учнів','Telegram-група: анонси, зміни, скасування, вільні місця',
-   'Своя сторінка, блог і власна база учнів — вона йде з тобою','Гроші на місці — готівка або термінал ПриватБанку, безкоштовно']],
- ['--fire','Хост','Простір','Заповнити розклад і не платити за це чесністю.',
-  ['Заняття зі своїми інструкторами й запрошеними викладачами','Здати зал погодинно — умови, ставка й облік оренди',
-   'Один розклад по всіх дисциплінах, залах і викладачах','Абонементи; відвідування списуються при закритті заняття',
-   'Клієнтська база: запрошення, нотатки, відповіді з Facebook та Instagram',
-   'Офлайн-оплати безкоштовно; онлайн-картки — на платному тарифі','Сторінка студії з блогом, яку видно в пошуку',
+ ['--water','role-student','Учень','Цікавість','Знаходиш, у кого вчитися, і не губиш це в переписці.',
+  ['Заняття з дисциплін, які тобі цікаві','Викладачі й студії твого міста зібрані в одному розкладі',
+   'Запис у два дотики: ціну й деталі видно ще до входу','Абонемент оформлюєш онлайн, а відвідування списуються самі',
+   'Заняття заповнене — стаєш у чергу й дізнаєшся першим, коли звільниться місце',
+   'Сповіщення про зміни та скасування приходять у Telegram, на пошту чи в застосунок і мовчать у твої години тиші',
+   'Вхід через Telegram, Google або Facebook','Довіра після заняття лишається приватною: ніяких зірочок і відгуків']],
+ ['--wood','role-teacher','Викладач','Знання','Ведеш заняття, знаходиш зал і будуєш своє ім\'я.',
+  ['Заняття, серія або майстерклас створюються за кілька кроків','Зал шукаєш і домовляєшся про оренду всередині платформи',
+   'Ведеш у своєму просторі чи в парку — запис працює так само','Розклад із повторюваними заняттями; наявний розклад можна імпортувати',
+   'Двосторонній Google Calendar і один календарний лінк для учнів','Telegram-група сама розсилає анонси, зміни, скасування та вільні місця',
+   'Своя сторінка, блог і власна база учнів, яка йде з тобою','Гроші отримуєш на місці: готівкою або терміналом ПриватБанку, без комісії платформи']],
+ ['--fire','role-host','Хост','Простір','Заповнюєш розклад і не платиш за це чесністю.',
+  ['Заняття ведуть твої інструктори та запрошені викладачі','Зал здається погодинно: умови, ставка й облік оренди — у системі',
+   'Один розклад по всіх дисциплінах, залах і викладачах','Абонементи, з яких відвідування списуються при закритті заняття',
+   'Клієнтська база з запрошеннями, нотатками й відповідями з Facebook та Instagram',
+   'Офлайн-оплати безкоштовні, онлайн-картки — на платному тарифі','Сторінка студії з блогом, яку видно в пошуку',
    'Жодного платного просування й накручених рейтингів']]];
 function block3(){return `<div class="b3"><h2>FlowOS допомагає</h2><div class="roles">`+
-  RV.map(r=>`<div class="rc" style="--rc:var(${r[0]})"><div class="rrole">${r[1]}</div><div class="ress">${r[2]}</div><div class="rlead">${r[3]}</div>${r[4].map(l=>`<div class="rl"><span class="dt"></span><span>${l}</span></div>`).join('')}</div>`).join('')+
+  RV.map(r=>`<div class="rc" style="--rc:var(${r[0]})"><div class="rrole"><span class="ric" style="--ric:url(../../components/FlowIcon/reference/${r[1]}.svg)"></span>${r[2]}</div><div class="ress">${r[3]}</div><div class="rlead">${r[4]}</div>${r[5].map(l=>`<div class="rl"><span class="dt"></span><span>${l}</span></div>`).join('')}</div>`).join('')+
   `</div></div>`;}
 
 // #5096 — the footer's own structure, which the mockup never modelled while it was one flat row

@@ -231,6 +231,9 @@ p { margin: 0; }
     text-transform: uppercase;
     color: var(--lp-rc-col);
     margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 .lp-ress {
     font-family: var(--serif);
