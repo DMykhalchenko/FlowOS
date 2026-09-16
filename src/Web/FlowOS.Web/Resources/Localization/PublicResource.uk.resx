@@ -906,7 +906,13 @@
   <data name="StudioClasses.NextPeriod" xml:space="preserve">
     <value>Наступний період</value>
   </data>
-  <data name="StudioClasses.MonthDayCount" xml:space="preserve">
+  <data name="StudioClasses.MonthDayCount.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioClasses.MonthDayCount.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioClasses.MonthDayCount.Many" xml:space="preserve">
     <value>{0} занять</value>
   </data>
   <data name="StudioClasses.Tomorrow" xml:space="preserve">

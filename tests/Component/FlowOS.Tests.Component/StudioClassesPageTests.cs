@@ -806,6 +806,30 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("2 classes", cell.GetAttribute("aria-label"));
     }
 
+    // #5738 — the day cell's aria-label used the genitive-plural noun («занять») for every count,
+    // including one and two, which need the Slavic "One"/"Few" form («заняття») instead.
+    [Theory]
+    [InlineData(1, "заняття")]
+    [InlineData(2, "заняття")]
+    public void MonthView_UkrainianCulture_CellAriaLabelUsesTheCorrectPluralForm(int slotCount, string expectedNoun)
+    {
+        InCulture("uk", () =>
+        {
+            var slots = Enumerable.Range(0, slotCount)
+                .Select(_ => SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open))
+                .ToArray();
+            var cut = RenderPage(slots);
+
+            SwitchTo(cut, 1); // Month
+
+            cut.WaitForAssertion(() =>
+                Assert.Contains(cut.FindAll(".cls-month-cell"), c => c.QuerySelector(".cls-month-lines") is not null));
+            var cell = cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null);
+
+            Assert.Contains($"{slotCount} {expectedNoun}", cell.GetAttribute("aria-label"));
+        });
+    }
+
     // ── #3667: an empty WEEK and an empty MONTH say so, like the agenda already did ──
     //
     // The empty state existed in one view of three. A desktop visitor lands on week/month, and there an

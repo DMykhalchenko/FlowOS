@@ -906,7 +906,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.NextPeriod" xml:space="preserve">
     <value>Next period</value>
   </data>
-  <data name="StudioClasses.MonthDayCount" xml:space="preserve">
+  <data name="StudioClasses.MonthDayCount.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="StudioClasses.MonthDayCount.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="StudioClasses.MonthDayCount.Many" xml:space="preserve">
     <value>{0} classes</value>
   </data>
   <data name="StudioClasses.Tomorrow" xml:space="preserve">
