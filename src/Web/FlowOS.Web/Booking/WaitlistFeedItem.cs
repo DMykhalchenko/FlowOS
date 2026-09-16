@@ -9,7 +9,7 @@ namespace FlowOS.Web.Booking;
 // in the queue. FeedTime is the class start when it is known — what the operator cares about is when the
 // thing they are queueing for happens — and falls back to the join time when the slot cannot be resolved,
 // so the row still sits somewhere honest on the axis rather than at the epoch.
-public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine, string ClassTitle) : IEventFeedItem
+public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine, string ClassTitle, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsQueued => Entry.Status == nameof(Modules.Booking.Domain.Entities.WaitlistStatus.Queued);
 
@@ -30,7 +30,10 @@ public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine,
     // «Відбулося» on a row that cannot answer the question.
     bool IEventFeedItem.SubjectIsEventInTime => Entry.ClassEndUtc.HasValue;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the CLIENT waiting, not the instructor; their face (Entry.ClientActorId,
+    // resolved by WaitlistFeedSource) fills the slot the row already draws for a person.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // Context slot = WHO is waiting and WHERE in the queue — the two things the row exists to say.
     string IEventFeedItem.StudioName => ContextLine;

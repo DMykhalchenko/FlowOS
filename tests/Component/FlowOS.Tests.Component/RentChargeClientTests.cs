@@ -10,6 +10,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -25,13 +26,14 @@ public sealed class RentChargeClientTests
     private static readonly DateTimeOffset To = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset From = To.AddDays(-90);
 
-    private static IRentChargeClient BuildClient(FakeRentChargeRepository charges, FakeProfileRepository profiles)
+    private static IRentChargeClient BuildClient(FakeRentChargeRepository charges, FakeProfileRepository profiles, IPersonAvatarClient? avatars = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IRentChargeRepository>(charges);
         services.AddSingleton<IPractitionerProfileRepository>(profiles);
         services.AddScoped<GetPractitionerDisplayNameHandler>();
         services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
+        services.AddSingleton(avatars ?? new FakePersonAvatarClient());
         var provider = services.BuildServiceProvider();
         return new RentChargeClient(provider.GetRequiredService<IServiceScopeFactory>());
     }
@@ -86,6 +88,34 @@ public sealed class RentChargeClientTests
         var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
 
         Assert.Equal(string.Empty, Assert.Single(rows).PayerDisplayName);
+    }
+
+    // #5698 — a Practitioner payer's face resolves alongside their name.
+    [Fact]
+    public async Task GetForLandlordAsync_APractitionerPayerWithAFace_ResolvesIt()
+    {
+        var payerId = Guid.NewGuid();
+        var charge = Charge(payerId, 60000, To.AddDays(-1));
+        var charges = new FakeRentChargeRepository([charge]);
+        var client = BuildClient(charges, new FakeProfileRepository(), new FakePersonAvatarClient(new Dictionary<Guid, string> { [payerId] = "media/face.jpg" }));
+
+        var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
+
+        Assert.Equal("media/face.jpg", Assert.Single(rows).PayerFaceRef);
+    }
+
+    // #5698 — the negative control: a payer nobody uploaded a photo for stays null, not a fabricated ref.
+    [Fact]
+    public async Task GetForLandlordAsync_APractitionerPayerWithNoFace_StaysNull()
+    {
+        var payerId = Guid.NewGuid();
+        var charge = Charge(payerId, 60000, To.AddDays(-1));
+        var charges = new FakeRentChargeRepository([charge]);
+        var client = BuildClient(charges, new FakeProfileRepository());
+
+        var rows = await client.GetForLandlordAsync(Landlord, From, To, CancellationToken.None);
+
+        Assert.Null(Assert.Single(rows).PayerFaceRef);
     }
 
     private sealed class FakeRentChargeRepository(IReadOnlyList<RentCharge> charges) : IRentChargeRepository

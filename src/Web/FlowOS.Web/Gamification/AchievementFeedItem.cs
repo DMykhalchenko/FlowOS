@@ -10,7 +10,7 @@ namespace FlowOS.Web.Gamification;
 //
 // TypeLabel arrives already localized: the raw AchievementType.ToString() ("FirstBooking") must never
 // reach the UI — the same leak PaymentFeedItem's status had (#2440).
-public sealed record AchievementFeedItem(TenantAchievementView Achievement, string TypeLabel, string UnknownClientLabel) : IEventFeedItem
+public sealed record AchievementFeedItem(TenantAchievementView Achievement, string TypeLabel, string UnknownClientLabel, string? FaceRef = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Achievement.AchievementId;
     string IFeedItem.Title => TypeLabel;
@@ -21,7 +21,10 @@ public sealed record AchievementFeedItem(TenantAchievementView Achievement, stri
     DateTimeOffset IEventFeedItem.StartUtc => Achievement.UnlockedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Achievement.UnlockedAt;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the CLIENT who earned it; their face (Achievement.ClientActorId,
+    // resolved by AchievementsFeedSource) fills the person slot.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // The card's top line is WHO earned it — the question this cell exists to answer. A client deleted or
     // outside this tenant can't be resolved; say so rather than render an empty line.

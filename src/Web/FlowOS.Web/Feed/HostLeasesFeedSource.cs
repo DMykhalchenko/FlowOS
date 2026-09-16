@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
 
@@ -15,11 +17,13 @@ internal sealed class HostLeasesFeedSource
 {
     private readonly IHostLeaseClient _leases;
     private readonly TimeProvider _clock;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public HostLeasesFeedSource(IHostLeaseClient leases, TimeProvider clock)
+    public HostLeasesFeedSource(IHostLeaseClient leases, TimeProvider clock, IPersonAvatarClient personAvatar)
     {
         _leases = leases;
         _clock = clock;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -27,9 +31,15 @@ internal sealed class HostLeasesFeedSource
         var now = _clock.GetUtcNow();
         var leases = await _leases.GetForStudioAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync([.. leases.Select(l => new PlatformActorId(l.GranteeActorId)).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+
         // The clock is captured ONCE per load and handed to every row, rather than each row reading it
         // again: expiry is a computed read (DEC-098), and two rows of one screen must not disagree about
         // whether the same instant has passed.
-        return leases.Select(l => (IEventFeedItem)new HostLeaseFeedItem(l, now)).ToList();
+        return leases
+            .Select(l => (IEventFeedItem)new HostLeaseFeedItem(l, now, faces.GetValueOrDefault(l.GranteeActorId)))
+            .ToList();
     }
 }

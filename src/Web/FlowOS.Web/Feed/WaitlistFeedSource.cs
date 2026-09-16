@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -14,11 +16,13 @@ internal sealed class WaitlistFeedSource
 {
     private readonly IWaitlistClient _waitlist;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public WaitlistFeedSource(IWaitlistClient waitlist, IStringLocalizer<PublicResource> localizer)
+    public WaitlistFeedSource(IWaitlistClient waitlist, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _waitlist = waitlist;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -27,8 +31,16 @@ internal sealed class WaitlistFeedSource
         var entries = await _waitlist
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. entries.Where(e => e.ClientActorId.HasValue).Select(e => new PlatformActorId(e.ClientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return entries
-            .Select(e => (IEventFeedItem)new WaitlistFeedItem(e, ContextLine(e), ClassTitle(e)))
+            .Select(e => (IEventFeedItem)new WaitlistFeedItem(
+                e, ContextLine(e), ClassTitle(e),
+                e.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

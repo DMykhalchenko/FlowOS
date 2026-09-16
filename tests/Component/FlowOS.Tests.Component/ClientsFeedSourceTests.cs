@@ -79,14 +79,39 @@ public sealed class ClientsFeedSourceTests
     public async Task GetAsync_NobodyJoinedInTheWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
 
+    // #5698 — a face present/absent pair: the row's subject IS the client.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var client = Client("Daria", "Koval", joined: Now.AddDays(-3), linkedActorId: actorId);
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" }, client);
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnregisteredWalkInClient_HasNoFace()
+    {
+        var client = Client("Daria", "Koval", joined: Now.AddDays(-3), linkedActorId: null);
+
+        var item = Assert.Single(await Source(client).GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
     private static ClientDto Client(
         string first, string last, DateTimeOffset joined,
-        string status = "Active", bool erased = false, string email = "client@studio.ua") =>
+        string status = "Active", bool erased = false, string email = "client@studio.ua", Guid? linkedActorId = null) =>
         new(Guid.NewGuid(), first, last, email, null, status, GdprConsentGiven: true, IsErased: erased,
-            PrivateNote: null, LinkedActorId: null, RelationshipStartedAt: joined);
+            PrivateNote: null, LinkedActorId: linkedActorId, RelationshipStartedAt: joined);
 
-    private static ClientsFeedSource Source(params ClientDto[] clients) =>
-        new(new FakeCrmAdminClient(clients), Localizer());
+    private static ClientsFeedSource Source(params ClientDto[] clients) => Source(faces: null, clients);
+
+    private static ClientsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
+        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

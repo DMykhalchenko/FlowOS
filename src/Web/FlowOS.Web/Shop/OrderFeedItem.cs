@@ -9,7 +9,7 @@ namespace FlowOS.Web.Shop;
 // An order IS an event (it was placed at an instant), so it keeps its clock. STATUS places it on the axis
 // — a PENDING order is what the operator has yet to settle (above «зараз»); confirmed and cancelled are
 // history below. Same law «Оплати» carries.
-public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string StatusLabel, string ClientName) : IEventFeedItem
+public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string StatusLabel, string ClientName, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsPending => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
@@ -30,7 +30,10 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
     DateTimeOffset IEventFeedItem.StartUtc => Order.PlacedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Order.PlacedAt;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the CLIENT who ordered; their face (Order.ClientActorId, resolved by
+    // OrdersFeedSource) fills the person slot.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // Context = who ordered and where the order stands; detail = what it came to.
     string IEventFeedItem.StudioName => $"{ClientName} · {StatusLabel}";

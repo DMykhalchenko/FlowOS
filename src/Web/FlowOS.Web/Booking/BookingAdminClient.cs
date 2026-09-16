@@ -27,7 +27,10 @@ public sealed record TenantBookingView(
     DateTimeOffset? ClassStartUtc,
     string Status,
     DateTimeOffset RequestedAtUtc,
-    DateTimeOffset? ClassEndUtc = null);
+    DateTimeOffset? ClassEndUtc = null,
+    // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face
+    // (IPersonAvatarClient.GetManyAsync). Null for an unregistered/walk-in client, same as ClientDto's own.
+    Guid? ClientActorId = null);
 
 public interface IBookingAdminClient
 {
@@ -164,6 +167,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
             .ConfigureAwait(false);
 
         var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
         var slotsById = slots.ToDictionary(s => s.Id);
 
         return bookings
@@ -176,7 +180,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
                     slot?.Title,
                     slot?.StartUtc,
                     b.Status, b.RequestedAtUtc,
-                    slot?.EndUtc);
+                    slot?.EndUtc,
+                    actorIdsById.GetValueOrDefault(b.ClientId));
             })
             .ToList();
     }

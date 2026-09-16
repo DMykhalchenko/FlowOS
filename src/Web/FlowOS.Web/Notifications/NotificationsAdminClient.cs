@@ -21,7 +21,11 @@ public sealed record TenantNotificationView(
     string RecipientRef,
     string? RecipientDisplayName,
     string Status,
-    DateTimeOffset RequestedAtUtc);
+    DateTimeOffset RequestedAtUtc,
+    // #5698 — the recipient's platform actor, so the Web layer can resolve their face: an "actor:<guid>"
+    // ref carries it directly, a "client:<guid>" ref resolves it through the CRM client's own LinkedActorId
+    // (unregistered/walk-in clients carry none). Null for a ref this client could not resolve at all.
+    Guid? RecipientActorId = null);
 
 public interface INotificationsAdminClient
 {
@@ -155,6 +159,7 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .ToList();
 
         var clientNamesById = new Dictionary<Guid, string>();
+        var clientActorIdsById = new Dictionary<Guid, Guid?>();
         if (clientIds.Count > 0)
         {
             var clients = await scope.ServiceProvider
@@ -163,7 +168,10 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                 .ConfigureAwait(false);
 
             foreach (var c in clients)
+            {
                 clientNamesById[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+                clientActorIdsById[c.Id] = c.LinkedActorId;
+            }
         }
 
         var actorIds = notifications
@@ -192,7 +200,8 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .Select(n => new TenantNotificationView(
                 n.Id, n.Channel, n.TemplateKey, n.RecipientRef,
                 ResolveName(n.RecipientRef, clientNamesById, actorNamesById),
-                n.Status, n.RequestedAtUtc))
+                n.Status, n.RequestedAtUtc,
+                ResolveActorId(n.RecipientRef, clientActorIdsById)))
             .ToList();
     }
 
@@ -211,6 +220,17 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             return clientName;
         if (ParseTypedId(recipientRef, "actor:") is { } actorId && actorNamesById.TryGetValue(actorId, out var actorName))
             return actorName;
+        return null;
+    }
+
+    // #5698 — an "actor:<guid>" ref IS the platform actor already; a "client:<guid>" ref resolves through
+    // the CRM client's own LinkedActorId (null for an unregistered/walk-in client — no face to resolve).
+    private static Guid? ResolveActorId(string recipientRef, IReadOnlyDictionary<Guid, Guid?> clientActorIdsById)
+    {
+        if (ParseTypedId(recipientRef, "actor:") is { } actorId)
+            return actorId;
+        if (ParseTypedId(recipientRef, "client:") is { } clientId && clientActorIdsById.TryGetValue(clientId, out var linked))
+            return linked;
         return null;
     }
 

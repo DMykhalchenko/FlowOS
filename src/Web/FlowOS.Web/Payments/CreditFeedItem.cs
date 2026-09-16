@@ -28,7 +28,12 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     DateTimeOffset IEventFeedItem.StartUtc => Credit.CreatedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Credit.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
+
+    // #5698 — deliberately no face, same record-not-payer treatment as PaymentFeedItem/DebtFeedItem in
+    // the same «Оплати» list: the row's subject is the over-settlement itself, and StudioName below
+    // already marks the eyebrow as a status word rather than the payer's name.
     string? IEventFeedItem.InstructorPhotoUrl => null;
+
     string IEventFeedItem.StudioName => CreditStateFormatter.Localize();
 
     // #4046 / DEC-081 — StudioName carries the credit's STATE word («переплата»), not a name, the same

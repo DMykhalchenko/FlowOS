@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Leasing;
 using FlowOS.Web.Payments;
@@ -157,6 +158,34 @@ public sealed class PaymentsFeedSourceTests
         Assert.Equal(2, items.Count);
         Assert.Contains(items, i => i is PaymentFeedItem);
         Assert.Contains(items, i => i is RentChargeFeedItem);
+    }
+
+    // #5698 — RentChargeDto.PayerFaceRef (resolved by RentChargeClient) rides straight through onto the
+    // row; PaymentsFeedSource does no face resolution of its own.
+    [Fact]
+    public async Task GetAsync_ARentChargeWithAPayerFace_CarriesItOnTheRow()
+    {
+        var rentCharge = RentCharge("Марта Дорошенко", 60000, recordedAt: DateTimeOffset.UtcNow.AddDays(-1)) with { PayerFaceRef = "media/marta.jpg" };
+        var source = new PaymentsFeedSource(new FakePaymentClient([]), new FakeRentChargeClient([rentCharge]));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        var item = Assert.IsType<RentChargeFeedItem>(Assert.Single(items));
+        Assert.Equal("media/marta.jpg", ((IEventFeedItem)item).InstructorPhotoUrl);
+    }
+
+    // #5698 — Payment/Debt/Credit are a deliberate exception (the row's subject is the settlement RECORD,
+    // not one payer): they must stay face-less even when the underlying client/order carries a name.
+    [Fact]
+    public async Task GetAsync_PaymentDebtCreditRows_NeverCarryAFace()
+    {
+        var payment = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
+        var client = new FakePaymentClient([payment]);
+        var source = new PaymentsFeedSource(client, new FakeRentChargeClient([]));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.All(items, i => Assert.Null(((IEventFeedItem)i).InstructorPhotoUrl));
     }
 
     // #4642 review — the window is filtered INSIDE RentChargeClient (it resolves a payer name only for

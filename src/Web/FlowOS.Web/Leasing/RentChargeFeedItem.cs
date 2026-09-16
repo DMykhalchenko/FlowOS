@@ -9,7 +9,7 @@ namespace FlowOS.Web.Leasing;
 // what needs attention, not a second place to look. Its own kind rather than a DebtFeedItem, because a
 // debt is a client's unpaid ORDER and this is a teacher's rent OBLIGATION — different subjects, different
 // next-move (settle/waive here, record there), the same §6b family rule that gave DebtDetail its own sheet.
-public sealed record RentChargeFeedItem(RentChargeDto Charge) : IEventFeedItem
+public sealed record RentChargeFeedItem(RentChargeDto Charge, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsDue => string.Equals(Charge.Status, "Due", StringComparison.Ordinal);
 
@@ -21,7 +21,11 @@ public sealed record RentChargeFeedItem(RentChargeDto Charge) : IEventFeedItem
     DateTimeOffset IEventFeedItem.StartUtc => Charge.RecordedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Charge.RecordedAt;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — a face only for a PRACTITIONER payer (Charge.PayerId is their platform actor directly); a
+    // Studio payer is a tenant, not a person, and has none to resolve. RentChargeClient/PaymentsFeedSource
+    // never populate FaceRef for that case, so this reads it as-is rather than re-checking PayerKind here.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // The row's context eyebrow names the PAYER — an entity name, unlike DebtFeedItem's status word — so
     // the landlord sees whose rent this is at a glance.

@@ -61,7 +61,8 @@ public sealed class TrustReflectionFeedSourceJoinableTests
     }
 
     private static TrustReflectionFeedSource Build(
-        Client client, Booking booking, ActOccurrence? occurrenceForSlot)
+        Client client, Booking booking, ActOccurrence? occurrenceForSlot,
+        EventDetailViewModel? recap = null, IReadOnlyDictionary<Guid, string>? faces = null)
     {
         var occurrences = Substitute.For<IActOccurrenceRepository>();
         // The pending (#3161) path finds nobody here — this suite isolates the JOIN path.
@@ -79,6 +80,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
             .Returns<IReadOnlyList<Booking>>(_ => [booking]);
 
         var events = Substitute.For<IEventDetailClient>();
+        events.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(recap);
 
         var services = new ServiceCollection();
         services.AddSingleton(occurrences);
@@ -87,8 +89,13 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         services.AddScoped<GetPendingReflectionsForSubjectQueryHandler>();
         var provider = services.BuildServiceProvider();
 
-        return new TrustReflectionFeedSource(provider.GetRequiredService<IServiceScopeFactory>(), events);
+        return new TrustReflectionFeedSource(provider.GetRequiredService<IServiceScopeFactory>(), events, new FakePersonAvatarClient(faces));
     }
+
+    private static EventDetailViewModel Recap(Guid slotId, string title, string studioName, Guid tenantId, Guid? instructorActorId) =>
+        new(slotId, title, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1),
+            studioName, tenantId, InstructorDisplayName: "Маргарита", instructorActorId, Capacity: 10, Booked: 5,
+            Status: "Sealed", HallName: null, PriceKopecks: null);
 
     private static Task<IReadOnlyList<IEventFeedItem>> Load(TrustReflectionFeedSource source, PlatformActorId actor)
         => source.GetAsync(actor, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(1));
@@ -107,6 +114,42 @@ public sealed class TrustReflectionFeedSourceJoinableTests
 
         var item = Assert.Single(items.OfType<TrustReflectionFeedItem>());
         Assert.Equal(occ.Id.Value, item.OccurrenceId);
+    }
+
+    // #5698 — the trust question is about the person who TAUGHT the class; their face resolves alongside
+    // the recap.
+    [Fact]
+    public async Task SurfacesAJoinableClosing_WithTheInstructorsFace()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(PlatformActorId.New()));
+        var recap = Recap(slot, "Ранкова Hatha", "Studio", tenant.Value, instructorActorId);
+
+        var source = Build(client, booking, occ, recap, faces: new Dictionary<Guid, string> { [instructorActorId] = "media/instructor.jpg" });
+        var item = Assert.Single((await Load(source, actor)).OfType<TrustReflectionFeedItem>());
+
+        Assert.Equal("media/instructor.jpg", ((IEventFeedItem)item).InstructorPhotoUrl);
+    }
+
+    // #5698 — the negative control: no instructor actor on the recap, no face to resolve.
+    [Fact]
+    public async Task SurfacesAJoinableClosing_WithNoInstructorActor_HasNoFace()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(PlatformActorId.New()));
+        var recap = Recap(slot, "Ранкова Hatha", "Studio", tenant.Value, instructorActorId: null);
+
+        var source = Build(client, booking, occ, recap);
+        var item = Assert.Single((await Load(source, actor)).OfType<TrustReflectionFeedItem>());
+
+        Assert.Null(((IEventFeedItem)item).InstructorPhotoUrl);
     }
 
     [Fact]

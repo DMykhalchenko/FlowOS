@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Memberships;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -14,11 +16,13 @@ internal sealed class MembershipsFeedSource
 {
     private readonly IMembershipAdminClient _memberships;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public MembershipsFeedSource(IMembershipAdminClient memberships, IStringLocalizer<PublicResource> localizer)
+    public MembershipsFeedSource(IMembershipAdminClient memberships, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _memberships = memberships;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -27,8 +31,16 @@ internal sealed class MembershipsFeedSource
         var memberships = await _memberships
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. memberships.Where(m => m.ClientActorId.HasValue).Select(m => new PlatformActorId(m.ClientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return memberships
-            .Select(m => (IEventFeedItem)new MembershipFeedItem(m, ContextLine(m)))
+            .Select(m => (IEventFeedItem)new MembershipFeedItem(
+                m, ContextLine(m),
+                m.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

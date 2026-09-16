@@ -30,7 +30,13 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     DateTimeOffset IEventFeedItem.StartUtc => Debt.CreatedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Debt.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
+
+    // #5698 — deliberately no face, even though Debt.ClientId/ClientDisplayName are known: the row's
+    // subject is the unsettled ORDER (an absence of settlement), the same record-not-payer treatment as
+    // its PaymentFeedItem/CreditFeedItem siblings in the same «Оплати» list, and StudioNameIsEntityName
+    // below already marks the eyebrow as a status word rather than the client's name.
     string? IEventFeedItem.InstructorPhotoUrl => null;
+
     string IEventFeedItem.StudioName => DebtStateFormatter.Localize(IsPartiallySettled);
 
     // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.

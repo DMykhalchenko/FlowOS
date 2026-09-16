@@ -79,13 +79,39 @@ public sealed class WaitlistFeedSourceTests
         Assert.Equal(classStart, item.FeedTime);
     }
 
-    private static WaitlistRowView Row(
-        string? clientName, string? classTitle, int position, string status, DateTimeOffset? classStart = null) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), clientName, classTitle,
-            classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, position, DateTimeOffset.UtcNow.AddDays(-1));
+    // #5698 — a face present/absent pair: the row's subject is the client waiting.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var row = Row("Daria Koval", "Vinyasa Flow", 2, "Queued", clientActorId: actorId);
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" }, row);
 
-    private static WaitlistFeedSource Source(params WaitlistRowView[] rows) =>
-        new(new FakeWaitlistClient(rows), Localizer());
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnlinkedClient_HasNoFace()
+    {
+        var row = Row("Daria Koval", "Vinyasa Flow", 2, "Queued", clientActorId: null);
+
+        var item = Assert.Single(await Source(row).GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static WaitlistRowView Row(
+        string? clientName, string? classTitle, int position, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), clientName, classTitle,
+            classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, position, DateTimeOffset.UtcNow.AddDays(-1),
+            ClassEndUtc: null, ClientActorId: clientActorId);
+
+    private static WaitlistFeedSource Source(params WaitlistRowView[] rows) => Source(faces: null, rows);
+
+    private static WaitlistFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params WaitlistRowView[] rows) =>
+        new(new FakeWaitlistClient(rows), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

@@ -8,7 +8,7 @@ namespace FlowOS.Web.Memberships;
 // The axis is NOT invented here: a membership has a ValidUntil — a real instant at which it runs out — so
 // FeedTime IS that instant, and the cell answers "what is running out, and when". Still-valid memberships
 // sit above «зараз» (their expiry is ahead); expired ones fall below, as history. No new mechanism.
-public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine) : IEventFeedItem
+public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsActive => Membership.Status == nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active);
 
@@ -26,7 +26,10 @@ public sealed record MembershipFeedItem(TenantMembershipView Membership, string 
     DateTimeOffset IEventFeedItem.StartUtc => Membership.ValidUntil;
     DateTimeOffset IEventFeedItem.EndUtc => Membership.ValidUntil;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the CLIENT whose membership it is; their face
+    // (Membership.ClientActorId, resolved by MembershipsFeedSource) fills the person slot.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // Context = whose it is and where it stands (status, or "spent"); detail = what is left on it.
     string IEventFeedItem.StudioName => ContextLine;

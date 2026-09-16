@@ -16,7 +16,8 @@ public sealed record NotificationFeedItem(
     TenantNotificationView Notification,
     string TemplateLabel,
     string StatusLabel,
-    string RecipientName) : IEventFeedItem
+    string RecipientName,
+    string? FaceRef = null) : IEventFeedItem
 {
     public bool IsRequested => Notification.Status == nameof(Modules.Notifications.Domain.Entities.NotificationDeliveryStatus.Requested);
 
@@ -29,7 +30,10 @@ public sealed record NotificationFeedItem(
     DateTimeOffset IEventFeedItem.StartUtc => Notification.RequestedAtUtc;
     DateTimeOffset IEventFeedItem.EndUtc => Notification.RequestedAtUtc;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is WHO it was for; their face (Notification.RecipientActorId, resolved
+    // by NotificationsFeedSource) fills the person slot.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // Context slot = WHO it was for; detail slot = the delivery state and the channel it went out on.
     string IEventFeedItem.StudioName => RecipientName;

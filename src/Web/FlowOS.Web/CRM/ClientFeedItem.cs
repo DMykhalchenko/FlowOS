@@ -10,7 +10,7 @@ namespace FlowOS.Web.CRM;
 // client has, and the one the aggregate lacked entirely until that change, which is precisely why this
 // roster could not be a feed before. The essence line is the PERSON; the context line is where the
 // relationship stands (active / inactive) — status marks the row, it does not decide which rows exist.
-public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string ContextLine) : IEventFeedItem
+public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string ContextLine, string? FaceRef = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Client.Id;
     string IFeedItem.Title => DisplayName;
@@ -21,7 +21,10 @@ public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string
     DateTimeOffset IEventFeedItem.StartUtc => Client.RelationshipStartedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Client.RelationshipStartedAt;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject IS the client, so their own face (Client.LinkedActorId, resolved by
+    // ClientsFeedSource) belongs in the slot FlowCard already draws for a person — batched, not per row.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
     string IEventFeedItem.StudioName => ContextLine;
     string? IEventFeedItem.Location => null;
 

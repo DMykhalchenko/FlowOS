@@ -21,7 +21,9 @@ public sealed record TenantMembershipView(
     string Status,
     int RemainingVisits,
     DateTimeOffset ValidFrom,
-    DateTimeOffset ValidUntil);
+    DateTimeOffset ValidUntil,
+    // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face.
+    Guid? ClientActorId = null);
 
 public interface IMembershipAdminClient
 {
@@ -99,11 +101,13 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .ConfigureAwait(false);
 
         var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
 
         return memberships
             .Select(m => new TenantMembershipView(
                 m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
-                m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil))
+                m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil,
+                actorIdsById.GetValueOrDefault(m.ClientId)))
             .ToList();
     }
 
