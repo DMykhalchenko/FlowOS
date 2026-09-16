@@ -283,9 +283,13 @@
         var activeMembership = Card.ActiveMembership;
         // RemainingVisits is 0 BY CONSTRUCTION for an unlimited membership (Membership.cs), never a real
         // count — showing it here would read as "no visits left" on a fully-usable plan.
+        // #5733 — a null membership used to repeat ClientCard.NoMembership here, so a client with none
+        // saw "Без членства" twice: once as this chip's value, once again as the Абонемент section's own
+        // empty state right below it. This chip answers "visits left", which has no value when there is
+        // no membership to draw from — the dash says that without restating the Абонемент fact.
         _membershipStatValue = activeMembership switch
         {
-            null => Localizer["ClientCard.NoMembership"],
+            null => "—",
             { IsUnlimited: true } => Localizer["ClientCard.MembershipUnlimited"],
             _ => activeMembership.RemainingVisits.ToString()
         };

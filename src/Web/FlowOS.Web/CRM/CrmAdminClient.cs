@@ -168,6 +168,17 @@ public sealed class CrmAdminClient : ICrmAdminClient
                 // Client.Link's own guard (fills a blank Phone only, never overwrites a studio-typed one).
                 if (string.IsNullOrWhiteSpace(client.Phone) && user.PhoneNumberConfirmed && !string.IsNullOrWhiteSpace(user.PhoneNumber))
                 {
+                    // #5733 — canonicalize through AccountPhoneKey before writing it onto the CRM Client.
+                    // Identity's PhoneNumber column is the account's own field to write, not something CRM
+                    // controls, and it is not always the canonical spelling AccountPhoneKey defines (a
+                    // leading '+' can be missing on a row a write path assigned without going through the
+                    // key type). CRM's own PhoneNumber.NormalizePhone only PRESERVES a leading '+' that is
+                    // already there — it does not add one — so it cannot fix this on the way in; the account
+                    // phone must already be in E.164 form before it reaches the CRM aggregate.
+                    var canonicalPhone = AccountPhoneKey.TryCreate(user.PhoneNumber, out var accountPhoneKey)
+                        ? accountPhoneKey.Value
+                        : user.PhoneNumber;
+
                     // The number is already known-correct from the account we just read, independent of
                     // whether the backfill write below succeeds — so a transient persist failure (a
                     // concurrency conflict, a race with another mutation on the same client) degrades to
@@ -177,7 +188,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
                     {
                         await sp.GetRequiredService<BackfillClientPhoneHandler>()
                             .HandleAsync(
-                                new BackfillClientPhoneCommand(tenantId, new ClientId(clientId), new PlatformActorId(actorGuid), user.PhoneNumber),
+                                new BackfillClientPhoneCommand(tenantId, new ClientId(clientId), new PlatformActorId(actorGuid), canonicalPhone),
                                 cancellationToken)
                             .ConfigureAwait(false);
                     }
@@ -193,7 +204,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
                             .LogWarning(ex, "CRM phone backfill failed for client {ClientId}; card still shows the account phone this time", clientId);
                     }
 
-                    phone = user.PhoneNumber;
+                    phone = canonicalPhone;
                     isPhoneVerified = true;
                 }
             }

@@ -108,6 +108,20 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.DoesNotContain("0", value);
     }
 
+    // #5733 — the chip used to fall back to ClientCard.NoMembership for a client with none, restating
+    // the Абонемент section's own empty-state text ("Без членства"/"No membership") a second time on
+    // the same card. The chip is a visits-left stat with nothing to report here, not a second assertion
+    // of the membership fact the section below already states once.
+    [Fact]
+    public void MembershipStatChip_ShowsDash_NotTheMembershipFactRestated_WhenClientHasNone()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [])));
+
+        var value = cut.FindAll(".cc-stat")[2].QuerySelector(".cc-stat-val")!.TextContent;
+        Assert.Equal("—", value);
+        Assert.DoesNotContain("membership", value, StringComparison.OrdinalIgnoreCase);
+    }
+
     // ActiveMembership is DERIVED from the list, never chosen separately — computing it independently is
     // exactly what let the card disagree with the booking path.
     [Fact]
