@@ -87,6 +87,7 @@ public sealed class TenantIntegrationAdminStatusQueryHandler
             integration?.LastError,
             isCapabilityEnabled,
             integration is not null,
-            canRevoke);
+            canRevoke,
+            isCapabilityEnabled && !canRevoke);
     }
 }

@@ -135,6 +135,20 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         return busyBlocks;
     }
 
+    public async Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken)
+    {
+        // maxResults=1 + fields=items(id) — the cheapest request that still exercises the real
+        // calendar.events scope and the real calendar, rather than a broader endpoint (calendars.get)
+        // this token's scope cannot reach (see the interface doc comment).
+        var path = $"/calendars/{Uri.EscapeDataString(calendarId)}/events?maxResults=1&fields=" + Uri.EscapeDataString("items(id)");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
     private static bool IsFlowOsTagged(GoogleExtendedPropertiesPayload? extendedProperties) =>
         extendedProperties?.Private is { } props
         && props.TryGetValue(FlowOsTagKey, out var value)

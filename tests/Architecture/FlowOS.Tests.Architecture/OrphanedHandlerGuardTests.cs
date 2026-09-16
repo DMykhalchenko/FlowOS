@@ -152,14 +152,10 @@ public sealed class OrphanedHandlerGuardTests
         // them are exercised by unit tests and by nothing else.
         // #3932 removed RemoveWalkInPartHandler from this list: slice c landed, and AttendanceAdminClient
         // .RemoveWalkInAsync resolves it from the roster's «Прибрати» key.
-        // The external-provider trio points at #3173, not at #3933 that was filed for it (see below).
-        ["ConnectExternalProviderHandler"] =
-            "#3173 (open) — the connect/OAuth flow is its intended caller. #3026 deliberately did NOT "
-            + "register it, correctly: registering would only make unreachable code look wired",
-        ["DisconnectExternalProviderHandler"] = "#3173 — same decision as ConnectExternalProviderHandler",
-        ["RefreshExternalTokenHandler"] =
-            "#3173 — unreachable since a92ce270 (#167); the OAuth flow that refreshes a token is what "
-            + "reaches it, so it is the same Feature's work and #3173 names it in its criteria",
+        // #3173 removed the external-provider trio: ConnectExternalProviderHandler and
+        // RefreshExternalTokenHandler are now reached by IntegrationsGoogleConnectEndpoints /
+        // GoogleCalendarTokenRefreshCoordinator; DisconnectExternalProviderHandler was deleted rather
+        // than wired (ExternalAccount.Disconnect's doc comment records why).
         // #3741 removed both: the storefront purchase page (/s/{Slug}/buy/{PlanId}) is the caller they were
         // waiting for, and it registers them in the same commit it consumes them (#3096 rule).
         ["InitiatePosChargeHandler"] = "#2873 — the in-person POS charge UI is its intended caller",

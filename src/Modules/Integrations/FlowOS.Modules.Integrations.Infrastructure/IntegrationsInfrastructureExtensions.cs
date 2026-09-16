@@ -8,6 +8,7 @@ using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Integrations.Application.OAuth;
 using FlowOS.Modules.Integrations.Application.Security;
 using FlowOS.Modules.Integrations.Infrastructure.GoogleCalendar;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
@@ -49,16 +50,16 @@ public static class IntegrationsInfrastructureExtensions
         // (docs/architecture/integration-guidelines.md "Retry baseline"), so a second retry layer here
         // would double-retry the same transient failure.
         services.AddHttpClient<IGoogleCalendarAdapter, GoogleCalendarAdapter>();
-        // #3026 — RECORDED, NOT RESOLVED. This store holds the OAuth state parameter between the redirect
-        // out to the provider and the callback back in. In memory that survives neither a restart nor a
-        // second instance: the app is deployed as a single container today, so it happens to work, and it
-        // would break the moment a deploy lands mid-flow or a second replica answers the callback.
-        //
-        // A real connect flow needs a durable store, and that decision belongs to #3173 (#1313 shipped the
-        // health+revoke half and deferred connect to it) rather than to a testing task. Left as it is on
-        // purpose — quietly swapping in a database-backed store here would settle a design question in a
-        // commit whose subject is "add tests", which is how decisions stop being visible.
-        services.AddSingleton<IOAuthStateStore, InMemoryOAuthStateStore>();
+        // #3173 — the code<->token exchange for the tenant (Pattern A) connect flow. Bound to the SAME
+        // "GoogleOAuth" config section Practitioner's own GoogleOAuthOptions uses — see that options
+        // class's doc comment for why.
+        services.Configure<GoogleOAuthOptions>(configuration.GetSection("GoogleOAuth"));
+        services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>();
+        services.AddScoped<GoogleCalendarTokenRefreshCoordinator>();
+        // #3026/#3173 — resolves the deferred durability question: EF-backed (IntegrationsDbContext),
+        // scoped per-request like every other repository here. Replaces InMemoryOAuthStateStore, which
+        // survived neither a restart mid-flow nor a second replica answering the callback.
+        services.AddScoped<IOAuthStateStore, PersistedOAuthStateStore>();
         services.AddSingleton<IIntegrationFeatureFlags, StaticIntegrationFeatureFlags>();
         services.AddSingleton<IProviderCapabilityRegistry, ProviderCapabilityRegistry>();
         services.AddSingleton<ITenantContextAccessor, ScopedTenantContextAccessor>();
@@ -82,25 +83,14 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<RemoveSessionFromCalendarHandler>();
         services.AddScoped<UpdateSessionCalendarEventHandler>();
 
-        // #3026 asked for ConnectExternalProviderHandler and DisconnectExternalProviderHandler to be
-        // registered here. They are NOT, deliberately — the task's DoD conflicts with a guard that is
-        // right, and the guard wins.
-        //
-        // OrphanedHandlerGuardTests (#2559) refuses a handler registered in DI with no caller: nineteen
-        // such handlers already exist, each one a feature nobody can reach, and the guard stops a
-        // twentieth. Registering these two would have created exactly that — no endpoint resolves either,
-        // so the registration would not have made the flow reachable. It would only have made unreachable
-        // code LOOK wired, which is the defect the guard was written for.
-        //
-        // I argued the opposite in the first draft ("it leaves the remaining gap visible") and was wrong:
-        // an unregistered handler fails loudly the moment someone tries to resolve it, while a registered
-        // one with no caller fails silently forever. Wire them WITH the endpoint that calls them.
-        //
-        // That endpoint is #3173's, not #1313's (#3933): #1313 shipped the health-view + disconnect/revoke
-        // half of the settings tab and deferred the CONNECT half — Google & Meta challenge+callback, a
-        // durable OAuth state store, live health probes — to #3173, which is open and names these three
-        // handlers in its criteria. RefreshExternalTokenHandler belongs to the same flow: nothing can
-        // refresh a token that no flow ever obtained. Read #3173 before deleting any of them.
+        // #3173 — registered WITH their caller in the same change (IntegrationsGoogleConnectEndpoints,
+        // src/Web), per the rule the #3026 comment this replaces spent nine paragraphs establishing:
+        // OrphanedHandlerGuardTests (#2559) exists precisely to stop a handler being registered before it
+        // has one. DisconnectExternalProviderHandler is NOT here — deleted rather than wired; see
+        // ExternalAccount.Disconnect's own doc comment for the recorded reason.
+        services.AddScoped<ConnectExternalProviderHandler>();
+        services.AddScoped<RefreshExternalTokenHandler>();
+        services.AddScoped<ProbeGoogleIntegrationHealthHandler>();
 
         return services;
     }

@@ -3527,7 +3527,7 @@
     <value>You don't have access to studio integrations.</value>
   </data>
   <data name="IntegrationsSettings.Intro" xml:space="preserve">
-    <value>Connected external providers and their status. Connecting new providers is coming soon.</value>
+    <value>Connect external providers and see their status. Google is available now; more providers are coming.</value>
   </data>
   <data name="IntegrationsSettings.Loading" xml:space="preserve">
     <value>Loading integrations…</value>
@@ -3570,6 +3570,27 @@
   </data>
   <data name="IntegrationsSettings.LoadFailed" xml:space="preserve">
     <value>Could not load integrations.</value>
+  </data>
+  <data name="IntegrationsSettings.Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="IntegrationsSettings.Connected" xml:space="preserve">
+    <value>{0} connected on {1}.</value>
+  </data>
+  <data name="IntegrationsSettings.ConnectFailed" xml:space="preserve">
+    <value>Could not connect. Please try again.</value>
+  </data>
+  <data name="IntegrationsSettings.ConnectFailedDeclined" xml:space="preserve">
+    <value>Connection cancelled.</value>
+  </data>
+  <data name="IntegrationsSettings.ConnectFailedSession" xml:space="preserve">
+    <value>Your session expired before the connection finished. Please try again.</value>
+  </data>
+  <data name="IntegrationsSettings.ConnectFailedRefused" xml:space="preserve">
+    <value>Google refused the connection. Try again — if it keeps failing, this needs a platform admin.</value>
+  </data>
+  <data name="IntegrationsSettings.ConnectUnconfigured" xml:space="preserve">
+    <value>This provider isn't configured for connecting yet.</value>
   </data>
   <data name="IntegrationsSettings.Cap.SocialLogin" xml:space="preserve">
     <value>Social sign-in</value>

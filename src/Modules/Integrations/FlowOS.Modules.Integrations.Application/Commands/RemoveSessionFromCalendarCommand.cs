@@ -21,6 +21,7 @@ public sealed class RemoveSessionFromCalendarHandler
     private readonly IExternalAccountRepository _accounts;
     private readonly IGoogleCalendarAdapter _adapter;
     private readonly ICredentialEncryptionService _encryption;
+    private readonly GoogleCalendarTokenRefreshCoordinator _tokenRefresh;
     private readonly ILogger<RemoveSessionFromCalendarHandler> _logger;
 
     public RemoveSessionFromCalendarHandler(
@@ -28,12 +29,14 @@ public sealed class RemoveSessionFromCalendarHandler
         IExternalAccountRepository accounts,
         IGoogleCalendarAdapter adapter,
         ICredentialEncryptionService encryption,
+        GoogleCalendarTokenRefreshCoordinator tokenRefresh,
         ILogger<RemoveSessionFromCalendarHandler> logger)
     {
         _records = records;
         _accounts = accounts;
         _adapter = adapter;
         _encryption = encryption;
+        _tokenRefresh = tokenRefresh;
         _logger = logger;
     }
 
@@ -72,7 +75,10 @@ public sealed class RemoveSessionFromCalendarHandler
                     var accessToken = _encryption.Decrypt(account.AccessTokenRef, command.TenantId);
                     // IGoogleCalendarAdapter.DeleteEventAsync already tolerates 404/410 as success — no
                     // separate "not found" branch is needed here.
-                    await _adapter.DeleteEventAsync(accessToken, CalendarId, googleEventId, cancellationToken).ConfigureAwait(false);
+                    await _tokenRefresh.ExecuteWithRefreshAsync(
+                        account, command.TenantId, accessToken, now,
+                        token => _adapter.DeleteEventAsync(token, CalendarId, googleEventId, cancellationToken),
+                        cancellationToken).ConfigureAwait(false);
                 }
                 catch (InvalidOperationException ex)
                 {

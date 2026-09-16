@@ -108,3 +108,31 @@
 .isb-meta-err {
     color: var(--rose-ink);
 }
+
+/* Connect (#3173) — a plain inline link, not a FlowButton: it is a full-page navigation out to the
+   provider's consent dialog, not an in-place async action like Revoke. Positive tone (--take-ink),
+   matching the "ok"/Connected state's own colour above. */
+.isb-connect {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.isb-connect:hover {
+    text-decoration: underline;
+}
+
+.isb-connect:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: 2px;
+}
+
+.isb-connect:active {
+    transform: translateY(1px);
+}

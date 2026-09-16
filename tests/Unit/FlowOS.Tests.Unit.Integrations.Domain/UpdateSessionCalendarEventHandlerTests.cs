@@ -7,6 +7,7 @@ using FlowOS.Modules.Integrations.Application.Security;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
+using FlowOS.Modules.Integrations.Infrastructure.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -21,6 +22,21 @@ public sealed class UpdateSessionCalendarEventHandlerTests
 
     private static UpdateSessionCalendarEventCommand Command() =>
         new(Tenant, SessionId, "Morning Vinyasa (rescheduled)", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio B");
+
+    // #3173 — see SyncSessionToCalendarHandlerTests' identical helper for why an always-throwing OAuth
+    // client is safe here: no scenario in this file produces a GoogleCalendarApiException.IsUnauthorized.
+    private static GoogleCalendarTokenRefreshCoordinator BuildTokenRefresh(IExternalAccountRepository accounts) => new(
+        new NeverCalledOAuthClient(), new StubEncryption(),
+        new RefreshExternalTokenHandler(accounts, new InMemoryIntegrationEventLogger(), new StubEncryption()));
+
+    private sealed class NeverCalledOAuthClient : FlowOS.Modules.Integrations.Application.OAuth.IGoogleOAuthClient
+    {
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
+
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
+    }
 
     private static ExternalAccount ConnectedAccount() =>
         ExternalAccount.Connect(
@@ -39,7 +55,7 @@ public sealed class UpdateSessionCalendarEventHandlerTests
             records.Seed(record);
 
         var adapter = new StubAdapter();
-        var handler = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+        var handler = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
 
         return (accounts, records, adapter, handler);
     }
@@ -110,7 +126,7 @@ public sealed class UpdateSessionCalendarEventHandlerTests
         records.Seed(record);
         var accounts = new StubAccounts { Items = { ConnectedAccount() } };
         var adapter = new StubAdapter { ShouldFail = true };
-        var handler = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+        var handler = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
 
         await handler.HandleAsync(Command(), CancellationToken.None);
 
@@ -199,6 +215,15 @@ public sealed class UpdateSessionCalendarEventHandlerTests
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
+
+        public Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken)
+        {
+            LastAccessTokenUsed = accessToken;
+            if (ShouldFail)
+                throw new InvalidOperationException("integration.google_calendar_request_failed");
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService

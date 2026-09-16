@@ -504,9 +504,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         private List<TenantIntegrationAdminItem> _items =
         [
             // Google · Social sign-in — connected and revocable.
-            new("Google", "SocialLogin", "Active", DateTimeOffset.UtcNow, null, IsCapabilityEnabled: true, IsConfigured: true, CanRevoke: true),
+            new("Google", "SocialLogin", "Active", DateTimeOffset.UtcNow, null, IsCapabilityEnabled: true, IsConfigured: true, CanRevoke: true, CanConnect: false),
             // Meta · Messaging — allowed but not connected, so no Disconnect action.
-            new("Meta", "Messaging", "Inactive", null, null, IsCapabilityEnabled: true, IsConfigured: false, CanRevoke: false),
+            new("Meta", "Messaging", "Inactive", null, null, IsCapabilityEnabled: true, IsConfigured: false, CanRevoke: false, CanConnect: true),
         ];
 
         public int RevokeCalls { get; private set; }

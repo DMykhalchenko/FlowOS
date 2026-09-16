@@ -307,4 +307,33 @@ public sealed class GoogleCalendarAdapterTests
         var properties = typeof(GoogleCalendarBusyBlock).GetProperties().Select(p => p.Name).ToHashSet();
         Assert.Equal(new HashSet<string> { "Start", "End" }, properties);
     }
+
+    // #3173 — the live health-probe call.
+    [Fact]
+    public async Task PingAsync_OnSuccess_DoesNotThrow_AndHitsEventsListWithMaxResultsOne()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"items":[]}""");
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        await adapter.PingAsync("access-token", "primary", CancellationToken.None);
+
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Get, sent.Method);
+        Assert.Contains("/calendars/primary/events", sent.RequestUri!.ToString());
+        Assert.Contains("maxResults=1", sent.RequestUri!.ToString());
+        Assert.Equal("Bearer", sent.Headers.Authorization?.Scheme);
+        Assert.Equal("access-token", sent.Headers.Authorization?.Parameter);
+    }
+
+    [Fact]
+    public async Task PingAsync_OnUnauthorized_ThrowsWithIsUnauthorizedTrue()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, "token expired");
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(() =>
+            adapter.PingAsync("expired-token", "primary", CancellationToken.None));
+
+        Assert.True(ex.IsUnauthorized);
+    }
 }

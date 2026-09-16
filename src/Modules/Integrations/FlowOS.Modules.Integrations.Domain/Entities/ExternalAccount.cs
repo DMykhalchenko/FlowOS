@@ -94,6 +94,13 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
             accessTokenExpiresAt, connectedByUserId, now);
     }
 
+    // #3173 — kept as a tested aggregate capability, but DisconnectExternalProviderHandler (its only
+    // Application-layer caller) was deleted rather than wired: Revoke below is a strict superset of what
+    // this method does (same field-clearing, plus RevokedAt + ExternalCredentialRevoked), and the only
+    // case that would distinguish them — disconnect-to-reconnect-a-different-account without fully
+    // revoking — has no UI. IntegrationsSettingsBody only ever offers Connect (not connected) or Revoke
+    // (connected), so there is no state a non-revoking disconnect is reachable from. Revisit if a
+    // reconnect-a-different-account flow is ever built.
     public void Disconnect(DateTimeOffset now)
     {
         if (!IsConnected) return;

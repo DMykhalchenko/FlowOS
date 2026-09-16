@@ -201,6 +201,14 @@ public static class DomainErrorCodes
         // Subscription.NotFound below.
         public const string GoogleCalendarEventInvalidRange = "integration.google_calendar_event_invalid_range";
         public const string GoogleCalendarRequestFailed = "integration.google_calendar_request_failed";
+
+        // #3173 — GoogleOAuthClient's code<->token exchange. Not user-facing, same reasoning as the two
+        // codes above: caught and logged by IntegrationsGoogleConnectEndpoints / the calendar sync
+        // handlers, never surfaced through DomainErrorLocalizer.Localize(ex.Message). A
+        // `_exchange`/`_refresh` grant suffix plus `_unreachable`/`_rejected`/`_unparseable`/`_no_subject`
+        // is appended by the throwing call site, mirroring how GoogleCalendarApiException carries its
+        // own detail.
+        public const string GoogleOAuthTokenRequestFailed = "integration.google_oauth_token_request_failed";
     }
 
     public static class Membership
