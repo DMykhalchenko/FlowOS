@@ -95,6 +95,58 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5574 — the Connect button used to gate on the COMMITTED (@onchange/blur) value, so it stayed
+    // disabled while the person was still typing and only enabled once they clicked elsewhere — a
+    // second, separate click was then needed on the now-enabled button. This proves the fix:
+    // FlowLineField's OnLiveInput enables the button from the raw per-keystroke value alone. `.Input(...)`
+    // fires oninput; unlike the other tests in this file it deliberately never calls `.Change(...)`, so
+    // a regression back to gating on the committed value fails this test (same shape as
+    // PaymentsSettingsBody's #5568 fix).
+    [Fact]
+    public void NotConnected_ConnectButton_EnablesFromLiveInputAlone_NoBlur()
+    {
+        var cut = RenderWith(new TelegramBotStatusDto(false, null, null, "NotConfigured"));
+
+        cut.WaitForAssertion(() => Assert.True(ConnectButton(cut).HasAttribute("disabled")));
+
+        cut.Find("input.lf-input").Input("123456:AA-bot-token");
+
+        cut.WaitForAssertion(() => Assert.False(ConnectButton(cut).HasAttribute("disabled")));
+    }
+
+    // #5574 (review, same fix shape as #5568) — a commit must WIN over an earlier keystroke, not just
+    // supply a fallback for the absence of one. Live only ever updates from oninput, so a commit that
+    // arrives with no accompanying input event (a password manager dispatching only `change`) must still
+    // take effect: it clears the live mirror so the resolved value falls through to the freshly committed
+    // one, rather than serving the stale first-typed value forever.
+    [Fact]
+    public async Task Connect_UsesTheCommittedValue_WhenChangeFollowsAnEarlierInput()
+    {
+        var client = new FakeTelegramAdminClient(new TelegramBotStatusDto(false, null, null, "NotConfigured"), [], "TEST-CODE");
+        var cut = RenderWith(client);
+
+        var field = cut.Find("input.lf-input");
+        field.Input("typed-then-overwritten");
+        field.Change("autofilled-token"); // change-only commit carrying a DIFFERENT value than the last keystroke
+
+        await cut.InvokeAsync(() => ConnectButton(cut).Click());
+
+        cut.WaitForAssertion(() => Assert.Equal("autofilled-token", client.LastToken));
+    }
+
+    [Fact]
+    public async Task Connect_Success_SubmitsTheTypedToken()
+    {
+        var client = new FakeTelegramAdminClient(new TelegramBotStatusDto(false, null, null, "NotConfigured"), [], "TEST-CODE");
+        var cut = RenderWith(client);
+
+        cut.Find("input.lf-input").Change("secret-token");
+        await cut.InvokeAsync(() => ConnectButton(cut).Click());
+
+        cut.WaitForAssertion(() => Assert.True(client.ConnectCalled));
+        Assert.Equal("secret-token", client.LastToken);
+    }
+
     [Fact]
     public void GenerateCode_RendersConfirmCommand_WithCopyControl()
     {
@@ -114,6 +166,9 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         TelegramBotStatusDto status,
         IReadOnlyList<TelegramAnnouncementChannelDto>? channels = null,
         string issuedCode = "TEST-CODE")
+        => RenderWith(new FakeTelegramAdminClient(status, channels ?? [], issuedCode));
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakeTelegramAdminClient client)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -123,23 +178,38 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
-        Services.AddSingleton<ITelegramAdminClient>(new FakeTelegramAdminClient(status, channels ?? [], issuedCode));
+        Services.AddSingleton<ITelegramAdminClient>(client);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<TelegramSettingsBody>());
     }
 
+    // The Connect button is the page's only FlowButton with the connect icon while unconnected — named by
+    // its text rather than position, matching the PaymentsSettingsBody test convention (#5368/#5568).
+    private static AngleSharp.Dom.IElement ConnectButton(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.FindAll(".tsb-actions button").Single(b => b.TextContent.Contains("Connect") && !b.TextContent.Contains("Disconnect"));
+
     private sealed class FakeTelegramAdminClient(
         TelegramBotStatusDto status,
         IReadOnlyList<TelegramAnnouncementChannelDto> channels,
         string issuedCode) : ITelegramAdminClient
     {
+        private TelegramBotStatusDto _status = status;
+
+        public bool ConnectCalled { get; private set; }
+        public string? LastToken { get; private set; }
+
         public Task<TelegramBotStatusDto> GetStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken)
-            => Task.FromResult(status);
+            => Task.FromResult(_status);
 
         public Task<ConnectTelegramBotResult> ConnectAsync(TenantId tenantId, string botToken, string webhookBaseUrl, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            ConnectCalled = true;
+            LastToken = botToken;
+            _status = new TelegramBotStatusDto(true, "flow_bot", "https://x/hook", "Connected");
+            return Task.FromResult(new ConnectTelegramBotResult(true, "flow_bot", "https://x/hook", null));
+        }
 
         public Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
