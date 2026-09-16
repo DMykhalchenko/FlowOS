@@ -96,6 +96,9 @@
     @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
        module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
     <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #5727 — delegated admin money-field formatting; no ordering dependency, binds on `[data-money-input]`
+       and is inert everywhere else. *@
+    <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #5325 — the passkey ceremonies (Face ID / Touch ID / Windows Hello). No ordering dependency: it
        binds to `[data-passkey]` triggers and to the door field's own `autocomplete~="webauthn"` token,
        and is inert on every page carrying neither. *@

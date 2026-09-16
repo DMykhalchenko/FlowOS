@@ -64,10 +64,17 @@
                                Name="checkout-order-number"
                                Value="@_orderNumber"
                                Disabled="true" />
+                @* #5727 — was Type="number", which cannot render grouping/₴ at all; money-format.js
+                   live-formats this `text` box per keystroke via [data-money-input], and OnAmountChanged
+                   below reformats it to the canonical display on commit (AdminMoneyDisplay's own shape),
+                   the same normalize-on-commit split phone-format.js/FlowLineField.OnChange use for tel. *@
                 <FlowLineField Label="@Localizer["Checkout.AmountUah"]"
                                Name="checkout-amount"
-                               Type="number"
-                               @bind-Value="_amountText" />
+                               Type="text"
+                               inputmode="decimal"
+                               data-money-input="true"
+                               @bind-Value="_amountText"
+                               OnValueChange="OnAmountChanged" />
 
             @if (!string.IsNullOrWhiteSpace(_message))
             {
@@ -155,9 +162,49 @@
 
     private bool CanSubmit =>
         _selectedClient is not null &&
-        decimal.TryParse(_amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amountUah) &&
+        TryParseAmountUah(_amountText, out var amountUah) &&
         amountUah is > 0 and <= MaxAmountUah &&
         Money.FromUah(amountUah).Kopecks > 0;
+
+    // #5727 — money-format.js rewrites the box into grouped, ₴-suffixed text as the operator types
+    // («1 200 ₴», «1 200,5 ₴»), so the plain invariant-culture parse this field used with `Type="number"`
+    // no longer applies: strip everything but a leading '-', digits, and the LAST comma/dot (the decimal
+    // point the person typed; the grouping separator is never a comma or dot) before parsing as invariant
+    // UAH. The sign survives on purpose — the live formatter never lets one through, but a committed
+    // value can still arrive with one (paste, a script-blocked browser), and CanSubmit's own "> 0" check
+    // is what has to see and reject it, exactly as it did when this field parsed NumberStyles.Number
+    // directly.
+    private static bool TryParseAmountUah(string? text, out decimal amountUah)
+    {
+        amountUah = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var kept = new string(text.Where(c => char.IsAsciiDigit(c) || c is ',' or '.' or '-').ToArray());
+        if (kept.Length == 0) return false;
+
+        var negative = kept.StartsWith('-');
+        if (negative) kept = kept[1..];
+
+        var sepIndex = kept.LastIndexOfAny([',', '.']);
+        var normalized = sepIndex < 0
+            ? kept
+            : kept[..sepIndex].Replace(",", "").Replace(".", "") + "." + kept[(sepIndex + 1)..].Replace(",", "").Replace(".", "");
+
+        return decimal.TryParse(
+            negative ? "-" + normalized : normalized,
+            NumberStyles.Number, CultureInfo.InvariantCulture, out amountUah);
+    }
+
+    // Reformats the field to its canonical display on commit — the JS live-formatter never pads the
+    // fraction (a half-typed «1 200,5» stays as typed while the operator is still typing), so this is
+    // what turns it into the same «1 200,50 ₴» shape AdminMoneyDisplay renders elsewhere once the
+    // operator leaves the field, mirroring FlowLineField's own tel-field commit-time normalization.
+    private void OnAmountChanged(ChangeEventArgs e)
+    {
+        _amountText = TryParseAmountUah(_amountText, out var amountUah) && amountUah is > 0 and <= MaxAmountUah
+            ? AdminMoneyDisplay.Format(Money.FromUah(amountUah).Kopecks)
+            : _amountText;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -184,7 +231,7 @@
     {
         if (_tenantId is null) return;
         if (_selectedClient is null) return;
-        if (!decimal.TryParse(_amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amountUah)) return;
+        if (!TryParseAmountUah(_amountText, out var amountUah)) return;
         if (amountUah is <= 0 or > MaxAmountUah) return;
 
         // #5607 (code-review) — amount entered as UAH, converted at the Web boundary via the shared

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components.Shared;
 
@@ -28,7 +27,9 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
-    string? IEventFeedItem.Location => Money.FromKopecks(Payment.AmountKopecks).ToDisplay();
+    // #5727 — was Money.ToDisplay() ("150.50 UAH"), the internal invariant form; this row is what the
+    // operator actually reads, so it gets AdminMoneyDisplay's grouped uk-UA money shape instead.
+    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Payment.AmountKopecks);
 
     // #4046 / DEC-081 — StudioName carries the payment's STATE, not a name; the accent letter must fall
     // through to the essence instead of spelling the status.

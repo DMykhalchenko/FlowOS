@@ -99,6 +99,34 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Equal("Олена Коваль", _paymentClient.LastClientDisplayName);
     }
 
+    // #5727 — the amount field is `Type="text"`, live-formatted by money-format.js into a grouped,
+    // ₴-suffixed string as the operator types («1 500,50 ₴»). bUnit never runs that script, so this
+    // commits the SHAPE it would leave behind directly, proving the server-side parse (which strips
+    // everything but digits/sign/the last separator) still recovers the exact kopecks amount rather
+    // than choking on the grouping space or the currency mark.
+    [Fact]
+    public async Task AMoneyFormattedAmount_StillReachesTheCheckoutCallAsTheRightKopecks()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        var panel = cut.FindComponent<FlowCreatePanel>();
+
+        cut.Find("input[name=checkout-amount]").Change("1 500,50 ₴");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.Equal(150_050, _paymentClient.LastAmountKopecks);
+
+        // The field also reformats to the canonical display on commit, matching AdminMoneyDisplay's
+        // own shape elsewhere — not left holding whatever partial text the operator's last keystroke
+        // produced.
+        Assert.Equal("1 500,50 ₴", cut.Find("input[name=checkout-amount]").GetAttribute("value"));
+    }
+
     // #5607 (code-review) — CanSubmit used to check only the raw UAH decimal ("amountUah > 0"), not the
     // KOPECKS value that actually reaches the payment provider. Money.FromUah rounds a sub-kopeck UAH
     // amount down to 0, so "0.004" passed that check and would have submitted a zero-value checkout with
