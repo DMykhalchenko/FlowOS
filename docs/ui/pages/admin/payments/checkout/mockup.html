@@ -39,7 +39,7 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
 <div class="flow-content">
   <div class="field"><label>Клієнт</label><input placeholder="Пошук клієнта…"></div>
   <div class="field"><label>Номер замовлення</label><input value="CO-20260914-a1b2c3" readonly></div>
-  <div class="field"><label>Сума, грн</label><input type="number" placeholder="1200.00"></div>
+  <div class="field"><label>Сума, грн</label><input type="text" inputmode="decimal" value="1&nbsp;500,50 ₴"></div>
   <div class="result">
     <p class="success-msg">✓ Чекаут згенеровано (id: pay_8f21)</p>
     <label>Data<textarea readonly>eyJhY3Rpb24iOiJwYXkiLCJ2ZXJzaW9uIjozfQ==</textarea></label>
@@ -47,6 +47,7 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
   </div>
   <button class="submit">Згенерувати чекаут →</button>
   <p class="gap-note">Discrepancy: no per-field validation errors — an invalid amount just leaves this button disabled with no explanation, unlike the DataAnnotationsValidator-driven /admin/shop/products/new form.</p>
+  <p class="gap-note">#5727 — the amount field is money, not a bare number: grouped thousands, comma decimal, ₴ suffix, live as the operator types (money-format.js) and reformatted to this canonical shape on blur. It still submits kopecks via Money.FromUah.</p>
 </div>
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
