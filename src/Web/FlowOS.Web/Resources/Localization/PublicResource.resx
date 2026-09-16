@@ -607,19 +607,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create your practice</value>
   </data>
   <data name="Home.Step1Body" xml:space="preserve">
-    <value>Set up your space, your services, and your schedule. It's yours from the first minute.</value>
+    <value>Set up your space, services and schedule; they're yours from the first minute.</value>
   </data>
   <data name="Home.Step2Title" xml:space="preserve">
     <value>Invite your people</value>
   </data>
   <data name="Home.Step2Body" xml:space="preserve">
-    <value>Bring the students you already teach. They book, pay, and stay in touch — under your name.</value>
+    <value>The students you already teach book and pay under your name, and stay in touch.</value>
   </data>
   <data name="Home.Step3Title" xml:space="preserve">
-    <value>Teach — the rest runs itself</value>
+    <value>Teach your classes</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
-    <value>Reminders, payments, and attendance handle themselves while your Trust grows.</value>
+    <value>Reminders, payments and attendance tracking carry on without you while your Trust grows.</value>
   </data>
   <data name="Home.FinalTitle" xml:space="preserve">
     <value>Your knowledge. Your people. Your Trust.</value>
@@ -643,19 +643,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Knowledge only travels through trust</value>
   </data>
   <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>The world got used to measuring knowledge by diplomas and ratings. But a diploma doesn't guarantee skill, and a rating can be bought. A real teacher often stays invisible — simply for having nothing to "prove" it with.</value>
+    <value>The world got used to measuring knowledge by diplomas and ratings, even though a diploma doesn't guarantee skill and a rating can be bought. So a real teacher often stays invisible — simply for having nothing to "prove" it with.</value>
   </data>
   <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>It's really decided in a single moment: when a person chooses to trust. Before that, you're a stranger with words. After — a Teacher. Neither a document nor an algorithm makes that shift. Trust does.</value>
+    <value>It's really decided in a single moment: before it, you're a stranger with words; after it, a Teacher. Neither a document nor an algorithm makes that shift — trust does.</value>
   </data>
   <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS is built around that moment. It doesn't hand out badges or count stars — it makes visible what you've actually done: sessions held, people who came back, relationships that lasted.</value>
+    <value>FlowOS is built around that moment: it doesn't hand out badges or count stars, it makes visible what you've actually done — sessions held, people who came back, relationships that lasted.</value>
   </data>
   <data name="Home.BarrierStep1Label" xml:space="preserve">
     <value>Reaches for knowledge</value>
   </data>
   <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>You're looking for someone who genuinely knows — and who can be trusted.</value>
+    <value>You're looking for someone who genuinely knows and who can be trusted.</value>
   </data>
   <data name="Home.BarrierStep2Label" xml:space="preserve">
     <value>Crosses the barrier of distrust</value>
@@ -676,16 +676,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>You're seen by what you've done</value>
   </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>Reputation is built from sessions held and people who came back. Not paperwork.</value>
+    <value>Reputation is built from sessions held and people who came back, not from paperwork.</value>
   </data>
   <data name="Home.BarrierInstrument2Label" xml:space="preserve">
     <value>Feedback</value>
   </data>
   <data name="Home.BarrierInstrument2Title" xml:space="preserve">
-    <value>Trust is visible</value>
+    <value>Honest, because it isn't on show</value>
   </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Every session, every student who stays — a visible step. Facts, not stars.</value>
+    <value>After a class you can strengthen or weaken your trust. That answer is never published and never turns into a score.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
     <value>Circulation</value>
@@ -694,7 +694,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Trust travels with you</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Change studios, cities, even your craft — your Trust stays with you. It belongs to you, not the platform.</value>
+    <value>Change studios, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the studio.</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Before you start</value>
@@ -706,19 +706,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Do I need a certification?</value>
   </data>
   <data name="Home.FaqA1" xml:space="preserve">
-    <value>No. Standing here is built from what's actually done: sessions held, students who came back. If your discipline requires a legal licence, that stays your own responsibility — FlowOS doesn't add a barrier of its own.</value>
+    <value>No. Standing here is built from what's actually done: sessions held, students who came back. If your discipline requires a legal licence, that stays your own responsibility, but FlowOS doesn't add a barrier of its own.</value>
   </data>
   <data name="Home.FaqQ2" xml:space="preserve">
     <value>Is this only for yoga and movement?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>No. Music, languages, crafts, martial arts, therapy, tutoring — any knowledge passed on in person. We started with movement. We don't stop there.</value>
+    <value>No. Music, languages, crafts, martial arts, therapy, tutoring — any knowledge passed on in person. We started with movement, but we aren't limited to it.</value>
   </data>
   <data name="Home.FaqQ3" xml:space="preserve">
     <value>What happens to my students if I leave a studio?</value>
   </data>
   <data name="Home.FaqA3" xml:space="preserve">
-    <value>They stay yours. Your profile, your session history, and your Trust travel with you — a studio hosts your practice, it doesn't own it.</value>
+    <value>They stay yours: your profile, session history and Trust travel with you, and a studio hosts your practice rather than owning it.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Does FlowOS take a cut?</value>
@@ -730,19 +730,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Is it free?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Self-hosting arrives with the open-core release: the code will be Apache-2.0 licensed, free forever. Until then, the cloud version is a flat monthly fee — never a percentage.</value>
+    <value>Yes. Everything you need to gather people and run classes is free forever: profile, schedule, booking, students, payment at the class. You pay only when you want the system to handle the routine — taking cards online, for example. There is never a percentage of your income. Self-hosting arrives with the open-core release under the Apache-2.0 licence.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>What is Trust?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>Not a star rating — a record of real acts: sessions that happened, relationships that lasted. It can't be bought, only earned. And it belongs to you.</value>
+    <value>Not a star rating, but a record of real acts: sessions that happened, relationships that lasted. It can't be bought, only earned, and it belongs to you.</value>
   </data>
   <data name="Home.FaqQ7" xml:space="preserve">
     <value>Can I take my data with me?</value>
   </data>
   <data name="Home.FaqA7" xml:space="preserve">
-    <value>Yes: request it any time from your Privacy settings, and we deliver your data — your session history, your Trust record, and your connection with everyone you've taught: since when, how often, across how many studios — within 30 days. It's a right built into the product, not something you have to argue for in a support ticket.</value>
+    <value>Yes. Your Privacy settings have an export request: within 30 days we send your session history, your Trust and data about each of your students — since when they've been with you, how often they come and in how many studios your paths crossed. It's a right built into the product, not something you have to argue for in a support ticket.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Pricing</value>
@@ -763,13 +763,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Classes in the disciplines you actually practise</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Teachers and studios in your city</value>
+    <value>Teachers and studios in your city, gathered in one timetable</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Booking in two taps — price and detail are visible before you sign in</value>
+    <value>Booking in two taps: price and detail are visible before you sign in</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>Buy a pass online; visits are counted for you</value>
+    <value>You buy a pass online, and visits are counted for you</value>
   </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Practitioner</value>
@@ -778,16 +778,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Knowledge</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>A class, a series or a masterclass — in a few steps</value>
+    <value>A class, a series or a masterclass takes a few steps to create</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>Find a studio and agree the rent — inside the platform</value>
+    <value>You find a studio and agree the rent inside the platform</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
     <value>Teach in your own room or in a park — booking works the same</value>
   </data>
   <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>Schedules, recurring classes, and an import of the timetable you already have</value>
+    <value>A timetable with recurring classes; the one you already have can be imported</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Host</value>
@@ -796,10 +796,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Space</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Classes with your own instructors and with independent teachers you invite</value>
+    <value>Classes run by your own instructors and the teachers you invite</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Rent your hall by the hour — terms, rate and rent tracking</value>
+    <value>Rent your hall by the hour: terms, rate and rent tracking live in the system</value>
   </data>
   <data name="Home.B3Role3Point3" xml:space="preserve">
     <value>One timetable across every discipline, hall and teacher</value>
@@ -3860,7 +3860,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Yoga. Violin. Language. Pottery. Krav Maga. Anything passed on in person.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
-    <value>FlowOS doesn't ask what you teach. If your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
+    <value>FlowOS doesn't ask what you teach: if your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
   </data>
   <data name="Home.ScopeDisciplines" xml:space="preserve">
     <value>Piano|Voice|Contemporary dance|Acting|Pilates|Swimming|Climbing|Boxing|Aikido|Archery|Cooking|Bread baking|Woodworking|Blacksmithing|Weaving|Calligraphy|Painting|Photography|Chess|Mathematics|Breathwork|Horse riding|Gardening</value>
@@ -3962,46 +3962,46 @@ If you didn't create this account, you can ignore this message.</value>
     <value>This device only · added {0}</value>
   </data>
   <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>Find someone worth learning from — and not lose it in a chat thread.</value>
+    <value>You find someone worth learning from, and you don't lose it in a chat thread.</value>
   </data>
   <data name="Home.B3Role1Point5" xml:space="preserve">
-    <value>A queue for a full class — when a seat frees up, you hear first</value>
+    <value>Class is full — you join the queue and hear first when a seat frees up</value>
   </data>
   <data name="Home.B3Role1Point6" xml:space="preserve">
-    <value>Told when a class moves or is cancelled — Telegram, email or in-app, on your quiet hours</value>
+    <value>Changes and cancellations reach you in Telegram, by email or in the app, and stay silent during your quiet hours</value>
   </data>
   <data name="Home.B3Role1Point7" xml:space="preserve">
     <value>Sign in with Telegram, Google or Facebook</value>
   </data>
   <data name="Home.B3Role1Point8" xml:space="preserve">
-    <value>What you say after a class stays private. No stars, no reviews</value>
+    <value>What you say after a class stays private: no stars, no reviews</value>
   </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>Run your classes, find a room, and build your own name.</value>
+    <value>You run your classes, find a room, and build your own name.</value>
   </data>
   <data name="Home.B3Role2Point5" xml:space="preserve">
     <value>Two-way Google Calendar, and one calendar link for your students</value>
   </data>
   <data name="Home.B3Role2Point6" xml:space="preserve">
-    <value>A Telegram group: announcements, changes, cancellations, freed seats</value>
+    <value>A Telegram group sends out announcements, changes, cancellations and freed seats by itself</value>
   </data>
   <data name="Home.B3Role2Point7" xml:space="preserve">
-    <value>Your own page, blog and student base — it goes with you</value>
+    <value>Your own page, blog and student base, which goes with you</value>
   </data>
   <data name="Home.B3Role2Point8" xml:space="preserve">
-    <value>Money at the class — cash or a PrivatBank terminal, free</value>
+    <value>You're paid at the class: cash or a PrivatBank terminal, with no platform commission</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>Fill the timetable without paying for it in honesty.</value>
+    <value>You fill the timetable without paying for it in honesty.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Memberships; visits deduct themselves when the class closes</value>
+    <value>Memberships whose visits deduct themselves when the class closes</value>
   </data>
   <data name="Home.B3Role3Point5" xml:space="preserve">
-    <value>A client base: invitations, notes, replies from Facebook and Instagram</value>
+    <value>A client base with invitations, notes and replies from Facebook and Instagram</value>
   </data>
   <data name="Home.B3Role3Point6" xml:space="preserve">
-    <value>Offline payments free; online cards on the paid tariff</value>
+    <value>Offline payments are free, online cards come with the paid tariff</value>
   </data>
   <data name="Home.B3Role3Point7" xml:space="preserve">
     <value>A studio page with a blog, visible in search</value>

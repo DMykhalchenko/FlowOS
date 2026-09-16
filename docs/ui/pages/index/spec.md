@@ -140,6 +140,58 @@ needed.
 
 ---
 
+## Copy pass 4 (#5709) — grammar and three corrections, not a restructure
+
+An external copy-edit review (two revisions), triaged against this spec and the code by the owner on
+2026-09-16. **Nothing ratified above moves:** the hero triptych, the hero promise, the role essence
+words, eight bullets per role, «Жодного платного просування й накручених рейтингів», and the final CTA
+rhyme all stay verbatim. The pass works only on surfaces no decision protects.
+
+1. **Role leads move from a subjectless infinitive to the 2nd person** — «Знайти, у кого вчитися…» →
+   «Знаходиш, у кого вчитися…», same for Викладач and Хост. #5616 already raised the leads to a capital
+   letter to stop them reading as a continuation of the heading; a capital letter does not make a
+   fragment a sentence, so the fragment survived that fix. Same words, ти-register kept.
+2. **Bullets keep their count** and gain verbs and uneven length. One substantive change: the teacher's
+   «…термінал ПриватБанку, безкоштовно» → «…без комісії платформи» — «безкоштовно» at the end read as
+   "a free terminal", and a bank terminal carries the bank's own fee.
+3. **Manifesto, barrier step 1, instrument cards 1 and 3, the three steps, the scope body, FAQ 1/2/3/6/7**
+   — joined broken sentences; the antithesis «до нього ти — незнайомець зі словами, після нього —
+   Учитель» and «не роздає бейджі й не рахує зірочки» are kept. Step 3's title «Викладай — решта працює
+   сама» → «Веди заняття», because its body said "works by itself" a second time.
+
+### Three corrections — each was a claim, not a style
+
+- **Instrument card 2 (Зворотний зв'язок) duplicated card 1** («Тебе видно за ділами» / «Довіру видно»).
+  It now describes the post-lesson trust reflection, which is shipped (`TrustReflectionPage`,
+  `IssueTrustSignalCommand`, `TrustSentiment`): «Чесно, бо не напоказ» — after a class you can
+  strengthen or weaken your trust, and that answer is not published and does not become a score. **What
+  the card may not say:** that Довіра as a whole is private (card 1 says it is visible — only the
+  participant's reflection is private), or that the reflection moves Довіра (the multiplier is forced
+  neutral pre-community, INV-TRUST-008). A title proposed in review, «Довіра лишається приватною», made
+  the first of those claims and was rejected for it.
+- **FAQ «Це безкоштовно?» contradicted the rest of the site.** It opened with self-hosting and said the
+  cloud version was "a fixed monthly fee" — while the hero, the final CTA and `/pricing` («безкоштовний
+  тариф назавжди… не пробний період») all say the opposite. It now answers the question in its first
+  word, on the §18 / DEC-118 line: free forever is what you need to gather people and run classes;
+  paid is automation, e.g. online card payments. **It names no prices** — `/pricing` is their single
+  source. The self-hosting / Apache-2.0 sentence stays (#4534): it is the page's only mention of the
+  open core.
+- **Role glyphs join the role labels.** The role identity was carried by three things — the label, the
+  elemental colour, and the essence word — and the product already had a fourth that the landing never
+  used: the owner's own role drawings (`FlowIcon` `role-student` / `role-teacher` / `role-host`,
+  #4798). Each role label now leads with its glyph at 24 px (md tier, so the outline weighting of
+  #4798/#4839 applies), in the role's elemental colour via `currentColor`, `aria-hidden` because the
+  label beside it already names the role. The essence words stay (owner, 2026-09-16) — whether the
+  glyph lets them go is a question for after it has been seen on the page, not before.
+
+### Left open, deliberately — owner questions, not editing
+
+Moving the manifesto lower; whether «Одна стрічка: твої заняття, твої люди, твій розклад» is an
+intended third «твої…» triad; whether «Практика» is a product term; and that Article II.2 is said about
+a dozen times on this page while II.4, II.6 and II.7 are not said at all.
+
+---
+
 ## Footer — company social accounts, and the marks that are NOT there (#5617)
 
 The owner asked for two additions: the marks of Monobank, Hetzner and Cloudflare, and links to the

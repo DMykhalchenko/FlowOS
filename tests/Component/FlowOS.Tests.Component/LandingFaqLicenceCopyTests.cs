@@ -27,6 +27,19 @@ public class LandingFaqLicenceCopyTests
         Assert.Contains("Apache-2.0", answer, StringComparison.Ordinal);
     }
 
+    // #5709 — «Це безкоштовно?» used to open with self-hosting and call the cloud version "a flat
+    // monthly fee", contradicting the hero, the final CTA and /pricing, which all say the free tier is
+    // forever. The answer must say yes before it says anything else.
+    [Theory]
+    [InlineData("en", "Yes.")]
+    [InlineData("uk", "Так.")]
+    public void TheIsItFreeFaqAnswer_AnswersYesFirst(string culture, string yes)
+    {
+        var answer = Localized(culture, "Home.FaqA5").Value;
+
+        Assert.StartsWith(yes, answer, StringComparison.Ordinal);
+    }
+
     // A control on the assertion itself: the exact wrong copy this issue reported must fail the same
     // check the real resx now passes.
     [Fact]

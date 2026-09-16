@@ -65,13 +65,15 @@
        "Copy v3 (#5616)". Every line here is a claim about shipped code; the spec's hazard list is
        what the copy may NOT say, and is part of the spec rather than a note on the issue.
        Column order follows the hero triptych (цікавість → знання → простір); the essence and the
-       elemental colour travel with the role, not with the position. *@
+       elemental colour travel with the role, not with the position.
+       #5709 — each role label carries the owner's own role glyph (FlowIcon role-*, #4798) in the
+       role's elemental colour. The label text beside it names the role, so the glyph is decorative. *@
     <section class="lp-b3" aria-labelledby="lp-b3-title">
         <div class="lp-section-inner">
             <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
             <div class="lp-roles">
                 <div class="lp-rc lp-rc-water lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
+                    <div class="lp-rrole"><FlowIcon Name="role-student" Size="24" Decorative="true" />@Localizer["Home.B3Role1"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role1Lead"]</p>
                     <ul class="lp-rl" role="list">
@@ -86,7 +88,7 @@
                     </ul>
                 </div>
                 <div class="lp-rc lp-rc-wood lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
+                    <div class="lp-rrole"><FlowIcon Name="role-teacher" Size="24" Decorative="true" />@Localizer["Home.B3Role2"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
                     <ul class="lp-rl" role="list">
@@ -101,7 +103,7 @@
                     </ul>
                 </div>
                 <div class="lp-rc lp-rc-fire lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
+                    <div class="lp-rrole"><FlowIcon Name="role-host" Size="24" Decorative="true" />@Localizer["Home.B3Role3"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role3Lead"]</p>
                     <ul class="lp-rl" role="list">
