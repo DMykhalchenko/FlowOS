@@ -108,7 +108,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // Idempotent by subject ref (returns the existing order as-is if one is already there), so calling
         // it before we know whether this is a first attempt or a retry is harmless.
         var order = await _orders
-            .EnsureAsync(command.TenantId, payee, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, payee, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         // #3655 — refuse only a LIVE attempt UNDER THIS SUBJECT REF, not any attempt ever made under this

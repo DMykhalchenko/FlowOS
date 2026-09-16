@@ -45,7 +45,7 @@ public sealed class RecordOfflinePaymentHandler
             // for a practitioner's class still settles THEIR obligation. Studio(...) applies only when this
             // receipt is the first thing to name the order at all, which is a host recording a collection
             // of the venue's own (DEC-094 rule 3 — money at the studio is the free path).
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         var payment = Payment.Create(

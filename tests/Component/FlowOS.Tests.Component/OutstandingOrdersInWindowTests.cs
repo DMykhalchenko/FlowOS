@@ -132,6 +132,35 @@ public sealed class OutstandingOrdersInWindowTests
         Assert.False(Assert.Single(result).HasSettlementInFlight);
     }
 
+    // #5739 — a wholly unsettled order has no settlement row to read a name off, so the client reads as
+    // the generic fallback («Клієнт») unless the order carries its own name from #5739's fix.
+    [Fact]
+    public async Task AnOrderWithNoSettlements_NamesTheClientFromTheOrderItself()
+    {
+        var order = Order.Create(
+            _tenant, ConnectionOwner.Studio(_tenant), _client, "booking-9", 25000, "Хатха-йога",
+            DateTimeOffset.UtcNow, clientDisplayName: "Оксана Ткаченко");
+
+        var result = await Handler(orders: [order], settlements: []).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.Equal("Оксана Ткаченко", Assert.Single(result).ClientDisplayName);
+    }
+
+    // A settlement row's own name still wins when one exists — it is the more specific, more recent fact
+    // (the order's own name was fixed at booking time and may predate a name change).
+    [Fact]
+    public async Task ASettlementsOwnDisplayName_TakesPrecedenceOverTheOrders()
+    {
+        var order = Order.Create(
+            _tenant, ConnectionOwner.Studio(_tenant), _client, "booking-10", 25000, "Хатха-йога",
+            DateTimeOffset.UtcNow, clientDisplayName: "Оксана Ткаченко");
+        var pending = Settlement(order, 25000, SettlementKind.Charge, accepted: false);
+
+        var result = await Handler(orders: [order], settlements: [pending]).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.Equal("Марта", Assert.Single(result).ClientDisplayName);
+    }
+
     private GetOutstandingOrdersInWindowQuery Query() => new(_tenant, _from, _to);
 
     private GetOutstandingOrdersInWindowQueryHandler Handler(IReadOnlyList<Order> orders, IReadOnlyList<Payment> settlements)

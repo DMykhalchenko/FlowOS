@@ -63,11 +63,14 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
             if (remaining <= 0)
                 continue;
 
-            // The display name is carried on the settlement rows, not on the order — an order opened by
-            // the booking path (#3485) has no name of its own. A wholly unsettled order therefore has
-            // none here, and the surface names the client from its own row rather than inventing one.
+            // The display name is usually carried on a settlement row rather than the order, because most
+            // orders are provisioned by a payment-initiating command. But an order provisioned straight from
+            // a booking confirmation (#3478/#5739) can have no settlement row at all — nobody has attempted
+            // to pay yet — so the order's own ClientDisplayName (set at #5739) is the fallback, not a second
+            // "no name" case.
             var displayName = settlements
                 .Select(s => s.ClientDisplayName)
+                .Append(order.ClientDisplayName)
                 .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
 
             // A Refund or CreditOwed row in flight is not an attempt to SETTLE this order — it documents

@@ -52,7 +52,7 @@ public sealed class RecordCompHandler
             // #4544 — an existing order keeps its payee; a comp against one that does not exist yet is
             // the studio writing off its own class (DEC-094 rule 1 names who is OWED, and a comp is the
             // statement that nothing is).
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         // The waiver covers what the order actually owes, not what the caller believes the price to be:
