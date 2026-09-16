@@ -28,7 +28,11 @@ public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine,
     // #5700 — shown only when the slot resolved and we actually KNOW the class ended. A deleted slot
     // carries no ClassEndUtc, and inventing one from the join time (always in the past) would render
     // «Відбулося» on a row that cannot answer the question.
-    bool IEventFeedItem.SubjectIsEventInTime => Entry.ClassEndUtc.HasValue;
+    // #5735 — mirrors the same fix on BookingFeedItem: an entry that is Removed or already Promoted is
+    // no longer waiting for anything, so a class end time in the past is not this row's ending either.
+    // WaitlistFeedSource's ContextLine already carries the status word for every non-Queued entry; the
+    // past-mark would contradict it on the same row exactly as it did for a cancelled booking.
+    bool IEventFeedItem.SubjectIsEventInTime => Entry.ClassEndUtc.HasValue && IsQueued;
     string? IEventFeedItem.InstructorName => null;
 
     // #5698 — the row's subject is the CLIENT waiting, not the instructor; their face (Entry.ClientActorId,

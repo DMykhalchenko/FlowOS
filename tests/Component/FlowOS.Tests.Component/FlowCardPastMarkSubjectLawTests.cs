@@ -139,6 +139,68 @@ public sealed class FlowCardPastMarkSubjectLawTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-past-label"));
     }
 
+    // #5735 — a cancelled booking never took place, so a class end time in the past is not this row's
+    // ending: it has none to report. ContextLine already carries «Скасовано» (BookingsFeedSource); the
+    // past-mark rendering «Відбулося» alongside it read as two conflicting tenses on the same row.
+    [Fact]
+    public void BookingRow_Cancelled_CarriesNoPastMark_EvenWhenTheClassHasEnded()
+    {
+        var booking = new TenantBookingView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddDays(-2), "Cancelled", DateTimeOffset.UtcNow.AddDays(-3),
+            DateTimeOffset.UtcNow.AddDays(-2).AddMinutes(60));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new BookingFeedItem(booking, "Дарія Коваль · Скасовано", "Ранкова Hatha")));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    // The positive path the cancelled-row test above needs to mean anything: a booking that was never
+    // cancelled still carries the mark once its class has ended, so the #5735 guard suppresses the mark
+    // for the cancelled case specifically and is not just accidentally always-false.
+    [Fact]
+    public void BookingRow_Confirmed_CarriesThePastMark_OnceTheClassHasEnded()
+    {
+        var booking = new TenantBookingView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddDays(-2), "Confirmed", DateTimeOffset.UtcNow.AddDays(-3),
+            DateTimeOffset.UtcNow.AddDays(-2).AddMinutes(60));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new BookingFeedItem(booking, "Дарія Коваль · Confirmed", "Ранкова Hatha")));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+    }
+
+    // #5735 — mirrors the booking fix in the sibling «Черга» cell: an entry the client was removed from
+    // never queued through to anything, so a class end time in the past is not this row's ending either.
+    // WaitlistFeedSource's ContextLine already carries the status word for every non-Queued entry.
+    [Fact]
+    public void WaitlistRow_Removed_CarriesNoPastMark_EvenWhenTheClassHasEnded()
+    {
+        var entry = new WaitlistRowView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddDays(-2), "Removed", Position: 1, DateTimeOffset.UtcNow.AddDays(-3),
+            ClassEndUtc: DateTimeOffset.UtcNow.AddDays(-2).AddMinutes(60));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new WaitlistFeedItem(entry, "Дарія Коваль · Видалено", "Ранкова Hatha")));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    // The positive path for the waitlist guard, mirroring BookingRow_Confirmed_CarriesThePastMark_....
+    [Fact]
+    public void WaitlistRow_Queued_CarriesThePastMark_OnceTheClassHasEnded()
+    {
+        var entry = new WaitlistRowView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddDays(-2), "Queued", Position: 1, DateTimeOffset.UtcNow.AddDays(-3),
+            ClassEndUtc: DateTimeOffset.UtcNow.AddDays(-2).AddMinutes(60));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new WaitlistFeedItem(entry, "Дарія Коваль · У черзі", "Ранкова Hatha")));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+    }
+
     private sealed record Projection(string Name, FeedItemKind Kind, bool Declares);
 
     private static IReadOnlyList<Projection> Projections() =>
