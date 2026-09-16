@@ -331,6 +331,13 @@ public static class DomainErrorCodes
         // #5544 — resuming belongs to whoever paused. A pause the other side can lift on arrival is not
         // a pause; the unilateral way out of a collaboration is End, which either party always has.
         public const string NotThePausingParty = "studio_collaboration.not_the_pausing_party";
+
+        // #5744 — the inviter holds BOTH identities this exact row would carry (their own practitioner
+        // actor id, and Host of the target studio): a person asking their own studio for space, or a
+        // studio inviting its own host onto its own roster. One person can legitimately be both a
+        // practitioner and a studio's host (CollaborationParty's own remark) — just never both of THIS
+        // SAME collaboration at once.
+        public const string CannotBeOwnStudio = "studio_collaboration.cannot_be_own_studio";
     }
 
     /// <summary>

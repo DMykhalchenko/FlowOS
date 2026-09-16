@@ -82,6 +82,13 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         CollaborationParty invitedBy,
         Guid? targetStudioInstructorId = null)
     {
+        // #5744 — the inviter holds BOTH identities this row would carry: their own practitioner actor
+        // id, and Host of the target studio. That combination is only producible by one real person (a
+        // forged claim resolves to no party, per ResolveParty below), so it means the studio and the
+        // practitioner are the same person — a collaboration with oneself, not between two parties.
+        if (invitedBy.ActorId == practitionerActorId && invitedBy.TenantId == tenantId)
+            throw new InvalidOperationException("studio_collaboration.cannot_be_own_studio");
+
         var initiatedBy = ResolveParty(invitedBy, tenantId, practitionerActorId);
         var invitedAt = DateTimeOffset.UtcNow;
 
