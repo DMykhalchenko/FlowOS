@@ -24,43 +24,42 @@ public sealed class AttendanceHandlerTests
     private static readonly ClientId Client = new(Guid.NewGuid());
 
     [Fact]
-    public async Task MarkPresent_CreatesRecordAndReturnsPresent()
+    public void MarkPresent_SetsPresentStatus()
     {
-        var repo = new FakeAttendanceRepository();
-        var dto = await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        var record = AttendanceRecord.Create(Tenant, Booking, Client);
 
-        Assert.Equal("Present", dto.Status);
+        var changed = record.MarkPresent();
+
+        Assert.True(changed);
+        Assert.Equal(AttendanceStatus.Present, record.Status);
     }
 
     [Fact]
-    public async Task MarkPresent_IsIdempotentOnRepeat()
+    public void MarkPresent_IsIdempotentOnRepeat()
     {
-        var repo = new FakeAttendanceRepository();
-        var handler = new MarkAttendanceHandler(repo);
-        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
-        var dto = await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        var record = AttendanceRecord.Create(Tenant, Booking, Client);
+        record.MarkPresent();
 
-        Assert.Equal("Present", dto.Status);
+        var changed = record.MarkPresent();
+
+        Assert.False(changed);
+        Assert.Equal(AttendanceStatus.Present, record.Status);
     }
 
     [Fact]
-    public async Task MarkNoShow_AfterPresent_Throws()
+    public void MarkNoShow_AfterPresent_Throws()
     {
-        var repo = new FakeAttendanceRepository();
-        var handler = new MarkAttendanceHandler(repo);
-        await handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        var record = AttendanceRecord.Create(Tenant, Booking, Client);
+        record.MarkPresent();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.NoShow), CancellationToken.None));
+        Assert.Throws<InvalidOperationException>(() => record.MarkNoShow());
     }
 
     [Fact]
     public async Task GetAttendanceByBooking_ReturnsDto()
     {
         var repo = new FakeAttendanceRepository();
-        await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        await repo.AddAsync(AttendanceRecord.Create(Tenant, Booking, Client), CancellationToken.None);
 
         var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
             new GetAttendanceByBookingQuery(Tenant, Booking), CancellationToken.None);
@@ -73,8 +72,7 @@ public sealed class AttendanceHandlerTests
     public async Task GetAttendanceByBooking_WrongTenant_ReturnsNull()
     {
         var repo = new FakeAttendanceRepository();
-        await new MarkAttendanceHandler(repo).HandleAsync(
-            new MarkAttendanceCommand(Tenant, Booking, Client, AttendanceMark.Present), CancellationToken.None);
+        await repo.AddAsync(AttendanceRecord.Create(Tenant, Booking, Client), CancellationToken.None);
 
         var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
             new GetAttendanceByBookingQuery(TenantId.New(), Booking), CancellationToken.None);

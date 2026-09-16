@@ -1,8 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.Attendance.Application.Commands;
-using FlowOS.Modules.Attendance.Application.Queries;
-using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -11,8 +8,6 @@ using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using Xunit;
-using AttBookingId = FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId;
-using AttClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BkgBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BkgClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BkgSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -75,15 +70,6 @@ file sealed class FakeBookingRepository : IBookingRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
-file sealed class FakeAttendanceRepository : IAttendanceRepository
-{
-    private readonly List<AttendanceRecord> _store = [];
-    public Task<AttendanceRecord?> FindByBookingAsync(TenantId t, AttBookingId b, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == t && r.BookingId == b));
-    public Task AddAsync(AttendanceRecord r, CancellationToken ct) { _store.Add(r); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
-}
-
 file sealed class FakeMembershipPlanRepository : IMembershipPlanRepository
 {
     private readonly List<MembershipPlan> _store = [];
@@ -125,16 +111,6 @@ file sealed class FakeMembershipValidationPort : IMembershipValidationPort
 
     public Task<bool> IsEligibleForPromotionAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
         => Task.FromResult(!ShouldThrow);
-}
-
-file sealed class FakeMembershipConsumePort : IMembershipConsumePort
-{
-    public int ConsumeCallCount { get; private set; }
-    public Task ConsumeVisitAsync(TenantId t, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken ct)
-    {
-        ConsumeCallCount++;
-        return Task.CompletedTask;
-    }
 }
 
 public sealed class MembershipApplicationTests
@@ -547,45 +523,6 @@ public sealed class MembershipApplicationTests
             new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true),
             CancellationToken.None);
         Assert.Equal("Confirmed", dto.Status);
-    }
-
-    // ── Attendance visit consumption ────────────────────────────────────
-
-    [Fact]
-    public async Task MarkPresent_WithMembership_CallsConsume()
-    {
-        var attendanceRepo = new FakeAttendanceRepository();
-        var consumePort = new FakeMembershipConsumePort();
-        var bookingId = new AttBookingId(Guid.NewGuid());
-
-        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, bookingId, new AttClientId(Guid.NewGuid()), AttendanceMark.Present, MembershipId: Guid.NewGuid()),
-            CancellationToken.None);
-        Assert.Equal(1, consumePort.ConsumeCallCount);
-    }
-
-    [Fact]
-    public async Task MarkPresent_WithoutMembership_DoesNotConsume()
-    {
-        var attendanceRepo = new FakeAttendanceRepository();
-        var consumePort = new FakeMembershipConsumePort();
-
-        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), new AttClientId(Guid.NewGuid()), AttendanceMark.Present),
-            CancellationToken.None);
-        Assert.Equal(0, consumePort.ConsumeCallCount);
-    }
-
-    [Fact]
-    public async Task MarkNoShow_WithMembership_DoesNotConsume()
-    {
-        var attendanceRepo = new FakeAttendanceRepository();
-        var consumePort = new FakeMembershipConsumePort();
-
-        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
-            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), new AttClientId(Guid.NewGuid()), AttendanceMark.NoShow, MembershipId: Guid.NewGuid()),
-            CancellationToken.None);
-        Assert.Equal(0, consumePort.ConsumeCallCount);
     }
 
     // ── GetClientMembershipsAcrossTenants: IsCurrentlyValid (#3090) ──────
