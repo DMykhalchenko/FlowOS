@@ -34,7 +34,6 @@ public sealed record StudentFeedItemDto(
     int CapacityTotal = 0,
     int? CapacityBooked = null,
     string? InstructorPhotoUrl = null,
-    string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
     string? DisciplineElement = null) : IEventFeedItem

@@ -31,7 +31,6 @@ public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine,
     bool IEventFeedItem.SubjectIsEventInTime => Entry.ClassEndUtc.HasValue;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context slot = WHO is waiting and WHERE in the queue — the two things the row exists to say.
     string IEventFeedItem.StudioName => ContextLine;

@@ -30,7 +30,6 @@ public sealed record NotificationFeedItem(
     DateTimeOffset IEventFeedItem.EndUtc => Notification.RequestedAtUtc;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context slot = WHO it was for; detail slot = the delivery state and the channel it went out on.
     string IEventFeedItem.StudioName => RecipientName;

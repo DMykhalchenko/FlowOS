@@ -27,7 +27,6 @@ public sealed record MembershipFeedItem(TenantMembershipView Membership, string 
     DateTimeOffset IEventFeedItem.EndUtc => Membership.ValidUntil;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context = whose it is and where it stands (status, or "spent"); detail = what is left on it.
     string IEventFeedItem.StudioName => ContextLine;

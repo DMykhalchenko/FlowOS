@@ -22,7 +22,6 @@ public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string
     DateTimeOffset IEventFeedItem.EndUtc => Client.RelationshipStartedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => ContextLine;
     string? IEventFeedItem.Location => null;
 

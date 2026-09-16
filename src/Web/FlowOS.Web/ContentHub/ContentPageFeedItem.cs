@@ -28,7 +28,6 @@ public sealed record ContentPageFeedItem(ContentPageListItemDto Page, string Sta
     DateTimeOffset IEventFeedItem.EndUtc => Page.UpdatedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The row's context line carries the page's STATUS (the same slot reuse PaymentFeedItem makes), and
     // the detail line its public URL — the two things the retired list showed under each title.

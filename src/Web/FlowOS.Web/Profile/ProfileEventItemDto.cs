@@ -18,6 +18,10 @@ public sealed record ProfileEventItemDto(
     int CapacityTotal = 0,
     int? CapacityBooked = null,
     string? InstructorPhotoUrl = null,
+    // #5699 — the STUDIO's face (Tenant.LogoRef), for the studio-focus list: a teacher's own «Де
+    // викладала», where the person is constant and the venue is the varying subject (ProfileEventRow
+    // spec → API, `Focus="Studio"`). Not an IEventFeedItem member — FlowCard has no studio-focus row;
+    // this projection is the only one with a reader (PractitionerProfilePage.RowAvatarRef).
     string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,

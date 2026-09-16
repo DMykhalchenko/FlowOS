@@ -190,7 +190,6 @@ public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
         public DateTimeOffset EndUtc => DateTimeOffset.UtcNow.AddHours(3);
         public string? InstructorName => Instructor;
         public string? InstructorPhotoUrl => null;
-        public string? StudioPhotoUrl => null;
         public string StudioName => Eyebrow;
         public string? Location => "Головний зал";
         public int CapacityTotal => 0;

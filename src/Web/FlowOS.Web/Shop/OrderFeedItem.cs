@@ -31,7 +31,6 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
     DateTimeOffset IEventFeedItem.EndUtc => Order.PlacedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context = who ordered and where the order stands; detail = what it came to.
     string IEventFeedItem.StudioName => $"{ClientName} · {StatusLabel}";

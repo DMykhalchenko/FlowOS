@@ -33,7 +33,6 @@ public sealed record TrustReflectionFeedItem(
     DateTimeOffset IEventFeedItem.EndUtc => SealedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => StudioName;
     string? IEventFeedItem.Location => null;
     int IEventFeedItem.CapacityTotal => 0;

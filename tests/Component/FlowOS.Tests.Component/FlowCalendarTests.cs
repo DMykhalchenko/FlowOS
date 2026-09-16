@@ -756,7 +756,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         string? IFeedItem.AccentElement => DisciplineElement;
         string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
     }
 }

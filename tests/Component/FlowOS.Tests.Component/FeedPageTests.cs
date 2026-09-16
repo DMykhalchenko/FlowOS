@@ -860,7 +860,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
         string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
     }
 

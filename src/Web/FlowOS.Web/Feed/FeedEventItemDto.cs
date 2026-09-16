@@ -16,7 +16,6 @@ public sealed record FeedEventItemDto(
     int CapacityTotal = 0,
     int? CapacityBooked = null,
     string? InstructorPhotoUrl = null,
-    string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
     string? DisciplineElement = null,

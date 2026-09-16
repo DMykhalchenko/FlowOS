@@ -211,7 +211,9 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // stitching lives here in the composition root; Attendance/Scheduling never reference each other.
     // Deps are passed in (resolved from the caller's per-op scope, ADR-0014) rather than read from fields —
     // both public methods share this helper within their own scope's DbContext.
-    private static async Task<IReadOnlyList<ProfileEventItemDto>> BuildEventsAsync(
+    // internal, not private — FlowOS.Tests.Component exercises this projection directly
+    // (InternalsVisibleTo), the only reachable way to pin what it puts on each row.
+    internal static async Task<IReadOnlyList<ProfileEventItemDto>> BuildEventsAsync(
         IReadOnlyList<SealedOccurrenceRef> refs,
         GetEventDetailHandler eventDetail,
         ITenantRepository tenants,
@@ -226,12 +228,16 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         if (refs.Count == 0)
             return [];
 
-        // Batch-resolve each distinct studio (tenant) name once, not per row.
-        var studioNames = new Dictionary<Guid, string>();
+        // Batch-resolve each distinct studio (tenant) once, not per row — the name AND the logo, from
+        // the same read. #5699: a teacher's own «Де викладала» list is studio-focus (ProfileEventRow
+        // spec → API, `Focus="Studio"`), so the row's face is the STUDIO's, and PractitionerProfilePage's
+        // RowAvatarRef has always taken that branch — against a field nothing ever wrote, so every such
+        // row fell back to a monogram for a studio whose logo the public pages render.
+        var studios = new Dictionary<Guid, (string Name, string? LogoRef)>();
         foreach (var tenantId in refs.Select(r => r.TenantId).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), ct).ConfigureAwait(false);
-            studioNames[tenantId] = tenant?.Name ?? string.Empty;
+            studios[tenantId] = (tenant?.Name ?? string.Empty, tenant?.LogoRef);
         }
 
         var resolved = new List<(SealedOccurrenceRef Ref, EventDetailDto Detail)>(refs.Count);
@@ -267,17 +273,20 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 ? avatarRef
                 : null;
 
+            var studio = studios.GetValueOrDefault(r.TenantId, (string.Empty, null));
+
             items.Add(new ProfileEventItemDto(
                 SlotId: r.SlotId,
                 Title: detail.Title,
                 StartUtc: detail.StartUtc,
                 EndUtc: detail.EndUtc,
-                StudioName: studioNames.GetValueOrDefault(r.TenantId, string.Empty),
+                StudioName: studio.Name,
                 InstructorDisplayName: detail.InstructorDisplayName,
                 HallName: detail.HallName,
                 CapacityTotal: detail.Capacity,
-                // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
+                // Bare media refs, not URLs — the avatar builds /media/{ref} itself (#3328).
                 InstructorPhotoUrl: face,
+                StudioPhotoUrl: studio.LogoRef,
                 DisciplineElement: element));
         }
 

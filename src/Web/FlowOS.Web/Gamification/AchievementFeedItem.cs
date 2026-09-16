@@ -22,7 +22,6 @@ public sealed record AchievementFeedItem(TenantAchievementView Achievement, stri
     DateTimeOffset IEventFeedItem.EndUtc => Achievement.UnlockedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The card's top line is WHO earned it — the question this cell exists to answer. A client deleted or
     // outside this tenant can't be resolved; say so rather than render an empty line.
