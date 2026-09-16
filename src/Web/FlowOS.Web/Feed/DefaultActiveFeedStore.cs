@@ -37,6 +37,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly BookingsFeedSource _bookings;
     private readonly ClientsFeedSource _clients;
     private readonly HostLeasesFeedSource _hostLeases;
+    private readonly CollaborationRequestsFeedSource _collaborationRequests;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
@@ -77,6 +78,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         BookingsFeedSource bookings,
         ClientsFeedSource clients,
         HostLeasesFeedSource hostLeases,
+        CollaborationRequestsFeedSource collaborationRequests,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
@@ -110,6 +112,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _bookings = bookings;
         _clients = clients;
         _hostLeases = hostLeases;
+        _collaborationRequests = collaborationRequests;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
@@ -349,6 +352,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // it (#4646, page-canon §6). Tenant-scoped, same guard as the cells above.
                 case FeedRole.HostLeases when tenantId.HasValue:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("host-leases", () => _hostLeases.GetAsync(tenantId.Value, CancellationToken.None))));
+                    break;
+                // Window params unused — a request carries the instant it was SENT, not a span to bound
+                // by, so the practitioner's whole (small) set loads and the feed's search filters it
+                // (#5655, the «Оренда» shape). ACTOR-scoped, not tenant-scoped, unlike every cell above:
+                // a practitioner asking studios for space is acting as a person, and a dependent teacher
+                // with no tenant of their own is exactly who most needs this cell — so there is
+                // deliberately no tenantId guard here.
+                case FeedRole.CollaborationRequests:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("collaboration-requests", () => _collaborationRequests.GetAsync(actorId, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

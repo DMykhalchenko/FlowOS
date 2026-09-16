@@ -37,6 +37,7 @@ public static class FeedGroupPolicy
     public const string BookingsId = "bookings";
     public const string ClientsId = "clients";
     public const string HostLeasesId = "host-leases";
+    public const string CollaborationRequestsId = "collaboration-requests";
     public const string ProUpgradeId = "pro-upgrade";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
@@ -78,6 +79,10 @@ public static class FeedGroupPolicy
         [NewStudentsId] = SectionPeople,
         [PractitionersId] = SectionPeople,
         [NotificationsId] = SectionPeople,
+        // #5655 — the studio-side mirror «Практики» sits here, and this cell asks the same question from
+        // the other end (which studios might I work with), so it belongs beside it rather than in
+        // «Заняття»: nothing has been agreed yet, so there is no class and no hall to file it under.
+        [CollaborationRequestsId] = SectionPeople,
 
         [StudioId] = SectionClasses,
         [ScheduleId] = SectionClasses,
@@ -135,6 +140,15 @@ public static class FeedGroupPolicy
             // feed this cell; NewStudentsFeedSource/GetNewStudentsForTeacherHandler (Take=20,
             // DTO-enriched) is unchanged and still does.
             groups.Add(new FeedGroupDescriptor(NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents));
+
+            // «Запити» (#5655) — the requests this practitioner sent to studios, still unanswered.
+            // TEACHER ONLY and deliberately not mirrored onto Host: a request sent TO a studio is
+            // answered on its instructor roster (GetPendingRequestsByTenantAsync, DEC-129), and only the
+            // sender may take one back (StudioCollaboration.Withdraw → RequireInitiator), so the Host
+            // facet has neither the rows nor the next-move this cell exists for. AllowsCreate stays
+            // false: sending a request needs a studio you have looked at, which is the find-space SEARCH
+            // surface — the cell's own assist card is the path to it, not a create sheet.
+            groups.Add(new FeedGroupDescriptor(CollaborationRequestsId, "Feed.GroupCollaborationRequests", AllowsCreate: false, FeedRole.CollaborationRequests));
         }
 
         if (roles.Contains(FlowOSRoles.Host))
@@ -330,6 +344,12 @@ public static class FeedGroupPolicy
         ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
         BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
         AchievementsId, DiscoverId, FavoritesId,
+        // #5655 — APPENDED, not inserted, exactly as «pro-upgrade» is on the host list: an append leaves
+        // every existing cell at its current position relative to «Актуальне», and a request in flight is
+        // the lowest-frequency thing a practitioner reads (it is checked when they wonder, not daily).
+        // Being worst-ranked inside «Люди» also leaves that section's own best rank — «Учні» at rank 2 —
+        // untouched, so the top ring is byte-for-byte what FeedGroupOrderTests already pins.
+        CollaborationRequestsId,
     ];
 
     // Student is three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each side.

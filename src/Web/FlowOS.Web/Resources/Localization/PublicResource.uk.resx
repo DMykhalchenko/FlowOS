@@ -3706,6 +3706,9 @@
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Студія</value>
   </data>
+  <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
+    <value>Запити</value>
+  </data>
   <data name="Feed.GroupHostLeases" xml:space="preserve">
     <value>Оренда</value>
   </data>

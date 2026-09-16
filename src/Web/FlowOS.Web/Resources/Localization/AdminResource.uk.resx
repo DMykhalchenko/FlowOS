@@ -4360,6 +4360,9 @@
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>
   </data>
+  <data name="CollaborationRequest.WithdrawNote" xml:space="preserve">
+    <value>Студія більше не побачить цей запит. Більше нічого не зміниться — ви ще ні про що не домовились.</value>
+  </data>
   <data name="Instructors.EndCollaboration" xml:space="preserve">
     <value>Завершити співпрацю</value>
   </data>

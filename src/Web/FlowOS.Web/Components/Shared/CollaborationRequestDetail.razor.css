@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Mirrors HostLeaseDetail.razor.css's hero rhythm under this component's own prefix (component-canon §6b —
+   each family member declares its own scoped shell; a Blazor stylesheet applies only to the component that
+   owns it, so a borrowed class name inherits the name and none of the rules).
+   No line-rows here: an unanswered request has no terms to list — that is the whole shape of it. */
+.crd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.crd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.crd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.crd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* FOCUS = the studio, and the sub-line is when the request went out: the only thing an unanswered request
+   has to say is who has not replied, and for how long. */
+.crd-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.crd-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.crd-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+}

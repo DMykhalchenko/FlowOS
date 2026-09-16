@@ -23,6 +23,7 @@
 @using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using Microsoft.AspNetCore.Authorization
@@ -70,7 +71,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedCollaborationRequest is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -891,6 +892,47 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.CollaborationRequests)
+            {
+                @* «Запити» (#5655, split out of #5609) — the collaboration requests this practitioner SENT
+                   and nobody has answered yet. The mirror of «Оренда» above: there a studio offers its
+                   hall, here a practitioner asks a studio for space.
+                   No clock on the row (a request has no start and no end — only the instant it was sent),
+                   and no attention half either, unlike «Оренда»: every row here is unanswered, so the
+                   drum is simply newest-sent first. Tap a row → CollaborationRequestDetail, whose ONE
+                   dock key is «Скасувати пропозицію». «Прийняти»/«Відхилити» are NOT offered — only the
+                   studio answers a request (DEC-129).
+                   No create trigger: sending a request needs a studio you have looked at, which is the
+                   find-space SEARCH surface — the cell's §6a assist card is the path to it. *@
+                @* An EMPTY «Запити» never reaches here: the cell is deliberately absent from the
+                   assist-barrel exclusion list above, so a practitioner with nothing in flight — the
+                   normal state — gets the §6a card that routes to /practitioner/find-space. It is the
+                   cell's only path there (AllowsCreate is false), so excluding it would have left the
+                   normal state a dead end. *@
+                <div class="fd-ct">
+                    @if (Visible.Count == 0)
+                    {
+                        @* The search filtered every row out. A cell that renders an empty drum here would
+                           look broken rather than filtered — and this branch sits BEFORE the page's shared
+                           no-results branch, so that one can never be reached for this role. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupCollaborationRequests"]" @ref="_drum">
+                            @* No day markers: the rows carry no time to separate by (HasTime is false). *@
+                            @foreach (var item in Visible.OfType<CollaborationRequestFeedItem>())
+                            {
+                                <div class="fd-item" role="listitem">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenCollaborationRequest(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -989,6 +1031,14 @@
                 <HostLeaseDetail Lease="hostLease" StudioTenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                  OnResolved="HostLeaseResolved"
                                  OnClose="ClearSelection" />
+            }
+            else if (_selectedCollaborationRequest is { } collaborationRequest)
+            {
+                @* #5655 — a request is neither money nor a permission already granted: its only next-move
+                   is to take it back, so it is its own sheet (§6b's family law). *@
+                <CollaborationRequestDetail Request="collaborationRequest"
+                                            OnResolved="CollaborationRequestWithdrawn"
+                                            OnClose="ClearSelection" />
             }
             else if (_selectedPayment is { } payment)
             {
@@ -1151,6 +1201,7 @@
     // debt and a different aggregate state from a rent charge.
     private CreditFeedItem? _selectedCredit;
     private HostLeaseFeedItem? _selectedHostLease;
+    private CollaborationRequestFeedItem? _selectedCollaborationRequest;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -1506,6 +1557,11 @@
                         ? [.. items.OrderByDescending(i => i is HostLeaseFeedItem { NeedsAttention: true })
                                    .ThenByDescending(i => i is HostLeaseFeedItem { IsLive: true })
                                    .ThenByDescending(i => i is HostLeaseFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
+                    // Collaboration requests (#5655): no time (a request has no start and no end), and no
+                    // attention half either — every row in this cell is unanswered by construction, so
+                    // the one honest axis is when it went out: newest sent first.
+                    : _active.Role == FeedRole.CollaborationRequests
+                        ? [.. items.OrderByDescending(i => i is CollaborationRequestFeedItem r ? r.SentAtUtc : DateTimeOffset.MinValue)]
                     // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
                     // studio still owes its client (above «зараз»); sent and failed are history below.
                     : _active.Role == FeedRole.Notifications
@@ -1579,6 +1635,9 @@
                 FeedRole.MembershipPlans => _items.FirstOrDefault(i => i is not MembershipPlanFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first lease nobody is waiting on — the top of the settled half.
                 FeedRole.HostLeases => _items.FirstOrDefault(i => i is not HostLeaseFeedItem { NeedsAttention: true })?.Id,
+                // No boundary row (#5655): the cell holds ONLY unanswered requests, so the settled half it
+                // would mark the top of does not exist. Same answer as «Учні», for the same reason.
+                FeedRole.CollaborationRequests => null,
                 // The boundary row: the first notification already dealt with (sent or failed).
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
@@ -1747,6 +1806,18 @@
     // leaves the money list: «Оренда» carries every status, and a landlord looking for the offer they
     // just retracted must find it. So the row is REPLACED with the state the sheet read back (never a
     // state invented here), and the next ordering pass drops it below «зараз» on its own.
+    // #5655 — a request row opens CollaborationRequestDetail: nothing has been agreed yet, so neither a
+    // money sheet nor HostLeaseDetail fits.
+    private void OpenCollaborationRequest(CollaborationRequestFeedItem item) => _selectedCollaborationRequest = item;
+
+    // A withdrawn request is no longer open, and this cell holds only open ones — so the row is DROPPED
+    // rather than replaced in place the way a terminal lease is kept in «Оренда».
+    private void CollaborationRequestWithdrawn(CollaborationDto withdrawn)
+    {
+        _items = [.. _items.Where(i => i.Id != withdrawn.Id)];
+        ClearSelection();
+    }
+
     private void HostLeaseResolved(HostLeaseDto lease)
     {
         // The same instant the open sheet was reading by, not a fresh one: expiry is a computed read
@@ -1946,6 +2017,7 @@
         _selectedRentCharge = null;
         _selectedCredit = null;
         _selectedHostLease = null;
+        _selectedCollaborationRequest = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
         // for the rest of the circuit. A field added to the OR must be added here in the same change.

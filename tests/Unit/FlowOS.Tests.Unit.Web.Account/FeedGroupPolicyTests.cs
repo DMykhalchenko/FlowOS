@@ -37,7 +37,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 14 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
+        // 15 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
         // threshold into TWO levels (§6a-group), so Resolve no longer returns the single-ring
         // centre-anchored fan-out of every cell — it returns the SECTION arrangement, flattened: each
         // top-level unit in ring order, and a section's own cells contiguous behind it in plain rank
@@ -55,7 +55,9 @@ public sealed class FeedGroupPolicyTests
         //
         // What this test asserts did NOT change: the block contract below. Both the cell count and the
         // order moved, and only because #4953 gave the trio a real caller.
-        Assert.Equal(14, groups.Count);
+        // #5655 +1 «Запити» — appended at the TAIL of TeacherRankOrder, so it lands at the tail of
+        // «Люди» (its section) and moves nothing: People's best rank is still «Учні» at 2.
+        Assert.Equal(15, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
@@ -63,6 +65,7 @@ public sealed class FeedGroupPolicyTests
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
                 FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
+                FeedGroupPolicy.CollaborationRequestsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
             ids);
@@ -89,6 +92,11 @@ public sealed class FeedGroupPolicyTests
         // «Учні» is back (#4953): both writers to relationships.teacher_student_edges are reachable now
         // (the booking path since #5160/DEC-119, the manual named-exception path since this issue).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NewStudentsId);
+        // «Запити» (#5655) is the teacher's own: the requests THEY sent, which only they may withdraw
+        // (RequireInitiator, DEC-129). AllowsCreate is false — sending one needs the find-space SEARCH
+        // surface, not the CreateMenu's event sheet.
+        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.CollaborationRequestsId);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.CollaborationRequestsId).AllowsCreate);
     }
 
     [Fact]
@@ -109,6 +117,10 @@ public sealed class FeedGroupPolicyTests
         // «Графік» and «Гроші» respectively, rather than at the ring's wrap seam as they did when the
         // ring had one level. That is the level change, not a re-ranking: neither cell moved in the
         // rank list.
+        // «Запити» (#5655) is TEACHER-only, the mirror of «Оренда»'s host-only rule: a request sent TO a
+        // studio is answered on its instructor roster (DEC-129), not in its feed — so the host count is
+        // unchanged by that issue.
+        Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
         Assert.Equal(16, groups.Count);
         Assert.Equal(
             [
@@ -177,8 +189,9 @@ public sealed class FeedGroupPolicyTests
         // #3183 +1 «pro-upgrade» (Host descriptor); #3731 +1 «Тарифи»; #4646 +1 «Оренда» (Host-only);
         // #4908 dropped «Учні» (no writer then) to 21; #4953 restores it (both writers reachable now —
         // FeedGroupPolicy.cs), back to 22, the pre-#4908 count.
-        Assert.Equal(22, ids.Count);
-        Assert.Equal(22, ids.Distinct().Count());
+        // #5655 +1 «Запити» (Teacher descriptor), 22 → 23.
+        Assert.Equal(23, ids.Count);
+        Assert.Equal(23, ids.Distinct().Count());
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

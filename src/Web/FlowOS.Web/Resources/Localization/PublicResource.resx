@@ -3706,6 +3706,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
+    <value>Requests</value>
+  </data>
   <data name="Feed.GroupHostLeases" xml:space="preserve">
     <value>Leases</value>
   </data>

@@ -38,6 +38,12 @@ public enum FeedRole
     // Payments beside the rent charges those leases go on to bill.
     HostLeases,
 
+    // «Запити» (#5655) — the collaboration requests this practitioner SENT to studios and nobody has
+    // answered yet. TEACHER only, and the mirror of HostLeases above rather than a copy of it: there a
+    // studio offers its hall, here a practitioner asks for space. The requests sent TO a studio are
+    // answered on its own instructor roster (DEC-129), not in anybody's feed.
+    CollaborationRequests,
+
     // #3183 — NOT a data cell. The single show-but-gate affordance: for a non-Pro studio, one ring cell
     // whose loader is always empty, so its §6a assist card IS the «Розблокувати Pro» upgrade prompt. Its
     // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the
