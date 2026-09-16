@@ -135,7 +135,16 @@
     gap: 10px;
 }
 
-.sec-phone-head > :first-child {
+/* #5731 — `> :first-child` alone never matched: Blazor's CSS-isolation compiler appends the scope
+   attribute selector to the LAST compound selector in a scoped rule, and FlowLineField's rendered
+   root (`.lf`) carries FlowLineField's OWN scope, not SecuritySettingsBody's — so this rule (and the
+   email one below, before this fix) was dead from the day it was written, matching nothing, ever.
+   `::deep` is the documented escape hatch for reaching a child component's own root from the parent's
+   scoped CSS (see FlowFieldRow.razor.css's `.flow-field-two ::deep .lf` for the same pattern against
+   the same component). Without it the field carried the flex-item's UA default (flex: 0 1 auto, no
+   min-width floor), which is why the "wrap instead of squeeze" comments elsewhere in this file
+   described intended behaviour this selector was never able to produce. */
+.sec-phone-head ::deep .lf {
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -185,9 +194,7 @@
 
 /* #5378 — the field and its "Змінити"/"Скасувати" trigger share one row so the action reads as
    belonging to Email, rather than to whatever control happens to render last inside the form (it used
-   to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button). No
-   ::deep into FlowLineField's own markup needed — the flex row only cares that the field is its first
-   child, not what's inside it.
+   to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button).
    flex-wrap (#5600) — same reason as .sec-phone-head above: a confirmed address now adds a second
    non-shrinking sibling (the .ctxbadge) next to the toggle, and this row has already shown the squeeze
    this guards against — the truncated «s2.student@demo.flow» this file's own comment above records. */
@@ -198,9 +205,17 @@
     gap: 10px;
 }
 
-.sec-email-head > :first-child {
+/* #5731 — `> :first-child` never matched (see .sec-phone-head ::deep .lf above for why: the scope
+   attribute the isolation compiler appends targets FlowLineField's OWN root, not this component's),
+   so the field carried no min-width floor and no flex-grow — it sat at its UA-default shrink-to-fit
+   width with whatever the actions column left over, which is what rendered a real address clipped to
+   "stand.student@demo.f" in a 185px field within a 358px row at 390px. `::deep .lf` is the fix (see
+   FlowFieldRow.razor.css's own `::deep .lf` for the same escape hatch against the same component); the
+   220px floor gives the row something to overflow so flex-wrap can actually push .sec-email-actions to
+   its own line, the same "stack under rather than squeeze" shape the phone row already documents. */
+.sec-email-head ::deep .lf {
     flex: 1 1 auto;
-    min-width: 0;
+    min-width: 220px;
 }
 
 /* #5714 — same inner flex-context grouping as .sec-phone-actions above, and for the same reason:
