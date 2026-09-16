@@ -183,11 +183,28 @@ site in this pass):
 `permissionMode`, `memory`, `mcpServers`, `skills`, plus `disallowedTools`/`color`/`experimental`/
 `initialPrompt`/`maxTurns`/`hooks` surfaced by the research pass but not in this task's original
 list):
-- **`isolation: worktree` — real candidate, filed as a follow-up (#5648), not applied here.**
-  `flowos-content-author` and `flowos-marketing` are the only two of the 9 with `Edit`/`Write`; giving
-  either an isolated worktree would remove any chance of a subagent's file write racing the parent
-  session's own edits. Frontmatter-only change, but it alters actual run semantics (a separate
-  branch/copy), so it goes through review rather than a silent audit-time edit.
+- **`isolation: worktree` — evaluated (#5648), rejected for both.** The premise (isolate the FlowOS
+  checkout so a writing subagent can't race the parent session's own edits) doesn't survive contact
+  with what each agent actually writes, measured live rather than assumed: a probe subagent launched
+  with `isolation: worktree` had its `Write` land in `.claude/worktrees/agent-<id>` on a throwaway
+  `worktree-agent-<id>` branch — untracked, and not merged back into the parent's branch or working
+  tree by anything automatic; the coordinator would have to notice the returned path/branch and pull
+  the change over by hand.
+  - **`flowos-content-author`** writes copy *into this repo* (`src/Web/**`, `docs/ui/**`), so a race is
+    at least conceivable — but its own `Verifying` step drives a live dev server over CDP
+    (`.claude/skills/verify/SKILL.md`) against the **primary checkout's** `localhost`. An edit sitting
+    in an isolated worktree is invisible to that dev server until someone restarts it pointed at the
+    worktree path, or merges the branch back first — either step defeats the "screenshot right after
+    editing" loop the agent is instructed to run. Isolation would silently break the agent's own
+    mandated verification, not just add friction.
+  - **`flowos-marketing`** never writes into the FlowOS repo at all — its material is explicitly routed
+    to the private marketing repo (`flowos-marketing.md` → *Where your material lives*). Isolating the
+    FlowOS checkout isolates a tree this agent doesn't edit; it protects nothing and adds a worktree
+    the agent has no reason to touch.
+  Net: the race this was meant to prevent is real in theory for one of the two agents and nonexistent
+  for the other, and the one place it's theoretically real is also the one place the mechanism breaks
+  a documented, load-bearing workflow step. Not adopted for either. `WorktreeCreate`/`WorktreeRemove`
+  hook-event non-need (above) stands unchanged — no subagent sets `isolation: worktree`.
 - `effort`/cheaper `model` on the five read-only reviewers (`flowos-architecture-reviewer`,
   `flowos-domain-designer`, `flowos-pr-reviewer`, `flowos-testing-reviewer`, `flowos-ux-designer`) —
   **considered, not changed.** No documented friction (cost or latency complaint) to justify the
