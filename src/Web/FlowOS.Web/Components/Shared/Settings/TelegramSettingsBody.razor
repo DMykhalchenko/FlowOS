@@ -91,7 +91,8 @@ else
                            Name="telegram-bot-token"
                            Type="password"
                            Value="@_botToken"
-                           OnValueChange="@OnTokenChange" />
+                           OnValueChange="@OnTokenChange"
+                           OnLiveInput="@(v => _botTokenLive = v ?? string.Empty)" />
             <div class="tsb-actions">
                 <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Connecting"] : Localizer["TelegramSettings.Connect"])"
                             Icon="link"
@@ -188,6 +189,13 @@ else
     private PlatformActorId? _actorId;
     private TelegramBotStatusDto? _status;
     private string _botToken = string.Empty;
+
+    // #5574 — the LIVE mirror (per-keystroke via OnLiveInput, reset to null by OnTokenChange the moment
+    // a commit lands) falling back to the committed field whenever nothing has been typed since that
+    // last commit. CanConnect (the button gate) and ConnectAsync (what actually gets submitted) both
+    // read through ResolvedToken so the two never read different fields for the same fact — same shape
+    // as PaymentsSettingsBody's ResolvedCredential (#5568).
+    private string? _botTokenLive;
     private string? _message;
     private bool _isError;
     private bool _isLoading;
@@ -205,9 +213,15 @@ else
     private TelegramAnnouncementChannelDto? _pendingRevoke;
     private Guid? _revokingChannelId;
 
-    private bool CanConnect => !string.IsNullOrWhiteSpace(_botToken);
+    private bool CanConnect => !string.IsNullOrWhiteSpace(ResolvedToken());
 
-    private void OnTokenChange(ChangeEventArgs e) => _botToken = e.Value?.ToString() ?? string.Empty;
+    private void OnTokenChange(ChangeEventArgs e)
+    {
+        _botToken = e.Value?.ToString() ?? string.Empty;
+        _botTokenLive = null;
+    }
+
+    private string ResolvedToken() => _botTokenLive ?? _botToken;
 
     private MarkupString ConnectIntroMarkup
     {
@@ -246,17 +260,19 @@ else
 
     private async Task ConnectAsync(MouseEventArgs _)
     {
-        if (_tenantId is null || string.IsNullOrWhiteSpace(_botToken)) return;
+        var token = ResolvedToken();
+        if (_tenantId is null || string.IsNullOrWhiteSpace(token)) return;
 
         _isLoading = true;
         _message = null;
 
         try
         {
-            var result = await TelegramClient.ConnectAsync(_tenantId.Value, _botToken, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+            var result = await TelegramClient.ConnectAsync(_tenantId.Value, token, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
             if (result.Success)
             {
                 _botToken = string.Empty;
+                _botTokenLive = null;
                 _message = Localizer["TelegramSettings.Connected", result.BotUsername ?? string.Empty];
                 _isError = false;
                 await LoadStatusAsync();
