@@ -156,6 +156,25 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
+    public async Task MonobankInvoiceExpiredAtTheProvider_StillGetsTheAbandonedReminder()
+    {
+        // #5723 — a Monobank invoice is 3600s (60 min) and AbandonedDelay is also 60 min, so the live
+        // reconcile this sweep forces (see MonobankPaymentAlreadyConfirmedByTheProvider_IsNotReminded)
+        // almost always comes back Expired, not Pending, by the time this fires. Expired IS "abandoned" —
+        // nobody paid — and must not be read as "settled, say nothing".
+        var h = new Harness();
+        var (payment, _) = h.SeedMonobankCheckout(hoursUntilClassStarts: 240);
+        h.MonobankSaysExpired();
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(PaymentReminderSweeper.AbandonedTemplateKey, only.TemplateKey);
+        Assert.Equal(PaymentStatus.Expired, h.Store.Single(p => p.Id == payment.Id).Status);
+    }
+
+    [Fact]
     public async Task NonBookingCheckout_IsIgnored()
     {
         var h = new Harness();
@@ -273,6 +292,10 @@ public sealed class PaymentReminderSweeperTests
         public void MonobankSaysSettled() =>
             _monobankApi.GetInvoiceStatusAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new MonobankInvoiceStatusResult("success", FailureCode: null, RawBody: "{}"));
+
+        public void MonobankSaysExpired() =>
+            _monobankApi.GetInvoiceStatusAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new MonobankInvoiceStatusResult("expired", FailureCode: null, RawBody: "{}"));
 
         public (Payment Payment, DateTimeOffset SlotStart) SeedLiqPayCheckout(double hoursUntilClassStarts) =>
             Seed(PaymentProvider.LiqPay, hoursUntilClassStarts);
