@@ -379,6 +379,20 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > (a teacher photo) stays aspirational until `#3635` lands the instructor field — the live row
    > renders title · when · seats only, no accent avatar.
 
+   > **Seats colour (#5732, follow-up to #5595).** The seats line now carries the same "filling up"
+   > tone the in-product meter uses — `.pub-fd-seats--urgent` (`--ouchre-ink`, `font-weight: 600`,
+   > full opacity) at `Available <= 2`, matching `StudioClassesPage`'s `.cls-spots--urgent` and
+   > `BookingPage`'s `.bk-spots-urgent` (`classes/spec.md` → *Capacity / status states*). **There is
+   > no equivalent `.pub-fd-seats--full` state, and this is a structural fact, not an oversight**:
+   > this region reads `AvailableSlotDto` (`GetAvailableSlotsQuery`), not `PublicClassSlot`
+   > (`GetPublicCalendarAsync`, `classes/spec.md`'s read) — see *Discrepancies* below, which already
+   > flagged the DTO drift. `GetAvailableSlotsHandler` only adds a slot to the result when
+   > `Available > 0`, so a class that fills up simply drops off this list instead of rendering a
+   > «Немає місць · черга» row; `SeatsLabel`'s own `<= 0` branch (same copy key,
+   > `StudioClasses.FullJoinWaitlist`) predates this finding and is unreachable dead code on this
+   > page today. Making Full observable here means moving this region onto the same windowed,
+   > all-status read `/classes` uses — a separate task, not this one's bounded scope.
+
    > **Price (#5030).** `AvailableSlotDto` now carries `PriceKopecks` (see *Discrepancies*
    > below), so every open row shows it beside the seat count — `PublicPriceDisplay.Format`
    > when priced, «Безкоштовно» when null or zero, never blank (same convention as
@@ -670,6 +684,12 @@ merely renders whatever those acts already made public.
   lower-risk for a bug fix, but it leaves the discipline field and the drift itself unresolved.
   Migrating this region onto `PublicClassSlot` (closing the drift and landing #3635's discipline
   field) is still a separate task.
+- **#5732 (fixed here, partially) — the same `AvailableSlotDto` drift above is also why this page can
+  never show a Full occupancy state.** `GetAvailableSlotsHandler` drops any slot with `Available <= 0`
+  before this page's `UpcomingSlots` ever sees it, so the Full row `classes/spec.md`'s Capacity table
+  requires has no path to render here regardless of styling — see the Розклад region's own *Seats
+  colour* note above. This task shipped the reachable "filling up" tone only; migrating onto
+  `PublicClassSlot` (the fix the bullet above already asks for) is the same prerequisite for both gaps.
 - **#5453 (fixed here) — the Gallery region (this page).** Built for the first time: `Hall.PhotoUrl`
   composed through the existing `GetHallsQuery`, no new stored state. See the region's own domain-
   grounding note above for the sourcing decision.
