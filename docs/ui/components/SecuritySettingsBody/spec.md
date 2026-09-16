@@ -137,6 +137,19 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
   номер» toggle no longer both fit beside it at mobile width — the same stack-under-rather-than-squeeze
   fix the email row's own submit step already uses (#5378).
 
+  **The wrap itself was dead on both rows until #5731 — the ratified answer is that it should wrap, and
+  now it actually does.** `.sec-phone-head > :first-child` / `.sec-email-head > :first-child` compiled to
+  `[…scope] > :first-child[b-…]`, and FlowLineField's rendered root (`.lf`) carries FlowLineField's OWN
+  Blazor CSS-isolation scope, not this component's — so the selector never matched either row's field,
+  which sat at its flex-item UA default (no `flex-grow`, no `min-width` floor) rather than the
+  `flex: 1 1 auto` this file already documented. The email row's default happened to starve the field down
+  to ~185px, clipping a real address to «stand.student@demo.f»; the phone row's shorter value mostly hid
+  the same defect. Fixed with `::deep .lf` (`SecuritySettingsBody.razor.css`, the same escape hatch
+  `FlowFieldRow.razor.css` already uses against this component), plus an explicit `min-width: 220px` on the
+  email field so the row has a concrete floor to overflow on before wrap kicks in. **Owner ratified
+  2026-09-16 (#5731): a badge/toggle pair landing on its own line under the field at 390px, inset with the
+  field rather than the row edge, is the intended mobile answer** — not a defect to redesign around.
+
   **Accessible name carries the full sentence, not the badge's visible word.** `aria-label` on the badge
   is the original «Номер підтверджено.» — shrinking the *visible* text to «Підтверджено» would otherwise
   also shrink what a screen reader announces, for a `<span>` sibling that (unlike the FlowLineField's own
@@ -420,6 +433,12 @@ route both link handlers redirect to was mapped nowhere, so every attempt ended 
 code was ever needed.
 
 ## Provider rows — three honest states (#3842)
+
+**Row layout — owner ratified 2026-09-16 (#5731).** Each row is a plain `AssistRow` (component-canon
+§6a): a 16px-inset icon avatar, provider title, linked-state detail, and the trailing link/unlink action
+pushed to the row's own right edge. #5731 re-raised this measurement from PR #5716 (which had already
+measured and left it) — the owner confirmed the inset and edge-alignment are the intended row-law shape,
+not a defect; nothing in this section changes because of it.
 
 A provider row has **three** states, not two, because a provider can be absent from the deployment
 entirely. Whether the provider is *available* is not a property of the user — it is whether
