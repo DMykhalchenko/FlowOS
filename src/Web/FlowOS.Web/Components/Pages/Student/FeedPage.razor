@@ -906,9 +906,11 @@
                    find-space SEARCH surface — the cell's §6a assist card is the path to it. *@
                 @* An EMPTY «Запити» never reaches here: the cell is deliberately absent from the
                    assist-barrel exclusion list above, so a practitioner with nothing in flight — the
-                   normal state — gets the §6a card that routes to /practitioner/find-space. It is the
-                   cell's only path there (AllowsCreate is false), so excluding it would have left the
-                   normal state a dead end. *@
+                   normal state — gets the §6a card for the find-space surface, which the ASSIST
+                   PROVIDER owns and routes (#1782 — this page carries no assist destination, not even
+                   in a comment: FeedAssistRoutingGuardTests reads the file as text). It is the cell's
+                   only path there (AllowsCreate is false), so excluding it would have left the normal
+                   state a dead end. *@
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {
