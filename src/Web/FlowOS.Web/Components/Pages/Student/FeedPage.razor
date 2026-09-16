@@ -467,10 +467,15 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
-                                    @* #3760 — same fix as the Client group's #3373: EndUtc is the page's
-                                       UpdatedAt, always in the past, so the «Відбулося» class/slot past-mark
-                                       would read on every row and say nothing. Stream suppresses only that
-                                       mark; the status pill (StudioName) already carries the real state. *@
+                                    @* #3760 / #5597 — EndUtc is the page's UpdatedAt, always in the past, so the
+                                       «Відбулося» class/slot past-mark would read on every row and say nothing.
+                                       Since #5597 the mark is declined at the SUBJECT — ContentPageFeedItem
+                                       leaves IEventFeedItem.SubjectIsEventInTime at its false default, a page
+                                       being no occurrence — which makes Stream here REDUNDANT rather than
+                                       load-bearing. Kept because §6c names Stream as the living-stream facet's
+                                       own mechanism, and it is the only thing that could still suppress the mark
+                                       on a row whose subject IS an event. The status pill (StudioName) carries
+                                       the real state either way. *@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" Stream="true" />
                                 </div>
                             }
@@ -830,11 +835,14 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Client.Id == _nowItemId ? "true" : null)">
-                                    @* #3373 — the window is backward-only (every relationship BEGAN, none is still
-                                       to begin), so EndUtc is always in the past on every row: the «Відбулося»
-                                       past-mark would read identically everywhere and distinguish nothing. Stream
-                                       suppresses only that mark — depth, dates and day markers are unaffected
-                                       (component-canon §6c). *@
+                                    @* #3373 / #5597 — the window is backward-only (every relationship BEGAN, none is
+                                       still to begin), so EndUtc is always in the past on every row: the «Відбулося»
+                                       past-mark would read identically everywhere and distinguish nothing. The mark
+                                       is declined at the SUBJECT since #5597 (ClientFeedItem leaves
+                                       SubjectIsEventInTime at its false default — a relationship is not an
+                                       occurrence), which makes Stream here REDUNDANT rather than load-bearing;
+                                       kept for the reason given on the Content cell above. Depth, dates and day
+                                       markers are unaffected either way (component-canon §6c). *@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" Stream="true" />
                                 </div>
                             }

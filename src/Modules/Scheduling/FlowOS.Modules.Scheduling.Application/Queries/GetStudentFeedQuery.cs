@@ -53,7 +53,8 @@ public sealed class GetStudentFeedHandler
                     s.TimeRange.EndUtc,
                     s.TenantId?.Value,
                     instructor?.DisplayName ?? string.Empty,
-                    s.Capacity);
+                    s.Capacity,
+                    instructor?.LinkedActorId?.Value);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
@@ -68,4 +69,9 @@ public sealed record StudentFeedSlotDto(
     // #4952 — nullable: a venue-less slot has none.
     Guid? TenantId,
     string InstructorDisplayName,
-    int CapacityTotal);
+    int CapacityTotal,
+    // #5597 — WHO is teaching, so the Web layer can resolve their face. The DTO named the instructor and
+    // gave no way to look them up, which is why «Обране» drew a monogram for a teacher whose photo the
+    // discovery feed one cell away renders. Trailing-optional so existing positional construction (tests
+    // included) is unchanged; FeedSlotDto carries the same field under the same name.
+    Guid? InstructorActorId = null);

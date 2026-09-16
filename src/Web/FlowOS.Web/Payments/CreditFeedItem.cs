@@ -36,9 +36,6 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     // convention DebtFeedItem uses for «не оплачено».
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    // #5626 — EndUtc above (Credit.CreatedAt) is always in the past; see PaymentFeedItem's own note.
-    bool IEventFeedItem.ShowPastMark => false;
-
     string? IEventFeedItem.Location => Money.FromKopecks(-Credit.OutstandingKopecks).ToDisplay();
 
     int IEventFeedItem.CapacityTotal => 0;

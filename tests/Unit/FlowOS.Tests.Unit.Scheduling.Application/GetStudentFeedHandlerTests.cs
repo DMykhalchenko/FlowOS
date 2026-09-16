@@ -42,6 +42,36 @@ public sealed class GetStudentFeedHandlerTests
         Assert.Equal(openSlot.Id.Value, result[0].Id);
         Assert.Equal("Yuki Tanaka", result[0].InstructorDisplayName);
         Assert.Equal(Studio.Value, result[0].TenantId);
+        // #5597 — the row NAMES the teacher, so it must also say who they are: without the actor id the
+        // Web layer has nobody to look a face up for, which is why «Обране» drew a monogram for a teacher
+        // whose photo the discovery feed renders one cell away.
+        Assert.Equal(teacherActor.Value, result[0].InstructorActorId);
+    }
+
+    // The control that keeps the assertion above from passing on the wrong value: the id must be the
+    // PLATFORM ACTOR's, not the StudioInstructor row's. The two are different guids for the same person,
+    // and a face is keyed by the actor — GetEventDetailQuery carries a note about this exact substitution.
+    [Fact]
+    public async Task GetFeed_ActorId_IsThePersonsNotTheInstructorRows()
+    {
+        var teacherActor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Yuki Tanaka");
+        instructor.LinkActor(teacherActor);
+
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
+        slot.OpenBooking();
+
+        var slotRepo = new FakeScheduleSlotRepository();
+        await slotRepo.AddAsync(slot, CancellationToken.None);
+        var instructorRepo = new FakeStudioInstructorRepository();
+        await instructorRepo.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetStudentFeedHandler(instructorRepo, slotRepo);
+        var result = await handler.HandleAsync(
+            new GetStudentFeedQuery([teacherActor], Now, WindowEnd), CancellationToken.None);
+
+        Assert.NotEqual(instructor.Id.Value, result[0].InstructorActorId);
+        Assert.Equal(teacherActor.Value, result[0].InstructorActorId);
     }
 
     [Fact]
