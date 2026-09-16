@@ -202,7 +202,11 @@
     // #3334 — a living-stream row never wears the past-mark (§6c is timeline-facet only): the drum whose
     // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
     // out. Only the mark is gated; the row's own time (fc-rtime/fc-rwhen) still says when.
-    private bool _showPastMark => _isPast && !Stream && Item.ShowPastMark;
+    // #5597 / canon §6c — three gates, in this order: the row's SUBJECT must be an event in time (a
+    // payment or a client relationship is not one, whatever its timestamp says), that event must have
+    // ENDED, and the facet must not be a living stream. The subject gate defaults to false, so a
+    // projection that says nothing about its subject renders no mark.
+    private bool _showPastMark => Item.SubjectIsEventInTime && _isPast && !Stream;
 
     // #5622 — CSS modifier + localized label for the payment mark. None never reaches here (gated at
     // the call site), so the switch has no default arm left unhandled by construction.

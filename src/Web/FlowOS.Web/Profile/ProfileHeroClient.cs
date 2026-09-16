@@ -86,7 +86,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var conductedRefs = await sp.GetRequiredService<GetConductedOccurrencesBySubjectQueryHandler>()
             .HandleAsync(new GetConductedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
             .ConfigureAwait(false);
-        var taughtEvents = await BuildEventsAsync(conductedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
+        var taughtEvents = await BuildEventsAsync(conductedRefs, eventDetail, tenants, taxonomy, sp.GetRequiredService<IPersonAvatarClient>(), ct).ConfigureAwait(false);
 
         // Host halls come from the host's own studio tenant — supplied by the page's auth context; a
         // non-host or a missing tenant yields no halls.
@@ -167,7 +167,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var attendedRefs = await sp.GetRequiredService<GetAttendedOccurrencesBySubjectQueryHandler>()
             .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
             .ConfigureAwait(false);
-        var attendedEvents = await BuildEventsAsync(attendedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
+        var attendedEvents = await BuildEventsAsync(attendedRefs, eventDetail, tenants, taxonomy, sp.GetRequiredService<IPersonAvatarClient>(), ct).ConfigureAwait(false);
 
         // Student disciplines are stored as names. Same merge as the practitioner path above (#4008 /
         // #4018 / DEC-077): a student's attended occurrences credit the same mastery counter, so the two
@@ -216,6 +216,11 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         GetEventDetailHandler eventDetail,
         ITenantRepository tenants,
         IDisciplineTaxonomyReader taxonomy,
+        // #5597 — the instructor's face, the same gap #5565 closed for «Актуальне». Every row this
+        // builder produced left InstructorPhotoUrl at its null default while naming the instructor, so
+        // the profile hero drew a monogram for a teacher whose photo the discovery feed renders. The
+        // actor id was already on EventDetailDto; only the lookup was missing.
+        IPersonAvatarClient personAvatar,
         CancellationToken ct)
     {
         if (refs.Count == 0)
@@ -229,7 +234,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             studioNames[tenantId] = tenant?.Name ?? string.Empty;
         }
 
-        var items = new List<ProfileEventItemDto>(refs.Count);
+        var resolved = new List<(SealedOccurrenceRef Ref, EventDetailDto Detail)>(refs.Count);
         foreach (var r in refs)
         {
             var detail = await eventDetail
@@ -237,9 +242,29 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 .ConfigureAwait(false);
             if (detail is null)
                 continue; // slot deleted since the occurrence sealed — drop the row
+            resolved.Add((r, detail));
+        }
 
+        // Batched, not per row: a hero lists up to EventListLimit classes and several share an instructor
+        // (#2681). Only people who HAVE a face come back — a missing key is «no photo», which FlowCard
+        // renders as the initial-letter fallback.
+        var faces = await personAvatar
+            .GetManyAsync(
+                [.. resolved
+                    .Where(x => x.Detail.InstructorActorId.HasValue)
+                    .Select(x => new PlatformActorId(x.Detail.InstructorActorId!.Value))
+                    .Distinct()],
+                ct)
+            .ConfigureAwait(false);
+
+        var items = new List<ProfileEventItemDto>(resolved.Count);
+        foreach (var (r, detail) in resolved)
+        {
             var element = detail.Discipline is { Length: > 0 } d && taxonomy.TryGetElement(d, out var el)
                 ? el
+                : null;
+            var face = detail.InstructorActorId is { } instructorActorId && faces.TryGetValue(instructorActorId, out var avatarRef)
+                ? avatarRef
                 : null;
 
             items.Add(new ProfileEventItemDto(
@@ -251,6 +276,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 InstructorDisplayName: detail.InstructorDisplayName,
                 HallName: detail.HallName,
                 CapacityTotal: detail.Capacity,
+                // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
+                InstructorPhotoUrl: face,
                 DisciplineElement: element));
         }
 

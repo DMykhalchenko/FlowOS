@@ -38,6 +38,9 @@ public sealed record FeedEventItemDto(
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
     string? IFeedItem.AccentElement => DisciplineElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
+    // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
+    // happened yet" is a question this row has and the past-mark answers.
+    bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
     ViewerAttendanceMark IEventFeedItem.ViewerPastMark => PastMark;
     int? IEventFeedItem.RunAttendedCount => AttendedCount;

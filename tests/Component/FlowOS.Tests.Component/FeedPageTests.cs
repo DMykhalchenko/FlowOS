@@ -853,6 +853,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId) : IEventFeedItem
     {
+        // #5597 — this double stands in for a CLASS row, the one subject the past-mark is for.
+        bool IEventFeedItem.SubjectIsEventInTime => true;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;

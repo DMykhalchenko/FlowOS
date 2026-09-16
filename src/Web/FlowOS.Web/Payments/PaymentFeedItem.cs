@@ -29,9 +29,6 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     // through to the essence instead of spelling the status.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    // #5626 — EndUtc above is always in the past once a payment exists (CompletedAt/FailedAt/CreatedAt);
-    // the past mark («Відбулося») would otherwise stack under StudioName's own status word for every row.
-    bool IEventFeedItem.ShowPastMark => false;
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

@@ -43,14 +43,19 @@ public interface IEventFeedItem : IFeedItem
     // the default keeps every existing projection byte-identical; the status-eyebrow ones override it.
     bool StudioNameIsEntityName => true;
 
-    // #5626 — whether a past row gets the completed mark («Відбулося» et al.) at all. Defaults true so
-    // every existing schedule-shaped row keeps it unchanged; the payment family (Payment/Debt/Credit
-    // feed items) overrides it false. Their EndUtc is a real past timestamp too (CompletedAt/FailedAt/
-    // CreatedAt — a financial record IS always "in the past" once it exists), so without this override
-    // every payments-cell row got «Відбулося» stacked under its own status word (StudioName already
-    // carries "Оплачено"/"Не оплачено"/etc, via PaymentStatusFormatter and siblings) — a mark that
-    // answers "did this happen", a question a payment record does not ask.
-    bool ShowPastMark => true;
+    // #5597 / canon §6c — whether this row's SUBJECT is an event in time: something that takes place and
+    // then ends, so that "has it happened yet" is a question it has. Defaults FALSE, and that direction is
+    // the point. Nearly every projection here carries a timestamp (RecordedAt, CreatedAt, UpdatedAt,
+    // PlacedAt, UnlockedAt, EstablishedAt, RelationshipStartedAt) and nearly none of them is an event: a
+    // payment, a rent charge, an order, an achievement, a client relationship EXIST — they do not occur and
+    // conclude. Such a timestamp is already past the moment the row exists, so the mark would render on
+    // every row of that cell and distinguish nothing, stacked under a status word the eyebrow already
+    // carries. This shipped as the opposite default (ShowPastMark => true, #5615) and was then corrected
+    // one cell at a time — #3334, #3373, #3760, #5615 — each fix leaving the next unbuilt cell wrong by
+    // construction; RentChargeFeedItem was in the very cell #5615 had just fixed and still carried the
+    // mark. Only slot-shaped projections override this to true, and FlowCardPastMarkSubjectLawTests
+    // enumerates every implementer so a new one cannot inherit the mark by accident.
+    bool SubjectIsEventInTime => false;
 
     // #5622 — whether a BOOKED row's seat is paid for. Defaults to None so every existing projection
     // (including the ~13 non-event implementers, via IFeedItem) keeps its byte-identical card; only

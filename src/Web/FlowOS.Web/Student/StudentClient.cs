@@ -6,6 +6,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Student;
@@ -42,6 +43,9 @@ public sealed record StudentFeedItemDto(
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
     string? IFeedItem.AccentElement => DisciplineElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
+    // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
+    // happened yet" is a question this row has and the past-mark answers.
+    bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
 }
 
@@ -132,6 +136,21 @@ public sealed class StudentClient : IStudentClient
             studioNames[tenantId] = tenant?.Name ?? string.Empty;
         }
 
+        // #5597 — the instructor's face, the same gap #5565 closed for «Актуальне». These rows named the
+        // teacher and left InstructorPhotoUrl at its null default, so «Обране» drew a monogram for someone
+        // whose photo the discovery feed renders one cell away. Batched: one query for every face in the
+        // feed, not one per row (#2681). Only people who HAVE a face come back — a missing key is «no
+        // photo», which FlowCard renders as the initial-letter fallback.
+        var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
+        var faces = await personAvatar
+            .GetManyAsync(
+                [.. slots
+                    .Where(s => s.InstructorActorId.HasValue)
+                    .Select(s => new PlatformActorId(s.InstructorActorId!.Value))
+                    .Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return slots.Select(s => new StudentFeedItemDto(
             s.Id,
             s.Title,
@@ -139,6 +158,10 @@ public sealed class StudentClient : IStudentClient
             s.EndUtc,
             s.TenantId is { } stid ? studioNames.GetValueOrDefault(stid, string.Empty) : string.Empty,
             s.InstructorDisplayName,
-            CapacityTotal: s.CapacityTotal)).ToList();
+            CapacityTotal: s.CapacityTotal,
+            // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
+            InstructorPhotoUrl: s.InstructorActorId is { } aid && faces.TryGetValue(aid, out var avatarRef)
+                ? avatarRef
+                : null)).ToList();
     }
 }

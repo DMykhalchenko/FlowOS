@@ -339,12 +339,13 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-past-label"));
     }
 
-    // #5626 — a payment/debt/credit row's EndUtc is always in the past by construction (it is a
-    // financial record's own completion/creation instant, not a class occurrence), and its status word
-    // already lives in the eyebrow (StudioName). ShowPastMark=false is how the payment family opts out
-    // of a mark meant for "did this happen", a question such a row never asks.
+    // #5597 — a payment/debt/credit/rent-charge row's EndUtc is always in the past by construction (it is
+    // a financial record's own completion/creation instant, not a class occurrence), and its status word
+    // already lives in the eyebrow (StudioName). Such a row leaves SubjectIsEventInTime at its false
+    // DEFAULT, so it never carries a mark meant for "did this happen" — a question it never asks. Note
+    // the direction: this item overrides nothing, and that is what withholds the mark.
     [Fact]
-    public void FlowCard_PastPaymentLikeItem_WithShowPastMarkFalse_ShowsNoPastMark_EvenThoughItIsPast()
+    public void FlowCard_PastPaymentLikeItem_DeclaringNoEventSubject_ShowsNoPastMark_EvenThoughItIsPast()
     {
         var item = MakePaymentLikeItem(endUtc: DateTimeOffset.UtcNow.AddHours(-3));
 
@@ -356,13 +357,13 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-past-label"));
     }
 
-    // The control: a payment-like item that still HAS ShowPastMark=true (the interface default, so a
-    // fourth implementer that forgets to override it behaves like every existing schedule row, not
-    // silently like the payment family).
+    // The control this assertion needs to mean anything: the SAME item shape, past by the same instant,
+    // renders the mark as soon as it claims its subject is an event in time. Without it, "no mark" would
+    // pass for a card that renders no mark under any circumstances (AGENTS.md → Evidence).
     [Fact]
-    public void FlowCard_PastPaymentLikeItem_DefaultShowPastMark_StillShowsThePastMark()
+    public void FlowCard_PastPaymentLikeItem_DeclaringAnEventSubject_ShowsThePastMark()
     {
-        var item = MakePaymentLikeItem(endUtc: DateTimeOffset.UtcNow.AddHours(-3), showPastMark: true);
+        var item = MakePaymentLikeItem(endUtc: DateTimeOffset.UtcNow.AddHours(-3), subjectIsEventInTime: true);
 
         var cut = Render<FlowCard>(p => p
             .Add(c => c.Item, item)
@@ -767,14 +768,14 @@ public sealed class FlowCardTests : FlowOSTestContext
             capacityTotal, capacityBooked, bookingId, "Олена", photoRef,
             viewerMark, runCount, paymentMark);
 
-    // #5626 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/
-    // CreditFeedItem's own shape: a financial record's completion/creation instant, never a class
-    // occurrence's own end time), ShowPastMark overridable so both the override and the default can be
-    // pinned against the same item shape.
-    private static TestPaymentLikeItem MakePaymentLikeItem(DateTimeOffset endUtc, bool showPastMark = false) =>
-        new(Guid.NewGuid(), "Оплачено", endUtc, showPastMark);
+    // #5597 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/CreditFeedItem/
+    // RentChargeFeedItem's own shape: a financial record's completion/creation instant, never a class
+    // occurrence's own end time), SubjectIsEventInTime overridable so both the false default and the opt-in
+    // can be pinned against one item shape.
+    private static TestPaymentLikeItem MakePaymentLikeItem(DateTimeOffset endUtc, bool subjectIsEventInTime = false) =>
+        new(Guid.NewGuid(), "Оплачено", endUtc, subjectIsEventInTime);
 
-    private sealed record TestPaymentLikeItem(Guid Id, string StudioNameValue, DateTimeOffset EndUtcValue, bool ShowPastMarkValue)
+    private sealed record TestPaymentLikeItem(Guid Id, string StudioNameValue, DateTimeOffset EndUtcValue, bool SubjectIsEventInTimeValue)
         : IEventFeedItem
     {
         string IFeedItem.Title => "Йога-фло";
@@ -791,7 +792,7 @@ public sealed class FlowCardTests : FlowOSTestContext
         int IEventFeedItem.CapacityTotal => 0;
         int? IEventFeedItem.CapacityBooked => null;
         Guid? IEventFeedItem.BookingId => null;
-        bool IEventFeedItem.ShowPastMark => ShowPastMarkValue;
+        bool IEventFeedItem.SubjectIsEventInTime => SubjectIsEventInTimeValue;
     }
 
     private sealed record TestEventItem(
@@ -803,6 +804,9 @@ public sealed class FlowCardTests : FlowOSTestContext
         ViewerAttendanceMark ViewerMark, int? RunCount,
         BookingPaymentMark PaymentMarkValue = BookingPaymentMark.None) : IEventFeedItem
     {
+        // #5597 — this double stands in for a CLASS row, the one subject the past-mark is for.
+        bool IEventFeedItem.SubjectIsEventInTime => true;
+
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;

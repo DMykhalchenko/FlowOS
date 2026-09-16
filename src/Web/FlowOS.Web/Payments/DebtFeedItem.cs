@@ -37,9 +37,6 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    // #5626 — EndUtc above (Debt.CreatedAt) is always in the past; see PaymentFeedItem's own note.
-    bool IEventFeedItem.ShowPastMark => false;
-
     string? IEventFeedItem.Location => IsPartiallySettled
         ? $"{Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay()} з {Money.FromKopecks(Debt.AmountDueKopecks).ToDisplay()}"
         : Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay();
