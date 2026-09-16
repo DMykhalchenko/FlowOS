@@ -62,10 +62,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("A seat freed up for you", labels);
 
         // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
-        // Operational (a live toggle). So the client sees ONE checkbox (waitlist) and no toggle for the
-        // Transactional row (#5603 — its trailing slot renders nothing; the category header already says
-        // "завжди увімкнено").
-        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        // Operational (a live toggle). So the client sees no toggle for the Transactional row (#5603 — its
+        // trailing slot renders nothing; the category header already says "завжди увімкнено"), only live
+        // switches for the Operational rows: waitlist plus the three #5724 reminders (upcoming class, the
+        // two payment-abandoned stages) — four in all.
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Count);
     }
 
     [Fact]
@@ -253,6 +254,121 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("An unpaid hold on your class expired", cut.Markup);
     }
 
+    // #5724 — the gap this issue closes: UnclosedOccurrenceReminderSweeper (#5624) has classified both
+    // keys Operational since it shipped, but no row ever offered the switch. Same gate as every other
+    // host-addressed row: the resolved recipient can be either facet.
+    [Fact]
+    public void AHost_GetsBothOccurrenceNeedsClosingSwitches()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: true);
+
+        Assert.Contains("Class needs closing", cut.Markup);
+        Assert.Contains("Class still needs closing", cut.Markup);
+    }
+
+    [Fact]
+    public void ATeacher_AlsoGetsBothOccurrenceNeedsClosingSwitches()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.Contains("Class needs closing", cut.Markup);
+        Assert.Contains("Class still needs closing", cut.Markup);
+    }
+
+    [Fact]
+    public void NeitherHostNorTeacher_SeesNeitherOccurrenceNeedsClosingSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: false);
+
+        Assert.DoesNotContain("Class needs closing", cut.Markup);
+        Assert.DoesNotContain("Class still needs closing", cut.Markup);
+    }
+
+    // Email-only (no SecondaryChannel) — unlike the booking-host rows, UnclosedOccurrenceReminderSweeper
+    // never sends this on Telegram, so toggling it off must write exactly one channel.
+    [Fact]
+    public void HostTogglingTheOccurrenceNeedsClosingSwitch_SavesItAgainstThePersonPlatformScoped_OnEmailOnly()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
+        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Class needs closing");
+        row.QuerySelector("input[type=checkbox]")!.Change(false);
+
+        var call = Assert.Single(_client.PlatformSetCalls, c => c.Type == "attendance.occurrence_needs_closing");
+        Assert.Equal(actorId, call.ActorId);
+        Assert.Equal(NotificationChannel.Email, call.Channel);
+        Assert.False(call.IsEnabled);
+        Assert.Equal(Guid.Empty, _client.LastSetTenantId);
+    }
+
+    // #5724 — the participant side of the same epic (#5623): a class the reader is booked on starts soon.
+    [Fact]
+    public void AClientOfTheStudio_GetsTheUpcomingClassReminderSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains("Upcoming class", cut.Markup);
+    }
+
+    // #5724 — the checkout-abandoned pair (#5625): both stages get independent rows.
+    [Fact]
+    public void AClientOfTheStudio_GetsBothPaymentAbandonedSwitches()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Contains("Your payment wasn't completed", cut.Markup);
+        Assert.Contains("Your payment still isn't complete", cut.Markup);
+    }
+
+    // A person with no CRM client relationship anywhere is never the participant these three reminders are
+    // about — same empty-state reasoning the existing rows already carry.
+    [Fact]
+    public void AStudentWithNoStudio_SeesNoneOfTheThreeParticipantReminderSwitches()
+    {
+        var cut = RenderFor(teacher: false, isClient: false);
+
+        Assert.DoesNotContain("Upcoming class", cut.Markup);
+        Assert.DoesNotContain("Your payment wasn't completed", cut.Markup);
+        Assert.DoesNotContain("Your payment still isn't complete", cut.Markup);
+    }
+
+    // booking.reminder.upcoming is platform-scoped even though its audience gate is "is a client of this
+    // studio" (spec.md's own reasoning): the CRM client row this page resolves is, by construction, linked
+    // to the signed-in actor, and ParticipantReminderSweeper addresses it RecipientRef.ForActor.
+    [Fact]
+    public void ClientTogglingTheUpcomingClassReminder_SavesItAgainstThePersonPlatformScoped()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: false, isClient: true, actorId: actorId);
+        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Upcoming class");
+        row.QuerySelector("input[type=checkbox]")!.Change(false);
+
+        Assert.Contains(_client.PlatformSetCalls, c =>
+            c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
+        Assert.Equal(Guid.Empty, _client.LastSetTenantId);
+    }
+
+    // payment.client_checkout_abandoned is client/studio-scoped, like booking.confirmed and
+    // telegram.waitlist.promoted above — PaymentReminderSweeper addresses the same CRM client this page
+    // already resolved, not the person directly.
+    [Fact]
+    public void ClientTogglingThePaymentAbandonedReminder_SavesItAgainstTheStudio()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Your payment wasn't completed");
+        row.QuerySelector("input[type=checkbox]")!.Change(false);
+
+        // The tenant comes from the CLIENT ROW (FakeCrm), not from a claim — same reasoning as
+        // TogglingAPreference_WritesItWhereTheSenderWillLookForIt above.
+        Assert.Equal(FakeCrm.TenantIdValue, _client.LastSetTenantId);
+        Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);
+        Assert.Equal("payment.client_checkout_abandoned", _client.LastSetNotificationType);
+        Assert.Equal(NotificationChannel.Email, _client.LastSetChannel);
+        Assert.False(_client.LastSetIsEnabled);
+    }
+
     [Fact]
     // #3874 — RenderFor's default connects Telegram, so this row also writes the secondary channel
     // (asserted separately below); "Last*" now reflects whichever channel is written second, so this test
@@ -363,8 +479,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // The Transactional category header renders; its row has no trailing indicator at all.
         Assert.Contains("Transactional", cut.Markup);
         Assert.Empty(cut.FindAll(".ns-alwayson"));
-        // Only the Operational waitlist toggle exists — never one for booking.confirmed.
-        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        // The Operational rows toggle (waitlist plus the three #5724 reminders) — never one for
+        // booking.confirmed itself.
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
@@ -374,8 +491,14 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        var waitlistToggle = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Single();
-        Assert.True(waitlistToggle.HasAttribute("disabled"));
+        // #5724 added three more Operational rows to this audience (upcoming class, the two payment
+        // reminders) — all Email-primary, so none of them gate on Telegram. The waitlist row is the only
+        // one gated here; find it by its own title rather than assuming it is the only checkbox on screen.
+        var waitlistRow = cut.FindAll(".asr")
+            .Single(r => r.QuerySelector(".asr-title")?.TextContent == "A seat freed up for you");
+        var waitlistToggle = waitlistRow.QuerySelector("input[type=checkbox]");
+        Assert.NotNull(waitlistToggle);
+        Assert.True(waitlistToggle!.HasAttribute("disabled"));
         Assert.NotEmpty(cut.FindAll(".ns-gate-hint"));
     }
 
