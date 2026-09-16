@@ -139,13 +139,20 @@ public sealed class PaymentReminderSweeper
         // Hard acceptance criterion (owner ruling 2026-09-14) — MonobankInvoiceReconciliationWorker settles
         // a row late, on its own 15-minute tick, only once it is >70 minutes old (Grace); this reminder can
         // fire as early as 60 minutes, before that sweep has necessarily asked. Force the SAME live check
-        // right here instead of trusting the cached Pending read. ReconcileNowAsync is a safe no-op — it
-        // just returns the local Pending status unchanged — for anything that is not a live Monobank
-        // attempt (LiqPay has no provider status endpoint to ask; #3417's own PaymentExpiryWorker comment
-        // notes this), so calling it unconditionally costs nothing extra for those rows.
+        // right here instead of trusting the cached Pending read. ReconcileAndReloadAsync is a safe no-op —
+        // it just returns the local row unchanged — for anything that is not a live Monobank attempt
+        // (LiqPay has no provider status endpoint to ask; #3417's own PaymentExpiryWorker comment notes
+        // this), so calling it unconditionally costs nothing extra for those rows.
+        //
+        // #5723 — Pending OR Expired, never just Pending. A Monobank invoice is 3600s (60 min) and
+        // AbandonedDelay is 60 min, so by the time this line runs the live query almost always comes back
+        // Expired, not Pending — that IS "abandoned", per MonobankInvoiceStatus's own doc comment ("the
+        // invoice's window closed with nobody paying"), not a reason to suppress the reminder about it.
+        // Only a genuinely different provider answer (Completed, Failed, …) means the client is done with
+        // this attempt one way or the other and should hear nothing further.
         var subjectRef = BookingPaymentOrderId.For(bookingId);
-        var stillLive = await _reconcile.ReconcileNowAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
-        if (!stillLive)
+        var reconciled = await _reconcile.ReconcileAndReloadAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
+        if (reconciled is not { Status: PaymentStatus.Pending or PaymentStatus.Expired })
             return 0;
 
         // The order may already be settled by something OTHER than this attempt (cash at the desk, a

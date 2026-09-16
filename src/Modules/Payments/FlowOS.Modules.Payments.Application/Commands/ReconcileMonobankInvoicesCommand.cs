@@ -121,6 +121,37 @@ public sealed class ReconcileMonobankInvoicesHandler
         return current is { Status: PaymentStatus.Pending };
     }
 
+    // #5723 — ReconcileNowAsync's "still live" boolean answers a DIFFERENT question than the one this
+    // caller has: ResumeLiqPayCheckoutHandler asks "may a NEW checkout be opened", and for that question
+    // Expired and Completed are the same answer (yes). PaymentReminderSweeper asks "did the client ever
+    // finish paying", and for THAT question Expired and Completed are opposite answers — Expired is
+    // precisely the outcome the abandoned-checkout reminder exists to react to (MonobankInvoiceStatus's
+    // own doc comment: "the invoice's window closed with nobody paying"). Reusing ReconcileNowAsync's
+    // bool made the sweeper read a live-reconciled Expired the same as a live-reconciled Completed and
+    // silently skip the reminder — the invoice is always past its 3600s validity by the time this fires
+    // (AbandonedDelay is 60 min), so this was not a corner case, it was the Monobank path every time.
+    /// <returns>
+    /// The order's most recent monobank-or-liqpay attempt, reloaded after asking monobank live for it
+    /// when it was still a Pending Monobank row — the same live query <see cref="ReconcileNowAsync"/>
+    /// forces before a checkout resume. Null when there is no such order, or no attempt against it.
+    /// </returns>
+    public async Task<Payment?> ReconcileAndReloadAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken)
+    {
+        var order = await _orders.FindBySubjectRefAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+            return null;
+
+        var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var attempt = settlements.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
+        if (attempt is not { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank })
+            return attempt;
+
+        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+
+        var refreshed = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        return refreshed.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
+    }
+
     /// <returns>How many payments the provider's answer actually SETTLED (completed or failed).</returns>
     public async Task<int> HandleAsync(ReconcileMonobankInvoicesCommand command, CancellationToken cancellationToken)
     {
