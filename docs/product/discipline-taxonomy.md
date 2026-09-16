@@ -38,14 +38,31 @@ five-element logic used for grouping). The clustering assigns a colour family to
 disciplines. **The element system is internal**: element names and glyphs are never
 surfaced in the UI. Users see discipline names and colours only.
 
-Cluster → colour family (muted, washi-harmonised — see design-concept.md):
-- Wood family — dynamic/flowing disciplines (e.g. Vinyasa, Flow, Mobility)
-- Fire family — strong/expressive (e.g. Power, Dance, Hot)
-- Earth family — grounding/aligning (e.g. Hatha, Alignment)
-- Metal family — precise/structural (e.g. Pilates, Barre)
-- Water family — still/restorative (e.g. Yin, Restore, Meditation)
+Cluster → colour family (muted, washi-harmonised — see design-concept.md). The examples are
+the entries `config/disciplines/taxonomy.json` actually holds; this list previously named
+mappings the data never had (Pilates as Metal, Yin as Water).
+- Wood family — flowing, growing (e.g. Vinyasa, Dance, Climbing, Language, Gardening)
+- Fire family — strong, expressive, performed (e.g. Power Yoga, Violin, Voice, Boxing, Blacksmithing)
+- Earth family — grounding, aligning, made by hand (e.g. Hatha, Pilates, Pottery, Cooking)
+- Metal family — precise, still, attentive (e.g. Yin, Meditation, Calligraphy, Chess, Mastering)
+- Water family — fluid, soft, yielding (e.g. Mobility, Qigong, Swimming, Aikido)
 
-Exact discipline→cluster mapping is a data table (see OPEN items).
+### The taxonomy is the whole domain of knowledge passed on in person (#5715)
+
+The taxonomy is not movement-only. The landing promises «усе, що передається особисто» — music,
+languages, crafts, martial arts, therapy, tutoring — and `AddDisciplineHandler` rejects any name
+the taxonomy does not hold (`practitioner.discipline_unknown`), so the list is the product's
+real scope. Owner ruling, 2026-09-16, recorded on
+[#5715](https://github.com/DMykhalchenko/FlowOS/issues/5715#issuecomment-5696895108):
+
+- **Every discipline carries one of the five elements**, non-movement ones included, assigned by
+  the character of the practice using the families above. There is no neutral / no-element case.
+- **Curated, not user-extensible.** A new discipline is a PR to `config/disciplines/taxonomy.json`
+  with an `element` and a `nameUk`. A practitioner-proposal flow would be its own feature.
+- **The picker stays a flat searchable list** (see *View filtering*), whatever the length.
+- **The landing and the taxonomy cannot drift apart:** `LandingDisciplinesInTaxonomyTests` fails
+  when `Home.ScopeTitle` or `Home.ScopeDisciplines` names a discipline the taxonomy lacks (English
+  against `name`, Ukrainian against `nameUk`).
 
 ### Two sources, two visual channels
 
@@ -115,8 +132,10 @@ No invariant is altered. If implementation finds a conflict, stop and raise it.
 
 ## OPEN — to discuss before implementation
 
-1. **Discipline → element cluster mapping table.** Who owns it, is it fixed or
-   extensible, how are new disciplines assigned a cluster.
+1. ~~**Discipline → element cluster mapping table.** Who owns it, is it fixed or
+   extensible, how are new disciplines assigned a cluster.~~ Resolved 2026-09-16 (#5715) — see
+   *The taxonomy is the whole domain of knowledge passed on in person*. The table is
+   `config/disciplines/taxonomy.json`.
 2. **Saturation & glow formulas.** How Довіра maps to saturation steps; how
    repetition count maps to glow intensity; per-discipline normalisation.
 3. **Repetition counting.** Does `TrustLedgerEntry` need a discipline tag to
@@ -141,8 +160,7 @@ Implementation note: at runtime the picker and the shell-level filter read the d
 mapping through `IDisciplineTaxonomyReader`
 (`src/BuildingBlocks/FlowOS.BuildingBlocks.Domain/Taxonomy/`, backed by `JsonDisciplineTaxonomyReader`),
 not from this document. Element supplies the colour family and the grouping order only. The
-authoritative mapping table itself is still OPEN item 1 above — this document describes the concept; it
-does not yet carry the table.
+authoritative mapping table is `config/disciplines/taxonomy.json` (OPEN item 1, resolved by #5715).
 
 **This section previously described an element picker** ("a user selects one or more elements
 in the onboarding wizard", "within a selected element, filter by discipline") and was marked
