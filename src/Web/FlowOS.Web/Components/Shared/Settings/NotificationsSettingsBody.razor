@@ -616,6 +616,25 @@ else
                 NotificationChannel.Email,
                 IsPlatformScoped: true,
                 SecondaryChannel: NotificationChannel.Telegram));
+
+            // #5724 — the studio side of epic #5591's unclosed-occurrence reminder (#5624): a class the
+            // reader taught (or, on escalation, hosts) ended without being closed. UnclosedOccurrenceReminderSweeper
+            // always addresses the resolved teacher/host by actor (never a CRM client), Email only, same
+            // gate as the booking-host rows above — the resolved recipient can be either facet. Two rows
+            // for two template keys and two moments (2h teacher-only nudge, 24h escalation that also
+            // reaches the host) — same "two preferences, two things asked" reasoning as the cancellation
+            // pair above: a host may want the first and not the repeat, or vice versa.
+            _types.Add(new NotificationTypeOption(
+                "attendance.occurrence_needs_closing",
+                "Notifications.Type.OccurrenceNeedsClosing",
+                NotificationChannel.Email,
+                IsPlatformScoped: true));
+
+            _types.Add(new NotificationTypeOption(
+                "attendance.occurrence_needs_closing_escalation",
+                "Notifications.Type.OccurrenceNeedsClosingEscalation",
+                NotificationChannel.Email,
+                IsPlatformScoped: true));
         }
 
         // _tenantId/_recipientId were already resolved from `studios` above, before the delivery rows.
@@ -632,6 +651,34 @@ else
             _types.Add(new NotificationTypeOption(
                 "telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted",
                 NotificationChannel.Telegram, IsPlatformScoped: false));
+
+            // #5724 — the client side of epic #5591's payment reminder (#5625): an online checkout was
+            // started and never completed. PaymentReminderSweeper addresses the same booking's payer the
+            // way booking.confirmed already does above (the CRM client this page just resolved), Email
+            // only — no Telegram leg exists for this type. Two rows for two template keys: the 1h nudge
+            // and the 12h-before-class final notice are independent preferences a person may reasonably
+            // want split (mute the early nudge, keep the last-chance one, or vice versa).
+            _types.Add(new NotificationTypeOption(
+                "payment.client_checkout_abandoned", "Notifications.Type.PaymentCheckoutAbandoned",
+                NotificationChannel.Email, IsPlatformScoped: false));
+            _types.Add(new NotificationTypeOption(
+                "payment.client_checkout_abandoned_final", "Notifications.Type.PaymentCheckoutAbandonedFinal",
+                NotificationChannel.Email, IsPlatformScoped: false));
+
+            // #5724 — the participant side of epic #5591's reminders (#5623): a class you're booked on
+            // starts soon (24h and 2h before). ParticipantReminderSweeper addresses this the same way
+            // collaboration.invited is addressed above — RecipientRef.ForActor — because the CRM client
+            // row `studios` resolved is, by construction, linked to THIS signed-in actor
+            // (GetStudiosWhereActorIsClientAsync queries Client.LinkedActorId == _actorId directly), so the
+            // preference is platform-scoped even though the audience gate is "is a client of this studio."
+            // Primary channel is Email (always reachable, never gates the toggle) with Telegram composed
+            // in once connected, matching every other multi-channel row's convention here — the sweeper
+            // itself prefers Telegram first at send time, but that ordering is a delivery choice; what this
+            // switch controls is "send it at all," and muting both channels (the existing #3874 dual-write)
+            // suppresses the reminder regardless of which one the sweeper would have picked.
+            _types.Add(new NotificationTypeOption(
+                "booking.reminder.upcoming", "Notifications.Type.BookingReminderUpcoming",
+                NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
 
             var result = await NotificationsClient.GetPreferencesAsync(_tenantId, _recipientId, CancellationToken.None);
             if (result.Kind == NotificationsAdminResultKind.Success)

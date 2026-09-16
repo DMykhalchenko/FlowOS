@@ -173,6 +173,27 @@ Order, top to bottom:
      placeholder. So this row's message matches its three siblings: it states the fact and points into
      FlowOS for the detail. Parameterised templates are filed separately so they land for all four host
      legs at once rather than making one row inconsistent with the rest.
+   - **`attendance.occurrence_needs_closing` / `_escalation` (#5724) close a gap epic #5591 opened**: the
+     taxonomy classified both Operational (opt-out-able) when #5624 shipped `UnclosedOccurrenceReminderSweeper`,
+     but no row ever offered the switch, so the person's only lever was the studio's category default. Same
+     gate, same platform scope and same Email-only channel as the three booking-host rows above (the sweeper
+     always addresses the resolved teacher, and on escalation the host, by actor — never a CRM client). Two
+     rows for two template keys and two moments — the 2h teacher-only nudge and the 24h escalation that also
+     reaches the host — same "two preferences, two things asked" shape as the cancellation pair.
+   - **`booking.reminder.upcoming` (#5724, #5623) is the participant side of the same epic-#5591 gap**: a
+     class the reader is booked on starts soon (24h and 2h before). It renders in the client-audience group
+     (`studios.Count > 0`, alongside `booking.confirmed`) but is **platform-scoped** like the host rows
+     above — `ParticipantReminderSweeper` addresses it `RecipientRef.ForActor`, because the CRM client row
+     this body resolves is, by construction, linked to the signed-in actor. Primary channel Email (always
+     reachable, never gates the toggle) with Telegram composed in once connected, matching every other
+     multi-channel row's convention — the sweeper itself prefers Telegram first at send time, but that
+     ordering is a delivery choice the preference does not need to mirror; muting both channels (the
+     existing #3874 dual-write) suppresses the reminder on either path.
+   - **`payment.client_checkout_abandoned` / `_final` (#5724, #5625) is the third #5591 gap**: an online
+     checkout was started and never completed. `PaymentReminderSweeper` addresses the same booking's payer
+     the way `booking.confirmed` already does (the CRM client this body resolves), Email only — no Telegram
+     leg exists for this type. Two rows for two template keys: the 1h nudge and the 12h-before-class final
+     notice are independent preferences a person may reasonably want split.
 
 ## Connected-channel gating (#2860 AC)
 
