@@ -195,10 +195,11 @@ else
                 var connected = IsChannelConnected(type.Channel);
                 <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type)">
                     <Trailing>
-                        @* #5603 — a Transactional row renders no trailing indicator at all: the category
-                           header above ("Транзакційні · завжди увімкнено") already states "always on" for
-                           the whole section, and repeating it per-row (the section's only row today) added
-                           no information. *@
+                        @* #5603 — a Transactional row renders no trailing indicator at all: it is never
+                           opt-outable, so it never needs one.
+                           #5730 — the category header itself used to carry a "· always on" suffix, and the
+                           owner ruled to drop it (chat, 2026-09-17) rather than keep it as the sole place
+                           that stated the fact — nothing in this row or section restates it now. *@
                         @if (classification.IsOptOutable)
                         {
                             <FlowCheckbox Value="@GetEnabled(type.Key)"
@@ -350,6 +351,7 @@ else
             { DeepLink: not null } => Shared[_isStaffTenant
                 ? "Notifications.Telegram.NotConnectedStaff"
                 : "Notifications.Telegram.NotConnected"].Value,
+            _ when _isStaffTenant => Shared["Notifications.Telegram.UnavailableStaff"].Value,
             _ => string.IsNullOrEmpty(_studioName)
                 ? Shared["Notifications.Telegram.Unavailable"].Value
                 : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value,

@@ -62,10 +62,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("A seat freed up for you", labels);
 
         // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
-        // Operational (a live toggle). So the client sees no toggle for the Transactional row (#5603 — its
-        // trailing slot renders nothing; the category header already says "завжди увімкнено"), only live
-        // switches for the Operational rows: waitlist plus the three #5724 reminders (upcoming class, the
-        // two payment-abandoned stages) — four in all.
+        // Operational (a live toggle). So the client sees no toggle for the Transactional row (its
+        // trailing slot never renders one — #5603), only live switches for the Operational rows: waitlist
+        // plus the three #5724 reminders (upcoming class, the two payment-abandoned stages) — four in all.
         Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Count);
     }
 
@@ -469,8 +468,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     // #2860 — booking.confirmed is Transactional: always-on, no toggle, so a person cannot turn off the
-    // receipt of a booking they made. #5603 — no per-row "always on" badge either: the category header
-    // itself already states "завжди увімкнено" for the whole (one-row) section.
+    // receipt of a booking they made. #5603 removed the per-row "always on" badge; #5730 removed the
+    // category header's own "· always on" suffix too (owner ruling, chat 2026-09-17) — nothing on this
+    // surface states the fact anymore, it is simply true.
     [Fact]
     public void BookingConfirmed_IsAlwaysOn_WithNoToggle()
     {
@@ -813,8 +813,44 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
 
-        Assert.Contains("notifications about your own events start", cut.Markup);
+        Assert.Contains("notify you about your own events", cut.Markup);
         Assert.DoesNotContain("the same one used for bookings", cut.Markup);
+    }
+
+    // #5730 — #5603 shipped NotConnectedStaff still saying "your studio's Telegram bot" and "the same one
+    // clients use for bookings", directly contradicting #5603's own DoD ("copy no longer mentions a studio
+    // on a practitioner ... surface"). Assert the words are gone, not just that the client-framed sentence
+    // is gone — the prior test passed with both bugs present, because it only checked for the WRONG phrase.
+    [Fact]
+    public void APureStaffPerson_TelegramConnectable_NeverMentionsStudioOrClients()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
+
+        Assert.DoesNotContain("studio", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("client", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #5730 — the Unavailable branch (no DeepLink at all) was left unbranched by #5603: a pure-staff
+    // person whose own studio has no bot configured saw "This studio has not set up a Telegram bot yet",
+    // the third-person "this studio" framing that only makes sense for a client reading about a studio
+    // they attend, not a teacher reading about their own workplace's bot. Verified live on staging-style
+    // demo data (s6.teacher@demo.flowos.ua, a pure-staff account) before this fix.
+    [Fact]
+    public void APureStaffPerson_TelegramUnavailable_NeverMentionsStudio()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramHasNoBot: true);
+
+        Assert.DoesNotContain("studio", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("client", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The control: a CRM client still gets the studio-named Unavailable text (unchanged behaviour).
+    [Fact]
+    public void AClientOfTheStudio_KeepsStudioNamedUnavailableCopy()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramHasNoBot: true);
+
+        Assert.Contains("has not set up a Telegram bot yet", cut.Markup);
     }
 
     // A CRM client (student) keeps the original client-framed copy — the branch must not regress the

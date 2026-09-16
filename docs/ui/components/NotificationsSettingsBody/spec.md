@@ -106,11 +106,14 @@ Order, top to bottom:
    (`.ns-cat`) followed by its type rows (`AssistRow`, `Icon="bell"`, title + channel-label detail):
    - **Transactional** rows render **no toggle** in the trailing slot (never editable off — blueprint line
      46; taxonomy `IsOptOutable == false`). *booking.confirmed* is the one always-on receipt today (#2860
-     split ruling), and it is also the section's only row: the category header itself already reads
-     "Транзакційні · завжди увімкнено" ("Transactional · always on"), so a per-row "Завжди" badge repeating
-     that fact under a header that already states it added no information — **removed (#5603)**. If a second
-     Transactional type is ever added, revisit whether the per-row marker earns its place back (two rows
-     under one header is a different reading than one).
+     split ruling), and it is also the section's only row. #5603 removed the per-row "Завжди" badge because
+     the category header already stated the same fact ("Транзакційні · завжди увімкнено" — "Transactional ·
+     always on"), reasoning the header alone was enough. #5730 (owner ruling, chat 2026-09-17: «Лучше
+     убрать») removed the header's own "· always on" suffix as well — the #5603 spec's rationale for
+     keeping it (a reader might not know why the section has no toggle) did not survive the owner's own
+     read of the surface. The header now reads plainly **"Транзакційні" / "Transactional"**, matching the
+     Operational/Marketing headers' shape; nothing on this surface states the always-on fact today. If a
+     second Transactional type is ever added, revisit whether either marker earns its place back.
    - **`booking.confirmed` is the first type delivered on more than one channel (#3671).** A studio
      without a working Telegram bot previously left the client with zero delivered channels for their own
      booking receipt. Email now has no binding precondition, so it is requested unconditionally alongside
@@ -256,8 +259,17 @@ decision they can reverse; an absent binding means there was never anywhere to w
 - **Naming the studio (#3868)** — when the *unavailable* state is reached with a real, CRM-resolved tenant
   (a client relationship), the detail names it (`Notifications.Telegram.UnavailableNamed` /
   `Notifications.Messenger.UnavailableNamed`, `"{0} has not set up a Telegram bot yet."`) rather than the
-  unnamed "this studio…" text. The staff (tenant-claim) path does not yet resolve a name and keeps the
-  unnamed text — naming that path is a follow-up, not part of this fix.
+  unnamed "this studio…" text.
+  **`_isStaffTenant` correction (#5730).** The unavailable branch used to render the client-framed
+  "this studio…"/named-studio text for a pure-staff person too — #5603 branched Connected/Connectable on
+  `_isStaffTenant` but left Unavailable unbranched, reasoning at the time that "this studio has not set up
+  a bot" reads correctly regardless of audience. Verified live against a pure-staff demo account
+  (`s6.teacher@demo.flowos.ua`, no CRM client relationship) that it does not: it names *a* studio in the
+  third person on a page about the reader's own event notifications, the exact "copy mentions a studio on a
+  practitioner surface" defect #5603's own DoD asked to eliminate. `_isStaffTenant` now routes Unavailable
+  to `Notifications.Telegram.UnavailableStaff` ("No Telegram bot is set up yet — notifications about your
+  own events can't be sent there") ahead of the named/unnamed client branches, which is unreachable for a
+  pure-staff person anyway (`_studioName` is only ever populated via the CRM-client path).
 - **Staff vs client framing (#5603).** `_tenantId != Guid.Empty` used to mean one thing to the Telegram/
   Messenger copy regardless of *how* it got resolved — a CRM client relationship (`studios[0]`) and a bare
   staff tenant claim (teacher/host with no client relationship of their own) read the identical, client-
@@ -269,6 +281,15 @@ decision they can reverse; an absent binding means there was never anywhere to w
   cancellations, payments) instead of a studio's clients. The unavailable/no-studio branches are unchanged —
   they already name the studio or its absence without claiming who the notifications are *for*, so they read
   correctly either way.
+
+  **`NotConnectedStaff` correction (#5730).** #5603 shipped `Notifications.Telegram.NotConnectedStaff`
+  still reading "Connect opens **your studio's** Telegram bot — the same one **clients** use for
+  bookings…" — the connectable-state sentence was staff-framed in *tense* (talks about "your own events")
+  but not in *content*, and directly contradicted #5603's own DoD ("copy no longer mentions a studio on a
+  practitioner … surface"). The prior component test only asserted the client-framed sentence was gone, so
+  it passed with the studio/client wording still present. Reworded to "Connect opens the bot that will
+  notify you about your own events (bookings, cancellations, payments) once you start it" — no studio, no
+  clients, matching `ConnectedStaff`'s own framing.
 
   The Facebook/Instagram row gates on the same signal: it renders whenever `!_isStaffTenant` — i.e. for a
   CRM client (`studios.Count > 0`) and, deliberately, for a person with no resolved tenant at all
