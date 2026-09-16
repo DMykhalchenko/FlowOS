@@ -191,6 +191,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.NotTheInitiator] = "Відкликати запрошення може лише та сторона, яка його надіслала.",
         [DomainErrorCodes.StudioCollaboration.NotTheStudio] = "Поруку надає лише студія — вона ставить на кон власну Довіру.",
         [DomainErrorCodes.StudioCollaboration.NotThePausingParty] = "Відновити співпрацю може лише та сторона, яка її призупинила.",
+        [DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio] = "Не можна запросити до співпраці власну студію.",
 
         [DomainErrorCodes.Legal.NotFound] = "Версію документа не знайдено.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "Для цього документа вже є незавершена чернетка — відкрийте її замість того, щоб створювати нову.",
@@ -389,6 +390,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.NotTheInitiator] = "Only the side that sent an invitation can withdraw it.",
         [DomainErrorCodes.StudioCollaboration.NotTheStudio] = "Only the studio can grant Poruka — it stakes its own Dovira on it.",
         [DomainErrorCodes.StudioCollaboration.NotThePausingParty] = "Only the side that paused the collaboration can resume it.",
+        [DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio] = "You can't request collaboration with your own studio.",
 
         [DomainErrorCodes.Legal.NotFound] = "That version of the document was not found.",
         [DomainErrorCodes.Legal.DraftAlreadyExists] = "This document already has an unfinished draft — open it instead of starting another.",
@@ -484,6 +486,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.StudioCollaboration.NotTheInitiator => 403,
         DomainErrorCodes.StudioCollaboration.NotTheStudio => 403,
         DomainErrorCodes.StudioCollaboration.NotThePausingParty => 403,
+        DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio => 403,
         _ => 422
     };
 

@@ -390,6 +390,48 @@ public sealed class StudioCollaborationTests
         Assert.Equal("studio_collaboration.not_a_party", ex.Message);
     }
 
+    // #5744 — one person can legitimately be both a practitioner and a studio's Host (AsStudio/
+    // AsPractitioner cover that split identity elsewhere in this file), but never both of THIS SAME
+    // collaboration: that combination means the studio and the practitioner it would invite are the
+    // same real person, asking themselves for space.
+    [Fact]
+    public void Invite_ByAPractitionerAskingTheirOwnStudio_Throws()
+    {
+        var ownStudio = CollaborationParty.Caller(Actor, Tenant);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => StudioCollaboration.Invite(Tenant, Actor, ProfileId, ownStudio));
+
+        Assert.Equal("studio_collaboration.cannot_be_own_studio", ex.Message);
+    }
+
+    // The other direction of the same identity: a Host inviting their own practitioner actor onto their
+    // own studio's roster resolves to the identical (Tenant, Actor) pair, so it is refused for the same
+    // reason — the guard reads both identities off the caller, not off which page called Invite.
+    [Fact]
+    public void Invite_ByAHostAddingTheirOwnPractitionerActor_Throws()
+    {
+        var ownStudio = CollaborationParty.Caller(Actor, Tenant);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => StudioCollaboration.Invite(Tenant, Actor, ProfileId, ownStudio, targetStudioInstructorId: Guid.NewGuid()));
+
+        Assert.Equal("studio_collaboration.cannot_be_own_studio", ex.Message);
+    }
+
+    // A practitioner who also hosts a DIFFERENT studio is not caught by the guard — only the exact
+    // (Tenant, Actor) pair this collaboration would carry triggers it.
+    [Fact]
+    public void Invite_ByAPractitionerAskingADifferentStudioTheyAlsoHost_Succeeds()
+    {
+        var otherTenant = new TenantId(Guid.NewGuid());
+        var hostOfOtherStudio = CollaborationParty.Caller(Actor, otherTenant);
+
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, hostOfOtherStudio);
+
+        Assert.Equal(CollaborationStatus.Invited, collab.Status);
+    }
+
     [Fact]
     public void Accept_ByTheSideThatSentTheInvitation_Throws()
     {
