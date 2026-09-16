@@ -44,7 +44,7 @@
 <body>
 <div class="wrap">
   <h1>Сповіщення — preference center (#2860)</h1>
-  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated). Both panels open with the "Ваші сповіщення" scope header (#3867) — the personal-scope twin of TenantNotificationDefaultsBody's "Studio defaults" header, so a host reading the two components stacked sees the scope change named instead of implied. <b>#5603</b> — the static Email delivery row is gone (it duplicated the editable address already shown on Безпека); the Transactional row's per-row "Завжди" badge is gone too (the category header already says "завжди увімкнено" and repeating it on the one row under it added nothing).</p>
+  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated). Both panels open with the "Ваші сповіщення" scope header (#3867) — the personal-scope twin of TenantNotificationDefaultsBody's "Studio defaults" header, so a host reading the two components stacked sees the scope change named instead of implied. <b>#5603</b> — the static Email delivery row is gone (it duplicated the editable address already shown on Безпека); the Transactional row's per-row "Завжди" badge is gone too. <b>#5730</b> — the category header's own "· завжди увімкнено" suffix is gone as well (owner ruling); it now reads plain "Транзакційні" like the other category headers.</p>
 
   <p class="sub"><b>#5603</b> — a third panel below shows the STAFF (practitioner/host, no CRM client relationship of their own) framing: Telegram's copy names their own events rather than a studio's bookings. The Facebook/Instagram row (not pictured in any panel here — it renders below Telegram, same three-state shape) now shows for this audience only when they ARE resolved as a CRM client somewhere; a pure-staff person sees no Messenger row at all, since there is no host-addressed Messenger delivery path (docs/architecture/messenger-identity-binding.md).</p>
 
@@ -57,7 +57,7 @@
         <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — сповіщення про бронювання та чергу приходять сюди.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
       </div>
 
-      <div class="cat">Транзакційні · завжди увімкнено</div>
+      <div class="cat">Транзакційні</div>
       <div class="list">
         <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email · Telegram</div></div></div>
       </div>
@@ -80,7 +80,7 @@
       <!-- #3671 — Email has no binding precondition, so this row's gate reads reachable regardless of
            Telegram: no "connect Telegram first" hint here anymore, and the label names only the channel
            that is actually reachable right now. -->
-      <div class="cat">Транзакційні · завжди увімкнено</div>
+      <div class="cat">Транзакційні</div>
       <div class="list">
         <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email</div></div></div>
       </div>

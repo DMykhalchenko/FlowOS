@@ -761,13 +761,16 @@
     <value>Підключено — сповіщення про ваші власні заняття (бронювання, скасування, оплати) приходять сюди.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedStaff" xml:space="preserve">
-    <value>Не підключено. «Підключити» відкриває Telegram-бота вашої студії — той самий бот, яким користуються клієнти при бронюванні, — і сповіщення про ваші заняття почнуть надходити, щойно ви його запустите.</value>
+    <value>Не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
   </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>Ця студія ще не налаштувала Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableNamed" xml:space="preserve">
     <value>Студія «{0}» ще не налаштувала Telegram-бота.</value>
+  </data>
+  <data name="Notifications.Telegram.UnavailableStaff" xml:space="preserve">
+    <value>Telegram-бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
   <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
     <value>Поки немає студії, куди надсилати сповіщення.</value>
@@ -956,7 +959,7 @@
     <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Опції з'являться тут, коли їх стане більше.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
-    <value>Транзакційні · завжди увімкнено</value>
+    <value>Транзакційні</value>
   </data>
   <data name="Notifications.Category.Operational" xml:space="preserve">
     <value>Операційні</value>

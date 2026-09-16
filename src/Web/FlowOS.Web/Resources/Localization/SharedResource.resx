@@ -761,13 +761,16 @@
     <value>Connected — notifications about your own events (bookings, cancellations, payments) arrive here.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedStaff" xml:space="preserve">
-    <value>Not connected. Connect opens your studio's Telegram bot — the same one clients use for bookings — and notifications about your own events start once you start it.</value>
+    <value>Not connected. Connect opens the bot that will notify you about your own events (bookings, cancellations, payments) once you start it.</value>
   </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>This studio has not set up a Telegram bot yet.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableNamed" xml:space="preserve">
     <value>{0} has not set up a Telegram bot yet.</value>
+  </data>
+  <data name="Notifications.Telegram.UnavailableStaff" xml:space="preserve">
+    <value>No Telegram bot is set up yet — notifications about your own events can't be sent there.</value>
   </data>
   <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
     <value>There's no studio to send notifications to yet.</value>
@@ -956,7 +959,7 @@
     <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
-    <value>Transactional · always on</value>
+    <value>Transactional</value>
   </data>
   <data name="Notifications.Category.Operational" xml:space="preserve">
     <value>Operational</value>
