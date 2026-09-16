@@ -16,7 +16,7 @@
         <span class="cc-avatar" aria-hidden="true">@_initial</span>
         <div class="cc-hero-info">
             <span class="cc-name">@Card.FirstName @Card.LastName</span>
-            <span class="cc-status @StatusClass">@Card.Status</span>
+            <span class="cc-status @StatusClass">@StatusDisplay</span>
         </div>
     </div>
 
@@ -125,7 +125,7 @@
                     <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
                         <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
                         <span class="cc-activity-date">@StudioTime.ToDisplay(b.RequestedAtUtc).ToString("dd MMM")</span>
-                        <span class="cc-activity-status">@b.Status</span>
+                        <span class="cc-activity-status">@ActivityStatusDisplay(b.Status)</span>
                     </li>
                 }
             </ul>
@@ -246,6 +246,25 @@
         "active"   => "cc-status--active",
         "inactive" => "cc-status--inactive",
         _          => "cc-status--default"
+    };
+
+    // Card.Status/BookingDto.Status are the domain enum's ToString() (ClientStatus/BookingStatus) —
+    // the persisted, matched-on English key (StatusClass/BookingStatusIcon switch on it below); these
+    // resolve the localized text a user actually reads, never the other way round.
+    private string StatusDisplay => Card?.Status?.ToLowerInvariant() switch
+    {
+        "active"   => Localizer["ClientCard.StatusActive"],
+        "inactive" => Localizer["ClientCard.StatusInactive"],
+        "blocked"  => Localizer["ClientCard.StatusBlocked"],
+        _          => Card?.Status ?? string.Empty
+    };
+
+    private string ActivityStatusDisplay(string status) => status.ToLowerInvariant() switch
+    {
+        "requested" => Localizer["ClientCard.ActivityRequested"],
+        "confirmed" => Localizer["ClientCard.ActivityConfirmed"],
+        "cancelled" => Localizer["ClientCard.ActivityCancelled"],
+        _           => status
     };
 
     protected override void OnParametersSet()

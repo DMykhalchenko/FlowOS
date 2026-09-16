@@ -118,6 +118,18 @@
   <data name="Common.Loading" xml:space="preserve">
     <value>Завантаження...</value>
   </data>
+  <data name="Common.Select" xml:space="preserve">
+    <value>Вибрати</value>
+  </data>
+  <data name="Common.Change" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Common.Name" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="Common.NoRecordsFound" xml:space="preserve">
+    <value>Записів не знайдено.</value>
+  </data>
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Доступ недоступний</value>
   </data>
@@ -309,6 +321,9 @@
   </data>
   <data name="Common.Client" xml:space="preserve">
     <value>Клієнт</value>
+  </data>
+  <data name="ClientPicker.EmptyText" xml:space="preserve">
+    <value>Клієнтів не знайдено.</value>
   </data>
   <data name="Table.Updated" xml:space="preserve">
     <value>Оновлено</value>

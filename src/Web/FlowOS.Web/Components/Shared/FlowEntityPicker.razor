@@ -6,7 +6,9 @@
    caller supplies the display columns and the chip template; this component owns the search field,
    the results grid, the select/add action, and the empty/loading states. *@
 @typeparam T where T : class
+@using FlowOS.Web.Localization
 @inject EntityPickerLoadGate LoadGate
+@inject IStringLocalizer<SharedResource> Shared
 
 <div class="@RootClass">
     @if (Selected is not null && SelectedTemplate is not null)
@@ -14,7 +16,7 @@
         <FlowField Label="@Label">
             <div class="flow-picker-selected">
                 @SelectedTemplate(Selected)
-                <FlowButton Text="Change"
+                <FlowButton Text="@Shared["Common.Change"]"
                             Icon="close"
                             Style="FlowButtonStyle.Ghost"
                             Size="FlowButtonSize.Small"
@@ -31,7 +33,7 @@
                                Name="@SearchName"
                                Value="@_search"
                                OnValueChange="@(e => _search = e.Value?.ToString() ?? string.Empty)" />
-                <FlowButton Text="@(_isBusy ? SearchingText : SearchText)"
+                <FlowButton Text="@(_isBusy ? SearchingText ?? Shared["Common.Searching"] : SearchText ?? Shared["Common.Search"])"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
                             Disabled="@_isBusy"
@@ -48,7 +50,7 @@
 
         @if (!Searchable && _isBusy)
         {
-            <p class="flow-muted">@LoadingText</p>
+            <p class="flow-muted">@(LoadingText ?? Shared["Common.Loading"])</p>
         }
         else if (_items.Count > 0)
         {
@@ -57,11 +59,11 @@
                           Columns="@AllColumns"
                           AllowPaging="false"
                           AllowSorting="false"
-                          EmptyText="@EmptyText" />
+                          EmptyText="@(EmptyText ?? Shared["Common.NoRecordsFound"])" />
         }
         else if (_hasQueried)
         {
-            <p class="flow-muted">@EmptyMessage</p>
+            <p class="flow-muted">@(EmptyMessage ?? Shared["Common.NoRecordsFound"])</p>
         }
     }
 </div>
@@ -97,21 +99,21 @@
 
     [Parameter] public string SearchName { get; set; } = "entity-picker-search";
 
-    [Parameter] public string ActionText { get; set; } = "Select";
+    [Parameter] public string? ActionText { get; set; }
 
     [Parameter] public string ActionIcon { get; set; } = "check";
 
-    [Parameter] public string SearchText { get; set; } = "Search";
+    [Parameter] public string? SearchText { get; set; }
 
-    [Parameter] public string SearchingText { get; set; } = "Searching…";
+    [Parameter] public string? SearchingText { get; set; }
 
-    [Parameter] public string LoadingText { get; set; } = "Loading…";
+    [Parameter] public string? LoadingText { get; set; }
 
     /// <summary>Grid empty-state attribute (grid renders only when non-empty, so this stays out of view).</summary>
-    [Parameter] public string EmptyText { get; set; } = "No records found.";
+    [Parameter] public string? EmptyText { get; set; }
 
     /// <summary>The visible empty line shown after a query returns nothing.</summary>
-    [Parameter] public string EmptyMessage { get; set; } = "No records found.";
+    [Parameter] public string? EmptyMessage { get; set; }
 
     private string _search = string.Empty;
     private List<T> _items = [];
@@ -132,7 +134,7 @@
     private FlowDataGridColumn<T> ActionColumn() => new()
     {
         Header = string.Empty,
-        Template = item => @<FlowButton Text="@ActionText"
+        Template = item => @<FlowButton Text="@(ActionText ?? Shared["Common.Select"])"
                                         Icon="@ActionIcon"
                                         Style="FlowButtonStyle.Secondary"
                                         Size="FlowButtonSize.Small"

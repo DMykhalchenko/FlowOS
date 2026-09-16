@@ -370,6 +370,24 @@
   <data name="ClientCard.ActivityListAria" xml:space="preserve">
     <value>Recent bookings</value>
   </data>
+  <data name="ClientCard.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="ClientCard.StatusInactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="ClientCard.StatusBlocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="ClientCard.ActivityRequested" xml:space="preserve">
+    <value>Requested</value>
+  </data>
+  <data name="ClientCard.ActivityConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="ClientCard.ActivityCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="ClientCard.TrustPrivate" xml:space="preserve">
     <value>Trust is private — not shown to clients.</value>
   </data>

@@ -5,21 +5,22 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.CRM
+@using FlowOS.Web.Localization
 @inject ICrmAdminClient CrmClient
+@inject IStringLocalizer<SharedResource> Shared
 
 <FlowEntityPicker T="ClientDto"
                   RootClass="flow-client-picker"
                   Searchable="true"
                   SearchName="client-picker-search"
-                  Placeholder="Search by name or email"
                   Label="@Label"
                   Load="@LoadClientsAsync"
                   Columns="@DisplayColumns"
                   Selected="@Selected"
                   OnSelect="@OnClientSelectedAsync"
                   OnClear="@OnClearedAsync"
-                  EmptyText="No clients found."
-                  EmptyMessage="No clients found.">
+                  EmptyText="@Shared["ClientPicker.EmptyText"]"
+                  EmptyMessage="@Shared["ClientPicker.EmptyText"]">
     <SelectedTemplate Context="client">
         <span>@client.FirstName @client.LastName <span class="flow-muted">· @client.Email</span></span>
     </SelectedTemplate>
@@ -39,8 +40,8 @@
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildColumns() =>
     [
-        new() { Header = "Name", Value = c => $"{c.FirstName} {c.LastName}" },
-        new() { Header = "Email", Value = c => c.Email }
+        new() { Header = Shared["Common.Name"], Value = c => $"{c.FirstName} {c.LastName}" },
+        new() { Header = Shared["Common.Email"], Value = c => c.Email }
     ];
 
     private async Task<IReadOnlyList<ClientDto>> LoadClientsAsync(string? query)
