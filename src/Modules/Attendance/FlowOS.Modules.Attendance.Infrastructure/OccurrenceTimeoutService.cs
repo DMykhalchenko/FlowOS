@@ -19,10 +19,16 @@ namespace FlowOS.Modules.Attendance.Infrastructure;
 // #3143 — the grace is measured from the class's ExpectedEndAt (#3087), not OpenedAt. Under clock-driven
 // opening (#3142) OpenedAt is when the sweep opened the class, not when it ran, so the 24h here is "24h
 // after the class was meant to END" — DEC-059's rule stated literally at last.
+//
+// #5722 — the cutoff below is GraceWindow PLUS OccurrenceTimeoutPolicy.EscalationHandoffBuffer, not the
+// bare 24h grace. See OccurrenceTimeoutPolicy for why: this service and UnclosedOccurrenceReminderSweeper
+// are independent hourly workers with no ordering guarantee between their ticks, and without the buffer
+// this one could seal an occurrence in the same hour the escalation sweep was due to reach it, so the
+// host was never told the class was abandoned.
 internal sealed class OccurrenceTimeoutService : PeriodicWorker
 {
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);
-    private static readonly TimeSpan GraceWindow = TimeSpan.FromHours(24);
+    private static readonly TimeSpan GraceWindow = OccurrenceTimeoutPolicy.TimeoutCutoffWindow;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<OccurrenceTimeoutService> _logger;
