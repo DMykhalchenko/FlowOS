@@ -2,6 +2,8 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -32,17 +34,20 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
     private readonly IOrderRepository _orders;
     private readonly OrderProvisioner _provisioner;
     private readonly IPaymentPayerResolver _payerResolver;
+    private readonly IClientRepository _clients;
     private readonly ILogger<OrderOnMembershipPurchaseRequestedHandler> _logger;
 
     public OrderOnMembershipPurchaseRequestedHandler(
         IOrderRepository orders,
         OrderProvisioner provisioner,
         IPaymentPayerResolver payerResolver,
+        IClientRepository clients,
         ILogger<OrderOnMembershipPurchaseRequestedHandler> logger)
     {
         _orders = orders;
         _provisioner = provisioner;
         _payerResolver = payerResolver;
+        _clients = clients;
         _logger = logger;
     }
 
@@ -55,6 +60,12 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
 
         var tenantId = new TenantId(payload.TenantId.Value);
         var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
+
+        // #5739 — same reasoning as OrderOnBookingConfirmedHandler: this order can outlive a checkout
+        // attempt for a while, and GetOutstandingOrdersInWindowQuery has nothing else to name the client
+        // from until one exists.
+        var client = await _clients.FindAsync(new ClientId(payload.ClientId.Value), tenantId, cancellationToken).ConfigureAwait(false);
+        var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
 
         // Unlike the booking side, there is NO zero-debt case to handle here, and this is a domain
         // guarantee rather than an assumption: MembershipPlan.EnsureSellable refuses priceKopecks <= 0
@@ -76,7 +87,8 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
             MembershipPurchaseOrderId.For(payload.PurchaseId.Value),
             payload.PriceKopecks,
             payload.PlanName,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            clientDisplayName).ConfigureAwait(false);
 
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

@@ -199,6 +199,7 @@ public sealed class PaymentsDbContext : DbContext
             });
             b.Property(o => o.AmountDueKopecks).HasColumnName("amount_due_kopecks");
             b.Property(o => o.Description).HasColumnName("description").HasMaxLength(512);
+            b.Property(o => o.ClientDisplayName).HasColumnName("client_display_name").HasMaxLength(256);
             b.Property(o => o.CreatedAt).HasColumnName("created_at");
             b.Property(o => o.VoidedAt).HasColumnName("voided_at");
             b.Property(o => o.VoidReason).HasColumnName("void_reason").HasMaxLength(256);

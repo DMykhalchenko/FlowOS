@@ -51,6 +51,26 @@ public sealed class OrderTests
         Assert.Equal("payment.amount_invalid", error.Message);
     }
 
+    // #5739 — a wholly unsettled order (no settlement row yet) has nowhere else to carry the client's
+    // name, so it must carry its own rather than reading as anonymous until someone attempts to pay it.
+    [Fact]
+    public void Create_CarriesTheClientDisplayName_WhenGiven()
+    {
+        var order = Order.Create(
+            Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-1", 30000, "Хатха-йога", Now,
+            clientDisplayName: "Оксана Ткаченко");
+
+        Assert.Equal("Оксана Ткаченко", order.ClientDisplayName);
+    }
+
+    [Fact]
+    public void Create_LeavesClientDisplayNameNull_WhenNotGiven()
+    {
+        var order = NewOrder();
+
+        Assert.Null(order.ClientDisplayName);
+    }
+
     [Fact]
     public void AnOrderWithNoSettlements_OwesItsFullAmount()
     {

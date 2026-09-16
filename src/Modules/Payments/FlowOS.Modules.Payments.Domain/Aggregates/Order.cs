@@ -34,6 +34,13 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public PaymentClientId ClientId { get; private set; }
     public long AmountDueKopecks { get; private set; }
     public string Description { get; private set; } = string.Empty;
+
+    // #5739 — the client's display name as known AT OBLIGATION TIME, for an order whose balance has never
+    // had a settlement attempt against it: GetOutstandingOrdersInWindowQuery otherwise has no row to read a
+    // name from (settlement rows are the only other carrier — see that query's own remark), and a debt for
+    // a client the studio's CRM already knows should not read as anonymous only because nobody has tried to
+    // pay it yet.
+    public string? ClientDisplayName { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? VoidedAt { get; private set; }
     public string? VoidReason { get; private set; }
@@ -56,15 +63,16 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     private Order() { }
 
     private Order(OrderId id, TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
-        long amountDueKopecks, string description, DateTimeOffset createdAt)
+        long amountDueKopecks, string description, string? clientDisplayName, DateTimeOffset createdAt)
     {
         Id = id; TenantId = tenantId; Payee = payee; ClientId = clientId;
-        AmountDueKopecks = amountDueKopecks; Description = description; CreatedAt = createdAt;
+        AmountDueKopecks = amountDueKopecks; Description = description; ClientDisplayName = clientDisplayName;
+        CreatedAt = createdAt;
         _subjectRefs.Add(subjectRef);
     }
 
     public static Order Create(TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
-        long amountDueKopecks, string description, DateTimeOffset now)
+        long amountDueKopecks, string description, DateTimeOffset now, string? clientDisplayName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -88,7 +96,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         if (amountDueKopecks < 0)
             throw new InvalidOperationException("payment.amount_invalid");
 
-        var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, now);
+        var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, clientDisplayName, now);
         order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now));
         return order;
     }

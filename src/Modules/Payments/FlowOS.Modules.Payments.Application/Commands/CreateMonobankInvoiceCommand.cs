@@ -50,7 +50,7 @@ public sealed class CreateMonobankInvoiceHandler
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
             // for a booking). Studio(...) is only the fallback for an order this call is the first to
             // provision, which on this rail is a tenant-admin charge and is the venue's by definition.
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         // #5582 — refuse only a LIVE attempt under THIS subject ref, mirroring GenerateLiqPayCheckoutHandler

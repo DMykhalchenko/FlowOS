@@ -59,7 +59,7 @@ public sealed class InitiatePosChargeHandler
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
 
         var order = await _orders
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         // A Charge, not Cash: the terminal is a bank-confirmed collection, settled by check.php and not by

@@ -139,7 +139,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(client);
 
         return new OrderOnMembershipPurchaseRequestedHandler(
-            orders, new OrderProvisioner(orders), new PaymentPayerResolver(clients),
+            orders, new OrderProvisioner(orders), new PaymentPayerResolver(clients), clients,
             NullLogger<OrderOnMembershipPurchaseRequestedHandler>.Instance);
     }
 
@@ -161,5 +161,20 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         var client = Client.Create(_tenant, "Marta", "Doroshenko", "m@example.com", gdprConsentGiven: true);
         client.Link(new PlatformActorId(actorId));
         return client;
+    }
+
+    // #5739 — same reasoning as the booking-confirmed twin: a membership purchase's order can also have
+    // no settlement row at all until a checkout is attempted, so it must carry the client's name itself.
+    [Fact]
+    public async Task ProvisionsAnOrder_CarryingTheCrmClientsDisplayName()
+    {
+        var orders = OrderRepository();
+        var purchase = Purchase("Безліміт на місяць", priceKopecks: 180000);
+        var client = Client.Create(_tenant, "Оксана", "Ткаченко", "o@example.com", gdprConsentGiven: true);
+
+        await Handler(orders, client).HandleAsync(Message(purchase), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal("Оксана Ткаченко", order.ClientDisplayName);
     }
 }

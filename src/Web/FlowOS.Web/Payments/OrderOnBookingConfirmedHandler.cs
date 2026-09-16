@@ -2,6 +2,8 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -30,6 +32,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly IScheduleSlotRepository _slots;
     private readonly IPaymentPayerResolver _payerResolver;
     private readonly ITenantTrialPolicyRepository _trialPolicies;
+    private readonly IClientRepository _clients;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
     public OrderOnBookingConfirmedHandler(
@@ -38,6 +41,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         IScheduleSlotRepository slots,
         IPaymentPayerResolver payerResolver,
         ITenantTrialPolicyRepository trialPolicies,
+        IClientRepository clients,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
         _orders = orders;
@@ -45,6 +49,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _slots = slots;
         _payerResolver = payerResolver;
         _trialPolicies = trialPolicies;
+        _clients = clients;
         _logger = logger;
     }
 
@@ -130,6 +135,14 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
 
         var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
 
+        // #5739 — the same FirstName/LastName join EventDetailClient's own checkout path uses (#5389), so
+        // an order provisioned here reads the same name a later settlement attempt would have carried. A
+        // client the CRM has no record of (deleted between confirmation and drain) simply leaves the order
+        // with no name of its own, matching what GetOutstandingOrdersInWindowQuery already treated as "no
+        // settlement row yet" for a wholly unsettled order.
+        var client = await _clients.FindAsync(new ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
+        var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
+
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         await _provisioner.EnsureAsync(
@@ -139,7 +152,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             BookingPaymentOrderId.For(payload.BookingId.Value),
             amountDueKopecks,
             description,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            clientDisplayName).ConfigureAwait(false);
 
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

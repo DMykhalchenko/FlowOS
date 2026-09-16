@@ -288,6 +288,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         return new OrderOnBookingConfirmedHandler(
             orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
             trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
+            clients,
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
     }
 
@@ -355,5 +356,34 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         var client = Client.Create(_tenant, "Marta", "Doroshenko", "m@example.com", gdprConsentGiven: true);
         client.Link(new PlatformActorId(actorId));
         return client;
+    }
+
+    // #5739 — this handler is the ONLY provisioner of an order that can genuinely have zero settlement
+    // rows against it, so it is the one place that must carry the client's name onto the order itself:
+    // GetOutstandingOrdersInWindowQuery has nowhere else to read one from until a checkout is attempted.
+    [Fact]
+    public async Task ProvisionsAnOrder_CarryingTheCrmClientsDisplayName()
+    {
+        var orders = OrderRepository();
+        var client = Client.Create(_tenant, "Оксана", "Ткаченко", "o@example.com", gdprConsentGiven: true);
+
+        await Handler(orders, PricedSlot(25000), client).HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal("Оксана Ткаченко", order.ClientDisplayName);
+    }
+
+    // The control: a CRM client the drain cannot find (deleted between confirmation and drain) must not
+    // crash the handler — it leaves the order with no name of its own, exactly as an order that predates
+    // #5739 would read.
+    [Fact]
+    public async Task ProvisionsAnOrder_WithNoDisplayName_WhenTheCrmClientIsGone()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), client: null).HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Null(order.ClientDisplayName);
     }
 }
