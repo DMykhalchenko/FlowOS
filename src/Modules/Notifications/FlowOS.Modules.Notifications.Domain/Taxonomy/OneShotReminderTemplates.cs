@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// #5719 — ExistsForCorrelationAsync's default rule ("a terminal Sent/Failed row must not permanently
+// block a later, deliberate resend under the same correlation key") is right for a caller that decides
+// itself when a resend is due. The three reminder sweepers in epic #5591 (#5623/#5624/#5625) do not: they
+// re-derive "due" from live state on every tick with no reminder flag of their own, and rely on this check
+// as their ONLY idempotency record — "fires once per subject per deadline" (the epic's own criterion) means
+// once ever per correlation key, not merely once while the row is still Requested. For these template keys
+// ANY existing row (any status) on the same correlation key is the duplicate — the same treatment the InApp
+// channel already gets for a structurally different reason (there, the row IS the notification).
+//
+// Keys are literal, matching how NotificationTaxonomy already duplicates each sweeper's own TemplateKey
+// constant — Domain must not reference Web, where the sweepers live (layering, AGENTS.md).
+public static class OneShotReminderTemplates
+{
+    private static readonly HashSet<string> Keys = new(StringComparer.Ordinal)
+    {
+        "booking.reminder.upcoming",
+        "attendance.occurrence_needs_closing",
+        "attendance.occurrence_needs_closing_escalation",
+        "payment.client_checkout_abandoned",
+        "payment.client_checkout_abandoned_final",
+    };
+
+    public static bool Contains(string templateKey) => Keys.Contains(templateKey);
+}
