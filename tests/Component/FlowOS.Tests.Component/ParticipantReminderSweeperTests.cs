@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -170,6 +171,32 @@ public sealed class ParticipantReminderSweeperTests
     }
 
     [Fact]
+    public async Task DeliveredReminder_DoesNotResendOnTheNextSweep()
+    {
+        // #5719 — measured live on staging: the first sweep's row is DELIVERED (Requested -> Sent) between
+        // sweeps, unlike RepeatSweepAtSameWindow_SendsNothingNew above, which never advances the row's
+        // status and so cannot tell a fixed dedup from a broken one. This is the actual production sequence
+        // (dispatcher delivers ~30s after the first sweep, well before the next tick 15 minutes later).
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        h.MarkDelivered(ParticipantReminderSweeper.TemplateKey, $"{booking.Id.Value}:{ParticipantReminderSweeper.Stage24h}");
+        h.Attempted.Clear();
+
+        var sent = await h.Sweeper.SweepAsync(Now.AddMinutes(5), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
     public async Task BothStagesAreIndependentlyIdempotent()
     {
         var tenantId = TenantId.New();
@@ -243,6 +270,7 @@ public sealed class ParticipantReminderSweeperTests
 
         public List<(string TemplateKey, string RecipientRef, string CorrelationKey, NotificationChannel Channel, IReadOnlyDictionary<string, string> Parameters)> Attempted { get; } = [];
         public ParticipantReminderSweeper Sweeper { get; }
+        public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
 
         public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients)
         {
@@ -288,24 +316,41 @@ public sealed class ParticipantReminderSweeperTests
             var messengerPages = Substitute.For<IMessengerPageConnectionRepository>();
             var reachability = new HostChannelReachability(telegramBindings, messengerBindings, messengerPages);
 
-            // A real unique-key store (tenant, recipient, correlation, channel, template) — the actual
-            // mechanism the sweep's idempotency rests on, not a stand-in for it (mirrors #5624's harness).
-            var added = new HashSet<(Guid TenantId, string RecipientRef, string CorrelationKey, NotificationChannel Channel, string TemplateKey)>();
+            // A real (status-aware) store — the actual mechanism the sweep's idempotency rests on, not a
+            // stand-in for it (mirrors #5624's harness). Mirrors NotificationRepository.ExistsForCorrelationAsync
+            // exactly: a one-shot reminder template's row is a duplicate at ANY status (#5719); every other
+            // template only while still Requested — a terminal Sent/Failed row must not block a resend.
+            var store = new List<NotificationRequest>();
             var notifications = Substitute.For<INotificationRepository>();
             notifications.ExistsForCorrelationAsync(
                 Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-                .Returns(ci => added.Contains((
-                    ci.ArgAt<TenantId>(0).Value, ci.ArgAt<string>(1), ci.ArgAt<string>(2), ci.ArgAt<NotificationChannel>(3), ci.ArgAt<string>(4))));
+                .Returns(ci =>
+                {
+                    var templateKey = ci.ArgAt<string>(4);
+                    var anyStatus = OneShotReminderTemplates.Contains(templateKey);
+                    return store.Any(n =>
+                        n.TenantId == ci.ArgAt<TenantId>(0) && n.RecipientRef == ci.ArgAt<string>(1)
+                        && n.CorrelationKey == ci.ArgAt<string>(2) && n.Channel == ci.ArgAt<NotificationChannel>(3)
+                        && n.TemplateKey == templateKey
+                        && (anyStatus || n.Status == NotificationDeliveryStatus.Requested));
+                });
             notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
                     var r = ci.Arg<NotificationRequest>();
-                    var key = (r.TenantId.Value, r.RecipientRef, r.CorrelationKey, r.Channel, r.TemplateKey);
-                    if (!added.Add(key))
+                    var isDuplicate = store.Any(n =>
+                        n.TenantId == r.TenantId && n.RecipientRef == r.RecipientRef
+                        && n.CorrelationKey == r.CorrelationKey && n.Channel == r.Channel
+                        && n.TemplateKey == r.TemplateKey && n.Status == NotificationDeliveryStatus.Requested);
+                    if (isDuplicate)
                         return Task.FromResult(false);
+                    store.Add(r);
                     Attempted.Add((r.TemplateKey, r.RecipientRef, r.CorrelationKey, r.Channel, r.Parameters));
                     return Task.FromResult(true);
                 });
+            MarkDelivered = (templateKey, correlationKey) =>
+                store.First(n => n.TemplateKey == templateKey && n.CorrelationKey == correlationKey)
+                    .MarkSent("attempt-1", "msg-1", DateTimeOffset.UtcNow);
 
             var platformPreferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
             platformPreferences.FindAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<CancellationToken>())

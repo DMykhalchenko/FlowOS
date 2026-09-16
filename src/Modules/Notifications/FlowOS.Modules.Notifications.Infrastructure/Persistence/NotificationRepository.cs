@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -70,7 +71,12 @@ public sealed class NotificationRepository : INotificationRepository
         // notification rather than an attempt to deliver one and a display marks it Sent. A fast path that
         // still asked for Requested would report "not a duplicate" for a nudge already shown, and the
         // caller would then hit the index and surface a DuplicateRequest error instead of quietly skipping.
-        => channel == NotificationChannel.InApp
+        //
+        // #5719 — a registered one-shot reminder template is the SECOND exception, for a different reason:
+        // its caller (a sweeper, not a person) has no reminder state of its own and relies on this check as
+        // its only idempotency record, so a terminal Sent row must count as a duplicate here too, or the
+        // sweeper resends on its very next tick.
+        => channel == NotificationChannel.InApp || OneShotReminderTemplates.Contains(templateKey)
             ? _db.Notifications.AnyAsync(n =>
                 n.TenantId == tenantId
                 && n.RecipientRef == recipientRef
