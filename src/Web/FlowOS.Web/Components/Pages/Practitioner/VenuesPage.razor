@@ -1,17 +1,32 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues"
+@implements IDisposable
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
+@inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 
 <PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
 <div class="ven-shell">
+    @* #5596 — this route has no breadcrumb (PractitionerGateLayout renders none) and, before this,
+       no way back at all: on a phone the browser back gesture was the only escape from a deep link.
+       Page-canon §3 forbids a bare "← Назад" — navigation must move toward a NAMED destination — so
+       this names the actual parent (the Settings ring's «Простори» entry point), the same
+       leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720).
+       This route is reachable by BOTH facets (PractitionerOrHost, folder default) — a space is
+       authored by a studio host or by a teacher hosting their own place (spec.md "Purpose") — but
+       `/admin/settings` (Host-only) and `/practitioner/settings` (Teacher-only) each 403 the OTHER
+       facet, and MainLayout's own facet restore runs asynchronously, so there is a real third state
+       (neither yet resolved) with no role-specific route confirmed. The href therefore mirrors
+       `MainLayout.SettingsRouteFor`'s three-way switch, falling back to `/me/settings` ([Authorize],
+       anyone) rather than guessing Teacher or Host for that window. *@
+    <a class="ven-eyebrow" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
     <header class="ven-hero">
         <div class="ven-hero-txt">
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
@@ -217,6 +232,7 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Guid? _tenantId;
+    private string _settingsHref = "/me/settings";
     private readonly List<HallView> _halls = [];
     private bool _loading = true;
     private bool _busy;
@@ -238,6 +254,8 @@
     // Delete
     private HallView? _deleteHall;
 
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
     protected override async Task OnInitializedAsync()
     {
         await ResolveIdentityAsync();
@@ -250,7 +268,30 @@
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+
+        // #5596 (review round 2, Zenbook) — a two-way Host/Teacher switch is wrong in the THIRD state:
+        // MainLayout restores the stored facet asynchronously (#2583), so this can run with Active still
+        // null, and neither IsActiveAsync call is true yet. A default of "/practitioner/settings" for
+        // that case (the previous fix) reads as safe only if every viewer holds Teacher — but a Host-only
+        // account (AccountEndpoints.cs onboarding grants Host without Teacher) then sees a CLICKABLE 403
+        // on first render, which live verification never caught because the demo account holds both
+        // facets. `MainLayout.SettingsRouteFor` already solves this with a three-way switch — mirrored
+        // here, with `/me/settings` ([Authorize], anyone) as the unresolved-or-neither fallback instead of
+        // guessing a role-specific route no policy has confirmed yet.
+        var isTeacher = await FacetRoles.IsActiveAsync(user, AppFacet.Teacher);
+        var isHost = !isTeacher && await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        _settingsHref = isTeacher ? "/practitioner/settings"
+            : isHost ? "/admin/settings?active=spaces"
+            : "/me/settings";
     }
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveIdentityAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     private async Task LoadAsync()
     {

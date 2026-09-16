@@ -7,10 +7,10 @@
 
 @* Public feedback form (#4153) — docs/ui/pages/feedback/{spec.md,mockup.html}. Static SSR: a plain HTML
    form POSTs to /public/feedback (FeedbackEndpoints), which redirects back (PRG) with ?done=1 on success
-   or ?error=<fields> + preserved values on a validation failure. Only the message is required — name and
-   email are optional context, unlike ConversionForm's locale-density lead capture. §4a Form archetype
-   adapted for a public standalone page (no shell, no ShellDock) — the second such instance after
-   ConversionForm, not a new pattern. *@
+   or ?error=<fields> + preserved values on a validation failure. Name stays optional context; email is
+   now REQUIRED (#5604 — a visitor with no account has no other way to be reached, so an anonymous report
+   with no email is otherwise unanswerable). §4a Form archetype adapted for a public standalone page (no
+   shell, no ShellDock) — the second such instance after ConversionForm, not a new pattern. *@
 
 <PageTitle>@L["Feedback.PageTitle"]</PageTitle>
 <HeadContent>
@@ -54,7 +54,7 @@
 
             <div class="fb-field @(Failed("email") ? "err" : null)">
                 <label for="fb-email">@L["Feedback.EmailLabel"]</label>
-                <input id="fb-email" name="Email" type="email" value="@Email" maxlength="256"
+                <input id="fb-email" name="Email" type="email" value="@Email" maxlength="256" required
                        autocomplete="email" placeholder="@L["Feedback.EmailPlaceholder"]"
                        aria-describedby="fb-email-hint @(Failed("email") ? "fb-email-err" : null)" />
                 @if (Failed("email"))

@@ -98,7 +98,7 @@
     <value>Google sign-in is not available on this installation.</value>
   </data>
   <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
-    <value>Confirm in Telegram</value>
+    <value>Telegram</value>
   </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Send an SMS code instead</value>
@@ -215,7 +215,7 @@
     <value>Sign in</value>
   </data>
   <data name="Auth.Social" xml:space="preserve">
-    <value>Socials</value>
+    <value>Other ways</value>
   </data>
   <data name="Auth.SocialSheetTitle" xml:space="preserve">
     <value>Continue with</value>
@@ -592,8 +592,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Your space.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>FlowOS is for those who seek knowledge, those who pass it on, and those who build a
-                    space for it. An environment built on trust.</value>
+    <value>Online booking, class schedules, memberships and a client base — for studios, for teachers without one, and for people looking for someone to learn from.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>
@@ -635,7 +634,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>LiqPay</value>
   </data>
   <data name="Home.HeroPromise" xml:space="preserve">
-    <value>One platform. Every role.</value>
+    <value>One platform. Three roles. No ads, no inflated ratings.</value>
   </data>
   <data name="Home.BarrierEyebrow" xml:space="preserve">
     <value>Why this exists</value>
@@ -752,25 +751,25 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FAQ</value>
   </data>
   <data name="Home.B3Title" xml:space="preserve">
-    <value>What it means for you</value>
+    <value>FlowOS helps you</value>
   </data>
   <data name="Home.B3Role1" xml:space="preserve">
-    <value>Host</value>
+    <value>Student</value>
   </data>
   <data name="Home.B3Essence1" xml:space="preserve">
-    <value>Space</value>
+    <value>Curiosity</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Space, team, and schedule</value>
+    <value>Classes in the disciplines you actually practise</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Payments and new students</value>
+    <value>Teachers and studios in your city</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Everything in one flow</value>
+    <value>Booking in two taps — price and detail are visible before you sign in</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>A client base you can see</value>
+    <value>Buy a pass online; visits are counted for you</value>
   </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Practitioner</value>
@@ -779,31 +778,31 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Knowledge</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>Sessions in a few steps</value>
+    <value>A class, a series or a masterclass — in a few steps</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>Students and live reputation</value>
+    <value>Find a studio and agree the rent — inside the platform</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>A profile that follows you</value>
+    <value>Teach in your own room or in a park — booking works the same</value>
   </data>
   <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>One schedule across every studio you teach at</value>
+    <value>Schedules, recurring classes, and an import of the timetable you already have</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
-    <value>Student</value>
+    <value>Host</value>
   </data>
   <data name="Home.B3Essence3" xml:space="preserve">
-    <value>Curiosity</value>
+    <value>Space</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Sessions matched to your interests</value>
+    <value>Classes with your own instructors and with independent teachers you invite</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Book and pay in two taps</value>
+    <value>Rent your hall by the hour — terms, rate and rent tracking</value>
   </data>
   <data name="Home.B3Role3Point3" xml:space="preserve">
-    <value>Trust that travels with you</value>
+    <value>One timetable across every discipline, hall and teacher</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>
@@ -1239,15 +1238,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>This image could not be opened. Try a JPEG, PNG or WebP photo.</value>
-  </data>
-  <data name="ProfileSocial.AddLocation" xml:space="preserve">
-    <value>Add city</value>
-  </data>
-  <data name="ProfileSocial.EditLocation" xml:space="preserve">
-    <value>Change city</value>
-  </data>
-  <data name="ProfileSocial.LocationSave" xml:space="preserve">
-    <value>Save</value>
   </data>
   <data name="ProfileSocial.EditGallery" xml:space="preserve">
     <value>Edit gallery</value>
@@ -2297,6 +2287,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Disciplines.SectionDisciplines" xml:space="preserve">
     <value>Disciplines</value>
   </data>
+  <data name="Disciplines.SectionDisciplines.Learn" xml:space="preserve">
+    <value>Disciplines you learn</value>
+  </data>
+  <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
+    <value>Disciplines you teach</value>
+  </data>
   <data name="Disciplines.SectionRole" xml:space="preserve">
     <value>Role &amp; Studios</value>
   </data>
@@ -2612,6 +2608,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Disciplines.Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
   <data name="PublicContent.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
@@ -2801,6 +2800,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.SocialMediaLink" xml:space="preserve">
     <value>Social media link</value>
   </data>
+  <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
+    <value>Any link — Instagram, Telegram, a personal site.</value>
+  </data>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Email address</value>
   </data>
@@ -2887,6 +2889,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
     <value>That doesn't look like a valid link.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationChanged" xml:space="preserve">
+    <value>City updated.</value>
+  </data>
+  <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
+    <value>No profile to update yet — finish onboarding first.</value>
   </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Password</value>
@@ -3009,13 +3017,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Margaret</value>
   </data>
   <data name="Feedback.EmailLabel" xml:space="preserve">
-    <value>Email (optional)</value>
+    <value>Email</value>
   </data>
   <data name="Feedback.EmailPlaceholder" xml:space="preserve">
     <value>you@example.com</value>
   </data>
   <data name="Feedback.EmailHint" xml:space="preserve">
-    <value>Leave your email if you'd like a personal reply.</value>
+    <value>We need your email so we can reply.</value>
   </data>
   <data name="Feedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
@@ -3033,7 +3041,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Thank you</value>
   </data>
   <data name="Feedback.DoneBody" xml:space="preserve">
-    <value>We've received your message. If you left an email, we'll write back.</value>
+    <value>We've received your message, and we'll write back.</value>
   </data>
   <data name="Feedback.BackHome" xml:space="preserve">
     <value>Back to home</value>
@@ -3042,7 +3050,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>That name is too long.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
-    <value>Please enter a valid email.</value>
+    <value>Please enter a valid email — we need it to reply.</value>
   </data>
   <data name="Feedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
@@ -3949,5 +3957,53 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.PasskeyThisDevice" xml:space="preserve">
     <value>This device only · added {0}</value>
+  </data>
+  <data name="Home.B3Role1Lead" xml:space="preserve">
+    <value>Find someone worth learning from — and not lose it in a chat thread.</value>
+  </data>
+  <data name="Home.B3Role1Point5" xml:space="preserve">
+    <value>A queue for a full class — when a seat frees up, you hear first</value>
+  </data>
+  <data name="Home.B3Role1Point6" xml:space="preserve">
+    <value>Told when a class moves or is cancelled — Telegram, email or in-app, on your quiet hours</value>
+  </data>
+  <data name="Home.B3Role1Point7" xml:space="preserve">
+    <value>Sign in with Telegram, Google or Facebook</value>
+  </data>
+  <data name="Home.B3Role1Point8" xml:space="preserve">
+    <value>What you say after a class stays private. No stars, no reviews</value>
+  </data>
+  <data name="Home.B3Role2Lead" xml:space="preserve">
+    <value>Run your classes, find a room, and build your own name.</value>
+  </data>
+  <data name="Home.B3Role2Point5" xml:space="preserve">
+    <value>Two-way Google Calendar, and one calendar link for your students</value>
+  </data>
+  <data name="Home.B3Role2Point6" xml:space="preserve">
+    <value>A Telegram group: announcements, changes, cancellations, freed seats</value>
+  </data>
+  <data name="Home.B3Role2Point7" xml:space="preserve">
+    <value>Your own page, blog and student base — it goes with you</value>
+  </data>
+  <data name="Home.B3Role2Point8" xml:space="preserve">
+    <value>Money at the class — cash or a PrivatBank terminal, free</value>
+  </data>
+  <data name="Home.B3Role3Lead" xml:space="preserve">
+    <value>Fill the timetable without paying for it in honesty.</value>
+  </data>
+  <data name="Home.B3Role3Point4" xml:space="preserve">
+    <value>Memberships; visits deduct themselves when the class closes</value>
+  </data>
+  <data name="Home.B3Role3Point5" xml:space="preserve">
+    <value>A client base: invitations, notes, replies from Facebook and Instagram</value>
+  </data>
+  <data name="Home.B3Role3Point6" xml:space="preserve">
+    <value>Offline payments free; online cards on the paid tariff</value>
+  </data>
+  <data name="Home.B3Role3Point7" xml:space="preserve">
+    <value>A studio page with a blog, visible in search</value>
+  </data>
+  <data name="Home.B3Role3Point8" xml:space="preserve">
+    <value>No paid placement and no inflated ratings</value>
   </data>
 </root>

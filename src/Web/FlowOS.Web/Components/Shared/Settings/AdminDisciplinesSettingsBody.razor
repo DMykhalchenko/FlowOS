@@ -2,12 +2,20 @@
 @* Disciplines category body (admin, shared with the studio-level taxonomy — page-canon settings):
    the studio's own onboarding hard-gate (AdminDisciplineGateState/ShellGateState) also renders this
    same body. This body is always hosted INSIDE the admin settings drum (SettingsPage's own
-   SettingsDrum), so it owns only the picker (DisciplineChips) and wires the contextual dock itself
-   (mirroring StudioSettingsBody et al.) — DisciplineGate owns its OWN category drum + dock and is
-   only for a standalone full-page surface (e.g. Student's /me/settings/disciplines deep link);
-   embedding it here doubled the tab strip (#2019). Self-contained — loads/saves via
-   IStudioSettingsClient. Shared by the admin settings drum and the /admin/settings/disciplines
-   deep-link fallback (which redirects here). *@
+   SettingsDrum), so it owns only the picker (DisciplineChips) — DisciplineGate owns its OWN
+   category drum + dock and is only for a standalone full-page surface (e.g. Student's
+   /me/settings/disciplines deep link); embedding it here doubled the tab strip (#2019).
+   Self-contained — loads/saves via IStudioSettingsClient. Shared by the admin settings drum and
+   the /admin/settings/disciplines deep-link fallback (which redirects here).
+
+   #5611 — the contextual dock (Save/Guide/Close) is wired ONLY while the hard gate is active
+   (page-canon §5 «First-run (hard gate)» — every other category and the nav-dock stay locked
+   until disciplines are saved, and Save/Guide/Close are its contextual dock keys). Outside the
+   gate this is an ordinary settings row like every other one on this page (page-canon §5a — «no
+   Save/Guide/Close dock, each row saves itself inline»): the body used to wire the dock and
+   navigate to /admin/crm on every save regardless of the gate, which is exactly the inconsistency
+   the owner flagged — a settings category that sometimes has a dock and sometimes doesn't, for no
+   visible reason. *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -31,15 +39,29 @@
 }
 else
 {
-    @if (Dock.GuideOpen)
+    @if (_hardGateActive && Dock.GuideOpen)
     {
         <div class="adsb-guide">
             <p>@Localizer["Disciplines.GuideText"]</p>
         </div>
     }
+    @if (!_hardGateActive)
+    {
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+        else if (_savedMessage is not null)
+        {
+            @* #2943's affordance, reused: a row that commits with no confirmation reads as "nothing
+               saved". Not a dock — this reports a save that already happened. *@
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+        }
+    }
     <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
                             Mode="DisciplineMultiSelectMode.Inline"
-                            Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
+                            Label="@Localizer["Disciplines.SectionDisciplines"]"
+                            Error="@(_hardGateActive ? _error : null)" />
 }
 
 @code {
@@ -49,23 +71,13 @@ else
 
     private bool _loading = true;
     private bool _saving;
+    private bool _hardGateActive;
     private string? _error;
+    private string? _savedMessage;
     private TenantId? _tenantId;
     private string _actor = "system";
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
-
-    protected override void OnInitialized()
-    {
-        Dock.Changed += OnDockChanged;
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Factory.Create(this, SubmitAsync),
-            SaveLabel: Localizer["Disciplines.Save"],
-            OnClose: () => Nav.NavigateTo("/admin/settings"),
-            CloseLabel: Localizer["Disciplines.Close"],
-            CloseEnabled: !ShellGate.HardGateActive,
-            OnGuide: Dock.ToggleGuide));
-    }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
 
@@ -82,6 +94,8 @@ else
         _tenantId = tenantId;
         _actor = actor;
 
+        _hardGateActive = await Gate.IsGateActiveAsync(tenantId.Value, StudioSettings, CancellationToken.None);
+
         var existing = await StudioSettings.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
         foreach (var d in existing)
             _selected.Add(d);
@@ -92,27 +106,51 @@ else
             .ToList();
 
         _loading = false;
-        Dock.SetCanSave(_selected.Count > 0);
+
+        // page-canon §5/§5a — the dock is a hard-gate affordance, not an ordinary settings category's.
+        // Outside the gate this row saves itself inline, exactly like its siblings on this page.
+        if (_hardGateActive)
+        {
+            Dock.Changed += OnDockChanged;
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Factory.Create(this, SubmitGateAsync),
+                SaveLabel: Localizer["Disciplines.Save"],
+                OnClose: () => Nav.NavigateTo("/admin/settings"),
+                CloseLabel: Localizer["Disciplines.Close"],
+                CloseEnabled: !ShellGate.HardGateActive,
+                OnGuide: Dock.ToggleGuide));
+            Dock.SetCanSave(_selected.Count > 0);
+        }
     }
 
-    private void Toggle(string name)
+    private async Task Toggle(string name)
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
-        Dock.SetCanSave(_selected.Count > 0);
+
+        if (_hardGateActive)
+            Dock.SetCanSave(_selected.Count > 0);
+        else
+            await SaveInlineAsync();
     }
 
-    private void ToggleAll(bool selectAll)
+    private async Task ToggleAll(bool selectAll)
     {
         if (selectAll)
             foreach (var entry in _all)
                 _selected.Add(entry.Name);
         else
             _selected.Clear();
-        Dock.SetCanSave(_selected.Count > 0);
+
+        if (_hardGateActive)
+            Dock.SetCanSave(_selected.Count > 0);
+        else
+            await SaveInlineAsync();
     }
 
-    private async Task SubmitAsync()
+    // The hard-gate save: navigates on to the surface the gate exists to unlock (mirrors
+    // DisciplineGate's own SubmitAsync). Never runs outside the gate.
+    private async Task SubmitGateAsync()
     {
         if (_saving || _selected.Count == 0 || _tenantId is null) return;
         _saving = true;
@@ -129,6 +167,25 @@ else
             _error = ex.Message;
         }
         finally { _saving = false; }
+    }
+
+    // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and
+    // reports a quiet confirmation instead of navigating anywhere.
+    private async Task SaveInlineAsync()
+    {
+        if (_tenantId is null) return;
+        _error = null;
+        _savedMessage = null;
+        try
+        {
+            await StudioSettings.SetDisciplinesWelcomedAsync(
+                _tenantId.Value, _actor, [.._selected], CancellationToken.None);
+            _savedMessage = Localizer["Disciplines.Saved"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
     }
 
     private async Task<(TenantId? tenantId, string actor)> GetTenantContextAsync()

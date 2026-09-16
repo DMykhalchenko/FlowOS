@@ -9,6 +9,8 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IOptions<PlatformBillingOptions> BillingOptions
+@using FlowOS.Web.Platform
+@inject IOptions<PublicSocialLinksOptions> SocialLinks
 
 @if (!_redirecting)
 {
@@ -54,6 +56,66 @@
                 @Localizer["Home.LookingForTeacher"]
                 <a class="lp-link" href="/practitioners">@Localizer["Home.BrowsePractitioners"]</a>
             </p>
+        </div>
+    </section>
+
+    @* #5616 — the capability layer. It carries what the product DOES, and it sits directly under
+       the hero because four prior rewrites (#3976, #4400, #4738, #5096) each improved the prose
+       while leaving the page answering "навіщо" before "що" — see docs/ui/pages/index/spec.md,
+       "Copy v3 (#5616)". Every line here is a claim about shipped code; the spec's hazard list is
+       what the copy may NOT say, and is part of the spec rather than a note on the issue.
+       Column order follows the hero triptych (цікавість → знання → простір); the essence and the
+       elemental colour travel with the role, not with the position. *@
+    <section class="lp-b3" aria-labelledby="lp-b3-title">
+        <div class="lp-section-inner">
+            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
+            <div class="lp-roles">
+                <div class="lp-rc lp-rc-water lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role1Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point8"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-wood lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point8"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-fire lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
+                    <p class="lp-rlead">@Localizer["Home.B3Role3Lead"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point4"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point5"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point6"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point7"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point8"]</li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -125,43 +187,6 @@
                 }
                 <li class="lp-scope-item lp-scope-open">@Localizer["Home.ScopeOpenEnd"]</li>
             </ul>
-        </div>
-    </section>
-
-    <section class="lp-b3" aria-labelledby="lp-b3-title">
-        <div class="lp-section-inner">
-            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
-            <div class="lp-roles">
-                <div class="lp-rc lp-rc-fire lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
-                    </ul>
-                </div>
-                <div class="lp-rc lp-rc-wood lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
-                    </ul>
-                </div>
-                <div class="lp-rc lp-rc-water lp-scroll">
-                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
-                    </ul>
-                </div>
-            </div>
         </div>
     </section>
 
@@ -287,6 +312,17 @@
                 <p class="lp-footer-group-title">@Localizer["Home.FooterGroupContact"]</p>
                 <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
                 <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
+                @* #5617 — FlowOS's own accounts, in the Contacts cluster because they are another way to
+                   reach a human, which is what this cluster is scanned for. Each is a WORD mark, not a
+                   logo: a third party's logo needs written permission (Cloudflare's policy says so, with
+                   a narrow exception for its own unaltered badges; Hetzner publishes none, so the default
+                   applies), while naming a brand in text is ordinary nominative use. Rendered from
+                   configuration and omitted entirely when unset — never a placeholder, per #5096/#4911:
+                   inside a labelled cluster of destinations, a non-destination is worse than a 404. *@
+                @foreach (var (label, url) in SocialLinks.Value.Configured)
+                {
+                    <a class="lp-link" href="@url" target="_blank" rel="noopener noreferrer me">@label</a>
+                }
             </nav>
         </div>
         @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes

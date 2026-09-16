@@ -45,6 +45,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-edge{height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 14% 86%,transparent);flex-shrink:0}
 
 .body{flex:1;min-height:0;overflow:auto;padding:0 0 84px}
+.sh-eyebrow{display:inline-flex;align-items:center;margin:8px 16px 0;font:600 .8rem/1.2 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--sumi-3);text-decoration:none}
 .web .body{padding-bottom:0}
 
 /* hero */
@@ -168,7 +169,10 @@ function studioBody(logo){return studioHero(logo)+
   linkRow('doc','Про студію','')+
   linkRow('doc','Правила та ціни','');}
 
-function mob(theme,label,kind,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${kind==='studio'?studioBody(logo):teacherBody()}</div></div></div>`;}
+// #5690 — named-destination link back to the directory (page-canon §3)
+function eyebrow(){return `<a class="sh-eyebrow" href="#">&larr; Викладачі</a>`;}
+
+function mob(theme,label,kind,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${eyebrow()}${kind==='studio'?studioBody(logo):teacherBody()}</div></div></div>`;}
 /* #4086 — a stand-in for a studio's uploaded mark. Deliberately a generic drawn glyph, not any real
    studio's logo and not the FlowOS wordmark: what belongs in this slot is the TENANT's asset. */
 const STUDIO_MARK='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6c-6 6-9 11-9 16a9 9 0 0018 0c0-5-3-10-9-16z"/><path d="M15 30c-4 2-7 5-7 8M33 30c4 2 7 5 7 8"/></svg>';
@@ -184,7 +188,7 @@ function studioHero(logo){return `<div class="hero"><div class="nebula" style="b
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір</div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+about()+gallery();}
-function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія з логотипом, мобільний','studio',true) +

@@ -72,6 +72,13 @@ else
 {
     <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
+        @* #5690 — a named-destination link back to the directory (page-canon §3), the studio half of
+           the same gap #5596 closed for /practitioner/venues: the sibling `/p/{Slug}` page's own
+           back-link (added alongside this one) reasons this through in full. The directory lists both
+           practitioners and studios (#3610), so it is the correct "up" destination from this front
+           door too. *@
+        <a class="sh-eyebrow" href="/practitioners">← @Localizer["Directory.Title"]</a>
+
         <header class="sh-hero">
             @* #4086 — the studio mark. Required by this page's spec since #3629 and never built until now.
                Two complete states: the studio's own uploaded mark, or the generated initial for a studio

@@ -361,11 +361,13 @@
 
     // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
     private string ConfirmFormId => _sheetOpen && _sheetDetail == SheetDetail.Email ? "af-email" : "af";
-    // DEC-122 — the key NAMES its branch («Підтвердити в Telegram»), replacing the neutral "Далі".
-    // Neutrality was right while the key had one unnamed channel behind it; with a visible alternative
-    // beside it, a key that does not say where it goes makes the choice unreadable — the person cannot
-    // tell which of the two they are picking. It still says nothing about sign-in vs registration,
-    // which the door genuinely does not know until step two.
+    // DEC-122 — the key NAMES its branch, replacing the neutral "Далі". Neutrality was right while the
+    // key had one unnamed channel behind it; with a visible alternative beside it, a key that does not
+    // say where it goes makes the choice unreadable — the person cannot tell which of the two they are
+    // picking. #5618 — "Підтвердити в Telegram"/"Confirm in Telegram" overflowed the dock at 390px; the
+    // channel name alone ("Telegram") already satisfies DEC-122's naming requirement, one word, same as
+    // the FlowDock label-shortening precedent (#4176). It still says nothing about sign-in vs
+    // registration, which the door genuinely does not know until step two.
     private string ConfirmLabel => _codePhase || (_sheetOpen && _sheetDetail == SheetDetail.Email)
         ? Shared["Common.SignIn"].Value
         : Localizer["SignIn.ConfirmInTelegram"].Value;

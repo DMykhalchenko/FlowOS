@@ -1,5 +1,8 @@
 using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -7,6 +10,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -63,14 +68,15 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
     }
 
     [Fact]
-    public async Task Post_WithNoNameOrEmail_StillCapturesSubmission()
+    public async Task Post_Anonymous_WithNoName_StillCapturesSubmission()
     {
+        // Name stays optional even for an anonymous caller — only email became required (#5604).
         using var client = NewClient();
 
         var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
         [
             new("Name", ""),
-            new("Email", ""),
+            new("Email", "visitor@example.com"),
             new("Message", "Just a thought"),
         ]));
 
@@ -81,6 +87,58 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var submission = Assert.Single(await db.FeedbackSubmissions.ToListAsync());
         Assert.Null(submission.Name);
+        Assert.Equal("visitor@example.com", submission.Email!.Value.Value);
+    }
+
+    // #5604 — an anonymous visitor has no other way to be reached, so a report with no email is
+    // otherwise unanswerable: the task's DoD for the anonymous path.
+    [Fact]
+    public async Task Post_Anonymous_WithNoEmail_RedirectsToError_AndPersistsNothing()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", ""),
+            new("Message", "Something looks broken on /pricing"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/feedback?error=", location);
+        Assert.Contains("email", location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
+    }
+
+    // #5604 — the AUTHENTICATED /me/feedback caller's email is resolved server-side from the account
+    // (may be null, since FlowOSUser.Email is optional) and is never asked for, so the anonymous-only
+    // "email required" rule above must not apply here.
+    [Fact]
+    public async Task Post_Authenticated_WithNoEmail_StillCapturesSubmission()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        client.DefaultRequestHeaders.Add(OptionalTestAuthHandler.AuthenticatedHeader, "1");
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", ""),
+            new("Message", "Something looks broken in the app"),
+            new("ReturnTo", "/me/feedback"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var submission = Assert.Single(await db.FeedbackSubmissions.ToListAsync());
         Assert.Null(submission.Email);
     }
 
@@ -194,7 +252,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
         [
             new("Name", "Margaret"),
-            new("Email", ""),
+            new("Email", "you@example.com"),
             new("Message", "Something looks broken in the app"),
             new("ReturnTo", "/me/feedback"),
         ]));
@@ -211,7 +269,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
         [
             new("Name", "Margaret"),
-            new("Email", ""),
+            new("Email", "you@example.com"),
             new("Message", ""),
             new("ReturnTo", "/me/feedback"),
         ]));
@@ -219,6 +277,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var location = response.Headers.Location?.OriginalString ?? string.Empty;
         Assert.StartsWith("/me/feedback?error=", location);
+        Assert.Contains("message", location);
     }
 
     // Never an open redirect: this endpoint is AllowAnonymous with no antiforgery token, so an
@@ -231,7 +290,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
         [
             new("Name", "Margaret"),
-            new("Email", ""),
+            new("Email", "you@example.com"),
             new("Message", "A message"),
             new("ReturnTo", "https://evil.example.com/"),
         ]));
@@ -309,6 +368,17 @@ public sealed class FeedbackWebFactory : WebApplicationFactory<Program>
                 .AddEntityFrameworkInMemoryDatabase()
                 .BuildServiceProvider();
             SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
+
+            // #5604 — most of this suite tests the ANONYMOUS caller and must stay unauthenticated by
+            // default; only Post_Authenticated_WithNoEmail_StillCapturesSubmission opts in, via a
+            // request header, to the signed-in path's "email is never required" rule.
+            services.AddAuthentication(OptionalTestAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, OptionalTestAuthHandler>(OptionalTestAuthHandler.SchemeName, _ => { });
+            services.PostConfigure<AuthenticationOptions>(options =>
+            {
+                options.DefaultAuthenticateScheme = OptionalTestAuthHandler.SchemeName;
+                options.DefaultScheme = OptionalTestAuthHandler.SchemeName;
+            });
         });
     }
 
@@ -335,5 +405,31 @@ public sealed class FeedbackWebFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
+    }
+}
+
+// #5604 — authenticates ONLY when the caller opts in via a request header; every other request
+// (the bulk of this suite) stays anonymous, exactly as it did before this handler existed.
+internal sealed class OptionalTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+{
+    public const string SchemeName = "FeedbackOptionalTest";
+    public const string AuthenticatedHeader = "X-Test-Authenticated";
+
+    public OptionalTestAuthHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder)
+        : base(options, logger, encoder)
+    {
+    }
+
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue(AuthenticatedHeader, out var value) || value != "1")
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "test-user") };
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
     }
 }

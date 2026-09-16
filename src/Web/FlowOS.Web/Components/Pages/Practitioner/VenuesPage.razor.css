@@ -12,6 +12,30 @@
     gap: var(--space-3);
 }
 
+/* ── Eyebrow (#5596) — toward-parent link, same shape as PublicContentPage's tenant-name eyebrow. ── */
+
+.ven-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    font: 600 0.8rem/1.2 var(--sans);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .ven-eyebrow:hover { color: var(--sumi); }
+}
+
+.ven-eyebrow:focus-visible {
+    color: var(--sumi);
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
 /* ── Hero ─────────────────────────────────────────────────────── */
 
 .ven-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }

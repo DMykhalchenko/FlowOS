@@ -13,7 +13,7 @@
 
 ## Purpose
 
-The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar inline; the city shows **read-only** and a **single «Редагувати» button** (#2823) opens the §4a drum (`/practitioner/profile/edit`) for bio, location, and gallery — the scattered per-field inline editors («+ Add city», «Edit gallery») were retired by #2823 (one Edit entry, not many). See `./edit/spec.md` and `docs/ui/components/Profile/spec.md`'s §4a section.
+The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar inline; the city shows **read-only** and a **single «Редагувати» button** (#2823) opens the §4a drum (`/practitioner/profile/edit`) for bio and gallery — the scattered per-field inline editors («+ Add city», «Edit gallery») were retired by #2823 (one Edit entry, not many), and city itself left the drum by #5602 to edit exclusively in settings' «Особисті дані», for every role. See `./edit/spec.md` and `docs/ui/components/Profile/spec.md`'s §4a section.
 
 **The avatar here is the PERSON's — there is only one face (#2681, owner ruling 2026-07-14: «залишаємо одне обличчя»).** This page's upload used to write `PractitionerProfile.Avatar` while `/me/profile` wrote `FlowOSUser.AvatarRef`, so a practitioner had **two faces on two screens**, each screen internally consistent and neither aware of the other: change your photo here, and the one on `/me/profile` still looked back at you — and vice versa. The image was never role-scoped (both uploads wrote it under `MediaScope.ForPlatform(actorId)`, keyed to the human); only the pointer was. Both screens now read and write the same person pointer via `IPersonAvatarClient`, and `PractitionerProfile.Avatar` is gone from the domain. A role is a **facet** of a human (ADR-0016, #2583) — a facet has no face of its own.
 
@@ -51,9 +51,15 @@ The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live pa
 
   A **Teacher** with no practitioner profile still yields `null` and still sees the empty state — that is the surface where creating one is the right next step, and the route it offers is one their role can open.
 
-  One consequence, recorded rather than fixed here: a host has **no way to set a city**. The «Редагувати» key is withheld, and `Profile`'s inline location editor is gated on `OnLocationSaved.HasDelegate`, which this page has never wired — so nothing takes its place. A host's location has no store of its own (the field being hidden read off the practitioner profile), so giving them one is its own change, not this bug's.
+  One consequence, recorded rather than fixed here: whether a host has a way to set a city depends on
+  which other facet(s) they hold. City editing left this page's own surface entirely by #5602 — it now
+  lives on settings' «Особисті дані» (`PersonalInfoSettingsBody`), which writes to whichever of
+  `PractitionerClient`/`StudentClient` the actor's profile fetch found. A host with neither a
+  practitioner nor a student profile still has no store to write a city into; a host who also holds
+  either facet reaches the settings row like anyone else. Not this page's own gap any more, and not
+  fully closed either — recorded here because this page is where the question was first noticed.
 - `_isHost` (from the `Host` role claim / active facet) branches the **content below the hero**, not an action row: Host → the halls chips in `AboutContent` + a teacher-focus «Заняття у студії» list; Teacher → no halls + a studio-focus «Де викладала» list. It also drives the role label, the list heading, and the list's empty copy.
-- Avatar select → `SetAvatarAsync` (max 5MB, validated client-side by size only) → reload. Location save → `SetLocationAsync` → reload.
+- Avatar select → `SetAvatarAsync` (max 5MB, validated client-side by size only) → reload.
 - **Довіра is never surfaced** on this page (matches page-canon §5a: "Довіра never shown").
 
 ## Discrepancies / backlog

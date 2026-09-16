@@ -73,13 +73,13 @@ public sealed class ContentPageRepository : IContentPageRepository
         // itself IS the column and projects fine; `.Value` is read in memory afterwards.
         var rows = await _db.ContentPages
             .Where(p => p.Status == ContentPageStatus.Published)
-            .Select(p => new { p.TenantId, p.Slug })
+            .Select(p => new { p.TenantId, p.Slug, p.UpdatedAt })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return rows
             .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
-            .Select(row => new PublishedContentPageRef(row.TenantId, row.Slug.Value))
+            .Select(row => new PublishedContentPageRef(row.TenantId, row.Slug.Value, row.UpdatedAt))
             .ToList();
     }
 

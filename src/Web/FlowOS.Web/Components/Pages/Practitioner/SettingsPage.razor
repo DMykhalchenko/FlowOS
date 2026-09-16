@@ -42,17 +42,34 @@
                             <p>@Localizer["Disciplines.GuideText"]</p>
                         </div>
                     }
+                    else if (_error is not null)
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                    }
+                    else if (_savedMessage is not null)
+                    {
+                        @* #5611 — outside the hard gate this row saves itself inline, like every other
+                           settings category (page-canon §5a): no dock, no page-level Save button. *@
+                        <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+                    }
                     <DisciplineMultiSelect Entries="_taxonomy" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
                                             Mode="DisciplineMultiSelectMode.Inline"
                                             MaxSelected="DisciplineSelectionLimit.Max"
-                                            Label="@Localizer["Disciplines.SectionDisciplines"]" Error="@_error" />
-                    @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). *@
-                    <div class="settings-save-row">
-                        <FlowButton Style="FlowButtonStyle.Primary"
-                                    Disabled="@(_selected.Count == 0 || _saving)"
-                                    Text="@Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"]"
-                                    Click="SubmitDisciplinesAsync" />
-                    </div>
+                                            Label="@Localizer["Disciplines.SectionDisciplines"]"
+                                            Error="@(ShellGate.HardGateActive ? _error : null)" />
+                    @* The hard-gate save is the ONLY case that still needs a manual, page-level action:
+                       it activates the profile and navigates away, which is not something a toggle
+                       should trigger by itself. Outside the gate, Toggle/ToggleAll below save inline
+                       and this row does not render at all (#5611). *@
+                    @if (ShellGate.HardGateActive)
+                    {
+                        <div class="settings-save-row">
+                            <FlowButton Style="FlowButtonStyle.Primary"
+                                        Disabled="@(_selected.Count == 0 || _saving)"
+                                        Text="@Localizer["Disciplines.SaveAndActivate"]"
+                                        Click="SubmitGateAsync" />
+                        </div>
+                    }
                 }
                 break;
             case "practice":
@@ -104,6 +121,7 @@
     private bool _loading = true;
     private bool _saving;
     private string? _error;
+    private string? _savedMessage;
     private PractitionerProfileId? _profileId;
     // #2184 — gates Платіжна система/Підписка; defaults false (hidden) until resolved so the ring
     // never flashes them for a studio-employed practitioner while the read is in flight.
@@ -161,7 +179,7 @@
             // #5323 — split out of Безпека: display name and (student-only) social media link are
             // identity metadata, not authenticators, and only sat there by proximity to the phone row.
             ("personalInfo", Localizer["Settings.Section.PersonalInfo"]),
-            ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
+            ("disciplines", Localizer["Disciplines.SectionDisciplines.Teach"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
             ("trust", Localizer["Settings.Section.Trust"]),
             // #4577 — DEC-097's derived, studio-derived client relationships. Visible to EVERY
@@ -202,16 +220,19 @@
         _active = id;
     }
 
-    private void Toggle(string name)
+    private async Task Toggle(string name)
     {
         if (_selected.Contains(name))
             _selected.Remove(name);
         else if (_selected.Count < DisciplineSelectionLimit.Max)
             _selected.Add(name);
         RefreshCategories();
+
+        if (!ShellGate.HardGateActive)
+            await SaveInlineAsync();
     }
 
-    private void ToggleAll(bool selectAll)
+    private async Task ToggleAll(bool selectAll)
     {
         if (selectAll)
             foreach (var entry in _taxonomy)
@@ -219,22 +240,28 @@
         else
             _selected.Clear();
         RefreshCategories();
+
+        if (!ShellGate.HardGateActive)
+            await SaveInlineAsync();
     }
 
-    private async Task SubmitDisciplinesAsync()
+    private IReadOnlyList<(string Name, string Category)> SelectedDisciplineEntries() =>
+        _selected
+            .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
+            .OfType<DisciplineTaxonomyEntry>()
+            .Select(e => (e.Name, Category: e.Element))
+            .ToList();
+
+    // The hard-gate save: activates the profile and navigates on to the surface the gate exists to
+    // unlock. Only reachable while the gate is active — see the page-level Save button above.
+    private async Task SubmitGateAsync()
     {
         if (_saving || _selected.Count == 0 || _profileId is null) return;
         _saving = true;
         _error = null;
         try
         {
-            var disciplines = _selected
-                .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
-                .OfType<DisciplineTaxonomyEntry>()
-                .Select(e => (e.Name, Category: e.Element))
-                .ToList();
-
-            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, disciplines, CancellationToken.None);
+            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, SelectedDisciplineEntries(), CancellationToken.None);
             await PractitionerClient.ActivateProfileAsync(_profileId.Value, CancellationToken.None);
             Gate.MarkCleared();
             ShellGate.SetHardGate(false);
@@ -245,6 +272,24 @@
             _error = ex.Message;
         }
         finally { _saving = false; }
+    }
+
+    // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and
+    // reports a quiet confirmation instead of activating anything or navigating away (#5611).
+    private async Task SaveInlineAsync()
+    {
+        if (_profileId is null) return;
+        _error = null;
+        _savedMessage = null;
+        try
+        {
+            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, SelectedDisciplineEntries(), CancellationToken.None);
+            _savedMessage = Localizer["Disciplines.Saved"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()

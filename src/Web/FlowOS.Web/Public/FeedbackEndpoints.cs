@@ -54,15 +54,25 @@ public static class FeedbackEndpoints
         var email = request.Email?.Trim() ?? string.Empty;
         var message = request.Message?.Trim() ?? string.Empty;
 
-        // Validate presence/length up front so an over-length or missing value is a graceful field error,
-        // not an uncaught DbUpdateException → 500. Name and email are optional; message is required. The
-        // aggregate re-checks the same limits as the authoritative backstop.
+        // #5604 — a SIGNED-IN caller's name/email are hidden fields the page itself resolved from the
+        // account (MeFeedbackPage.OnInitializedAsync), never typed, so they get no length/format
+        // pre-check here: a value the server put there is trusted the way any other server-resolved
+        // value is, and the aggregate's own invariants remain the backstop if it somehow isn't. An
+        // ANONYMOUS caller has no account to answer for them and no other way to be reached, so this is
+        // exactly where "email is optional" stops being true (#5604's DoD) — the report is otherwise
+        // unanswerable, matching the task objective.
+        var isAuthenticated = ctx.User.Identity?.IsAuthenticated == true;
+
         var invalid = new List<string>();
-        if (name.Length > FeedbackSubmission.MaxNameLength) invalid.Add("name");
-        if (email.Length > 0
-            && (!Email.TryCreate(email, out var parsedEmail) || parsedEmail.Value.Length > FeedbackSubmission.MaxEmailLength))
+        if (!isAuthenticated)
         {
-            invalid.Add("email");
+            if (name.Length > FeedbackSubmission.MaxNameLength) invalid.Add("name");
+            if (email.Length == 0
+                || !Email.TryCreate(email, out var parsedEmail)
+                || parsedEmail.Value.Length > FeedbackSubmission.MaxEmailLength)
+            {
+                invalid.Add("email");
+            }
         }
         if (message.Length is 0 or > FeedbackSubmission.MaxMessageLength) invalid.Add("message");
 

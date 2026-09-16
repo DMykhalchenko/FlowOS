@@ -71,7 +71,14 @@ body { margin:0; font-family: var(--sans); }
 .mo-cell { aspect-ratio:1; border:1px solid var(--line-1); border-radius:12px; padding:8px; display:flex; flex-direction:column; }
 .mo-cell.muted { opacity:.4; }
 .mo-num { font-family:var(--serif); font-size:14px; }
-.mo-density { margin-top:auto; font-size:11px; font-weight:600; color:var(--take); }
+/* #5592 — a bare count told a visitor a day was busy, never what those classes were. Lines stack below
+   the day number and colour by the same capacity-state precedence the agenda/week rows already render
+   as text (spec.md → Views → Line colour); this mockup shows the same three tones, schematically. */
+.mo-lines { margin-top:auto; display:flex; flex-direction:column; gap:2px; }
+.mo-line { height:2px; border-radius:2px; }
+.mo-line.open { background:var(--take); }
+.mo-line.urgent { background:var(--ouchre-ink, var(--ouchre)); }
+.mo-line.full { background:var(--sumi-3); }
 /* #3518 — schematic stand-in for the live Maps Embed API iframe (a mockup does not make a real Google
    Maps call); the shipped page renders an actual <iframe>, see spec.md → Map. */
 .cls-map-mock { width:100%; height:160px; border-radius:12px; background:var(--paper-1); border:1px solid var(--line-1); display:flex; align-items:center; justify-content:center; color:var(--sumi-3); font-size:12px; margin-bottom:24px; }
@@ -214,10 +221,10 @@ body { margin:0; font-family: var(--sans); }
         <div class="mo-cell muted"><span class="mo-num">30</span></div>
         <div class="mo-cell muted"><span class="mo-num">31</span></div>
         <div class="mo-cell"><span class="mo-num">1</span></div>
-        <div class="mo-cell"><span class="mo-num">2</span><span class="mo-density">3</span></div>
-        <div class="mo-cell"><span class="mo-num">3</span><span class="mo-density">1</span></div>
+        <div class="mo-cell"><span class="mo-num">2</span><div class="mo-lines"><span class="mo-line open"></span><span class="mo-line urgent"></span><span class="mo-line full"></span></div></div>
+        <div class="mo-cell"><span class="mo-num">3</span><div class="mo-lines"><span class="mo-line open"></span></div></div>
         <div class="mo-cell"><span class="mo-num">4</span></div>
-        <div class="mo-cell"><span class="mo-num">5</span><span class="mo-density">2</span></div>
+        <div class="mo-cell"><span class="mo-num">5</span><div class="mo-lines"><span class="mo-line urgent"></span><span class="mo-line open"></span></div></div>
         <div class="mo-cell"><span class="mo-num">6</span></div>
         <div class="mo-cell"><span class="mo-num">7</span></div>
         <div class="mo-cell"><span class="mo-num">8</span></div>

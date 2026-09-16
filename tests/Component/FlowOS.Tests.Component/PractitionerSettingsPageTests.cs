@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -79,6 +80,31 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
     }
 
+    // #5611 — outside the hard gate, the disciplines category autosaves like every other settings
+    // row: no page-level save button, and a toggle commits directly (SetDisciplinesAsync only — no
+    // ActivateProfileAsync, no navigation) with a quiet success confirmation.
+    [Fact]
+    public void DeepLink_ActiveDisciplines_OutsideHardGate_TogglingSavesInline_WithNoSaveRow()
+    {
+        var practitionerClient = new SpyPractitionerClient();
+        Services.RemoveAll<IPractitionerClient>();
+        Services.AddSingleton<IPractitionerClient>(practitionerClient);
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var cut = RenderPage(activeQuery: "disciplines");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+
+        Assert.Empty(cut.FindAll(".settings-save-row"));
+
+        cut.Find(".dms-row input[type=checkbox]").Change(false);
+
+        cut.WaitForAssertion(() => Assert.True(practitionerClient.SetDisciplinesCalled));
+        Assert.False(practitionerClient.ActivateProfileCalled);
+        Assert.Contains("flow-inline-message-success", cut.Markup);
+        // Still on the disciplines category — an inline save never navigates away.
+        Assert.Contains("active=disciplines", nav.Uri);
+    }
+
     // #2184 — Платіжна система/Підписка are gated to independent practitioners.
     [Fact]
     public void Independent_ShowsPaymentsAndSubscriptionCategories()
@@ -106,10 +132,25 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
     {
         // Regression guard for the literal `Error="_error"` binding bug (would always render the
         // literal text "_error" instead of the field's value) — caught during #1890 review.
+        // #5611 — the binding is now conditional on the hard gate (outside it, a rejection surfaces
+        // via the row's own flow-inline-message instead of DisciplineMultiSelect's Error prop), so the
+        // expression is `@(ShellGate.HardGateActive ? _error : null)` rather than the bare `@_error`.
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@_error\"", markup);
+        Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
+    }
+
+    // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the
+    // practitioner picks disciplines to TEACH, not the generic «Дисципліни» every role used to share —
+    // see StudentSettingsPageTests' twin asserting the LEARN wording.
+    [Fact]
+    public void DisciplinesTab_UsesTeachWording_NotTheGenericSharedKey()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
+
+        Assert.Contains("(\"disciplines\", Localizer[\"Disciplines.SectionDisciplines.Teach\"]),", markup);
     }
 
     // #3379 — the same query-driven-tab-activation lifecycle bug fixed on Student/SettingsPage.razor:
@@ -246,6 +287,76 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct) => throw new NotSupportedException();
 
 
+
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<PracticeQualitiesDto?>(new PracticeQualitiesDto([]));
+    }
+
+    // #5611 — a real taxonomy entry to toggle, and records whether SetDisciplinesAsync/
+    // ActivateProfileAsync were called, so the outside-hard-gate autosave test can assert a save
+    // happened WITHOUT activating the profile (the hard-gate-only step).
+    private sealed class SpyPractitionerClient : IPractitionerClient
+    {
+        public bool SetDisciplinesCalled { get; private set; }
+        public bool ActivateProfileCalled { get; private set; }
+
+        public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => Task.FromResult(true);
+
+        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
+                Guid.NewGuid(), actorId.Value, "Practitioner", "practitioner", "Active",
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow));
+
+        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
+        {
+            ActivateProfileCalled = true;
+            throw new NotSupportedException("Outside the hard gate, activation must never be called.");
+        }
+
+        public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
+        {
+            SetDisciplinesCalled = true;
+            return Task.FromResult(new PractitionerProfileDto(
+                profileId.Value, Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                disciplines.Select(d => new DisciplineDto(d.Name, d.Category, "wood")).ToList(),
+                [], null, null, DateTimeOffset.UtcNow));
+        }
+
+        public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [new("Yoga", "wood")];
+
+        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
             throw new NotSupportedException();

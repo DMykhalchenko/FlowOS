@@ -47,10 +47,22 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     // on both Windows and Linux, so this needs no named-mutex platform handling.
     private static readonly string LockPath = Path.Combine(Path.GetTempPath(), "flowos-shared-postgres-container.lock");
 
+    // flowos-ops#1995/#1996 — this container is SHARED, via .WithReuse(true) below, not only across the
+    // ~9 call sites within one `dotnet test` run but across every CONCURRENT CI pipeline on the same
+    // build node: Testcontainers' reuse hash is computed from the container's create parameters (image,
+    // env, command), not from which process or PR asked for it, so two PRs' test runs overlapping on
+    // `zenbook` attach to the very same physical Postgres server. The stock `postgres:16-alpine` image
+    // defaults to `max_connections=100`, and every one of those ~9 call sites opens its own Npgsql pool
+    // (a fresh pool per distinct GUID-suffixed database name, each able to grow to Npgsql's own default
+    // of 100 connections) — one project's migrations plus a couple of concurrent PR pipelines exhausts
+    // 100 server-side slots quickly, and the failure looks like an unrelated test in an unrelated project
+    // (`53300: sorry, too many clients already`) because from Postgres's side, it is one server being
+    // asked for too much, not any one caller doing anything wrong.
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("flowos_shared_test")
         .WithUsername("test")
         .WithPassword("test")
+        .WithCommand("-c", "max_connections=300")
         .WithReuse(true)
         .Build();
 

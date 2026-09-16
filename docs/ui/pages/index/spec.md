@@ -54,6 +54,159 @@ the same section structure. Register switches to **ти** (informal singular) th
 
 ---
 
+## Copy v3 (#5616) — the capability layer, and «що» before «навіщо»
+
+Owner-reported on staging 2026-09-13, for the fifth time in five weeks: the page says very little
+about what FlowOS actually does. #3976, #4400, #4738 and #5096 each rewrote the prose and none of
+them fixed it, which is what makes the cause structural rather than editorial. Two measurements,
+both taken before a word was written:
+
+1. **A feature inventory per role, resolved to files** (posted on #5616; DoD item 1). Every claim
+   below is traceable to a command, an aggregate or a route, and the inventory's *hazard* list is
+   load-bearing in the other direction — it names the claims this page may NOT make.
+2. **A landing-page survey of eight competitors** (alteg.io, Momence, ABC Glofox, Arketa, bsport,
+   Booksy Biz, EasyWeek, OfferingTree, plus Urban Sports Club as the marketplace case; Mindbody,
+   ClassPass and Fitogram could not be fetched — 403/403/domain-parked — and nothing is claimed
+   about them). Seven of eight open by naming the product category in the H1.
+
+**The diagnosis the two measurements agree on.** The page answered «навіщо» before it answered
+«що». A visitor met a triptych of stances and two screens of manifesto before a single capability,
+and the capabilities, when they arrived, were three columns of three-to-four-word noun phrases
+(«Оплати та нові учні»). Nothing on the page named online booking, a timetable, memberships or a
+client base — the four words by which a studio owner recognises this category at all.
+
+### What changed
+
+1. **Hero keeps the #4002 triptych** — it is the product's own identity and the owner approved it —
+   **and gains the category underneath it.** `Home.HeroLede` now names what the software is and for
+   whom, in the vocabulary the market uses (measured on alteg.io/uk and easyweek.com.ua:
+   **онлайн-запис** is the head term, not «бронювання»; **абонемент**, not «підписка», which in this
+   market means the SaaS fee; **клієнтська база**; **розклад занять**; **тариф**, not «план»).
+   `Home.HeroPromise` keeps «Одна платформа. Три ролі.» and adds the differentiator, because the
+   survey found it unoccupied — see item 4.
+2. **The role block becomes the capability layer and moves directly under the hero**, ahead of the
+   barrier/manifesto section. Order is now hero → **what it does** → why it exists → breadth →
+   steps → FAQ → final CTA. This is the order seven of the eight surveyed pages converge on, and it
+   is the one the owner's own complaint asks for: a visitor who cannot yet recognise the product
+   has no reason to read its philosophy.
+3. **Each role column gains a lead sentence in the owner's «FlowOS допомагає» framing and eight
+   concrete capabilities** drawn from the inventory, replacing the three-to-four-word noun
+   phrases. Social-network integrations are placed in the role block they belong to rather than
+   listed centrally, per the owner's instruction: sign-in providers with the student, the Telegram
+   announcement group and two-way Google Calendar with the teacher, Facebook-Page and Instagram
+   replies with the studio.
+
+   **The lead is a whole sentence, not a continuation of the heading.** It was drafted lowercase so
+   that «FlowOS допомагає» + «знайти, у кого вчитися…» read as one sentence — but the essence word
+   («Цікавість») sits between them, and on the rendered page the lead reads as a fragment with no
+   antecedent. Measured at 1440 before the fix. Each lead now stands on its own and the heading
+   frames all three rather than grammatically owning one.
+4. **The absence of advertising and of inflated ratings is stated, and stated student-side.** The
+   survey's sharpest finding: none of the eight makes any claim about honest ranking. The two that
+   come closest — alteg.io («застосунок, а не маркетплейс», «Ваша виручка залишається вашою») and
+   StudioGrowth — phrase it **owner-side** ("your clients are yours"). Nobody phrases it toward the
+   person choosing a teacher. So it appears twice, deliberately: in the hero promise, and as the
+   closing line of the studio column, where it reads as a competitive promise («жодного платного
+   просування») rather than as a boast.
+5. **Column order now follows the hero triptych.** The hero names цікавість → знання → простір;
+   the role block listed Хост → Викладач → Учень, the exact reverse. The two were four sections
+   apart and the mismatch was invisible; moving the block directly under the hero made them
+   adjacent. Columns are now Учень → Викладач → Хост. The essence and the elemental colour travel
+   with the role, not with the position.
+
+### The rule this section leaves behind
+
+**Every capability line on this page is a claim about shipped code, and the inventory's hazard list
+is part of the spec, not a note on the issue.** The copy may not say: a shop or merch (Pro-gated,
+the storefront has no checkout, and `PricingPage` removed it from the Pro list on purpose, #4894);
+courses or learning paths (module exists, zero Razor UI); "near me", a map or a radius (city chips
+only — `Geo/GeoSuggestionEndpoints` is address autocomplete); one-tap subscription to a studio
+calendar (the ICS link is owner-issued and linked from no public page, and studio-follow has a
+command but no button); online card payments without naming the paid tariff; an "admin panel" or a
+"dashboard" (`/admin` is a redirect — the product is a feed ring plus a settings ring); a Viber
+integration (a profile link field); ratings or reviews in any positive sense; or a trust *score*
+(trust is direction-only and the multiplier is forced neutral pre-community, INV-TRUST-008 — say
+recorded, never scored).
+
+**One hazard was found in the inventory itself and is recorded here because it is the shape that
+recurs.** The inventory reported anonymous self-booking from `[AllowAnonymous]` on
+`Public/BookingPage.razor`. The attribute is real and the conclusion is false: the app's default
+policy demands an authenticated user unless a page opts out, so the attribute is what lets the page
+reach its own code **and redirect itself** at the branch that converts (`SignInUrl`,
+`IsAuthenticated != true`, and page-canon §8's note on the public funnel). Anonymous visitors see
+the class, the price and the detail; confirming needs an account. The copy therefore says the
+booking is two taps and that the price is visible before signing in — never that no account is
+needed.
+
+---
+
+## Footer — company social accounts, and the marks that are NOT there (#5617)
+
+The owner asked for two additions: the marks of Monobank, Hetzner and Cloudflare, and links to the
+company's own LinkedIn / Facebook / Instagram.
+
+### Social accounts — shipped, from configuration
+
+They live in the **Контакти** cluster, because that cluster is what a visitor scans when they want a
+human and these are another way to reach one. Each is rendered from `Public:Social`
+(`PublicSocialLinksOptions`), never from literal markup — **#5194's rule**, which removed the literal
+string "LiqPay" from this same footer because a hardcoded provider name becomes a false claim the
+moment the provider changes. It changed within the month. An account can be renamed, moved or closed,
+and a dead link in a footer is exactly the kind of thing nobody notices, because nobody clicks their
+own footer.
+
+**The three accounts, confirmed 2026-09-15 and shipped as defaults in `appsettings.json`** rather than
+as per-stand env, because they are product facts identical on every stand and none of them is a secret —
+they are public profiles:
+
+| network | address | how it was established |
+|---|---|---|
+| LinkedIn | `linkedin.com/company/flowos-in-ua/` | supplied by the owner |
+| Facebook | `facebook.com/flowos.in.ua` | opened the Page by its id (1337544506105100) in Meta Business Suite and followed the redirect to its vanity URL |
+| Instagram | `instagram.com/flowos.in.ua` | **identified by content, not by a matching name**: the bio carries FlowOS's own copy verbatim — «Для тих, хто шукає знання, хто їх передає, і хто створює для цього простір» plus «Записи, розклад, оплати. 0% з твого доходу». A same-named account proves nothing; the copy does |
+
+**Operational finding while looking them up, unrelated to the footer:** the Instagram account is **not
+attached to the Meta business portfolio** — its Instagram-accounts list reads "No Instagram accounts
+added". That matters beyond tidiness, because FlowOS ships Instagram DM support through the Meta
+Messenger integration (`MessengerSurface.Instagram`), and that transport needs the account connected on
+the Meta side. Raised rather than fixed: connecting it is an account action in Meta, not code.
+
+**An unconfigured account renders nothing** — not a placeholder, not a "soon" tag. #4911 demoted this
+footer's two dead links from `<a>` to non-interactive `<span>`, and #5096 deleted them outright, on the
+reasoning that inside a **labelled cluster of destinations** a non-destination is worse than a 404: the
+label promises its members are places you can go. A value that is not an absolute http(s) URL is
+dropped for a sharper reason — a relative `href` resolves against our own host, producing a footer link
+to a FlowOS page that does not exist.
+
+### Infrastructure marks — deliberately not added, and this is the record so it is not re-asked
+
+**Owner ruling, 2026-09-15: not important enough to pursue.** Asked whether rights were needed, he
+answered that if so it is «не принципіально». So the Hetzner and Cloudflare marks are not added. What
+was measured before that ruling, kept here because the question recurs:
+
+- **Cloudflare's trademark policy requires written permission for its logo**, with one narrow exception
+  — its own *web badges* ("protected and accelerated by Cloudflare"), used unaltered, from its press
+  kit. That exception is exactly the footer case, so this one WAS available without asking. It is still
+  not added, per the ruling.
+- **Hetzner publishes no permissive policy**, so the default applies: permission needed.
+- **A brand's NAME in word form is ordinary nominative use** and needs nobody's approval. That is why
+  the social links above are text (`LinkedIn`, `Facebook`, `Instagram`) rather than icons — the same
+  legal line, applied consistently, not a visual preference.
+
+### The acquirer mark is a different case, and it is currently rendering nothing
+
+`lp-footer-marks` is **not** decoration: #5021 added it because the acquirer *requires* its mark on any
+site processing payments through it. #5194 then made the row read the CONFIGURED acquirer
+(`PlatformBilling:Provider`) rather than always showing LiqPay.
+
+**Measured 2026-09-15: production's acquirer is Monobank, no Monobank mark asset exists, and the row
+therefore renders empty.** That is #5194 working as designed — better an absent mark than a false claim
+that we process through LiqPay — but it means the obligation #5021 exists to satisfy is currently
+unmet for the acquirer actually in use. Whether Monobank imposes the same requirement is a question for
+the owner and the merchant agreement, not a code decision, so it is raised rather than guessed.
+
+---
+
 ## Current implementation (#3976) — supersedes §3.2–§3.10 below for shipped sections; copy superseded by #4002 above
 
 The blueprint under *FlowOS Landing Page & Public Website Blueprint* below is a **pre-launch,

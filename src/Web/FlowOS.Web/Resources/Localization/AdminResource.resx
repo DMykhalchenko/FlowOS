@@ -328,6 +328,9 @@
   <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
     <value>Visits left</value>
   </data>
+  <data name="ClientCard.MembershipUnlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
   <data name="ClientCard.NoMembership" xml:space="preserve">
     <value>No membership</value>
   </data>

@@ -42,6 +42,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .next { display:flex; align-items:center; gap:8px; border:none; background:none; cursor:pointer; padding:10px 2px; color:var(--sumi-2); font:600 13px var(--sans); width:100%; margin-top:8px; }
 .next span { flex:1; text-align:left; }
 .next .chev { color:var(--sumi-3); }
+.eyebrow { display:inline-flex; align-self:flex-start; font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); text-decoration:none; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -50,6 +51,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 <div class="shell">
+  <!-- #5596 — toward-parent eyebrow; "← Налаштування" for a Host viewer (/admin/settings?active=spaces),
+       "← Налаштування" pointing at /practitioner/settings for a Teacher viewer (the route is reachable by
+       both facets, and only the Host one holds /admin/settings). -->
+  <a class="eyebrow" href="#">← Налаштування</a>
   <div class="hero"><div><h1>Зали</h1><p>Управляйте просторами студії</p></div><button class="add">+ Додати</button></div>
   <div class="card"><div class="photo">▤</div><div class="card-body"><span class="card-name">Головний зал</span><span class="card-cap">30 ос.</span><span class="card-eq">Дзеркала, килимки</span></div><div class="card-acts"><button class="card-btn">⚙</button><button class="card-btn card-btn--del">✕</button></div></div>
   <p class="gap-note">Discrepancy: картки/делет-кнопки поза FlowPlate — лише sheet-док нижче наслідує ратифіковану мову.</p>

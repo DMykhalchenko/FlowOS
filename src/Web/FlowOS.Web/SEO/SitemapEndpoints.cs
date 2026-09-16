@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Platform;
 using System.Text;
@@ -45,6 +46,7 @@ internal static class SitemapEndpoints
         IContentPageRepository tenantPages,
         IPlatformContentPageRepository actorPages,
         IPractitionerProfileRepository practitioners,
+        ILegalDocumentRepository legalDocuments,
         IConfiguration configuration,
         CancellationToken ct)
     {
@@ -62,40 +64,46 @@ internal static class SitemapEndpoints
         var publishedTenantPages = await tenantPages.ListPublishedPagesAsync(ct);
         var publishedActorPages = await actorPages.ListPublishedPagesAsync(ct);
 
-        var entries = new List<SitemapEntry>
+        // Which static routes appear here is SitemapPolicy's decision, not this method's — the guard
+        // test compares that list against the real routing table, so a new public page cannot ship
+        // without either being listed or having its exclusion written down (#5635). Before that,
+        // /bring-flowos, /feedback and /data-deletion had all been answering 200 while absent, and
+        // nothing distinguished that from a choice.
+        //
+        // lastmod is attached only where the content carries a real modification time. For the legal
+        // documents that is the published edition's effective date — the one static page set whose
+        // copy lives in the database rather than in the binary, and therefore the only one that can
+        // answer the question honestly. See SitemapEntry for why a generated timestamp is worse than
+        // no timestamp at all.
+        var legalLastModified = new Dictionary<string, DateTimeOffset?>(StringComparer.Ordinal);
+        foreach (var (route, kind) in LegalRoutes)
         {
-            new("/", "weekly", "1.0"),
+            var edition = await legalDocuments.FindPublishedEditionAsync(kind, ct);
+            legalLastModified[route] = edition?.EffectiveFrom;
+        }
 
-            // The catalog — the one entry point to everything below, and the page whose own spec defers
-            // its sitemap entry to the SEO sweep (#3606). This closes that deferral.
-            new("/practitioners", "daily", "0.9"),
-
-            // #4151 — the platform's own pricing. Changes when the plan catalogue does, which is
-            // rarely but not never, so it sits between the catalog and the legal documents.
-            new("/pricing", "monthly", "0.7"),
-
-            new("/privacy", "yearly", "0.1"),
-            new("/terms", "yearly", "0.1"),
-
-            // #4160 — the acquirer-required public offer + refund policy, naming FlowOS as seller.
-            new("/offer", "yearly", "0.1"),
-            new("/refund-policy", "yearly", "0.1"),
-
-            // #4161 — the seller-requisites page the acquirer review expects at its own address.
-            new("/contacts", "yearly", "0.1"),
-        };
+        var entries = SitemapPolicy.AdvertisedStaticRoutes
+            .Select(route => new SitemapEntry(
+                route,
+                legalLastModified.TryGetValue(route, out var lastModified) ? lastModified : null))
+            .ToList();
 
         foreach (var slug in studioSlugByTenantId.Values)
         {
-            // The storefront front door FIRST, and at a higher priority than the schedule. Before #3726
-            // the sitemap pointed search at /s/{slug}/classes and never at /s/{slug} — so the address we
-            // advertised for a studio was its class list, which on 15.08 opens without booking and may be
-            // empty, rather than the page that says who the studio is.
-            entries.Add(new($"/s/{slug}", "weekly", "0.8"));
-            entries.Add(new($"/s/{slug}/classes", "daily", "0.7"));
-            // #4765 — the public storefront: same listable-studio predicate as classes, lower priority
-            // (weekly, not daily) since a product catalogue changes far less often than a class schedule.
-            entries.Add(new($"/s/{slug}/shop", "weekly", "0.6"));
+            // The storefront front door FIRST. Before #3726 the sitemap pointed search at
+            // /s/{slug}/classes and never at /s/{slug} — so the address we advertised for a studio was its
+            // class list, which on 15.08 opens without booking and may be empty, rather than the page that
+            // says who the studio is. (That entry used to carry a higher `priority` than the schedule; the
+            // field is gone as of #5635 — see SitemapEntry — so ORDER is all that is left to say it with,
+            // and order is not a signal a crawler reads. Nothing is lost that was doing anything.)
+            //
+            // No lastmod for the three storefront URLs: a tenant carries no surfaced content-modification
+            // time, and the pages are composed from a schedule and a catalogue that move independently of
+            // each other. Inventing one from the newest of them would be a guess wearing a timestamp.
+            entries.Add(new($"/s/{slug}", null));
+            entries.Add(new($"/s/{slug}/classes", null));
+            // #4765 — the public storefront: same listable-studio predicate as classes.
+            entries.Add(new($"/s/{slug}/shop", null));
         }
 
         foreach (var page in publishedTenantPages)
@@ -104,11 +112,15 @@ internal static class SitemapEndpoints
             // and because the dictionary IS the listable set, that is one lookup rather than a second
             // predicate.
             if (studioSlugByTenantId.TryGetValue(page.TenantId, out var tenantSlug))
-                entries.Add(new($"/pages/{tenantSlug}/{page.Slug}", "monthly", "0.6"));
+                entries.Add(new($"/pages/{tenantSlug}/{page.Slug}", page.UpdatedAt));
         }
 
         foreach (var practitioner in publicPractitioners)
-            entries.Add(new($"/p/{practitioner.Slug}", "weekly", "0.7"));
+            // PractitionerProfile persists CreatedAtUtc and no modification time, so there is nothing
+            // honest to emit here. Giving it the creation date would say "this page has not changed since
+            // it was made", which is false for every profile anyone has edited. Surfacing a real
+            // UpdatedAt is a domain change and belongs to whoever needs it, not to a sitemap task.
+            entries.Add(new($"/p/{practitioner.Slug}", null));
 
         foreach (var page in publishedActorPages)
         {
@@ -116,7 +128,7 @@ internal static class SitemapEndpoints
             // actor with no public profile has no address to advertise — skipping is the correct outcome,
             // not a guessed segment.
             if (practitionerSlugByActorId.TryGetValue(page.ActorId, out var actorSlug))
-                entries.Add(new($"/p/{actorSlug}/pages/{page.Slug}", "monthly", "0.6"));
+                entries.Add(new($"/p/{actorSlug}/pages/{page.Slug}", page.UpdatedAt));
         }
 
         // Sorted once, at the point the list is finished. Crawlers do not care about order, but a stable
@@ -129,6 +141,25 @@ internal static class SitemapEndpoints
         request.HttpContext.Response.ContentType = "application/xml; charset=utf-8";
         await request.HttpContext.Response.WriteAsync(xml, ct);
     }
+
+    /// <summary>
+    /// The four legal routes and the document kind each renders, so the sitemap can date them from the
+    /// published edition rather than leave the one datable static page set undated.
+    /// </summary>
+    /// <remarks>
+    /// One component serves all four (<c>LegalDocumentPage.razor</c>), the route choosing the document —
+    /// so the mapping exists there too. It is repeated here rather than shared because the page maps a
+    /// route to a KIND to render it, and this maps a route to a kind to date it; a shared table would
+    /// couple an SEO concern to a rendering one for four lines. If a fifth document is added, both
+    /// change, and the guard test fails on the route until this one does.
+    /// </remarks>
+    private static readonly (string Route, LegalDocumentKind Kind)[] LegalRoutes =
+    [
+        ("/privacy", LegalDocumentKind.PrivacyPolicy),
+        ("/terms", LegalDocumentKind.TermsOfService),
+        ("/offer", LegalDocumentKind.PublicOffer),
+        ("/refund-policy", LegalDocumentKind.RefundPolicy),
+    ];
 
     internal static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration)
     {
@@ -160,7 +191,7 @@ internal static class SitemapGenerator
         writer.WriteStartElement("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9");
 
         foreach (var entry in entries)
-            WriteUrl(writer, baseUrl + entry.Path, entry.ChangeFrequency, entry.Priority);
+            WriteUrl(writer, baseUrl + entry.Path, entry.LastModified);
 
         writer.WriteEndElement();
         writer.WriteEndDocument();
@@ -178,12 +209,16 @@ internal static class SitemapGenerator
         public override Encoding Encoding => Encoding.UTF8;
     }
 
-    private static void WriteUrl(XmlWriter w, string loc, string changefreq, string priority)
+    // W3C Datetime, which is what the sitemap protocol specifies — "yyyy-MM-dd" is legal and is what a
+    // date-only change deserves, but the aggregates carry a real instant, so the full form is emitted and
+    // the crawler is told exactly what we know. A null lastmod writes no element at all rather than an
+    // empty one: an empty <lastmod> is a parse error on the one document whose job is to be parsed.
+    private static void WriteUrl(XmlWriter w, string loc, DateTimeOffset? lastModified)
     {
         w.WriteStartElement("url");
         w.WriteElementString("loc", loc);
-        w.WriteElementString("changefreq", changefreq);
-        w.WriteElementString("priority", priority);
+        if (lastModified is { } modified)
+            w.WriteElementString("lastmod", modified.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture));
         w.WriteEndElement();
     }
 }

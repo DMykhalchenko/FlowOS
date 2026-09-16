@@ -147,6 +147,19 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 > studio's schedule is plausibly something a host prints; if that turns out to matter, it is a
 > follow-up (e.g. a print media query lifting the cap), not a reason to hold this PR.
 
+0. **Eyebrow (#5690)** — «← Викладачі», a named-destination link to `/practitioners` above the hero.
+   Same rule and placement as `p/[slug]/spec.md`'s own eyebrow (#5690, added alongside this one) — the
+   directory lists both practitioners and studios (#3610), so it is the correct "up" destination from
+   this front door too. Labelled with the directory's own title (`Directory.Title`), never a bare "←
+   Назад" (page-canon §3). Sits above the hero, not on the CTA — navigation to a different page is not
+   an action *on* this page, the same split `PublicContentPage`'s `pub-content-eyebrow` and
+   `VenuesPage`'s `ven-eyebrow` already draw.
+
+   **Before this task, this page had no back-link at all** — #5596's review found that `/p/{slug}`'s
+   only "way back" was LandingLayout's global «Викладачі» nav item (#3612), not a contextual
+   affordance, and the same was true here: neither this spec nor the practitioner sibling prescribed
+   one.
+
 1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
    link. This answers *what is this and where* before anything else.
 

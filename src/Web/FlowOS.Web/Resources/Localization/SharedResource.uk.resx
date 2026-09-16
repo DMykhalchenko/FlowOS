@@ -175,6 +175,18 @@
   <data name="Nav.Feedback" xml:space="preserve">
     <value>Зворотній зв'язок</value>
   </data>
+  <data name="Nav.Platform.Legal" xml:space="preserve">
+    <value>Юридичні документи</value>
+  </data>
+  <data name="Nav.Platform.PrivacyRequests" xml:space="preserve">
+    <value>Запити на приватність</value>
+  </data>
+  <data name="Nav.Platform.Subscriptions" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="Nav.Platform.ConversionLeads" xml:space="preserve">
+    <value>Ліди</value>
+  </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
@@ -1449,17 +1461,8 @@ Email: {Email}
   <data name="MeFeedback.Subtitle" xml:space="preserve">
     <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
-  <data name="MeFeedback.NameLabel" xml:space="preserve">
-    <value>Ім'я (необов'язково)</value>
-  </data>
-  <data name="MeFeedback.NamePlaceholder" xml:space="preserve">
-    <value>Маргарита</value>
-  </data>
-  <data name="MeFeedback.EmailLabel" xml:space="preserve">
-    <value>Email (необов'язково)</value>
-  </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>Підставлено з вашого акаунту — змініть, якщо хочете отримати відповідь на іншу адресу.</value>
+    <value>Ми відповімо, використовуючи ім'я та email вашого акаунту — вводити їх ще раз не потрібно.</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
@@ -1478,12 +1481,6 @@ Email: {Email}
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
     <value>Ми отримали ваше повідомлення. Якщо ви залишили email, ми напишемо у відповідь.</value>
-  </data>
-  <data name="MeFeedback.ErrorName" xml:space="preserve">
-    <value>Це ім'я задовге.</value>
-  </data>
-  <data name="MeFeedback.ErrorEmail" xml:space="preserve">
-    <value>Будь ласка, вкажіть коректний email.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>

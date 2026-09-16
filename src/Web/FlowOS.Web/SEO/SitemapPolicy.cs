@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Web.SEO;
+
+/// <summary>
+/// WHICH public routes belong in <c>/sitemap.xml</c>, and which are left out on purpose (#5635).
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>The rule.</b> Every route that answers <b>200 to an anonymous visitor</b> is listed, unless it
+/// appears in <see cref="DeliberatelyExcludedStaticRoutes"/> with a reason. Nothing else is a
+/// criterion — not whether the page is "marketing", not whether it looks worth indexing. Those are
+/// judgements, and a judgement nobody wrote down is indistinguishable from an oversight, which is
+/// exactly how <c>/bring-flowos</c>, <c>/feedback</c> and <c>/data-deletion</c> came to be absent:
+/// each one answers 200 today and no rule anywhere said whether it should be advertised.
+/// </para>
+/// <para>
+/// <b>Why the rule is "list it unless excluded" rather than "list what deserves it".</b> The failure
+/// this file exists to prevent is a page shipping with no sitemap decision at all. Under an
+/// opt-in rule that failure is silent — the new page simply isn't there, and nothing distinguishes
+/// it from a page someone chose to leave out. Under an opt-out rule the same failure is loud:
+/// <c>SitemapCoverageGuardTests</c> fails the build and names the route, and the author either lists
+/// it or writes down why not. The rule is chosen for which way it fails, not for which list is
+/// shorter.
+/// </para>
+/// <para>
+/// <b>Parameterised routes are covered by enumeration, not by this list.</b>
+/// <c>/s/{slug}</c>, <c>/p/{slug}</c>, <c>/pages/{tenant}/{slug}</c> and their siblings are emitted
+/// one URL per real, publicly-visible entity, each carrying the same visibility predicate as the page
+/// it advertises (see <c>SitemapEndpoints</c>). The two conversion points are the exception and are
+/// listed below, because a slot id and a plan id are not addresses a stranger can arrive at.
+/// </para>
+/// </remarks>
+internal static class SitemapPolicy
+{
+    /// <summary>
+    /// Anonymous routes deliberately kept out of the sitemap, each with the reason it is out.
+    /// </summary>
+    /// <remarks>
+    /// A route in this dictionary is a DECISION. Deleting a page must delete its row here too —
+    /// a reason for a route that no longer exists reads as a rule and is not one.
+    /// </remarks>
+    internal static readonly IReadOnlyDictionary<string, string> DeliberatelyExcludedStaticRoutes =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["/discover"] =
+                "Answers 302, not 200 — it is a redirect shim into the authenticated feed "
+                + "(DiscoverPage.razor navigates to /me/feed?group=…). Advertising a redirect asks a "
+                + "crawler to index an address that is not where the content lives, and the content it "
+                + "redirects to needs an account.",
+        };
+
+    /// <summary>
+    /// Anonymous route TEMPLATES kept out: reachable without an account, but not addresses a stranger
+    /// arrives at — they exist only for a specific slot or plan, and they wall off at the branch that
+    /// converts.
+    /// </summary>
+    /// <remarks>
+    /// Both carry <c>[AllowAnonymous]</c>, and that attribute is easy to misread as "anyone can do
+    /// this" (it cost #5616's feature inventory a false claim). It is what lets the page reach its own
+    /// code and decide — showing an anonymous visitor the class, the price and why a slot refuses —
+    /// before redirecting to sign-in at the point of booking or purchase (#3794, page-canon §8).
+    /// </remarks>
+    internal static readonly IReadOnlyDictionary<string, string> DeliberatelyExcludedRouteTemplates =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["/s/{Slug}/book/{SlotId:guid}"] =
+                "A conversion point for one slot. The address is ephemeral (the slot passes), and "
+                + "confirming needs an account.",
+            ["/s/{Slug}/buy/{PlanId:guid}"] =
+                "A conversion point for one plan. Same shape as booking: reachable to read, "
+                + "sign-in walled at purchase.",
+        };
+
+    /// <summary>
+    /// The static routes the sitemap advertises. Kept here rather than inline in the handler so the
+    /// guard test can compare it against the real routing table instead of against a copy.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> AdvertisedStaticRoutes =
+    [
+        "/",
+        "/practitioners",
+        "/pricing",
+        "/bring-flowos",
+        "/feedback",
+        "/contacts",
+        "/data-deletion",
+        "/privacy",
+        "/terms",
+        "/offer",
+        "/refund-policy",
+    ];
+}

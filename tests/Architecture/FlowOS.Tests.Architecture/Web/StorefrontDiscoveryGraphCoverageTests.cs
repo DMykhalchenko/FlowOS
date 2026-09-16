@@ -32,13 +32,13 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     private static readonly Dictionary<string, string> EdgesOwed = new(StringComparer.Ordinal)
     {
         ["PractitionerDirectoryPage.razor"] = "rows → /p/{slug} and /s/{slug}",
-        ["StudioPublicHomePage.razor"] = "→ /s/{slug}/classes, /pages/{slug}/{page}, /p/{slug}",
+        ["StudioPublicHomePage.razor"] = "→ /s/{slug}/classes, /pages/{slug}/{page}, /p/{slug}, /practitioners (back, via the eyebrow, #5690)",
         ["StudioClassesPage.razor"] = "→ /s/{slug} (back), /s/{slug}/book/{id}",
         // #4765 — the shop's product grid has no per-product detail route in this slice (see its spec's
         // *Scope*), so its only onward edge is the same back-to-studio one the class list owes.
         ["StudioShopPage.razor"] = "→ /s/{slug} (back to studio, header + empty-state action)",
         ["PublicContentPage.razor"] = "→ /s/{tenant} (back, via the tenant-name eyebrow)",
-        ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}, /s/{slug}/book/{id} (Sessions list, #4087), /s/{slug} (Where I teach list, #4087)",
+        ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}, /s/{slug}/book/{id} (Sessions list, #4087), /s/{slug} (Where I teach list, #4087), /practitioners (back, via the eyebrow, #5690)",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",
 
         // #3794 — [Authorize] → [AllowAnonymous], so an anonymous visitor can be told WHY a slot refuses

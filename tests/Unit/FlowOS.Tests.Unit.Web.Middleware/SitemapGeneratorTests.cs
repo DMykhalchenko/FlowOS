@@ -18,7 +18,7 @@ public sealed class SitemapGeneratorTests
 {
     private const string BaseUrl = "https://studio.example.com";
 
-    private static SitemapEntry Entry(string path) => new(path, "weekly", "0.5");
+    private static SitemapEntry Entry(string path) => new(path, LastModified: null);
 
     [Fact]
     public void Renders_one_url_element_per_entry()
@@ -40,13 +40,39 @@ public sealed class SitemapGeneratorTests
         Assert.Contains($"{BaseUrl}/p/anna-yoga", xml);
     }
 
+    // #5635 replaced changefreq/priority — the two hints Google states it ignores — with lastmod, which
+    // it does not. The pair of tests below is deliberately a pair: one asserts the value is rendered when
+    // we have it, the other that NOTHING is rendered when we do not. Only the second one is load-bearing.
+    // An empty <lastmod> is a parse error on the one document whose whole job is to be parsed, and an
+    // assertion that only ever checks the populated case passes just as happily against `<lastmod></lastmod>`.
     [Fact]
-    public void Carries_the_changefreq_and_priority_of_each_entry()
+    public void Carries_the_lastmod_of_an_entry_that_has_one()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, [new SitemapEntry("/s/yoga", "daily", "0.8")]);
+        var modified = new DateTimeOffset(2026, 9, 14, 8, 30, 0, TimeSpan.FromHours(3));
 
-        Assert.Contains("<changefreq>daily</changefreq>", xml);
-        Assert.Contains("<priority>0.8</priority>", xml);
+        var xml = SitemapGenerator.Build(BaseUrl, [new SitemapEntry("/privacy", modified)]);
+
+        // Normalised to UTC: 08:30+03:00 is 05:30Z. A sitemap consumer is entitled to either, but
+        // emitting the local offset would make two servers in different zones produce different
+        // documents from the same data.
+        Assert.Contains("<lastmod>2026-09-14T05:30:00Z</lastmod>", xml);
+    }
+
+    [Fact]
+    public void Omits_the_lastmod_element_entirely_for_an_entry_without_one()
+    {
+        var xml = SitemapGenerator.Build(BaseUrl, [new SitemapEntry("/practitioners", LastModified: null)]);
+
+        Assert.DoesNotContain("lastmod", xml, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void No_longer_emits_the_hints_the_crawlers_ignore()
+    {
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/"), new SitemapEntry("/privacy", DateTimeOffset.UtcNow)]);
+
+        Assert.DoesNotContain("changefreq", xml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("priority", xml, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
