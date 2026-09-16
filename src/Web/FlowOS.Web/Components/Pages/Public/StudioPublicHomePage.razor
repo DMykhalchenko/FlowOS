@@ -222,7 +222,7 @@ else
                                     <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     @Price(slot)
-                                    <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
+                                    <span class="@SeatsCssClass(slot.Available)">@SeatsLabel(slot.Available)</span>
                                 </a>
                             </li>
                         }
@@ -464,6 +464,16 @@ else
         1 => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
         _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
     };
+
+    // #5732 — the same warm "filling up" tone StudioClassesPage's .cls-spots--urgent and BookingPage's
+    // .bk-spots-urgent already use at this threshold (spec → classes/spec.md Capacity states table).
+    // No .pub-fd-seats--full equivalent: UpcomingSlots is AvailableSlotDto, and
+    // GetAvailableSlotsHandler drops any slot with Available <= 0 before this page ever sees it, so
+    // SeatsLabel's own <= 0 branch above is unreachable here (spec → Розклад region note).
+    private const int FillingUpThreshold = 2;
+
+    private static string SeatsCssClass(int available) =>
+        available <= FillingUpThreshold ? "pub-fd-seats pub-fd-seats--urgent" : "pub-fd-seats";
 
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
     // Validate refuses Discounted with no price), so the amount is always available to format; Free

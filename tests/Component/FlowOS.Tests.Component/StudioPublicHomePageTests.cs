@@ -370,6 +370,24 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("4 spots left", cut.Find(".pub-fd-seats").TextContent));
     }
 
+    // #5732 — the seats line now carries the same warm "filling up" tone as StudioClassesPage's
+    // .cls-spots--urgent / BookingPage's .bk-spots-urgent, at the same <= 2 threshold.
+    [Fact]
+    public void SeatsAtThreshold_RendersTheUrgentTone()
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 2)]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-fd-seats--urgent")));
+    }
+
+    [Fact]
+    public void SeveralSeatsLeft_AboveThreshold_RendersNoUrgentTone()
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 4)]);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-fd-seats--urgent")));
+    }
+
     // ── #5447 — Про студію ──
     //
     // The region did not exist before this change, so every absence assertion here carries its control in
