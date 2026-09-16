@@ -341,6 +341,14 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 5. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
    and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
 
+   > **Field order (#5725) — converges on `classes/spec.md` → *Card field order*.** This region
+   > renders the same shared order at its own (narrower) subset of fields: **time → title →
+   > [teacher, once the drift below is closed] → footer(price → capacity)** — cover image and
+   > description are deliberately absent here (§ Purpose: this is a "nearest few" preview, the full
+   > detail lives on `/s/{Slug}/classes`). **This corrects the shipped row**, which currently reads
+   > title-before-time (`title → when → price → seats`) — the opposite order from the classes
+   > agenda card, and the mechanical half of #5594's "unstructured" complaint on this surface.
+
    > **Gated (#3745).** While `Tenant.BookingOpensAtUtc` is in the future, a row is not a link:
    > it shows title + when only (no seats count, no `/book/{SlotId}` href) — the schedule stays
    > visible, the booking affordance does not, because the server refuses that route too

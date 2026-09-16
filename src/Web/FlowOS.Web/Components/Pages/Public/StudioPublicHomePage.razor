@@ -219,8 +219,8 @@ else
                         {
                             <li class="pub-fd-item">
                                 <a class="pub-fd-row" href="/s/@Slug/book/@slot.Id">
-                                    <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    <span class="pub-fd-title">@slot.Title</span>
                                     @Price(slot)
                                     <span class="pub-fd-seats">@SeatsLabel(slot.Available)</span>
                                 </a>
@@ -230,8 +230,8 @@ else
                         {
                             <li class="pub-fd-item">
                                 <span class="pub-fd-row pub-fd-row--inert">
-                                    <span class="pub-fd-title">@slot.Title</span>
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    <span class="pub-fd-title">@slot.Title</span>
                                     @Price(slot)
                                 </span>
                             </li>
