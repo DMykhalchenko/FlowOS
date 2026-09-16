@@ -183,6 +183,19 @@ a.ev-hero-studio:focus-visible,
     white-space: nowrap;
 }
 
+/* #5745 — the viewer's own booking payment mark, same tokens as FlowCard's fc-payment-label (#5622):
+   the price row must not go on stating a bare amount once a booking exists to name its coverage. */
+.ev-payment-label {
+    flex: none;
+    font: 600 13px/1 var(--sans);
+    white-space: nowrap;
+}
+
+.ev-payment-label--paid { color: var(--take-ink); }
+.ev-payment-label--awaiting { color: var(--ouchre-ink); }
+.ev-payment-label--membership { color: var(--sumi); }
+.ev-payment-label--refunded { color: var(--sumi); }
+
 /* description (#2247) — a longer class blurb, plain body copy below the info rows. */
 .ev-desc {
     font-size: 14px;

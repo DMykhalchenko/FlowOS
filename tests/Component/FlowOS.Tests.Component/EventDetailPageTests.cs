@@ -2211,6 +2211,33 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(client.PaymentInitiated);
     }
 
+    // #5745 — the price row states how the viewer's OWN booking is covered, in the same terms the feed
+    // card already uses (#5622): found on staging showing the bare amount with no status at all for a
+    // membership-covered booking, while the card for that same booking said «Абонемент».
+    [Fact]
+    public void MembershipDrawnBooking_PriceRowShowsTheMembershipMark()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(
+                FlowOS.Web.Payments.BookingPayFlow.StudioOnly, 25000, CanPay: true, HasOutstandingDebt: false,
+                Mark: FlowOS.Web.Components.Shared.BookingPaymentMark.Membership),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
+        Assert.Contains("250.00", cut.Markup);
+    }
+
     // #4345 — a class that already happened stops offering the prepay checkout, even though OwesPayment is
     // still true: it is money-state, not clock-state, and no domain guard refuses `InitiateBookingPaymentAsync`
     // for a past class (unlike #4344's cancel window, this was not a keys-vs-guards bug — nothing anywhere
