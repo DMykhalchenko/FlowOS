@@ -7,6 +7,7 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Notifications;
@@ -186,13 +187,20 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         {
             // No batched actor→name read exists (unlike the CRM one above); the window is small, so resolve
             // each distinct actor once. Sequential on purpose — one scope, one DbContext, no concurrent ops.
+            //
+            // An "actor:<guid>" recipient is not necessarily a practitioner — a booking reminder addresses
+            // the student's own actor too, and a student has no PractitionerProfile (#2666 — the avatar hit
+            // the identical gap: the face lives on FlowOSUser, keyed to the person, not to either role's
+            // profile). Try the practitioner profile first, then the student profile, so this name lookup
+            // covers the same person the avatar lookup above already resolves without knowing their role.
             var practitioners = scope.ServiceProvider.GetRequiredService<IPractitionerClient>();
+            var students = scope.ServiceProvider.GetRequiredService<IStudentClient>();
             foreach (var actorId in actorIds)
             {
-                var profile = await practitioners
-                    .GetOwnProfileAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
-                if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
-                    actorNamesById[actorId] = profile.DisplayName;
+                var name = await ResolveActorNameAsync(
+                    new PlatformActorId(actorId), practitioners, students, cancellationToken).ConfigureAwait(false);
+                if (name is not null)
+                    actorNamesById[actorId] = name;
             }
         }
 
@@ -203,6 +211,24 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                 n.Status, n.RequestedAtUtc,
                 ResolveActorId(n.RecipientRef, clientActorIdsById)))
             .ToList();
+    }
+
+    // Static and parameterized (not reading services off `this`) for the same reason IsReachableAsync is:
+    // exercises the fallback directly with substituted clients, without standing up a DI scope.
+    internal static async Task<string?> ResolveActorNameAsync(
+        PlatformActorId actorId,
+        IPractitionerClient practitioners,
+        IStudentClient students,
+        CancellationToken cancellationToken)
+    {
+        var profile = await practitioners.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
+            return profile.DisplayName;
+
+        var studentProfile = await students.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return studentProfile is not null && !string.IsNullOrWhiteSpace(studentProfile.DisplayName)
+            ? studentProfile.DisplayName
+            : null;
     }
 
     private static Guid? ParseTypedId(string recipientRef, string prefix) =>
