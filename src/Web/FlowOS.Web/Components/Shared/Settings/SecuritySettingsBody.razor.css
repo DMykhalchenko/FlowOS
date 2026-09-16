@@ -140,9 +140,20 @@
     min-width: 0;
 }
 
-.sec-phone-toggle {
+/* #5714 — the badge + toggle's own inner flex context, centred on EACH OTHER regardless of which
+   line the outer row's wrap puts them on. The outer row's `align-items: flex-start` still aligns
+   this wrapper's top with the field's top (so the pair tracks the label, not the field's full
+   label+input height) — that half of #5600's intent is unchanged; what's fixed is the badge (18px)
+   and the button (44px, touch-target floor) no longer top-aligning against EACH OTHER when nothing
+   else shares their line, which read as the two visibly splitting apart at a larger text scale. */
+.sec-phone-actions {
     flex: 0 0 auto;
-    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sec-phone-toggle {
     white-space: nowrap;
 }
 
@@ -192,9 +203,16 @@
     min-width: 0;
 }
 
-.sec-email-toggle {
+/* #5714 — same inner flex-context grouping as .sec-phone-actions above, and for the same reason:
+   see its comment. */
+.sec-email-actions {
     flex: 0 0 auto;
-    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sec-email-toggle {
     white-space: nowrap;
 }
 
