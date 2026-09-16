@@ -26,7 +26,10 @@ public sealed record WaitlistRowView(
     string Status,
     int Position,
     DateTimeOffset JoinedAtUtc,
-    DateTimeOffset? ClassEndUtc = null);
+    DateTimeOffset? ClassEndUtc = null,
+    // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face, same
+    // shape as TenantBookingView.ClientActorId.
+    Guid? ClientActorId = null);
 
 public interface IWaitlistClient
 {
@@ -105,6 +108,7 @@ public sealed class WaitlistClient : IWaitlistClient
             .ConfigureAwait(false);
 
         var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
         var slotsById = slots.ToDictionary(s => s.Id);
 
         return entries
@@ -117,7 +121,8 @@ public sealed class WaitlistClient : IWaitlistClient
                     slot?.Title,
                     slot?.StartUtc,
                     e.Status, e.Position, e.JoinedAtUtc,
-                    slot?.EndUtc);
+                    slot?.EndUtc,
+                    actorIdsById.GetValueOrDefault(e.ClientId));
             })
             .ToList();
     }

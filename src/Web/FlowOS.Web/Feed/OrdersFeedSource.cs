@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using FlowOS.Web.Shop;
 using Microsoft.Extensions.Localization;
 
@@ -14,11 +16,13 @@ internal sealed class OrdersFeedSource
 {
     private readonly IShopAdminClient _shop;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public OrdersFeedSource(IShopAdminClient shop, IStringLocalizer<PublicResource> localizer)
+    public OrdersFeedSource(IShopAdminClient shop, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _shop = shop;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -27,12 +31,19 @@ internal sealed class OrdersFeedSource
         var orders = await _shop
             .GetOrdersInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. orders.Where(o => o.ClientActorId.HasValue).Select(o => new PlatformActorId(o.ClientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return orders
             .Select(o => (IEventFeedItem)new OrderFeedItem(
                 o,
                 Summary(o),
                 LocalizeStatus(o.Status),
-                o.ClientDisplayName ?? _localizer["Achievement.UnknownClient"].Value))
+                o.ClientDisplayName ?? _localizer["Achievement.UnknownClient"].Value,
+                o.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

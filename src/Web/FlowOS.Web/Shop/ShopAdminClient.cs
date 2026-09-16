@@ -21,7 +21,9 @@ public sealed record TenantOrderView(
     string Status,
     long TotalKopecks,
     DateTimeOffset PlacedAt,
-    IReadOnlyList<OrderLineItemDto> LineItems);
+    IReadOnlyList<OrderLineItemDto> LineItems,
+    // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face.
+    Guid? ClientActorId = null);
 
 public interface IShopAdminClient
 {
@@ -97,11 +99,13 @@ public sealed class ShopAdminClient : IShopAdminClient
             .ConfigureAwait(false);
 
         var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
 
         return orders
             .Select(o => new TenantOrderView(
                 o.Id, o.ClientId, namesById.GetValueOrDefault(o.ClientId),
-                o.Status, o.TotalKopecks, o.PlacedAt, o.LineItems))
+                o.Status, o.TotalKopecks, o.PlacedAt, o.LineItems,
+                actorIdsById.GetValueOrDefault(o.ClientId)))
             .ToList();
     }
 

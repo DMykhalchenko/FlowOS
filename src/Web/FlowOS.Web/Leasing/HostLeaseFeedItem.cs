@@ -11,7 +11,7 @@ namespace FlowOS.Web.Leasing;
 // end of it is the moment the lease "happens" — so HasTime is false, FlowCard renders no clock, and the
 // window is written into the detail line. What orders the cell instead is ATTENTION: an unanswered
 // proposal is the thing the studio has yet to see dealt with.
-public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc) : IEventFeedItem
+public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc, string? FaceRef = null) : IEventFeedItem
 {
     public bool NeedsAttention => string.Equals(Lease.Status, "Proposed", StringComparison.Ordinal);
 
@@ -38,7 +38,10 @@ public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc
     DateTimeOffset IEventFeedItem.EndUtc => DateTimeOffset.UnixEpoch;
 
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the GRANTEE; their face (Lease.GranteeActorId, resolved by
+    // HostLeasesFeedSource) fills the person slot the title already names them in.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // The ctx eyebrow is the lease's STATE, not an entity — the title already names the grantee, and what
     // the studio scans this cell for is which offers are still unanswered.

@@ -21,7 +21,14 @@ public sealed record ScheduleSlotDto(
     // TRC-ICAL-FEED-001 (#5025) — what SlotDetail's feed toggle reads back. Defaults to true, the same
     // value ScheduleSlot's constructor and the column's DB default carry, so a DTO built positionally
     // without it still describes an included slot rather than silently claiming an excluded one.
-    bool IncludeInPublicFeed = true)
+    bool IncludeInPublicFeed = true,
+    // #5698 — the instructor's name and platform actor, mirroring FeedSlotDto.InstructorActorId (#5565).
+    // `From` (a single-slot, no-join mapping) leaves both at their default: neither is derivable from the
+    // ScheduleSlot aggregate alone (InstructorId is a StudioInstructorId, and the roster join lives with
+    // the caller, not the entity) — only a caller with the instructor repository in hand can populate them,
+    // the same way GetHostFeedHandler does for FeedSlotDto.
+    string InstructorDisplayName = "",
+    Guid? InstructorActorId = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,

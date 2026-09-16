@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Gamification;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -27,15 +29,18 @@ internal sealed class AchievementsFeedSource
     private readonly IGamificationAdminClient _achievements;
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public AchievementsFeedSource(
         IGamificationAdminClient achievements,
         IStringLocalizer<PublicResource> localizer,
-        IServiceScopeFactory scopeFactory)
+        IServiceScopeFactory scopeFactory,
+        IPersonAvatarClient personAvatar)
     {
         _achievements = achievements;
         _localizer = localizer;
         _scopeFactory = scopeFactory;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -56,8 +61,16 @@ internal sealed class AchievementsFeedSource
 
         var unknownClient = _localizer["Achievement.UnknownClient"];
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. achievements.Where(a => a.ClientActorId.HasValue).Select(a => new PlatformActorId(a.ClientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return achievements
-            .Select(a => (IEventFeedItem)new AchievementFeedItem(a, LocalizeType(a.Type), unknownClient))
+            .Select(a => (IEventFeedItem)new AchievementFeedItem(
+                a, LocalizeType(a.Type), unknownClient,
+                a.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

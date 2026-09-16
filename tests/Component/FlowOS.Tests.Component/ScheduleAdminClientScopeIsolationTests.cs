@@ -64,6 +64,7 @@ public sealed class ScheduleAdminClientScopeIsolationTests
     {
         var services = new ServiceCollection();
         services.AddWithLifetime<IScheduleSlotRepository>(repositoryLifetime, () => SlotRepository(probe));
+        services.AddSingleton(Substitute.For<IStudioInstructorRepository>());
 
         services.AddScoped<GetTenantSlotsInWindowQueryHandler>();
         provider = services.BuildServiceProvider();

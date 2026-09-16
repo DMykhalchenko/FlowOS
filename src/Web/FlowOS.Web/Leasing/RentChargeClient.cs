@@ -6,6 +6,7 @@ using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -69,7 +70,18 @@ public sealed class RentChargeClient : IRentChargeClient
             resolved[actorId] = name ?? string.Empty;
         }
 
-        return rows.Select(r => ToDto(r, resolved.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty)).ToList();
+        // #5698 — the same Practitioner-only set as the name resolve above; a Studio payer has no face.
+        var faces = await scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>()
+            .GetManyAsync(
+                [.. rows.Where(r => r.Payer.Kind == RentPayerKind.Practitioner).Select(r => new PlatformActorId(r.Payer.Id)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Select(r => ToDto(
+                r, resolved.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty,
+                faces.GetValueOrDefault(r.Payer.Id)))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -116,7 +128,7 @@ public sealed class RentChargeClient : IRentChargeClient
         return ToDto(charge, payerName: string.Empty, landlordName: string.Empty);
     }
 
-    private static RentChargeDto ToDto(RentCharge charge, string? payerName, string? landlordName) => new(
+    private static RentChargeDto ToDto(RentCharge charge, string? payerName, string? landlordName, string? payerFaceRef = null) => new(
         charge.Id.Value,
         charge.TenantId.Value,
         landlordName ?? string.Empty,
@@ -130,7 +142,8 @@ public sealed class RentChargeClient : IRentChargeClient
         charge.SettledAt,
         charge.WaivedAt,
         charge.CancelledAt,
-        charge.TerminalReasonCode);
+        charge.TerminalReasonCode,
+        payerFaceRef);
 }
 
 // The Web-layer read/write shape of a RentCharge. PayerDisplayName/LandlordName are populated by
@@ -150,4 +163,8 @@ public sealed record RentChargeDto(
     DateTimeOffset? SettledAt,
     DateTimeOffset? WaivedAt,
     DateTimeOffset? CancelledAt,
-    string? TerminalReasonCode);
+    string? TerminalReasonCode,
+    // #5698 — the payer's face, resolved only for a Practitioner payer (PayerId is their platform actor
+    // directly for that kind; a Studio payer is a tenant and has none). Populated only by
+    // GetForLandlordAsync, the read PaymentsFeedSource actually renders.
+    string? PayerFaceRef = null);

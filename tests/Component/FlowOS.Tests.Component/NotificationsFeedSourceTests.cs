@@ -118,13 +118,39 @@ public sealed class NotificationsFeedSourceTests
     public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, From, To, CancellationToken.None));
 
-    private static TenantNotificationView View(string recipientRef, string? displayName, string status) =>
-        new(Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "telegram.booking.confirmed",
-            recipientRef, displayName, status, DateTimeOffset.UtcNow.AddDays(-1));
+    // #5698 — a face present/absent pair: the row's subject is WHO the notification was for.
+    [Fact]
+    public async Task GetAsync_ARecipientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var view = View("actor:x", "Ruslan T.", "Requested", recipientActorId: actorId);
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/ruslan.jpg" }, view);
 
-    private static NotificationsFeedSource Source(params TenantNotificationView[] views) =>
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Equal("media/ruslan.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnresolvableRecipient_HasNoFace()
+    {
+        var view = View("client:1", "Daria Koval", "Requested", recipientActorId: null);
+
+        var item = Assert.Single(await Source(view).GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static TenantNotificationView View(string recipientRef, string? displayName, string status, Guid? recipientActorId = null) =>
+        new(Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "telegram.booking.confirmed",
+            recipientRef, displayName, status, DateTimeOffset.UtcNow.AddDays(-1), recipientActorId);
+
+    private static NotificationsFeedSource Source(params TenantNotificationView[] views) => Source(faces: null, views);
+
+    private static NotificationsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantNotificationView[] views) =>
         new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<SharedResource>(),
-            new NotificationLabelResolver(Localizer<SharedResource>(), Localizer<AdminResource>()));
+            new NotificationLabelResolver(Localizer<SharedResource>(), Localizer<AdminResource>()),
+            new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<T> Localizer<T>()
     {

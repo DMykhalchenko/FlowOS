@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
@@ -36,11 +37,13 @@ internal sealed class TrustReflectionFeedSource
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventDetailClient _events;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public TrustReflectionFeedSource(IServiceScopeFactory scopeFactory, IEventDetailClient events)
+    public TrustReflectionFeedSource(IServiceScopeFactory scopeFactory, IEventDetailClient events, IPersonAvatarClient personAvatar)
     {
         _scopeFactory = scopeFactory;
         _events = events;
+        _personAvatar = personAvatar;
     }
 
     // A closing-form door to render: an occurrence the person may still settle, whether they hold a part
@@ -76,7 +79,7 @@ internal sealed class TrustReflectionFeedSource
                     doors.Add(door);
         }
 
-        var items = new List<IEventFeedItem>();
+        var recaps = new List<(ClosingDoor Door, EventDetailViewModel? Recap)>();
         foreach (var door in doors)
         {
             // The act was sealed inside the caller's window or it does not belong on this axis. The 48h
@@ -86,16 +89,29 @@ internal sealed class TrustReflectionFeedSource
             if (door.SealedAt < from || door.SealedAt >= to)
                 continue;
 
-            var recap = await _events.GetAsync(door.SlotId, CancellationToken.None).ConfigureAwait(false);
-            items.Add(new TrustReflectionFeedItem(
-                door.OccurrenceId,
-                door.SlotId,
-                recap?.Title ?? door.Discipline ?? string.Empty,
-                recap?.StudioName ?? string.Empty,
-                door.SealedAt));
+            recaps.Add((door, await _events.GetAsync(door.SlotId, CancellationToken.None).ConfigureAwait(false)));
         }
 
-        return items;
+        // #5698 — the instructor's face: batched over every recap resolved above, not one round-trip per
+        // row (#2681's rule).
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. recaps
+                    .Where(r => r.Recap?.InstructorActorId is not null)
+                    .Select(r => new PlatformActorId(r.Recap!.InstructorActorId!.Value))
+                    .Distinct()],
+                CancellationToken.None)
+            .ConfigureAwait(false);
+
+        return recaps
+            .Select(r => (IEventFeedItem)new TrustReflectionFeedItem(
+                r.Door.OccurrenceId,
+                r.Door.SlotId,
+                r.Recap?.Title ?? r.Door.Discipline ?? string.Empty,
+                r.Recap?.StudioName ?? string.Empty,
+                r.Door.SealedAt,
+                r.Recap?.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
+            .ToList();
     }
 
     // #3164 — the person's confirmed bookings whose class has sealed within the window and holds no part

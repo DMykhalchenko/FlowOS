@@ -75,9 +75,14 @@ internal sealed class PaymentsFeedSource
         var credits = await _payments
             .GetOverSettledAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
 
+        // #5698 — Payment/Debt/Credit deliberately stay face-less: each row's subject is the settlement
+        // RECORD (a status, an amount owed, an over-settlement), not necessarily one identifiable payer —
+        // PaymentFeedItem's own view doesn't even carry a client id (see ToDto below). RentChargeFeedItem is
+        // the one payment-family row whose eyebrow names an entity (the payer), and its face rides in on the
+        // DTO already (RentChargeDto.PayerFaceRef, resolved by RentChargeClient.GetForLandlordAsync).
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
-            .Concat(rentCharges.Select(r => (IEventFeedItem)new RentChargeFeedItem(r)))
+            .Concat(rentCharges.Select(r => (IEventFeedItem)new RentChargeFeedItem(r, r.PayerFaceRef)))
             .Concat(credits.Select(c => (IEventFeedItem)new CreditFeedItem(c)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
