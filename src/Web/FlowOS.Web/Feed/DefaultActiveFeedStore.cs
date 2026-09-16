@@ -597,7 +597,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         CapacityTotal: tracked.CapacityTotal,
         CapacityBooked: tracked.CapacityBooked,
         InstructorPhotoUrl: tracked.InstructorPhotoUrl,
-        StudioPhotoUrl: tracked.StudioPhotoUrl,
         Location: tracked.Location,
         BookingId: bookingId,
         DisciplineElement: tracked.AccentElement);

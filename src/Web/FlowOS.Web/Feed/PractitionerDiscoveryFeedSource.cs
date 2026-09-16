@@ -288,7 +288,6 @@ public sealed record PractitionerFeedItemDto(
     // for a discipline past position 10 on a grandfathered profile. The actual bug is in
     // PractitionerDetail.razor's `.prd-hero-ctx`, which has no such guard.
     string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : string.Join(" · ", Disciplines);
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string? IEventFeedItem.Location => City;
     int IEventFeedItem.CapacityTotal => HasUpcoming ? Classes[0].CapacityTotal : 0;
     int? IEventFeedItem.CapacityBooked => HasUpcoming ? Classes[0].CapacityBooked : null;

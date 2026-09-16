@@ -23,7 +23,6 @@ public sealed record BookingFeedItem(TenantBookingView Booking, string ContextLi
     DateTimeOffset IEventFeedItem.EndUtc => Booking.ClassStartUtc ?? Booking.RequestedAtUtc;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context = WHO is booked and where the booking stands.
     string IEventFeedItem.StudioName => ContextLine;

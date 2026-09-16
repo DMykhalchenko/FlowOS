@@ -8,12 +8,19 @@ public interface IEventFeedItem : IFeedItem
     DateTimeOffset EndUtc { get; }
     string? InstructorName { get; }
     string? InstructorPhotoUrl { get; }
-    string? StudioPhotoUrl { get; }
     string StudioName { get; }
     string? Location { get; }
     int CapacityTotal { get; }
     int? CapacityBooked { get; }
     Guid? BookingId { get; }
+
+    // There is deliberately NO StudioPhotoUrl here (#5699). This contract is FlowCard's row-law, and
+    // FlowCard is person-focus by construction (canon §6 — the accent is a circle, the face is the
+    // instructor's); it read InstructorPhotoUrl alone while 25 implementers carried a `StudioPhotoUrl
+    // => null` line asserting an affordance nothing had. The row whose subject IS a studio is
+    // ProfileEventRow with `Focus="Studio"` (its spec's API table), a different component fed by
+    // ProfileEventItemDto — which keeps its own StudioPhotoUrl, now populated from Tenant.LogoRef.
+    // A studio face belongs on the projection that has a studio-focus reader, not on this interface.
 
     // #3110 / canon §6c — the completed mark a PAST row carries, scoped to what the row is to the viewer.
     // Both default to "nothing to say" so the ~13 non-event implementers and every future/present row keep

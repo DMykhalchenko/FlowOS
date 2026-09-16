@@ -31,7 +31,6 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     DateTimeOffset IEventFeedItem.EndUtc => Debt.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => DebtStateFormatter.Localize(IsPartiallySettled);
 
     // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.

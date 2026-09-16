@@ -204,7 +204,6 @@ public sealed class DefaultActiveFeedStoreMergeTests
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
         string? IEventFeedItem.InstructorName => Instructor;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
         int? IEventFeedItem.CapacityBooked => null;
     }

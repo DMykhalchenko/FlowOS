@@ -29,7 +29,6 @@ public sealed record NewStudentFeedItem(
     DateTimeOffset IEventFeedItem.EndUtc => EstablishedAt;
     string? IEventFeedItem.InstructorName => DisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => AvatarRef;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => PrimaryDiscipline ?? string.Empty;
     string? IEventFeedItem.Location => null;
     int IEventFeedItem.CapacityTotal => 0;

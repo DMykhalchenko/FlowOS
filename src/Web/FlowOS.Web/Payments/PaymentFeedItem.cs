@@ -21,7 +21,6 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     DateTimeOffset IEventFeedItem.EndUtc => Payment.CompletedAt ?? Payment.FailedAt ?? Payment.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     string? IEventFeedItem.Location => Money.FromKopecks(Payment.AmountKopecks).ToDisplay();
 

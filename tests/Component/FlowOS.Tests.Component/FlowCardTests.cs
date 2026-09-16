@@ -750,7 +750,6 @@ public sealed class FlowCardTests : FlowOSTestContext
         DateTimeOffset IEventFeedItem.EndUtc => DateTimeOffset.UnixEpoch;
         string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string IEventFeedItem.StudioName => "Merch";
         string? IEventFeedItem.Location => "₴300 · 5 in stock";
         int IEventFeedItem.CapacityTotal => 0;
@@ -786,7 +785,6 @@ public sealed class FlowCardTests : FlowOSTestContext
         DateTimeOffset IEventFeedItem.EndUtc => EndUtcValue;
         string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string IEventFeedItem.StudioName => StudioNameValue;
         string? IEventFeedItem.Location => null;
         int IEventFeedItem.CapacityTotal => 0;
@@ -812,7 +810,6 @@ public sealed class FlowCardTests : FlowOSTestContext
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
         string? IEventFeedItem.InstructorName => InstructorNameValue;
         string? IEventFeedItem.InstructorPhotoUrl => InstructorPhotoRef;
-        string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
         ViewerAttendanceMark IEventFeedItem.ViewerPastMark => ViewerMark;
         int? IEventFeedItem.RunAttendedCount => RunCount;

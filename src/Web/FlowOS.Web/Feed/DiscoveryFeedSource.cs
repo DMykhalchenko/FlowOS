@@ -176,7 +176,6 @@ public sealed record DiscoverySlotFeedItemDto(
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
     // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
     string? IEventFeedItem.InstructorPhotoUrl => InstructorAvatarRef;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string? IEventFeedItem.Location => Place;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

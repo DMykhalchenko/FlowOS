@@ -29,7 +29,6 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IE
     bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The context line is the STATE of the class — draft, open, cancelled — which is exactly what the
     // studio cannot see anywhere else.

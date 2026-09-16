@@ -39,7 +39,6 @@ public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc
 
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The ctx eyebrow is the lease's STATE, not an entity — the title already names the grantee, and what
     // the studio scans this cell for is which offers are still unanswered.

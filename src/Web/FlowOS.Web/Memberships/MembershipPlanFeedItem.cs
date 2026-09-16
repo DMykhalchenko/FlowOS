@@ -33,7 +33,6 @@ public sealed record MembershipPlanFeedItem(MembershipPlanDto Plan, string Statu
 
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // Context = the sale status (blank when on sale — an active plan needs no label); detail = what the
     // plan actually offers, mirroring how ProductFeedItem reads "price · availability".

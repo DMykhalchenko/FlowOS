@@ -23,7 +23,6 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLab
     bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => null;
 

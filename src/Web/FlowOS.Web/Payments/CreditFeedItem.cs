@@ -29,7 +29,6 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     DateTimeOffset IEventFeedItem.EndUtc => Credit.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
     string IEventFeedItem.StudioName => CreditStateFormatter.Localize();
 
     // #4046 / DEC-081 — StudioName carries the credit's STATE word («переплата»), not a name, the same

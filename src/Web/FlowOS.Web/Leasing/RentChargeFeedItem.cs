@@ -22,7 +22,6 @@ public sealed record RentChargeFeedItem(RentChargeDto Charge) : IEventFeedItem
     DateTimeOffset IEventFeedItem.EndUtc => Charge.RecordedAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The row's context eyebrow names the PAYER — an entity name, unlike DebtFeedItem's status word — so
     // the landlord sees whose rent this is at a glance.

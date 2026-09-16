@@ -34,7 +34,6 @@ public sealed record ProductFeedItem(ProductDto Product, string AvailabilityLabe
 
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl => null;
 
     // The retired row read: category (context) · name (title) · price + stock/availability (detail).
     string IEventFeedItem.StudioName => Product.Category;

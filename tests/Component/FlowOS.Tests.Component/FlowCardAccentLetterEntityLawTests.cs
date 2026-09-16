@@ -136,7 +136,6 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
         public DateTimeOffset EndUtc => DateTimeOffset.UtcNow.AddHours(3);
         public string? InstructorName => null;
         public string? InstructorPhotoUrl => null;
-        public string? StudioPhotoUrl => null;
         public string StudioName => "Синтез";
         public string? Location => "Головний зал";
         public int CapacityTotal => 0;
