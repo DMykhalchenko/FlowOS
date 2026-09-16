@@ -48,10 +48,44 @@ public sealed class NotificationLabelResolverTests
     {
         var resolver = new NotificationLabelResolver(new FakeSharedLocalizer(), new FakeAdminLocalizer());
 
-        var withoutParams = resolver.Label("booking.confirmed");
-        var withParams = resolver.Label("booking.confirmed", new Dictionary<string, string> { ["Name"] = "Olena" });
+        var withoutParams = resolver.Label("collaboration.invited");
+        var withParams = resolver.Label("collaboration.invited", new Dictionary<string, string> { ["Name"] = "Olena" });
 
         Assert.Equal(withoutParams, withParams);
+    }
+
+    // #5729 — BookingConfirmedNotificationHandler has carried ClassName/When since #5599; this resolver
+    // never listed the key, so the in-app card stayed the static "Бронювання підтверджено" and the
+    // class/time it already had went unread (the same failure class #5502's header describes).
+    [Fact]
+    public void Label_BookingConfirmed_ParametersPresent_NamesTheClassAndTime()
+    {
+        var resolver = new NotificationLabelResolver(new FakeSharedLocalizer(), new FakeAdminLocalizer());
+
+        var label = resolver.Label(
+            "booking.confirmed",
+            new Dictionary<string, string> { ["ClassName"] = "Yoga", ["When"] = "1 жовтня, 19:00" });
+
+        Assert.Equal("Yoga · 1 жовтня, 19:00", label);
+    }
+
+    [Fact]
+    public void Label_BookingConfirmed_MissingRequiredParameter_DegradesToTheGenericLabel()
+    {
+        var resolver = new NotificationLabelResolver(new FakeSharedLocalizer(), new FakeAdminLocalizer());
+
+        var label = resolver.Label("booking.confirmed", new Dictionary<string, string> { ["ClassName"] = "Yoga" });
+
+        Assert.Equal("Booking confirmed", label);
+        Assert.DoesNotContain('{', label);
+    }
+
+    [Fact]
+    public void Label_BookingConfirmed_NoParameters_DegradesToTheGenericLabel()
+    {
+        var resolver = new NotificationLabelResolver(new FakeSharedLocalizer(), new FakeAdminLocalizer());
+
+        Assert.Equal("Booking confirmed", resolver.Label("booking.confirmed"));
     }
 
     // The one caller (FeedbackSubmissionNotificationHandler) that writes "—" for an unknown sender rather
@@ -97,6 +131,7 @@ public sealed class NotificationLabelResolverTests
             ["Notifications.Type.FeedbackSubmissionCaptured"] = "Someone sent feedback through the public form",
             ["Notifications.Type.FeedbackSubmissionCaptured.Templated"] = "{Name} sent feedback through the public form",
             ["Notifications.Type.BookingConfirmed"] = "Booking confirmed",
+            ["Notifications.Type.BookingConfirmed.Templated"] = "{ClassName} · {When}",
         };
 
         public LocalizedString this[string name] =>

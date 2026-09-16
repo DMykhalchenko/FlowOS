@@ -89,7 +89,12 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // BookingHostNotifiedNotificationHandler already relies on.
         var slot = await _slots.FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
             .ConfigureAwait(false);
-        var sharedParameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = "/me/feed" };
+        // #5729 — the slot is already resolved above for ClassName/When/Where, so the exact event page
+        // is reachable directly (no CorrelationKey resolution needed, unlike #2907's note on
+        // NotificationTarget.cs). A slot deleted since booking degrades to the feed, same as the
+        // parameter-free static text the fields below fall back to.
+        var target = slot is not null ? $"/me/event/{slot.Id.Value}" : "/me/feed";
+        var sharedParameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = target };
         if (!string.IsNullOrWhiteSpace(slot?.Title))
             sharedParameters["ClassName"] = slot.Title;
         // #5599 — the studio's own local time, not the raw UTC instant: a class stored at 17:00Z reads as

@@ -104,6 +104,10 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         {
             ["booking.host_notified"] = ["Name", "ClassName"],
             ["booking.host_cancelled"] = ["Name", "ClassName"],
+            // #5729 — BookingConfirmedNotificationHandler has carried ClassName/When since #5599, but this
+            // resolver never listed the key, so the in-app card fell straight through to the static
+            // "Бронювання підтверджено" label and the class/time it already had went unread.
+            ["booking.confirmed"] = ["ClassName", "When"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 
