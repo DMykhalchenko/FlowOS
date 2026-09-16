@@ -121,14 +121,18 @@
    field" for a value that is a derived default in the common case. Carries ".flow-field" (app.css)
    only so it participates in FlowFieldRow's own two-up divider rule, which only recognises
    ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and its value ran
-   into Ціна's label on the same line (live-verified 2026-09-14). Vertically centred against that same
-   padding-top rather than stacked under a floating label, so the row's rhythm still lines up with Ціна. */
+   into Ціна's label on the same line (live-verified 2026-09-14).
+   #5741 — padding-top raised 18px → 24px to match `.lf-label`'s own resting `top: 24px` (FlowLineField.
+   razor.css): at 18px this line's baseline sat ~6-8px above Ціна's empty-state label, so at 390px the
+   two halves read as two different rows sharing a hairline rather than one row — worse than usual
+   because Ціна's unfilled label is its LARGEST state (15px, unfocused), so the mismatch was most
+   visible on a brand-new form, exactly where #5741 was found. */
 .cs-capacity {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px;
-    padding-top: 18px;
+    padding-top: 24px;
 }
 
 .cs-capacity-label {
@@ -159,4 +163,20 @@
 .cs-capacity-input:focus {
     outline: none;
     border-bottom-color: var(--take);
+}
+
+/* #5741 — Ціна's RESTING label only, scoped to the row that pairs it with Місткість. A first attempt
+   wrapped <FlowLineField> in a page-local ".cs-price" div to hang this override on — that SILENTLY
+   broke FlowFieldRow's own two-up split: `.flow-field-two ::deep .lf:last-child` (FlowFieldRow.razor.css)
+   matched the INNER `.lf` (still genuinely last-child of its own parent), not the new wrapper, so the
+   wrapper — the actual flex item of `.flow-field-two` — got no `flex:1` and the row fell back to
+   content-based sizing: measured live at 132px/218px instead of an even ~175/175 split. `:has()` needs
+   no new element, so the DOM FlowFieldRow depends on stays exactly as that component expects.
+   FlowLineField.razor.css's base `.lf-label` rule is 15px (var(--text-md)); its two floated-state
+   selectors (`:focus ~`, `:not(:placeholder-shown) ~`) are already 11px and MORE specific than this, so
+   a filled or focused Ціна is unaffected — only the empty, unfocused "placeholder" reading shrinks to
+   match Місткість's own 11px label. `:has(.cs-capacity)` scopes the shrink to this one row, so it
+   cannot leak onto any other FlowLineField/FlowFieldRow pairing on this or any other page. */
+::deep .flow-field-two:has(.cs-capacity) .lf-label {
+    font-size: var(--text-xs, 11px);
 }
