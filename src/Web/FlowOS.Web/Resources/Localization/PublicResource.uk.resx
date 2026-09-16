@@ -3934,6 +3934,12 @@
   <data name="Workspace.ExtraDisciplines" xml:space="preserve">
     <value>Дисципліни</value>
   </data>
+  <data name="Workspace.UpcomingEyebrow" xml:space="preserve">
+    <value>Найближче за вашими дисциплінами</value>
+  </data>
+  <data name="Workspace.UpcomingEmpty" xml:space="preserve">
+    <value>Ми в пошуку відповідних подій за обраними дисциплінами.</value>
+  </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти паскеєм</value>
   </data>

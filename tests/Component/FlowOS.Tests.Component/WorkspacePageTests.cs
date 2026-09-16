@@ -79,13 +79,61 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
     }
 
+    [Fact]
+    public void Student_WithUpcomingClasses_RendersOneFlowCardEach_UnderTheEyebrow()
+    {
+        var cut = Render(Student(Slot("Хатха"), Slot("Цигун")));
+
+        var widget = cut.Find("section.ws-up");
+        Assert.Equal(2, widget.QuerySelectorAll(".fc-card--clickable").Length);
+        Assert.Empty(widget.QuerySelectorAll(".ws-up-empty"));
+    }
+
+    [Fact]
+    public void Student_WithNoUpcomingClasses_SaysSoInWords()
+    {
+        var cut = Render(Student());
+
+        var widget = cut.Find("section.ws-up");
+        Assert.Single(widget.QuerySelectorAll(".ws-up-empty"));
+        Assert.Empty(widget.QuerySelectorAll(".fc-card--clickable"));
+    }
+
+    [Fact]
+    public void Student_OpeningAnUpcomingClass_NavigatesToItsEventDetail()
+    {
+        var slot = Slot("Хатха");
+        var cut = Render(Student(slot));
+
+        cut.Find("section.ws-up .fc-card--clickable").Click();
+
+        Assert.EndsWith($"/me/event/{slot.SlotId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void Teacher_RendersNoUpcomingWidget()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var cut = Render(parameters);
+
+        Assert.Empty(cut.FindAll("section.ws-up"));
+    }
+
+    private static DiscoverySlotFeedItemDto Slot(string title) => new(
+        Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+        "Студія", "studio", "Олена", 12, "wood", null);
+
     private static IReadOnlyList<string?> TileHrefs(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
 
-    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
+    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student(
+        params IEventFeedItem[] upcoming)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource(upcoming));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -100,6 +148,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> TeacherOrHost(string role)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        // Returns a class, so an absent widget on this facet is the page's decision, not an empty source.
+        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([Slot("Хатха")]));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -111,6 +161,12 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         return parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<WorkspacePage>();
+    }
+
+    private sealed class FixedUpcomingSource(IReadOnlyList<IEventFeedItem> items) : IWorkspaceUpcomingSource
+    {
+        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(items);
     }
 
     // Mirrors DefaultActiveFeedStore's ring resolution (FeedGroupPolicy.Resolve) without the
