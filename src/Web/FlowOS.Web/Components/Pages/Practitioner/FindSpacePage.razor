@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Platform.Application.Places
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Components
@@ -142,7 +143,15 @@
 
             _ownProfileId = PractitionerProfileId.From(profile.Id);
             var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
-            _results = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+            var spaces = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+
+            // #5744 — a practitioner who also hosts a studio does not see that studio as a space to
+            // collaborate with: the domain refuses the request anyway (Own tenant == Own actor's Host
+            // tenant), but offering a tile that always errors is a dead end, not a safeguard.
+            var ownTenantId = await GetOwnTenantIdAsync();
+            _results = ownTenantId is { } ownTenant
+                ? spaces.Where(s => s.TenantId != ownTenant).ToList()
+                : spaces;
 
             // #5609 — seeds the "sent" state from what is actually on the aggregate rather than
             // in-memory-only page state, so it survives a reload: only THIS practitioner's own, still
@@ -246,7 +255,7 @@
         catch (InvalidOperationException ex)
         {
             // A domain refusal is shown, not swallowed — same rule as PractitionerDetail.InviteAsync.
-            _actionError = ex.Message;
+            _actionError = DomainErrorLocalizer.Localize(ex.Message);
         }
         finally
         {
@@ -280,7 +289,7 @@
         }
         catch (InvalidOperationException ex)
         {
-            _actionError = ex.Message;
+            _actionError = DomainErrorLocalizer.Localize(ex.Message);
         }
         finally
         {
@@ -303,6 +312,17 @@
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // #5744 — reuses CollaborationPartyResolver rather than checking IsInRole here directly: it already
+    // encodes the same rule ProposeAsync/WithdrawAsync rely on (the tenant identity is only real
+    // alongside the Host role), and PermissionCheckGuardTests refuses a direct IsInRole call from any
+    // .razor surface (#2742).
+    private async Task<Guid?> GetOwnTenantIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var user = (await AuthenticationStateTask).User;
+        return CollaborationPartyResolver.From(user).TenantId?.Value;
     }
 
     public void Dispose() => Dock.Exit(_dockToken);

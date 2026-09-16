@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -279,6 +280,53 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.DoesNotContain("Requested", cut.Markup));
     }
 
+    // #5744 — a practitioner who also hosts a studio must not see that studio as a space to
+    // collaborate with: the domain refuses the request anyway, but offering a tile that always errors
+    // is a dead end. Two spaces come back, one of them the viewer's own tenant; only the other renders.
+    [Fact]
+    public void OwnHostedStudio_IsExcludedFromResults()
+    {
+        var actorId = Guid.NewGuid();
+        var ownTenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results =
+            [
+                new SpaceSearchResultDto(ownTenantId, "My Own Studio", "own-studio", ["Yoga"]),
+                new SpaceSearchResultDto(otherTenantId, "Another Studio", "another-studio", ["Yoga"]),
+            ],
+        });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+
+        var cut = RenderPage(actorId, hostOfTenantId: ownTenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        Assert.DoesNotContain("My Own Studio", cut.Markup);
+        Assert.Contains("Another Studio", cut.Markup);
+    }
+
+    // The mirror case: a studio a practitioner hosts does not hide EVERY tile, only its own — and a
+    // practitioner who hosts no studio at all (the ordinary case) is unaffected by the filter.
+    [Fact]
+    public void HostingADifferentStudio_DoesNotExcludeIt()
+    {
+        var actorId = Guid.NewGuid();
+        var ownTenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(otherTenantId, "Another Studio", "another-studio", ["Yoga"])],
+        });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+
+        var cut = RenderPage(actorId, hostOfTenantId: ownTenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Another Studio", cut.Markup));
+    }
+
     // #5609 — item 1: a tile opens the studio's public page, independent of selecting it for the
     // propose/withdraw dock action.
     [Fact]
@@ -392,12 +440,20 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [];
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? actorId = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
+        Guid? actorId = null, Guid? hostOfTenantId = null)
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        List<Claim> claims =
         [
             new Claim(FlowClaimTypes.PlatformActorId, (actorId ?? Guid.NewGuid()).ToString()),
-        ], "test"));
+        ];
+        if (hostOfTenantId is { } tenantId)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
+            claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, tenantId.ToString()));
+        }
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
