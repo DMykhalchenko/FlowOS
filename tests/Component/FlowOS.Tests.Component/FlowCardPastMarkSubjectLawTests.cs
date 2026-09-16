@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using Xunit;
@@ -32,13 +33,6 @@ public sealed class FlowCardPastMarkSubjectLawTests : FlowOSTestContext
     private static readonly IReadOnlyDictionary<string, string> ScheduleKindExceptions =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            // #5700 — the subject IS a class, but the projection cannot say whether it ended:
-            // TenantBookingView carries ClassStartUtc only, so EndUtc is the class START (canon §6c is
-            // explicit that the boundary is the END — a class in progress is not past) and falls back to
-            // the REQUEST time when the slot is gone. Opted out until the view can answer the question,
-            // rather than shipping a mark that fires on a class still running.
-            ["BookingFeedItem"] = "#5700 — no class end time on TenantBookingView",
-            ["WaitlistFeedItem"] = "#5700 — no class end time on WaitlistRowView",
             // The subject is a PRACTITIONER, not a class. Kind.Schedule only because the row sorts by the
             // person's next class; EndUtc is that future instant (or their profile-creation date when they
             // have none), neither of which is an occurrence this row reports on.
@@ -112,6 +106,35 @@ public sealed class FlowCardPastMarkSubjectLawTests : FlowOSTestContext
             DateTimeOffset.UtcNow.AddHours(-3), null, null, null, null));
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    // #5700 — the case the old StartUtc boundary got wrong: a class that started ten minutes ago and has
+    // not yet ended is still the most present thing in the feed, not a past one.
+    [Fact]
+    public void BookingRow_ClassInProgress_CarriesNoPastMark()
+    {
+        var booking = new TenantBookingView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddMinutes(-10), "Confirmed", DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddMinutes(50));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new BookingFeedItem(booking, "Дарія Коваль · Confirmed", "Ранкова Hatha")));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    // #5700 — a booking whose slot was deleted must not render a mark derived from the request time
+    // (always in the past); it says nothing rather than something it cannot know.
+    [Fact]
+    public void BookingRow_DeletedSlot_CarriesNoPastMark_RatherThanOneDerivedFromTheRequestTime()
+    {
+        var booking = new TenantBookingView(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", null,
+            null, "Confirmed", DateTimeOffset.UtcNow.AddDays(-30));
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new BookingFeedItem(booking, "Дарія Коваль · Confirmed", "Class no longer exists")));
 
         Assert.Empty(cut.FindAll(".fc-past-label"));
     }
