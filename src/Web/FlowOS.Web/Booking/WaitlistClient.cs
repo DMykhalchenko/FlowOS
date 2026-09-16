@@ -14,6 +14,8 @@ namespace FlowOS.Web.Booking;
 // resolved. The Booking module owns neither a client's name (CRM) nor a class title (Scheduling), so the
 // three reads are composed here, in the Web layer, rather than joined inside any module (#1904).
 // A row that reads "client:… waits for slot:…" names nothing and is useless to an operator.
+// #5700 — ClassEndUtc mirrors TenantBookingView: the class's actual end, null when the slot could not be
+// resolved rather than derived from ClassStartUtc or the join time. See BookingAdminClient.cs.
 public sealed record WaitlistRowView(
     Guid EntryId,
     Guid ClientId,
@@ -23,7 +25,8 @@ public sealed record WaitlistRowView(
     DateTimeOffset? ClassStartUtc,
     string Status,
     int Position,
-    DateTimeOffset JoinedAtUtc);
+    DateTimeOffset JoinedAtUtc,
+    DateTimeOffset? ClassEndUtc = null);
 
 public interface IWaitlistClient
 {
@@ -113,7 +116,8 @@ public sealed class WaitlistClient : IWaitlistClient
                     namesById.GetValueOrDefault(e.ClientId),
                     slot?.Title,
                     slot?.StartUtc,
-                    e.Status, e.Position, e.JoinedAtUtc);
+                    e.Status, e.Position, e.JoinedAtUtc,
+                    slot?.EndUtc);
             })
             .ToList();
     }

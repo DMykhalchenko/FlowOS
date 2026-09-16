@@ -20,7 +20,15 @@ public sealed record WaitlistFeedItem(WaitlistRowView Entry, string ContextLine,
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
 
     DateTimeOffset IEventFeedItem.StartUtc => Entry.ClassStartUtc ?? Entry.JoinedAtUtc;
-    DateTimeOffset IEventFeedItem.EndUtc => Entry.ClassStartUtc ?? Entry.JoinedAtUtc;
+    // #5700 / canon §6c — the boundary is the class END, not the start, mirroring BookingFeedItem. Falls
+    // back to the start (then the join time) only for sort/display when the slot is gone; the past-mark
+    // itself is gated separately below, never on this fallback.
+    DateTimeOffset IEventFeedItem.EndUtc => Entry.ClassEndUtc ?? Entry.ClassStartUtc ?? Entry.JoinedAtUtc;
+
+    // #5700 — shown only when the slot resolved and we actually KNOW the class ended. A deleted slot
+    // carries no ClassEndUtc, and inventing one from the join time (always in the past) would render
+    // «Відбулося» on a row that cannot answer the question.
+    bool IEventFeedItem.SubjectIsEventInTime => Entry.ClassEndUtc.HasValue;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;

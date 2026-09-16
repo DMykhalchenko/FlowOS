@@ -20,7 +20,15 @@ public sealed record BookingFeedItem(TenantBookingView Booking, string ContextLi
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
 
     DateTimeOffset IEventFeedItem.StartUtc => Booking.ClassStartUtc ?? Booking.RequestedAtUtc;
-    DateTimeOffset IEventFeedItem.EndUtc => Booking.ClassStartUtc ?? Booking.RequestedAtUtc;
+    // #5700 / canon §6c — the boundary is the class END, not the start: a class in progress is still the
+    // most present thing in the feed. Falls back to the start (then the request time) only for sort/display
+    // when the slot is gone; the past-mark itself is gated separately below, never on this fallback.
+    DateTimeOffset IEventFeedItem.EndUtc => Booking.ClassEndUtc ?? Booking.ClassStartUtc ?? Booking.RequestedAtUtc;
+
+    // #5700 — the mark is shown only when we actually KNOW the class ended, i.e. the slot resolved. A
+    // deleted slot carries no ClassEndUtc, and inventing one from the request time (always in the past)
+    // would render «Відбулося» on a row that cannot answer the question — worse than no mark at all.
+    bool IEventFeedItem.SubjectIsEventInTime => Booking.ClassEndUtc.HasValue;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;
