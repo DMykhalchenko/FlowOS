@@ -65,14 +65,26 @@
            word: shrinking the badge's own text loses the tie to which field it confirms for a
            screen-reader user the same way it would have visually, since this is a sibling <span>, not
            part of the FlowLineField's own accessible name. *@
-        @if (PhoneConfirmedWithNumber)
-        {
-            <span class="ctxbadge sec-phone-verified" role="status"
-                  aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
-        }
-        <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
-            @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
-        </button>
+        @* #5714 — badge + toggle share one inner flex wrapper so they stay centred against EACH
+           OTHER whether they land beside the field (line 1) or wrap onto their own line (line 2):
+           the outer row's `align-items: flex-start` is what keeps the pair tracking the field's
+           LABEL rather than centring against its whole (label+input) height, but that same
+           flex-start top-aligns the badge (18px) and the button (44px, touch-target floor) against
+           EACH OTHER when they wrap together with nothing else on their line — measured at a larger
+           text scale, where the field claims the whole first line and the badge+button that used to
+           read as one unit visibly split apart. Grouping them removes the outer alignment from that
+           question entirely: the wrapper is one flex item to the outer row, and centres its own two
+           children regardless of which line it lands on. *@
+        <div class="sec-phone-actions">
+            @if (PhoneConfirmedWithNumber)
+            {
+                <span class="ctxbadge sec-phone-verified" role="status"
+                      aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
+            }
+            <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
+                @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
+            </button>
+        </div>
     </div>
 
     @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
@@ -196,15 +208,19 @@
                            Value="@_email" />
             @* #5600 — same badge-beside-the-label treatment as the phone row above, including the
                aria-label carrying the full sentence; see its comment for the #4774 precedent this
-               follows. *@
-            @if (EmailConfirmedWithAddress)
-            {
-                <span class="ctxbadge sec-email-confirmed" role="status"
-                      aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
-            }
-            <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
-                @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
-            </button>
+               follows. #5714 — badge + toggle grouped into one inner flex wrapper (see the phone
+               row's own comment above for why): keeps the two centred against each other whether
+               they sit beside the field or wrap onto their own line. *@
+            <div class="sec-email-actions">
+                @if (EmailConfirmedWithAddress)
+                {
+                    <span class="ctxbadge sec-email-confirmed" role="status"
+                          aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
+                }
+                <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
+                    @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
+                </button>
+            </div>
         </div>
 
         @* The email's UNCONFIRMED state and the one way to fix it — a fact about the row directly above, same

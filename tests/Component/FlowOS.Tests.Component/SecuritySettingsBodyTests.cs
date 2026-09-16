@@ -341,6 +341,50 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5714 — the badge and the toggle button used to be two independent flex items in
+    // .sec-phone-head/.sec-email-head, so a flex-wrap could split them across two lines (badge
+    // beside the field, button wrapped alone) or, at a large enough text scale, wrap them together
+    // but top-align the short badge against the tall (44px, touch-target floor) button — visibly
+    // splitting the pair apart in height. Grouping them into one .sec-phone-actions/.sec-email-actions
+    // wrapper (its own `display: flex; align-items: center`) makes them one flex item to the outer
+    // row and centres them against EACH OTHER regardless of which line the outer wrap puts them on.
+    [Fact]
+    public void PhoneBadgeAndToggle_ShareOneActionsWrapper_SoTheyStayCentredOnEachOther()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.PhoneNumber = "+380501110000";
+        user.PhoneNumberConfirmed = true;
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient());
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var actions = cut.Find(".sec-phone-head .sec-phone-actions");
+            Assert.Contains("ctxbadge", actions.QuerySelector(".sec-phone-verified")!.GetAttribute("class"));
+            Assert.NotNull(actions.QuerySelector(".sec-phone-toggle"));
+        });
+    }
+
+    [Fact]
+    public void EmailBadgeAndToggle_ShareOneActionsWrapper_SoTheyStayCentredOnEachOther()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.EmailConfirmed = true;
+        WireUp(user, []);
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var actions = cut.Find(".sec-email-head .sec-email-actions");
+            Assert.Contains("ctxbadge", actions.QuerySelector(".sec-email-confirmed")!.GetAttribute("class"));
+            Assert.NotNull(actions.QuerySelector(".sec-email-toggle"));
+        });
+    }
+
     private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
     {
         public bool IsAvailable => true;
