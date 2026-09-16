@@ -14,6 +14,10 @@ namespace FlowOS.Web.Booking;
 // A row of the «Бронювання» cell (#2536): a booking with the client NAMED and the class it is for
 // resolved. Booking owns a ClientId and a SlotId and neither a name nor a class title — CRM and Scheduling
 // do — so the reads are composed in the Web layer (#1904).
+// #5700 — ClassEndUtc is the class's actual end, not derived from ClassStartUtc: canon §6c places the
+// past-mark boundary at the END (a class in progress is still the most present thing in the feed), and a
+// row whose slot was deleted must say so by leaving this null rather than inventing an end from the request
+// time — see BookingFeedItem.SubjectIsEventInTime.
 public sealed record TenantBookingView(
     Guid BookingId,
     Guid ClientId,
@@ -22,7 +26,8 @@ public sealed record TenantBookingView(
     string? ClassTitle,
     DateTimeOffset? ClassStartUtc,
     string Status,
-    DateTimeOffset RequestedAtUtc);
+    DateTimeOffset RequestedAtUtc,
+    DateTimeOffset? ClassEndUtc = null);
 
 public interface IBookingAdminClient
 {
@@ -170,7 +175,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
                     namesById.GetValueOrDefault(b.ClientId),
                     slot?.Title,
                     slot?.StartUtc,
-                    b.Status, b.RequestedAtUtc);
+                    b.Status, b.RequestedAtUtc,
+                    slot?.EndUtc);
             })
             .ToList();
     }
