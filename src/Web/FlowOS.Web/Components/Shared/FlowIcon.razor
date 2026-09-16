@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
 @* Washi icon system — thin mono-line, round caps/joins, stroke: currentColor.
    Optical tiers: sm (≤18 px) minimal · md (19–27 px) moderate detail · lg (≥28 px) full detail.
    viewBox 24×24, 2 px padding, live area 20×20.
@@ -894,7 +895,7 @@ else
 
 
 
-    private string _sw => $"{((_tier == "sm" ? 1.3 : _tier == "md" ? 1.5 : 1.75) * 24.0 / Size):F2}";
+    private string _sw => ((_tier == "sm" ? 1.3 : _tier == "md" ? 1.5 : 1.75) * 24.0 / Size).ToString("F2", CultureInfo.InvariantCulture);
 
     // #4798 — outline weight for the traced role glyphs, in the SOURCE's 2560-unit space (they carry
     // their own transform, so stroke-width is measured before it). An outline traced from a 256px
