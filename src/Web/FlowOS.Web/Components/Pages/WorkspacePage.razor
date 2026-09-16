@@ -8,6 +8,8 @@
 @inject IActiveFeedStore FeedStore
 @inject ActiveFacetRoles FacetRoles
 @inject ActiveFacetState Facets
+@inject IWorkspaceUpcomingSource Upcoming
+@inject NavigationManager Nav
 @implements IDisposable
 
 @* docs/ui/pages/workspace/spec.md — the app-launcher grid. One squircle tile per destination the
@@ -25,6 +27,27 @@
    naming this surface is already lit while the actor stands on it. Workspace.Eyebrow/Workspace.Title
    were removed from PublicResource with it; Workspace.PageTitle stays — that one is the browser tab. *@
 <div class="ws-shell">
+    @* Student-only upcoming widget (spec.md → Upcoming widget, #5605): the top of the field the
+       bottom-anchored grid leaves free, at the grid's own width. Nothing renders until the read
+       returns — the grid is anchored to the bottom, so content arriving above it shifts nothing. *@
+    @if (_upcoming is not null)
+    {
+        <section class="ws-up" aria-label="@Localizer["Workspace.UpcomingEyebrow"]">
+            <p class="ws-up-eb">@Localizer["Workspace.UpcomingEyebrow"]</p>
+            @if (_upcoming.Count == 0)
+            {
+                <p class="ws-up-empty">@Localizer["Workspace.UpcomingEmpty"]</p>
+            }
+            else
+            {
+                @foreach (var item in _upcoming)
+                {
+                    var it = item;
+                    <FlowCard Item="@it" OnOpen="@(() => Nav.NavigateTo($"/me/event/{it.Id}"))" />
+                }
+            }
+        </section>
+    }
     @if (_tiles.Count > 0)
     {
         <div class="ws-grid" role="list">
@@ -49,6 +72,8 @@
     private sealed record Tile(string IconId, string Label, string Href);
 
     private IReadOnlyList<Tile> _tiles = [];
+    // null = not loaded, or not the Student facet — the widget renders nothing.
+    private IReadOnlyList<IEventFeedItem>? _upcoming;
 
     protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
 
@@ -65,6 +90,7 @@
         if (actor is null || !Guid.TryParse(actor, out var actorGuid))
         {
             _tiles = [];
+            _upcoming = null;
             return;
         }
         var actorId = new PlatformActorId(actorGuid);
@@ -92,7 +118,8 @@
         // here would add the extra tile to a Teacher/Host grid too. The question is which facet is
         // ACTIVE right now, not which roles are held — Facets.Active null means unresolved, which
         // reads as the consumer/Student view, same convention EffectiveRolesAsync itself uses.
-        if (Facets.Active is null or AppFacet.Student)
+        var isStudent = Facets.Active is null or AppFacet.Student;
+        if (isStudent)
         {
             tiles.Add(new Tile(
                 "disciplines",
@@ -101,6 +128,7 @@
         }
 
         _tiles = tiles;
+        _upcoming = isStudent ? await Upcoming.GetAsync(actorId, CancellationToken.None) : null;
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

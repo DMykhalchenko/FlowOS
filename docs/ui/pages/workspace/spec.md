@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605) |
 
 ## What this is
 
@@ -90,6 +90,40 @@ is a real, standalone, currently-unsurfaced page, so it is the Student's only ex
 grid is 4 tiles (1 row), not 7. Teacher and Host get nothing added: they were never sparse, and
 inventing filler for them would reproduce the same mistake in the other direction.
 
+## Upcoming widget — Student only (#5605)
+
+Owner-reported on staging 2026-09-13: a Student's workspace is four tiles at the bottom of an
+otherwise empty screen. The field above the grid now carries **what is coming up in the disciplines
+this student chose** — the one question a student opening the app most plausibly has, and one the
+grid cannot answer because every tile is a *door*, not content.
+
+- **Who.** The Student facet only (`Facets.Active is null or Student`, the same test the Дисципліни
+  extra uses). Teacher and Host are not sparse — their grids fill the field — and a
+  discipline-filtered discovery list means nothing for a facet that has no student disciplines.
+- **Where.** The **top** of the content field, above the bottom-anchored grid, at the **grid's own
+  width** (320 / 476 / 648px) so the two blocks share one left edge. This is the space the
+  bottom-anchoring already leaves free (*Layout* below: the per-facet difference moves to the top
+  edge) — the widget occupies exactly that edge and nothing else moves. On a viewport too short for
+  both, the grid's `margin-top: auto` resolves to 0 and the page scrolls top-down: widget, then grid.
+- **What.** An eyebrow (`Workspace.UpcomingEyebrow` — «Найближче за вашими дисциплінами»), then **at
+  most 3** upcoming classes in the next **14 days**, soonest first. The source is the same query
+  Discover-by-slot uses — `GetPublicOpenSlotsQuery` with the student's `DisciplinePreferences` as the
+  HARD filter (page-canon §6c A, #2500), via `DiscoveryFeedSource`.
+- **Row.** `FlowCard` — the live event row (component-canon §6), already used standalone outside the
+  feed drum by `FlowCalendar`. Not `ProfileEventRow`: that row is **static by its own spec** («a
+  record, not a next-move»), and an upcoming class is precisely a next-move. Tapping a row opens
+  `/me/event/{slotId}`, the event detail deep-link.
+- **Empty.** When nothing matches — or the student has chosen **no** disciplines — the eyebrow stays
+  and one quiet line says so: `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
+  дисциплінами.» (owner's wording). The no-disciplines case must **not** reach the query: an empty
+  filter there means *unfiltered* (it backs the followed cells too), which would show every class on
+  the platform under a heading that promises the student's own.
+- **Loading.** Nothing renders until the read returns — the grid is bottom-anchored, so content
+  appearing at the top edge shifts nothing below it.
+- **Error.** Degrades to the empty line and logs; a launcher must not fail because a preview did.
+- **Not added:** a «see all» link (Досліджуй is now person-projected, #2519, so it is not "more of
+  this list"; the tile is one row below), counts, a per-discipline split, and any Teacher/Host variant.
+
 ## Layout
 
 Revised by owner design review 2026-09-08 (#5387), iterated live as an Artifact preview — the same
@@ -154,9 +188,10 @@ computed; where a figure appears it is a rendered measurement at the stated view
 
 ## States
 
-`ready` (grid) only, for this pass. `loading`/`empty`/`error` are open — an "empty" case barely
-exists (Student's 4-tile floor, feed + the Дисципліни extra, is the minimum any facet resolves) but
-is not yet designed.
+The grid: `ready` only. `loading`/`empty`/`error` are open for it — an "empty" grid barely exists
+(Student's 4-tile floor, feed + the Дисципліни extra, is the minimum any facet resolves) but is not
+yet designed. The Student upcoming widget has its own states — `ready` (≤3 rows), `empty` (one line
+of copy, also the `error` fallback), and nothing while loading — see *Upcoming widget*.
 
 ## Discrepancies / backlog
 

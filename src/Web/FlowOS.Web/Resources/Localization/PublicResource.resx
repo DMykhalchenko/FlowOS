@@ -3934,6 +3934,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Workspace.ExtraDisciplines" xml:space="preserve">
     <value>Disciplines</value>
   </data>
+  <data name="Workspace.UpcomingEyebrow" xml:space="preserve">
+    <value>Coming up in your disciplines</value>
+  </data>
+  <data name="Workspace.UpcomingEmpty" xml:space="preserve">
+    <value>We're looking for events that match your chosen disciplines.</value>
+  </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Sign in with a passkey</value>
   </data>
