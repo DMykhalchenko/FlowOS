@@ -124,8 +124,10 @@
     border-radius: 6px;
 }
 
-.isb-connect:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .isb-connect:hover {
+        text-decoration: underline;
+    }
 }
 
 .isb-connect:focus-visible {

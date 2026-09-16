@@ -47,6 +47,7 @@ public sealed class DomainErrorLocalizerTests
         DomainErrorCodes.Subscription.NotFound,
         DomainErrorCodes.Integration.GoogleCalendarEventInvalidRange,
         DomainErrorCodes.Integration.GoogleCalendarRequestFailed,
+        DomainErrorCodes.Integration.GoogleOAuthTokenRequestFailed,
     };
 
     public static IEnumerable<object[]> AllDomainErrorCodeCases() =>
