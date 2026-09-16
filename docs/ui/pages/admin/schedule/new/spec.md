@@ -207,6 +207,20 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    2026-09-14). Validation order changed: Зал is now checked **before** capacity is derived (capacity
    has nothing to derive from without a hall), so the Hall-required check moved ahead of the
    (now-removed) capacity-required check. Server-side commands are unaffected — the Web layer still
+   **#5741 — the row's two halves still had mismatched type scale at 390px.** `.cs-capacity`'s
+   compact line sits at 11-13px throughout; `FlowLineField`'s (Ціна's) RESTING/unfocused label is its
+   largest state (15px, `var(--text-md)`) — the pairing read as a small line beside an oversized
+   placeholder on a brand-new form, which is exactly where staging verification of #5606 found it.
+   Fixed page-locally, no shared component touched: `.cs-capacity`'s `padding-top` raised 18px→24px to
+   match `.lf-label`'s own resting `top: 24px`, and `::deep .flow-field-two:has(.cs-capacity) .lf-label
+   { font-size: var(--text-xs, 11px) }` shrinks only Ціна's resting label — its floated (filled/focused)
+   state was already 11px via a more-specific selector in `FlowLineField.razor.css` and is unaffected.
+   `:has()` matters here because a first attempt wrapped `<FlowLineField>` in a new `.cs-price` div to
+   hang the override on, which silently broke the row's 50/50 flex split: FlowFieldRow's own
+   `.flow-field-two ::deep .lf:last-child` rule matched the INNER `.lf` (still last-child of ITS OWN
+   parent), not the new wrapper, so the wrapper — the actual flex item — got no `flex:1` and the row
+   fell back to content-based sizing (measured live at 132px/218px instead of ~175/175). `:has()` needs
+   no new element, so the two-up DOM shape `FlowFieldRow` depends on is untouched.
    resolves and passes a plain `int capacity`, only how it derives that number changed (per the issue's
    own `Cmd Scope` note: no new command expected).
 4. **"+ Add teacher" folds into the Викладач select itself, on desktop, via `FlowSelect`'s new

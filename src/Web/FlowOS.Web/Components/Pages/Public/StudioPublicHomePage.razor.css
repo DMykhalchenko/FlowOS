@@ -19,6 +19,11 @@
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
+    /* #5742 — at >=48rem .sh-shell becomes a 2-column grid (below); justify-items defaults to
+       stretch there, which was blowing this grid item out to the full column width (412px at
+       1440x900) even though inline-flex already shrink-wraps its content. justify-self is a
+       no-op outside a grid context, so this is safe at every width. */
+    justify-self: start;
     min-height: 44px;
     margin-bottom: -1rem;
     font: 600 0.8rem/1.2 var(--sans);
