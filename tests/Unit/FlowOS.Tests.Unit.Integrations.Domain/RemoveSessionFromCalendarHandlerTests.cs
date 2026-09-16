@@ -36,7 +36,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         var records = new SyncSessionToCalendarHandlerTests.StubRecords();
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter();
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 
@@ -52,7 +52,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter();
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 
@@ -71,7 +71,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter();
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 
@@ -90,7 +90,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter();
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 
@@ -110,7 +110,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter { ShouldFail = true };
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 
@@ -129,7 +129,7 @@ public sealed class RemoveSessionFromCalendarHandlerTests
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new SyncSessionToCalendarHandlerTests.StubAdapter();
         var handler = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new SyncSessionToCalendarHandlerTests.StubEncryption(), SyncSessionToCalendarHandlerTests.BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
 
         await handler.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
 

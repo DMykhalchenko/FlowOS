@@ -42,4 +42,14 @@ public interface IGoogleCalendarAdapter
     /// </summary>
     Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
         string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// #3173 — the live health-probe call: proves the stored token still works against exactly the
+    /// scope (calendar.events) it is actually used for, rather than a broader endpoint (e.g. calendars.get)
+    /// that a calendar.events-only grant cannot reach and would misreport as unhealthy. Cheapest possible
+    /// real request — a single-item events.list — not a dedicated read-only endpoint, because none exists
+    /// within this scope. Throws (never returns a value) on any non-success response, same convention as
+    /// every other method here.
+    /// </summary>
+    Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken);
 }

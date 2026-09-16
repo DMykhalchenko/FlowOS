@@ -26,6 +26,7 @@ public sealed class SyncSessionToCalendarHandler
     private readonly ITenantCalendarSyncRecordRepository _records;
     private readonly IGoogleCalendarAdapter _adapter;
     private readonly ICredentialEncryptionService _encryption;
+    private readonly GoogleCalendarTokenRefreshCoordinator _tokenRefresh;
     private readonly ILogger<SyncSessionToCalendarHandler> _logger;
 
     public SyncSessionToCalendarHandler(
@@ -34,6 +35,7 @@ public sealed class SyncSessionToCalendarHandler
         ITenantCalendarSyncRecordRepository records,
         IGoogleCalendarAdapter adapter,
         ICredentialEncryptionService encryption,
+        GoogleCalendarTokenRefreshCoordinator tokenRefresh,
         ILogger<SyncSessionToCalendarHandler> logger)
     {
         _integrations = integrations;
@@ -41,6 +43,7 @@ public sealed class SyncSessionToCalendarHandler
         _records = records;
         _adapter = adapter;
         _encryption = encryption;
+        _tokenRefresh = tokenRefresh;
         _logger = logger;
     }
 
@@ -86,7 +89,10 @@ public sealed class SyncSessionToCalendarHandler
         {
             var accessToken = _encryption.Decrypt(account.AccessTokenRef, command.TenantId);
             var payload = new GoogleCalendarEventPayload(command.Title, command.StartUtc, command.EndUtc, command.Location, publicDescription: null);
-            var googleEventId = await _adapter.InsertEventAsync(accessToken, CalendarId, payload, cancellationToken).ConfigureAwait(false);
+            var googleEventId = await _tokenRefresh.ExecuteWithRefreshAsync(
+                account, command.TenantId, accessToken, now,
+                token => _adapter.InsertEventAsync(token, CalendarId, payload, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
 
             record.MarkSynced(googleEventId, now);
         }

@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.Modules.Integrations.Application.Queries;
+using FlowOS.Web.Admin;
+using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Localization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #3173 — IntegrationsSettingsBody rides the flat/line canon (component-canon §1.3/§2/§4a), the twin of
+// MessengerSettingsBody/TelegramSettingsBody. Same test shape as MessengerSettingsBodyTests: a fake
+// client, a query-string round-trip round for the connect result, one Connect-vs-Revoke action per row.
+public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
+{
+    private static TenantIntegrationAdminItem GoogleCalendarSync(
+        string status = "Inactive", bool canConnect = true, bool canRevoke = false, bool isCapabilityEnabled = true)
+        => new("Google", "CalendarSync", status, null, null, isCapabilityEnabled, canRevoke, canRevoke, canConnect);
+
+    private static TenantIntegrationAdminItem MetaMessaging(bool canConnect = true, bool canRevoke = false)
+        => new("Meta", "Messaging", "Inactive", null, null, true, canRevoke, canRevoke, canConnect);
+
+    [Fact]
+    public void NotConnectedGoogleCalendarSync_RendersConnectLink()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleCalendarSync()]));
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = Assert.Single(cut.FindAll("a.isb-connect"));
+            Assert.Equal("/connect/integrations/google-calendar/start", link.GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void ConnectedGoogleCalendarSync_ShowsRevoke_NoConnectLink()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleCalendarSync(status: "Active", canConnect: false, canRevoke: true)]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("a.isb-connect"));
+            Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    // CanConnect is domain-general (true for any enabled, not-yet-connected capability) but this slice
+    // only ships a Google/CalendarSync endpoint — a Meta row must show its state with no dead link.
+    [Fact]
+    public void CanConnect_ButNoEndpointForThisProvider_RendersNoLink()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([MetaMessaging(canConnect: true)]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".isb-row"));
+            Assert.Empty(cut.FindAll("a.isb-connect"));
+        });
+    }
+
+    [Fact]
+    public void ConnectResult_Connected_ShowsSuccessMessage()
+    {
+        var cut = RenderWith(
+            new FakeIntegrationsAdminClient([GoogleCalendarSync(status: "Active", canConnect: false, canRevoke: true)]),
+            navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameter("google", "connected")));
+
+        cut.WaitForAssertion(() =>
+        {
+            var localized = ResolveAdminResourceString(cut, "IntegrationsSettings.ConnectFailed"); // sanity: resource resolves
+            Assert.NotEmpty(localized);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Theory]
+    [InlineData("declined", "IntegrationsSettings.ConnectFailedDeclined")]
+    [InlineData("session", "IntegrationsSettings.ConnectFailedSession")]
+    [InlineData("refused", "IntegrationsSettings.ConnectFailedRefused")]
+    public void ConnectResult_ErrorWithReason_ShowsReasonSpecificMessage(string reason, string expectedResourceKey)
+    {
+        var cut = RenderWith(
+            new FakeIntegrationsAdminClient([GoogleCalendarSync()]),
+            navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameters(
+                new Dictionary<string, object?> { ["google"] = "error", ["reason"] = reason })));
+
+        cut.WaitForAssertion(() =>
+        {
+            var localized = ResolveAdminResourceString(cut, expectedResourceKey);
+            Assert.Contains(localized, cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void ConnectResult_Unconfigured_ShowsUnconfiguredMessage()
+    {
+        var cut = RenderWith(
+            new FakeIntegrationsAdminClient([GoogleCalendarSync()]),
+            navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameter("google", "unconfigured")));
+
+        cut.WaitForAssertion(() =>
+        {
+            var localized = ResolveAdminResourceString(cut, "IntegrationsSettings.ConnectUnconfigured");
+            Assert.Contains(localized, cut.Markup);
+        });
+    }
+
+    private static string ResolveAdminResourceString(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string key)
+    {
+        var localizer = cut.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AdminResource>>();
+        return localizer[key];
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
+        FakeIntegrationsAdminClient client,
+        Action<NavigationManager>? navigateBeforeRender = null)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Owner"),
+            new Claim("tenant_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        Services.AddSingleton<IIntegrationsAdminClient>(client);
+
+        // Navigating (which resolves NavigationManager from Services) must happen AFTER the AddSingleton
+        // call above and BEFORE Render — bUnit locks the service collection against further registration
+        // the moment any service is first resolved (same ordering MessengerSettingsBodyTests documents).
+        navigateBeforeRender?.Invoke(Services.GetRequiredService<NavigationManager>());
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<IntegrationsSettingsBody>());
+    }
+
+    private sealed class FakeIntegrationsAdminClient(IReadOnlyList<TenantIntegrationAdminItem> items) : IIntegrationsAdminClient
+    {
+        public Task<IReadOnlyList<TenantIntegrationAdminItem>> GetStatusAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(items);
+
+        public Task<bool> RevokeAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string provider, string capability, CancellationToken cancellationToken)
+            => Task.FromResult(true);
+    }
+}

@@ -34,6 +34,14 @@ public sealed class IntegrationsAdminClient : IIntegrationsAdminClient
     public async Task<IReadOnlyList<TenantIntegrationAdminItem>> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // #3173 — a live probe before the read, not a background job: an admin-settings-tab load is a
+        // cheap, infrequent cadence for one Calendar API call per connected tenant. Never lets a probe
+        // failure hide the read itself (ProbeGoogleIntegrationHealthHandler never throws), so a probe
+        // outage degrades to "as recorded", not to the whole tab failing to load.
+        var probe = scope.ServiceProvider.GetRequiredService<ProbeGoogleIntegrationHealthHandler>();
+        await probe.HandleAsync(new ProbeGoogleIntegrationHealthQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
         var handler = scope.ServiceProvider.GetRequiredService<TenantIntegrationAdminStatusQueryHandler>();
         var status = await handler
             .HandleAsync(new GetTenantIntegrationAdminStatusQuery(tenantId, DateTimeOffset.UtcNow), cancellationToken)

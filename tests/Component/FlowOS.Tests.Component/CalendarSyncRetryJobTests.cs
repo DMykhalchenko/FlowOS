@@ -35,11 +35,28 @@ public sealed class CalendarSyncRetryJobTests
     private static CalendarSyncRetryJob BuildJob(
         StubRecords records, StubIntegrations integrations, StubAccounts accounts, StubAdapter adapter)
     {
+        var tokenRefresh = BuildTokenRefresh(accounts);
         var sync = new SyncSessionToCalendarHandler(
-            integrations, accounts, records, adapter, new StubEncryption(), NullLogger<SyncSessionToCalendarHandler>.Instance);
+            integrations, accounts, records, adapter, new StubEncryption(), tokenRefresh, NullLogger<SyncSessionToCalendarHandler>.Instance);
         var remove = new RemoveSessionFromCalendarHandler(
-            records, accounts, adapter, new StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            records, accounts, adapter, new StubEncryption(), tokenRefresh, NullLogger<RemoveSessionFromCalendarHandler>.Instance);
         return new CalendarSyncRetryJob(records, sync, remove, NullLogger<CalendarSyncRetryJob>.Instance);
+    }
+
+    // #3173 — no scenario in this file throws GoogleCalendarApiException.IsUnauthorized, so the
+    // coordinator's refresh path is never exercised; an OAuth client that throws if actually called
+    // proves that stays true (same helper shape as the Unit.Integrations.Domain test files).
+    private static GoogleCalendarTokenRefreshCoordinator BuildTokenRefresh(IExternalAccountRepository accounts) => new(
+        new NeverCalledOAuthClient(), new StubEncryption(),
+        new RefreshExternalTokenHandler(accounts, new FlowOS.Modules.Integrations.Infrastructure.Logging.InMemoryIntegrationEventLogger(), new StubEncryption()));
+
+    private sealed class NeverCalledOAuthClient : FlowOS.Modules.Integrations.Application.OAuth.IGoogleOAuthClient
+    {
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
+
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
     }
 
     [Fact]
@@ -260,6 +277,8 @@ public sealed class CalendarSyncRetryJobTests
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
+
+        public Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService

@@ -40,6 +40,22 @@ public sealed class GoogleCalendarSyncHandlersTests
             tenantId, ExternalProvider.Google, ExternalCapability.CalendarSync,
             "ext-ref", "enc:access-token", "enc:refresh-token", Now.AddHours(1), Guid.NewGuid(), Now);
 
+    // #3173 — no scenario in this file throws GoogleCalendarApiException.IsUnauthorized, so the
+    // coordinator's refresh path is never exercised; an OAuth client that throws if actually called
+    // proves that stays true (same helper shape as the Unit.Integrations.Domain test files).
+    private static GoogleCalendarTokenRefreshCoordinator BuildTokenRefresh(IExternalAccountRepository accounts) => new(
+        new NeverCalledOAuthClient(), new StubEncryption(),
+        new RefreshExternalTokenHandler(accounts, new FlowOS.Modules.Integrations.Infrastructure.Logging.InMemoryIntegrationEventLogger(), new StubEncryption()));
+
+    private sealed class NeverCalledOAuthClient : FlowOS.Modules.Integrations.Application.OAuth.IGoogleOAuthClient
+    {
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
+
+        public Task<FlowOS.Modules.Integrations.Application.OAuth.GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("not expected to be called in this test");
+    }
+
     [Fact]
     public async Task ScheduleCreated_WithActiveCalendarSync_InsertsAGoogleEvent_AndCreatesASyncedRecord()
     {
@@ -49,7 +65,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         var accounts = new StubAccounts { Items = { ConnectedAccount(tenantId) } };
         var records = new StubRecords();
         var adapter = new StubAdapter();
-        var sync = new SyncSessionToCalendarHandler(integrations, accounts, records, adapter, new StubEncryption(), NullLogger<SyncSessionToCalendarHandler>.Instance);
+        var sync = new SyncSessionToCalendarHandler(integrations, accounts, records, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<SyncSessionToCalendarHandler>.Instance);
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
@@ -70,9 +86,10 @@ public sealed class GoogleCalendarSyncHandlersTests
     public async Task ScheduleCreated_WithNoCalendarIntegration_DoesNothing_AndDoesNotThrow()
     {
         var tenantId = TenantId.New();
+        var emptyAccounts = new StubAccounts();
         var sync = new SyncSessionToCalendarHandler(
-            new StubIntegrations(), new StubAccounts(), new StubRecords(), new StubAdapter(), new StubEncryption(),
-            NullLogger<SyncSessionToCalendarHandler>.Instance);
+            new StubIntegrations(), emptyAccounts, new StubRecords(), new StubAdapter(), new StubEncryption(),
+            BuildTokenRefresh(emptyAccounts), NullLogger<SyncSessionToCalendarHandler>.Instance);
         var handler = new ScheduleCreatedGoogleCalendarSyncHandler(sync);
 
         var scheduleCreated = new ScheduleCreated(
@@ -92,7 +109,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         record.MarkSynced("google-event-1", Now.AddMinutes(1));
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new StubAdapter();
-        var remove = new RemoveSessionFromCalendarHandler(records, accounts, adapter, new StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+        var remove = new RemoveSessionFromCalendarHandler(records, accounts, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
         var handler = new ClassCancelledGoogleCalendarSyncHandler(remove);
 
         var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(sessionId), Now, "host_cancelled", true);
@@ -107,8 +124,9 @@ public sealed class GoogleCalendarSyncHandlersTests
     public async Task ClassCancelled_WithNoSyncRecord_DoesNothing_AndDoesNotThrow()
     {
         var tenantId = TenantId.New();
+        var noAccounts = new StubAccounts();
         var remove = new RemoveSessionFromCalendarHandler(
-            new StubRecords(), new StubAccounts(), new StubAdapter(), new StubEncryption(), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+            new StubRecords(), noAccounts, new StubAdapter(), new StubEncryption(), BuildTokenRefresh(noAccounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
         var handler = new ClassCancelledGoogleCalendarSyncHandler(remove);
 
         var classCancelled = new ClassCancelled(tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, "host_cancelled", true);
@@ -129,7 +147,7 @@ public sealed class GoogleCalendarSyncHandlersTests
         record.MarkSynced("google-event-1", Now.AddMinutes(1));
         await records.AddAsync(record, CancellationToken.None);
         var adapter = new StubAdapter();
-        var update = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+        var update = new UpdateSessionCalendarEventHandler(records, accounts, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
         var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
 
         var scheduleUpdated = new ScheduleUpdated(
@@ -148,8 +166,9 @@ public sealed class GoogleCalendarSyncHandlersTests
     public async Task ScheduleUpdated_WithNoSyncRecord_DoesNothing_AndDoesNotThrow()
     {
         var tenantId = TenantId.New();
+        var updateAccounts = new StubAccounts();
         var update = new UpdateSessionCalendarEventHandler(
-            new StubRecords(), new StubAccounts(), new StubAdapter(), new StubEncryption(), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
+            new StubRecords(), updateAccounts, new StubAdapter(), new StubEncryption(), BuildTokenRefresh(updateAccounts), NullLogger<UpdateSessionCalendarEventHandler>.Instance);
         var handler = new ScheduleUpdatedGoogleCalendarSyncHandler(update);
 
         var scheduleUpdated = new ScheduleUpdated(
@@ -256,6 +275,8 @@ public sealed class GoogleCalendarSyncHandlersTests
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
+
+        public Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class StubEncryption : ICredentialEncryptionService

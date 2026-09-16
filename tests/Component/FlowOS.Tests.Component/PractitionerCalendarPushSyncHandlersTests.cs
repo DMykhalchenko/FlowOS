@@ -491,6 +491,8 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
             DeletedEventIds.Add(eventId);
             return Task.CompletedTask;
         }
+
+        public Task PingAsync(string accessToken, string calendarId, CancellationToken ct) => throw new NotSupportedException();
     }
 
 

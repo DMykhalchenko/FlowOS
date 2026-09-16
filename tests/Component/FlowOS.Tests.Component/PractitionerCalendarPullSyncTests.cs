@@ -957,6 +957,7 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task UpdateEventAsync(string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken ct, bool tagAsFlowOsOwned = false)
             => throw new NotSupportedException();
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken ct) => throw new NotSupportedException();
+        public Task PingAsync(string accessToken, string calendarId, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)

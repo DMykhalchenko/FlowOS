@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Feeds;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
+using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using Microsoft.EntityFrameworkCore;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
@@ -17,6 +18,7 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<IntegrationEventLog> IntegrationEventLogs => Set<IntegrationEventLog>();
     public DbSet<TenantFeedToken> TenantFeedTokens => Set<TenantFeedToken>();
     public DbSet<TenantCalendarSyncRecord> TenantCalendarSyncRecords => Set<TenantCalendarSyncRecord>();
+    public DbSet<OAuthStateRecord> OAuthStates => Set<OAuthStateRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -167,6 +169,14 @@ public sealed class IntegrationsDbContext : DbContext
 
             b.HasIndex(nameof(TenantCalendarSyncRecord.TenantIntegrationId))
              .HasDatabaseName("ix_tenant_calendar_sync_records_tenant_integration_id");
+        });
+
+        builder.Entity<OAuthStateRecord>(b =>
+        {
+            b.ToTable("oauth_states", "integrations");
+            b.HasKey(e => e.Value);
+            b.Property(e => e.Value).HasColumnName("value").HasMaxLength(64);
+            b.Property(e => e.ExpiresAt).HasColumnName("expires_at");
         });
     }
 }

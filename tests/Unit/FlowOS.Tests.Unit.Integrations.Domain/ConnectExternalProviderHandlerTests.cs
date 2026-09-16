@@ -7,7 +7,6 @@ using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.Errors;
 using FlowOS.Modules.Integrations.Domain.OAuth;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
-using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Integrations.Domain;
@@ -16,6 +15,28 @@ public sealed class ConnectExternalProviderHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
+
+    // #3173 — StubOAuthStateStore (production code) was replaced by the durable
+    // PersistedOAuthStateStore; this handler test only needs a working IOAuthStateStore, not the
+    // persistence detail, so it gets its own minimal in-memory double rather than reaching into
+    // Infrastructure for an EF-backed one. PersistedOAuthStateStore itself is covered by
+    // PersistedOAuthStateStoreTests (Integrations.Infrastructure).
+    private sealed class StubOAuthStateStore : IOAuthStateStore
+    {
+        private readonly Dictionary<string, OAuthState> _states = [];
+
+        public Task StoreAsync(OAuthState state, CancellationToken cancellationToken)
+        {
+            _states[state.Value] = state;
+            return Task.CompletedTask;
+        }
+
+        public Task<OAuthState?> ConsumeAsync(string stateValue, CancellationToken cancellationToken)
+        {
+            _states.Remove(stateValue, out var state);
+            return Task.FromResult(state);
+        }
+    }
 
     private sealed class StubAccountRepository : IExternalAccountRepository
     {
@@ -40,7 +61,7 @@ public sealed class ConnectExternalProviderHandlerTests
 
     private static ConnectExternalProviderHandler BuildHandler(
         StubAccountRepository repo,
-        InMemoryOAuthStateStore stateStore,
+        StubOAuthStateStore stateStore,
         InMemoryIntegrationEventLogger logger)
         => new(repo, stateStore, logger, new NoOpEncryption());
 
@@ -48,7 +69,7 @@ public sealed class ConnectExternalProviderHandlerTests
     public async Task HandleAsync_WithValidState_CreatesConnectedAccount()
     {
         var repo = new StubAccountRepository();
-        var stateStore = new InMemoryOAuthStateStore();
+        var stateStore = new StubOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
         var handler = BuildHandler(repo, stateStore, logger);
 
@@ -73,7 +94,7 @@ public sealed class ConnectExternalProviderHandlerTests
     public async Task HandleAsync_WithInvalidState_ThrowsAndLogsFailure()
     {
         var repo = new StubAccountRepository();
-        var stateStore = new InMemoryOAuthStateStore();
+        var stateStore = new StubOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
         var handler = BuildHandler(repo, stateStore, logger);
 
@@ -93,7 +114,7 @@ public sealed class ConnectExternalProviderHandlerTests
     public async Task HandleAsync_WithExpiredState_ThrowsAndLogsFailure()
     {
         var repo = new StubAccountRepository();
-        var stateStore = new InMemoryOAuthStateStore();
+        var stateStore = new StubOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
         var handler = BuildHandler(repo, stateStore, logger);
 
@@ -116,7 +137,7 @@ public sealed class ConnectExternalProviderHandlerTests
     public async Task HandleAsync_StateIsConsumedAfterUse()
     {
         var repo = new StubAccountRepository();
-        var stateStore = new InMemoryOAuthStateStore();
+        var stateStore = new StubOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
         var handler = BuildHandler(repo, stateStore, logger);
 

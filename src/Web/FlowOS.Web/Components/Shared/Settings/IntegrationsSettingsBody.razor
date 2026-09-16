@@ -1,9 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Integrations category body (#1313, page-canon §5a settings, component-canon §1.3/§2/§4a): per-provider
-   external-integration health + disconnect/revoke on the flat/line canon — tonal-hairline sections +
+   external-integration health + connect/disconnect on the flat/line canon — tonal-hairline sections +
    key/value line-rows, no boxed .flow-panel form cards. The twin of TelegramSettingsBody and
-   PaymentsSettingsBody. Loads/revokes via IIntegrationsAdminClient. View + revoke only — the connect/OAuth
-   flow is a separate follow-up (needs provider app credentials), so no connect field is rendered here. *@
+   PaymentsSettingsBody. Loads/revokes via IIntegrationsAdminClient; connects via a plain full-page link to
+   IntegrationsGoogleConnectEndpoints (#3173) — a Google consent dialog needs a real navigation, not a
+   Blazor circuit call, same reasoning as MessengerSettingsBody's own connect link. Google/CalendarSync is
+   the only row with a connect destination today; every other row still shows CanConnect (domain truth)
+   with no link — Meta is the tracked follow-up, see docs/ui/pages/admin/settings/spec.md §Інтеграції. *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Integrations.Application.Queries
@@ -12,6 +15,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject NavigationManager Nav
 
 @if (_forbidden)
 {
@@ -73,6 +77,15 @@ else
                                             Disabled="@(_busyKey is not null)"
                                             Click="@(_ => RevokeAsync(item))" />
                             }
+                            else if (item.CanConnect && ConnectUrl(item) is { } connectUrl)
+                            {
+                                @* Plain <a>, not a FlowButton click handler — a Google consent dialog
+                                   needs a real full-page navigation, not a Blazor circuit call. *@
+                                <a class="isb-connect" href="@connectUrl">
+                                    <FlowIcon Name="link" Size="14" />
+                                    @Localizer["IntegrationsSettings.Connect"]
+                                </a>
+                            }
                         </div>
                     }
                 </div>
@@ -95,13 +108,70 @@ else
     private static string Key(TenantIntegrationAdminItem item) => $"{item.Provider}:{item.Capability}";
     private bool IsBusy(TenantIntegrationAdminItem item) => _busyKey == Key(item);
 
+    // #3173 — IntegrationsGoogleConnectEndpoints' round-trip outcome. Same idiom as MessengerSettingsBody's
+    // own ConnectResult/ConnectFailureReason (#3970/#5626) — see that component for why a per-reason
+    // message exists rather than one generic failure line.
+    [SupplyParameterFromQuery(Name = "google")]
+    public string? ConnectResult { get; set; }
+
+    [SupplyParameterFromQuery(Name = "reason")]
+    public string? ConnectFailureReason { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
+        ApplyConnectResult();
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
         if (!_forbidden)
             await LoadAsync();
     }
+
+    private void ApplyConnectResult()
+    {
+        switch (ConnectResult)
+        {
+            case "connected":
+                _message = Localizer["IntegrationsSettings.Connected", CapabilityLabel("CalendarSync"), "Google"];
+                _isError = false;
+                break;
+            case "unconfigured":
+                _message = Localizer["IntegrationsSettings.ConnectUnconfigured"];
+                _isError = true;
+                break;
+            case "error":
+                _message = Localizer[ConnectFailedMessageKey(ConnectFailureReason)];
+                _isError = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The strip happens HERE, not where the param is read — MessengerSettingsBody's own doc comment on
+    // its twin of this method explains why: during the prerender pass NavigationManager.NavigateTo THROWS
+    // a NavigationException the framework turns into an HTTP redirect, which would consume and discard
+    // the param before the circuit is ever live. By the first interactive render the message is already
+    // on screen, so replacing the URL here is a history edit and nothing more. Without this the URL would
+    // keep saying `google=connected` for the rest of the session — leave the category and come back, or
+    // reload, and a fresh instance re-announces success over a row that may have since been revoked.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || string.IsNullOrEmpty(ConnectResult))
+            return;
+
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["google"] = null, ["reason"] = null }),
+            forceLoad: false,
+            replace: true);
+    }
+
+    private static string ConnectFailedMessageKey(string? reason) => reason switch
+    {
+        "declined" => "IntegrationsSettings.ConnectFailedDeclined",
+        "session" => "IntegrationsSettings.ConnectFailedSession",
+        "refused" => "IntegrationsSettings.ConnectFailedRefused",
+        _ => "IntegrationsSettings.ConnectFailed",
+    };
 
     private async Task LoadAsync()
     {
@@ -197,6 +267,15 @@ else
             _ => "close",
         };
     }
+
+    // #3173 — the only provider/capability pair with a real connect endpoint today. CanConnect (the
+    // domain field) is deliberately broader than this — it is true for every enabled, not-yet-connected
+    // row, Meta included — so a row whose provider FlowOS cannot yet connect shows its state with no
+    // action, rather than a link to a route that does not exist.
+    private static string? ConnectUrl(TenantIntegrationAdminItem item)
+        => item.Provider == "Google" && item.Capability == "CalendarSync"
+            ? "/connect/integrations/google-calendar/start"
+            : null;
 
     private string CapabilityLabel(string capability) => capability switch
     {
