@@ -20,8 +20,6 @@ public interface IAttendanceAdminClient
 {
     Task<AttendanceAdminResult> GetByBookingAsync(Guid tenantId, Guid bookingId, CancellationToken cancellationToken);
 
-    Task<AttendanceAdminResult> MarkAsync(Guid tenantId, Guid bookingId, AttendanceMark mark, CancellationToken cancellationToken);
-
     // #2276 — the host-initiated ActOccurrence Open trigger (mirrors DEC-059's host-initiated Seal
     // trigger). Resolves the slot's Discipline (#2093) via Scheduling and denormalizes it onto the
     // new occurrence. Idempotent-safe: an already-open occurrence returns AlreadyOpen, not an error.
@@ -107,44 +105,6 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         return record is null
             ? AttendanceAdminResult.NotFound()
             : AttendanceAdminResult.Success(record);
-    }
-
-    public async Task<AttendanceAdminResult> MarkAsync(
-        Guid tenantId,
-        Guid bookingId,
-        AttendanceMark mark,
-        CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var markAttendance = scope.ServiceProvider.GetRequiredService<MarkAttendanceHandler>();
-
-        // #4639 — the command needs the client the attendance record is about; resolve it from the
-        // booking before marking, same lookup AttendanceEndpoints uses, same DI scope as the mark itself.
-        var getBooking = scope.ServiceProvider.GetRequiredService<GetBookingByIdQueryHandler>();
-        var booking = await getBooking.HandleAsync(
-            new GetBookingByIdQuery(new TenantId(tenantId), new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId)),
-            cancellationToken).ConfigureAwait(false);
-        if (booking is null)
-            return AttendanceAdminResult.NotFound();
-
-        try
-        {
-            var record = await markAttendance.HandleAsync(
-                new MarkAttendanceCommand(new TenantId(tenantId), new BookingId(bookingId), new ClientId(booking.ClientId), mark),
-                cancellationToken).ConfigureAwait(false);
-
-            return AttendanceAdminResult.Success(record);
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "attendance.invalid_state_transition")
-        {
-            return AttendanceAdminResult.AlreadyMarked();
-        }
-        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
-        // later is an 18th: without a terminal arm they escape and take the circuit down.
-        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
-        {
-            return AttendanceAdminResult.Refused(ex.Message);
-        }
     }
 
     public async Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(

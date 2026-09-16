@@ -29,7 +29,6 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
         services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
 
-        services.AddScoped<MarkAttendanceHandler>();
         services.AddScoped<GetAttendanceByBookingQueryHandler>();
         services.AddScoped<OpenActOccurrenceHandler>();
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
