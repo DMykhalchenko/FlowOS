@@ -814,6 +814,9 @@
   <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
     <value>Бронювання підтверджено</value>
   </data>
+  <data name="Notifications.Type.BookingConfirmed.Templated" xml:space="preserve">
+    <value>{ClassName} · {When}</value>
+  </data>
   <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
     <value>Найближче заняття</value>
   </data>

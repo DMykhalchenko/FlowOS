@@ -236,7 +236,9 @@ public sealed class BookingConfirmedNotificationHandlerTests
             .ToDisplay(startUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
         Assert.All(attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
         Assert.All(attempted, a => Assert.Equal("Studio Hall A", a.Parameters["Where"]));
-        Assert.All(attempted, a => Assert.Equal("/me/feed", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        // #5729 — the destination is the booked event's own page, not the feed: the slot is already
+        // resolved above for ClassName/When/Where, so no further id resolution is needed to link to it.
+        Assert.All(attempted, a => Assert.Equal($"/me/event/{slot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.All(attempted, a => Assert.Equal(expectedWhen, a.Parameters["When"]));
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.Email && a.Parameters["DeliveredTo"] == $"{clientId}@example.test");
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.Telegram && a.Parameters["DeliveredTo"] == "Telegram");
@@ -264,9 +266,9 @@ public sealed class BookingConfirmedNotificationHandlerTests
     [Fact]
     public async Task HandleAsync_SlotNotFound_StillCarriesTargetRoute_NoClassNameOrWhere()
     {
-        // A slot deleted since the booking, or an event racing ahead of the read model: the destination is
-        // never conditional on the aggregate resolving, only the enrichment is (Required Content Contract's
-        // degrade rule).
+        // A slot deleted since the booking, or an event racing ahead of the read model: there is no event
+        // page left to link to, so the destination degrades to the feed alongside the rest of the
+        // enrichment (#5729 — the destination is /me/event/{slotId} exactly when the slot resolves).
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
