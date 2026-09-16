@@ -1,5 +1,6 @@
 <!-- Mockup for docs/ui/pages/feedback/spec.md — the public Feedback form (#4153).
-     A low-friction message box, not a lead form: only the message is required. §4a Form archetype
+     A low-friction message box, not a lead form: message AND email are required (#5604 — a visitor
+     with no account has no other way to be reached); name stays optional. §4a Form archetype
      (flat line-fields + foot action), adapted for a PUBLIC standalone page — no shell, no ShellDock.
      Same adaptation as docs/ui/components/ConversionForm/mockup.html (the first public instance);
      this is the second, not a new pattern. -->
@@ -65,8 +66,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
 
   <div class="fb-field"><label>Ім'я (необов'язково)</label><input placeholder="Маргарита"></div>
-  <div class="fb-field"><label>Email (необов'язково)</label><input type="email" placeholder="you@example.com"></div>
-  <p class="fb-hint">Залиште email, якщо хочете, щоб ми відповіли особисто.</p>
+  <div class="fb-field"><label>Email</label><input type="email" required placeholder="you@example.com"></div>
+  <p class="fb-hint">Email потрібен, щоб ми могли відповісти.</p>
   <div class="fb-field"><label>Повідомлення</label><textarea placeholder="Розкажіть, що сталося або що можна покращити"></textarea></div>
 
   <div class="fb-dock">

@@ -3,7 +3,10 @@
      shell: the confirm action lives in the ShellDock (Close · Save), not a page-local fixed footer
      button — component-canon.md §4a's own precedent note ("§4a's dock is shell-based; an
      unauthenticated page has no shell") applies here for the first time across the three §4a
-     instances in the app. Reached from the new «Зворотній зв'язок» row in FlowAccountMenu. -->
+     instances in the app. Reached from the new «Зворотній зв'язок» row in FlowAccountMenu.
+     #5604 — name/email are NOT asked for here: a signed-in person's account already has them, so
+     only the message field is visible; name/email travel as hidden fields resolved from the
+     account. -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
 <head>
@@ -78,9 +81,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <p class="mf-sub">Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</p>
   </div>
 
-  <div class="mf-field"><label>Ім'я (необов'язково)</label><input placeholder="Маргарита"></div>
-  <div class="mf-field"><label>Email (необов'язково)</label><input type="email" value="margaret@example.com"></div>
-  <p class="mf-hint">Залиште email, якщо хочете, щоб ми відповіли особисто. Підставлено з вашого акаунту — можна змінити.</p>
+  <!-- Name/Email are NOT rendered here at all (#5604) — they travel as hidden form fields, resolved
+       from the account's own claims/profile. Only this hint and the message field are visible. -->
+  <p class="mf-hint">Ми відповімо, використовуючи ім'я та email вашого акаунту — вводити їх ще раз не потрібно.</p>
   <div class="mf-field"><label>Повідомлення</label><textarea placeholder="Розкажіть, що сталося або що можна покращити"></textarea></div>
 </div>
 

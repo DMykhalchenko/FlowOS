@@ -29,14 +29,14 @@ Same adaptation as `ConversionForm`: `component-canon.md` §4a's flat line-field
 
 ## Component inventory
 
-Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title · subtitle) · three flat line-fields — **Ім'я** (optional) · **Email** (optional, validated if given) · **Повідомлення** (required, multi-line) · a standalone foot action «Надіслати» (take confirm). On success the form is replaced **in place** by a submitted state.
+Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title · subtitle) · three flat line-fields — **Ім'я** (optional) · **Email** (**required** — #5604: an anonymous visitor has no other way to be reached, so the report is otherwise unanswerable) · **Повідомлення** (required, multi-line) · a standalone foot action «Надіслати» (take confirm). On success the form is replaced **in place** by a submitted state.
 
 `FlowIcon` for the submit key's check glyph and the confirmation mark. The banner, skip link and `#lp-main` landmark come from `LandingLayout` — this page renders no brand mark of its own (same rule as `/bring-flowos`, page-canon §8).
 
 ## Behaviour
 
-- **Fields:** name (optional, free text), email (optional — validated only if non-blank), message (required, non-blank, capped length). No city/discipline/locale fields — feedback carries no locale key.
-- **Submit** creates a **platform-owned `FeedbackSubmission`** record (name?, email?, message, first-touch attribution if available, submitted-at). No dedupe: two genuine messages are two records, not a collision — unlike `ConversionLead`, there is no natural key (email is optional and not unique-worthy here).
+- **Fields:** name (optional, free text), email (**required** — #5604 — validated for format), message (required, non-blank, capped length). No city/discipline/locale fields — feedback carries no locale key.
+- **Submit** creates a **platform-owned `FeedbackSubmission`** record (name?, email, message, first-touch attribution if available, submitted-at). No dedupe: two genuine messages are two records, not a collision — unlike `ConversionLead`, there is no natural key (email is not unique-worthy here, even though it is now required).
 - **Idempotency / abuse:** a public unauthenticated POST, guarded by a dedicated per-IP rate limiter (`"feedback"` policy, `RateLimiting:Feedback:{Enabled,PermitLimit,WindowMinutes}`), same shape as the `"conversion"` policy — default **5 requests / 10-minute window per IP**. A caller past the limit is redirected to `/error/429` before the handler runs; nothing is persisted.
 - **Confirmation** is a plain acknowledgement — not a locale-density promise like `ConversionForm`'s (there is nothing locale-specific to say back), but still concrete: it says the message was received, not merely "success."
 - **Progressive enhancement, deliberately.** Same as `/bring-flowos`: a native `POST` with a PRG round-trip (`?done=1` / `?error=<fields>`, submitted values preserved on error). Works with no circuit and before hydration.
@@ -58,7 +58,7 @@ No `loading` (nothing is fetched on entry), no `empty` (nothing is listed), no `
 | State | Handling |
 |---|---|
 | default / hover / focus-visible | line-field underline; focus grows the line to `--take` |
-| active / disabled | submit disabled until message is non-empty (and email parses, if given) |
+| active / disabled | submit disabled until message is non-empty and email parses (#5604 — both required) |
 | loading | submit shows a spinner/«Надсилаємо…» while the POST is in flight (no double-submit) |
 | validation failure | per-field inline (`--ouchre` line + message), never toast-only |
 | submitted | form replaced in place by `.fb-done` |
@@ -78,6 +78,6 @@ Recorded in `component-canon.md` §4a as the **second** public instance of the F
 ## What this page is NOT adding
 
 - No dedupe key (message content is not deduplicated).
-- No reply-guarantee messaging (the confirmation does not promise a reply, since email is optional).
+- No reply-guarantee copy beyond the plain acknowledgement — email is required (#5604) so a reply is now always possible, but the confirmation still doesn't promise a specific response.
 - No admin queue/inbox UI in this task's scope — persistence and the rate-limited endpoint exist so the write path is safe, but a `PlatformAdmin` review surface is out of scope for #4153 and can follow the same shape as `ConversionLead`'s operator queue (#4076) if/when needed.
 - **No `IOutboxEventHandler` for `FeedbackSubmissionCaptured` in this PR — tracked as #4171.** `ConversionLeadCaptured` shipped the same way in #2635 and sat with zero subscribers until #3727 — a real gap, but not one repeated silently here: this is a stated, deliberate scope cut (the row is safe in `platform.feedback_submissions` regardless of whether anyone is alerted), filed as a follow-up rather than left implicit. Wiring one requires the same email-template plumbing `ConversionLeadNotificationHandler` needed (`ConversionNotificationTemplateKeys`, `NotificationLabelResolver`, `EmailTemplateResolver`, `EmailLetterMoodMap`) — real scope, not a one-line addition, and out of proportion to a P3 task whose DoD does not ask for it. Because of this, `/feedback` is deliberately **excluded** from the sitemap for now (same reasoning `SitemapCoverageTests` already applies to `/bring-flowos` pending #3727) — advertising a public write path nobody reads yet would settle "should this stay public" by accident.
