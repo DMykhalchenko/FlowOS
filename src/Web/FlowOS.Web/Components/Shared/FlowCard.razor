@@ -134,8 +134,12 @@
            or is still ahead (fc-booked-label above): a refund can land on a class already attended, and
            a payment can still be awaited on one that has not started. Rendered outside both branches so
            it survives on a past row too. None (not booked, or a free class) renders nothing — the owner
-           ruling was that absence is more honest than a false «Оплачено» for something that cost nothing. *@
-        @if (Item.PaymentMark != BookingPaymentMark.None)
+           ruling was that absence is more honest than a false «Оплачено» for something that cost nothing.
+           #5765 owner ruling narrows this for ONE state only: AwaitingPayment on a row whose class has
+           already passed gives way to the past-mark above instead of coexisting — money still owed for a
+           finished class is an out-of-band/collections concern, not a live "pay before it starts" nudge.
+           Paid/Membership/Refunded keep the original #5622 orthogonality (see _showPaymentMark). *@
+        @if (_showPaymentMark)
         {
             <span class="fc-payment-label fc-payment-label--@_paymentMarkModifier">@_paymentMarkLabel</span>
         }
@@ -207,6 +211,11 @@
     // ENDED, and the facet must not be a living stream. The subject gate defaults to false, so a
     // projection that says nothing about its subject renders no mark.
     private bool _showPastMark => Item.SubjectIsEventInTime && _isPast && !Stream;
+
+    // #5765 — owner ruling: AwaitingPayment gives way to the past-mark once the class has ended;
+    // every other non-None state (Paid/Membership/Refunded) keeps #5622's original orthogonality.
+    private bool _showPaymentMark => Item.PaymentMark != BookingPaymentMark.None
+        && !(_showPastMark && Item.PaymentMark == BookingPaymentMark.AwaitingPayment);
 
     // #5622 — CSS modifier + localized label for the payment mark. None never reaches here (gated at
     // the call site), so the switch has no default arm left unhandled by construction.

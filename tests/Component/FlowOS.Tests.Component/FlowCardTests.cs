@@ -512,6 +512,37 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-payment-label--refunded"));
     }
 
+    // #5765 — owner ruling: the one exception to the orthogonality above. A class that has already ended
+    // with payment still outstanding stops repeating «Очікує оплату» forever; the past mark alone answers
+    // for the row. Paid/Membership/Refunded are untouched (asserted above and below).
+    [Fact]
+    public void FlowCard_PaymentAwaiting_IsSupersededByThePastMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            paymentMark: BookingPaymentMark.AwaitingPayment);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fc-payment-label"));
+    }
+
+    // The other three states keep #5622's original orthogonality on a past row — only AwaitingPayment
+    // is superseded. Paid and Membership are the two not already covered by the Refunded test above.
+    [Theory]
+    [InlineData(BookingPaymentMark.Paid, "fc-payment-label--paid")]
+    [InlineData(BookingPaymentMark.Membership, "fc-payment-label--membership")]
+    public void FlowCard_PaymentMark_OtherStates_SurviveOnAPastRow(BookingPaymentMark mark, string cssClass)
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            paymentMark: mark);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Single(cut.FindAll($".{cssClass}"));
+    }
+
     [Fact]
     public void FlowCard_PastMark_IsCarriedBySaturation_NeverByOpacity()
     {
