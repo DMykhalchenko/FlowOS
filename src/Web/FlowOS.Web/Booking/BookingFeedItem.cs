@@ -9,7 +9,7 @@ namespace FlowOS.Web.Booking;
 // can still act on it. FeedTime is therefore the class start, falling back to the request time when the
 // slot cannot be resolved (a deleted class), so the row still sits somewhere honest rather than at the
 // epoch.
-public sealed record BookingFeedItem(TenantBookingView Booking, string ContextLine, string ClassTitle) : IEventFeedItem
+public sealed record BookingFeedItem(TenantBookingView Booking, string ContextLine, string ClassTitle, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsCancelled => Booking.Status == nameof(Modules.Booking.Domain.Entities.BookingStatus.Cancelled);
 
@@ -30,7 +30,10 @@ public sealed record BookingFeedItem(TenantBookingView Booking, string ContextLi
     // would render «Відбулося» on a row that cannot answer the question — worse than no mark at all.
     bool IEventFeedItem.SubjectIsEventInTime => Booking.ClassEndUtc.HasValue;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row's subject is the CLIENT who booked, not the instructor; their face (Booking.ClientActorId,
+    // resolved by BookingsFeedSource) fills the slot the row already draws for a person.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // Context = WHO is booked and where the booking stands.
     string IEventFeedItem.StudioName => ContextLine;

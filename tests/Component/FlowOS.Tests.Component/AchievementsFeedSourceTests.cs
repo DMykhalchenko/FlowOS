@@ -103,12 +103,42 @@ public sealed class AchievementsFeedSourceTests
         Assert.Empty(await source.GetAsync(TenantId, From, To, CancellationToken.None));
     }
 
+    // #5698 — a face present/absent pair: the row's subject is the client who earned it.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var source = Source(
+            faces: new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" },
+            new TenantAchievementView(Guid.NewGuid(), Guid.NewGuid(), "FirstBooking", "Daria Koval", To.AddDays(-1), actorId));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnlinkedClient_HasNoFace()
+    {
+        var source = Source(new TenantAchievementView(Guid.NewGuid(), Guid.NewGuid(), "FirstBooking", "Daria Koval", To.AddDays(-1)));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
     private static AchievementsFeedSource Source(params TenantAchievementView[] views) =>
-        Source(true, views);
+        BuildSource(true, null, views);
+
+    private static AchievementsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantAchievementView[] views) =>
+        BuildSource(true, faces, views);
 
     // #3586 — the Pro gate is resolved per load from a child scope (ADR-0014), not constructor-injected,
     // so the double now has to be reached through a container rather than handed straight in.
-    private static AchievementsFeedSource Source(bool isPro, params TenantAchievementView[] views)
+    private static AchievementsFeedSource Source(bool isPro, params TenantAchievementView[] views) =>
+        BuildSource(isPro, null, views);
+
+    private static AchievementsFeedSource BuildSource(bool isPro, IReadOnlyDictionary<Guid, string>? faces, TenantAchievementView[] views)
     {
         var services = new ServiceCollection();
         services.AddScoped<IProEntitlementQuery>(_ => new FakeProEntitlement(isPro));
@@ -116,7 +146,8 @@ public sealed class AchievementsFeedSourceTests
         return new AchievementsFeedSource(
             new FakeGamificationAdminClient(views),
             Localizer(),
-            provider.GetRequiredService<IServiceScopeFactory>());
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            new FakePersonAvatarClient(faces));
     }
 
     // The REAL resource set (same ResourcesPath the app configures — the "Localization" segment comes from

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Localization;
 
@@ -17,11 +19,13 @@ internal sealed class SlotsFeedSource
 {
     private readonly IScheduleAdminClient _schedule;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public SlotsFeedSource(IScheduleAdminClient schedule, IStringLocalizer<PublicResource> localizer)
+    public SlotsFeedSource(IScheduleAdminClient schedule, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _schedule = schedule;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -30,9 +34,17 @@ internal sealed class SlotsFeedSource
         var slots = await _schedule
             .GetSlotsInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. slots.Where(s => s.InstructorActorId.HasValue).Select(s => new PlatformActorId(s.InstructorActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         var now = DateTimeOffset.UtcNow;
         return slots
-            .Select(s => (IEventFeedItem)new SlotFeedItem(s, LocalizeStatus(StatusKey(s.Status, s.StartUtc, now))))
+            .Select(s => (IEventFeedItem)new SlotFeedItem(
+                s, LocalizeStatus(StatusKey(s.Status, s.StartUtc, now)),
+                s.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

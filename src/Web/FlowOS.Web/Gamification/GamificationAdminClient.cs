@@ -15,7 +15,9 @@ public sealed record TenantAchievementView(
     Guid ClientId,
     string Type,
     string? ClientDisplayName,
-    DateTimeOffset UnlockedAt);
+    DateTimeOffset UnlockedAt,
+    // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face.
+    Guid? ClientActorId = null);
 
 public interface IGamificationAdminClient
 {
@@ -59,6 +61,7 @@ public sealed class GamificationAdminClient : IGamificationAdminClient
             .ConfigureAwait(false);
 
         var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
 
         // UnlockedAt is non-null by construction — the query returns unlocked achievements only — but the
         // DTO's type cannot say so, and a null would coerce to DateTimeOffset.MinValue, pinning the row to
@@ -70,7 +73,8 @@ public sealed class GamificationAdminClient : IGamificationAdminClient
                 a.ClientId,
                 a.Type,
                 namesById.GetValueOrDefault(a.ClientId),
-                a.UnlockedAt!.Value))
+                a.UnlockedAt!.Value,
+                actorIdsById.GetValueOrDefault(a.ClientId)))
             .ToList();
     }
 }

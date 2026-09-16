@@ -69,12 +69,39 @@ public sealed class BookingsFeedSourceTests
     public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
-    private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null) =>
+    // #5698 — a face present/absent pair: the row's subject is the client who booked.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var view = View("Daria Koval", "Hatha", "Confirmed", clientActorId: actorId);
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" }, view);
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnlinkedClient_HasNoFace()
+    {
+        var view = View("Daria Koval", "Hatha", "Confirmed", clientActorId: null);
+        var source = Source(view);
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, classTitle,
-            classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, DateTimeOffset.UtcNow.AddDays(-1));
+            classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, DateTimeOffset.UtcNow.AddDays(-1), ClassEndUtc: null, ClientActorId: clientActorId);
 
     private static BookingsFeedSource Source(params TenantBookingView[] views) =>
-        new(new FakeBookingAdminClient(views), Localizer());
+        Source(faces: null, views);
+
+    private static BookingsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantBookingView[] views) =>
+        new(new FakeBookingAdminClient(views), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

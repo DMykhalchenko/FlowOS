@@ -20,7 +20,13 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     DateTimeOffset IEventFeedItem.StartUtc => Payment.CreatedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Payment.CompletedAt ?? Payment.FailedAt ?? Payment.CreatedAt;
     string? IEventFeedItem.InstructorName => null;
+
+    // #5698 — deliberately no face: the row's subject is the payment RECORD (its status), not one
+    // identifiable payer. Payment.ClientId is a placeholder Guid.Empty in this view for exactly that
+    // reason (see PaymentsFeedSource.ToDto), and StudioNameIsEntityName below already marks the eyebrow
+    // as a status word rather than a name.
     string? IEventFeedItem.InstructorPhotoUrl => null;
+
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     string? IEventFeedItem.Location => Money.FromKopecks(Payment.AmountKopecks).ToDisplay();
 

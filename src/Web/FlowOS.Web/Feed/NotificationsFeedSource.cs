@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -17,17 +19,20 @@ internal sealed class NotificationsFeedSource
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IStringLocalizer<SharedResource> _shared;
     private readonly INotificationLabelResolver _labels;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public NotificationsFeedSource(
         INotificationsAdminClient notifications,
         IStringLocalizer<PublicResource> localizer,
         IStringLocalizer<SharedResource> shared,
-        INotificationLabelResolver labels)
+        INotificationLabelResolver labels,
+        IPersonAvatarClient personAvatar)
     {
         _notifications = notifications;
         _localizer = localizer;
         _shared = shared;
         _labels = labels;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -35,6 +40,12 @@ internal sealed class NotificationsFeedSource
     {
         var notifications = await _notifications
             .GetInWindowAsync(tenantId.Value, from, to, cancellationToken).ConfigureAwait(false);
+
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. notifications.Where(n => n.RecipientActorId.HasValue).Select(n => new PlatformActorId(n.RecipientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
 
         return notifications
             .Select(n => (IEventFeedItem)new NotificationFeedItem(
@@ -44,7 +55,8 @@ internal sealed class NotificationsFeedSource
                 // #2835 — §8 forbids a raw GUID reaching the UI. A recipient the client could resolve (a
                 // client via CRM, an actor via their practitioner profile) carries a real name; one it could
                 // not resolve gets a generic label, NEVER the raw `actor:<guid>` / `client:<guid>` ref.
-                n.RecipientDisplayName ?? _shared["Notifications.RecipientUnknown"].Value))
+                n.RecipientDisplayName ?? _shared["Notifications.RecipientUnknown"].Value,
+                n.RecipientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

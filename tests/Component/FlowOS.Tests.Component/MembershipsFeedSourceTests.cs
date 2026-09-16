@@ -74,11 +74,36 @@ public sealed class MembershipsFeedSourceTests
     public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
-    private static TenantMembershipView View(string client, string plan, string status, int visits, DateTimeOffset validUntil) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), client, plan, status, visits, validUntil.AddDays(-30), validUntil);
+    // #5698 — a face present/absent pair: the row's subject is the client whose membership it is.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var view = View("Daria Koval", "10-class pack", "Active", 5, Now.AddDays(30), clientActorId: actorId);
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" }, view);
 
-    private static MembershipsFeedSource Source(params TenantMembershipView[] views) =>
-        new(new FakeMembershipAdminClient(views), Localizer());
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnlinkedClient_HasNoFace()
+    {
+        var view = View("Daria Koval", "10-class pack", "Active", 5, Now.AddDays(30), clientActorId: null);
+
+        var item = Assert.Single(await Source(view).GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static TenantMembershipView View(string client, string plan, string status, int visits, DateTimeOffset validUntil, Guid? clientActorId = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), client, plan, status, visits, validUntil.AddDays(-30), validUntil, clientActorId);
+
+    private static MembershipsFeedSource Source(params TenantMembershipView[] views) => Source(faces: null, views);
+
+    private static MembershipsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantMembershipView[] views) =>
+        new(new FakeMembershipAdminClient(views), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

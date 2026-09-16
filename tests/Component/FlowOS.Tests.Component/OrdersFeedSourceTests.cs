@@ -77,13 +77,42 @@ public sealed class OrdersFeedSourceTests
     public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, From, To, CancellationToken.None));
 
-    private static TenantOrderView Order(string client, string status, params (string Name, int Qty, long Total)[] items) =>
+    // #5698 — a face present/absent pair: the row's subject is the client who ordered.
+    [Fact]
+    public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
+    {
+        var actorId = Guid.NewGuid();
+        var order = Order("Daria Koval", "Pending", clientActorId: actorId, ("Yoga mat", 1, 120000));
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/daria.jpg" }, order);
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Equal("media/daria.jpg", item.InstructorPhotoUrl);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnUnlinkedClient_HasNoFace()
+    {
+        var order = Order("Daria Koval", "Pending", clientActorId: null, ("Yoga mat", 1, 120000));
+
+        var item = Assert.Single(await Source(order).GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static TenantOrderView Order(string client, string status, Guid? clientActorId, params (string Name, int Qty, long Total)[] items) =>
         new(Guid.NewGuid(), Guid.NewGuid(), client, status,
             items.Sum(i => i.Total), DateTimeOffset.UtcNow.AddDays(-1),
-            [.. items.Select(i => new OrderLineItemDto(Guid.NewGuid(), i.Name, i.Qty, i.Total / Math.Max(i.Qty, 1), i.Total))]);
+            [.. items.Select(i => new OrderLineItemDto(Guid.NewGuid(), i.Name, i.Qty, i.Total / Math.Max(i.Qty, 1), i.Total))],
+            clientActorId);
 
-    private static OrdersFeedSource Source(params TenantOrderView[] orders) =>
-        new(new FakeShopAdminClient(orders), Localizer());
+    private static TenantOrderView Order(string client, string status, params (string Name, int Qty, long Total)[] items) =>
+        Order(client, status, clientActorId: null, items);
+
+    private static OrdersFeedSource Source(params TenantOrderView[] orders) => Source(faces: null, orders);
+
+    private static OrdersFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantOrderView[] orders) =>
+        new(new FakeShopAdminClient(orders), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

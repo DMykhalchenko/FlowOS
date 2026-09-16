@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -14,11 +16,13 @@ internal sealed class BookingsFeedSource
 {
     private readonly IBookingAdminClient _bookings;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public BookingsFeedSource(IBookingAdminClient bookings, IStringLocalizer<PublicResource> localizer)
+    public BookingsFeedSource(IBookingAdminClient bookings, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _bookings = bookings;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -27,8 +31,16 @@ internal sealed class BookingsFeedSource
         var bookings = await _bookings
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. bookings.Where(b => b.ClientActorId.HasValue).Select(b => new PlatformActorId(b.ClientActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return bookings
-            .Select(b => (IEventFeedItem)new BookingFeedItem(b, ContextLine(b), ClassTitle(b)))
+            .Select(b => (IEventFeedItem)new BookingFeedItem(
+                b, ContextLine(b), ClassTitle(b),
+                b.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

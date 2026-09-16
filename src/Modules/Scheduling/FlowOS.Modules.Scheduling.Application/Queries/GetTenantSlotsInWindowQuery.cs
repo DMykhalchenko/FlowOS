@@ -13,8 +13,13 @@ public sealed record GetTenantSlotsInWindowQuery(TenantId TenantId, DateTimeOffs
 public sealed class GetTenantSlotsInWindowQueryHandler
 {
     private readonly IScheduleSlotRepository _repository;
+    private readonly IStudioInstructorRepository _instructors;
 
-    public GetTenantSlotsInWindowQueryHandler(IScheduleSlotRepository repository) => _repository = repository;
+    public GetTenantSlotsInWindowQueryHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors)
+    {
+        _repository = repository;
+        _instructors = instructors;
+    }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> HandleAsync(
         GetTenantSlotsInWindowQuery query, CancellationToken cancellationToken)
@@ -23,6 +28,27 @@ public sealed class GetTenantSlotsInWindowQueryHandler
             .GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
-        return slots.Select(ScheduleSlotDto.From).ToList();
+        if (slots.Count == 0) return [];
+
+        // #5698 — batched, mirroring GetHostFeedHandler: one roster read for the whole window, not one
+        // per slot.
+        var instructorIds = slots.Where(s => s.InstructorId.HasValue).Select(s => s.InstructorId!.Value).Distinct().ToList();
+        var instructors = instructorIds.Count > 0
+            ? await _instructors.GetByIdsAsync(instructorIds, cancellationToken).ConfigureAwait(false)
+            : [];
+        var instructorMap = instructors.ToDictionary(i => i.Id);
+
+        return slots
+            .Select(s =>
+            {
+                var dto = ScheduleSlotDto.From(s);
+                var instructor = s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst) ? inst : null;
+                return dto with
+                {
+                    InstructorDisplayName = instructor?.DisplayName ?? string.Empty,
+                    InstructorActorId = instructor?.LinkedActorId?.Value,
+                };
+            })
+            .ToList();
     }
 }

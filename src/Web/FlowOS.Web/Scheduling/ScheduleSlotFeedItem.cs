@@ -8,7 +8,7 @@ namespace FlowOS.Web.Scheduling;
 // StudioName carries the slot status as the card's context label — a humanized, localized label
 // (#2023), not the raw enum name; the page resolves it via the localizer and passes it in.
 // AccentElement is null until discipline info is attached to schedule slots.
-public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IEventFeedItem
+public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLabel, string? FaceRef = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Slot.Id;
     string IFeedItem.Title => Slot.Title;
@@ -21,8 +21,11 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLab
     // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
     // happened yet" is a question this row has and the past-mark answers.
     bool IEventFeedItem.SubjectIsEventInTime => true;
-    string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — same instructor identity/face shape as SlotFeedItem, sourced from the same
+    // ScheduleSlotDto fields.
+    string? IEventFeedItem.InstructorName => string.IsNullOrEmpty(Slot.InstructorDisplayName) ? null : Slot.InstructorDisplayName;
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => null;
 

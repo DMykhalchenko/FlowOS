@@ -21,7 +21,8 @@ public sealed record TrustReflectionFeedItem(
     Guid SlotId,
     string ClassTitle,
     string StudioName,
-    DateTimeOffset SealedAt) : IEventFeedItem
+    DateTimeOffset SealedAt,
+    string? FaceRef = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => OccurrenceId;
     string IFeedItem.Title => ClassTitle;
@@ -32,7 +33,11 @@ public sealed record TrustReflectionFeedItem(
     DateTimeOffset IEventFeedItem.StartUtc => SealedAt;
     DateTimeOffset IEventFeedItem.EndUtc => SealedAt;
     string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the trust question this row is a door to is about the person who TAUGHT the class; their
+    // face (EventDetailDto.InstructorActorId, resolved by TrustReflectionFeedSource) fills the person slot.
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
+
     string IEventFeedItem.StudioName => StudioName;
     string? IEventFeedItem.Location => null;
     int IEventFeedItem.CapacityTotal => 0;

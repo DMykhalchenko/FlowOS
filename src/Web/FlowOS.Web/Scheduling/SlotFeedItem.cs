@@ -10,7 +10,7 @@ namespace FlowOS.Web.Scheduling;
 // not move the row — it MARKS it. That matters most for a DRAFT: a draft class has a real time and is
 // invisible in the feed today (the «Студія» cell shows only booking-open slots that have an instructor),
 // so the studio cannot see the classes it has not opened yet. Here it can.
-public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IEventFeedItem
+public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsDraft => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft);
     public bool IsCancelled => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled);
@@ -27,8 +27,12 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IE
     // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
     // happened yet" is a question this row has and the past-mark answers.
     bool IEventFeedItem.SubjectIsEventInTime => true;
-    string? IEventFeedItem.InstructorName => null;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+
+    // #5698 — the row names a class, not its instructor; name and face both come from the roster join
+    // GetTenantSlotsInWindowQueryHandler now does (Slot.InstructorDisplayName/InstructorActorId), face
+    // resolved batched by SlotsFeedSource.
+    string? IEventFeedItem.InstructorName => string.IsNullOrEmpty(Slot.InstructorDisplayName) ? null : Slot.InstructorDisplayName;
+    string? IEventFeedItem.InstructorPhotoUrl => FaceRef;
 
     // The context line is the STATE of the class — draft, open, cancelled — which is exactly what the
     // studio cannot see anywhere else.

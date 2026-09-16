@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -23,11 +25,13 @@ internal sealed class ClientsFeedSource
 {
     private readonly ICrmAdminClient _crm;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
-    public ClientsFeedSource(ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer)
+    public ClientsFeedSource(ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
     {
         _crm = crm;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -36,8 +40,18 @@ internal sealed class ClientsFeedSource
         var clients = await _crm
             .GetJoinedInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        // #5698 — `Client.Erase` nulls LinkedActorId along with the name/contact fields, so an erased
+        // client already falls out of this filter on its own; no separate IsErased check is needed here.
+        var faces = await _personAvatar
+            .GetManyAsync(
+                [.. clients.Where(c => c.LinkedActorId.HasValue).Select(c => new PlatformActorId(c.LinkedActorId!.Value)).Distinct()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         return clients
-            .Select(c => (IEventFeedItem)new ClientFeedItem(c, DisplayName(c), ContextLine(c)))
+            .Select(c => (IEventFeedItem)new ClientFeedItem(
+                c, DisplayName(c), ContextLine(c),
+                c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }
 

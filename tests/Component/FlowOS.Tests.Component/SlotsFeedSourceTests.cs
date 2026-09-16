@@ -69,14 +69,38 @@ public sealed class SlotsFeedSourceTests
     public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
         => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
-    private static ScheduleSlotDto Slot(string title, string status, DateTimeOffset? start = null)
+    // #5698 — a face present/absent pair: the row names a class, not its instructor, so the face belongs
+    // to the instructor teaching it.
+    [Fact]
+    public async Task GetAsync_AnInstructorWithAFace_CarriesItOnTheRow()
     {
-        var s = start ?? DateTimeOffset.UtcNow.AddDays(2);
-        return new ScheduleSlotDto(Guid.NewGuid(), title, s, s.AddHours(1), 10, status);
+        var actorId = Guid.NewGuid();
+        var source = Source(new Dictionary<Guid, string> { [actorId] = "media/instructor.jpg" }, Slot("Ранкова Hatha", "BookingOpen", instructorActorId: actorId));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("media/instructor.jpg", item.InstructorPhotoUrl);
     }
 
-    private static SlotsFeedSource Source(params ScheduleSlotDto[] slots) =>
-        new(new FakeScheduleAdminClient(slots), Localizer());
+    [Fact]
+    public async Task GetAsync_ADraftSlotWithNoInstructor_HasNoFace()
+    {
+        var item = Assert.Single(await Source(Slot("Ранкова Hatha", "Draft")).GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Null(item.InstructorPhotoUrl);
+    }
+
+    private static ScheduleSlotDto Slot(string title, string status, DateTimeOffset? start = null, Guid? instructorActorId = null)
+    {
+        var s = start ?? DateTimeOffset.UtcNow.AddDays(2);
+        return new ScheduleSlotDto(Guid.NewGuid(), title, s, s.AddHours(1), 10, status,
+            InstructorActorId: instructorActorId, InstructorDisplayName: instructorActorId.HasValue ? "Instructor" : "");
+    }
+
+    private static SlotsFeedSource Source(params ScheduleSlotDto[] slots) => Source(faces: null, slots);
+
+    private static SlotsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params ScheduleSlotDto[] slots) =>
+        new(new FakeScheduleAdminClient(slots), Localizer(), new FakePersonAvatarClient(faces));
 
     private static IStringLocalizer<PublicResource> Localizer()
     {
