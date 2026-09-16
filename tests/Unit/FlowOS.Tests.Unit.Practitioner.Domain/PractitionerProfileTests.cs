@@ -521,4 +521,40 @@ public sealed class PractitionerProfileTests
 
         Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
     }
+
+    // #5737 — DisplayName is PUBLIC (the /practitioners directory row, the /p/{slug} hero), so a value
+    // shaped like an email address must never reach it, whichever door it arrives through: a fabricated
+    // fallback to the account's own address, or a person mistyping it into a "your name" field.
+    [Theory]
+    [InlineData("stand.student@demo.flowos.ua")]
+    [InlineData("olena@example.com")]
+    [InlineData("  olena@example.com  ")]
+    public void Create_WithEmailShapedDisplayName_Throws(string name)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            PractitionerProfile.Create(ActorId, name));
+
+        Assert.Equal("practitioner.display_name_looks_like_email", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisplayName_WithEmailShapedDisplayName_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetDisplayName("olena@example.com"));
+
+        Assert.Equal("practitioner.display_name_looks_like_email", ex.Message);
+    }
+
+    // A name that merely CONTAINS an "@" (a handle, a nickname) is not the same shape as an address and
+    // must not be caught by the same net — only a full local@domain.tld value is refused.
+    [Fact]
+    public void Create_WithAtSignButNotEmailShaped_IsAccepted()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "DJ @Olena");
+
+        Assert.Equal("DJ @Olena", profile.DisplayName);
+    }
 }

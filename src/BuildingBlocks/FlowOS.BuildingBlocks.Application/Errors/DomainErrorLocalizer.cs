@@ -142,6 +142,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
         [DomainErrorCodes.Practitioner.DisplayNameTooLong] = $"Ім'я задовге — щонайбільше {ProfileDisplayName.MaxLength} символів.",
+        [DomainErrorCodes.Practitioner.DisplayNameLooksLikeEmail] = "Ім'я не може виглядати як електронна адреса.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
         [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Профіль практика не перебуває у стані чернетки.",
         [DomainErrorCodes.Practitioner.ProfileNotActive] = "Профіль практика не активний.",
@@ -339,6 +340,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
         [DomainErrorCodes.Practitioner.DisplayNameTooLong] = $"That name is too long — {ProfileDisplayName.MaxLength} characters at most.",
+        [DomainErrorCodes.Practitioner.DisplayNameLooksLikeEmail] = "That name looks like an email address and can't be used as a display name.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
         [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Practitioner profile is not in draft state.",
         [DomainErrorCodes.Practitioner.ProfileNotActive] = "Practitioner profile is not active.",

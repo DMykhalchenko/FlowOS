@@ -148,6 +148,9 @@
   <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
     <value>Це імʼя задовге — щонайбільше 200 символів.</value>
   </data>
+  <data name="SignIn.Error.DisplayNameLooksLikeEmail" xml:space="preserve">
+    <value>Це імʼя виглядає як електронна адреса — вкажіть імʼя, під яким вас знають.</value>
+  </data>
   <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
     <value>Заповніть усі поля.</value>
   </data>

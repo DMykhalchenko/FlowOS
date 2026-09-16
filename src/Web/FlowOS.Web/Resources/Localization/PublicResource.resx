@@ -148,6 +148,9 @@
   <data name="SignIn.Error.DisplayNameTooLong" xml:space="preserve">
     <value>That name is too long — 200 characters at most.</value>
   </data>
+  <data name="SignIn.Error.DisplayNameLooksLikeEmail" xml:space="preserve">
+    <value>That name looks like an email address — enter the name people know you by instead.</value>
+  </data>
   <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
     <value>All fields are required.</value>
   </data>

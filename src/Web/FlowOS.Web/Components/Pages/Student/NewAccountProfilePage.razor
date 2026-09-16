@@ -99,11 +99,12 @@
     // banner follows since #5201: this surface renders only strings the product authored.
     private string? ErrorMessage => Error switch
     {
-        "display_name_required" => Localizer["NewAccount.Error.NameRequired"].Value,
-        "display_name_too_long" => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
-        "email_taken"           => Localizer["SignIn.Error.EmailTaken"].Value,
-        "email_invalid"         => Localizer["SignIn.Error.EmailInvalid"].Value,
-        "no_profile"            => Localizer["NewAccount.Error.NoProfile"].Value,
-        _                       => null,
+        "display_name_required"         => Localizer["NewAccount.Error.NameRequired"].Value,
+        "display_name_too_long"         => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
+        "display_name_looks_like_email" => Localizer["SignIn.Error.DisplayNameLooksLikeEmail"].Value,
+        "email_taken"                   => Localizer["SignIn.Error.EmailTaken"].Value,
+        "email_invalid"                 => Localizer["SignIn.Error.EmailInvalid"].Value,
+        "no_profile"                    => Localizer["NewAccount.Error.NoProfile"].Value,
+        _                               => null,
     };
 }
