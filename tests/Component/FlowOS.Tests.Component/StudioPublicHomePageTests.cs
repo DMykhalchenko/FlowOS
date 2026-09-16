@@ -300,6 +300,40 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #5725 — canon (classes/spec.md → *Card field order*, converged onto here by s/[Slug]/spec.md
+    // §5): time precedes title, the row's scan key within an already chronological list. This row
+    // shipped the opposite order (title before time) until this fix — the mechanical half of #5594's
+    // "unstructured" complaint on this surface.
+    [Fact]
+    public void ScheduleRow_RendersTimeBeforeTitle()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find(".pub-fd-row");
+            Assert.True(
+                row.InnerHtml.IndexOf("pub-fd-when", StringComparison.Ordinal)
+                < row.InnerHtml.IndexOf("pub-fd-title", StringComparison.Ordinal));
+        });
+    }
+
+    // Same field order applies to the gated (inert) row — #3745 only removes the booking affordance,
+    // never the field order the shared canon requires.
+    [Fact]
+    public void Gated_ScheduleRow_StillRendersTimeBeforeTitle()
+    {
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find(".pub-fd-row--inert");
+            Assert.True(
+                row.InnerHtml.IndexOf("pub-fd-when", StringComparison.Ordinal)
+                < row.InnerHtml.IndexOf("pub-fd-title", StringComparison.Ordinal));
+        });
+    }
+
     // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
 
     [Fact]

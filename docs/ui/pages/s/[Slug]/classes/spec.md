@@ -79,6 +79,35 @@ A class's own description — authored by the studio on `CreateScheduleSlotComma
 - **Absent** (`null`, matching `ScheduleSlot.Description`'s own "null = no description" contract): renders **nothing** — no empty block, no placeholder copy. The same absence rule the *Price* section above states for `PriceKopecks`.
 - **Plain text only.** Rendered as an ordinary Razor expression (`@slot.Description`), never wrapped in `MarkupString` — Blazor HTML-encodes interpolated text by default, so an author-supplied field carries no markup onto the page without extra code. No bespoke sanitizer is added or needed.
 
+## Card field order (canonical, #5725)
+
+Cover image, time, title, teacher, description and the price/capacity/book footer were each
+specified independently above (§ Price, § Description, § Cover image) as they were added, but the
+resulting *stacking order of the whole card* was never itself stated as a decision — which is
+exactly the silence that let `pages/s/[Slug]/spec.md`'s Розклад region diverge (title before time,
+no stated reason) without anyone having to contradict a rule. This section is that rule, and it is
+the one order both this page's agenda card and the Розклад region converge on (see that spec's own
+§5).
+
+Top → bottom on the agenda card (left → right within the footer line):
+
+1. **Cover image** (§ Cover image) — a leading 72×72 thumbnail, agenda card only. Purely visual;
+   never competes with the text column for reading order.
+2. **Time** (start–end) — precedes the title deliberately. Within an already day-grouped agenda,
+   time is the row's scan key ("a visitor reads down a day looking for a class **and a time**" —
+   § Cover image, above), not mere context on the title; a title-first row would make the visitor
+   re-scan past every class name to find the one at the right time.
+3. **Title** — the class name.
+4. **Teacher** (§ Views, #3635), when known — absent renders nothing.
+5. **Description** (§ Description, #5446), when present — agenda card only; never on the week row,
+   month cell, or the Розклад region, all of which are compact previews this agenda exists to
+   detail.
+6. **Footer line**: price → capacity/seats state → book (or waitlist) affordance — already ratified
+   above (§ Price: "price first … capacity second, book affordance last").
+
+The list-level trial-offer line (§ Trial offer mark, #5594) sits **above** the whole schedule, not
+inside any row's own order, and is unaffected by this section.
+
 ## Trial offer mark (#4903, relocated to list level by #5594 / owner ruling 2026-09-14)
 
 A studio may configure a first-class offer (`TenantTrialPolicy`, Payments module) — `Free` or
