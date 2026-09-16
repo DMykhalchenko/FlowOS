@@ -4,7 +4,11 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
 using NSubstitute;
 using Xunit;
 
@@ -159,5 +163,77 @@ public sealed class NotificationsAdminClientTests
             CancellationToken.None);
 
         Assert.True(reachable);
+    }
+
+    // #5736 — the notifications cell rendered the "Отримувач" fallback placeholder for a reminder addressed
+    // to a student's own actor, even though the avatar for that same actor resolved fine: the avatar client
+    // resolves any FlowOSUser, but the actor-name lookup only tried IPractitionerClient, which returns null
+    // for an actor with no PractitionerProfile — exactly what a student is. ResolveActorNameAsync must also
+    // try the student profile before giving up.
+    private static IPractitionerClient PractitionerClientReturning(PractitionerProfileDto? profile)
+    {
+        var practitioners = Substitute.For<IPractitionerClient>();
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(profile));
+        return practitioners;
+    }
+
+    private static IStudentClient StudentClientReturning(StudentProfileDto? profile)
+    {
+        var students = Substitute.For<IStudentClient>();
+        students.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(profile));
+        return students;
+    }
+
+    [Fact]
+    public async Task ResolveActorNameAsync_NoPractitionerProfile_FallsBackToStudentProfile()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var studentProfile = new StudentProfileDto(
+            Guid.NewGuid(), actorId.Value, "Олена Коваль", "Active", [], OnboardingSkipped: false,
+            Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+
+        var name = await NotificationsAdminClient.ResolveActorNameAsync(
+            actorId,
+            PractitionerClientReturning(null),
+            StudentClientReturning(studentProfile),
+            CancellationToken.None);
+
+        Assert.Equal("Олена Коваль", name);
+    }
+
+    [Fact]
+    public async Task ResolveActorNameAsync_PractitionerProfilePresent_PrefersItOverStudentProfile()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var practitionerProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), actorId.Value, "Ігор Мельник", "igor-melnyk", "Active", [], [],
+            Location: null, Bio: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+        var studentProfile = new StudentProfileDto(
+            Guid.NewGuid(), actorId.Value, "Wrong Name", "Active", [], OnboardingSkipped: false,
+            Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+
+        var name = await NotificationsAdminClient.ResolveActorNameAsync(
+            actorId,
+            PractitionerClientReturning(practitionerProfile),
+            StudentClientReturning(studentProfile),
+            CancellationToken.None);
+
+        Assert.Equal("Ігор Мельник", name);
+    }
+
+    [Fact]
+    public async Task ResolveActorNameAsync_NeitherProfileExists_ReturnsNull()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var name = await NotificationsAdminClient.ResolveActorNameAsync(
+            actorId,
+            PractitionerClientReturning(null),
+            StudentClientReturning(null),
+            CancellationToken.None);
+
+        Assert.Null(name);
     }
 }
