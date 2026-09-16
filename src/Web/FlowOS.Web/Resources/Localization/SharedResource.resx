@@ -118,6 +118,18 @@
   <data name="Common.Loading" xml:space="preserve">
     <value>Loading...</value>
   </data>
+  <data name="Common.Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="Common.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Common.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Common.NoRecordsFound" xml:space="preserve">
+    <value>No records found.</value>
+  </data>
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Access unavailable</value>
   </data>
@@ -309,6 +321,9 @@
   </data>
   <data name="Common.Client" xml:space="preserve">
     <value>Client</value>
+  </data>
+  <data name="ClientPicker.EmptyText" xml:space="preserve">
+    <value>No clients found.</value>
   </data>
   <data name="Table.Updated" xml:space="preserve">
     <value>Updated</value>

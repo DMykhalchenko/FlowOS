@@ -11,6 +11,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Components
+@using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Web
 @implements IDisposable
@@ -80,7 +81,7 @@
                             @foreach (var disc in space.DisciplinesWelcomed)
                             {
                                 var element = GetElement(disc);
-                                <span class="disc-tag disc-tag--@element.ToLowerInvariant()">@disc</span>
+                                <span class="disc-tag disc-tag--@element.ToLowerInvariant()">@DisciplineDisplayName.Resolve(disc, _taxonomy)</span>
                             }
                         </div>
                     }
@@ -118,9 +119,11 @@
     private bool _actionBusy;
     private string? _actionError;
     private int _dockToken;
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
 
     protected override async Task OnInitializedAsync()
     {
+        _taxonomy = TaxonomyReader.GetAll();
         var actorId = await GetActorIdAsync();
         if (actorId is null)
         {

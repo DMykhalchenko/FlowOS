@@ -370,6 +370,24 @@
   <data name="ClientCard.ActivityListAria" xml:space="preserve">
     <value>Останні записи</value>
   </data>
+  <data name="ClientCard.StatusActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="ClientCard.StatusInactive" xml:space="preserve">
+    <value>Неактивний</value>
+  </data>
+  <data name="ClientCard.StatusBlocked" xml:space="preserve">
+    <value>Заблокований</value>
+  </data>
+  <data name="ClientCard.ActivityRequested" xml:space="preserve">
+    <value>Запитано</value>
+  </data>
+  <data name="ClientCard.ActivityConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="ClientCard.ActivityCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="ClientCard.TrustPrivate" xml:space="preserve">
     <value>Довіра — приватна, без чисел і не показується.</value>
   </data>
