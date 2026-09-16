@@ -113,6 +113,11 @@ grid cannot answer because every tile is a *door*, not content.
   feed drum by `FlowCalendar`. Not `ProfileEventRow`: that row is **static by its own spec** («a
   record, not a next-move»), and an upcoming class is precisely a next-move. Tapping a row opens
   `/me/event/{slotId}`, the event detail deep-link.
+- **Guest marker.** The row is `FlowCard`, so it inherits `IEventFeedItem.IsGuestInstructor` from
+  `DiscoveryFeedSource` — but per DEC-131 (#5740) the eyebrow's `" · гість"` append is suppressed
+  when the slot's tenant equals the viewer's own operating tenant (`FlowClaimTypes.TenantIdSnakeCase`,
+  already resolved into `TenantId? tenantId` on this page). A host viewing their own upcoming class
+  must never read it as a guest class at a studio they run.
 - **Empty.** When nothing matches — or the student has chosen **no** disciplines — the eyebrow stays
   and one quiet line says so: `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
   дисциплінами.» (owner's wording). The no-disciplines case must **not** reach the query: an empty

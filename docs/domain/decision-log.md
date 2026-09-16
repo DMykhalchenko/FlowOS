@@ -6524,3 +6524,62 @@ broken one (#4788).
   than describing the ordering as this page's own design choice, and the DoD's "owner ruling
   recorded" gate on #5620 is satisfied by this entry rather than left open against already-shipped
   behaviour.
+
+## DEC-131
+- Title: The guest-instructor eyebrow marker is viewer-relative, not merely source-relative — it
+  never applies when the row's tenant is the viewer's own operating studio
+- Status: Decided (engineering judgment call scoped to a P3/S3 bug fix — narrows DEC-110's own
+  scope statement along DEC-105/DEC-110's own stated rationale, not a separate owner ruling; flagged
+  for owner override if the narrower reading below is wrong)
+- Priority: P3
+- Owner: — (implemented per #5740; no separate owner ruling sought given severity S3/priority P3)
+- Supersedes: nothing. Narrows DEC-110's scope statement without reopening DEC-105's derived-fact
+  definition of "guest."
+- Related: #5740 (the Bug that raised the question), DEC-105 (guest is per (actor,tenant); the
+  studio's OWN AUDIENCE is the intended reader), DEC-110 (the marker itself, scoped to
+  `DiscoveryFeedSource`/`FollowedStudiosFeedSource`), #5605 (`WorkspaceUpcomingSource`, built after
+  DEC-110 and never itself subject to a canon decision about this marker), analysis by
+  `flowos-ux-designer`, `docs/ui/components/FlowFeedItem/spec.md`, `docs/ui/component-canon.md` §6,
+  `docs/ui/pages/workspace/spec.md` → *Upcoming widget*
+- Context: DEC-110 scoped the marker to two named sources on an assumption never stated because
+  never tested — that a viewer of either source is necessarily *outside* the row's own tenant (a
+  cross-studio discovery browser, or a studio follower). `WorkspaceUpcomingSource` (#5605) reuses
+  `DiscoveryFeedSource.GetAsync` for an unrelated purpose — a personal, discipline-filtered,
+  cross-tenant recommendation widget — and can surface a slot at the viewer's own operating tenant
+  when that tenant's offering happens to match the viewer's own discipline preferences. When it does,
+  the precondition DEC-105/110's own framing depends on ("the studio's own audience... looking at a
+  hosted guest") fails silently while the marker still renders: a demo-stand host, viewing their own
+  studio's class in their Workspace, saw «· гість» on an instructor genuinely resident (or in this
+  bug's report, on the studio's own operator's own class). `IsGuestInstructor`'s underlying
+  computation was verified unaffected and correct per DEC-105/110 as written — this is a display-time
+  scope gap, not a computation defect.
+- Decision:
+  - **A second, independent gate governs display of the marker, layered on top of DEC-105's existing
+    fact:** render `" · гість"` only when `IsGuestInstructor` is true AND the row's tenant is not the
+    viewing user's own operating tenant.
+  - **"The viewer's own operating tenant"** is the authenticated user's `TenantId` claim
+    (`FlowClaimTypes.TenantIdSnakeCase`) — null for a login with no studio of its own. This is
+    unrelated to the instructor's own `StudioCollaboration` relationships (DEC-105's derived fact,
+    platform-scoped per DEC-011); it is a separate, viewer-side test.
+  - **DEC-105's derived fact and DEC-110's marker text/styling are unchanged.** This entry adds a
+    display-time suppression condition; it does not redefine "guest," does not touch
+    `IEventFeedItem.IsGuestInstructor`'s computation, and does not touch either named source's
+    existing behaviour for a viewer with no tenant of their own (the ordinary Student case — no
+    regression there, since the `TenantId` claim is null and the new gate is vacuously satisfied).
+  - **Implemented as an optional `viewerTenantId` parameter on `DiscoveryFeedSource.GetAsync`**
+    (default `null`, so `FollowedStudiosFeedSource`/`FollowedActorsIntentFeedSource`/the Discover cell
+    and every other existing caller are byte-identical), threaded from `WorkspacePage.razor`'s
+    already-resolved `TenantId? tenantId` through `WorkspaceUpcomingSource`. Scope of THIS change is
+    the Workspace widget only, where the bug was reported and verified — whether «Мої студії»
+    (`FollowedStudiosFeedSource`) or the Discover cell itself need the same `viewerTenantId` wired
+    through for a host who also follows or browses into their own studio is an **open question**, not
+    decided here (unverified live; see Next Action).
+- Impacted Docs: `docs/ui/components/FlowFeedItem/spec.md` (*Guest instructor marker* section, added
+  the viewer-relative gate), `docs/ui/component-canon.md` §6 (person-focus row law, one added clause),
+  `docs/ui/pages/workspace/spec.md` → *Upcoming widget* (new *Guest marker* bullet, since this is
+  where the gap was found and fixed).
+- Risks if Delayed: low — cosmetic/legibility confusion only, no data exposure or invariant
+  violation; #5740 is P3/S3.
+- Next Action: owner may confirm or override this scope narrowing; separately, audit whether
+  `FollowedStudiosFeedSource` and the Discover cell need the same `viewerTenantId` wiring for a host
+  who follows or discipline-browses into their own studio (flagged, not filed as its own issue yet).

@@ -40,7 +40,12 @@ internal sealed class DiscoveryFeedSource
         DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken,
         IReadOnlySet<Guid>? instructorFilter = null,
         IReadOnlySet<Guid>? studioFilter = null,
-        IReadOnlyList<string>? disciplineFilter = null)
+        IReadOnlyList<string>? disciplineFilter = null,
+        // DEC-131 — the guest-instructor marker (DEC-105/DEC-110) presumes the viewer is the studio's
+        // OUTSIDE audience. A caller whose viewer operates the row's own tenant (WorkspaceUpcomingSource,
+        // #5740) passes its own TenantId claim here so that tenant's rows never render "· гість" for
+        // their own operator — DiscoveryFeedSource's other callers pass none and are unaffected.
+        TenantId? viewerTenantId = null)
     {
         // ONE private scope for the whole load (unit-of-work granularity, ADR-0014): the slot read and
         // the tenant / hall / profile hydration below are one logical cell build.
@@ -132,7 +137,8 @@ internal sealed class DiscoveryFeedSource
                     : default;
                 var isGuest = s.InstructorActorId is { } gaid && s.TenantId is { } gtid
                     && activeCollaborationTenants.TryGetValue(gaid, out var tenantSet)
-                    && tenantSet.Contains(gtid);
+                    && tenantSet.Contains(gtid)
+                    && gtid != viewerTenantId?.Value;
                 return new DiscoverySlotFeedItemDto(
                     s.SlotId,
                     s.Title,
