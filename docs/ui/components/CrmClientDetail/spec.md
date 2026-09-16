@@ -10,6 +10,16 @@ CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## Content rule — no-membership stated once, not by both the chip and the section (#5733)
+
+#5608 turned the third stats-strip chip into a visits-left count so it would stop restating the
+Абонемент section's "does this client hold one" fact — but only for a client that HAS a usable
+membership. For a client with none, the chip still fell through to `ClientCard.NoMembership`
+("Без членства"), and the Абонемент section's own empty state renders the identical string right
+below it — the same restatement #5608 set out to remove, just moved to the other branch of the
+same `switch`. The chip's null case now renders `—`: it is a "visits left" stat with nothing to
+report, not a second assertion of the membership fact the section below already states once.
+
 ## Content rule — visits-left stat, not a restated membership status (#5608)
 
 The third stats-strip chip used to restate the Абонемент section's own "does this client hold one"
@@ -34,6 +44,15 @@ number, and reflects the backfilled number in that same card response. This is s
 the read-through #5503 weighed and the owner declined (no live cross-module display, no ongoing
 disclosure beyond what a fresh link would already persist) — only *when* the one-time copy happens
 changes, from "at link time only" to "at link time, or lazily the next time the card is opened."
+
+**Backfilled through `AccountPhoneKey`, not the raw Identity column (#5733).** A backfill copied
+`user.PhoneNumber` verbatim, and that column is not guaranteed to already be E.164 — a write path
+can land a value there without a leading `+`, and CRM's own `PhoneNumber.NormalizePhone` only
+*preserves* a leading `+` that is already present, it does not add one. `CrmAdminClient` now runs
+the account phone through `AccountPhoneKey.TryCreate` before handing it to
+`BackfillClientPhoneCommand` (and before showing it on this same card read), so the CRM copy lands
+in the same canonical form the account key defines rather than whatever spelling Identity happened
+to be holding.
 
 ## Content rule — memberships (#3802)
 
