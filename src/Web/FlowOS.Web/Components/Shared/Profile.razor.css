@@ -112,7 +112,7 @@
     /* #5602 — top was 8px; on the canon 4px scale (step 1, 4px) now, tightened to close roughly half of the
        measured 41px role→discipline-line gap (the other half came from .pf-hero's own bottom padding,
        tightened alongside this). */
-    padding: 4px 20px 4px;
+    padding: 4px 20px;
     /* Contains every z-index inside this block (.pf-name/.pf-role/.pf-discs/.pf-meta all sit at z-index 1
        for their own internal layering) so none of them can outrank `.pf-hero`'s sticky plate above
        (z-index 2, #3949). `isolation` creates a local stacking context without positioning this element
