@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -32,7 +33,9 @@ public sealed class UnclosedOccurrenceReminderSweeper
     public const string EscalationTemplateKey = "attendance.occurrence_needs_closing_escalation";
 
     internal static readonly TimeSpan TeacherReminderDelay = TimeSpan.FromHours(2);
-    internal static readonly TimeSpan EscalationDelay = TimeSpan.FromHours(24);
+    // #5722 — kept as the same value OccurrenceTimeoutService anchors its own cutoff on (that service adds
+    // its own handoff buffer on top — see OccurrenceTimeoutPolicy), so the two can never drift apart.
+    internal static readonly TimeSpan EscalationDelay = OccurrenceTimeoutPolicy.GraceWindow;
 
     private readonly IActOccurrenceRepository _occurrences;
     private readonly BookingHostRecipientResolver _teacherResolver;

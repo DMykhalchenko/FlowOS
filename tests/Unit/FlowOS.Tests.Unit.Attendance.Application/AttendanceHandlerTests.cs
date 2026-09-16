@@ -633,6 +633,30 @@ public sealed class FindOpenPastGraceAsyncTests
         Assert.Single(overdue);
     }
 
+    // #5722 — regression for the race between this query (feeding OccurrenceTimeoutService) and
+    // UnclosedOccurrenceReminderSweeper's escalation stage, which anchors on the bare 24h GraceWindow.
+    // An occurrence exactly at that mark must NOT yet be found by OccurrenceTimeoutPolicy.TimeoutCutoffWindow
+    // — only once it clears the added EscalationHandoffBuffer does the timeout service's own cutoff reach it,
+    // guaranteeing the escalation sweep always gets there first regardless of tick ordering.
+    [Fact]
+    public async Task TimeoutCutoffWindow_DoesNotYetReachAnOccurrenceOnlyAtTheEscalationMark()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var atEscalationMark = ActOccurrence.Open(
+            Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow - OccurrenceTimeoutPolicy.GraceWindow);
+        await repo.AddAsync(atEscalationMark, CancellationToken.None);
+
+        var timeoutCutoff = DateTimeOffset.UtcNow - OccurrenceTimeoutPolicy.TimeoutCutoffWindow;
+        Assert.Empty(await repo.FindOpenPastGraceAsync(timeoutCutoff, CancellationToken.None));
+
+        // Past the handoff buffer too, the timeout service's own cutoff finally reaches it.
+        var pastTheBuffer = ActOccurrence.Open(
+            Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow - OccurrenceTimeoutPolicy.TimeoutCutoffWindow - TimeSpan.FromMinutes(1));
+        await repo.AddAsync(pastTheBuffer, CancellationToken.None);
+
+        Assert.Single(await repo.FindOpenPastGraceAsync(timeoutCutoff, CancellationToken.None));
+    }
+
     private sealed class NeverAssembledStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.NotFulfilled([ActRole.Student]);
