@@ -487,12 +487,6 @@
   <data name="BookingList.ClassStartPlaceholder" xml:space="preserve">
     <value>e.g. 2025-06-10T09:00:00Z</value>
   </data>
-  <data name="BookingList.CancellationWindow" xml:space="preserve">
-    <value>Cancellation window (hours)</value>
-  </data>
-  <data name="BookingList.CancellationWindowPlaceholder" xml:space="preserve">
-    <value>e.g. 24</value>
-  </data>
   <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
     <value>e.g. client.request</value>
   </data>

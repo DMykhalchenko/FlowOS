@@ -487,12 +487,6 @@
   <data name="BookingList.ClassStartPlaceholder" xml:space="preserve">
     <value>напр. 2025-06-10T09:00:00Z</value>
   </data>
-  <data name="BookingList.CancellationWindow" xml:space="preserve">
-    <value>Вікно скасування (години)</value>
-  </data>
-  <data name="BookingList.CancellationWindowPlaceholder" xml:space="preserve">
-    <value>напр. 24</value>
-  </data>
   <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
     <value>напр. client.request</value>
   </data>
