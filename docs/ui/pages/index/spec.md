@@ -233,8 +233,12 @@ to a FlowOS page that does not exist.
 ### Infrastructure marks — deliberately not added, and this is the record so it is not re-asked
 
 **Owner ruling, 2026-09-15: not important enough to pursue.** Asked whether rights were needed, he
-answered that if so it is «не принципіально». So the Hetzner and Cloudflare marks are not added. What
-was measured before that ruling, kept here because the question recurs:
+answered that if so it is «не принципіально». So the Hetzner and Cloudflare marks are not added. This
+ruling covers the plain-text «інфраструктура: Hetzner, Cloudflare» line from the earlier 2026-09-14
+ruling too, not only the logos — **confirmed 2026-09-16 (#5726), because #5693 dropped the logos but
+never settled the text line, and #5726 asked rather than guessed.** No infrastructure line, in any
+form, renders in the footer. What was measured before the 09-15 ruling, kept here because the question
+recurs:
 
 - **Cloudflare's trademark policy requires written permission for its logo**, with one narrow exception
   — its own *web badges* ("protected and accelerated by Cloudflare"), used unaltered, from its press
@@ -256,6 +260,10 @@ therefore renders empty.** That is #5194 working as designed — better an absen
 that we process through LiqPay — but it means the obligation #5021 exists to satisfy is currently
 unmet for the acquirer actually in use. Whether Monobank imposes the same requirement is a question for
 the owner and the merchant agreement, not a code decision, so it is raised rather than guessed.
+
+**Owner ruling, 2026-09-16 (#5726): no placeholder mark before an official asset exists.** The row
+stays empty for Monobank until a real brand asset and its usage terms are obtained — this is the
+status quo, now confirmed rather than open.
 
 ---
 
