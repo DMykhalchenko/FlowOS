@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -107,7 +108,10 @@ public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 // #3637 — `CanPay`, not `CanOpenCheckout`: there are TWO routes to a working checkout now (open a first one,
 // or resume the one already opened and abandoned), and a surface offering the key must not implement half of
 // them. Naming the field after one route is what made the key vanish the moment a student left the page.
-public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt)
+// #5745 — Mark mirrors the feed card's own BookingPaymentMark (#5622), so the detail screen states
+// how a booking is covered (Оплачено/Очікує оплату/Абонемент/Повернено) in the same terms as the card,
+// instead of the bare price with no status the bug found.
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None)
 {
     public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanPay;
 
@@ -739,7 +743,16 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)
             .ConfigureAwait(false);
 
-        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanPay, status.HasOutstandingDebt);
+        // #5745 — a membership-drawn seat gets the Membership mark without a second, possibly
+        // disagreeing opinion from Payments, exactly as BookingPaymentMarkClient.GetManyAsync (the
+        // card's own read) already does; everything else resolves the same four-state mapping.
+        var booking = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(bookingId), tenantId, cancellationToken).ConfigureAwait(false);
+        var mark = booking?.MembershipId is not null
+            ? BookingPaymentMark.Membership
+            : BookingPaymentMarkClient.Resolve(status);
+
+        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanPay, status.HasOutstandingDebt, mark);
     }
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(

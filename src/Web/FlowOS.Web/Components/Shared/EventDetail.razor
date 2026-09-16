@@ -149,20 +149,36 @@
                     <span class="ev-row-tx">@_model.HallName</span>
                 </div>
             }
-            @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no row, 0 = free class,
-               >0 = the UAH amount (Money.ToDisplay). Booking never requires payment (presence = the act),
-               so this is the class's stated price, not a paywall. *@
-            @if (_model.PriceKopecks is { } priceKopecks)
+            @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no amount shown, 0 = free
+               class, >0 = the UAH amount (Money.ToDisplay). Booking never requires payment (presence is
+               the act), so this is the class's stated price, not a paywall.
+               #5745 — the row itself now also renders when there is no price but the viewer's OWN booking
+               still carries a mark (a membership-drawn seat on an UNPRICED class, e.g.): the feed card
+               shows «Абонемент» regardless of price (StudentCommitmentFeedSource sets the mark before
+               price ever enters it), and a detail that hid the row for that same booking would recreate
+               this bug's own disagreement one level down — found live seeding #5745's own verification,
+               against the S9 membership-consumption demo scenario, whose class carries no price at all. *@
+            @if (_model.PriceKopecks is { } priceKopecks || _myBookingId is not null && _paymentState is { Mark: not BookingPaymentMark.None })
             {
                 <div class="ev-row ev-row--price">
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
-                    <span class="ev-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
+                    @if (_model.PriceKopecks is { } shown)
+                    {
+                        <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(shown).ToDisplay())</span>
+                    }
                     @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
                        never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
                        (matches BookingPage.razor), instead of always reading as the Free wording. *@
-                    @if ((_trialEligible || _myBookingIsTrial) && priceKopecks > 0)
+                    @if ((_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0)
                     {
                         <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
+                    }
+                    @* #5745 — states how the viewer's OWN booking is covered, in the same terms (labels,
+                       BookingPaymentMark) as the feed card's fc-payment-label (#5622): the detail used to show
+                       only the bare price, with no word for a membership-drawn seat or an outstanding debt. *@
+                    @if (_myBookingId is not null && _paymentState is { Mark: not BookingPaymentMark.None } paid)
+                    {
+                        <span class="ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
                     }
                 </div>
             }
@@ -1582,6 +1598,27 @@
         FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present => Localizer["Detail.RosterPresent"],
         FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled => Localizer["Detail.RosterAbsent"],
         _ => Localizer["Detail.RosterPending"],
+    };
+
+    // #5745 — same modifier/label mapping as FlowCard's _paymentMarkModifier/_paymentMarkLabel (#5622),
+    // so the detail price row and the feed card never disagree on what a mark means. None never reaches
+    // here (gated at the call site).
+    private static string PaymentMarkModifier(BookingPaymentMark mark) => mark switch
+    {
+        BookingPaymentMark.Paid => "paid",
+        BookingPaymentMark.AwaitingPayment => "awaiting",
+        BookingPaymentMark.Membership => "membership",
+        BookingPaymentMark.Refunded => "refunded",
+        _ => "paid",
+    };
+
+    private string PaymentMarkLabel(BookingPaymentMark mark) => mark switch
+    {
+        BookingPaymentMark.Paid => Localizer["Feed.PaymentPaid"],
+        BookingPaymentMark.AwaitingPayment => Localizer["Feed.PaymentAwaiting"],
+        BookingPaymentMark.Membership => Localizer["Feed.PaymentMembership"],
+        BookingPaymentMark.Refunded => Localizer["Feed.PaymentRefunded"],
+        _ => string.Empty,
     };
 
     private async Task OnWaitlist()
