@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
@@ -37,9 +38,9 @@ internal sealed class TelegramAnnouncementTemplateResolver : ITelegramAnnounceme
         },
         [TelegramAnnouncementTemplateKey.SeriesScheduled] = new()
         {
-            ["en"] = "📅 New series scheduled: {ClassName}, {Count} classes starting {When}.",
-            ["uk"] = "📅 Заплановано серію занять: {ClassName}, {Count} занять, перше {When}.",
-            ["uk-UA"] = "📅 Заплановано серію занять: {ClassName}, {Count} занять, перше {When}.",
+            ["en"] = "📅 New series scheduled: {ClassName}, {CountPhrase} starting {When}.",
+            ["uk"] = "📅 Заплановано серію занять: {ClassName}, {CountPhrase}, перше {When}.",
+            ["uk-UA"] = "📅 Заплановано серію занять: {ClassName}, {CountPhrase}, перше {When}.",
         },
     };
 
@@ -52,9 +53,36 @@ internal sealed class TelegramAnnouncementTemplateResolver : ITelegramAnnounceme
 
         if (parameters is not null)
             foreach (var (key, value) in parameters)
+            {
+                if (key == "Count" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count))
+                {
+                    text = text.Replace("{CountPhrase}", BuildCountPhrase(locale, count), StringComparison.Ordinal);
+                    continue;
+                }
+
                 text = text.Replace("{" + key + "}", value, StringComparison.Ordinal);
+            }
 
         return text;
+    }
+
+    // «1 заняття», «2 заняття», «5 занять» — the same Slavic 3-form rule FlowOS.Web.Profile's
+    // ProfileMetaFormatter applies, kept as a local copy rather than a reference to the Web project
+    // because this module cannot depend on the composition root (Architecture Rules → Layering).
+    private static string BuildCountPhrase(string locale, int count)
+    {
+        var lang = locale.Split('-')[0];
+        var n = count.ToString(CultureInfo.InvariantCulture);
+
+        if (!lang.Equals("uk", StringComparison.OrdinalIgnoreCase))
+            return count == 1 ? $"{n} class" : $"{n} classes";
+
+        var mod10 = count % 10;
+        var mod100 = count % 100;
+        var noun = mod10 == 1 && mod100 != 11 ? "заняття"
+            : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? "заняття"
+            : "занять";
+        return $"{n} {noun}";
     }
 
     private static string ResolveLocaleText(Dictionary<string, string> byLocale, string locale)
