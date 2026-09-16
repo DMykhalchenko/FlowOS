@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
@@ -53,6 +54,22 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     // silently demoted to Teacher.
     [InlineData("practitioner/profile", null)]
     [InlineData("practitioner/profile/edit", null)]
+    // #5743 — the folder's other PractitionerOrHost (shared) pages: none of them narrow the folder
+    // default (`Practitioner/_Imports.razor`) to Practitioner-only, so a deep link to one must not
+    // reconcile the facet either, exactly like practitioner/profile above. Before this fix they all
+    // fell into the generic "practitioner/" → Teacher arm below and silently demoted a deep-linking
+    // Host to Teacher — VenuesPage's #5596 Host-branch eyebrow was never reachable as a result.
+    [InlineData("practitioner/venues", null)]
+    [InlineData("practitioner/venues/new", null)]
+    [InlineData("practitioner/collaborations", null)]
+    [InlineData("practitioner/collaborations/new", null)]
+    [InlineData("practitioner/instructors", null)]
+    [InlineData("practitioner/instructors/new", null)]
+    [InlineData("practitioner/calendar", null)]
+    [InlineData("practitioner/host-leases", null)]
+    [InlineData("practitioner/host-leases/new", null)]
+    [InlineData("practitioner/rent-charges", null)]
+    [InlineData("practitioner/spaces", null)]
     [InlineData("practitioner/settings", AppFacet.Teacher)]
     [InlineData("practitioner/schedule", AppFacet.Teacher)]
     [InlineData("admin/crm", AppFacet.Host)]
@@ -171,6 +188,30 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
+    // #5743 — the reported bug, reproduced at the point it actually occurs: a FRESH circuit (deep link,
+    // browser refresh, or the full-page navigation FlowAccountMenu's own facet switch performs — see its
+    // spec) mounted directly on a shared Practitioner/-folder route, for an account holding BOTH facets
+    // (like the staging demo host account the bug was found on — plain Host-only doesn't reproduce it,
+    // since the override below is itself guarded by "is Teacher even in this account's wardrobe").
+    // Pre-setting ActiveFacetState before render takes the same "already resolved" branch
+    // BuildFacetsAsync's own persisted-preference restore would leave it in on a real fresh circuit —
+    // what's under test is what runs AFTER that: before this fix, ResolveFacetFromRoute read
+    // "practitioner/venues" as Teacher-owned on this ONE-TIME initial-mount call and overrode the
+    // just-restored Host preference, so a Host who switched facet and reopened venues landed back on
+    // Teacher — exactly what made #5596's Host-branch eyebrow unobservable.
+    [Fact]
+    public void HostDeepLinksToVenues_WhileAlsoHoldingTeacher_StaysHost()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/venues");
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        RenderShell(FlowOSRoles.Teacher, FlowOSRoles.Host);
+
+        Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
     [Fact]
     public void CrossFacetRoute_DoesNotOverrideTheActiveFacet()
     {
@@ -208,13 +249,13 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Contains("Teacher", cut.Find(".fam-header").TextContent);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(params string[] roles)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Test user"),
-            new Claim(ClaimTypes.Role, role),
             new Claim("tenant_id", Guid.NewGuid().ToString()),
+            .. roles.Select(role => new Claim(ClaimTypes.Role, role)),
         ], "test"));
 
         var authState = Task.FromResult(new AuthenticationState(user));
