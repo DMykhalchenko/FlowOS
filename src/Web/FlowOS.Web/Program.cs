@@ -749,6 +749,8 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
 // #5619 — the passkey offer banner's gating (zero passkeys + 7-day dismissal floor) and its dismiss verb.
 builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.Account.PasskeyPromptClient>();
+// #5720 — PersonalInfoSettingsBody's social-media-link read/write, off the circuit-scoped DbContext.
+builder.Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, FlowOS.Web.Account.PersonalInfoIdentityClient>();
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();

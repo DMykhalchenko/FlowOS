@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Account;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
@@ -74,7 +75,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, userStore: new PhoneCapableUserStore());
+        WireUp(user, identityClient: new SpyPersonalInfoIdentityClient(user));
 
         var cut = Render<PersonalInfoSettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
 
@@ -84,10 +85,10 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ChangingSocialMediaLink_CommitsInline_ThroughUserManager()
+    public void ChangingSocialMediaLink_CommitsInline_ThroughTheScopeIsolatedClient()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        WireUp(user, userStore: new PhoneCapableUserStore());
+        WireUp(user, identityClient: new SpyPersonalInfoIdentityClient(user));
 
         var cut = Render<PersonalInfoSettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
@@ -109,7 +110,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, userStore: new PhoneCapableUserStore());
+        WireUp(user, identityClient: new SpyPersonalInfoIdentityClient(user));
 
         var cut = Render<PersonalInfoSettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
@@ -129,7 +130,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.SetSocialMediaLink(SocialMediaLink.Create("https://instagram.com/someone"));
-        WireUp(user, userStore: new PhoneCapableUserStore());
+        WireUp(user, identityClient: new SpyPersonalInfoIdentityClient(user));
 
         var cut = Render<PersonalInfoSettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
@@ -287,13 +288,15 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     private void WireUp(
         FlowOSUser? user,
         IPractitionerClient? practitionerClient = null,
-        IUserStore<FlowOSUser>? userStore = null,
+        IPersonalInfoIdentityClient? identityClient = null,
         IStudentClient? studentClient = null)
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
+        var claims = new List<Claim> { new(ClaimTypes.Name, "Someone") };
+        if (user is not null) claims.Add(new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
-        Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, userStore ?? new NullUserStore()));
+        Services.AddScoped<IPersonalInfoIdentityClient>(_ => identityClient ?? new SpyPersonalInfoIdentityClient(user));
         Services.AddSingleton<IPractitionerClient>(practitionerClient ?? new NullPractitionerClient());
         Services.AddSingleton<IStudentClient>(studentClient ?? new NullStudentClient());
 
@@ -420,46 +423,25 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         public override Task<AuthenticationState> GetAuthenticationStateAsync() => state;
     }
 
-    // Minimal UserManager double — GetUserAsync is answered from the ctor value so the store is never
-    // touched for it; UpdateAsync/HasPasswordAsync etc. fall through to the base implementation, which
-    // routes to the injected store.
-    private sealed class FakeUserManager(FlowOSUser? user, IUserStore<FlowOSUser> store) : UserManager<FlowOSUser>(
-        store, null!, null!, [], [], null!, null!, null!, null!)
+    // #5720 — replaces the old UserManager/IUserStore doubles now that the row reads/writes through
+    // IPersonalInfoIdentityClient instead of injecting UserManager directly (the ADR-0014 fix). Mutates
+    // the same FlowOSUser instance the test holds, so assertions against `user.SocialMediaLink` still
+    // observe the write.
+    private sealed class SpyPersonalInfoIdentityClient(FlowOSUser? user) : IPersonalInfoIdentityClient
     {
-        public override Task<FlowOSUser?> GetUserAsync(ClaimsPrincipal principal) => Task.FromResult(user);
-    }
+        public Task<PersonalInfoSnapshot?> GetSnapshotAsync(Guid userId, CancellationToken cancellationToken)
+            => Task.FromResult(user is null ? null : new PersonalInfoSnapshot(user.SocialMediaLink?.Value));
 
-    private sealed class NullUserStore : IUserStore<FlowOSUser>
-    {
-        public void Dispose() { }
-        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
-    }
+        public Task<IdentityResult?> SetSocialMediaLinkAsync(Guid userId, SocialMediaLink? link, CancellationToken cancellationToken)
+        {
+            if (user is null) return Task.FromResult<IdentityResult?>(null);
 
-    // #4718 — the social-media-link row calls UserManager.UpdateAsync directly (no HTTP redirect to net
-    // an IdentityResult failure into). Needs a store whose UpdateAsync actually succeeds, unlike
-    // NullUserStore above (which throws by default) — that throw is exactly what would swallow this row's
-    // write if the fake didn't support it.
-    private sealed class PhoneCapableUserStore : IUserStore<FlowOSUser>
-    {
-        public void Dispose() { }
-        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(user.Id.ToString());
-        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(user.Email);
-        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => Task.CompletedTask;
-        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>(user.Email?.ToUpperInvariant());
-        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => Task.CompletedTask;
-        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(IdentityResult.Success);
-        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
+            if (link is null)
+                user.ClearSocialMediaLink();
+            else
+                user.SetSocialMediaLink(link.Value);
+
+            return Task.FromResult<IdentityResult?>(IdentityResult.Success);
+        }
     }
 }

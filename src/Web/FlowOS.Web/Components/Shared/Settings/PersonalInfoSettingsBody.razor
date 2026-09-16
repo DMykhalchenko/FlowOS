@@ -13,11 +13,12 @@
    student-only social link (#4789, already sat here before city arrived), then city last — the
    field the owner's report was actually about, and the one most recently added, closes the row. *@
 
+@using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
 @using FlowOS.Web.Errors
-@inject Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
+@inject IPersonalInfoIdentityClient PersonalInfoIdentity
 @inject AuthenticationStateProvider AuthState
 @inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
 @inject FlowOS.Web.Student.IStudentClient StudentClient
@@ -74,19 +75,27 @@
     protected override async Task OnInitializedAsync()
     {
         var auth = await AuthState.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(auth.User);
-        if (user is null) return;
+        if (!TryGetUserId(auth.User, out var userId)) return;
 
-        _userId = user.Id;
-        _socialMediaLink = user.SocialMediaLink?.Value;
+        _userId = userId;
 
         // #3887 — display name lives on whichever role-profile(s) the actor holds, not on the person
         // (mirrors the pre-#2666 avatar split). Practitioner is asked first only because it is checked
         // first; a person holding both facets is expected to have the same name on both once this
         // ships one value into both.
-        var actorId = PlatformActorId.From(user.Id);
-        var practitionerProfile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
-        var studentProfile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        var actorId = PlatformActorId.From(userId);
+        var snapshotTask = PersonalInfoIdentity.GetSnapshotAsync(userId, CancellationToken.None);
+        var practitionerTask = PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        var studentTask = StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        await Task.WhenAll(snapshotTask, practitionerTask, studentTask);
+
+        // The account may have been deleted out from under a circuit that outlived it — bail exactly
+        // like the direct UserManager.GetUserAsync check this replaced.
+        if (snapshotTask.Result is not { } snapshot) return;
+
+        _socialMediaLink = snapshot.SocialMediaLink;
+        var practitionerProfile = practitionerTask.Result;
+        var studentProfile = studentTask.Result;
         _displayName = practitionerProfile?.DisplayName ?? studentProfile?.DisplayName;
         _hasPractitionerProfile = practitionerProfile is not null;
         _hasStudentProfile = studentProfile is not null;
@@ -143,14 +152,11 @@
         _socialMediaLink = raw;
         _message = null;
 
-        var auth = await AuthState.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(auth.User);
-        if (user is null) return;
-
         if (string.IsNullOrWhiteSpace(raw))
         {
-            user.ClearSocialMediaLink();
-            await UserManager.UpdateAsync(user);
+            if (await PersonalInfoIdentity.SetSocialMediaLinkAsync(_userId, null, CancellationToken.None) is null)
+                return;
+
             _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
             _isError = false;
             return;
@@ -163,8 +169,9 @@
             return;
         }
 
-        user.SetSocialMediaLink(link);
-        var result = await UserManager.UpdateAsync(user);
+        var result = await PersonalInfoIdentity.SetSocialMediaLinkAsync(_userId, link, CancellationToken.None);
+        if (result is null) return;
+
         if (!result.Succeeded)
         {
             _message = string.Join(" ", result.Errors.Select(err => err.Description));
@@ -174,6 +181,14 @@
 
         _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
         _isError = false;
+    }
+
+    // Same claims-only lookup MainLayout/PasskeyPrompt use — no DB round trip, so it never touches the
+    // circuit-scoped DbContext this fix exists to stop racing on.
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out userId);
     }
 
     // #5602 — instant-apply, PlaceSuggestField's contract (see that component's spec): ValueChanged

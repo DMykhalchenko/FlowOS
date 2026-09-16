@@ -312,6 +312,11 @@ public abstract class FlowOSTestContext : BunitContext
         // its own fake (last registration wins), same convention as every Null* default in this file.
         Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, NullPasskeyPromptClient>();
 
+        // #5720 — PersonalInfoSettingsBody's social-media-link read/write moved off the circuit-scoped
+        // UserManager. Default: no link on record, writes no-op; a test about the row registers its own
+        // fake (last registration wins), same convention as every Null* default in this file.
+        Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, NullPersonalInfoIdentityClient>();
+
         // #5355 / DEC-122 ruling 7 — SignInPage asks whether an SMS channel exists before offering it,
         // so every suite that renders the door needs this port present or the render throws. The default
         // is CONFIGURED, which preserves what those suites already assert (the alternative is on screen)
@@ -651,6 +656,18 @@ public abstract class FlowOSTestContext : BunitContext
     {
         public Task<bool> ShouldOfferAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task DismissAsync(Guid userId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    // #5720 — no link on record, writes no-op. A test about PersonalInfoSettingsBody's social-media-link
+    // row registers its own fake.
+    private sealed class NullPersonalInfoIdentityClient : FlowOS.Web.Account.IPersonalInfoIdentityClient
+    {
+        public Task<FlowOS.Web.Account.PersonalInfoSnapshot?> GetSnapshotAsync(Guid userId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Account.PersonalInfoSnapshot?>(new(null));
+
+        public Task<Microsoft.AspNetCore.Identity.IdentityResult?> SetSocialMediaLinkAsync(
+            Guid userId, FlowOS.BuildingBlocks.Domain.Contact.SocialMediaLink? link, CancellationToken cancellationToken)
+            => Task.FromResult<Microsoft.AspNetCore.Identity.IdentityResult?>(Microsoft.AspNetCore.Identity.IdentityResult.Success);
     }
 
     internal sealed class AllowAuthorizationService : IAuthorizationService
