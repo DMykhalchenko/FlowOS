@@ -1498,7 +1498,7 @@ Email: {Email}
     <value>Дякуємо</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
-    <value>Ми отримали ваше повідомлення. Якщо ви залишили email, ми напишемо у відповідь.</value>
+    <value>Ми отримали ваше повідомлення. Відповімо на email вашого акаунту.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>

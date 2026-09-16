@@ -1523,7 +1523,7 @@ Submitted: {SubmittedAt}</value>
     <value>Thank you</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
-    <value>We've received your message. If you left an email, we'll write back.</value>
+    <value>We've received your message. We'll reply to your account's email.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
