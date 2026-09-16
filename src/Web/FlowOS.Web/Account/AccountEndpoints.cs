@@ -27,6 +27,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace FlowOS.Web.Account;
 
@@ -676,6 +677,13 @@ public static class AccountEndpoints
 
         if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
             return Results.Redirect($"{Gate}&error=display_name_too_long");
+
+        // #5737 — DisplayName lands on the practitioner facet too when one exists, and that copy is
+        // PUBLIC (the /practitioners directory, /p/{slug}). Refused here, before either facet is
+        // touched, rather than left to PractitionerProfile's own guard: that would rename the student
+        // facet and then throw on the practitioner one, leaving the two facets disagreeing.
+        if (DisplayNameLooksLikeEmailPattern.IsMatch(request.DisplayName.Trim()))
+            return Results.Redirect($"{Gate}&error=display_name_looks_like_email");
 
         var email = request.Email?.Trim();
         if (!string.IsNullOrWhiteSpace(email))
@@ -2452,6 +2460,14 @@ public static class AccountEndpoints
     // literal here would be a second source of truth for a number that already has one.
     private const int DisplayNameMaxLength = ProfileDisplayName.MaxLength;
 
+    // #5737 — a courtesy mirror of PractitionerProfile's own guard (same reasoning as the length bound
+    // above: the aggregate is where this is ENFORCED, this is only what lets a door answer before the
+    // round trip). Kept intentionally simple — "looks like an email" is a shape check, not RFC 5322
+    // validation, and both callers only ever need to catch the case a person's own address ends up in a
+    // PUBLIC display name field.
+    private static readonly Regex DisplayNameLooksLikeEmailPattern =
+        new(@"^\S+@\S+\.\S+$", RegexOptions.Compiled);
+
     private static string CompletePhoneSignupCodeStepUrl(
         string? phone, string? email, string? returnUrl, string? error = null, string? fullName = null) =>
         CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", phone: phone, fullName: fullName);
@@ -2612,9 +2628,17 @@ public static class AccountEndpoints
         // /practitioner/settings → Безпека → Ім'я, since that field reads the practitioner facet, not the
         // student one. A missing StudentProfile should not happen (every account has one), but this is not
         // the place to assume it — fall back to the email local-part only if it is genuinely absent.
+        //
+        // #5737 — "absent" now also covers a StudentProfile whose own DisplayName is itself email-shaped
+        // (a pre-existing row from before that field was guarded, or any other door that still lets one
+        // through): PractitionerProfile.Create refuses it outright, and this handler has nothing to
+        // recover with once that throws. Treated the same as a missing profile, not a special case.
         var student = await studentRepo.FindByActorAsync(actorId, ct);
         var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = student?.DisplayName ?? (email.Contains('@') ? email[..email.IndexOf('@')] : email);
+        var emailLocalPart = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        var displayName = student?.DisplayName is { } studentName && !DisplayNameLooksLikeEmailPattern.IsMatch(studentName)
+            ? studentName
+            : emailLocalPart;
 
         var existing = await practitionerRepo.FindByActorAsync(actorId, ct);
         if (existing is null)

@@ -227,6 +227,10 @@ public static class DomainErrorCodes
     {
         public const string DisplayNameRequired = "practitioner.display_name_required";
         public const string DisplayNameTooLong = "practitioner.display_name_too_long";
+
+        // #5737 — a value shaped like an email address is contact data, not a name, and DisplayName is
+        // public (the directory row, the /p/{slug} hero).
+        public const string DisplayNameLooksLikeEmail = "practitioner.display_name_looks_like_email";
         public const string ProfileNotFound = "practitioner.profile_not_found";
         public const string ProfileNotInDraft = "practitioner.profile_not_in_draft";
         public const string ProfileNotActive = "practitioner.profile_not_active";

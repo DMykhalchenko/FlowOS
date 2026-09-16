@@ -59,8 +59,13 @@ browser before the POST. A named window function rather than an inline eval stri
   and redirects to `/me/settings/disciplines`.
 - **Errors** are query-driven (`?error=<code>`) and rendered through this page's own switch with **no
   echo arm** — the rule #5201 established for the sign-in banner: this surface renders only strings the
-  product authored. Codes: `display_name_required`, `display_name_too_long`, `email_taken`,
-  `email_invalid`, `no_profile`.
+  product authored. Codes: `display_name_required`, `display_name_too_long`,
+  `display_name_looks_like_email`, `email_taken`, `email_invalid`, `no_profile`.
+- **`display_name_looks_like_email`** (#5737) — the submitted name is refused before either facet is
+  renamed when it is shaped like an email address (`local@domain.tld`). DisplayName is PUBLIC once a
+  practitioner facet exists (the `/practitioners` directory row, the `/p/{slug}` hero), so an address
+  must never reach it; refusing here, before the rename, keeps the two facets from disagreeing the way
+  a refusal from `PractitionerProfile`'s own guard (after the student facet already renamed) would.
 - **The email is refused BEFORE the rename**, so a half-applied gate cannot rename the person and then
   reject their address, sending them back to a form that no longer says why.
 

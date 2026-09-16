@@ -136,7 +136,39 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
         Assert.DoesNotContain("becoming-teacher", profile.DisplayName);
     }
 
-    private async Task<Guid> SeedStudentOnlyUserAsync(string? realDisplayName = null)
+    // #5737 — a StudentProfile whose own DisplayName is itself email-shaped (a pre-existing row from
+    // before that field was guarded, or any other door that still lets one through) must not carry
+    // through unchanged: PractitionerProfile.Create refuses an email-shaped name outright, and this
+    // endpoint has nothing to recover with once that throws. Treated the same as "genuinely absent" —
+    // the email local-part fallback, not a 500.
+    [Fact]
+    public async Task ActivateTeacher_WhenStudentProfilesDisplayNameLooksLikeEmail_FallsBackToLocalPart()
+    {
+        var email = $"stand.student-{Guid.NewGuid():N}@demo.flowos.ua";
+        var userId = await SeedStudentOnlyUserAsync(email, email);
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var practitionerRepo = scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>();
+        var profile = await practitionerRepo.FindByActorAsync(PlatformActorId.From(userId), CancellationToken.None);
+
+        Assert.NotNull(profile);
+        Assert.DoesNotContain("@", profile!.DisplayName);
+    }
+
+    private async Task<Guid> SeedStudentOnlyUserAsync(
+        string? realDisplayName = null, string? email = null)
     {
         using var scope = _factory.Services.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
@@ -145,7 +177,7 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
 
-        var email = $"becoming-teacher-{Guid.NewGuid():N}@flowos.local";
+        email ??= $"becoming-teacher-{Guid.NewGuid():N}@flowos.local";
 
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
