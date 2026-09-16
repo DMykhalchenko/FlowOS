@@ -36,8 +36,9 @@ public sealed class LandingScopeFieldTests : FlowOSTestContext
         var declared = ReadResxValue("PublicResource.resx", "Home.ScopeDisciplines")
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        // +1 for the open end: the list must read as an invitation, not a closed menu, because the
-        // product's own discipline field is free text (DisciplineMastery keys mastery by string).
+        // +1 for the open end: the list must read as an invitation, not a closed menu, because it is
+        // a sample of the taxonomy, which grows (#5715). Every name here must still be IN the
+        // taxonomy — LandingDisciplinesInTaxonomyTests holds that.
         Assert.Equal(declared.Length + 1, items.Count);
         Assert.All(declared, d => Assert.Contains(items, i => i.TextContent.Trim() == d));
         Assert.Contains(items, i => i.ClassList.Contains("lp-scope-open"));

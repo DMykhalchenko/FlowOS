@@ -1,5 +1,5 @@
 {
-  "version": "v2",
+  "version": "v3",
   "disciplines": [
     { "name": "Vinyasa",             "element": "Wood",  "nameUk": "Віньяса" },
     { "name": "Flow",                "element": "Wood",  "nameUk": "Флоу" },
@@ -41,6 +41,44 @@
     { "name": "Qigong",              "element": "Water", "nameUk": "Цигун" },
     { "name": "Tai Chi",             "element": "Water", "nameUk": "Тайцзи" },
     { "name": "Flexibility",         "element": "Water", "nameUk": "Розтяжка" },
-    { "name": "Stretch",             "element": "Water", "nameUk": "Стретчинг" }
+    { "name": "Stretch",             "element": "Water", "nameUk": "Стретчинг" },
+
+    { "name": "Yoga",                "element": "Earth", "nameUk": "Йога" },
+
+    { "name": "Piano",               "element": "Fire",  "nameUk": "Фортепіано" },
+    { "name": "Violin",              "element": "Fire",  "nameUk": "Скрипка" },
+    { "name": "Guitar",              "element": "Fire",  "nameUk": "Гітара" },
+    { "name": "Voice",               "element": "Fire",  "nameUk": "Вокал" },
+    { "name": "Mixing",              "element": "Metal", "nameUk": "Зведення" },
+    { "name": "Mastering",           "element": "Metal", "nameUk": "Мастеринг" },
+    { "name": "Acting",              "element": "Fire",  "nameUk": "Акторська майстерність" },
+
+    { "name": "Language",            "element": "Wood",  "nameUk": "Мова" },
+
+    { "name": "Pottery",             "element": "Earth", "nameUk": "Гончарство" },
+    { "name": "Woodworking",         "element": "Earth", "nameUk": "Столярство" },
+    { "name": "Weaving",             "element": "Earth", "nameUk": "Ткацтво" },
+    { "name": "Cooking",             "element": "Earth", "nameUk": "Кулінарія" },
+    { "name": "Bread Baking",        "element": "Earth", "nameUk": "Хлібопечення" },
+    { "name": "Blacksmithing",       "element": "Fire",  "nameUk": "Ковальство" },
+    { "name": "Painting",            "element": "Wood",  "nameUk": "Живопис" },
+    { "name": "Calligraphy",         "element": "Metal", "nameUk": "Каліграфія" },
+    { "name": "Photography",         "element": "Metal", "nameUk": "Фотографія" },
+    { "name": "Gardening",           "element": "Wood",  "nameUk": "Садівництво" },
+
+    { "name": "Krav Maga",           "element": "Fire",  "nameUk": "Крав-мага" },
+    { "name": "Boxing",              "element": "Fire",  "nameUk": "Бокс" },
+    { "name": "Aikido",              "element": "Water", "nameUk": "Айкідо" },
+    { "name": "Archery",             "element": "Metal", "nameUk": "Стрільба з лука" },
+
+    { "name": "Swimming",            "element": "Water", "nameUk": "Плавання" },
+    { "name": "Climbing",            "element": "Wood",  "nameUk": "Скелелазіння" },
+    { "name": "Horse Riding",        "element": "Earth", "nameUk": "Верхова їзда" },
+
+    { "name": "Sound Healing",       "element": "Metal", "nameUk": "Звукова терапія" },
+    { "name": "Art Therapy",         "element": "Water", "nameUk": "Арт-терапія" },
+
+    { "name": "Mathematics",         "element": "Metal", "nameUk": "Математика" },
+    { "name": "Chess",               "element": "Metal", "nameUk": "Шахи" }
   ]
 }

@@ -2,7 +2,7 @@
 
 Trace ID: TRC-DESIGN-CONCEPT-001 (addendum)
 Related: TRC-MASTERY-MAP-001, TRC-DESIGN-PHILOSOPHY-001
-Status: Logo + motion SETTLED. Discipline palette settled as values, mapping OPEN.
+Status: Logo + motion SETTLED. Discipline palette settled as values; mapping settled (#5715).
 
 ---
 
@@ -51,9 +51,9 @@ names and these colours surface.
 - Aura behind avatar = blend of the practitioner's elements, bleeding into the
   page background. Static.
 
-### OPEN
-- The discipline → element mapping table (which discipline belongs to which
-  cluster) is not finalised — see discipline-taxonomy.md OPEN #1.
+### Mapping
+- The discipline → element mapping table is `config/disciplines/taxonomy.json`,
+  assigned by the rule in discipline-taxonomy.md (OPEN #1 resolved by #5715).
 
 ---
 
