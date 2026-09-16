@@ -53,8 +53,18 @@ public static class IntegrationsInfrastructureExtensions
         // #3173 — the code<->token exchange for the tenant (Pattern A) connect flow. Bound to the SAME
         // "GoogleOAuth" config section Practitioner's own GoogleOAuthOptions uses — see that options
         // class's doc comment for why.
+        //
+        // NAMED typed client, deliberately: AddHttpClient<TClient, TImpl>() with no name computes the
+        // registered client's name from TClient's SHORT type name only, ignoring namespace — so this and
+        // Practitioner's OWN (differently-namespaced) IGoogleOAuthClient collide the moment both modules'
+        // Infrastructure share one DI container, which every composition root (Program.cs, and any
+        // WebApplicationFactory-based integration test that boots the whole app) does. Unnamed, this threw
+        // "HttpClient factory already has a registered client with the name 'IGoogleOAuthClient'" the
+        // instant ANY integration test touching Program.cs ran — found by CI (flowos/ci#662acd41), not
+        // locally: no single-project unit/integration test build wires both modules' Infrastructure
+        // together, so nothing short of booting the whole app surfaces this.
         services.Configure<GoogleOAuthOptions>(configuration.GetSection("GoogleOAuth"));
-        services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>();
+        services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>("Integrations.GoogleOAuthClient");
         services.AddScoped<GoogleCalendarTokenRefreshCoordinator>();
         // #3026/#3173 — resolves the deferred durability question: EF-backed (IntegrationsDbContext),
         // scoped per-request like every other repository here. Replaces InMemoryOAuthStateStore, which
