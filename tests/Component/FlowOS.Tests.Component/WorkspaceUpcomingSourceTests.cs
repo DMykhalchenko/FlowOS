@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Profile;
@@ -22,7 +23,7 @@ public sealed class WorkspaceUpcomingSourceTests
         var scopes = Substitute.For<IServiceScopeFactory>();
         var sut = Build(scopes, Profile([]));
 
-        var items = await sut.GetAsync(new PlatformActorId(Guid.NewGuid()), CancellationToken.None);
+        var items = await sut.GetAsync(new PlatformActorId(Guid.NewGuid()), null, CancellationToken.None);
 
         Assert.Empty(items);
         scopes.DidNotReceive().CreateScope();
@@ -34,7 +35,7 @@ public sealed class WorkspaceUpcomingSourceTests
         var scopes = Substitute.For<IServiceScopeFactory>();
         var sut = Build(scopes, Profile(["yoga"]));
 
-        await sut.GetAsync(new PlatformActorId(Guid.NewGuid()), CancellationToken.None);
+        await sut.GetAsync(new PlatformActorId(Guid.NewGuid()), null, CancellationToken.None);
 
         scopes.Received(1).CreateScope();
     }

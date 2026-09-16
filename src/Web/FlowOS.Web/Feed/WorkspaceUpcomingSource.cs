@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Student;
 using Microsoft.Extensions.Logging;
@@ -10,7 +11,7 @@ namespace FlowOS.Web.Feed;
 // → Upcoming widget). Slot-projected discovery, filtered by the student's own disciplines.
 public interface IWorkspaceUpcomingSource
 {
-    Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken);
 }
 
 internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
@@ -35,7 +36,7 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken)
     {
         try
         {
@@ -49,7 +50,7 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
 
             var now = _clock.GetUtcNow();
             var slots = await _discovery
-                .GetAsync(now, now + Window, cancellationToken, disciplineFilter: profile.DisciplinePreferences)
+                .GetAsync(now, now + Window, cancellationToken, disciplineFilter: profile.DisciplinePreferences, viewerTenantId: viewerTenantId)
                 .ConfigureAwait(false);
 
             return [.. slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).Take(MaxItems)];

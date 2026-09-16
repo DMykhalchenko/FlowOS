@@ -197,6 +197,15 @@ The eyebrow (`fc-studio`, §6 person-focus law: studio-only for a person row) ap
 no badge, no second line. The label is `Localizer["Feed.GuestInstructor"]` (`Feed.GuestInstructor` resx
 key, en "guest" / uk "гість").
 
+**The marker is viewer-relative, not merely source-relative (DEC-131, #5740).** `IsGuestInstructor`
+being true is necessary but not sufficient to render the append: it must also be true that the row's
+tenant is **not** the viewing user's own operating tenant (`FlowClaimTypes.TenantIdSnakeCase`, null for
+a login with no studio of its own). A viewer who operates the row's own tenant is not "the studio's
+audience" DEC-105 defined the marker for — they are the studio. Any consumer of
+`DiscoveryFeedSource`/`FollowedStudiosFeedSource` output must apply this gate; it is not specific to one
+widget (see `DiscoveryFeedSource.GetAsync`'s `viewerTenantId` parameter, threaded today from
+`WorkspaceUpcomingSource` → `WorkspacePage`).
+
 ## Discrepancies / backlog
 
 - **`FlowFeed<TItem>` host removed (#1944)** as dead code — the real host is the FeedPage drum. Any older spec text saying "composed by FlowFeed" is corrected here.

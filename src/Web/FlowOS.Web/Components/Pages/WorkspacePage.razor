@@ -128,7 +128,7 @@
         }
 
         _tiles = tiles;
-        _upcoming = isStudent ? await Upcoming.GetAsync(actorId, CancellationToken.None) : null;
+        _upcoming = isStudent ? await Upcoming.GetAsync(actorId, tenantId, CancellationToken.None) : null;
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

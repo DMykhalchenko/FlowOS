@@ -70,6 +70,31 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
         Assert.False(Assert.Single(result).IsGuest);
     }
 
+    // #5740 / DEC-131 — the marker presumes the viewer is the studio's OUTSIDE audience (DEC-105's own
+    // stated rationale). A viewer who operates the row's own tenant is never that audience, so a real
+    // guest instructor there must still read as a resident to that one viewer.
+    [Fact]
+    public async Task InstructorWithActiveCollaborationAtTheViewersOwnTenant_IsNotMarkedGuest()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var collaboration = ActiveCollaborationAt(HostTenant, actorId);
+
+        var result = await GetAsync(actorId, collaborations: [collaboration], viewerTenantId: HostTenant);
+
+        Assert.False(Assert.Single(result).IsGuest);
+    }
+
+    [Fact]
+    public async Task InstructorWithActiveCollaborationAtThisTenant_ViewerFromAnotherTenant_IsStillMarkedGuest()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var collaboration = ActiveCollaborationAt(HostTenant, actorId);
+
+        var result = await GetAsync(actorId, collaborations: [collaboration], viewerTenantId: OtherTenant);
+
+        Assert.True(Assert.Single(result).IsGuest);
+    }
+
     private static StudioCollaboration ActiveCollaborationAt(TenantId tenant, PlatformActorId actorId)
     {
         var collaboration = StudioCollaboration.Invite(tenant, actorId, PractitionerProfileId.New(), CollaborationParty.Studio(tenant));
@@ -78,7 +103,8 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
     }
 
     private static async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
-        PlatformActorId instructorActorId, IReadOnlyList<StudioCollaboration> collaborations)
+        PlatformActorId instructorActorId, IReadOnlyList<StudioCollaboration> collaborations,
+        TenantId? viewerTenantId = null)
     {
         var instructor = StudioInstructor.Create(HostTenant, "Гостя");
         instructor.LinkActor(instructorActorId);
@@ -123,6 +149,6 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
             Substitute.For<IPersonAvatarClient>(),
             provider.GetRequiredService<IServiceScopeFactory>());
 
-        return await source.GetAsync(Now.AddMinutes(-5), Later.AddDays(1), CancellationToken.None);
+        return await source.GetAsync(Now.AddMinutes(-5), Later.AddDays(1), CancellationToken.None, viewerTenantId: viewerTenantId);
     }
 }

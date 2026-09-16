@@ -165,7 +165,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
     private sealed class FixedUpcomingSource(IReadOnlyList<IEventFeedItem> items) : IWorkspaceUpcomingSource
     {
-        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken) =>
             Task.FromResult(items);
     }
 
