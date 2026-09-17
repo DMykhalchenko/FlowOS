@@ -14,9 +14,6 @@ public sealed class ProfileMetaFormatterTests
             ["ProfileSocial.PracticeYears.One"] = "практикує {0} рік",
             ["ProfileSocial.PracticeYears.Few"] = "практикує {0} роки",
             ["ProfileSocial.PracticeYears.Many"] = "практикує {0} років",
-            ["ProfileSocial.HostYears.One"] = "хостить {0} рік",
-            ["ProfileSocial.HostYears.Few"] = "хостить {0} роки",
-            ["ProfileSocial.HostYears.Many"] = "хостить {0} років",
             ["ProfileSocial.Classes.One"] = "{0} заняття",
             ["ProfileSocial.Classes.Few"] = "{0} заняття",
             ["ProfileSocial.Classes.Many"] = "{0} занять",
@@ -102,15 +99,21 @@ public sealed class ProfileMetaFormatterTests
         Assert.Null(secondary);
     }
 
+    // #5845 — a Host branch here used to relabel the practitioner's own craft-practice years as
+    // "хостить N років" ("hosting N years"), which stopped being true the moment #2818 made the
+    // underlying number an owner-declared discipline-practice figure rather than a platform-tenure
+    // one. There is no separate host-tenure figure, so a Host reads the same honest label as anyone
+    // else — the practice-years line does not vary by viewing-angle role.
     [Fact]
-    public void Host_UsesHostingVerb()
+    public void Host_UsesTheSamePracticeVerbAsPractitioner_NotAHostingVerb()
     {
         using var _ = Culture("uk");
         var (primary, _) = ProfileMetaFormatter.Build(
             Hero("Київ", 3, 12, showPractice: true, showGallery: true, isHost: true),
             ProfileRole.Host, new StubLocalizer());
 
-        Assert.Contains("хостить 3 роки", primary);
+        Assert.Contains("практикує 3 роки", primary);
+        Assert.DoesNotContain("хостить 3 роки", primary);
     }
 
     [Fact]

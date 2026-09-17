@@ -1218,15 +1218,6 @@
   <data name="ProfileSocial.PracticeYears.Many" xml:space="preserve">
     <value>практикує {0} років</value>
   </data>
-  <data name="ProfileSocial.HostYears.One" xml:space="preserve">
-    <value>хостить {0} рік</value>
-  </data>
-  <data name="ProfileSocial.HostYears.Few" xml:space="preserve">
-    <value>хостить {0} роки</value>
-  </data>
-  <data name="ProfileSocial.HostYears.Many" xml:space="preserve">
-    <value>хостить {0} років</value>
-  </data>
   <data name="ProfileSocial.Classes.One" xml:space="preserve">
     <value>{0} заняття</value>
   </data>

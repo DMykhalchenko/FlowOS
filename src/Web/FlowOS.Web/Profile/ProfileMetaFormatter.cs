@@ -25,11 +25,14 @@ public static class ProfileMetaFormatter
         if (!string.IsNullOrWhiteSpace(hero.Location))
             primary.Add(hero.Location!);
 
+        // #5845 — PracticeYears is the owner-declared years practising their DISCIPLINE (PractitionerDetail
+        // spec §"One source, not two"), a fact about the person, not about how long they have run a
+        // studio. A Host branch here once relabelled the same number "хостить N років" ("hosting N
+        // years") — true before #2818 replaced its source with the craft-practice figure, false since:
+        // a teacher of twenty years who opened their studio last month showed "hosting 20 years". There
+        // is no host-tenure figure to show instead, so every role reads the one honest label.
         if (hero.ShowPracticeTime && hero.PracticeYears is int years && years >= 1)
-        {
-            var key = role == ProfileRole.Host ? "ProfileSocial.HostYears" : "ProfileSocial.PracticeYears";
-            primary.Add(Plural(localizer, key, years));
-        }
+            primary.Add(Plural(localizer, "ProfileSocial.PracticeYears", years));
 
         // Practitioner & host: classes conducted on the primary line. Student: classes attended on a
         // second line (a different verb, «відвідано»).
