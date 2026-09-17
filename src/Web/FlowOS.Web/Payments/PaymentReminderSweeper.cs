@@ -134,10 +134,14 @@ public sealed class PaymentReminderSweeper
         if (slot is null || slot.StartUtc <= now)
             return 0;
 
+        // #5809 — the final reminder is a REPEAT of the abandoned one, not an independent trigger: it must
+        // never fire before the checkout is itself abandoned, even for a class starting within the lead
+        // time (where the lead-time condition alone is already true from the moment checkout starts).
         var abandonedDue = payment.CreatedAt <= now - AbandonedDelay;
-        var finalDue = slot.StartUtc - FinalReminderLeadTime <= now;
-        if (!abandonedDue && !finalDue)
+        if (!abandonedDue)
             return 0;
+
+        var finalDue = slot.StartUtc - FinalReminderLeadTime <= now;
 
         // Re-check the LIVE row right before sending, never the batch snapshot from SweepAsync — a webhook,
         // another tick, or the payer themselves may have settled it since GetReminderCandidatesAsync ran.
