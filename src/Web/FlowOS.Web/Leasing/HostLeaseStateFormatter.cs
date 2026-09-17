@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Leasing;
 
@@ -28,8 +28,9 @@ internal static class HostLeaseStateFormatter
 
     // Zero is a real term, not a missing value: DEC-098 says a zero rate means the venue hosts for free,
     // and «0.00 UAH» reads as a field nobody filled in.
+    // #5803 — AdminMoneyDisplay, not Money.ToDisplay(): a lease rate has no public twin.
     public static string Rate(HostLeaseDto lease) =>
-        lease.RateKopecks == 0 ? "безкоштовно" : Money.FromKopecks(lease.RateKopecks).ToDisplay();
+        lease.RateKopecks == 0 ? "безкоштовно" : AdminMoneyDisplay.Format(lease.RateKopecks);
 
     // EffectiveToUtc is EXCLUSIVE — HostLease.AuthorisesAt reads `now < EffectiveToUtc`, and the propose
     // form submits the start of the day AFTER the last one. So the raw value renders the wrong day: a

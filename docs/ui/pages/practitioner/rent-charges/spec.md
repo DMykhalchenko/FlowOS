@@ -22,7 +22,7 @@ Linked from `/practitioner/collaborations`'s header, next to the conditional «�
 
 ## Component inventory
 
-Follows `CollaborationsPage`'s hand-rolled shape exactly (`.cl-*` classes, reused rather than a parallel set — this page adds only what `CollaborationsPage.razor.css` does not already define): `.cl-card` per charge, a status pill (colour+text, no background), no action buttons at all — the read-only case `CollaborationsPage`'s `Ended` status branch already establishes (a status pill and nothing else).
+Follows `CollaborationsPage`'s hand-rolled shape exactly (`.cl-*` classes, reused rather than a parallel set — this page adds only what `CollaborationsPage.razor.css` does not already define): `.cl-card` per charge, a status pill (colour+text, no background), no action buttons at all — the read-only case `CollaborationsPage`'s `Ended` status branch already establishes (a status pill and nothing else). Each card's amount renders through `AdminMoneyDisplay.Format()` (e.g. «600,00 ₴») — a rent charge has no public twin, same operator-surface shape `DebtDetail`/`RentChargeDetail` use. **Not** `Money.ToDisplay()` (#5803).
 
 ## Required states (page-canon §8)
 

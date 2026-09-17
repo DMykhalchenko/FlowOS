@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 
@@ -20,10 +21,13 @@ public sealed record PublicPractitionerProfileDto(
     // Null and empty mean the same thing to the page — the region is absent either way.
     IReadOnlyList<SocialLinkDto>? SocialLinks = null)
 {
+    // #5806 — DisplayName is guarded against NEW email-shaped writes (#5737), but this DTO is the
+    // anonymous-visitor read (/practitioners directory row via SearchPractitionersQuery, /p/{slug}
+    // hero here), so a row written before that guard existed still needs sanitizing at this boundary.
     public static PublicPractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
         profile.ActorId.Value,
-        profile.DisplayName,
+        PublicDisplayName.Sanitize(profile.DisplayName),
         profile.Slug.Value,
         profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),

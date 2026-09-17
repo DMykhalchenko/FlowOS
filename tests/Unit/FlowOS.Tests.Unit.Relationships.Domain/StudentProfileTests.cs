@@ -234,4 +234,40 @@ public sealed class StudentProfileTests
 
         Assert.Equal(ProfileDisplayName.MaxLength, profile.DisplayName.Length);
     }
+
+    // #5806 — mirrors PractitionerProfileTests' own coverage of #5737: this DisplayName is read by
+    // other actors (a host resolving a booking/reminder recipient's name, #2514), the same exposure
+    // that made an email-shaped value a leak of contact data on the practitioner side.
+    [Theory]
+    [InlineData("stand.student@demo.flowos.ua")]
+    [InlineData("olena@example.com")]
+    [InlineData("  olena@example.com  ")]
+    public void Provision_WithEmailShapedDisplayName_Throws(string name)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            StudentProfile.Provision(PlatformActorId.New(), name));
+
+        Assert.Equal("student.display_name_looks_like_email", ex.Message);
+    }
+
+    [Fact]
+    public void SetDisplayName_WithEmailShapedDisplayName_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetDisplayName("alice@example.com"));
+
+        Assert.Equal("student.display_name_looks_like_email", ex.Message);
+    }
+
+    // A name that merely CONTAINS an "@" (a handle, a nickname) is not the same shape as an address and
+    // must not be caught by the same net — only a full local@domain.tld value is refused.
+    [Fact]
+    public void Provision_WithAtSignButNotEmailShaped_IsAccepted()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "DJ @Alice");
+
+        Assert.Equal("DJ @Alice", profile.DisplayName);
+    }
 }

@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Xunit;
 
@@ -72,5 +73,29 @@ public sealed class SearchPractitionersHandlerTests
         var results = await handler.HandleAsync(query, CancellationToken.None);
 
         Assert.Equal(2, results.Count);
+    }
+
+    // #5806 — PractitionerProfile.Create refuses an email-shaped name outright (#5737), so a row this
+    // shaped can only exist in production from before that guard shipped. Simulated here the same way
+    // StudioCollaborationTests fakes a pre-migration aggregate state: build a valid profile, then
+    // reflectively overwrite the field EF materialization would set directly from a legacy row.
+    private static void ForceLegacyDisplayName(PractitionerProfile profile, string legacyDisplayName)
+        => typeof(PractitionerProfile)
+            .GetProperty(nameof(PractitionerProfile.DisplayName))!
+            .SetValue(profile, legacyDisplayName);
+
+    [Fact]
+    public async Task Search_ProfileWithLegacyEmailShapedDisplayName_ReturnsOnlyTheLocalPart()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var profileId = await CreateActiveProfileAsync(repo, "Placeholder");
+        var profile = await repo.FindAsync(profileId, CancellationToken.None);
+        ForceLegacyDisplayName(profile!, "stand.student@demo.flowos.ua");
+
+        var handler = new SearchPractitionersHandler(repo);
+        var results = await handler.HandleAsync(new SearchPractitionersQuery(null, null), CancellationToken.None);
+
+        var result = Assert.Single(results);
+        Assert.Equal("stand.student", result.DisplayName);
     }
 }

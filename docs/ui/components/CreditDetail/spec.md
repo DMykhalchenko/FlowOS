@@ -34,7 +34,7 @@ Credit rows are **merged into the same list** as payment/debt/rent-charge rows, 
 
 ## Content
 
-- **Hero** — the client's display name as the ctx eyebrow; the **credit amount as the focus** (`Money.ToDisplay()` of `-OutstandingKopecks`, numeral face); the order description as the sub-line.
+- **Hero** — the client's display name as the ctx eyebrow; the **credit amount as the focus** (`AdminMoneyDisplay.Format()` of `-OutstandingKopecks`, e.g. «300,00 ₴», numeral face — **not** `Money.ToDisplay()`, #5803: this has no public twin, same operator-surface shape as `DebtDetail`); the order description as the sub-line.
 - **Settlement breakdown** — «нараховано N ₴, отримано M ₴» (`AmountDueKopecks` vs `SettledKopecks`), so the sheet shows *how* the order came to be over-settled, not only that it is.
 - **Manual-action note** — a plain-text line naming the studio's own options (return the difference, apply it to a future order, or keep it and record why) with no button behind any of them — see *Open* below for why.
 

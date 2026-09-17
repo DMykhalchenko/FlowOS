@@ -8,11 +8,11 @@
    always-present contextual nav-dock, and the waive reason stays in the BODY because it is the
    transition's input, not its trigger. Everything shown is already on the loaded row — no fetch. *@
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Domain.RentCharges
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @inject IRentChargeClient RentCharges
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -24,7 +24,7 @@
 <div class="rc-shell">
     <header class="rc-hero">
         <div class="rc-hero-ctx">@PayerName</div>
-        <h1 class="rc-hero-title">@Money.FromKopecks(Charge.Charge.AmountKopecks).ToDisplay()</h1>
+        <h1 class="rc-hero-title">@AdminMoneyDisplay.Format(Charge.Charge.AmountKopecks)</h1>
         <div class="rc-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
     </header>
 

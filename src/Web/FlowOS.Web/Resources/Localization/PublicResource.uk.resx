@@ -1155,7 +1155,13 @@
   <data name="ProfileSocial.AttendedMark" xml:space="preserve">
     <value>Відвідано</value>
   </data>
-  <data name="ProfileSocial.HallCapacity" xml:space="preserve">
+  <data name="ProfileSocial.HallCapacity.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="ProfileSocial.HallCapacity.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="ProfileSocial.HallCapacity.Many" xml:space="preserve">
     <value>{0} місць</value>
   </data>
   <data name="ProfileSocial.HallsAria" xml:space="preserve">
@@ -1908,8 +1914,14 @@
   <data name="Feed.Full" xml:space="preserve">
     <value>Заповнено</value>
   </data>
-  <data name="Feed.Spots" xml:space="preserve">
-    <value>місць</value>
+  <data name="Feed.Spots.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="Feed.Spots.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="Feed.Spots.Many" xml:space="preserve">
+    <value>{0} місць</value>
   </data>
   <data name="Feed.Of" xml:space="preserve">
     <value>з</value>

@@ -5,8 +5,11 @@
    PaymentsSettingsBody. Loads/revokes via IIntegrationsAdminClient; connects via a plain full-page link to
    IntegrationsGoogleConnectEndpoints (#3173) — a Google consent dialog needs a real navigation, not a
    Blazor circuit call, same reasoning as MessengerSettingsBody's own connect link. Google/CalendarSync is
-   the only row with a connect destination today; every other row still shows CanConnect (domain truth)
-   with no link — Meta is the tracked follow-up, see docs/ui/pages/admin/settings/spec.md §Інтеграції. *@
+   the only row with a connect destination today; SocialLogin rows (both providers) show CanConnect
+   (domain truth) with no link, since sign-in linking has no settings-page OAuth flow. Meta/Messaging is
+   deliberately filtered out of _items entirely (#5804, owner ruling 2026-09-17) — its real connect
+   surface is the Messenger settings tab, and a second one here would diverge from it. See
+   docs/ui/pages/admin/settings/spec.md §Інтеграції. *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Integrations.Application.Queries
@@ -178,7 +181,8 @@ else
         if (_tenantId is null) return;
         try
         {
-            _items = await IntegrationsClient.GetStatusAsync(_tenantId.Value, CancellationToken.None);
+            var items = await IntegrationsClient.GetStatusAsync(_tenantId.Value, CancellationToken.None);
+            _items = items.Where(i => !IsExcluded(i)).ToArray();
         }
         catch
         {
@@ -186,6 +190,15 @@ else
             _isError = true;
         }
     }
+
+    // #5804, owner ruling 2026-09-17 — Meta/Messaging already has a fully-shipped connect flow on the
+    // Messenger settings tab (MessengerPageConnectEndpoints/MetaGraphOAuthClient), but it writes to the
+    // Messenger module's own aggregate, not this module's TenantIntegration. A second connect endpoint
+    // here would give the same Meta Page two independent "connected" states, and this row would keep
+    // reading Не під'єднано forever after a studio connects via Messenger — worse than not showing it.
+    // See docs/ui/pages/admin/settings/spec.md §Інтеграції.
+    private static bool IsExcluded(TenantIntegrationAdminItem item)
+        => item.Provider == "Meta" && item.Capability == "Messaging";
 
     private async Task RevokeAsync(TenantIntegrationAdminItem item)
     {
@@ -270,8 +283,9 @@ else
 
     // #3173 — the only provider/capability pair with a real connect endpoint today. CanConnect (the
     // domain field) is deliberately broader than this — it is true for every enabled, not-yet-connected
-    // row, Meta included — so a row whose provider FlowOS cannot yet connect shows its state with no
-    // action, rather than a link to a route that does not exist.
+    // row — so a row FlowOS cannot yet connect from here shows its state with no action, rather than a
+    // link to a route that does not exist. Meta/Messaging never reaches this method: IsExcluded filters
+    // it out of _items before rendering (#5804).
     private static string? ConnectUrl(TenantIntegrationAdminItem item)
         => item.Provider == "Google" && item.Capability == "CalendarSync"
             ? "/connect/integrations/google-calendar/start"

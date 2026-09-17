@@ -33,6 +33,15 @@ of adding a new one. `ClientCard.MembershipActive` is now unused. An unlimited m
 `ClientCard.MembershipUnlimited` ("Безліміт") here instead of `RemainingVisits`, which the Memberships
 domain holds at 0 by construction for such a plan (`Membership.cs`) — never a real count.
 
+**Label text — "Залишок візитів", not bare "Візити" (#5824).** #5608 fixed what the chip *shows*
+(visits remaining on the active membership) but left the `ClientCard.StatMembershipVisits` label
+text itself — bare "Візити" ("Visits") — reading as a second, duplicate visit count next to the
+"Сесії" chip immediately to its left. For a client with confirmed session history but no usable
+membership, that ambiguity turned the chip's `—` into "the app lost this client's visit history"
+instead of its intended "no membership to draw remaining visits from." The uk label is now "Залишок
+візитів" ("Visits remaining"), matching the en resx's existing "Visits left" — the en string was
+already unambiguous and is unchanged.
+
 ## Content rule — phone backfill on read, not only on link (#5608, extending #5503)
 
 #5503 made `Client.Link` copy the actor's confirmed phone onto a blank `Client.Phone`, but only at the

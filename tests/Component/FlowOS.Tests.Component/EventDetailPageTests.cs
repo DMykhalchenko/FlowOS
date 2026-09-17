@@ -545,7 +545,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("role=\"dialog\"", cut.Markup);
     }
     [Fact]
-    public void Price_Paid_RendersUahAmount()
+    public void Price_Paid_RendersPublicPriceAmount()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
@@ -553,7 +553,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         Assert.Contains("ev-row--price", cut.Markup);
-        Assert.Contains("250.00 UAH", cut.Markup);
+        // #5803 — PublicPriceDisplay ("250 ₴"), not Money.ToDisplay's internal "250.00 UAH": this price
+        // is the same one the public class card and booking page show for the same slot.
+        Assert.Contains("250 ₴", cut.Markup);
+        Assert.DoesNotContain("UAH", cut.Markup);
         Assert.DoesNotContain("Free", cut.Markup);
     }
 
@@ -611,7 +614,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // #3674 — the badge must NOT vanish the moment the trial is used. GetTrialEligibilityAsync correctly
     // goes false once the viewer holds a confirmed booking in the discipline (no NEW trial to offer), but
-    // the booking that used it is still a trial, and the viewer must not be left staring at «350.00 UAH»
+    // the booking that used it is still a trial, and the viewer must not be left staring at «350 ₴»
     // with no word telling them it cost nothing.
     [Fact]
     public void TrialBadge_OwnBookingIsATrial_PersistsAfterEligibilityIsUsedUp()
@@ -2233,7 +2236,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
-        Assert.Contains("250.00", cut.Markup);
+        // #5803 — PublicPriceDisplay's shape ("250 ₴"), not the internal "250.00 UAH" this row
+        // regressed to: found live next to this exact «Абонемент» mark.
+        Assert.Contains("250 ₴", cut.Markup);
+        Assert.DoesNotContain("UAH", cut.Markup);
     }
 
     // #4345 — a class that already happened stops offering the prepay checkout, even though OwesPayment is

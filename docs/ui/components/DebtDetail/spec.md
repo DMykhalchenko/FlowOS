@@ -47,7 +47,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`,
 
 ## Content
 
-- **Hero** — the client's display name as the ctx eyebrow; the **outstanding amount as the focus** (`Money.ToDisplay()`, numeral face); what the debt is for (the order description) as the sub-line.
+- **Hero** — the client's display name as the ctx eyebrow; the **outstanding amount as the focus** (`AdminMoneyDisplay.Format()`, e.g. «1 500,50 ₴», numeral face); what the debt is for (the order description) as the sub-line. **Not** `Money.ToDisplay()` (the internal invariant "1500.50 UAH" form) — this is an operator-only surface with no public twin, the exact shape `AdminMoneyDisplay` exists for (#5727). This line cited `Money.ToDisplay()` until #5803, which is how the hero and the feed rows it drills in from both regressed to the bare invariant form the day #5727 fixed everything *else* on this cell.
 - **Partial-settlement line-row** — shown **only** when something has already been settled against this order: «сплачено N ₴ з M ₴». Absent when nothing has been paid, because a row saying «сплачено 0 ₴» reads as an event that happened.
 - **Method rows** — the same `role="radiogroup"` (готівка · термінал · онлайн) `PaymentDetail` uses, and for the same reason: it is the record action's **input**, so it lives in the body and the dock key waits on it. No second sheet opens to ask (§6b — a detail sheet must not open another sheet).
 - **Error** — a localized domain error under the methods (`flow-inline-message-error`) when a record is refused.

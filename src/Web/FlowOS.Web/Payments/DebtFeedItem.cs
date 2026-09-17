@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Practitioner;
 
@@ -43,8 +42,8 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     string? IEventFeedItem.Location => IsPartiallySettled
-        ? $"{Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay()} з {Money.FromKopecks(Debt.AmountDueKopecks).ToDisplay()}"
-        : Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay();
+        ? $"{AdminMoneyDisplay.Format(Debt.OutstandingKopecks)} з {AdminMoneyDisplay.Format(Debt.AmountDueKopecks)}"
+        : AdminMoneyDisplay.Format(Debt.OutstandingKopecks);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

@@ -350,6 +350,35 @@ Scheduling a practice into a space that does not welcome it shows a **mismatch**
 
 A park space is discoverable, discipline-qualified and geo-located, and the act there is proven by mutual confirmation — but it carries **no booking and no payment** yet, because the whole event spine is tenant-scoped. This is a **staging decision, not the target**: the target is a first-class park event. Do not render "you cannot book this" as a permanent product truth in copy or in canon.
 
+## 6d. Seats / capacity wording — polarity by surface family (#5794)
+
+Found on staging 2026-09-17: the same class (11 of 12 seats free) read as «11 / 12 місць» on the
+public class list, «1/12» on Discover, «12 місць» on the workspace widget, «залишилось місць: 11» on
+the studio home page, and «Вільно 12 з 12»/«0 / 12» on event detail. Two polarities were already
+ratified separately and never reconciled against each other — `component-canon.md` §*Person-focus row
+law* (line ~193) ratifies `FlowCard`'s occupancy dots as **booked/total**, while
+`pages/s/[Slug]/classes/spec.md` §*Capacity / status states*
+ratifies the public schedule's **free-count** states (`StudioClasses.SpotsAvailable`/
+`SpotsLeftPlural`/`SpotLeftSingular`). This section names the split instead of erasing it — collapsing
+the two into one convention is a bigger product decision than the propagation bug this closes.
+
+- **Public/student-facing surfaces** (class list, studio home, event detail, booking page) state
+  **FREE seats** — a visitor is asking "how many can I still take". Format:
+  `{free} / {capacity} місць` (`StudioClasses.SpotsAvailable`) above the filling-up threshold;
+  `залишилось місць: {free}` / singular `залишилось {free} місце` (`StudioClasses.SpotsLeftPlural`/
+  `SpotLeftSingular`) at or below it; `Немає місць · черга` (`StudioClasses.FullJoinWaitlist`) at
+  zero. Every surface in this family binds to the same three resource keys and the same
+  `FillingUpThreshold` constant `StudioClassesPage` already defines — a surface does not own a
+  parallel copy of this branch.
+- **Operator/feed surfaces built on `FlowCard`** (Discover, the workspace widget, `/me/feed`) state
+  **BOOKED/total** — `component-canon.md` §*Person-focus row law*'s existing ratified convention,
+  unchanged.
+- **A surface may not invent a third format or show a number the booking count never touched.**
+  A card built on `IEventFeedItem.CapacityBooked` must source that value from a real booking-aware
+  read (batch `IBookingRepository.CountConfirmedForSlotsAsync`, the pattern
+  `DefaultActiveFeedStore.EnrichBookedCountsAsync` and `WorkspaceUpcomingSource` use) — never a
+  hardcoded `null` that silently degrades `FlowCard` to a total-only fallback.
+
 ## 7. The projection contract (as implemented — verified against code)
 
 The projection lives in the **Web layer** (the composition root — the only layer that sees every module; modules stay isolated and are never referenced by siblings). The feed/calendar host renders projections without knowing the source module.

@@ -8,7 +8,6 @@
    contextual nav-dock, and the method choice stays in the BODY because it is the record's input, not its
    trigger. Everything shown is already on the loaded row — no fetch. *@
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
@@ -24,7 +23,7 @@
     @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
     <header class="dd-hero">
         <div class="dd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
-        <h1 class="dd-hero-title">@Money.FromKopecks(Debt.Debt.OutstandingKopecks).ToDisplay()</h1>
+        <h1 class="dd-hero-title">@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)</h1>
         <div class="dd-hero-sub">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
     </header>
 
@@ -36,8 +35,8 @@
             <div class="dd-row">
                 <span class="dd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
                 <span class="dd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
-                    Money.FromKopecks(Debt.Debt.SettledKopecks).ToDisplay(),
-                    Money.FromKopecks(Debt.Debt.AmountDueKopecks).ToDisplay()]</span>
+                    AdminMoneyDisplay.Format(Debt.Debt.SettledKopecks),
+                    AdminMoneyDisplay.Format(Debt.Debt.AmountDueKopecks)]</span>
             </div>
         </div>
     }

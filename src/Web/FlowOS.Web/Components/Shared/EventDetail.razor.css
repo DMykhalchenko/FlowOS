@@ -208,9 +208,8 @@ a.ev-hero-studio:focus-visible,
 /* capacity meter — line track + take fill (no fill slab) */
 .ev-cap { display: flex; flex-direction: column; gap: 8px; }
 
-.ev-cap-head { display: flex; align-items: baseline; justify-content: space-between; }
+.ev-cap-head { display: flex; align-items: baseline; }
 .ev-cap-label { font-size: 13px; color: var(--sumi-2); }
-.ev-cap-count { font-family: var(--num); font-size: 12px; color: var(--sumi-3); }
 
 .ev-cap-track {
     height: 4px;

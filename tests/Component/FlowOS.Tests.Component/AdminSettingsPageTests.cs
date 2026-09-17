@@ -505,8 +505,10 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         [
             // Google · Social sign-in — connected and revocable.
             new("Google", "SocialLogin", "Active", DateTimeOffset.UtcNow, null, IsCapabilityEnabled: true, IsConfigured: true, CanRevoke: true, CanConnect: false),
-            // Meta · Messaging — allowed but not connected, so no Disconnect action.
-            new("Meta", "Messaging", "Inactive", null, null, IsCapabilityEnabled: true, IsConfigured: false, CanRevoke: false, CanConnect: true),
+            // Meta · Social sign-in — allowed but not connected, so no Disconnect action. NOT
+            // Meta/Messaging: #5804 filters that row out entirely (its real connect surface is the
+            // Messenger settings tab), so it never reaches IntegrationsSettingsBody's _items.
+            new("Meta", "SocialLogin", "Inactive", null, null, IsCapabilityEnabled: true, IsConfigured: false, CanRevoke: false, CanConnect: true),
         ];
 
         public int RevokeCalls { get; private set; }

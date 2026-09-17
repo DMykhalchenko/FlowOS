@@ -42,6 +42,32 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5793 — the row must revert to the last-saved name when the domain refuses the write, not keep
+    // showing the refused input until reload: _displayName used to be assigned before validation ran.
+    [Fact]
+    public void RefusedDisplayName_RevertsTheInput_ToTheStoredValue()
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Stored Name", "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow),
+            RejectDisplayNameWith = FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Practitioner.DisplayNameLooksLikeEmail,
+        };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Equal("Stored Name", cut.Find("input[name='DisplayName']").GetAttribute("value")));
+
+        cut.Find("input[name='DisplayName']").Change("probe@example.com");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-inline-message-error", cut.Markup);
+            Assert.Equal("Stored Name", cut.Find("input[name='DisplayName']").GetAttribute("value"));
+        });
+        Assert.Null(spyPractitioner.LastDisplayName);
+    }
+
     [Fact]
     public void BlankDisplayName_ShowsInlineError_NeverCallsTheClient()
     {
@@ -320,10 +346,17 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         public PractitionerProfileDto? Profile { get; set; }
         public string? LastLocation { get; private set; }
 
+        // #5793 — set to a known DomainErrorCodes value to make SetDisplayNameAsync throw the same way
+        // the real aggregate refuses a rejected name, so the refusal path can be exercised.
+        public string? RejectDisplayNameWith { get; set; }
+
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Profile);
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
         {
+            if (RejectDisplayNameWith is { } code)
+                throw new InvalidOperationException(code);
+
             LastDisplayName = displayName;
             return Task.FromResult(new PractitionerProfileDto(
                 Guid.NewGuid(), actorId.Value, displayName, "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow));
