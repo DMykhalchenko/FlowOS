@@ -100,22 +100,41 @@ The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that ha
 
 ## Login credentials
 
-> **EVERY ACCOUNT ON THIS PAGE IS LOCAL. None of them exists on staging (#3667).** They are written by
-> `FLOWOS_SEED_PROFILE=demo` against a **local dev server**; staging runs the **`reference`** profile, whose
-> only accounts are the reference studio's. Measured 2026-08-06 on the staging DB, with controls:
-> `AspNetUsers LIKE '%demo.flowos.ua'` = **0** against `AspNetUsers` = 4 overall, so the query ran and the
-> zero was real. The page read for a year as though these logins worked everywhere, and a sign-in failure
-> on staging reads as a broken auth flow rather than as a user who was never seeded.
+> **EVERY ACCOUNT ON THIS PAGE IS LOCAL. None of them is GUARANTEED on staging (#3667).** They are written
+> by `FLOWOS_SEED_PROFILE=demo` against a **local dev server**; staging's env currently reads
+> `FLOWOS_SEED_PROFILE=reference` (re-verified live on `ssh flowos`, `podman exec flowos_web_1 printenv`,
+> 2026-09-17), whose *create-once* seed only ever provisions the reference studio («Синтез») and the #3667
+> stand. **But `platform.tenants` on staging held 21 rows, not 2, on that same date** — ten `demo-sN`
+> tenants plus `demo-flow-kyiv`/`demo-lotus-dnipro`/`demo-prana-lviv`/`demo-sunrise-odesa`/`demo-studio`
+> (all `DemoStudentFirstContactScenario`/`DemoStudiosWithScheduleScenario` output — i.e. the **demo**
+> profile), and three manually-registered studios (`qa-test-studio-zenbook`, `симба`, `синтез-йога`) that
+> no seed scenario names at all. Read together: the `demo` profile ran against staging at least once in
+> the past, its scenarios are (mostly) create-once so nothing since has removed what it wrote, and switching
+> the env var back to `reference` stopped new demo tenants from appearing without touching the old ones.
+> **Do not treat a `demo-*` tenant's presence on staging as a guarantee** — a fresh stand (after a DB reset,
+> a new environment) will not have them, only «Синтез» + `demo-stand`. `AspNetUsers LIKE '%demo.flowos.ua'`
+> was `0` when first measured (2026-08-06, #3667) specifically because that sweep predates whichever run
+> seeded the seventeen `demo-*` tenants above — re-run the count rather than trusting either snapshot.
 >
-> **What DOES exist on staging** is the #3667 stand — its own demo tenant (`/s/demo-stand`), deliberately
-> not «Синтез», carrying upcoming **paid**, booking-open classes that are topped up from *today* on every
-> boot rather than seeded once, so the stand cannot age out from under a walk-through:
+> **What the stand GUARANTEES** is its own demo tenant (`/s/demo-stand`), deliberately not «Синтез»,
+> carrying upcoming **paid**, booking-open classes that are topped up from *today* on every boot rather
+> than seeded once, so the stand cannot age out from under a walk-through:
 >
 > | Setting | Value |
 > |---|---|
 > | Host | `stand.host@demo.flowos.ua` |
 > | Student (throwaway) | `stand.student@demo.flowos.ua` |
 > | Password (both) | `Demo!Stand#2026` |
+>
+> **`stand.student` is NOT guaranteed to stay a pure student.** `DemoBookableStandScenario` creates it as a
+> platform user with no role and no studio, and that half is create-once — but it is a real, signable-in
+> account, and manual staging walkthroughs have driven it through the "create your own studio" flow at
+> least once: measured 2026-09-17, it held `Host`+`Teacher` roles and owned a second tenant
+> (`stand-student`, `af08595c…`) created outside any seed scenario, which is also how it collected the
+> self-collaboration rows #5744 found and this task (#5796) deleted. The seed does not and cannot undo a
+> role or a tenant granted through the running app. **Query the account's roles before relying on
+> "student-only" behavior** (`AspNetUserRoles` joined on its `AspNetUsers.Id`) rather than assuming the
+> table above still describes it.
 >
 > «Синтез» itself still carries **no seeded schedule** — that is #3356's ruling, not an omission: its owner
 > authors it, or we never learn whether she can.
