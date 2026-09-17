@@ -772,6 +772,24 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Додати учня / клієнта</value>
   </data>
+  <data name="CreateSlot.Date" xml:space="preserve">
+    <value>Дата *</value>
+  </data>
+  <data name="CreateSlot.Duration" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="CreateSlot.DurationMinutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="CreateSlot.EndsAt" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="CreateSlot.ChangeEndManually" xml:space="preserve">
+    <value>змінити вручну</value>
+  </data>
+  <data name="CreateSlot.Appearance" xml:space="preserve">
+    <value>Оформлення</value>
+  </data>
   <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
     <value>Усіх записано, але розрахунок не вдалося зафіксувати для: {0}. Запишіть його зі «Оплати».</value>
   </data>

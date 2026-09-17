@@ -50,6 +50,7 @@ the surface says which rows could not be settled rather than silently reverting 
 | `Participants` | `IReadOnlyList<FlowParticipant>` | The rows. `FlowParticipant` carries name, detail, an `Element` (the discipline element that tints the avatar) and a `Settlement`. |
 | `ShowSettlement` | `bool` | `false` (default) renders the row exactly as before. The caller sets it only when the class has a price — the component does not know the price and must not guess it. |
 | `SectionLabel` / `AddLabel` / `RemoveLabel` | `string?` | Overrides; each falls back to a localized default. |
+| `ShowSectionLabel` | `bool` | `true` (default) — renders the component's own `.fp-sec` "Учасники · N" heading exactly as before. **#5844** — `CreateSlotPage` sets this `false` when the section is hosted inside a `FlowAccordion` (`../FlowAccordion/spec.md`), whose own header already carries the "Учасники · N" label + live count, so the two headings never duplicate. |
 | `OnAdd` | `EventCallback` | The add-row. |
 | `OnRemove` | `EventCallback<FlowParticipant>` | The row's `×`. |
 | `OnSettlementChange` | `EventCallback<(FlowParticipant, ParticipantSettlement)>` | Fired when the host picks a settlement. The component holds no state of its own; the caller owns the list. |

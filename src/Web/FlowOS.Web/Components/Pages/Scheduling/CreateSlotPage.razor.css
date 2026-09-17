@@ -61,7 +61,10 @@
 }
 
 /* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
-   a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
+   a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input.
+   #5844 — shrunk from a full-width 16:9 tile to a 96×64 thumbnail + button ROW (.cs-cover-thumb-row):
+   the section is now collapsible (FlowAccordion) rather than always on screen, so it no longer needs
+   the visual weight a full-width hero implied. */
 .cs-cover-wrap {
     display: flex;
     flex-direction: column;
@@ -75,15 +78,18 @@
     color: var(--sumi-2);
 }
 
-.cs-cover-preview,
-.cs-cover-placeholder {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: var(--r-lg, 14px);
-    overflow: hidden;
+.cs-cover-thumb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.cs-cover-preview {
+.cs-cover-thumb {
+    flex: 0 0 auto;
+    width: 96px;
+    height: 64px;
+    border-radius: var(--r-md, 10px);
+    overflow: hidden;
     object-fit: cover;
     display: block;
 }
@@ -98,10 +104,10 @@
 }
 
 /* #3304 — the hall's photo, standing in until a cover is chosen. It is a real preview of what students
-   will see, so it is NOT dimmed into a placeholder; the hairline and the note below it are what say
-   "inherited, not yours". Muting the image would misreport the result — the event detail shows it at
-   full strength. */
-.cs-cover-preview--inherited {
+   will see, so it is NOT dimmed into a placeholder; the note below it (rendered only when it is this
+   inherited image, not an uploaded one) is what says "inherited, not yours". Muting the image would
+   misreport the result — the event detail shows it at full strength. */
+.cs-cover-thumb--inherited {
     border: 1px solid var(--line-1);
 }
 
@@ -114,6 +120,31 @@
     line-height: 1.45;
     color: var(--sumi-3);
     margin: 0 2px;
+}
+
+/* #5844 — Тривалість's own two-up half (paired with Початок in a FlowFieldRow): the FlowSelect plus its
+   computed "до HH:MM" hint line, or (when the manual override is on) the "back to duration" link that
+   replaces it in the same slot — see CreateSlotPage.razor. Carries ".flow-field" for the same reason
+   .cs-capacity does (FlowFieldRow's two-up divider rule only recognises ".flow-field"/".lf"/".dtf"). */
+.cs-duration-hint {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+}
+
+/* #5844 — the Початок|Тривалість row stacks below 640px via FlowFieldRow's own `:has(.dtf)` rule
+   (FlowFieldRow.razor.css), which resets the .dtf child's own border/padding but not the OTHER
+   child's — `.flow-field:last-child` still carries its unconditional 16px left padding (that rule
+   applies at every width, not gated by the datetime collapse), which reads as an unexplained indent
+   once the divider it used to sit beside is gone. */
+@media (max-width: 639px) {
+    ::deep .flow-field-two:has(.dtf) .cs-duration {
+        padding-left: 0;
+    }
 }
 
 /* #5606 — Місткість is read, not typed: one compact line ("Місткість: 20 Змінити"), not a field-shaped
@@ -150,12 +181,17 @@
     font-size: 12px;
 }
 
+/* #5844 open question 1 (hybrid, owner-resolved) — widened from 60px/13px to read as a REAL field the
+   same height as Ціна's FlowLineField beside it, once the override is revealed. #5606's derive-from-
+   hall + capped-override MODEL is unchanged (still narrow — a class caps below its hall, never above
+   it); only this input's own visual weight changed. */
 .cs-capacity-input {
-    width: 60px;
+    width: 72px;
+    min-height: 44px;
     border: none;
     border-bottom: 1px solid var(--line-1);
     background: none;
-    font: 500 13px/1 var(--num, var(--sans));
+    font: 500 15px/1 var(--num, var(--sans));
     color: var(--sumi);
     padding: 0 0 2px;
 }

@@ -13,7 +13,14 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="fp">
-    <div class="fp-sec">@EffectiveSectionLabel · @Participants.Count</div>
+    @* #5844 — CreateSlotPage now hosts this section inside a FlowAccordion, whose own header already
+       carries "Учасники · N" (Count, ../FlowAccordion/spec.md). ShowSectionLabel defaults true so any
+       OTHER (currently hypothetical — this page is the only consumer today) standalone usage renders
+       exactly as before; only a caller that supplies its own heading turns this one off. *@
+    @if (ShowSectionLabel)
+    {
+        <div class="fp-sec">@EffectiveSectionLabel · @Participants.Count</div>
+    }
 
     @foreach (var p in Participants)
     {
@@ -95,6 +102,10 @@
 
     /// <summary>Section label, defaults to «Учасники» (localized). The count is appended.</summary>
     [Parameter] public string? SectionLabel { get; set; }
+
+    /// <summary>#5844 — false when a caller (CreateSlotPage's FlowAccordion) already renders its own
+    /// "Учасники · N" heading, so this component's own <c>.fp-sec</c> label does not duplicate it.</summary>
+    [Parameter] public bool ShowSectionLabel { get; set; } = true;
 
     [Parameter] public string? AddLabel { get; set; }
 

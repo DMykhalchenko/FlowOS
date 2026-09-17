@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #5844 — component-canon §4a "Editing-surface accordion". Lines, not boxes (§0): a hairline above the
+   header is the section's only frame, matching every other §4a field boundary. */
+.fac {
+    border-top: 1px solid var(--line-1);
+    padding-top: var(--space-4, 16px);
+    margin-top: var(--space-4, 16px);
+}
+
+.fac-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    /* §1 touch target — the whole header row is the hit area, not just the glyph. */
+    min-height: 44px;
+}
+
+.fac-label {
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    color: var(--sumi-3);
+}
+
+/* Live "· N" count — same weight/tone as the label it sits beside (component-canon §4a Учасники
+   section already reads "Учасники · N" this way; this is that same count, now on a collapsed header
+   instead of an always-open section label). */
+.fac-count {
+    color: var(--sumi-3);
+}
+
+/* §4 "Group / collapse": expanded shows −, collapsed shows +, muted glyph — never a coloured tick. */
+.fac-glyph {
+    font: 600 16px/1 var(--sans);
+    color: var(--sumi-3);
+}
+
+.fac-body {
+    padding-top: var(--space-4, 16px);
+}

@@ -190,54 +190,94 @@
                    field (TitleEditable, OnPanelTitleChanged below), so #3304's auto-compose/ownership
                    rule (OnTitleInput) still governs the same _model.Title, just from a different place. *@
 
-                @* #2732 — arriving from the calendar (?date=) already fixed the day; a full date+time
-                   picker would ask the person to re-confirm a choice they already made by clicking the
-                   day cell. Only the time is still theirs to set. *@
+                @* #5844 — Дата is now its own full-width control (DateOnlyMode, ../../../components/
+                   FlowDateTimeField/spec.md), replacing the combined date+time picker this field used
+                   to share with Початок. Calendar-prefill (?date=) still highlights it via Prefilled —
+                   the badge/highlight mechanism is unchanged, only which control it lands on. *@
+                @* #3351 — supersedes #2836's "no Min" (owner ruling 2026-07-28): a past-started class
+                   is unbookable everywhere in the domain (IsBookableAt, Booking.Create,
+                   WaitlistEntry.Join all refuse it), so creating one is meaningless and the domain now
+                   refuses it too (schedule.slot_start_in_past). The Min here is the picker-level
+                   courtesy — day granularity, not minute — the domain guard is what actually enforces
+                   it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
+                   already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
+                <FlowDateTimeField Name="slot-date"
+                                   Label="@Localizer["CreateSlot.Date"]"
+                                   Prefilled="_prefilled"
+                                   DateOnlyMode="true"
+                                   Min="@MinStart"
+                                   @bind-Value="_model.Start"
+                                   @bind-Value:after="OnStartChanged" />
+
+                @* #5844 — Початок | Тривалість, two-up (collapses below the same 640px `sm` breakpoint
+                   every other two-up row on this page already uses — reconciled to that existing token
+                   rather than the 720px the originating request named, per owner decision during
+                   scoping). Початок edits only the TIME half of the same _model.Start Дата sets above —
+                   the calendar-prefill split (#3943) generalized into this page's default shape. *@
                 <FlowFieldRow>
-                    @* #3351 — supersedes #2836's "no Min" (owner ruling 2026-07-28): a past-started class
-                       is unbookable everywhere in the domain (IsBookableAt, Booking.Create,
-                       WaitlistEntry.Join all refuse it), so creating one is meaningless and the domain now
-                       refuses it too (schedule.slot_start_in_past). The Min here is the picker-level
-                       courtesy — day granularity, not minute — the domain guard is what actually enforces
-                       it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
-                       already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
                     @* #5606 — MinuteStep=5 cuts the desktop time popup's minute listbox from 60 rows to
                        12 (the owner found the full native listbox too tall). A stored off-grid minute
                        still round-trips (see FlowDateTimeField's MinuteOptions). *@
-                    <FlowDateTimeField Name="slot-start"
+                    <FlowDateTimeField Name="slot-start-time"
                                        Label="@Localizer["CreateSlot.Start"]"
-                                       Prefilled="_prefilled"
-                                       TimeOnlyMode="_prefilled"
+                                       TimeOnlyMode="true"
                                        MinuteStep="5"
-                                       Min="@MinStart"
                                        @bind-Value="_model.Start"
                                        @bind-Value:after="OnStartChanged" />
-                    <FlowDateTimeField Name="slot-end"
-                                       Label="@Localizer["CreateSlot.End"]"
-                                       TimeOnlyMode="_prefilled"
-                                       MinuteStep="5"
-                                       @bind-Value="_model.End" />
+
+                    <div class="cs-duration flow-field">
+                        <FlowSelect Label="@Localizer["CreateSlot.Duration"]"
+                                    Name="slot-duration"
+                                    Options="_durationOptions"
+                                    @bind-Value="_durationMinutes"
+                                    @bind-Value:after="OnDurationChanged" />
+                        @if (!_manualEndOverride)
+                        {
+                            <p class="cs-duration-hint">
+                                @Localizer["CreateSlot.EndsAt", EndHintTime]
+                                <button type="button" class="flow-btn-link" @onclick="() => _manualEndOverride = true">
+                                    @Localizer["CreateSlot.ChangeEndManually"]
+                                </button>
+                            </p>
+                        }
+                    </div>
                 </FlowFieldRow>
 
-                @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
-                   way to is not a class. Every studio has a space by default, so this never dead-ends a
-                   first-run host. *@
-                <div class="select-row">
-                    <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
-                                Name="slot-hall"
-                                Options="_hallOptions"
-                                Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
-                                @bind-Value="_selectedHallId"
-                                @bind-Value:after="OnHallChanged" />
+                @* The raw Кінець picker — unchanged, full datetime (correct even across a duration that
+                   crosses midnight, which a time-only control could not represent) — surfaces only once
+                   the host asks for it. Turning the toggle back off recomputes End from the duration
+                   select again (OnDurationChanged / the toggle handler below), discarding whatever this
+                   field held. *@
+                @if (_manualEndOverride)
+                {
+                    <FlowFieldRow>
+                        <FlowDateTimeField Name="slot-end"
+                                           Label="@Localizer["CreateSlot.End"]"
+                                           MinuteStep="5"
+                                           @bind-Value="_model.End" />
+                        <div class="cs-duration flow-field">
+                            <button type="button" class="flow-btn-link" @onclick="DisableManualEndOverride">
+                                @Localizer["CreateSlot.Duration"]
+                            </button>
+                        </div>
+                    </FlowFieldRow>
+                }
 
-                    @* Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
-                       who that can be. Required in the Web layer only, exactly like Дисципліна and Простір above;
-                       ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
-                       simply loads unselected here.
-                       #5606 — TrailingAction folds "+ Add teacher" into the listbox itself, on desktop, always
-                       present (not gated on an empty roster) — a host adding a SECOND teacher mid-form is as
-                       real a case as an empty one. Native <select> (mobile) has no equivalent, so the inline
-                       .cs-add-instructor note below stays as the mobile fallback, hidden on desktop by CSS. *@
+                @* #5844 — Викладач now sits BEFORE Простір, reversing #3261's original "де · хто"
+                   (where · who) order. Restated rationale (component-canon §4a): teacher is the scarcer
+                   resource — a studio has a default space almost always, who is teaching is a real
+                   decision every time — so "хто · де" reads in decision-priority order. Not a silent
+                   reshuffle: the reasoning changed along with the order.
+
+                   Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
+                   who that can be. Required in the Web layer only, exactly like Дисципліна and Простір below;
+                   ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
+                   simply loads unselected here.
+                   #5606 — TrailingAction folds "+ Add teacher" into the listbox itself, on desktop, always
+                   present (not gated on an empty roster) — a host adding a SECOND teacher mid-form is as
+                   real a case as an empty one. Native <select> (mobile) has no equivalent, so the inline
+                   .cs-add-instructor note below stays as the mobile fallback, hidden on desktop by CSS. *@
+                <div class="select-row">
                     <FlowSelect Label="@Localizer["CreateSlot.Instructor"]"
                                 Name="slot-instructor"
                                 Options="_instructorOptions"
@@ -245,6 +285,16 @@
                                 TrailingAction="AddInstructorAction"
                                 @bind-Value="_selectedInstructorId"
                                 @bind-Value:after="ApplyDefaultTitle" />
+
+                    @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
+                       way to is not a class. Every studio has a space by default, so this never dead-ends a
+                       first-run host. *@
+                    <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
+                                Name="slot-hall"
+                                Options="_hallOptions"
+                                Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
+                                @bind-Value="_selectedHallId"
+                                @bind-Value:after="OnHallChanged" />
                 </div>
 
                 @* Mobile fallback only (#5606) — desktop now folds this into the Select's TrailingAction
@@ -290,7 +340,12 @@
                         @if (_capacityOverrideEditing)
                         {
                             <span class="cs-capacity-label">@Localizer["CreateSlot.Capacity"]:</span>
-                            <input type="number" class="cs-capacity-input" name="slot-capacity"
+                            @* #5844 open question 1 (hybrid, owner-resolved) — #5606's derive-from-hall +
+                               capped-override MODEL is unchanged; only this control's own look changed,
+                               to a real input at Ціна's height instead of a 60px inline text run.
+                               inputmode="numeric" added per the originating request — this is still the
+                               NARROW override input, never an always-typed capacity field. *@
+                            <input type="number" inputmode="numeric" class="cs-capacity-input" name="slot-capacity"
                                    min="1" max="@SelectedHallCapacity"
                                    @bind="_capacityOverride" @bind:event="oninput" />
                             <button type="button" class="flow-btn-link cs-capacity-link" @onclick="CancelCapacityOverride">
@@ -306,53 +361,28 @@
                             </button>
                         }
                     </div>
-                    @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154). *@
+                    @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
+                       #5844 — OnPriceTouched marks the field touched so the merged warning below (blur-
+                       gated, not shown on every render) can appear. *@
                     <FlowLineField Label="@Localizer["CreateSlot.Price"]"
                                    Name="slot-price"
                                    Type="number"
-                                   @bind-Value="_price" />
+                                   @bind-Value="_price"
+                                   @bind-Value:after="OnPriceTouched" />
                 </FlowFieldRow>
 
-                @* #2981 — the owner's blind spot, said where they can act on it. The owner connects a
-                   provider, sets a policy, opens their own booking page, and finds no payment step: both
-                   things they configured are correct, and a third they may not associate with payment at
-                   all — this price — silently overrode them. On staging that was 1 priced slot out of 552.
-
-                   Same idiom and same philosophy as the space-mismatch hint above (page-canon §6c C): a
-                   NOTE, not an error. It never disables save and never fills a price in for them — a free
-                   class is a legitimate choice, and this only says what follows from it. It stays off the
-                   student's page entirely, because from a student's side a free class is simply free. *@
-                @if (ShowFreeClassPrepayNote)
+                @* #5844 — the three advisory notes below (#2981/#5571/#5010) merge into ONE paragraph
+                   instead of up to two stacked ones, and only render once Ціна has been touched
+                   (_priceTouched, set by OnPriceTouched above — @bind-Value:after fires on commit/blur,
+                   matching "shown on blur/after first touch" without any extra event wiring). The
+                   underlying resolver conditions are unchanged; only the rendering merges. Same idiom as
+                   the space-mismatch hint above (page-canon §6c C): a NOTE, not an error — never disables
+                   save, never fills a price in. *@
+                @if (_priceTouched && MergedPriceWarning is { } warning)
                 {
                     <p class="cs-mismatch">
                         <FlowIcon Name="info" Size="14" />
-                        @Localizer["CreateSlot.FreeClassNoPrepay"]
-                    </p>
-                }
-
-                @* #5571 — the priced counterpart of the note above: the class has a real price, but its
-                   owner (this studio, or a practitioner leasing the hall) has no rail connected, so online
-                   prepay collapses to pay-at-studio silently unless this says so. Same idiom, same
-                   never-disables-save rule. *@
-                @if (ShowNoProviderPrepayNote)
-                {
-                    <p class="cs-mismatch">
-                        <FlowIcon Name="info" Size="14" />
-                        @Localizer["CreateSlot.NoProviderPrepay"]
-                    </p>
-                }
-
-                @* #5010 — the trial policy's own blind spot, same idiom as #2981 above. A trial is a
-                   discount on a PRICED class, never a price-setter for a free one
-                   (TrialEligibilityLookup.ResolveAsync returns TrialEligibility.None whenever the slot
-                   itself is unpriced). A host who enabled trials but left this class free gets no trial
-                   discount and, without this note, no explanation why. A NOTE, not an error — it never
-                   disables save and never fills a price in. *@
-                @if (ShowTrialNoPriceNote)
-                {
-                    <p class="cs-mismatch">
-                        <FlowIcon Name="info" Size="14" />
-                        @Localizer["CreateSlot.TrialNoPriceNote"]
+                        @warning
                     </p>
                 }
 
@@ -362,23 +392,32 @@
                    outside the EditForm) as a side effect of #2247/#2095 inserting later optional fields
                    without reconciling that order — no new ruling needed, §4a already said where it goes.
                    Series and Участники are mutually exclusive (!IsSeries/IsSeries), so nothing collides. *@
+                @* #5844 — Учасники becomes a FlowAccordion (../../../components/FlowAccordion/spec.md),
+                   collapsed by default (create mode is the only mode this section ever renders in — see
+                   the field's own comment above; there is no edit-mode default-open case to define
+                   here, unlike Оформлення below). SectionLabel is dropped from FlowParticipants since
+                   FlowAccordion's own header now carries the "Учасники · N" label + count. *@
                 @if (!IsSeries && !IsEdit)
                 {
-                    <FlowParticipants Participants="_participants"
-                                      SectionLabel="@Localizer["CreateSlot.Participants"]"
-                                      AddLabel="@Localizer["CreateSlot.AddParticipant"]"
-                                      ShowSettlement="IsPriced"
-                                      OnAdd="ToggleParticipantPicker"
-                                      OnRemove="RemoveParticipant"
-                                      OnSettlementChange="ChangeSettlement" />
-                }
+                    <FlowAccordion Label="@Localizer["CreateSlot.Participants"]"
+                                   Count="_participants.Count"
+                                   @bind-Expanded="_participantsExpanded">
+                        <FlowParticipants Participants="_participants"
+                                          ShowSectionLabel="false"
+                                          AddLabel="@Localizer["CreateSlot.AddParticipant"]"
+                                          ShowSettlement="IsPriced"
+                                          OnAdd="ToggleParticipantPicker"
+                                          OnRemove="RemoveParticipant"
+                                          OnSettlementChange="ChangeSettlement" />
 
-                @if (!IsSeries && !IsEdit && _pickerOpen && _tenantId is not null)
-                {
-                    <FlowClientPicker TenantId="@_tenantId.Value"
-                                      Selected="null"
-                                      SelectedChanged="AddParticipantFromClient"
-                                      Label="@Localizer["CreateSlot.AddParticipant"]" />
+                        @if (_pickerOpen && _tenantId is not null)
+                        {
+                            <FlowClientPicker TenantId="@_tenantId.Value"
+                                              Selected="null"
+                                              SelectedChanged="AddParticipantFromClient"
+                                              Label="@Localizer["CreateSlot.AddParticipant"]" />
+                        }
+                    </FlowAccordion>
                 }
 
                 @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
@@ -413,57 +452,72 @@
                    in this form already collapses at). PAGE-LOCAL for now — no component-canon primitive
                    is claimed here (no precedent existed for pairing dissimilar control types in one row);
                    promoting this to a shared §4a row shape is a separate call. *@
-                <div class="cs-desc-cover-row">
-                    <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
-                                  Name="slot-description"
-                                  Rows="2"
-                                  @bind-Value="_description" />
+                @* #5844 — Опис + Обкладинка move into a FlowAccordion (../../../components/
+                   FlowAccordion/spec.md), collapsed by default in create mode and open in edit mode
+                   when the loaded slot already carries a cover (_appearanceExpanded, set in
+                   LoadForEditAsync). Обкладинка's own preview shrinks to a 96×64 thumbnail + button row
+                   (.cs-cover-thumb) — smaller footprint befitting a section that is now collapsible
+                   rather than always on screen; see the page spec's own note on why this is stated as
+                   "shrinks the existing tile", not "from a 312×175 hero" (open question 3). *@
+                <FlowAccordion Label="@Localizer["CreateSlot.Appearance"]" @bind-Expanded="_appearanceExpanded">
+                    <div class="cs-desc-cover-row">
+                        <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
+                                      Name="slot-description"
+                                      Rows="2"
+                                      @bind-Value="_description" />
 
-                    @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
-                       shows the photo of the hall it happens in, exactly as the event detail will. The
-                       inherited photo is rendered from a SEPARATE field and is never written back — see
-                       _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
-                       chosen and the hall has no photo either, so there is genuinely nothing to show. *@
-                    <div class="cs-cover-wrap">
-                        <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
-                        @if (_coverImagePreview is not null)
-                        {
-                            <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
-                        }
-                        else if (InheritedHallPhoto is { } hallPhoto)
-                        {
-                            <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview cs-cover-preview--inherited" />
-                            <p class="cs-cover-inherited-note">
-                                <FlowIcon Name="info" Size="14" />
-                                @Localizer["CreateSlot.CoverImageFromHall"]
-                            </p>
-                        }
-                        else
-                        {
-                            <div class="cs-cover-placeholder" aria-hidden="true">
-                                <FlowIcon Name="image" Size="24" />
+                        @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
+                           shows the photo of the hall it happens in, exactly as the event detail will. The
+                           inherited photo is rendered from a SEPARATE field and is never written back — see
+                           _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
+                           chosen and the hall has no photo either, so there is genuinely nothing to show. *@
+                        <div class="cs-cover-wrap">
+                            <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
+                            <div class="cs-cover-thumb-row">
+                                @if (_coverImagePreview is not null)
+                                {
+                                    <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-thumb" />
+                                }
+                                else if (InheritedHallPhoto is { } hallPhoto)
+                                {
+                                    <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-thumb cs-cover-thumb--inherited" />
+                                }
+                                else
+                                {
+                                    <div class="cs-cover-thumb cs-cover-placeholder" aria-hidden="true">
+                                        <FlowIcon Name="image" Size="20" />
+                                    </div>
+                                }
+                                @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
+                                   same 16:9 shape the event-detail hero renders into — the thumbnail above is a
+                                   96×64 CROP of the same wide image, not a differently-shaped upload). TriggerContent
+                                   reproduces the old FlowIcon + label chrome; Label still carries the aria-label
+                                   FlowUpload hands to assistive tech when a custom trigger is set. *@
+                                <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
+                                            TriggerClass="flow-btn-link"
+                                            CropShape="CropShape.Wide"
+                                            OnCropped="HandleCroppedCoverImage"
+                                            OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
+                                    <TriggerContent>
+                                        <FlowIcon Name="image" Size="14" />
+                                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
+                                    </TriggerContent>
+                                </FlowUpload>
                             </div>
-                        }
-                        @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
-                           same 16:9 shape the event-detail hero renders into). TriggerContent reproduces the
-                           old FlowIcon + label chrome; Label still carries the aria-label FlowUpload hands to
-                           assistive tech when a custom trigger is set. *@
-                        <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
-                                    TriggerClass="flow-btn-link"
-                                    CropShape="CropShape.Wide"
-                                    OnCropped="HandleCroppedCoverImage"
-                                    OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
-                            <TriggerContent>
-                                <FlowIcon Name="image" Size="14" />
-                                @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
-                            </TriggerContent>
-                        </FlowUpload>
-                        @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
-                        {
-                            <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
-                        }
+                            @if (InheritedHallPhoto is not null && _coverImagePreview is null)
+                            {
+                                <p class="cs-cover-inherited-note">
+                                    <FlowIcon Name="info" Size="14" />
+                                    @Localizer["CreateSlot.CoverImageFromHall"]
+                                </p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
+                            {
+                                <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
+                            }
+                        </div>
                     </div>
-                </div>
+                </FlowAccordion>
 
             </EditForm>
         </section>
@@ -587,6 +641,14 @@
     private string? _pendingCoverImageContentType;
     private string? _coverImageNotice;
 
+    // #5844 — FlowAccordion sections. Both start collapsed (create mode); Оформлення is set open in
+    // LoadForEditAsync when the loaded slot already carries a cover (own upload or inherited hall
+    // photo) — a host there to change an existing image should not land on a collapsed section hiding
+    // it. Учасники has no edit-mode equivalent: that section is create-only (!IsEdit, below) and always
+    // was, so there is no edit-time data to default it open FOR.
+    private bool _participantsExpanded;
+    private bool _appearanceExpanded;
+
     // #3304 — has the host made the title their own? The form composes «<дисципліна> · <викладач>» as a
     // SUGGESTION, and a suggestion that overwrites what someone typed is not a suggestion. Once they type
     // a title, later discipline/instructor changes leave it alone. Emptying the field hands it back: an
@@ -625,6 +687,52 @@
     // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
     private bool _prefilled;
     private string? _calendarBadge;
+
+    // #5844 — Тривалість drives Кінець by default (Start + duration); the manual override below
+    // decouples End from that derivation until it is turned back off. Minutes as a string because
+    // FlowSelect's bound value is a string (its option Value), matching every other FlowSelect on this
+    // page (Value = the wire value, never the raw int).
+    private static readonly IReadOnlyList<int> DurationOptionsMinutes = [30, 45, 60, 75, 90, 120];
+    private string _durationMinutes = "60";
+    private bool _manualEndOverride;
+
+    private IReadOnlyList<FlowSelectOption> _durationOptions =>
+        DurationOptionsMinutes.Select(m => new FlowSelectOption(
+            m.ToString(CultureInfo.InvariantCulture), Localizer["CreateSlot.DurationMinutes", m])).ToList();
+
+    // The computed «до HH:MM» hint — both _model.Start and _model.End are already studio wall-clock
+    // strings (StudioTime.ToDisplay on load, typed directly on create), so this needs no timezone
+    // conversion: adding minutes to a wall-clock string yields another wall-clock string.
+    private string EndHintTime =>
+        DateTime.TryParse(_model.Start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            ? start.AddMinutes(ParsedDurationMinutes).ToString("HH:mm", CultureInfo.InvariantCulture)
+            : "—";
+
+    private int ParsedDurationMinutes =>
+        int.TryParse(_durationMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ? m : 60;
+
+    // Recomputes End from Start + the selected duration — fired on every Тривалість change and, via
+    // OnStartChanged below, on every Початок change too (so moving Start keeps the same duration rather
+    // than the old fixed "+1h" this replaces). A no-op while the manual override is showing its own
+    // raw End field — that field is _model.End's owner for as long as the override is on.
+    private void RecomputeEndFromDuration()
+    {
+        if (_manualEndOverride) return;
+        if (!DateTime.TryParse(_model.Start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+            return;
+
+        _model.End = start.AddMinutes(ParsedDurationMinutes).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private void OnDurationChanged() => RecomputeEndFromDuration();
+
+    // Turning the override off hands End back to the duration derivation immediately — otherwise a
+    // stale manually-typed value would sit unexplained behind a control that no longer shows it.
+    private void DisableManualEndOverride()
+    {
+        _manualEndOverride = false;
+        RecomputeEndFromDuration();
+    }
 
     // Form variant (#2171): class | series | masterclass, from ?type=. class/masterclass share the
     // single-slot path (masterclass only relabels the header); series adds the recurrence section and
@@ -763,6 +871,28 @@
     // an enabled policy against an unpriced class silently applies to nothing. Told only once the tenant
     // context has loaded and only when there is actually something to say.
     private bool ShowTrialNoPriceNote => _payContextLoaded && _trialPolicyEnabled && !IsPriced;
+
+    // #5844 — has Ціна been touched (committed/blurred) at least once? Set by @bind-Value:after, which
+    // fires on the same commit/blur event FlowLineField's underlying @onchange binds on — so this needs
+    // no separate onblur wiring to match "shown on blur/after first touch".
+    private bool _priceTouched;
+    private void OnPriceTouched() => _priceTouched = true;
+
+    // #5844 — the three notes above merged into ONE sentence: at most two can ever be true together
+    // (Free/NoProvider share one Reason and so are mutually exclusive; Trial is independent of both), so
+    // this only ever joins zero, one, or two sentences. Null when none apply, so the caller can render
+    // nothing rather than an empty paragraph.
+    private string? MergedPriceWarning
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (ShowFreeClassPrepayNote) parts.Add(Localizer["CreateSlot.FreeClassNoPrepay"]);
+            if (ShowNoProviderPrepayNote) parts.Add(Localizer["CreateSlot.NoProviderPrepay"]);
+            if (ShowTrialNoPriceNote) parts.Add(Localizer["CreateSlot.TrialNoPriceNote"]);
+            return parts.Count == 0 ? null : string.Join(" ", parts);
+        }
+    }
 
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
 
@@ -1028,6 +1158,19 @@
         // made every save subtract the zone offset — silently, and again on each subsequent save.
         _model.Start = StudioTime.ToDisplay(slot.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = StudioTime.ToDisplay(slot.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        // #5844 — derive the Тривалість select from the saved Start/End distance. A duration that
+        // matches none of the standard options (a class saved before this pass, or one whose End was
+        // hand-picked to something off-grid) opens straight into the manual override instead of
+        // silently rounding a value someone already chose to the nearest standard duration.
+        var savedMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes);
+        if (DurationOptionsMinutes.Contains(savedMinutes))
+        {
+            _durationMinutes = savedMinutes.ToString(CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            _manualEndOverride = true;
+        }
         // #5606 — the saved value seeds the override; if it happens to equal the hall's own capacity,
         // EffectiveCapacity reads the same number either way, so no distinction is needed on load.
         _capacityOverride = slot.Capacity.ToString(CultureInfo.InvariantCulture);
@@ -1046,6 +1189,10 @@
 
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
         _bookedCount = availability?.BookedCount;
+
+        // #5844 — resolved AFTER _coverImagePreview/_selectedHallId are both set above, since
+        // InheritedHallPhoto reads the latter and this must see the real loaded state, not a default.
+        _appearanceExpanded = _coverImagePreview is not null || InheritedHallPhoto is not null;
     }
 
     // #4766 — mirrors VenuesPage.HandleCroppedPhoto: FlowUpload's crop step already applied the size
@@ -1127,15 +1274,13 @@
         _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
-    // #2825 — when the user moves Start, snap End to a 1-hour window after it (the typical session length)
-    // so the End picker follows the Start rather than stranding the previous/default value behind it. Only
-    // fires on a real input change (@bind-Value:after), never on the programmatic prefill/edit-load sets.
-    private void OnStartChanged()
-    {
-        if (DateTimeOffset.TryParse(_model.Start, CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var start))
-            _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
+    // #2825 (superseded by #5844's duration model) — when the user moves Start (from either Дата or
+    // Початок, both bound to the same _model.Start), keep End the SAME distance from it rather than the
+    // fixed "+1h" this used to hardcode: Тривалість is now the source of that distance, so Start moving
+    // re-derives End from whatever duration is currently selected. A no-op while the manual override is
+    // showing its own raw End field. Only fires on a real input change (@bind-Value:after), never on the
+    // programmatic prefill/edit-load sets.
+    private void OnStartChanged() => RecomputeEndFromDuration();
 
     // Calendar entry (?date=YYYY-MM-DD or ?on=…): keep the default time-of-day, move the date to the
     // picked day, highlight the Початок field, and show a «з календаря · <date>» badge (§4a prefill).
