@@ -169,7 +169,11 @@ public sealed record DiscoverySlotFeedItemDto(
     string? InstructorElement,
     string? InstructorAvatarRef,
     string? Place = null,
-    bool IsGuest = false) : IEventFeedItem
+    bool IsGuest = false,
+    // #5794 — batch-filled by WorkspaceUpcomingSource after this source returns (same shape as
+    // DefaultActiveFeedStore.EnrichBookedCountsAsync); every other caller of DiscoveryFeedSource leaves
+    // this null and FlowCard falls back to the total-only "N місць" reading.
+    int? CapacityBooked = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -183,7 +187,7 @@ public sealed record DiscoverySlotFeedItemDto(
     // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
     string? IEventFeedItem.InstructorPhotoUrl => InstructorAvatarRef;
     string? IEventFeedItem.Location => Place;
-    int? IEventFeedItem.CapacityBooked => null;
+    int? IEventFeedItem.CapacityBooked => CapacityBooked;
     Guid? IEventFeedItem.BookingId => null;
     // #4936 / DEC-105 — see IEventFeedItem.IsGuestInstructor.
     bool IEventFeedItem.IsGuestInstructor => IsGuest;

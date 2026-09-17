@@ -46,9 +46,43 @@ public sealed class WorkspaceUpcomingSourceTests
         students.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(profile);
         var discovery = new DiscoveryFeedSource(Substitute.For<IPersonAvatarClient>(), scopes);
         return new WorkspaceUpcomingSource(
-            students, discovery, TimeProvider.System, NullLogger<WorkspaceUpcomingSource>.Instance);
+            students, discovery, scopes, TimeProvider.System, NullLogger<WorkspaceUpcomingSource>.Instance);
     }
 
     private static StudentProfileDto Profile(IReadOnlyList<string> disciplines) => new(
         Guid.NewGuid(), Guid.NewGuid(), "Студентка", "Active", disciplines, false, null, DateTimeOffset.UtcNow);
+}
+
+// #5794 — this widget rendered "N місць" (total only) for every card because DiscoveryFeedSource always
+// leaves CapacityBooked null (it stays a pure slot-discovery join, ADR-0014); ApplyBookedCounts is the
+// pure re-projection that batch-fills it, tested here without a DB (same pattern as
+// FeedBookedCountEnrichmentTests → DefaultActiveFeedStore.ApplyBookedCounts).
+public sealed class WorkspaceUpcomingSourceApplyBookedCountsTests
+{
+    private static readonly DateTimeOffset When = new(2026, 9, 17, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void StampsConfirmedCount_OnEachSlot()
+    {
+        var slotId = Guid.NewGuid();
+        IReadOnlyList<DiscoverySlotFeedItemDto> slots = [Slot(slotId, capacity: 12)];
+
+        var result = WorkspaceUpcomingSource.ApplyBookedCounts(slots, new Dictionary<Guid, int> { [slotId] = 1 });
+
+        Assert.Equal(1, result[0].CapacityBooked);
+    }
+
+    [Fact]
+    public void ASlotWithNoConfirmedBooking_ReadsAsZero_NotNull()
+    {
+        var slotId = Guid.NewGuid();
+        IReadOnlyList<DiscoverySlotFeedItemDto> slots = [Slot(slotId, capacity: 12)];
+
+        var result = WorkspaceUpcomingSource.ApplyBookedCounts(slots, new Dictionary<Guid, int>());
+
+        Assert.Equal(0, result[0].CapacityBooked);
+    }
+
+    private static DiscoverySlotFeedItemDto Slot(Guid id, int capacity) => new(
+        id, "Хатха-йога", When, When.AddHours(1), "Демо-стенд", "demo-stand", "Демо Викладач", capacity, null, null);
 }

@@ -396,12 +396,24 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sh-trial-line"));
     }
 
+    // #5794 — above the filling-up threshold this now renders the SAME free/total format
+    // StudioClassesPage.Capacity() renders for the identical fact ("4 / 10 spots"), not the
+    // free-count-only "4 spots left" reading this page used to give unconditionally.
     [Fact]
-    public void SeveralSeatsLeft_RenderTheCount()
+    public void SeveralSeatsLeft_RenderTheFreeOverTotalCount()
     {
         var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 4)]);
 
-        cut.WaitForAssertion(() => Assert.Equal("4 spots left", cut.Find(".pub-fd-seats").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("4 / 10 spots", cut.Find(".pub-fd-seats").TextContent));
+    }
+
+    // The threshold's OWN wording — "N spots left" — still renders, just only at/below the threshold.
+    [Fact]
+    public void SeatsAtThreshold_RendersTheFreeCountOnlyWording()
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 2)]);
+
+        cut.WaitForAssertion(() => Assert.Equal("2 spots left", cut.Find(".pub-fd-seats").TextContent));
     }
 
     // #5732 — the seats line now carries the same warm "filling up" tone as StudioClassesPage's

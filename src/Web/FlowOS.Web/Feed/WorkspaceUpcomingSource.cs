@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Student;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Feed;
@@ -21,17 +24,20 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
 
     private readonly IStudentClient _students;
     private readonly DiscoveryFeedSource _discovery;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _clock;
     private readonly ILogger<WorkspaceUpcomingSource> _logger;
 
     public WorkspaceUpcomingSource(
         IStudentClient students,
         DiscoveryFeedSource discovery,
+        IServiceScopeFactory scopeFactory,
         TimeProvider clock,
         ILogger<WorkspaceUpcomingSource> logger)
     {
         _students = students;
         _discovery = discovery;
+        _scopeFactory = scopeFactory;
         _clock = clock;
         _logger = logger;
     }
@@ -53,7 +59,8 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
                 .GetAsync(now, now + Window, cancellationToken, disciplineFilter: profile.DisciplinePreferences, viewerTenantId: viewerTenantId)
                 .ConfigureAwait(false);
 
-            return [.. slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).Take(MaxItems)];
+            var upcoming = slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).Take(MaxItems).ToList();
+            return await EnrichBookedCountsAsync(upcoming, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -62,4 +69,37 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
             return [];
         }
     }
+
+    // #5794 — same shape as DefaultActiveFeedStore.EnrichBookedCountsAsync: DiscoveryFeedSource itself
+    // carries no booking read (ADR-0014 — it stays a pure slot-discovery join), so this widget was
+    // rendering "N місць" total-only for every card, silently ignoring existing bookings. Batch-count
+    // confirmed bookings for the (already capped, at most MaxItems) rows in a fresh child scope; a count
+    // failure degrades to the un-enriched, total-only cards rather than throwing.
+    private async Task<IReadOnlyList<IEventFeedItem>> EnrichBookedCountsAsync(
+        IReadOnlyList<DiscoverySlotFeedItemDto> slots, CancellationToken cancellationToken)
+    {
+        if (slots.Count == 0)
+            return [];
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var slotIds = slots.Select(s => new SlotId(s.SlotId)).Distinct().ToList();
+            var counts = await bookings.CountConfirmedForSlotsAsync(slotIds, cancellationToken).ConfigureAwait(false);
+            return ApplyBookedCounts(slots, counts.ToDictionary(kv => kv.Key.Value, kv => kv.Value));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Workspace upcoming widget booked-count enrichment failed; rendering total-only capacities.");
+            return slots;
+        }
+    }
+
+    // Pure re-projection (extracted for a DB-free unit test, same shape as
+    // DefaultActiveFeedStore.ApplyBookedCounts): a slot with no confirmed booking is absent from the map
+    // and reads as 0 booked ("0 of N", the truth), never a fallback to the total-only "N місць" reading.
+    internal static IReadOnlyList<IEventFeedItem> ApplyBookedCounts(
+        IReadOnlyList<DiscoverySlotFeedItemDto> slots, IReadOnlyDictionary<Guid, int> bookedBySlot) =>
+        [.. slots.Select(s => s with { CapacityBooked = bookedBySlot.GetValueOrDefault(s.SlotId) })];
 }
