@@ -179,6 +179,10 @@
             return;
         }
 
+        // #5827 — SocialMediaLink.TryCreate may normalize the raw input (a bare domain gets https://
+        // prepended); reflect that normalized form in the field, not the raw text still sitting in
+        // `_socialMediaLink` from line 152, or the shown value would silently disagree with what saved.
+        _socialMediaLink = link.Value;
         _message = Localizer["SecuritySettings.Status.SocialMediaLinkChanged"].Value;
         _isError = false;
     }
