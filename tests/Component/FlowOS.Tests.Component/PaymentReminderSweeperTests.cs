@@ -126,6 +126,21 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
+    public async Task WithinTwelveHoursOfClassStart_ButCheckoutStillFresh_RemindsNobody()
+    {
+        // #5809 — a class starting within the 12h lead time makes the final-window condition true from the
+        // moment checkout is created; the final reminder must still wait for AbandonedDelay to elapse first,
+        // just like the very first sweep after a fresh checkout for a far-off class does.
+        var h = new Harness();
+        var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 10);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(15), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+    }
+
+    [Fact]
     public async Task ClassAlreadyStarted_RemindsNobody()
     {
         var h = new Harness();
