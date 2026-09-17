@@ -6,7 +6,17 @@
    Value is the native "yyyy-MM-ddTHH:mm" string, so it drops in for @bind-Value / Value+ValueChanged
    exactly like FlowInput (InputBase<string?>). Mobile (≤767px) shows the native picker (good on touch,
    layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
-   popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
+   popup (§5 cells) + a time control — the browser's unstyled native popover is never used there.
+   TimeOnlyMode edits only the time half of Value (FlowTimeField, #3943); DateOnlyMode (#5844) is its
+   mirror, editing only the date half — two instances bound to the SAME Value split it into independent
+   Дата/Початок controls (CreateSlotPage), which is exactly the calendar-prefill split #3943 already
+   proved out, now the page's default shape rather than a `?date=`-only exception.
+
+   DateOnlyMode follows FlowTimeField's OWN precedent, not the combined mode's mobile/desktop split
+   (#5844 follow-up, TS-001): it renders the custom trigger + calendar popup on EVERY form factor,
+   never a native `type="date"` input. #3301 already proved why for time — a native date/time input's
+   DISPLAYED value follows the browser's UI locale, uncontrollable from markup, and a native date
+   input showed "09/17/2026" (US order) on a Ukrainian page for exactly that reason. *@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -41,16 +51,31 @@
         {
             <span class="dtf-label">@Label</span>
         }
-        <input type="datetime-local"
-               class="flow-input dtf-native"
-               name="@Name"
-               min="@Min"
-               disabled="@Disabled"
-               value="@CurrentValueAsString"
-               @onchange="OnNativeChanged" />
+        @* #5844 follow-up (TS-001) — DateOnlyMode NEVER renders a native input, mobile or desktop. It
+           used to render `type="date"` on touch (mirroring TimeOnlyMode's own mobile/desktop split),
+           and a native date input's DISPLAYED value follows the browser's UI locale exactly the way
+           #3301 already found for native `type="time"` — measured live: a Ukrainian-language page
+           showed "09/17/2026" (US month/day order) because the headless container's locale is en-US,
+           and nothing in this app can override how a native date input paints its own unfocused
+           value. Дата now always uses the SAME custom trigger + calendar popup this file already
+           draws for desktop — one control, one guaranteed uk-UA format ("17 вер. 2026" via
+           CultureInfo.CurrentCulture), on every form factor — exactly the reasoning #3301 already
+           established for time, applied to date. The full datetime-local mode (this @else's OTHER
+           caller — Початок/Кінець before #5844's Дата/Початок split, and CreateMembershipPage's own
+           unsplit fields today) keeps its native mobile input; only DateOnlyMode loses it. *@
+        @if (!DateOnlyMode)
+        {
+            <input type="datetime-local"
+                   class="flow-input dtf-native"
+                   name="@Name"
+                   min="@EffectiveMin"
+                   disabled="@Disabled"
+                   value="@CurrentValueAsString"
+                   @onchange="OnNativeChanged" />
+        }
 
         <button type="button"
-                class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
+                class="flow-input dtf-trigger @(DateOnlyMode ? "dtf-trigger--always" : "") @(_open ? "dtf-trigger--open" : "")"
                 disabled="@Disabled"
                 aria-haspopup="dialog"
                 aria-expanded="@_open"
@@ -92,41 +117,49 @@
                     @foreach (var day in MonthCells)
                     {
                         var d = day;
+                        var belowMin = MinDate is { } min && d < min;
                         <button type="button"
                                 class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
                                 aria-label="@d.ToString("d MMMM yyyy", Culture)"
                                 aria-pressed="@(d == _date)"
+                                disabled="@belowMin"
                                 @onclick="() => PickDay(d)">@d.Day</button>
                     }
                 </div>
 
-                <div class="dtf-foot">
-                    <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
-                        <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                        @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
-                           native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
-                           the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
-                           own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
-                        <div class="dtf-time-fields">
-                            <select class="dtf-time-sel" @onchange="OnHourChanged"
-                                    aria-label="@EffectiveHoursLabel">
-                                @foreach (var hh in HourOptions)
-                                {
-                                    <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
-                                }
-                            </select>
-                            <span class="dtf-time-colon" aria-hidden="true">:</span>
-                            <select class="dtf-time-sel" @onchange="OnMinuteChanged"
-                                    aria-label="@EffectiveMinutesLabel">
-                                @foreach (var mm in MinuteOptions)
-                                {
-                                    <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
-                                }
-                            </select>
+                @* #5844 — DateOnlyMode suppresses this footer entirely: there is no time in this control
+                   to set, so PickDay closes the popup itself (below) instead of waiting on a Done press
+                   that would have nothing left to confirm. *@
+                @if (!DateOnlyMode)
+                {
+                    <div class="dtf-foot">
+                        <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
+                            <span class="dtf-time-lb">@EffectiveTimeLabel</span>
+                            @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
+                               native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
+                               the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
+                               own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
+                            <div class="dtf-time-fields">
+                                <select class="dtf-time-sel" @onchange="OnHourChanged"
+                                        aria-label="@EffectiveHoursLabel">
+                                    @foreach (var hh in HourOptions)
+                                    {
+                                        <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
+                                    }
+                                </select>
+                                <span class="dtf-time-colon" aria-hidden="true">:</span>
+                                <select class="dtf-time-sel" @onchange="OnMinuteChanged"
+                                        aria-label="@EffectiveMinutesLabel">
+                                    @foreach (var mm in MinuteOptions)
+                                    {
+                                        <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
+                                    }
+                                </select>
+                            </div>
                         </div>
+                        <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
                     </div>
-                    <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
-                </div>
+                }
             </div>
         }
     }
@@ -153,6 +186,16 @@
     /// the time is still the person's to set. Renders a FlowTimeField (guaranteed 24h, #3943) instead
     /// of the calendar+time picker, on every form factor.</summary>
     [Parameter] public bool TimeOnlyMode { get; set; }
+
+    /// <summary>#5844 — the mirror of TimeOnlyMode: Дата is its own control, editing only the DATE half
+    /// of Value while leaving whatever time is already there untouched (defaulting to 09:00 the same
+    /// way TimeOnlyMode's own _time field does, when nothing is set yet). Unlike TimeOnlyMode this stays
+    /// the same component rather than delegating to FlowTimeField — the calendar popup already draws a
+    /// date grid, so DateOnlyMode only needs to hide the footer time controls (below). Follow-up
+    /// (TS-001): renders the custom trigger + popup on EVERY form factor, never a native
+    /// `type="date"` input — that input's displayed value follows the browser's UI locale, the same
+    /// class of defect #3301 found for native `type="time"`.</summary>
+    [Parameter] public bool DateOnlyMode { get; set; }
 
     // Localised chrome — falls back to the localized default so the field works outside a page that
     // passes them (#2557 — the previous hardcoded Ukrainian defaults leaked under the EN locale).
@@ -203,11 +246,19 @@
         return true;
     }
 
-    // TimeOnlyMode never renders this trigger (it renders FlowTimeField instead), so this is always
-    // the full date+time format.
+    // TimeOnlyMode never renders this trigger (it renders FlowTimeField instead), so this only ever
+    // needs to distinguish the full date+time format from DateOnlyMode's date-only one (#5844) — there
+    // is no time to show when this control does not edit it.
     private string TriggerLabel => _date is not { } d
         ? (Placeholder ?? string.Empty)
-        : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
+        : DateOnlyMode
+            ? d.ToString("d MMM yyyy", Culture)
+            : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
+
+    // #5844 follow-up — no native date-only input exists any more (DateOnlyMode never renders one),
+    // so Min needs no date-only truncation either; kept as its own property only because the desktop
+    // calendar popup below still reads it under this name.
+    private string? EffectiveMin => Min;
 
     // #3327 — "LLLL" is an ICU/Unicode standalone-month token, NOT a .NET custom format specifier, so
     // .NET copies it literally ("LLLL 2026"). "MMMM" with no adjacent day specifier yields the nominative
@@ -251,13 +302,29 @@
     private void PrevMonth() => _view = _view.AddMonths(-1);
     private void NextMonth() => _view = _view.AddMonths(1);
 
+    // #3351/#5844 follow-up — the calendar grid's OWN Min enforcement. Before this, Min only ever
+    // reached the native mobile input's own `min` attribute; the desktop popup (and, since DateOnlyMode
+    // stopped rendering a native input at all, EVERY form factor in that mode) drew every day as
+    // pickable regardless of Min. Day-granularity, matching the native input's own semantics.
+    private DateOnly? MinDate =>
+        DateOnly.TryParse(EffectiveMin?.Split('T')[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var min)
+            ? min
+            : null;
+
     private void PickDay(DateOnly day)
     {
+        if (MinDate is { } min && day < min) return;
         _date = day;
         _view = day;
         Commit();
+        // #5844 — DateOnlyMode's footer is gone (nothing left in this control to set), so a day pick is
+        // itself the "Done": leaving the popup open after it would strand the person on a calendar with
+        // nothing left to press, the exact dead end the (suppressed) Done button existed to avoid.
+        if (DateOnlyMode) Close();
     }
 
+    // Only the full datetime-local branch reaches this any more — DateOnlyMode renders no native
+    // input at all (#5844 follow-up), so there is no date-only value to recombine here.
     private void OnNativeChanged(ChangeEventArgs e)
     {
         CurrentValueAsString = e.Value?.ToString() ?? string.Empty;

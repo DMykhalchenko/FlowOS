@@ -56,6 +56,11 @@ public sealed class NativeControlChromeGuardTests
             + "padding-right for the browser's own picker button. Hidden entirely at ≥768px, where the washi "
             + "`.dtf-trigger` + popup take over. #3943 removed the type=\"time\" sibling entry: TimeOnlyMode "
             + "no longer renders a native input at all, on either form factor — see FlowTimeField.",
+        // `input[type="date"].dtf-native` was allowlisted here by #5844 and is now RETIRED by its own
+        // follow-up (TS-001): the native date input's displayed value follows the browser's UI locale
+        // (measured live: "09/17/2026" on a Ukrainian page, en-US container), the same defect #3301
+        // already found for native `type="time"` — so DateOnlyMode no longer renders one at all, on
+        // any form factor, matching TimeOnlyMode's own rule. The entry is gone because the control is.
         // `.fu-zoom-range` was allowlisted here by #3389 and is now FIXED (#3418), so the entry is gone.
         // Its stated reason was wrong and worth recording once: it claimed the crop overlay "cannot be
         // reached by this host's screenshot harness", citing #2933. The harness has two scripts dedicated

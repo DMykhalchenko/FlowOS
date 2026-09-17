@@ -113,6 +113,19 @@ public abstract class FlowOSTestContext : BunitContext
         flowRing.SetupVoid("attach", _ => true);
         flowRing.SetupVoid("detach", _ => true);
 
+        // TS-001 — OptionPicker imports js/opt-overflow.js for its Inline mode's chip-overflow probe
+        // (component-canon §0a). Same reasoning as flow-ring.js above: registered once here rather than
+        // per test class, since OptionPicker is the choice-control primitive and renders across most of
+        // this suite once CreateSlotPage and its siblings migrate off FlowSelect.
+        var optOverflow = JSInterop.SetupModule($"./js/opt-overflow.js?v={FlowOS.Web.AssetVersion.Current}");
+        optOverflow.SetupVoid("observe", _ => true).SetVoidResult();
+        optOverflow.SetupVoid("unobserve", _ => true).SetVoidResult();
+
+        // flowosDialog (dialog.js) — a plain global <script>, not an ES module, so it is a top-level
+        // JSInterop setup rather than a module handle. OptionPicker's Sheet mode calls show/close on it.
+        JSInterop.SetupVoid("flowosDialog.show", _ => true);
+        JSInterop.SetupVoid("flowosDialog.close", _ => true);
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 

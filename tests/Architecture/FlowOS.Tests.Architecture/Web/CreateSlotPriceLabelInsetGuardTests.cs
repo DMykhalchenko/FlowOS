@@ -32,14 +32,14 @@ public sealed class CreateSlotPriceLabelInsetGuardTests
     [Fact]
     public void PriceLabel_IsInsetSixteenPixels_SoItTracksTheRowsOwnPaddingLeft()
     {
-        var body = RuleBody(PageCss, "::deep .flow-field-two:has(.cs-capacity) .lf-label");
+        var body = RuleBody(PageCss, "::deep .flow-field-two:has(.cs-stepper) .lf-label");
 
         // `left: 0` — the state FlowLineField.razor.css's shared `.lf-label` rule already sets, and
         // exactly what FlowOS#5792 reported — must NOT pass. Only a non-zero inset matching
         // FlowFieldRow.razor.css's own hardcoded `padding-left: 16px` closes the gap.
         Assert.True(
             Regex.IsMatch(body, @"left\s*:\s*16px\b"),
-            "CreateSlotPage's page-local `::deep .flow-field-two:has(.cs-capacity) .lf-label` rule must " +
+            "CreateSlotPage's page-local `::deep .flow-field-two:has(.cs-stepper) .lf-label` rule must " +
             "declare `left: 16px` to match the `padding-left: 16px` FlowFieldRow.razor.css's " +
             "`.lf:last-child` rule applies to Ціна's `.lf` — an absolutely-positioned label's `left` is " +
             "measured against the containing block's padding edge, not its content edge, so it does not " +

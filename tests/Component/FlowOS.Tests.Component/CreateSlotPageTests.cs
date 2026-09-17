@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using AngleSharp.Dom;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -80,23 +82,28 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        Assert.True(cut.Find("input[name=slot-start]").HasAttribute("min"),
-            "the create-slot Start field must cap past dates now that create refuses a past start (#3351)");
+        // #5844 follow-up (TS-001) — DateOnlyMode renders no native input at all any more (its own
+        // native-date-locale bug fix), so the courtesy floor now lives on the calendar grid's OWN day
+        // buttons: any day before today is `disabled`, not merely a native `min` attribute. The Дата
+        // field's trigger is ALWAYS visible (dtf-trigger--always) but the popup itself only renders
+        // once opened.
+        cut.Find("button.dtf-trigger--always").Click();
+        Assert.Contains(cut.FindAll("button.dtf-day"), d => d.HasAttribute("disabled"));
     }
 
-    // #3943 — the calendar day-click flow (?date=) sets _prefilled, which drives TimeOnlyMode on both
-    // slot-start/slot-end: FlowDateTimeField must render FlowTimeField's 24h select-pair there, never
-    // a native input[type=time] (whose 12h/24h form follows the browser's UI locale).
+    // #5844 — Початок is now UNCONDITIONALLY TimeOnlyMode (split from Дата, DateOnlyMode), not only under
+    // calendar-prefill: FlowDateTimeField must render FlowTimeField's 24h select-pair there, never a
+    // native input[type=time] (whose 12h/24h form follows the browser's UI locale) — regardless of
+    // whether the page arrived via ?date=. The raw End picker no longer renders by default at all (it
+    // surfaces only behind the manual-override toggle, #5844), so there is exactly ONE TimeOnlyMode
+    // field on this page now, not two — superseding #3943's original "both slot-start/slot-end" claim.
     [Fact]
-    public void CalendarPrefill_StartAndEndFields_RenderFlowTimeField_NoNativeTimeInput()
+    public void StartTimeField_AlwaysRendersFlowTimeField_NoNativeTimeInput()
     {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new?date=2026-08-20");
-
         var cut = RenderPage();
 
         Assert.DoesNotContain("type=\"time\"", cut.Markup);
-        Assert.Equal(4, cut.FindAll(".ftf-sel select").Count);   // 2 selects × (start + end)
+        Assert.Equal(2, cut.FindAll(".ftf-sel select").Count);   // Початок's HH:MM pair only
     }
 
     [Fact]
@@ -219,7 +226,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("select[name=slot-discipline]").Change("Ashtanga Mysore");
+        SelectDiscipline(cut, "Ashtanga Mysore");
         SelectSpace(cut);
         SelectInstructor(cut);
         cut.Find("form").Submit();
@@ -325,7 +332,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // #5606 — the retired «Назва» field is no longer a valid absence signal (the panel header always
         // renders, whatever the body state). Дисципліна only renders in the Ready-state form body.
-        Assert.Empty(cut.FindAll("select[name=slot-discipline]"));
+        Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));
 
         var cta = cut.Find("a.flow-btn-link");
         Assert.Equal("/practitioner/collaborations", cta.GetAttribute("href"));
@@ -431,6 +438,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
+        ExpandAccordion(cut, "Appearance"); // #5844 — Опис/Обкладинка now live inside the Оформлення accordion
         cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
         SelectDiscipline(cut);
         SelectSpace(cut);
@@ -449,6 +457,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
+        ExpandAccordion(cut, "Appearance"); // #5844 — FlowUpload now lives inside the Оформлення accordion
         SelectDiscipline(cut);
         SelectSpace(cut);
         SelectInstructor(cut);
@@ -525,6 +534,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
+        // #5844 — the merged warning is blur-gated (shown only once Ціна has been touched); touch it
+        // with the value it already holds (empty) to commit without changing IsPriced.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
+        cut.Find("input[name=slot-price]").Change(string.Empty);
+
         cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
     }
 
@@ -537,7 +551,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         // Prove the load actually landed and the note was showing, so its disappearance below is caused
-        // by typing a price — not by the async read never having completed.
+        // by typing a price — not by the async read never having completed. #5844 — touching the field
+        // (still empty) is what reveals the blur-gated note in the first place.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
+        cut.Find("input[name=slot-price]").Change(string.Empty);
         cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
 
         cut.Find("input[name=slot-price]").Change("250");
@@ -552,7 +569,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // Disabled — this is the ordinary studio that never opted in, and must see nothing about it.
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-discipline]")));
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline")));
         Assert.DoesNotContain("trial policy is enabled", cut.Markup);
     }
 
@@ -664,7 +681,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-discipline]")));
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline")));
         Assert.DoesNotContain("no payment provider connected", cut.Markup);
         Assert.DoesNotContain("online prepayment will not be offered", cut.Markup);
     }
@@ -951,7 +968,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
         // #5606 — capacity is read-only on load (seeded into the override, per LoadForEditAsync), shown
-        // as plain text in .cs-capacity-value rather than an editable field's value attribute.
+        // as the stepper's own value text (TS-001, #5844 follow-up) rather than an editable field's
+        // value attribute.
         Assert.Equal("12", CapacityValue(cut));
     }
 
@@ -1043,6 +1061,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(id);
 
+        // #5844 — no cover on this loaded slot, so Оформлення's edit-mode default-open condition
+        // (_appearanceExpanded) is false here; expand it explicitly to reach the textarea inside.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fac-head")));
+        ExpandAccordion(cut, "Appearance");
         cut.WaitForAssertion(() =>
             Assert.Equal("A gentle morning practice.", cut.Find("textarea[name=slot-description]").TextContent));
     }
@@ -1169,7 +1191,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         UseRealAuthorization();
         var cut = RenderPageAs(FlowOSRoles.Teacher);
 
-        cut.Find("select[name=slot-discipline]");   // throws if the Forbidden/onboarding gate rendered instead
+        Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));   // throws if the Forbidden/onboarding gate rendered instead
     }
 
     // #2763 — series/masterclass stay Host-only: a Teacher hand-typing ?type=series must be coerced
@@ -1227,7 +1249,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // #5606 — the retired «Назва» field is no longer a valid absence signal (the panel header
         // always renders regardless of body state); Дисципліна only renders in the Ready-state form.
-        Assert.Empty(cut.FindAll("select[name=slot-discipline]"));
+        Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));
         cut.WaitForAssertion(() => Assert.Contains("/practitioner/venues/new", cut.Markup));
     }
 
@@ -1241,7 +1263,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.Find("select[name=slot-discipline]");
+        Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));
     }
 
     private void UseRealAuthorization()
@@ -1320,12 +1342,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void Should_Not_Create_When_No_Space_Selected()
     {
+        // #2825 — a hall is now preselected in create mode whenever the roster is non-empty, and
+        // OptionPicker's Required chip row renders no "clear" chip to un-pick it (TS-001 correctly
+        // reflects Required, unlike the old native <select>'s emptiable value). Seed NO halls instead,
+        // so nothing is ever preselected — reaching the same no-space state the server-side guard
+        // defends (e.g. a direct form submit with the space never chosen).
+        _scheduleClient.NoHalls = true;
         var cut = RenderPage();
 
         SelectDiscipline(cut);
-        // #2825 — a hall is now preselected in create mode, so clear it to reach the no-space state the
-        // server-side guard defends (e.g. a direct form submit with the space emptied).
-        cut.Find("select[name=slot-hall]").Change(string.Empty);
         cut.Find("form").Submit();
 
         Assert.False(_scheduleClient.CreateCalled);
@@ -1390,8 +1415,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(slotId);
 
-        var select = cut.Find("select[name=slot-instructor]");
-        Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId.ToString(), select.GetAttribute("value"));
+        // The single-entry roster renders as OptionPicker's Static mode — its value shows as the
+        // resolved option's OWN label, not a raw id, so the assertion reads the same fact by name.
+        var opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains("Teacher")).ParentElement!;
+        Assert.Equal("Олена Ковальчук", opField.QuerySelector(".op-static-value")!.TextContent);
     }
 
     // page-canon §6c C — the space's declaration INFORMS; it never forbids. Scheduling a practice the
@@ -1454,7 +1481,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=series-count]")));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-type]")));
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type")));
     }
 
     // #3304 — the event type is chosen INSIDE the form now (the feed/calendar create-menu is retired),
@@ -1464,12 +1491,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        var options = cut.FindAll("select[name=slot-type] option").Select(o => o.GetAttribute("value")).ToList();
-        Assert.Equal(["class", "series", "masterclass"], options);
+        var options = TypeOpField(cut).QuerySelectorAll(".opt-chip").Select(c => c.TextContent.Trim()).ToList();
+        Assert.Equal(["Class", "Class series", "Masterclass"], options);
 
         // A one-off class has no recurrence config; picking «Серія» reveals it in place.
         Assert.Empty(cut.FindAll("input[name=series-count]"));
-        cut.Find("select[name=slot-type]").Change("series");
+        SelectType(cut, "series");
         Assert.NotEmpty(cut.FindAll("input[name=series-count]"));
     }
 
@@ -1480,7 +1507,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPageAs(FlowOSRoles.Host, type: "masterclass");
 
-        Assert.Equal("masterclass", cut.Find("select[name=slot-type]").GetAttribute("value"));
+        Assert.Equal("masterclass", SelectedType(cut));
     }
 
     // #3330 — the type is now a real property: it renders in edit mode too, prefilled from the stored
@@ -1496,8 +1523,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(id);
 
-        cut.WaitForAssertion(() =>
-            Assert.Equal("masterclass", cut.Find("select[name=slot-type]").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Equal("masterclass", SelectedType(cut)));
     }
 
     // A single occurrence cannot be retyped into or out of a recurrence group after the fact — that would
@@ -1513,9 +1539,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(id);
 
-        cut.WaitForAssertion(() =>
-            Assert.Equal("series", cut.Find("select[name=slot-type]").GetAttribute("value")));
-        Assert.True(cut.Find("select[name=slot-type]").HasAttribute("disabled"));
+        cut.WaitForAssertion(() => Assert.Equal("series", SelectedType(cut)));
+        Assert.All(TypeOpField(cut).QuerySelectorAll(".opt-chip"), chip => Assert.True(chip.HasAttribute("disabled")));
     }
 
     // The companion to the above: Class/Masterclass stay a free relabelling in edit mode — only Series is
@@ -1529,8 +1554,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-type]")));
-        Assert.False(cut.Find("select[name=slot-type]").HasAttribute("disabled"));
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type")));
+        Assert.All(TypeOpField(cut).QuerySelectorAll(".opt-chip"), chip => Assert.False(chip.HasAttribute("disabled")));
     }
 
     // The exact round trip #3330 exists to make possible: retyping a saved class in edit mode and saving
@@ -1545,7 +1570,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderEditPage(id);
         cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
 
-        cut.Find("select[name=slot-type]").Change("masterclass");
+        SelectType(cut, "masterclass");
         SelectDiscipline(cut);
         SelectSpace(cut);
         SelectInstructor(cut);
@@ -1564,7 +1589,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         UseRealAuthorization();
         var cut = RenderPageAs(FlowOSRoles.Teacher);
 
-        Assert.Empty(cut.FindAll("select[name=slot-type]"));
+        Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type"));
     }
 
     // #3304 — the composed default name «<дисципліна> · <викладач>», assembled from the two required
@@ -1632,6 +1657,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
+        ExpandAccordion(cut, "Appearance"); // #5844 — Обкладинка now lives inside the Оформлення accordion
 
         Assert.Contains(FakeScheduleAdminClient.PhotographedSpacePhoto, cut.Markup);
         Assert.Contains("the space's photo will be shown", cut.Markup);
@@ -1646,6 +1672,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         SelectSpace(cut);
+        ExpandAccordion(cut, "Appearance"); // #5844
 
         Assert.Contains("cs-cover-placeholder", cut.Markup);
         Assert.DoesNotContain("the space's photo will be shown", cut.Markup);
@@ -1663,6 +1690,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         SelectDiscipline(cut);
         SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
         SelectInstructor(cut);
+        ExpandAccordion(cut, "Appearance"); // #5844
 
         // The inherited photo is on screen at the moment of saving — this is the exact state that would
         // leak it if the preview and the save shared one field.
@@ -1672,6 +1700,113 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         Assert.True(_scheduleClient.CreateCalled);
         Assert.Null(_scheduleClient.LastCoverImageUrl);
+    }
+
+    // #5844 — Учасники renders as a FlowAccordion, collapsed by default in create mode, with a live
+    // "· N" count in its own header (component-canon §4a's Editing-surface accordion entry).
+    [Fact]
+    public void ParticipantsAccordion_CollapsedByDefault_WithLiveCountInHeader()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+
+        var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Participants"));
+        Assert.Equal("false", header.GetAttribute("aria-expanded"));
+        Assert.Contains("· 0", header.TextContent);
+        Assert.Empty(cut.FindAll("button.fp-add"));
+
+        AddParticipantViaPicker(cut, "Marta");
+
+        header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Participants"));
+        Assert.Equal("true", header.GetAttribute("aria-expanded"));
+        Assert.Contains("· 1", header.TextContent);
+    }
+
+    // #5844 open question 5, resolved: Оформлення defaults COLLAPSED on a fresh edit load with no cover
+    // and no hall photo — there is nothing in it worth surfacing unasked.
+    [Fact]
+    public void AppearanceAccordion_DefaultsCollapsed_InEditMode_WhenNoCoverOrHallPhotoExists()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", null, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fac-head")));
+        var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Appearance"));
+        Assert.Equal("false", header.GetAttribute("aria-expanded"));
+    }
+
+    // #5844 open question 5, resolved: a slot loaded for edit with an EXISTING cover opens Оформлення
+    // already expanded — a host there to change the image should not land on a collapsed section
+    // hiding it.
+    [Fact]
+    public void AppearanceAccordion_DefaultsOpen_InEditMode_WhenCoverAlreadyExists()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(
+            id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", null, "Draft",
+            CoverImageUrl: "/media/covers/morning-flow.jpg");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+        {
+            var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Appearance"));
+            Assert.Equal("true", header.GetAttribute("aria-expanded"));
+        });
+    }
+
+    // #5844 — Тривалість drives Кінець (Start + duration); moving Початок keeps the SAME duration
+    // rather than the old fixed "+1h", and the computed «до HH:MM» hint reflects it.
+    [Fact]
+    public void DurationSelect_RecomputesEndTime_WhenStartMoves()
+    {
+        var cut = RenderPage();
+
+        // Pin Початок to a known time first — SetDefaultTimes seeds "the next full hour in studio
+        // time", which is whatever real time the test happens to run at, not a fixed value.
+        cut.Find("select[name=slot-start-time-h]").Change("09");
+        cut.Find("select[name=slot-start-time-m]").Change("00");
+
+        ClickDurationChip(cut, "90");
+        Assert.Contains("until 10:30", cut.Markup); // 09:00 + 90 minutes
+
+        cut.Find("select[name=slot-start-time-h]").Change("14");
+        Assert.Contains("until 15:30", cut.Markup); // same 90-minute duration, moved with Start
+    }
+
+    // TS-001 §3 N1 — Тривалість is a page-local `.opt-inline`/`.opt-chip` row (app.css), not an
+    // OptionPicker; "90 хв" in the studio's Ukrainian UI reads "90 min" under the English resx this
+    // suite runs against (CreateSlot.DurationMinutes = "{0} min").
+    private static void ClickDurationChip(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string minutes)
+    {
+        var opField = cut.FindAll(".cs-duration-label").First().ParentElement!;
+        opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains($"{minutes} min")).Click();
+    }
+
+    // #5844 — the manual override reveals the raw Кінець picker and decouples End from the duration
+    // derivation; turning it back off recomputes End from the currently-selected duration again.
+    [Fact]
+    public void ManualEndOverride_RevealsRawEndPicker_AndRecomputesOnDisable()
+    {
+        var cut = RenderPage();
+
+        cut.Find("select[name=slot-start-time-h]").Change("09");
+        cut.Find("select[name=slot-start-time-m]").Change("00");
+
+        Assert.Empty(cut.FindAll("input[name=slot-end]"));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("change manually", StringComparison.OrdinalIgnoreCase)).Click();
+        Assert.NotEmpty(cut.FindAll("input[name=slot-end]"));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Duration", StringComparison.OrdinalIgnoreCase)).Click();
+        Assert.Empty(cut.FindAll("input[name=slot-end]"));
+        Assert.Contains("until 10:00", cut.Markup); // back to the default 60-minute duration, from 09:00
     }
 
     // #5606 — the separate «Назва» field is retired: the class name now lives in FlowCreatePanel's own
@@ -1694,42 +1829,139 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input.flow-create-title-input").KeyDown("Enter");
     }
 
-    // #5606 — Місткість is read-only by default (EffectiveCapacity, from the selected hall); this drives
-    // the narrow "Змінити" override the same way a host would, then commits the typed value via oninput
-    // (the override input binds `@bind:event="oninput"`, not onchange).
+    // TS-001 (#5844 follow-up) — Місткість is a real stepper now ("− N +"), replacing the narrow typed
+    // override input this helper used to drive via oninput. Drives the +/- buttons one click at a time
+    // toward the target, stopping early if the ceiling (SelectedHallCapacity) disables the "+" button
+    // first — exactly the clamp a caller passing an over-ceiling target (e.g. "999") is testing for.
     private static void SetCapacityOverride(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string value)
     {
-        cut.Find("button.cs-capacity-link").Click();
-        cut.Find("input[name=slot-capacity]").Input(value);
+        var target = int.Parse(value, CultureInfo.InvariantCulture);
+        while (int.Parse(CapacityValue(cut), CultureInfo.InvariantCulture) is var current && current != target)
+        {
+            var buttons = cut.FindAll("button.cs-stepper-btn");
+            var button = current < target ? buttons[1] : buttons[0]; // [0] = "−", [1] = "+"
+            if (button.HasAttribute("disabled")) return; // clamped at the hall's own ceiling/floor
+            button.Click();
+        }
     }
 
     private static string CapacityValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find(".cs-capacity-value").TextContent.Trim();
+        => cut.Find(".cs-stepper-value").TextContent.Trim();
+
+    // TS-001 (#5844 follow-up) — Дисципліна/Простір/Викладач render through OptionPicker now, not a
+    // native <select>. Presentation depends on live option count (Static ≤1 / Inline 2–12 / Sheet
+    // >12), so this helper handles all three: promote a Static field via its "Change" link, then
+    // click the matching chip (Inline) or open the Sheet trigger and click the matching list row.
+    // Scoped to the .op-field whose OWN label contains fieldLabel, so two OptionPickers on the same
+    // page never collide (e.g. Простір/Викладач share a row).
+    private static void PickOption(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string fieldLabel, string optionText)
+    {
+        var opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains(fieldLabel)).ParentElement!;
+
+        var changeLink = opField.QuerySelector(".op-static-link");
+        if (changeLink is not null)
+        {
+            changeLink.Click();
+            opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains(fieldLabel)).ParentElement!;
+        }
+
+        var chip = opField.QuerySelectorAll(".opt-chip").FirstOrDefault(c => c.TextContent.Contains(optionText));
+        if (chip is not null)
+        {
+            chip.Click();
+            return;
+        }
+
+        var trigger = opField.QuerySelector(".op-sheet-trigger");
+        Assert.NotNull(trigger);
+        trigger!.Click();
+        var opt = opField.QuerySelectorAll(".op-sheet-opt button").First(b => b.TextContent.Contains(optionText));
+        opt.Click();
+    }
+
+    // Тип події always has exactly 3 options (class/series/masterclass), so OptionPicker's Auto
+    // resolution always renders it as an Inline segmented control — never Static, never Sheet.
+    private static readonly Dictionary<string, string> TypeChipLabels = new()
+    {
+        ["class"] = "Class",
+        ["series"] = "Class series",
+        ["masterclass"] = "Masterclass",
+    };
+
+    private static IElement TypeOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".op-label").First(l => l.TextContent.Contains("Event type")).ParentElement!;
+
+    private static void SelectType(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string type)
+    {
+        var opField = TypeOpField(cut);
+        var chip = opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Trim() == TypeChipLabels[type]);
+        chip.Click();
+    }
+
+    private static string SelectedType(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var opField = TypeOpField(cut);
+        var selected = opField.QuerySelector(".opt-chip--sel");
+        return selected is null
+            ? string.Empty
+            // Exact match, not Contains: "Class" is a substring of "Class series", so a substring
+            // check picked "class" for a chip actually labelled "Class series" (dictionary enumeration
+            // order happened to check "class" first) — measured live as this test's own failure.
+            : TypeChipLabels.First(kv => selected.TextContent.Trim() == kv.Value).Key;
+    }
 
     private static void SelectDiscipline(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string discipline = "Ashtanga Mysore")
-        => cut.Find("select[name=slot-discipline]").Change(discipline);
+        => PickOption(cut, "Discipline", discipline);
 
     // #2534 — a class happens somewhere, so saving needs a space just as it needs a practice.
+    private static readonly Dictionary<Guid, string> SpaceLabels = new()
+    {
+        [FakeScheduleAdminClient.DefaultSpaceId] = "Простір студії",
+        [FakeScheduleAdminClient.HathaOnlySpaceId] = "Хатха-зал",
+        [FakeScheduleAdminClient.PhotographedSpaceId] = "Зал «Сакура»",
+    };
+
     private static void SelectSpace(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? spaceId = null)
-        => cut.Find("select[name=slot-hall]")
-              .Change((spaceId ?? FakeScheduleAdminClient.DefaultSpaceId).ToString());
+        => PickOption(cut, "Space", SpaceLabels[spaceId ?? FakeScheduleAdminClient.DefaultSpaceId]);
 
     // #3261 — a class is taught by someone, so saving needs an instructor just as it needs a practice
     // and a space. Unlike a space, a studio CAN genuinely have no instructors yet (nothing seeds one),
     // which is why the fake has a NoInstructors switch and the page has an add-one affordance.
+    // Only ever exercised against the single seeded roster entry ("Олена Ковальчук") — no test in this
+    // file passes a second instructor, so instructorId only asserts the caller expected the default.
     private static void SelectInstructor(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? instructorId = null)
-        => cut.Find("select[name=slot-instructor]")
-              .Change((instructorId ?? FakeStudioInstructorClient.DefaultInstructorId).ToString());
+    {
+        Assert.True(instructorId is null || instructorId == FakeStudioInstructorClient.DefaultInstructorId,
+            "SelectInstructor only knows the default seeded roster entry's label — extend PickOption's caller if a test needs a second one.");
+        PickOption(cut, "Teacher", "Олена Ковальчук");
+    }
+
+    // #5844 — Учасники/Оформлення render inside a FlowAccordion, collapsed by default in create mode
+    // (their ChildContent doesn't render at all while collapsed, not merely hidden — component-canon
+    // §4a's Editing-surface accordion entry). Expands the accordion whose header text contains
+    // labelSubstring, no-op if it's already open. Matches on the ENGLISH default resource text
+    // ("Participants"/"Appearance") the same way every other assertion in this file already does.
+    private static void ExpandAccordion(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string labelSubstring)
+    {
+        var header = cut.FindAll("button.fac-head")
+            .First(b => b.TextContent.Contains(labelSubstring, StringComparison.OrdinalIgnoreCase));
+        if (header.GetAttribute("aria-expanded") == "false")
+            header.Click();
+    }
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
     // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
     private void AddParticipantViaPicker(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string clientName)
     {
+        ExpandAccordion(cut, "Participants");
+
         // The add-row toggles the picker; only open it if the search field isn't already showing
         // (the picker stays open between picks so several participants can be added).
         if (cut.FindAll("input[name=client-picker-search]").Count == 0)

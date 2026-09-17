@@ -124,6 +124,24 @@
   <data name="Common.Change" xml:space="preserve">
     <value>Change</value>
   </data>
+  <data name="Common.None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Common.ShowAll" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Common.Decrease" xml:space="preserve">
+    <value>Decrease</value>
+  </data>
+  <data name="Common.Increase" xml:space="preserve">
+    <value>Increase</value>
+  </data>
   <data name="Common.Name" xml:space="preserve">
     <value>Name</value>
   </data>

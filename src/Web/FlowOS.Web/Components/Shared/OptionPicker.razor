@@ -1,0 +1,313 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@typeparam TValue
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* OptionPicker<TValue> — TS-001 (owner-ratified 2026-09-17, supersedes component-canon §2/§3's
+   "no box"/no-chip-fill law FOR CHOICE CONTROLS ONLY — see component-canon.md's own TS-001 entry).
+   One component backs every choice field; presentation is DERIVED from option count against
+   InlineLimit, not chosen per call site (Static ≤1 · Inline 2–InlineLimit · Sheet >InlineLimit).
+   Every mode's trigger/chip row is width:100% — no `width: fit-content`, no per-mode fixed px width,
+   so a control's footprint never depends on which value is selected (TS-001 §9's own DOM-alignment
+   and pre/post-selection-width acceptance criteria). *@
+
+<div class="op-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        @* No auto-appended "*" here — unlike a hypothetical fresh field, every current caller's Label
+           already carries its own required marker baked into the localized string (matching
+           FlowSelect's own convention, which never had a Required parameter at all). Appending a
+           second one produced "Дисципліна * *" live — Required stays behavior-only (Clearable
+           default, below), never a label-text concern. *@
+        <span class="op-label" id="@_labelId">@Label</span>
+    }
+
+    @switch (EffectiveMode)
+    {
+        case PickerMode.Static:
+            @* Not a control — a fact, with a promotion escape hatch (TS-001 §4.2). Reuses the
+               "label: value · Змінити" idiom CreateSlotPage's own Місткість override already uses.
+               A genuinely EMPTY roster (Options.Count == 0, distinct from "exactly one option") has
+               nothing for "Змінити" to reveal — promoting to Inline would show only the add-row, one
+               extra click for no reason — so it renders the add action directly instead. *@
+            <div class="op-static">
+                <span class="op-static-value">@(SelectedOption?.Label ?? Placeholder)</span>
+                @if (Options.Count == 0 && OnAddNew.HasDelegate)
+                {
+                    @* AddNewHref, when the caller has a real destination URL, makes this a genuine
+                       anchor (right-click/middle-click/no-JS all work) — the browser's own navigation
+                       is the whole mechanism then, so OnAddNew is NOT also invoked (that would fire a
+                       second, C#-side navigation racing the native one). Without AddNewHref this is a
+                       plain "#" link whose default is prevented and OnAddNew does the navigating. *@
+                    @if (AddNewHref is not null)
+                    {
+                        <a class="flow-btn-link op-static-link" href="@AddNewHref">@EffectiveAddNewLabel</a>
+                    }
+                    else
+                    {
+                        <a class="flow-btn-link op-static-link" href="#" @onclick:preventDefault="true" @onclick="() => OnAddNew.InvokeAsync()">
+                            @EffectiveAddNewLabel
+                        </a>
+                    }
+                }
+                else
+                {
+                    <button type="button" class="flow-btn-link op-static-link" disabled="@Disabled" @onclick="Promote">
+                        @Shared["Common.Change"]
+                    </button>
+                }
+            </div>
+            break;
+
+        case PickerMode.Inline:
+            @* 2–3 short options collapse to a segmented control via :has() (CSS-only, TS-001 §5.2);
+               4–InlineLimit wrap as chips, clamped to two rows until "Усі" expands them. *@
+            <div class="op-inline"
+                 @ref="_inlineRef"
+                 role="radiogroup"
+                 aria-labelledby="@_labelId"
+                 aria-disabled="@(Disabled ? "true" : "false")"
+                 data-expanded="@(_expanded ? "true" : "false")"
+                 @onkeydown="OnRadiogroupKeyDown">
+                @if (ClearableEffective)
+                {
+                    <button type="button" class="opt-chip" role="radio" disabled="@Disabled"
+                            aria-checked="@(HasValue ? "false" : "true")"
+                            tabindex="@(HasValue ? -1 : 0)"
+                            @onclick="() => Pick(default)">
+                        @(Placeholder ?? Shared["Common.None"])
+                    </button>
+                }
+                @foreach (var o in Options)
+                {
+                    var opt = o;
+                    var isSel = ValueEquals(opt.Value);
+                    <button type="button" class="opt-chip @(isSel ? "opt-chip--sel" : "")" role="radio" disabled="@Disabled"
+                            aria-checked="@(isSel ? "true" : "false")"
+                            tabindex="@(isSel || (!HasValue && IsFirst(opt)) ? 0 : -1)"
+                            @onclick="() => Pick(opt.Value)">
+                        @if (!string.IsNullOrWhiteSpace(opt.Color))
+                        {
+                            <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
+                        }
+                        @opt.Label
+                        @if (isSel)
+                        {
+                            <FlowIcon Name="check" Size="14" />
+                        }
+                    </button>
+                }
+                @if (OnAddNew.HasDelegate)
+                {
+                    <button type="button" class="opt-chip opt-chip--add" disabled="@Disabled" @onclick="() => OnAddNew.InvokeAsync()">
+                        <FlowIcon Name="plus" Size="14" /> @EffectiveAddNewLabel
+                    </button>
+                }
+            </div>
+            <button type="button" class="opt-more" @onclick="() => _expanded = true">
+                @Shared["Common.ShowAll"]
+            </button>
+            break;
+
+        case PickerMode.Sheet:
+            @* The trigger is a line+chevron control, exactly like FlowSelect's own desktop trigger —
+               only a SHEET's opener, never chips, since a >InlineLimit list is what a sheet+search
+               exists for. width:100% always (op-field), so this control's footprint never depends on
+               which value is selected. *@
+            <button type="button" class="op-sheet-trigger" disabled="@Disabled" aria-haspopup="dialog" @onclick="OpenSheet">
+                <span class="op-sheet-value @(HasValue ? "" : "op-sheet-value--empty")">
+                    @(SelectedOption?.Label ?? Placeholder)
+                </span>
+                <FlowIcon Name="chevron-down" Size="16" />
+            </button>
+
+            <dialog class="op-sheet" id="@_dialogId" @onclose="OnDialogClosed" @oncancel="OnDialogClosed">
+                <div class="op-sheet-head">
+                    <input class="op-sheet-search flow-input" type="search"
+                           placeholder="@Shared["Common.Search"]"
+                           value="@_query"
+                           @oninput="OnQueryChanged" />
+                    <button type="button" class="op-sheet-close" aria-label="@Shared["Common.Close"]" @onclick="CloseSheet">
+                        <FlowIcon Name="close" Size="18" />
+                    </button>
+                </div>
+                <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId">
+                    @foreach (var o in FilteredOptions)
+                    {
+                        var opt = o;
+                        var isSel = ValueEquals(opt.Value);
+                        <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
+                            <button type="button" @onclick="() => PickAndClose(opt.Value)">
+                                @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
+                                {
+                                    <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
+                                }
+                                else if (!string.IsNullOrWhiteSpace(opt.Color))
+                                {
+                                    <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
+                                }
+                                <span>@opt.Label</span>
+                                @if (isSel)
+                                {
+                                    <FlowIcon Name="check" Size="16" />
+                                }
+                            </button>
+                        </li>
+                    }
+                    @if (OnAddNew.HasDelegate)
+                    {
+                        <li class="op-sheet-opt op-sheet-opt--add">
+                            <button type="button" @onclick="AddNewFromSheet">
+                                <FlowIcon Name="plus" Size="16" /> @EffectiveAddNewLabel
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </dialog>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<PickerOption<TValue>> Options { get; set; } = [];
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public EventCallback OnAddNew { get; set; }
+    [Parameter] public string? AddNewLabel { get; set; }
+
+    /// <summary>Optional real destination for the Static-mode empty-roster add action, so it renders
+    /// as a genuine anchor (right-click/middle-click/no-JS) rather than only an onclick handler.
+    /// Inline/Sheet modes' own add rows stay buttons regardless — they sit inside an interactive list,
+    /// where a real link would be an unexpected navigation affordance next to plain option buttons.</summary>
+    [Parameter] public string? AddNewHref { get; set; }
+
+    /// <summary>DOM-volume fuse, not a design threshold (TS-001 §4.1) — the point past which a flat
+    /// chip list stops being scannable and a search sheet is the better tool.</summary>
+    [Parameter] public int InlineLimit { get; set; } = 12;
+
+    /// <summary>Forces a mode, skipping Auto's Options.Count resolution. Per-studio persisted mode
+    /// (TS-001 §4.4) is NOT implemented — that needs a settings row and a migration this UI-layer
+    /// component has no business owning; Auto (recomputed every render from live Options.Count) is
+    /// the whole mechanism today. A caller that needs a fixed mode passes one explicitly.</summary>
+    [Parameter] public PickerMode Mode { get; set; } = PickerMode.Auto;
+
+    [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
+
+    private readonly string _labelId = $"op-lb-{Guid.NewGuid():N}";
+    private readonly string _dialogId = $"op-dlg-{Guid.NewGuid():N}";
+    private bool _promoted;
+    private bool _expanded;
+    private string _query = string.Empty;
+    private ElementReference _inlineRef;
+    private IJSObjectReference? _module;
+    private bool ClearableEffective => Clearable ?? !Required;
+
+    private bool HasValue => Value is not null && !EqualityComparer<TValue>.Default.Equals(Value, default!);
+
+    private PickerOption<TValue>? SelectedOption =>
+        Options.FirstOrDefault(o => ValueEquals(o.Value));
+
+    private bool ValueEquals(TValue candidate) =>
+        HasValue && EqualityComparer<TValue>.Default.Equals(Value!, candidate);
+
+    // Roving tabindex needs SOME chip focusable when nothing is selected yet — the first option.
+    private bool IsFirst(PickerOption<TValue> option) =>
+        Options.Count > 0 && EqualityComparer<TValue>.Default.Equals(Options[0].Value, option.Value);
+
+    private IEnumerable<PickerOption<TValue>> FilteredOptions => string.IsNullOrWhiteSpace(_query)
+        ? Options
+        : Options.Where(o => o.Label.Contains(_query, StringComparison.OrdinalIgnoreCase));
+
+    // TS-001 §4.2 — Auto resolves from live Options.Count; an explicit Mode skips resolution
+    // entirely. `_promoted` is Static's own one-way escape hatch (Змінити), scoped to this
+    // component instance (the session, in practice — the page does not re-render this field away).
+    private PickerMode EffectiveMode
+    {
+        get
+        {
+            if (Mode != PickerMode.Auto) return Mode;
+            if (_promoted) return Options.Count > InlineLimit ? PickerMode.Sheet : PickerMode.Inline;
+            return Options.Count switch
+            {
+                <= 1 => PickerMode.Static,
+                _ when Options.Count <= InlineLimit => PickerMode.Inline,
+                _ => PickerMode.Sheet,
+            };
+        }
+    }
+
+    private void Promote()
+    {
+        if (!Disabled) _promoted = true;
+    }
+
+    private string EffectiveAddNewLabel => AddNewLabel ?? Shared["Common.Add"];
+
+    private Task Pick(TValue? value) => Disabled ? Task.CompletedTask : ValueChanged.InvokeAsync(value);
+
+    private async Task AddNewFromSheet()
+    {
+        await CloseSheetAsync();
+        await OnAddNew.InvokeAsync();
+    }
+
+    private async Task PickAndClose(TValue value)
+    {
+        await Pick(value);
+        await CloseSheetAsync();
+    }
+
+    // dialog.js (App.razor's own <script> tag) attaches window.flowosDialog globally — no module
+    // import needed, unlike opt-overflow.js below. showModal() gives the native <dialog> its focus
+    // trap, Esc-to-close and backdrop for free (TS-001 §8's accessibility requirements).
+    private Task OpenSheet() => Disabled ? Task.CompletedTask : JS.InvokeVoidAsync("flowosDialog.show", _dialogId).AsTask();
+
+    private void CloseSheet() => _ = CloseSheetAsync();
+
+    private async Task CloseSheetAsync() => await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
+
+    // Fires on Esc / backdrop-adjacent native dismiss (the native <dialog> handles both without any
+    // JS from this component) — nothing to sync server-side beyond letting the query reset next open.
+    private void OnDialogClosed() => _query = string.Empty;
+
+    private void OnQueryChanged(ChangeEventArgs e) => _query = e.Value?.ToString() ?? string.Empty;
+
+    // TS-001 §8 — roving tabindex: arrow keys move selection within the group, Tab leaves it. Only
+    // wired for Inline (the radiogroup); the Sheet's list is a native <dialog> + ordinary Tab order.
+    private Task OnRadiogroupKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is not ("ArrowRight" or "ArrowDown" or "ArrowLeft" or "ArrowUp") || Options.Count == 0)
+            return Task.CompletedTask;
+
+        var currentIndex = SelectedOption is { } sel ? Options.ToList().FindIndex(o => ValueEquals(o.Value)) : -1;
+        var forward = e.Key is "ArrowRight" or "ArrowDown";
+        var next = currentIndex < 0
+            ? (forward ? 0 : Options.Count - 1)
+            : (currentIndex + (forward ? 1 : -1) + Options.Count) % Options.Count;
+
+        return Pick(Options[next].Value);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (EffectiveMode != PickerMode.Inline) return;
+
+        _module ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/opt-overflow.js?v={FlowOS.Web.AssetVersion.Current}");
+        await _module.InvokeVoidAsync("observe", _inlineRef);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try { await _module.InvokeVoidAsync("unobserve", _inlineRef); }
+        catch (JSDisconnectedException) { /* circuit already gone — nothing to clean up client-side */ }
+        await _module.DisposeAsync();
+    }
+}

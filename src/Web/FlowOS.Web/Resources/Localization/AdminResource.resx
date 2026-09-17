@@ -772,6 +772,24 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Add a student / client</value>
   </data>
+  <data name="CreateSlot.Date" xml:space="preserve">
+    <value>Date *</value>
+  </data>
+  <data name="CreateSlot.Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="CreateSlot.DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="CreateSlot.EndsAt" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="CreateSlot.ChangeEndManually" xml:space="preserve">
+    <value>change manually</value>
+  </data>
+  <data name="CreateSlot.Appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
   <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
     <value>Everyone is booked, but the settlement could not be recorded for: {0}. Record it from «Payments».</value>
   </data>

@@ -105,6 +105,8 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
 
 `FlowCreatePanel` (title + breadcrumb back to `Nav.Schedule` / `/admin/schedule`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` · `FlowField` + `FlowInput` (title; start/end as paired `datetime-local` inputs in a `flow-field-range-group`; capacity as a number input) · `FlowIcon` (chevron between the start/end pair) · `FlowButton` (submit).
 
+> **#5844** adds `FlowAccordion` (Учасники, Оформлення — `../../../components/FlowAccordion/spec.md`) and `FlowDateTimeField`'s new `DateOnlyMode` (Дата, paired with the existing `TimeOnlyMode` now used for Початок unconditionally rather than only under calendar-prefill) — see the dated section below for the full field-layout change.
+
 > **Drift note**: this spec predates #2154/#2171/#2173, which added Дисципліна (`FlowSelect`), Зал (`FlowSelect`), Ціна, series recurrence, and Учасники to the live form — not reconciled here (out of scope for this pass). #2247 adds one more field to the same live form: an optional **Опис** (`FlowTextarea`, `name="slot-description"`) — since **#2825** placed **below** the required cluster, not under the title (required-before-optional) — surfaced later in `EventDetail` (see `../../../components/EventDetail/spec.md`). #2095 adds **Обкладинка заняття** (cover image) directly under Опис: a `FlowUpload` (`CropShape="Wide"`, matching the class cover's 16:9 render into the event-detail hero) behind a `flow-btn-link`-styled trigger "Add image"/"Replace image", with a data-URI preview (`cs-cover-preview`) or an icon placeholder (`cs-cover-placeholder`) when none is picked yet — the exact upload-then-preview shape as the Hall/Venues photo control (`../../practitioner/venues/spec.md`), reusing the same `FlowOS.Media.MediaUploadService` pipeline via `IScheduleAdminClient.UploadSlotCoverImageAsync`. **#4766 — migrated off the raw `InputFile` this paragraph originally described**, onto `FlowUpload`'s crop step (`OnCropped`, not `OnUpload` — `CropShape` is set): a host can now frame the photo instead of it being used exactly as picked. The cropped bytes upload on save (not on pick), and the resulting media URL is carried into `CreateSlotAsync`/`UpdateSlotAsync`/`CreateSlotSeriesAsync` as `coverImageUrl`; the 5 MB size guard now runs on the CROPPED output (`FlowUpload`'s own `OnTooLarge`), not the picked file, matching the Venues control. Rendered back in the event-detail hero image band per page-canon §8a (see `../../me/event/[SlotId]/spec.md`).
 >
 > **#3261 — Викладач (required).** A `FlowSelect` (`name="slot-instructor"`) over the tenant's studio-instructor roster, placed in the required cluster **directly after Простір**: the cluster now reads Дисципліна · Назва · Початок/Кінець · Простір · **Викладач** · Місткість/Ціна — what, when, where, **who**, how many. It sits after the space rather than beside Дисципліна because the pair «where · who» is the concrete assignment of one class, while Дисципліна is what the class *is*; splitting the practice from its own title would break the §4a reading order the form already has.
@@ -267,6 +269,70 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    component-canon primitive** — no precedent existed for pairing dissimilar control types (upload +
    textarea) in one row, and generalising it to every photo+description pairing in the
    product (Venues' hall photo, etc.) is a separate, not-yet-made call.
+
+## #5844 — mobile-first block redesign + progressive disclosure
+
+Design pass from the owner's continued 2026-09-13 walkthrough thread (same parent epic #5589 as
+#5606/#5741/#5792). Two decisions below needed an explicit owner call before implementation because
+they directly overlapped #5606's own owner ruling; both were resolved in this same session rather than
+deferred.
+
+**Breakpoint — reconciled to the EXISTING 640px `sm` token, not a new 720px one.** The originating
+request named 720px for the new two-up groupings; the owner's own answer during scoping was "do it
+consistently with the rest of the form" — so every new two-up row in this pass collapses at the same
+`min-width: 640px` `.select-row`/`FlowFieldRow` already use, rather than introducing a second
+breakpoint value on one page.
+
+**Місткість — resolved as the hybrid, not a reopened typed field.** #5606 (owner ruling, six weeks
+prior) deliberately removed Місткість as an always-typed field; #5844's own request asked for exactly
+that field back. The owner's resolution: **keep #5606's derive-from-hall + capped-override model
+unchanged**, and apply #5844's *visual* ask — a real 48px-tall input, same weight as Ціна — to the
+override control itself, once revealed via "Змінити". `EffectiveCapacity`, `SelectedHallCapacity`, and
+the hall-clamp rule are untouched; only `.cs-capacity-input`'s markup/CSS changed (`inputmode="numeric"`
+added, sized and styled to match `FlowLineField`'s height instead of a 60px inline text run).
+
+**Block layout.** Mobile-first, single column; the new two-up rows below activate at 640px (per the
+breakpoint decision above):
+
+1. **Дата** — its own full-width control (`FlowDateTimeField DateOnlyMode="true"` bound to `_model.Start`,
+   see `../../../components/FlowDateTimeField/spec.md`), replacing the combined date+time picker this
+   field used to share with the time.
+2. **Початок | Тривалість** — two-up. Початок is `FlowDateTimeField TimeOnlyMode="true"` bound to the
+   SAME `_model.Start` (the calendar-prefill split, #3943, generalized from a `?date=`-only exception
+   into this page's default field shape — see the FlowDateTimeField spec update). Тривалість is a new
+   `FlowSelect` of common durations (30/45/60/75/90/120 minutes); its selection recomputes `_model.End`
+   as Start + duration whenever `_manualEndOverride` is off. A computed **«до HH:MM»** hint (studio wall
+   clock, `StudioTime.ToDisplay`) sits beside the select. A **«змінити вручну»** `flow-btn-link` reveals
+   the pre-existing raw Кінець `FlowDateTimeField` (unchanged, full datetime — correct even across a
+   duration that crosses midnight, which a time-only override could not represent); turning the override
+   back off recomputes End from the duration again, discarding whatever the manual field held.
+3. **Викладач | Простір** — reordered (teacher first). See `component-canon.md` §4a's #5844 entry for
+   the restated rationale — this reverses #3261's original "де · хто" order, deliberately, not silently.
+4. **Місткість | Ціна** — unchanged pairing, hybrid capacity control (above).
+5. **Warnings merge.** `ShowFreeClassPrepayNote` / `ShowNoProviderPrepayNote` / `ShowTrialNoPriceNote`
+   (#2981/#5010/#5571) render as **one** `<p class="cs-mismatch">`, concatenating whichever apply into a
+   single sentence instead of up to two stacked paragraphs, and only once the Ціна field has been
+   touched (`_priceTouched`, set on its first `onblur`) — not unconditionally on every render, which is
+   what made the two-paragraph stack feel heavier than an advisory note should. The underlying resolver
+   conditions (`BookingPaymentFlowResolver.Describe`, `TrialEligibilityLookup`) are unchanged; only the
+   rendering merges.
+6. **Учасники and Оформлення move into `FlowAccordion` sections** (`../../../components/FlowAccordion/spec.md`),
+   collapsed by default in create mode.
+   - **Учасники's accordion has no edit-mode default-open case.** This section is scoped `!IsSeries &&
+     !IsEdit` — it has never rendered in edit mode at all (editing changes the event, not its roster,
+     per this page's own `EditForm` comment) — so #5844's open question 5 ("default open when attendee
+     count > 0 in edit mode") does not apply here; there is no edit-mode render of this section to
+     default open. Recorded as a finding from implementation, not assumed at planning time.
+   - **Оформлення defaults open in edit mode when a cover already exists** (`_coverImagePreview is not
+     null`, i.e. an uploaded cover, or `InheritedHallPhoto is not null`, i.e. the hall's own photo is
+     standing in) — resolving open question 5 for the one section it actually applies to. Create mode
+     always starts collapsed.
+   - **Обкладинка's preview shrinks to a 96×64 thumbnail + Add/Replace button row**, from the existing
+     16:9 tile. The "hero 312×175" premise named in the originating request does not describe anything
+     on THIS form (open question 3) — nothing here ever rendered at that size; it may describe
+     `pages/me/event/[SlotId]/spec.md`'s own hero, a different surface downstream of this cover. This
+     spec states the size change as "shrinks the existing tile", not "from 312×175", to avoid asserting
+     a premise this page never had.
 
 ## Discrepancies / backlog
 

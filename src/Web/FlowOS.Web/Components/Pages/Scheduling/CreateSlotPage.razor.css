@@ -1,5 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
+/* TS-001 (#5844 follow-up) — replaces .select-row for a pair of OptionPickers (Тип/Дисципліна,
+   Викладач/Простір): an even 50/50 split instead of .select-row's fixed-width flex-wrap, since every
+   OptionPicker is already width:100% of its own column (component-canon §0a) rather than sizing to
+   --select-w or to its own content. Mobile-first: stacks below 640px, matching every other two-up row
+   on this page. */
+.op-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+@media (min-width: 640px) {
+    .op-row {
+        flex-direction: row;
+    }
+
+    .op-row > * {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
 /* #2534 — the space-mismatch note (page-canon §6c C). It INFORMS: a quiet line beside the field, tone of
    a remark rather than an error. It must not look like a validation failure, because it is not one —
    the save goes through. */
@@ -61,7 +83,10 @@
 }
 
 /* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
-   a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
+   a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input.
+   #5844 — shrunk from a full-width 16:9 tile to a 96×64 thumbnail + button ROW (.cs-cover-thumb-row):
+   the section is now collapsible (FlowAccordion) rather than always on screen, so it no longer needs
+   the visual weight a full-width hero implied. */
 .cs-cover-wrap {
     display: flex;
     flex-direction: column;
@@ -75,15 +100,18 @@
     color: var(--sumi-2);
 }
 
-.cs-cover-preview,
-.cs-cover-placeholder {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: var(--r-lg, 14px);
-    overflow: hidden;
+.cs-cover-thumb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.cs-cover-preview {
+.cs-cover-thumb {
+    flex: 0 0 auto;
+    width: 96px;
+    height: 64px;
+    border-radius: var(--r-md, 10px);
+    overflow: hidden;
     object-fit: cover;
     display: block;
 }
@@ -98,10 +126,10 @@
 }
 
 /* #3304 — the hall's photo, standing in until a cover is chosen. It is a real preview of what students
-   will see, so it is NOT dimmed into a placeholder; the hairline and the note below it are what say
-   "inherited, not yours". Muting the image would misreport the result — the event detail shows it at
-   full strength. */
-.cs-cover-preview--inherited {
+   will see, so it is NOT dimmed into a placeholder; the note below it (rendered only when it is this
+   inherited image, not an uploaded one) is what says "inherited, not yours". Muting the image would
+   misreport the result — the event detail shows it at full strength. */
+.cs-cover-thumb--inherited {
     border: 1px solid var(--line-1);
 }
 
@@ -116,53 +144,93 @@
     margin: 0 2px;
 }
 
-/* #5606 — Місткість is read, not typed: one compact line ("Місткість: 20 Змінити"), not a field-shaped
-   label/value/link stack — owner review 2026-09-14 called the earlier stacked version still "a big
-   field" for a value that is a derived default in the common case. Carries ".flow-field" (app.css)
-   only so it participates in FlowFieldRow's own two-up divider rule, which only recognises
-   ".flow-field"/".lf"/".dtf" — without it this half got no flex/divider treatment and its value ran
-   into Ціна's label on the same line (live-verified 2026-09-14).
-   #5741 — padding-top raised 18px → 24px to match `.lf-label`'s own resting `top: 24px` (FlowLineField.
-   razor.css): at 18px this line's baseline sat ~6-8px above Ціна's empty-state label, so at 390px the
-   two halves read as two different rows sharing a hairline rather than one row — worse than usual
-   because Ціна's unfilled label is its LARGEST state (15px, unfocused), so the mismatch was most
-   visible on a brand-new form, exactly where #5741 was found. */
-.cs-capacity {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 24px;
-}
-
-.cs-capacity-label {
+/* #5844 — Тривалість's own two-up half (paired with Початок in a FlowFieldRow): a chip row (TS-001
+   §3 N1 — `.opt-inline`/`.opt-chip`, app.css) plus its computed "до HH:MM" hint line, or (when the
+   manual override is on) the "back to duration" link that replaces it in the same slot — see
+   CreateSlotPage.razor. Carries ".flow-field" for the same reason .cs-stepper does (FlowFieldRow's
+   two-up divider rule only recognises ".flow-field"/".lf"/".dtf"). */
+.cs-duration-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3);
 }
 
-.cs-capacity-value {
-    font-size: 13px;
-    color: var(--sumi);
+.cs-duration-hint {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-3);
 }
 
-.cs-capacity-link {
-    font-size: 12px;
+/* #5844 — the Початок|Тривалість row stacks below 640px via FlowFieldRow's own `:has(.dtf)` rule
+   (FlowFieldRow.razor.css), which resets the .dtf child's own border/padding but not the OTHER
+   child's — `.flow-field:last-child` still carries its unconditional 16px left padding (that rule
+   applies at every width, not gated by the datetime collapse), which reads as an unexplained indent
+   once the divider it used to sit beside is gone. */
+@media (max-width: 639px) {
+    ::deep .flow-field-two:has(.dtf) .cs-duration {
+        padding-left: 0;
+    }
 }
 
-.cs-capacity-input {
-    width: 60px;
-    border: none;
-    border-bottom: 1px solid var(--line-1);
+/* TS-001 (#5844 follow-up) — Місткість is a real stepper now, replacing the #5606/#5741/#5792 line-
+   and-link idiom this comment block used to describe. #5606's derive-from-hall + capped-override
+   MODEL is unchanged (still narrow — a class caps below its hall, never above it); only the CONTROL
+   changed, from a value+link line to "− N +". Carries ".flow-field" (app.css) only so it participates
+   in FlowFieldRow's own two-up divider rule, which only recognises ".flow-field"/".lf"/".dtf". */
+.cs-stepper {
+    padding-top: 18px;
+}
+
+.cs-stepper-label {
+    display: block;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.cs-stepper-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cs-stepper-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-1);
+    border-radius: 999px;
     background: none;
-    font: 500 13px/1 var(--num, var(--sans));
     color: var(--sumi);
-    padding: 0 0 2px;
+    font: 600 18px/1 var(--sans);
+    cursor: pointer;
 }
 
-.cs-capacity-input:focus {
-    outline: none;
-    border-bottom-color: var(--take);
+.cs-stepper-btn:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.cs-stepper-btn:not(:disabled):focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}
+
+.cs-stepper-value {
+    min-width: 32px;
+    text-align: center;
+    font: 600 16px/1 var(--num, var(--sans));
+    color: var(--sumi);
 }
 
 /* #5741 — Ціна's RESTING label only, scoped to the row that pairs it with Місткість. A first attempt
@@ -175,7 +243,7 @@
    FlowLineField.razor.css's base `.lf-label` rule is 15px (var(--text-md)); its two floated-state
    selectors (`:focus ~`, `:not(:placeholder-shown) ~`) are already 11px and MORE specific than this, so
    a filled or focused Ціна is unaffected — only the empty, unfocused "placeholder" reading shrinks to
-   match Місткість's own 11px label. `:has(.cs-capacity)` scopes the shrink to this one row, so it
+   match Місткість's own 11px label. `:has(.cs-stepper)` scopes the shrink to this one row, so it
    cannot leak onto any other FlowLineField/FlowFieldRow pairing on this or any other page.
 
    #5792 — `.lf-label` (FlowLineField.razor.css) is `position: absolute; left: 0`. Per the CSS spec, an
@@ -186,7 +254,7 @@
    of the input's underline and flush against the divider on Місткість's side — live-measured at 390px,
    x=192 vs x=208. Hardcoded to match FlowFieldRow's own hardcoded 16px (same non-variable pattern as
    that file); a future change to one must update the other. */
-::deep .flow-field-two:has(.cs-capacity) .lf-label {
+::deep .flow-field-two:has(.cs-stepper) .lf-label {
     font-size: var(--text-xs, 11px);
     left: 16px;
 }
