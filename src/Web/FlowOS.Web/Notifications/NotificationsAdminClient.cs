@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -223,11 +224,15 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
     {
         var profile = await practitioners.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
-            return profile.DisplayName;
+            return PublicDisplayName.Sanitize(profile.DisplayName);
 
         var studentProfile = await students.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
+        // #5806 — this name is shown on a host-private surface to a DIFFERENT actor (the studio owner
+        // resolving a notification's recipient), same cross-actor exposure the practitioner branch
+        // above has — and StudentProfile carried no write-side email-shape guard at all until this
+        // same change, so an existing row here is the more likely case, not the rarer one.
         return studentProfile is not null && !string.IsNullOrWhiteSpace(studentProfile.DisplayName)
-            ? studentProfile.DisplayName
+            ? PublicDisplayName.Sanitize(studentProfile.DisplayName)
             : null;
     }
 

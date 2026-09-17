@@ -163,6 +163,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.SocialLinkInvalid] = "Це не схоже ні на нік, ні на посилання цієї мережі.",
         [DomainErrorCodes.Student.DisplayNameRequired] = "Ім'я є обов'язковим.",
         [DomainErrorCodes.Student.DisplayNameTooLong] = $"Ім'я задовге — щонайбільше {ProfileDisplayName.MaxLength} символів.",
+        [DomainErrorCodes.Student.DisplayNameLooksLikeEmail] = "Ім'я не може виглядати як електронна адреса.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Профіль не знайдено.",
         [DomainErrorCodes.Student.TooManyDisciplines] = $"Забагато дисциплін — щонайбільше {DisciplineSelectionLimit.Max}.",
 
@@ -362,6 +363,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.SocialLinkInvalid] = "That is neither a handle nor a link for this network.",
         [DomainErrorCodes.Student.DisplayNameRequired] = "A name is required.",
         [DomainErrorCodes.Student.DisplayNameTooLong] = $"That name is too long — {ProfileDisplayName.MaxLength} characters at most.",
+        [DomainErrorCodes.Student.DisplayNameLooksLikeEmail] = "That name looks like an email address and can't be used as a display name.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Profile not found.",
         [DomainErrorCodes.Student.TooManyDisciplines] = $"Too many disciplines — {DisciplineSelectionLimit.Max} at most.",
 

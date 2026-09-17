@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Domain.Events;
@@ -68,6 +69,13 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         var normalized = displayName.Trim();
         if (normalized.Length > ProfileDisplayName.MaxLength)
             throw new InvalidOperationException("student.display_name_too_long");
+
+        // #5806 — mirrors PractitionerProfile's own guard (#5737): a value shaped like an email
+        // address is contact data, not a name, and this DisplayName is read by other actors (a host
+        // resolving a booking/reminder recipient's name, #2514). This refuses NEW writes only — a row
+        // written before this guard existed needs a read-side repair instead (PublicDisplayName.Sanitize).
+        if (PublicDisplayName.LooksLikeEmail(normalized))
+            throw new InvalidOperationException("student.display_name_looks_like_email");
 
         return normalized;
     }

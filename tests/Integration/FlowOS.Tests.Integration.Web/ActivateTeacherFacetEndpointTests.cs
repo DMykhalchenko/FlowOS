@@ -1,3 +1,5 @@
+using System.Reflection;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -5,6 +7,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.DataProtection;
@@ -191,12 +194,30 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
         {
             var studentRepo = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
             var actorId = PlatformActorId.From(user.Id);
-            var studentProfile = StudentProfile.Provision(actorId, realDisplayName);
+            // #5806 — StudentProfile.Provision now refuses an email-shaped name at the write boundary, the
+            // exact door this fixture used to walk through to simulate a legacy row written before that
+            // guard existed. Provision can no longer produce that state, so this constructs it the way the
+            // guard's own comment describes such a row arriving: bypassing the aggregate's factory entirely.
+            var studentProfile = PublicDisplayName.LooksLikeEmail(realDisplayName)
+                ? CreateGrandfatheredEmailShapedStudentProfile(actorId, realDisplayName)
+                : StudentProfile.Provision(actorId, realDisplayName);
             await studentRepo.AddAsync(studentProfile, CancellationToken.None);
             await studentRepo.SaveChangesAsync(CancellationToken.None);
         }
 
         return user.Id;
+    }
+
+    private static StudentProfile CreateGrandfatheredEmailShapedStudentProfile(PlatformActorId actorId, string displayName)
+    {
+        var ctor = typeof(StudentProfile).GetConstructor(
+            BindingFlags.NonPublic | BindingFlags.Instance,
+            null,
+            [typeof(StudentProfileId), typeof(PlatformActorId), typeof(string)],
+            null)!;
+        var profile = (StudentProfile)ctor.Invoke([StudentProfileId.New(), actorId, displayName]);
+        typeof(StudentProfile).GetProperty(nameof(StudentProfile.CreatedAtUtc))!.SetValue(profile, DateTimeOffset.UtcNow);
+        return profile;
     }
 }
 
