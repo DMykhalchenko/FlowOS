@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -19,13 +20,17 @@ public sealed class StudioPublicHomeColumnBoundCssGuardTests
     {
         var css = ReadCss();
 
-        var rule = Regex.Match(css, @"\.sh-col-right\s*\{(?<body>.*?)\n    \}", RegexOptions.Singleline);
-        Assert.True(rule.Success, "StudioPublicHomePage.razor.css has no .sh-col-right rule — the row regions' height bound is gone.");
+        // #5802 — `.sh-col-right` now also carries a base (mobile) rule with its own gap but no
+        // height bound (the bound only applies once the >=48rem grid layout is active), so there
+        // are two `.sh-col-right { ... }` blocks in the file. The regression this guards against
+        // is the bound disappearing from BOTH, so it checks across every block rather than
+        // assuming — as it used to — that only one exists.
+        var rules = Regex.Matches(css, @"\.sh-col-right\s*\{(?<body>.*?)\n    \}", RegexOptions.Singleline);
+        Assert.True(rules.Count > 0, "StudioPublicHomePage.razor.css has no .sh-col-right rule — the row regions' height bound is gone.");
 
-        var body = Regex.Replace(rule.Groups["body"].Value, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
-        Assert.Contains("max-height", body);
-        Assert.Contains("overflow-y: auto", body);
-        Assert.DoesNotContain("scroll-chrome-none", body);
+        var bodies = rules.Select(m => Regex.Replace(m.Groups["body"].Value, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline)).ToList();
+        Assert.Contains(bodies, b => b.Contains("max-height") && b.Contains("overflow-y: auto"));
+        Assert.All(bodies, b => Assert.DoesNotContain("scroll-chrome-none", b));
     }
 
     private static string ReadCss()
