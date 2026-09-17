@@ -140,6 +140,8 @@ Default follows `prefers-color-scheme`. User override persists. Text in dark is 
 
 Rules: Mincho serif for names/titles/wordmark. Gothic sans for all UI/body. Gothic Antique for all numbers. Never scale font-size with viewport except H1 clamp.
 
+**Two of these families render Cyrillic from a different font than their name suggests**, via a `unicode-range` split in `radzen-theme.css` — the family name in the token is still the one to write, but the glyphs a Ukrainian user sees come from elsewhere, and a by-eye "is the right font loaded?" check will mislead you. `--sans` Cyrillic is served by **Onest** (#5003: Google's Zen Kaku Gothic New does not vary Є/є, Ґ/ґ, Ї/ї by weight). `--serif` Cyrillic is served by **Spectral** (#5855: Zen Old Mincho's own Cyrillic lowercase carries ~45% empty side-bearing upstream, so it is never shipped — and the previous Georgia fall-through left headings on an OS-dependent serif). Latin is unaffected in both cases.
+
 **Mobile minimum:** body ≥ 16px (prevents iOS Safari auto-zoom on focused inputs).
 
 ## Spacing (4px base)

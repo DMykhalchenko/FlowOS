@@ -4,8 +4,11 @@
    subsets per weight, plus a targeted kanji subset (忍和紙一二三知), plus the
    cyrillic subset per weight (#4976) — the product's own language. Zen Old
    Mincho is the one exception (#4995): Google's own Cyrillic lowercase glyphs
-   for that family carry ~45% empty side-bearing padding, so it deliberately
-   keeps falling through to Georgia/serif for Cyrillic instead.
+   for that family carry ~45% empty side-bearing padding, so that subset is
+   never shipped. It used to fall through to Georgia/serif; since #5855 the
+   Cyrillic range of the SAME family name is served from Spectral instead, so
+   neither the broken glyphs nor an OS-dependent system serif is ever used.
+   Both substitutions are described at their own @font-face blocks below.
 
    Zen Kaku Gothic New's OWN Cyrillic subset has a narrower, upstream version of
    the same class of bug (#5003): Google's font data for Ukrainian-specific
@@ -207,6 +210,73 @@
     font-display: swap;
     src: url('/fonts/zen-old-mincho-700-kanji.woff2') format('woff2');
     unicode-range: U+4E00,U+4E09,U+4E8C,U+548C,U+5FCD,U+77E5,U+7D19;
+}
+/* #5855 — the serif half of the same split #5003 already made for the sans: Latin stays Zen Old
+   Mincho, Cyrillic is served from Spectral (SIL OFL) under the SAME family name. This does NOT
+   revisit #4995 above — Mincho's own broken Cyrillic is still never shipped. It replaces the
+   Georgia/serif fall-through, which was correct as damage control but left every Cyrillic heading
+   on whatever serif the OS happened to have.
+
+   The three metric overrides are MEASURED (fontTools, this repo's own woff2 files, 2026-09-18),
+   not estimated, because each one is invisible when wrong:
+     - size-adjust 99.78% = Mincho's x-height 0.4530 / Spectral's 0.4540 per em. They already match
+       almost exactly. An earlier by-eye estimate of 94% would have rendered Cyrillic NOTICEABLY
+       SMALLER than the Latin beside it — manufacturing the mismatch the override exists to remove.
+     - x-height is matched deliberately, not cap-height: those differ far more (0.726 vs 0.660, a
+       110% ratio), so Cyrillic CAPITALS sit ~10% shorter than Latin ones. Cyrillic lowercase is
+       largely small-capital in form and dominates a heading's visual line, so matching x-height is
+       the trade that reads correctly; matching caps instead would inflate every lowercase run.
+     - ascent/descent-override pin Spectral's line box to Mincho's (1.16 / 0.288; Spectral's own are
+       1.059 / 0.463). Without them a Cyrillic heading gets a deeper line box than a Latin one and
+       the leading changes depending on which script the text happens to be in. lineGap is 0 in
+       both fonts, so line-gap-override states that rather than leaving it to the default. */
+@font-face {
+    font-family: 'Zen Old Mincho';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/spectral-400-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    size-adjust: 99.78%;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Zen Old Mincho';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/spectral-500-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    size-adjust: 99.78%;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Zen Old Mincho';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/spectral-600-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    size-adjust: 99.78%;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Zen Old Mincho';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/spectral-700-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    size-adjust: 99.78%;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
 }
 @font-face {
     font-family: 'Zen Kaku Gothic Antique';
