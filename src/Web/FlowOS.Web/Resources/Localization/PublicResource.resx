@@ -1218,15 +1218,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.PracticeYears.Many" xml:space="preserve">
     <value>practising {0} years</value>
   </data>
-  <data name="ProfileSocial.HostYears.One" xml:space="preserve">
-    <value>hosting {0} year</value>
-  </data>
-  <data name="ProfileSocial.HostYears.Few" xml:space="preserve">
-    <value>hosting {0} years</value>
-  </data>
-  <data name="ProfileSocial.HostYears.Many" xml:space="preserve">
-    <value>hosting {0} years</value>
-  </data>
   <data name="ProfileSocial.Classes.One" xml:space="preserve">
     <value>{0} class</value>
   </data>
