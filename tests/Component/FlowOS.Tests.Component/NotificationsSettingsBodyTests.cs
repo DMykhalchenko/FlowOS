@@ -941,6 +941,40 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("your own events", cut.Markup);
     }
 
+    // #5810 — the dual-hat person #5603 left unsolved: a teacher who is ALSO a CRM client of the resolved
+    // tenant used to fall through _isStaffTenant's studios.Count == 0 exclusion into the client-framed
+    // copy, on every surface this body renders on including /practitioner/settings. Verified live on
+    // staging against stand.host (a demo host who is also a CRM client of their own demo studio).
+    [Fact]
+    public void ADualHatTeacherWhoIsAlsoAClient_SeesStaffFramedTelegramCopy()
+    {
+        var cut = RenderFor(teacher: true, isClient: true);
+
+        Assert.Contains("your own events", cut.Markup);
+        Assert.DoesNotContain("booking and waitlist updates arrive here", cut.Markup);
+    }
+
+    [Fact]
+    public void ADualHatHostWhoIsAlsoAClient_SeesStaffFramedTelegramCopy()
+    {
+        var cut = RenderFor(teacher: false, host: true, isClient: true);
+
+        Assert.Contains("your own events", cut.Markup);
+        Assert.DoesNotContain("booking and waitlist updates arrive here", cut.Markup);
+    }
+
+    // The Messenger row's visibility is unaffected by this fix: a dual-hat person IS a CRM client, so
+    // Messenger — which has no host-addressed delivery path — still has something real to offer them and
+    // must keep rendering. Only a pure-staff person (no client relationship at all) sees no row
+    // (APureStaffPerson_SeesNoMessengerRowAtAll above).
+    [Fact]
+    public void ADualHatTeacherWhoIsAlsoAClient_StillSeesTheMessengerRow()
+    {
+        var cut = RenderFor(teacher: true, isClient: true);
+
+        Assert.Contains("Facebook", cut.Markup);
+    }
+
     // #5603 — a Messenger binding is inherently a studio Page/IG connection (no host-addressed delivery
     // path exists); a pure-staff person, resolved only via a staff tenant claim with no CRM client
     // relationship of their own, has nothing this row could ever offer and must not see it at all.
