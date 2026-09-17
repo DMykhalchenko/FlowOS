@@ -21,11 +21,15 @@
 
     // Only the FIRST comma/dot the person types is the decimal separator; a later one is just another
     // keystroke digitsOf() will discard along with everything else non-numeric.
-    function splitAmount(raw) {
-        var sepIndex = -1;
+    function findSeparatorIndex(raw) {
         for (var i = 0; i < raw.length; i++) {
-            if (raw[i] === ',' || raw[i] === '.') { sepIndex = i; break; }
+            if (raw[i] === ',' || raw[i] === '.') return i;
         }
+        return -1;
+    }
+
+    function splitAmount(raw) {
+        var sepIndex = findSeparatorIndex(raw);
 
         if (sepIndex === -1)
             return { integer: digitsOf(raw), fraction: null };
@@ -94,10 +98,17 @@
 
         var caret = input.selectionStart === null ? raw.length : input.selectionStart;
         var digitsBefore = digitsOf(raw.slice(0, caret)).length;
+        var sepIndex = findSeparatorIndex(raw);
+        var afterSeparator = sepIndex !== -1 && caret > sepIndex;
 
         input.value = formatted;
 
         var next = caretAfterDigit(formatted, digitsBefore);
+        // The typed separator (',' or '.') isn't a digit, so caretAfterDigit stops right before it —
+        // reformatting a '.' into ',' would otherwise leave the caret ahead of the new comma, and the
+        // next digit typed lands back in the integer part instead of the fraction (#5790).
+        if (afterSeparator && formatted[next] === ',')
+            next += 1;
         input.setSelectionRange(next, next);
     });
 })();
