@@ -436,6 +436,17 @@ a.sh-teacher:focus-visible {
     font-size: 0.9375rem;
 }
 
+/* #5802 — `.sh-col-right` only got its flex/gap treatment inside the >=48rem media query below,
+   so below that width it stacked as a bare block and its Розклад/Абонементи/Викладачі/Сторінки
+   sections had no gap between them at all (0px measured at 390, vs 32px at 1440 from the
+   desktop-only rule). Base rhythm matches `.sh-shell`'s own mobile gap; the media query still
+   overrides it to 2rem to match the desktop grid's row-gap. */
+.sh-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
 @media (min-width: 48rem) {
     .sh-shell {
         display: grid;
