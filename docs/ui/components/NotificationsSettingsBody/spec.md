@@ -257,8 +257,9 @@ decision they can reverse; an absent binding means there was never anywhere to w
   no studio to send notifications to yet" was blind to that — a person whose Telegram identity is already
   verified at the platform level saw a row that talked past it. The Telegram row now asks
   `ITelegramConnectClient.HasActivePlatformBindingAsync` (platform-scoped, no tenant argument, mirroring
-  `IPlatformTelegramBindingRepository.ListActiveByActorAsync`) whenever `_tenantId == Guid.Empty`, and shows
-  `Notifications.Telegram.PlatformConnectedNoStudio` instead of `NoStudio` when it comes back true. That
+  `IPlatformTelegramBindingRepository.ListActiveByActorAsync`) — since #5825, unconditionally, not only
+  when `_tenantId == Guid.Empty` — and shows `Notifications.Telegram.PlatformConnectedNoStudio` instead of
+  `NoStudio` when it comes back true and no tenant is resolved. That
   text names the real state without overclaiming a delivery path this component does not build: the
   person's Telegram identity IS verified, but booking/waitlist notifications are still tenant-addressed
   (`client:<guid>`) and this platform binding is not what `TelegramNotificationDispatchWorker` resolves —
@@ -266,6 +267,19 @@ decision they can reverse; an absent binding means there was never anywhere to w
   platform-scoped equivalent to ask** (no `PlatformMessengerBinding` exists — a Facebook/Instagram binding
   is inherently a studio Page/IG connection, DEC-101 is Telegram-only), so `Notifications.Messenger.NoStudio`
   is unchanged and stays honest as-is.
+
+  **Extended to a resolved tenant too (#5825).** The `_tenantId == Guid.Empty` gate on the platform-binding
+  query made the answer depend on an unrelated fact — whether this person happens to be a CRM client of a
+  studio yet — instead of the platform identity itself, which is equally true and equally cheap to ask
+  either way. `_platformTelegramConnected` is now fetched unconditionally in `OnInitializedAsync`, and
+  `TelegramDetail`'s tenant-resolved branches read it too: the *Connected* branch is unchanged (delivery
+  already works, the platform fact adds nothing), but *connectable* (`DeepLink` present) and *unavailable*
+  — both the client-framed and staff-framed copy, named or unnamed studio — each gained a
+  `…PlatformVerified` sibling string that keeps the tenant-scoped state's own sentence and prefixes it with
+  the same "Your Telegram is verified, but…" framing `PlatformConnectedNoStudio` established, rather than
+  reading as if DEC-101's binding does not exist the moment a studio relationship happens to be resolved:
+  `NotConnectedPlatformVerified` / `NotConnectedStaffPlatformVerified` /
+  `UnavailablePlatformVerified` / `UnavailableNamedPlatformVerified` / `UnavailableStaffPlatformVerified`.
 - **Naming the studio (#3868)** — when the *unavailable* state is reached with a real, CRM-resolved tenant
   (a client relationship), the detail names it (`Notifications.Telegram.UnavailableNamed` /
   `Notifications.Messenger.UnavailableNamed`, `"{0} has not set up a Telegram bot yet."`) rather than the
@@ -288,9 +302,11 @@ decision they can reverse; an absent binding means there was never anywhere to w
   client-facing ones. The component now tracks `_isStaffTenant` (`_tenantId != Guid.Empty && studios.Count
   == 0` — a resolved tenant with no CRM client hit) and branches the Telegram connected/connectable copy on
   it: `Notifications.Telegram.ConnectedStaff` / `NotConnectedStaff` name the reader's own events (bookings,
-  cancellations, payments) instead of a studio's clients. The unavailable/no-studio branches are unchanged —
-  they already name the studio or its absence without claiming who the notifications are *for*, so they read
-  correctly either way.
+  cancellations, payments) instead of a studio's clients. The unavailable/no-studio branches needed no such
+  split — they already name the studio or its absence without claiming who the notifications are *for*, so
+  they read correctly either way (this is about *who* the notification is for, not the separate
+  `…PlatformVerified` split #5825 added later on top of the same branches, which is about whether the
+  platform identity is also mentioned).
 
   **`NotConnectedStaff` correction (#5730).** #5603 shipped `Notifications.Telegram.NotConnectedStaff`
   still reading "Connect opens **your studio's** Telegram bot — the same one **clients** use for

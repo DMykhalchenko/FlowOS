@@ -795,6 +795,61 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("Your Telegram is verified, but there's no studio yet to send booking notifications to.", cut.Markup);
     }
 
+    // #5825 — the bug this fixes: a resolved tenant (>=1 studio, or a staff claim) used to skip the
+    // platform-binding query entirely, so a person whose platform Telegram IS verified (DEC-101/ADR-0005)
+    // saw the plain tenant-scoped copy with no acknowledgment of it — reading as if the platform binding
+    // does not exist the moment a studio relationship happens to be resolved.
+    [Fact]
+    public void ClientWithVerifiedPlatformTelegram_NotConnectedForStudio_SeesPlatformVerifiedCopy()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, platformTelegramConnected: true);
+
+        Assert.Contains(
+            "Your Telegram is verified, but you haven't connected it for this studio yet.",
+            cut.Markup);
+    }
+
+    [Fact]
+    public void ClientWithVerifiedPlatformTelegram_StudioHasNoBot_SeesPlatformVerifiedNamedCopy()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramHasNoBot: true, platformTelegramConnected: true);
+
+        Assert.Contains(
+            $"Your Telegram is verified, but {FakeCrm.TenantNameValue} has not set up a Telegram bot yet.",
+            cut.Markup);
+    }
+
+    [Fact]
+    public void StaffWithVerifiedPlatformTelegram_NotConnected_SeesStaffFramedPlatformVerifiedCopy()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false, platformTelegramConnected: true);
+
+        Assert.Contains(
+            "Your Telegram is verified, but you haven't connected it here yet.",
+            cut.Markup);
+    }
+
+    [Fact]
+    public void StaffWithVerifiedPlatformTelegram_Unavailable_SeesStaffFramedPlatformVerifiedCopy()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramHasNoBot: true, platformTelegramConnected: true);
+
+        Assert.Contains(
+            "Your Telegram is verified, but no Telegram bot is set up yet",
+            cut.Markup);
+    }
+
+    // The control: already-connected tenant-scoped delivery says nothing extra — the platform fact adds
+    // nothing once delivery already works.
+    [Fact]
+    public void ClientWithVerifiedPlatformTelegram_AlreadyConnectedForStudio_SeesNoPlatformVerifiedCopy()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: true, platformTelegramConnected: true);
+
+        Assert.DoesNotContain("Your Telegram is verified, but", cut.Markup);
+        Assert.Contains("booking and waitlist updates arrive here", cut.Markup);
+    }
+
     private static int CountOccurrences(string haystack, string needle)
     {
         var count = 0;
@@ -989,7 +1044,13 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // the no-studio-but-platform-verified sub-state, which only ever matters when there is no tenant.
         Services.RemoveAll<FlowOS.Web.Telegram.ITelegramConnectClient>();
         Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(telegramHasNoBot || platformTelegramConnected
-            ? new FakeTelegramDto(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null), platformTelegramConnected)
+            ? new FakeTelegramDto(
+                telegramHasNoBot
+                    ? new FlowOS.Web.Telegram.TelegramConnectionDto(false, null)
+                    // #5825 — lets a test exercise "connectable, platform verified" for a resolved tenant,
+                    // not only "unavailable, platform verified" (the only shape the prior fixture allowed).
+                    : new FlowOS.Web.Telegram.TelegramConnectionDto(telegramConnected, telegramConnected ? null : "https://t.me/flowos_bot?start=x"),
+                platformTelegramConnected)
             : new FakeTelegram(telegramConnected));
 
         var claims = new List<Claim>

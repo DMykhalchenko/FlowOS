@@ -757,20 +757,35 @@
   <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
     <value>Не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
   </data>
+  <data name="Notifications.Telegram.NotConnectedPlatformVerified" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але для цієї студії його ще не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
+  </data>
   <data name="Notifications.Telegram.ConnectedStaff" xml:space="preserve">
     <value>Підключено — сповіщення про ваші власні заняття (бронювання, скасування, оплати) приходять сюди.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedStaff" xml:space="preserve">
     <value>Не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
   </data>
+  <data name="Notifications.Telegram.NotConnectedStaffPlatformVerified" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але тут його ще не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
+  </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
     <value>Ця студія ще не налаштувала Telegram-бота.</value>
+  </data>
+  <data name="Notifications.Telegram.UnavailablePlatformVerified" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але ця студія ще не налаштувала Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableNamed" xml:space="preserve">
     <value>Студія «{0}» ще не налаштувала Telegram-бота.</value>
   </data>
+  <data name="Notifications.Telegram.UnavailableNamedPlatformVerified" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але студія «{0}» ще не налаштувала Telegram-бота.</value>
+  </data>
   <data name="Notifications.Telegram.UnavailableStaff" xml:space="preserve">
     <value>Telegram-бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
+  </data>
+  <data name="Notifications.Telegram.UnavailableStaffPlatformVerified" xml:space="preserve">
+    <value>Ваш Telegram підтверджено, але бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
   <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
     <value>Поки немає студії, куди надсилати сповіщення.</value>
