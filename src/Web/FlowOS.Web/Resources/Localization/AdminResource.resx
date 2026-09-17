@@ -4259,7 +4259,7 @@
     <value>Since {1} · last {2} · {0} acts</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
-    <value>Rate</value>
+    <value>Price</value>
   </data>
   <data name="HostLease.EndReasonLabel" xml:space="preserve">
     <value>Reason for ending</value>
@@ -4361,7 +4361,7 @@
     <value>To</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
-    <value>Rate, UAH</value>
+    <value>Price, UAH</value>
   </data>
   <data name="ProposeHostLease.RateHint" xml:space="preserve">
     <value>0 means you host for free.</value>
@@ -4379,7 +4379,7 @@
     <value>The end date must be after the start date.</value>
   </data>
   <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
-    <value>Enter a rate of 0 or more.</value>
+    <value>Enter a price of 0 or more.</value>
   </data>
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Fill in the highlighted fields.</value>

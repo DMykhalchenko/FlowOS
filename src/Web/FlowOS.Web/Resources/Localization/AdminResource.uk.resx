@@ -4259,7 +4259,7 @@
     <value>Відколи {1} · востаннє {2} · {0} дій</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
-    <value>Ставка</value>
+    <value>Ціна</value>
   </data>
   <data name="HostLease.EndReasonLabel" xml:space="preserve">
     <value>Причина завершення</value>
@@ -4361,7 +4361,7 @@
     <value>До</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
-    <value>Ставка, грн</value>
+    <value>Ціна, грн</value>
   </data>
   <data name="ProposeHostLease.RateHint" xml:space="preserve">
     <value>0 — приймаєте безкоштовно.</value>
@@ -4379,7 +4379,7 @@
     <value>Дата «До» має бути пізнішою за «З».</value>
   </data>
   <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
-    <value>Вкажіть ставку 0 або більше.</value>
+    <value>Вкажіть ціну 0 або більше.</value>
   </data>
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Заповніть виділені поля.</value>
