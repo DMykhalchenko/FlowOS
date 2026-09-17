@@ -108,6 +108,24 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.DoesNotContain("0", value);
     }
 
+    // #5824 — the label read as bare "Візити" ("Visits"), a second visit count next to the "Сесії"
+    // chip immediately to its left, so a client with confirmed sessions but no usable membership showed
+    // a "—" that read as "the app lost this client's visit history" instead of "no membership to draw
+    // remaining visits from". The label must name what the stat actually is: visits remaining.
+    [Fact]
+    public void MembershipStatChip_LabelStatesVisitsRemaining_NotBareVisits()
+    {
+        InCulture("uk", () =>
+        {
+            var membership = Membership("Плюс", remainingVisits: 4, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero));
+            var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [membership])));
+
+            var label = cut.FindAll(".cc-stat")[2].QuerySelector(".cc-stat-lbl")!.TextContent;
+            Assert.NotEqual("Візити", label);
+            Assert.Contains("Залишок", label, StringComparison.Ordinal);
+        });
+    }
+
     // #5733 — the chip used to fall back to ClientCard.NoMembership for a client with none, restating
     // the Абонемент section's own empty-state text ("Без членства"/"No membership") a second time on
     // the same card. The chip is a visits-left stat with nothing to report here, not a second assertion
