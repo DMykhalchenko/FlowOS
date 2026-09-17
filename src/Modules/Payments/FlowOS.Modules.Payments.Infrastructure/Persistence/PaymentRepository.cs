@@ -94,6 +94,23 @@ public sealed class PaymentRepository : IPaymentRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    // Not Monobank-only (code review on #5808 caught this): ExpireStalePaymentsCommand's 24h Ttl reaps a
+    // Pending row to Expired regardless of provider — PaymentExpiryWorker's own comment notes LiqPay has
+    // no provider-side status endpoint and so relies on that TTL alone. A booking made far enough ahead
+    // (FinalReminderLeadTime's window opening more than 24h after CreatedAt) would hit the exact same
+    // "Expired drops out of every future sweep" failure #5808 was filed for, just for LiqPay instead of
+    // Monobank, if this stayed provider-scoped.
+    public async Task<IReadOnlyList<Payment>> GetReminderCandidatesAsync(
+        DateTimeOffset createdBefore, DateTimeOffset expiredNotBefore, int take, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.CreatedAt < createdBefore
+                     && (p.Status == PaymentStatus.Pending
+                         || (p.Status == PaymentStatus.Expired
+                             && p.ExpiredAt != null && p.ExpiredAt >= expiredNotBefore)))
+            .OrderBy(p => p.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(
         DateTimeOffset failedBefore, int take, CancellationToken cancellationToken)
         => await _db.Payments

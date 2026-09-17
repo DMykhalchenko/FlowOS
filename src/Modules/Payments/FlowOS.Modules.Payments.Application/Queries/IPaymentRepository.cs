@@ -69,6 +69,29 @@ public interface IPaymentRepository
     // so no data crosses a tenant boundary — only the QUERY does.
     Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
 
+    // #5808 — PaymentReminderSweeper's own candidate set, and deliberately NOT GetStalePendingAsync: that
+    // query is `Status == Pending` only, and TWO independent workers can flip a row to Expired before the
+    // sweep ever sees it — MonobankInvoiceReconciliationWorker on its own 15-minute tick once a Monobank
+    // row is >70 minutes old (Grace), often BEFORE the reminder sweep's 60-minute AbandonedDelay has even
+    // fired; and ExpireStalePaymentsCommand's provider-agnostic 24h Ttl, which is the ONLY thing that ever
+    // reaps a LiqPay row (it has no status endpoint to reconcile against). Either way, once that happens,
+    // `Status == Pending` excludes the row from GetStalePendingAsync forever, so the sweep never sees it
+    // again and the client never hears anything — including the FINAL reminder, which is the one #5723 was
+    // fixing for Monobank specifically. A locally-Expired row IS "abandoned" — nobody paid — so it must
+    // stay a candidate regardless of which worker settled it.
+    //
+    // `expiredNotBefore` bounds the Expired half only, the same shape as GetStuckMonobankInvoicesAsync's
+    // window (#5073): CreatedAt already self-limits the Pending half (a row leaves Pending within
+    // ExpireStalePaymentsCommand's 24h Ttl), but Expired is a TERMINAL local status nothing ever moves the
+    // row out of, so with no floor every invoice ever expired would be a candidate forever,
+    // ordered oldest-first — starving the batch with history instead of the rows actually still due a
+    // reminder. There is no compiled "how far ahead can a class be booked" constant to size this floor
+    // against, so it is a deliberately generous, undocumented-elsewhere bound rather than a derived one:
+    // wide enough to cover any FinalReminderLeadTime (12h before the class starts) for a booking made well
+    // in advance, not a claim that no booking is ever older than that.
+    Task<IReadOnlyList<Payment>> GetReminderCandidatesAsync(
+        DateTimeOffset createdBefore, DateTimeOffset expiredNotBefore, int take, CancellationToken cancellationToken);
+
     // DEC-069-A (#3419) ruling #6 — every tenant's Refund-kind attempt rows still Pending past the grace
     // window, for RefundReconciliationWorker's status-check sweep. Cross-tenant like GetStalePendingAsync
     // and for the same reason: the sweep is a platform job with no tenant in context.

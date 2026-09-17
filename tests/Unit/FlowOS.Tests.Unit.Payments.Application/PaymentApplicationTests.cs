@@ -135,6 +135,13 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+    public Task<IReadOnlyList<Payment>> GetReminderCandidatesAsync(DateTimeOffset createdBefore, DateTimeOffset expiredNotBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.CreatedAt < createdBefore
+                && (p.Status == PaymentStatus.Pending
+                    || (p.Status == PaymentStatus.Expired
+                        && p.ExpiredAt is not null && p.ExpiredAt >= expiredNotBefore)))
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
