@@ -373,7 +373,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("practitioners", () => PractitionersAsync(tenantId.Value, from, to))));
                     break;
                 case FeedRole.Favorites:
-                    groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, from, to)));
+                    groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, tenantId, from, to)));
                     break;
                 // #3183 — the show-but-gate affordance. INVERSE of the Products/Orders/Achievements gate
                 // above: present only when the studio is NOT Pro. Its loader is always empty, so the cell's
@@ -445,7 +445,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         {
             FeedRole.Host => (from, to) => SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)),
             FeedRole.Teacher => (from, to) => SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)),
-            _ => (from, to) => ActualAsync(actorId, from, to),
+            _ => (from, to) => ActualAsync(actorId, tenantId, from, to),
         };
 
     // Which role «Актуальне» is scoped to for the active facet (#2100). ResolveRoles adds only the active
@@ -486,7 +486,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // past open slot). A tracked slot the student has also booked keeps its richer tracked projection
     // (instructor, capacity) but gains the booked badge; own bookings with no tracked twin come through
     // as-is (studio-only until the booking read-model carries instructor — #2061 follow-up).
-    private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
+    private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
     {
         var commitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
 
@@ -496,10 +496,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // take Актуальне down with it — your own commitments still render.
         var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
         var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
-        var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
+        var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
         // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
         // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
-        var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
+        var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
         var merged = SafeMerge("actual:merge",
             () => MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]),
             commitments);
@@ -617,24 +617,27 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // studios' upcoming public slots, merged and deduped by slot (a slot reachable via both a followed
     // teacher and their studio renders once). Each half is guarded so one failing follow query degrades to
     // empty rather than blanking the whole lens.
-    private async Task<IReadOnlyList<IEventFeedItem>> FavoritesAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
+    private async Task<IReadOnlyList<IEventFeedItem>> FavoritesAsync(PlatformActorId studentId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
     {
         // #2820 — the people leg now projects the followed PEOPLE as person cards (even those with no
         // upcoming class), not their slots; the studios leg keeps its slot cards. A mixed cell: the
         // people you follow, and the classes of the studios you follow.
         var people = await SafeLoadAsync("favorites:followed-people", () => FollowedPeopleAsync(studentId, from, to)).ConfigureAwait(false);
-        var studios = await SafeLoadAsync("favorites:followed-studios", () => FollowedStudiosAsync(studentId, from, to)).ConfigureAwait(false);
+        var studios = await SafeLoadAsync("favorites:followed-studios", () => FollowedStudiosAsync(studentId, tenantId, from, to)).ConfigureAwait(false);
         return people.Concat(studios).DistinctBy(i => i.Id).ToList();
     }
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedPeopleAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedPeople.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
 
-    private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
-        => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
+    // #5839 / DEC-131 — tenantId is the viewer's currently-operated tenant (may be null for a pure
+    // student facet); threaded into DiscoveryFeedSource so a viewer following/tracking their own studio
+    // never sees their own class tagged «· гість» (same suppression WorkspaceUpcomingSource got in #5769).
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
+        => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None, viewerTenantId: tenantId).ConfigureAwait(false);
 
-    private async Task<IReadOnlyList<IEventFeedItem>> FollowedActorsIntentAsync(PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to)
-        => await _followedActors.GetAsync(followerId, from, to, CancellationToken.None).ConfigureAwait(false);
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedActorsIntentAsync(PlatformActorId followerId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
+        => await _followedActors.GetAsync(followerId, from, to, CancellationToken.None, viewerTenantId: tenantId).ConfigureAwait(false);
 
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
