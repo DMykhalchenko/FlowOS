@@ -25,13 +25,22 @@ public readonly record struct SocialMediaLink
         if (trimmed.Length > MaxLength)
             return false;
 
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
-            || uri.Scheme is not ("http" or "https"))
+        var candidate = trimmed;
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
-            return false;
+            // A bare domain typed with no scheme — e.g. "instagram.com/username" — is how most people
+            // name their own account (#5827). Retry once as https:// before rejecting outright; a value
+            // that already names a scheme (even the wrong one, like ftp://) is left alone rather than
+            // silently rewritten.
+            if (trimmed.Contains("://", StringComparison.Ordinal) || trimmed.StartsWith("//", StringComparison.Ordinal))
+                return false;
+
+            candidate = "https://" + trimmed;
+            if (!Uri.TryCreate(candidate, UriKind.Absolute, out uri) || uri.Scheme is not "https" || !uri.Host.Contains('.'))
+                return false;
         }
 
-        link = new SocialMediaLink(trimmed);
+        link = new SocialMediaLink(candidate);
         return true;
     }
 

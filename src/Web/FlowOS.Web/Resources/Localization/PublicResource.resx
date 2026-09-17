@@ -2822,7 +2822,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Social media link</value>
   </data>
   <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
-    <value>Any link — Instagram, Telegram, a personal site.</value>
+    <value>Any link — Instagram, Telegram, a personal site. A bare handle like @username needs the site's domain too, e.g. instagram.com/username.</value>
   </data>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Email address</value>

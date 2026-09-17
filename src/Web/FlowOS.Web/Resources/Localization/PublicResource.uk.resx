@@ -2822,7 +2822,7 @@
     <value>Посилання на соцмережу</value>
   </data>
   <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
-    <value>Будь-яке посилання — Instagram, Telegram, особистий сайт.</value>
+    <value>Будь-яке посилання — Instagram, Telegram, особистий сайт. Самого нікнейму на кшталт @username замало — потрібен домен, наприклад instagram.com/username.</value>
   </data>
   <data name="SecuritySettings.Email" xml:space="preserve">
     <value>Електронна пошта</value>

@@ -31,12 +31,15 @@ authenticator. The split line is the owner's own: **authenticators, password, se
 - **Social media link** — `<FlowLineField Name="SocialMediaLink" Type="url" Required="false">`, rendered
   only when `ShowSocialMediaLink="true"` (today: only `Student/SettingsPage.razor` — client/student-only,
   owner ruling #4789; Practitioner and Admin settings render this component without the parameter, so the
-  row is absent there, unchanged behaviour). Carries a `Hint` (#4844's mechanism, #5601) stating the field
-  accepts **any** well-formed link — `SocialMediaLink.TryCreate` has no network restriction, so the fix for
-  the label not naming a network is to say it accepts any, not to narrow it to one. Commits via
-  `UserManager.UpdateAsync` after
+  row is absent there, unchanged behaviour). Carries a `Hint` (#4844's mechanism, #5601, extended #5827)
+  stating the field accepts **any** well-formed link — `SocialMediaLink.TryCreate` has no network
+  restriction, so the fix for the label not naming a network is to say it accepts any, not to narrow it
+  to one — and, since #5827, naming what a bare `@handle` (no domain) still needs, because
+  `SocialMediaLink.TryCreate` has no network to resolve a handle against the way the practitioner-facing
+  `SocialLink` editor does. Commits via `UserManager.UpdateAsync` after
   `user.SetSocialMediaLink(...)`/`ClearSocialMediaLink()` — a person-level field on `FlowOSUser`, following
-  `SocialMediaLink.TryCreate` (well-formed absolute http/https URL). **Additive-only**: a blank submit
+  `SocialMediaLink.TryCreate` (well-formed absolute http/https URL, or — since #5827 — a scheme-less
+  domain link like `instagram.com/username`, normalized to `https://` on accept). **Additive-only**: a blank submit
   *clears* the field rather than being rejected as required — this field has no presence requirement
   anywhere, and never gates booking/enrollment.
 - Both fields are pre-filled with the current value (`Value="@_displayName"`/`Value="@_socialMediaLink"`)

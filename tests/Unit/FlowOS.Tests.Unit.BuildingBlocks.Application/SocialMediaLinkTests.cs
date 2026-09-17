@@ -21,9 +21,20 @@ public sealed class SocialMediaLinkTests
     [InlineData("not-a-url")]
     [InlineData("ftp://example.com")]
     [InlineData("//example.com")]
+    [InlineData("@username")]
     public void TryCreate_RejectsInvalid(string? input)
     {
         Assert.False(SocialMediaLink.TryCreate(input, out _));
+    }
+
+    [Theory]
+    [InlineData("instagram.com/someone", "https://instagram.com/someone")]
+    [InlineData("  www.instagram.com/someone  ", "https://www.instagram.com/someone")]
+    [InlineData("t.me/someone", "https://t.me/someone")]
+    public void TryCreate_NormalizesSchemeLessDomainToHttps(string input, string expected)
+    {
+        Assert.True(SocialMediaLink.TryCreate(input, out var link));
+        Assert.Equal(expected, link.Value);
     }
 
     [Fact]
