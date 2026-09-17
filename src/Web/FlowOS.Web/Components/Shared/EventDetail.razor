@@ -7,7 +7,6 @@
    preserved. *@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -150,8 +149,10 @@
                 </div>
             }
             @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no amount shown, 0 = free
-               class, >0 = the UAH amount (Money.ToDisplay). Booking never requires payment (presence is
-               the act), so this is the class's stated price, not a paywall.
+               class, >0 = the UAH amount (#5803 — PublicPriceDisplay, the visitor-facing shape this
+               price also carries on the public class card and booking page, never Money.ToDisplay's
+               internal/admin form). Booking never requires payment (presence is the act), so this is
+               the class's stated price, not a paywall.
                #5745 — the row itself now also renders when there is no price but the viewer's OWN booking
                still carries a mark (a membership-drawn seat on an UNPRICED class, e.g.): the feed card
                shows «Абонемент» regardless of price (StudentCommitmentFeedSource sets the mark before
@@ -164,7 +165,7 @@
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
                     @if (_model.PriceKopecks is { } shown)
                     {
-                        <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(shown).ToDisplay())</span>
+                        <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
                     }
                     @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
                        never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
@@ -191,9 +192,13 @@
         }
 
         <div class="ev-cap">
+            @* #5803 — capacity stated ONCE (canon: docs/ui/components/EventDetail/spec.md, "Capacity"):
+               the label already carries the same fact the removed .ev-cap-count badge restated in
+               digits beside it («Вільно 12 з 12» next to «0 / 12» for the same slot) — a second,
+               differently-worded rendering of one number, not a second fact. The meter is the numeral
+               face; the label is its words. *@
             <div class="ev-cap-head">
                 <span class="ev-cap-label">@(_model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
-                <span class="ev-cap-count">@_model.Booked / @_model.Capacity</span>
             </div>
             <div class="ev-cap-track" role="progressbar" aria-valuenow="@_model.Booked" aria-valuemax="@_model.Capacity">
                 <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
@@ -331,7 +336,7 @@
                 }
                 else if (_checkout is not null && _paymentState is not null)
                 {
-                    var priceDisplay = Money.FromKopecks(_paymentState.PriceKopecks).ToDisplay();
+                    var priceDisplay = PublicPriceDisplay.Format(_paymentState.PriceKopecks);
                     <p class="ev-step-hint">@Localizer["Detail.PayPrompt", priceDisplay]</p>
                     @* #5047 — which provider generated this checkout is decided server-side; see BookingPage's
                        PayRedirect state for the same branch and its rationale. *@

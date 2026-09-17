@@ -9,9 +9,9 @@
    The LINE ITEMS are the order — a row that says only "Client · ₴900" hides what was bought — so the sheet
    carries them, as the retired Inspector did. *@
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
 @inject ShellDockState Dock
@@ -24,7 +24,7 @@
 <div class="spd-shell">
     <header class="spd-hero">
         <div class="spd-hero-ctx">@ClientName</div>
-        <h1 class="spd-hero-title">@Money.FromKopecks(Order.TotalKopecks).ToDisplay()</h1>
+        <h1 class="spd-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
         <div class="spd-hero-sub">@StatusLabel</div>
     </header>
 
@@ -40,7 +40,7 @@
             <div class="spd-row">
                 <span class="spd-row-ic"><FlowIcon Name="cart" Size="18" /></span>
                 <span class="spd-row-tx">@item.ProductName ×@item.Quantity</span>
-                <span class="spd-row-rt">@Money.FromKopecks(item.LineTotalKopecks).ToDisplay()</span>
+                <span class="spd-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
             </div>
         }
     </div>

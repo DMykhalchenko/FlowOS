@@ -67,8 +67,9 @@ tenant-scoped like `GetSlotForEditQuery`, no status filter):
   with no cover of its own shows the room it happens in; the empty-state tile is the last resort.
 - **Teacher** — the assigned `StudioInstructor.DisplayName`, when an instructor is assigned.
 - **Hall** — the assigned `Hall.Name`, when a hall is assigned.
-- **Price** — `PriceKopecks`: no row when null, «Безкоштовно» at 0, the UAH amount otherwise — same
-  rendering `EventDetail`'s price row uses.
+- **Price** — `PriceKopecks`: no row when null, «Безкоштовно» at 0, `PublicPriceDisplay.Format()`
+  otherwise (e.g. «250 ₴») — same formatter `EventDetail`'s price row uses (#5803), because this is
+  the same class's price a visitor sees on the public card and booking page. **Not** `Money.ToDisplay()`.
 
 **Discipline is deliberately NOT added as a row.** #5233's own triage suggested it belongs on this
 list, reasoning from the DTO fields `EventDetail` happens to carry — but `EventDetail` itself never

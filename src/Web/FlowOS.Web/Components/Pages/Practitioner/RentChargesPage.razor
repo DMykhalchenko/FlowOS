@@ -1,9 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/rent-charges"
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @inject IRentChargeClient RentCharges
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
@@ -38,7 +38,7 @@
                             <span class="cl-status-pill cl-status-pill--@(c.Status.ToLowerInvariant())">@StatusLabel(c.Status)</span>
                         </div>
                     </div>
-                    <div class="cl-empty-hint">@Money.FromKopecks(c.AmountKopecks).ToDisplay()</div>
+                    <div class="cl-empty-hint">@AdminMoneyDisplay.Format(c.AmountKopecks)</div>
                 </div>
             }
         </div>

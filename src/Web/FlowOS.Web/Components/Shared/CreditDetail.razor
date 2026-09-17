@@ -6,7 +6,6 @@
    Read-only in v1: the domain confirms only SettleRefundCommand, which fires on a Payment already
    RefundOwed — not on an arbitrary over-settled Order — so offering a refund key here would be a key
    that is offered and then refuses (component-canon §6b). The dock carries only «Закрити». *@
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @inject ShellDockState Dock
@@ -18,15 +17,15 @@
     @* FOCUS = the amount collected TWICE, not either individual settlement. *@
     <header class="cd-hero">
         <div class="cd-hero-ctx">@(Credit.Credit.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
-        <h1 class="cd-hero-title">@Money.FromKopecks(-Credit.Credit.OutstandingKopecks).ToDisplay()</h1>
+        <h1 class="cd-hero-title">@AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)</h1>
         <div class="cd-hero-sub">@PaymentDescriptionFormatter.Localize(Credit.Credit.Description)</div>
     </header>
 
     <div class="cd-rows">
         <div class="cd-row">
             <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccruedVsSettled",
-                Money.FromKopecks(Credit.Credit.AmountDueKopecks).ToDisplay(),
-                Money.FromKopecks(Credit.Credit.SettledKopecks).ToDisplay()]</span>
+                AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks),
+                AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)]</span>
         </div>
     </div>
 

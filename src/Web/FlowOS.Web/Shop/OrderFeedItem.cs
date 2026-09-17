@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Shop;
 
@@ -37,7 +37,7 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
 
     // Context = who ordered and where the order stands; detail = what it came to.
     string IEventFeedItem.StudioName => $"{ClientName} · {StatusLabel}";
-    string? IEventFeedItem.Location => Money.FromKopecks(Order.TotalKopecks).ToDisplay();
+    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Order.TotalKopecks);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

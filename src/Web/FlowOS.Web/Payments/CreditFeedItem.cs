@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Practitioner;
 
@@ -40,7 +39,7 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     // convention DebtFeedItem uses for «не оплачено».
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    string? IEventFeedItem.Location => Money.FromKopecks(-Credit.OutstandingKopecks).ToDisplay();
+    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(-Credit.OutstandingKopecks);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
