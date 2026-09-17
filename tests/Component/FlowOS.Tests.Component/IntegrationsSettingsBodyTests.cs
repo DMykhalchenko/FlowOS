@@ -47,17 +47,19 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // CanConnect is domain-general (true for any enabled, not-yet-connected capability) but this slice
-    // only ships a Google/CalendarSync endpoint — a Meta row must show its state with no dead link.
+    // #5804, owner ruling 2026-09-17 — Meta/Messaging's real connect surface is the Messenger settings
+    // tab (a separate aggregate); showing it here too would read Не під'єднано forever after a studio
+    // connects via Messenger, so IntegrationsSettingsBody filters the row out entirely rather than
+    // rendering it with a dead or misleading action.
     [Fact]
-    public void CanConnect_ButNoEndpointForThisProvider_RendersNoLink()
+    public void MetaMessaging_IsFilteredOut_RendersNoRow()
     {
-        var cut = RenderWith(new FakeIntegrationsAdminClient([MetaMessaging(canConnect: true)]));
+        var cut = RenderWith(new FakeIntegrationsAdminClient([MetaMessaging(canConnect: true), GoogleCalendarSync()]));
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll(".isb-row"));
-            Assert.Empty(cut.FindAll("a.isb-connect"));
+            Assert.DoesNotContain(cut.FindAll(".isb-grp"), g => g.GetAttribute("aria-label") == "Meta");
+            Assert.DoesNotContain(cut.FindAll("a.isb-connect"), a => a.GetAttribute("href") != "/connect/integrations/google-calendar/start");
         });
     }
 
