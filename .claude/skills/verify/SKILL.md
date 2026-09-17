@@ -124,7 +124,17 @@ The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that ha
 > |---|---|
 > | Host | `stand.host@demo.flowos.ua` |
 > | Student (throwaway) | `stand.student@demo.flowos.ua` |
-> | Password (both) | `Demo!Stand#2026` |
+> | Payer (throwaway, no membership, not the instructor) | `stand.payer@demo.flowos.ua` |
+> | Password (all three) | `Demo!Stand#2026` |
+>
+> **Use `stand.payer` for the real pay-online checkout, not the other two.** Manual payments QA
+> (2026-09-17, #5849) found neither guaranteed account above can reach it: `stand.student` had picked up
+> an active membership through an earlier walkthrough (see the drift warning right below) and every
+> priced class now auto-resolves to "your membership covers this"; `stand.host` IS the seeded instructor
+> for every class on the stand and is correctly refused ("Ви ведете це заняття, тож не можете
+> записатися на нього"). `stand.payer` is topped up unconditionally (`DemoBookableStandScenario`,
+> `TopUpPayerAsync`) with no membership and no instructor/practitioner link, specifically so it stays
+> usable for this.
 >
 > **`stand.student` is NOT guaranteed to stay a pure student.** `DemoBookableStandScenario` creates it as a
 > platform user with no role and no studio, and that half is create-once — but it is a real, signable-in
