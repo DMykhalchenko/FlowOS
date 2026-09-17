@@ -121,6 +121,55 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("section.ws-up"));
     }
 
+    private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
+
+    // #5800 — the first LoadAsync (from OnParametersSetAsync) starts before the facet resolves
+    // (Facets.Active is still null, so it reads isStudent = true) and is still awaiting
+    // Upcoming.GetAsync when Facets.Changed fires a second LoadAsync that resolves Teacher and
+    // completes without awaiting Upcoming at all. When the first run's delayed fetch finally
+    // resolves, its continuation must not resurrect the Student widget on top of the now-current
+    // Teacher grid.
+    [Fact]
+    public async Task FacetResolvesToTeacherWhileTheFirstLoadIsStillAwaitingUpcoming_DoesNotResurrectTheStudentWidget()
+    {
+        var gated = new GatedUpcomingSource();
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        Services.AddScoped<IWorkspaceUpcomingSource>(_ => gated);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher),
+        ], "test"));
+
+        // Facets.Active is still null at render time — the first LoadAsync reads isStudent = true
+        // and blocks on gated.GetAsync before this constructor even returns.
+        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<WorkspacePage>();
+        var cut = Render(parameters);
+        cut.WaitForAssertion(() => Assert.Equal(1, gated.CallCount), Liveness);
+
+        // Release on the renderer's dispatcher: SetFacet's synchronous Changed event fires the
+        // second LoadAsync via InvokeAsync, and the re-render it triggers must not race the
+        // assertions below (same reasoning as AdminSettingsPageTests' gate release).
+        await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
+
+        // The second run resolves Teacher (isStudent = false) and — never touching
+        // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
+        cut.WaitForAssertion(() => Assert.Equal(18, TileHrefs(cut).Count), Liveness);
+        Assert.Empty(cut.FindAll("section.ws-up"));
+        Assert.Equal(1, gated.CallCount);
+
+        // The stale first run's fetch finally resolves — its result must be discarded, not
+        // applied on top of the current Teacher grid.
+        await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
+
+        Assert.Empty(cut.FindAll("section.ws-up"));
+        Assert.Equal(18, TileHrefs(cut).Count);
+    }
+
     private static DiscoverySlotFeedItemDto Slot(string title) => new(
         Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         "Студія", "studio", "Олена", 12, "wood", null);
@@ -167,6 +216,23 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     {
         public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken) =>
             Task.FromResult(items);
+    }
+
+    // Does not complete until Complete() is called — lets a test hold a LoadAsync run open across
+    // an await so a second, facet-driven run can land in between (#5800).
+    private sealed class GatedUpcomingSource : IWorkspaceUpcomingSource
+    {
+        private readonly TaskCompletionSource<IReadOnlyList<IEventFeedItem>> _tcs = new();
+
+        public int CallCount { get; private set; }
+
+        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return _tcs.Task;
+        }
+
+        public void Complete(IReadOnlyList<IEventFeedItem> items) => _tcs.SetResult(items);
     }
 
     // Mirrors DefaultActiveFeedStore's ring resolution (FeedGroupPolicy.Resolve) without the
