@@ -101,6 +101,21 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         return order;
     }
 
+    // #5797 — the retroactive half of #5739's gap: every order provisioned before that fix shipped was
+    // left with a NULL ClientDisplayName, and nothing re-derives it once the order exists (Create is the
+    // only writer). This lets a later reader (the debt-detail read path, resolving the CRM name lazily —
+    // same shape as CRM's own BackfillClientPhoneCommand) fill it in after the fact. Never overwrites a
+    // name the order already carries — a value stamped AT OBLIGATION TIME must not be replaced by one
+    // read later, which is the exact property that makes it worth carrying on the order at all.
+    [ExemptFromMoneyTransitionCoverage("names the client, touches no money state")]
+    public void BackfillClientDisplayName(string clientDisplayName)
+    {
+        if (!string.IsNullOrWhiteSpace(ClientDisplayName)) return;
+        if (string.IsNullOrWhiteSpace(clientDisplayName)) return;
+
+        ClientDisplayName = clientDisplayName;
+    }
+
     // Idempotent: appending the subject the order already stands for is a no-op, so at-least-once
     // delivery of whatever triggers a repoint cannot grow the list without bound.
     //

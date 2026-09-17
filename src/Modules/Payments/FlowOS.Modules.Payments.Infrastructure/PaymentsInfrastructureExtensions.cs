@@ -63,6 +63,8 @@ public static class PaymentsInfrastructureExtensions
         // #3478 — what the studio is OWED in the same window, derived from each order's settlements.
         services.AddScoped<GetOutstandingOrdersInWindowQueryHandler>();
         services.AddScoped<GetOverSettledOrdersQueryHandler>();
+        // #5797 — the retroactive half of #5739, invoked lazily from the Web-layer read path.
+        services.AddScoped<BackfillOrderClientDisplayNameHandler>();
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
