@@ -67,7 +67,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Дисципліни** (`/me/settings/disciplines`) | 4 | 1 |
+| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 |
 | Teacher | `TeacherRankOrder` (17 — includes «Учні»/`NewStudentsId`, restored by #4953 after this table was first drafted) | — | 17 | 5 |
 | Host | `HostRankOrder` (19, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
@@ -85,10 +85,19 @@ point outside settings/profile. Three of the four are not: `MyMembershipPage`/`M
 `MyHistoryPage` are dead-end redirect stubs to `/me/profile` and `/me/feed` respectively, folded
 there by #2903/#2912 — well before this spec was drafted. Wiring tiles to them would have reproduced
 the exact duplicate-destination problem this section already rejected once, just via a stale
-premise instead of a universal-filler one. Only `DisciplinesSettingsPage` (`/me/settings/disciplines`)
-is a real, standalone, currently-unsurfaced page, so it is the Student's only extra tile — Student's
-grid is 4 tiles (1 row), not 7. Teacher and Host get nothing added: they were never sparse, and
-inventing filler for them would reproduce the same mistake in the other direction.
+premise instead of a universal-filler one. Only the Дисципліни surface is a real, standalone,
+currently-unsurfaced destination, so it is the Student's only extra tile — Student's grid is 4
+tiles (1 row), not 7. Teacher and Host get nothing added: they were never sparse, and inventing
+filler for them would reproduce the same mistake in the other direction.
+
+**#5799 — the tile must land on the settings-ring tab, not the onboarding gate.** The tile pointed
+at `/me/settings/disciplines` (`DisciplinesSettingsPage` — the first-run `DisciplineGate`: full-screen
+chip picker + Закрити/Довідка/Зберегти dock). For an already-onboarded student that route still
+renders the gate UI (only its *hard*-gate lock is conditional on onboarding — the screen itself is
+not), which reads as being sent back through first-run onboarding and contradicts the #5728 dock rule
+(dock only while the hard gate holds; here Закрити was enabled but the gate wasn't really holding).
+The tile now points at `/me/settings?active=disciplines` — the same settings-ring Disciplines tab
+`RoleBasedFeedAssistProvider.Routes.StudentDisciplines` already uses for this reason.
 
 ## Upcoming widget — Student only (#5605)
 
