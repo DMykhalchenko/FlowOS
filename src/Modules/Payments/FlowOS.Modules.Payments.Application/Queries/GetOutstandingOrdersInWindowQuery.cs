@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
 
@@ -30,7 +31,11 @@ public sealed record OutstandingOrderDto(
     // The balance is genuinely outstanding, so the order still belongs to this result: an attempt in
     // flight is not a payment. What it changes is what a SURFACE may offer on it, which is the surface's
     // decision and not this query's — so the fact is reported, not acted on here.
-    bool HasSettlementInFlight);
+    bool HasSettlementInFlight,
+    // #5797 — WHICH identity space ClientId names, so a caller that wants to backfill a null
+    // ClientDisplayName (Web layer only — Payments must not resolve a CRM name itself) knows whether
+    // there is a CRM client to resolve it from at all.
+    PaymentClientKind ClientKind);
 
 public sealed class GetOutstandingOrdersInWindowQueryHandler
 {
@@ -90,7 +95,8 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
                 remaining,
                 order.CreatedAt,
                 displayName,
-                inFlight));
+                inFlight,
+                order.ClientId.Kind));
         }
 
         return outstanding;

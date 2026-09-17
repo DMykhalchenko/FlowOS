@@ -71,6 +71,45 @@ public sealed class OrderTests
         Assert.Null(order.ClientDisplayName);
     }
 
+    // #5797 — the retroactive half of #5739: an order provisioned before that fix shipped has no other
+    // writer for this property.
+    [Fact]
+    public void BackfillClientDisplayName_FillsANullName()
+    {
+        var order = NewOrder();
+
+        order.BackfillClientDisplayName("Оксана Ткаченко");
+
+        Assert.Equal("Оксана Ткаченко", order.ClientDisplayName);
+    }
+
+    // A name stamped AT OBLIGATION TIME must not be replaced by one read later — that is the exact
+    // property that makes it worth carrying on the order at all.
+    [Fact]
+    public void BackfillClientDisplayName_NeverOverwritesAnExistingName()
+    {
+        var order = Order.Create(
+            Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-1", 30000, "Хатха-йога", Now,
+            clientDisplayName: "Оксана Ткаченко");
+
+        order.BackfillClientDisplayName("Хтось Інший");
+
+        Assert.Equal("Оксана Ткаченко", order.ClientDisplayName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void BackfillClientDisplayName_IgnoresABlankName(string? blank)
+    {
+        var order = NewOrder();
+
+        order.BackfillClientDisplayName(blank!);
+
+        Assert.Null(order.ClientDisplayName);
+    }
+
     [Fact]
     public void AnOrderWithNoSettlements_OwesItsFullAmount()
     {

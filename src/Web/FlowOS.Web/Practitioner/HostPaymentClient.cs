@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -147,10 +149,39 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var dtos = await handler.HandleAsync(
             new GetOutstandingOrdersInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
 
-        return dtos.Select(d => new HostDebtView(
-            d.OrderId, d.SubjectRef, d.ClientId, d.Description,
-            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
-            d.HasSettlementInFlight)).ToList();
+        var tenant = new TenantId(tenantId);
+        var views = new List<HostDebtView>(dtos.Count);
+
+        foreach (var d in dtos)
+        {
+            var clientDisplayName = d.ClientDisplayName;
+
+            // #5797 — an order provisioned before #5739 shipped has no ClientDisplayName of its own and
+            // nothing re-derives it; resolved here (Web is the composition root — Payments must not
+            // reference CRM) and persisted so the next read no longer needs to.
+            if (string.IsNullOrWhiteSpace(clientDisplayName) && d.ClientKind == PaymentClientKind.CrmClient)
+            {
+                var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
+                var client = await clients.FindAsync(new CrmClientId(d.ClientId), tenant, cancellationToken).ConfigureAwait(false);
+                var resolvedName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
+
+                if (!string.IsNullOrWhiteSpace(resolvedName))
+                {
+                    var backfill = scope.ServiceProvider.GetRequiredService<BackfillOrderClientDisplayNameHandler>();
+                    await backfill.HandleAsync(
+                        new BackfillOrderClientDisplayNameCommand(tenant, new OrderId(d.OrderId), resolvedName),
+                        cancellationToken).ConfigureAwait(false);
+                    clientDisplayName = resolvedName;
+                }
+            }
+
+            views.Add(new HostDebtView(
+                d.OrderId, d.SubjectRef, d.ClientId, d.Description,
+                d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, clientDisplayName,
+                d.HasSettlementInFlight));
+        }
+
+        return views;
     }
 
     public async Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
