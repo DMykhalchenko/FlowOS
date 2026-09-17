@@ -209,8 +209,11 @@ tenant is **not** the viewing user's own operating tenant (`FlowClaimTypes.Tenan
 a login with no studio of its own). A viewer who operates the row's own tenant is not "the studio's
 audience" DEC-105 defined the marker for — they are the studio. Any consumer of
 `DiscoveryFeedSource`/`FollowedStudiosFeedSource` output must apply this gate; it is not specific to one
-widget (see `DiscoveryFeedSource.GetAsync`'s `viewerTenantId` parameter, threaded today from
-`WorkspaceUpcomingSource` → `WorkspacePage`).
+widget (see `DiscoveryFeedSource.GetAsync`'s `viewerTenantId` parameter, threaded from
+`WorkspaceUpcomingSource` → `WorkspacePage` (#5769), and from `FollowedStudiosFeedSource`/
+`FollowedActorsIntentFeedSource` via `DefaultActiveFeedStore`'s «Обране» and tracked-«Актуальне» legs
+(#5839, DEC-131)). The Discover cell needs no such wiring: it never renders this marker at all —
+`PractitionerDiscoveryFeedSource`'s `PractitionerFeedItemDto` never overrides `IsGuestInstructor`.
 
 ## Discrepancies / backlog
 

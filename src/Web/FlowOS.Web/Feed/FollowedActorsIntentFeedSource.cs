@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +23,12 @@ internal sealed class FollowedActorsIntentFeedSource
     public FollowedActorsIntentFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
-        PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken,
+        // #5839 / DEC-131 — a viewer tracking an actor who teaches at the viewer's own operated studio
+        // otherwise sees that class tagged «· гість»; pass the viewer's currently-operated tenant
+        // through so DiscoveryFeedSource can suppress the marker for that row, same as
+        // WorkspaceUpcomingSource (#5769).
+        TenantId? viewerTenantId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var edges = scope.ServiceProvider.GetRequiredService<IEdgeRepository>();
@@ -36,6 +42,8 @@ internal sealed class FollowedActorsIntentFeedSource
 
         var followedSet = followed.Select(a => a.Value).ToHashSet();
 
-        return await discovery.GetAsync(from, to, cancellationToken, followedSet).ConfigureAwait(false);
+        return await discovery
+            .GetAsync(from, to, cancellationToken, followedSet, viewerTenantId: viewerTenantId)
+            .ConfigureAwait(false);
     }
 }

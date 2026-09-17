@@ -6567,19 +6567,28 @@ broken one (#4788).
     existing behaviour for a viewer with no tenant of their own (the ordinary Student case — no
     regression there, since the `TenantId` claim is null and the new gate is vacuously satisfied).
   - **Implemented as an optional `viewerTenantId` parameter on `DiscoveryFeedSource.GetAsync`**
-    (default `null`, so `FollowedStudiosFeedSource`/`FollowedActorsIntentFeedSource`/the Discover cell
-    and every other existing caller are byte-identical), threaded from `WorkspacePage.razor`'s
-    already-resolved `TenantId? tenantId` through `WorkspaceUpcomingSource`. Scope of THIS change is
-    the Workspace widget only, where the bug was reported and verified — whether «Мої студії»
-    (`FollowedStudiosFeedSource`) or the Discover cell itself need the same `viewerTenantId` wired
-    through for a host who also follows or browses into their own studio is an **open question**, not
-    decided here (unverified live; see Next Action).
+    (default `null`, so every existing caller was byte-identical at merge time), threaded from
+    `WorkspacePage.razor`'s already-resolved `TenantId? tenantId` through `WorkspaceUpcomingSource`.
+    Scope of that first change (#5769) was the Workspace widget only.
+  - **#5839 closed the open question below for `FollowedStudiosFeedSource`/`FollowedActorsIntentFeedSource`:**
+    both were code-confirmed (not merely suspected) to reach a host's own studio class with no
+    `viewerTenantId` — reachable via `DefaultActiveFeedStore`'s «Обране» cell (`FeedRole.Favorites`,
+    ungated by tenant) and the Student-facet «Актуальне» tracked legs. `viewerTenantId` is now threaded
+    from `GetGroupsAsync`'s `TenantId? tenantId` parameter through `FavoritesAsync`/`FollowedStudiosAsync`
+    and `ActualAsync`/`FollowedActorsIntentAsync` into both sources, same suppression as #5769.
+  - **The Discover-cell half of the open question turned out to be moot, not merely unverified:** the
+    `DiscoveryFeedSource` field injected into `DefaultActiveFeedStore` is never called from the Discover
+    cell — `FeedRole.Discover` routes through `PractitionerDiscoveryFeedSource` instead, whose
+    `PractitionerFeedItemDto` never overrides `IEventFeedItem.IsGuestInstructor` (defaults `false`), so
+    the Discover cell cannot render the guest marker at all today. No code change follows from this;
+    recorded here so a future reader doesn't re-open a question that was already answered by reading the
+    call graph.
 - Impacted Docs: `docs/ui/components/FlowFeedItem/spec.md` (*Guest instructor marker* section, added
   the viewer-relative gate), `docs/ui/component-canon.md` §6 (person-focus row law, one added clause),
   `docs/ui/pages/workspace/spec.md` → *Upcoming widget* (new *Guest marker* bullet, since this is
   where the gap was found and fixed).
 - Risks if Delayed: low — cosmetic/legibility confusion only, no data exposure or invariant
   violation; #5740 is P3/S3.
-- Next Action: owner may confirm or override this scope narrowing; separately, audit whether
-  `FollowedStudiosFeedSource` and the Discover cell need the same `viewerTenantId` wiring for a host
-  who follows or discipline-browses into their own studio (flagged, not filed as its own issue yet).
+- Next Action: owner may confirm or override this scope narrowing. The follow-up audit is closed:
+  `FollowedStudiosFeedSource`/`FollowedActorsIntentFeedSource` are fixed (#5839); the Discover cell was
+  found to be unreachable for this marker and needs no change.

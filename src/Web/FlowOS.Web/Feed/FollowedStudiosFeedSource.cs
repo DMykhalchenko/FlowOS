@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +30,12 @@ internal sealed class FollowedStudiosFeedSource
     public FollowedStudiosFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
-        PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken,
+        // #5839 / DEC-131 — a host who follows their own studio otherwise sees their own class tagged
+        // «· гість» in «Обране»; pass the viewer's currently-operated tenant through so
+        // DiscoveryFeedSource can suppress the guest-instructor marker for that row, same as
+        // WorkspaceUpcomingSource (#5769).
+        TenantId? viewerTenantId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var edges = scope.ServiceProvider.GetRequiredService<IEdgeRepository>();
@@ -39,6 +45,8 @@ internal sealed class FollowedStudiosFeedSource
         if (studios.Count == 0) return [];
 
         var followed = studios.Select(s => s.Value).ToHashSet();
-        return await discovery.GetAsync(from, to, cancellationToken, studioFilter: followed).ConfigureAwait(false);
+        return await discovery
+            .GetAsync(from, to, cancellationToken, studioFilter: followed, viewerTenantId: viewerTenantId)
+            .ConfigureAwait(false);
     }
 }
