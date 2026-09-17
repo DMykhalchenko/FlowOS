@@ -202,6 +202,39 @@ public sealed class ClientTests
             client.UpdateProfile("Olena", "Koval", "olena@example.com", null));
     }
 
+    // --- CanonicalizePhone (#5795) ---
+
+    [Fact]
+    public void CanonicalizePhone_SetsTheGivenValue()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", "+380501234567", gdprConsentGiven: true);
+
+        client.CanonicalizePhone("+380639559640");
+
+        Assert.Equal("+380639559640", client.Phone);
+    }
+
+    [Fact]
+    public void CanonicalizePhone_ErasedClient_IsNoOp()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", "+380501234567", gdprConsentGiven: true);
+        client.Erase(DateTimeOffset.UtcNow);
+
+        client.CanonicalizePhone("+380639559640");
+
+        Assert.Null(client.Phone);
+    }
+
+    [Fact]
+    public void CanonicalizePhone_ClientWithNoPhone_IsNoOp()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.CanonicalizePhone("+380639559640");
+
+        Assert.Null(client.Phone);
+    }
+
     // --- CreateLinked (DEC-032) ---
 
     [Fact]
