@@ -222,7 +222,7 @@ else
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     <span class="pub-fd-title">@slot.Title</span>
                                     @Price(slot)
-                                    <span class="@SeatsCssClass(slot.Available)">@SeatsLabel(slot.Available)</span>
+                                    <span class="@SeatsCssClass(slot.Available)">@SeatsLabel(slot.Available, slot.Capacity)</span>
                                 </a>
                             </li>
                         }
@@ -458,11 +458,16 @@ else
 
     // Capacity is a fact about the slot; who booked it is not, and never appears here
     // (spec → Public vs private).
-    private string SeatsLabel(int available) => available switch
+    // #5794 — this branch used to always render the free-count-only form ("залишилось місць: N"),
+    // even above the filling-up threshold, so the same class read "залишилось місць: 11" here and
+    // "11 / 12 місць" on StudioClassesPage.Capacity() for the identical fact. Threshold-branched to
+    // match that page's own capacity states exactly (same resource keys, same threshold constant).
+    private string SeatsLabel(int available, int capacity) => available switch
     {
         <= 0 => Localizer["StudioClasses.FullJoinWaitlist"],
-        1 => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
-        _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
+        1 when available <= FillingUpThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
+        _ when available <= FillingUpThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available),
+        _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsAvailable"], available, capacity)
     };
 
     // #5732 — the same warm "filling up" tone StudioClassesPage's .cls-spots--urgent and BookingPage's
