@@ -5,6 +5,7 @@
    Right column: time · occupancy (capacity) · booking state as a text label.
    Action: the WHOLE row opens the detail (Smith 2026-07-09) — hover/focus/press respond on the whole
    item, not just the chevron (a decorative affordance). Non-interactive (an article) with no handler. *@
+@using FlowOS.Web.Profile
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -118,7 +119,7 @@
             }
             else if (Item.CapacityTotal > 0)
             {
-                <span class="fc-cap-count">@Item.CapacityTotal @Localizer["Feed.Spots"]</span>
+                <span class="fc-cap-count">@ProfileMetaFormatter.Plural(Localizer, "Feed.Spots", Item.CapacityTotal)</span>
             }
         </div>
         @* #5598 — «У вас є запис» is a present-tense commitment; on a row whose class already ended it
@@ -300,7 +301,7 @@
         {
             _filledDots   = FilledDots(Item.CapacityBooked.Value, Item.CapacityTotal);
             _capRatio     = $"{Item.CapacityBooked.Value}/{Item.CapacityTotal}";
-            _capAriaLabel = $"{Item.CapacityBooked.Value} {Localizer["Feed.Of"]} {Item.CapacityTotal} {Localizer["Feed.Spots"]}";
+            _capAriaLabel = $"{Item.CapacityBooked.Value} {Localizer["Feed.Of"]} {ProfileMetaFormatter.Plural(Localizer, "Feed.Spots", Item.CapacityTotal)}";
         }
         else
         {

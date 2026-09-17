@@ -3958,7 +3958,13 @@
   <data name="ImportSchedule.CreateN" xml:space="preserve">
     <value>Створити {0}</value>
   </data>
-  <data name="ImportSchedule.Seats" xml:space="preserve">
+  <data name="ImportSchedule.Seats.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="ImportSchedule.Seats.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="ImportSchedule.Seats.Many" xml:space="preserve">
     <value>{0} місць</value>
   </data>
   <data name="ImportSchedule.Price" xml:space="preserve">

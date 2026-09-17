@@ -12,6 +12,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
@@ -639,7 +640,7 @@
             if (InstructorName(row.InstructorId) is { } instructorName) parts.Add(instructorName);
         }
 
-        parts.Add(Localizer["ImportSchedule.Seats", draft.Capacity]);
+        parts.Add(ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.Seats", draft.Capacity));
 
         if (draft.PriceKopecks is { } price)
             parts.Add(Localizer["ImportSchedule.Price", (price / 100m).ToString("0.##", CultureInfo.CurrentUICulture)]);
