@@ -92,7 +92,7 @@ Examples:
 
 - `CreateBookingCommand`
 - `CancelBookingCommand`
-- `MarkAttendanceCommand`
+- `SealActOccurrenceCommand`
 
 Events:
 
