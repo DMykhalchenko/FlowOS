@@ -29,9 +29,15 @@ internal sealed class UnclosedOccurrenceReminderService : PeriodicWorker
         _logger = logger;
     }
 
-    // Nothing is overdue in the first two hours of a process either way — mirrors
-    // OccurrenceTimeoutService's own reasoning for the same field.
-    protected override bool RunOnStart => false;
+    // #5807 — this used to be false on the same "nothing is overdue in the first hour" reasoning
+    // OccurrenceTimeoutService still states below, and that reasoning was wrong for a host that
+    // restarts more often than the 1h interval (staging does): every restart pushed this worker's
+    // first tick another hour out, so an occurrence already past its 24h grace stayed unescalated
+    // for hours. Running on start lets it catch up on any backlog immediately, and doing so is also
+    // what makes OccurrenceTimeoutService's own RunOnStart => false meaningful rather than accidental:
+    // OccurrenceTimeoutPolicy.EscalationHandoffBuffer only guarantees an escalation tick ran first if
+    // one is actually attempted at every host start, not merely once an hour has already elapsed.
+    protected override bool RunOnStart => true;
 
     protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
 

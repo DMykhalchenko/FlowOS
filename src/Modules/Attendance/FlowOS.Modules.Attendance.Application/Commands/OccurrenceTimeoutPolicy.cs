@@ -15,6 +15,11 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // so a window this wide cannot elapse without one) regardless of which worker's tick happens to fire
 // first in any given hour. DEC-059 itself is unchanged — the nominal grace stays 24h, this only bounds
 // how much later than that the system-initiated seal is allowed to land.
+//
+// #5807 — the "both workers tick hourly" half of that guarantee depends on UnclosedOccurrenceReminderService
+// actually getting a tick in on every host start (RunOnStart => true there), precisely because
+// OccurrenceTimeoutService's own RunOnStart => false means its first check after any restart still
+// waits this buffer out before acting.
 public static class OccurrenceTimeoutPolicy
 {
     public static readonly TimeSpan GraceWindow = TimeSpan.FromHours(24);
