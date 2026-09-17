@@ -19,11 +19,14 @@ namespace FlowOS.Web.Booking;
 /// membership id. A caller must not treat it as an error, and must not distinguish "holds none" from
 /// "holds one that is spent or lapsed": both mean the same thing at the point of booking.</para>
 ///
-/// <para>This is the piece whose absence WAS the defect. `CreateBookingCommand` and
-/// `MarkAttendanceCommand` have carried a membership id since they were written; no caller ever passed
-/// one, so <c>Membership.IsValidOn</c> was unreachable in production and <c>RemainingVisits</c> never
-/// moved (#3093). Not because resolving it was hard — every call site already held the client id — but
-/// because an optional parameter opts itself out in silence.</para>
+/// <para>This is the piece whose absence WAS the defect. `CreateBookingCommand` has carried a membership
+/// id since it was written; no caller ever passed one, so <c>Membership.IsValidOn</c> was unreachable in
+/// production and <c>RemainingVisits</c> never moved (#3093). Not because resolving it was hard — every
+/// call site already held the client id — but because an optional parameter opts itself out in silence.
+/// (The other historical carrier of this gap — the never-called attendance-marking command — was
+/// removed outright rather than fixed, #5767; the live visit-consumption path draws
+/// <c>Booking.MembershipId</c> at seal time via
+/// <see cref="FlowOS.Web.Adapters.SealedVisitConsumptionAdapter"/>.)</para>
 public sealed class UsableMembershipLookup
 {
     private readonly GetUsableMembershipQueryHandler _usable;

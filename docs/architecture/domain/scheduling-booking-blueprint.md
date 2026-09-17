@@ -257,7 +257,7 @@ Key behaviors:
 | `CancelScheduleSlotCommand` | Scheduling | Cancel a slot and notify affected bookings. |
 | `CreateBookingCommand` | Booking | Create a confirmed booking or waitlist entry. |
 | `CancelBookingCommand` | Booking | Cancel a confirmed booking. |
-| `MarkAttendanceCommand` | Attendance | Mark attendance for a booking. |
+| `SealActOccurrenceCommand` | Attendance | Seal a class occurrence and consume membership visits from its confirmed bookings (the attendance-marking command this table named until #5805 was removed unused in #5767 — see `act-and-presence-blueprint.md` §8). |
 | `CorrectAttendanceCommand` | Attendance | Correct a previously marked attendance record. |
 
 ---

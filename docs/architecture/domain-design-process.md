@@ -302,7 +302,7 @@ Examples:
 ```text
 CreateBookingCommand
 CancelBookingCommand
-MarkAttendanceCommand
+SealActOccurrenceCommand
 ActivateMembershipCommand
 CreateOrderCommand
 PayOrderCommand

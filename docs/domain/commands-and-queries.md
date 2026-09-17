@@ -188,7 +188,7 @@ Use this template when defining or refining any query:
 ## Attendance
 
 ### Commands
-- MarkAttendance
+- SealActOccurrence
 - RecordNoShow
 - RemoveAttendance
 
@@ -683,7 +683,7 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - CreateScheduleSlot
 - RequestBooking
 - ConfirmBooking
-- MarkAttendance
+- SealActOccurrence
 - RequestNotification
 
 ### Queries
@@ -774,14 +774,17 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Events Produced: `BookingConfirmed`
 - Error Codes: `booking.invalid_transition`, `booking.class_is_full`
 
-### MarkAttendance
+### SealActOccurrence
 - Owning Context: Attendance
-- Aggregate: AttendanceRecord
-- Purpose: mark class attendance outcome for booked client.
-- Preconditions: class session exists; booking is valid for attendance.
-- State Transition: `Attendance: Pending -> Present` (or no-show via alternate command)
-- Events Produced: `AttendanceMarked`, `VisitConsumed` (integration effect where applicable)
-- Error Codes: `attendance.already_marked`, `attendance.invalid_transition`
+- Aggregate: ActOccurrence
+- Purpose: Host-initiated seal of a class occurrence — freezes recorded attendance parts and
+  triggers membership visit consumption for each present, booked client (supersedes the
+  attendance-marking command removed unused in #5767; see
+  `docs/architecture/domain/act-and-presence-blueprint.md` §8).
+- Preconditions: occurrence exists; no part is still `Pending` (`act.cannot_seal_with_pending_parts`).
+- State Transition: `ActOccurrence: Open -> Sealed`
+- Events Produced: `OccurrenceSealed`, per-edge `TrustEdgeEligibilityRaised`, legacy `AttendanceMarked` (republished)
+- Error Codes: `act.cannot_seal_with_pending_parts`, `act.occurrence_not_found`
 
 ### RequestNotification
 - Owning Context: Notifications
