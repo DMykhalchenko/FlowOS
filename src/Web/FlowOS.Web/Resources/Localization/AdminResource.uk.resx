@@ -326,7 +326,7 @@
     <value>Активний</value>
   </data>
   <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
-    <value>Візити</value>
+    <value>Залишок візитів</value>
   </data>
   <data name="ClientCard.MembershipUnlimited" xml:space="preserve">
     <value>Безліміт</value>
