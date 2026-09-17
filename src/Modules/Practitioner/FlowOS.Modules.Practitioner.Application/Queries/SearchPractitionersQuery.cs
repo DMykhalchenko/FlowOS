@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
@@ -42,10 +43,12 @@ public sealed class SearchPractitionersHandler
                          query.PageOffset, query.PageSize, cancellationToken, query.ProfileIdAllowList)
             .ConfigureAwait(false);
 
+        // #5806 — this is the /practitioners directory row, an anonymous-visitor read: a row written
+        // before #5737's write-side guard existed still needs sanitizing at this boundary.
         return profiles
             .Select(p => new PractitionerSearchResultReadModel(
                 p.Id.Value,
-                p.DisplayName,
+                PublicDisplayName.Sanitize(p.DisplayName),
                 p.Slug.Value,
                 p.Disciplines
                     .Select(d => new DisciplineSearchItemDto(d.Name, d.Element.ToString()))

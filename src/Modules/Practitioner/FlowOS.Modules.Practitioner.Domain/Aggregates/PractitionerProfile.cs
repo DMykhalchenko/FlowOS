@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -117,13 +116,6 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new PractitionerDisplayNameSet(ActorId, Id, DisplayName, DateTimeOffset.UtcNow));
     }
 
-    // #5737 — DisplayName is PUBLIC (the /practitioners directory row and the /p/{slug} hero both
-    // render it verbatim to an anonymous visitor), so a value shaped like an email address must never
-    // reach here: it is contact data, not a name, and every door that resolves one from an account
-    // (a fallback to the account's own email, a person mistyping it into a "your name" field) is a
-    // leak of the same shape. Checked on the TRIMMED value, same as the length bound below.
-    private static readonly Regex EmailShapedPattern = new(@"^\S+@\S+\.\S+$", RegexOptions.Compiled);
-
     // #5217 — the aggregate is the only place every door passes through, so the column's bound is
     // enforced here rather than at each Web handler. Checked on the TRIMMED value, the one that gets
     // stored: a name that fits only because of its padding must not reach a varchar(200) insert, which
@@ -137,7 +129,13 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (normalized.Length > ProfileDisplayName.MaxLength)
             throw new InvalidOperationException("practitioner.display_name_too_long");
 
-        if (EmailShapedPattern.IsMatch(normalized))
+        // #5737 — DisplayName is PUBLIC (the /practitioners directory row and the /p/{slug} hero both
+        // render it verbatim to an anonymous visitor), so a value shaped like an email address must
+        // never reach here: it is contact data, not a name, and every door that resolves one from an
+        // account (a fallback to the account's own email, a person mistyping it into a "your name"
+        // field) is a leak of the same shape. This refuses NEW writes only — a row written before this
+        // guard existed needs a read-side repair instead (PublicDisplayName.Sanitize, #5806).
+        if (PublicDisplayName.LooksLikeEmail(normalized))
             throw new InvalidOperationException("practitioner.display_name_looks_like_email");
 
         return normalized;

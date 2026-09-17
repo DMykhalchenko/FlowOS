@@ -236,4 +236,42 @@ public sealed class NotificationsAdminClientTests
 
         Assert.Null(name);
     }
+
+    // #5806 — StudentProfile carried no write-side guard against an email-shaped DisplayName until this
+    // same change, so a demo-stand row like this one is exactly the shape the notifications cell leaked
+    // on reminder rows (stand.student@demo.flowos.ua) while a sibling surface showed only the local part.
+    [Fact]
+    public async Task ResolveActorNameAsync_StudentProfileDisplayNameLooksLikeEmail_ReturnsTheLocalPartOnly()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var studentProfile = new StudentProfileDto(
+            Guid.NewGuid(), actorId.Value, "stand.student@demo.flowos.ua", "Active", [], OnboardingSkipped: false,
+            Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+
+        var name = await NotificationsAdminClient.ResolveActorNameAsync(
+            actorId,
+            PractitionerClientReturning(null),
+            StudentClientReturning(studentProfile),
+            CancellationToken.None);
+
+        Assert.Equal("stand.student", name);
+    }
+
+    // A pre-#5737 practitioner row can carry the same shape.
+    [Fact]
+    public async Task ResolveActorNameAsync_PractitionerProfileDisplayNameLooksLikeEmail_ReturnsTheLocalPartOnly()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var practitionerProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), actorId.Value, "probe@example.com", "probe", "Active", [], [],
+            Location: null, Bio: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+
+        var name = await NotificationsAdminClient.ResolveActorNameAsync(
+            actorId,
+            PractitionerClientReturning(practitionerProfile),
+            StudentClientReturning(null),
+            CancellationToken.None);
+
+        Assert.Equal("probe", name);
+    }
 }

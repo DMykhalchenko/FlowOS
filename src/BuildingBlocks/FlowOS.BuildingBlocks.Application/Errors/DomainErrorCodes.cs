@@ -283,6 +283,10 @@ public static class DomainErrorCodes
     {
         public const string DisplayNameRequired = "student.display_name_required";
         public const string DisplayNameTooLong = "student.display_name_too_long";
+
+        // #5806 — mirrors Practitioner.DisplayNameLooksLikeEmail (#5737): this DisplayName is read by
+        // other actors (a host resolving a booking/reminder recipient's name).
+        public const string DisplayNameLooksLikeEmail = "student.display_name_looks_like_email";
         public const string ProfileNotFound = "student.profile_not_found";
 
         // #5318 — the cap on personal discipline selection (DisciplineSelectionLimit.Max, shared kernel).
