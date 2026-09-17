@@ -221,6 +221,15 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    parent), not the new wrapper, so the wrapper — the actual flex item — got no `flex:1` and the row
    fell back to content-based sizing (measured live at 132px/218px instead of ~175/175). `:has()` needs
    no new element, so the two-up DOM shape `FlowFieldRow` depends on is untouched.
+   **#5792 — leftover after #5741: the label ignored the row's own left padding.** `.lf-label` is
+   `position: absolute; left: 0`, and per the CSS spec an absolutely-positioned child's offset is
+   measured against its containing block's padding EDGE — i.e. `.lf`'s own border, before any
+   padding-left — so it never picked up the `padding-left: 16px` that `.flow-field-two ::deep
+   .lf:last-child` (FlowFieldRow.razor.css) applies to Ціна as the row's last field. `.lf-input`, a
+   normal-flow child, does respect that padding, so the label sat 16px left of the input's underline
+   and flush against the divider on Місткість's side (live-measured at 390px: label x=192, input
+   underline x=208). Fixed by adding `left: 16px` to the same page-local `::deep .flow-field-two:has(.cs-capacity)
+   .lf-label` rule #5741 already scoped to this row — no new selector, no shared component touched.
    resolves and passes a plain `int capacity`, only how it derives that number changed (per the issue's
    own `Cmd Scope` note: no new command expected).
 4. **"+ Add teacher" folds into the Викладач select itself, on desktop, via `FlowSelect`'s new

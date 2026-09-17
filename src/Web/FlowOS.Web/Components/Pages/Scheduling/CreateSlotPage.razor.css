@@ -176,7 +176,17 @@
    selectors (`:focus ~`, `:not(:placeholder-shown) ~`) are already 11px and MORE specific than this, so
    a filled or focused Ціна is unaffected — only the empty, unfocused "placeholder" reading shrinks to
    match Місткість's own 11px label. `:has(.cs-capacity)` scopes the shrink to this one row, so it
-   cannot leak onto any other FlowLineField/FlowFieldRow pairing on this or any other page. */
+   cannot leak onto any other FlowLineField/FlowFieldRow pairing on this or any other page.
+
+   #5792 — `.lf-label` (FlowLineField.razor.css) is `position: absolute; left: 0`. Per the CSS spec, an
+   absolutely-positioned child's offset is measured against its containing block's PADDING edge, which
+   sits at `.lf`'s own border, before any padding-left — so it never picks up the `padding-left: 16px`
+   that `.flow-field-two ::deep .lf:last-child` (FlowFieldRow.razor.css) applies to Ціна as the row's
+   last field. `.lf-input`, a normal-flow child, does respect that padding, so the label sits 16px left
+   of the input's underline and flush against the divider on Місткість's side — live-measured at 390px,
+   x=192 vs x=208. Hardcoded to match FlowFieldRow's own hardcoded 16px (same non-variable pattern as
+   that file); a future change to one must update the other. */
 ::deep .flow-field-two:has(.cs-capacity) .lf-label {
     font-size: var(--text-xs, 11px);
+    left: 16px;
 }
