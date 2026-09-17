@@ -54,6 +54,19 @@
     display: none;
 }
 
+/* #5844 follow-up (TS-001) — DateOnlyMode's trigger shows on EVERY width, not just ≥768px: it has no
+   native fallback to hide behind on touch any more (a native `type="date"` input's browser-locale
+   display bug is exactly what this mode exists to avoid). */
+.dtf-trigger--always {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--sumi);
+}
+
 /* Whole-field tap opens the picker (#2066). Native datetime-local only opens its picker from the small
    calendar-indicator glyph by default; stretch that indicator to cover the entire input (transparent)
    so a tap anywhere on the field — not just the glyph — opens the native picker. WebKit/Blink (mobile
@@ -196,6 +209,15 @@
 }
 .dtf-day:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .dtf-day--other { color: var(--sumi-3); }
+
+/* #3351/#5844 follow-up — the calendar grid's own Min floor (a day before it is not a choice, not
+   just a discouraged one). disabled="" already blocks the click; this only makes the state visible.
+   --sumi-3, matching .dtf-day--other's own muted tone above — --sumi-4 failed this file's own
+   ink-contrast guard (#3571: not a text-safe token). */
+.dtf-day:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
 .dtf-day--today { color: var(--take-ink); font-weight: 700; }           /* today = take number (§5) */
 .dtf-day--sel { background: var(--paper-2); color: var(--sumi); }   /* selected lifted by tone (§5) */
 .dtf-day--sel.dtf-day--today { color: var(--take-ink); }

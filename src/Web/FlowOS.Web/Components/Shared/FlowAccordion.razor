@@ -17,13 +17,12 @@
             aria-expanded="@(Expanded ? "true" : "false")"
             aria-controls="@_bodyId"
             @onclick="Toggle">
-        <span class="fac-label">
-            @Label
-            @if (Count is not null)
-            {
-                <span class="fac-count">· @Count</span>
-            }
-        </span>
+        @* HeaderText is computed in C#, not composed from @Label + a following @if block: Razor trims
+           the whitespace between a code expression and an adjacent @if/element even on one line, which
+           silently glued "Учасники" to "· 0" with no space between them (measured live, #5844, on
+           both the multi-line and single-line markup forms). A single interpolated string sidesteps
+           Razor's whitespace handling entirely. *@
+        <span class="fac-label">@HeaderText</span>
         <span class="fac-glyph" aria-hidden="true">@(Expanded ? "−" : "+")</span>
     </button>
 
@@ -47,6 +46,8 @@
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
 
     private readonly string _bodyId = $"fac-{Guid.NewGuid():N}";
+
+    private string HeaderText => Count is { } count ? $"{Label} · {count}" : Label;
 
     private Task Toggle() => ExpandedChanged.InvokeAsync(!Expanded);
 }

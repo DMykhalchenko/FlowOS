@@ -124,6 +124,24 @@
   <data name="Common.Change" xml:space="preserve">
     <value>Змінити</value>
   </data>
+  <data name="Common.None" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="Common.ShowAll" xml:space="preserve">
+    <value>Показати всі</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Common.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Common.Decrease" xml:space="preserve">
+    <value>Зменшити</value>
+  </data>
+  <data name="Common.Increase" xml:space="preserve">
+    <value>Збільшити</value>
+  </data>
   <data name="Common.Name" xml:space="preserve">
     <value>Ім'я</value>
   </data>

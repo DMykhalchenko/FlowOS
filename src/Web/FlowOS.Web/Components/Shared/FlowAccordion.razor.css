@@ -31,13 +31,6 @@
     color: var(--sumi-3);
 }
 
-/* Live "· N" count — same weight/tone as the label it sits beside (component-canon §4a Учасники
-   section already reads "Учасники · N" this way; this is that same count, now on a collapsed header
-   instead of an always-open section label). */
-.fac-count {
-    color: var(--sumi-3);
-}
-
 /* §4 "Group / collapse": expanded shows −, collapsed shows +, muted glyph — never a coloured tick. */
 .fac-glyph {
     font: 600 16px/1 var(--sans);

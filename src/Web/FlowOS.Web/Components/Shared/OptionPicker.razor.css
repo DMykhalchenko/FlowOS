@@ -1,0 +1,185 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* OptionPicker — TS-001. Every mode's control is width:100% — never `width: fit-content`, never a
+   fixed px value per call site — so a control's footprint never depends on which value is picked
+   (the "tap target resizes with its value" defect TS-001 was filed over). */
+
+.op-field {
+    width: 100%;
+}
+
+.op-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+/* ── Static — not a control, the §4a "label: value · Змінити" idiom (CreateSlotPage's own Місткість
+   override already reads this way). ── */
+.op-static {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 48px;
+    padding-top: 6px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.op-static-value {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.op-static-link {
+    font-size: 12px;
+}
+
+/* ── Inline chips (.opt-inline/.opt-chip/.opt-more) moved to app.css, GLOBAL and unscoped —
+   deliberately, not an oversight: TS-001's own field-migration table wants Тривалість (CreateSlotPage,
+   an ORDERED NUMERIC SCALE — TS-001 §3 N1 explicitly excludes it from routing through OptionPicker
+   itself) to use the SAME chip visual as this component's Inline mode. A component-scoped
+   `.razor.css` class is invisible outside the component that owns it (Blazor CSS isolation), so the
+   shared look has to live somewhere both can reach — exactly why `.flow-input`/`.flow-select` already
+   live in app.css rather than in FlowLineField's/FlowSelect's own scoped sheets. See app.css's own
+   "OptionPicker / TS-001" section. ── */
+
+/* ── Sheet trigger — line + chevron, exactly FlowSelect's own desktop trigger shape (component-canon
+   §2), never a chip: a >InlineLimit list is what the sheet+search exists for, not a wall of pills. ── */
+.op-sheet-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    color: var(--sumi);
+    font: 500 15px/1 var(--sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.op-sheet-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.op-sheet-value--empty {
+    color: var(--sumi-3);
+}
+
+.op-sheet-trigger ::deep svg { color: var(--sumi-3); }
+
+/* ── Sheet — a native <dialog> (dialog.js's showModal()/close()): the browser gives it a real focus
+   trap, Esc-to-close and a backdrop for free, none of which this component reimplements. Bottom
+   sheet on narrow, centred dialog on wide — one CSS breakpoint, never a C# IsMobile branch (§9). ── */
+.op-sheet {
+    padding: 0;
+    border: none;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    max-height: 70vh;
+    margin: auto auto 0;
+    background: var(--paper);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .2);
+}
+
+@media (min-width: 640px) {
+    .op-sheet {
+        margin: auto;
+        border-radius: 16px;
+        max-height: 60vh;
+    }
+}
+
+.op-sheet::backdrop {
+    background: rgba(0, 0, 0, .32);
+}
+
+.op-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.op-sheet-search {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    font-size: 16px;
+    color: var(--sumi);
+    /* type="search" draws its own OS chrome (a native cancel-× in WebKit/Blink) on top of this
+       line-only field otherwise — component-canon §2's "no box" rule reaches native chrome too
+       (architecture-level NativeControlChromeGuardTests, #3389). */
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.op-sheet-search::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.op-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.op-sheet-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: calc(70vh - 68px);
+}
+
+.op-sheet-opt button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--sumi-2);
+    font: 500 14px/1.3 var(--sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .op-sheet-opt button:hover { background: var(--take-lo); color: var(--sumi); }
+}
+
+.op-sheet-opt--sel button { color: var(--take-ink); font-weight: 600; }
+.op-sheet-opt--add button { color: var(--take-ink); }
+.op-sheet-opt button ::deep svg { color: var(--take-ink); flex: 0 0 auto; }
+
+.op-sheet-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: 0 0 auto;
+}

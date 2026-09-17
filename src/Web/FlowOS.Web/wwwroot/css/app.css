@@ -966,6 +966,100 @@ a {
     }
 }
 
+/* ── OptionPicker chips (TS-001, component-canon §0a) — GLOBAL, not OptionPicker.razor.css-scoped,
+   deliberately: an ORDERED NUMERIC SCALE (Тривалість, CreateSlotPage) needs this exact chip visual
+   without routing through OptionPicker itself (TS-001 §3 N1's own exclusion), and a component-scoped
+   class is invisible outside the component that declares it. Same reasoning as `.flow-select`/
+   `.flow-input` above living here rather than in FlowSelect's/FlowLineField's own scoped sheets.
+   This is a NAMED EXCEPTION to component-canon §0/§3's "no box / no fill" law (§0a) — a chip fills
+   and borders on selection, which nothing else in this system does. */
+.opt-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: calc(2 * 44px + 8px);
+    overflow: hidden;
+}
+
+.opt-inline[data-expanded="true"] {
+    max-height: none;
+    overflow: visible;
+}
+
+/* 2–3 options collapse to a segmented control (equal columns, no wrap) — CSS-only, no server
+   branch: `:has()` counts the DOM children the same way a human reading the markup would. */
+.opt-inline:not(:has(> :nth-child(4))) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 2px;
+    max-height: none;
+    background: var(--paper-2);
+    border-radius: 12px;
+}
+
+.opt-inline:not(:has(> :nth-child(4))) > .opt-chip {
+    border-radius: 10px;
+    border: none;
+    min-width: 0;
+}
+
+.opt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    color: var(--sumi-2);
+    font: 500 13px/1 var(--sans);
+    cursor: pointer;
+    transition: border-color .1s ease, background .1s ease, color .1s ease;
+}
+
+.opt-chip--sel {
+    border-color: var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.opt-chip:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}
+
+.opt-chip svg { color: var(--take-ink); }
+
+.opt-chip--add {
+    color: var(--take-ink);
+    border-style: dashed;
+}
+
+/* "Усі ▾" — hidden by default; the sibling `.opt-inline[data-overflow]` attribute (set by
+   opt-overflow.js, never by C#) reveals it when the clamp above is actually cutting rows. Absent
+   entirely — not disabled — when a set is short enough to need no expansion. */
+.opt-more {
+    display: none;
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--take-ink);
+    font: 600 12.5px/1 var(--sans);
+    cursor: pointer;
+}
+
+.opt-inline[data-overflow="true"] ~ .opt-more {
+    display: inline-flex;
+}
+
+.opt-inline[data-expanded="true"] ~ .opt-more {
+    display: none;
+}
+
 /* ── Checkbox ── */
 .flow-checkbox {
     display: inline-flex;

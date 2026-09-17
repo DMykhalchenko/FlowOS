@@ -1,0 +1,119 @@
+# OptionPicker\<TValue\> — spec
+
+| field | value |
+|---|---|
+| **Type** | `OptionPicker<TValue>` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor` (+ `.razor.css`), `PickerOption.cs`, `PickerMode.cs` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §0a (the named "no fills" exception this control is), §2 (fields & selection) |
+| **Vocabulary** | Editor-Form *(primitive)* |
+| **Mockup** | `mockup.html` |
+| **Status** | spec-done (TS-001, #5844 follow-up) |
+
+## What it is
+
+TS-001 (owner-ratified 2026-09-17): the choice-control primitive that replaces `FlowSelect` for new
+fields. One component; presentation is **derived from `Options.Count`**, never chosen per call site
+— the same field code renders differently as a studio's roster grows, rather than a page author
+guessing "select or chips" up front and guessing wrong as data changes.
+
+**The defect this replaces.** `FlowSelect`'s native mobile `<select>` (`.fs-native`) carries no
+`width` rule at all — a native `<select>` shrinks to its own content by default. On
+`/admin/schedule/new`'s block-redesigned layout (#5844 follow-up) four such selects stacked in one
+column drew **six different right edges on one screen**, and picking a longer option label visibly
+**resized the tap target mid-interaction** (`Йога-скульпт` widens the control; `Танці` narrows it
+back) — measured live, not theorised. `component-canon.md` §2's own `--select-w` token was written
+for the **desktop** custom trigger and never reached the native element touch actually renders.
+
+## Modes — the only branch in C#
+
+```csharp
+private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Count switch
+{
+    <= 1 => PickerMode.Static,
+    _ when Options.Count <= InlineLimit => PickerMode.Inline,
+    _ => PickerMode.Sheet,
+};
+```
+
+- **Static** (≤ 1 option) — not a control. Renders the existing §4a "label: value · Змінити" idiom
+  (`CreateSlotPage`'s own Місткість override already uses this shape). A **Змінити** press sets
+  `_promoted = true`, which forces at least `Inline` for the rest of this component instance's life
+  — there is nothing further to fetch; it renders the same (single) option as an interactive chip.
+- **Inline** (2–`InlineLimit`, default 12) — `.opt-chip` buttons, `role="radiogroup"`/`role="radio"`.
+  2–3 options collapse to an equal-width segmented control via `:has()` (CSS only — the DOM already
+  says how many children exist, no server-side count check duplicated into markup). 4+ wrap and
+  clamp to two rows (`max-height`) until `opt-overflow.js`'s `ResizeObserver` sets
+  `data-overflow="true"` on the container, which is the ONLY thing that reveals the sibling
+  **"Показати всі"** button (CSS `~` selector — no `.NET` round-trip for this). This is a genuinely
+  new fill on a control — see §0a for the scope of that exception.
+- **Sheet** (> `InlineLimit`) — a **line + chevron trigger** (unchanged §2 law, not a chip) opens a
+  native `<dialog>` (`dialog.js`'s `flowosDialog.show`/`close`, already used by
+  `TelegramSettingsBody`'s revoke-confirm) with a search input filtering `Options` client-side by
+  label and a `role="listbox"` list. `showModal()` gives the sheet a real focus trap, Esc-to-close,
+  and a backdrop **natively** — none of that is reimplemented here.
+
+**`Mode` can be forced** (skipping the count-based resolution) for a caller with a reason —
+e.g. always-Sheet for a roster the caller knows will grow past `InlineLimit` even when currently
+small. **Per-studio persisted mode (TS-001 §4.4, "freeze auto once resolved via a migration") is
+NOT implemented.** That needs a settings row and a schema migration a UI-layer component has no
+business owning on its own initiative; `Auto` recomputes from live `Options.Count` on every render,
+which is correct and sufficient for what this pass needed. Flagged here as a deliberate scope cut,
+not a silent gap.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Label` | `string?` | `null` | §4a field label above the control. |
+| `Options` | `IReadOnlyList<PickerOption<TValue>>` (required) | — | `PickerOption<TValue>(Value, Label, Color?, AvatarUrl?)`. Pre-sorted by the caller — this component does not reorder. |
+| `Value` / `ValueChanged` | `TValue?` | — | Two-way (`@bind-Value`). |
+| `Placeholder` | `string?` | `null` | Empty-state text (Static's own value, the Sheet trigger's unselected text, the Clearable chip's label). |
+| `Name` | `string?` | `null` | Wired through for test/automation selectors (not yet consumed internally — reserved for a future `EditContext` integration, unlike `FlowSelect`'s `InputBase<string?>` base, which `TValue` genericity does not allow without a per-`TValue` parser). |
+| `Required` | `bool` | `false` | Suppresses the Clearable chip. **Does not touch the label text** — every current caller's `Label` already carries its own required marker baked into the localized string (`"Discipline *"`, matching `FlowSelect`'s own convention, which never had a `Required` parameter at all); auto-appending a second `" *"` produced a live `"Дисципліна * *"` duplicate, caught in this pass's own screenshot verification. |
+| `Clearable` | `bool?` | `!Required` | Renders a leading "no selection" chip in Inline mode. |
+| `OnAddNew` | `EventCallback` | — | Trailing "+ {label}" row in both Inline and Sheet. **Static mode with a genuinely EMPTY roster (`Options.Count == 0`, distinct from exactly one option) renders this directly** instead of the "Змінити" promotion link — there is nothing for "Change" to reveal when the list is empty. |
+| `AddNewHref` | `string?` | `null` | Static-mode-only: when set, the empty-roster add action renders as a real `<a href>` (right-click/middle-click/no-JS all work) instead of a button whose only mechanism is the `OnAddNew` callback. Inline/Sheet's own add rows always stay buttons — a real link inside an interactive option list would be an unexpected navigation affordance next to plain option buttons. |
+| `AddNewLabel` | `string?` | localized "Додати" | Overrides the add-row's label. |
+| `InlineLimit` | `int` | `12` | The DOM-volume fuse, not a design threshold — the point past which a flat chip list stops being scannable and a search sheet is the better tool. |
+| `Mode` | `PickerMode` | `Auto` | Forces a mode, skipping the count-based resolution. |
+
+## States
+
+`Static` · `Inline` (chip `default`/`hover`/`:focus-visible`/selected) · `Sheet` (trigger states
+identical to `FlowSelect`'s desktop trigger; the dialog's own open/closed is native `<dialog>`
+state, not tracked in C#). Every interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows
+`min-height: 44px`, the sheet's close button `44×44`).
+
+## Accessibility
+
+- **Inline**: `role="radiogroup"` on the container, `aria-labelledby` pointing at the field's own
+  label id; each chip `role="radio"` + `aria-checked`; roving `tabindex` (the selected or, absent a
+  selection, the first chip is `0`, every other chip `-1`) with `ArrowLeft`/`ArrowUp` /
+  `ArrowRight`/`ArrowDown` moving AND committing the selection (a radiogroup's arrow-key semantics
+  select as they move, per the native `<input type=radio>` group behaviour this mirrors) — Tab
+  leaves the group entirely, landing on whatever follows in document order.
+- **Sheet**: the native `<dialog>` supplies `aria-modal` behaviour, a real focus trap, and focus
+  restoration to the trigger on close — for free, via `showModal()`/`close()`. This component adds
+  no JS of its own for any of that.
+- **Selection is never conveyed by colour alone** — a selected `.opt-chip` carries a border-colour
+  change AND a `FlowIcon Name="check"`, matching component-canon's own "status = colour + text/dot,
+  never colour alone" rule (§4) applied to a chip instead of a status row.
+- `prefers-reduced-motion` — `.opt-chip`'s border/background transition and the sheet's native
+  dialog entrance both respect it by inheriting the browser/OS-level reduced-motion behaviour already
+  in place for `<dialog>` and CSS `transition`; no bespoke override needed.
+
+## Discrepancies / backlog
+
+- **Frequency-based ordering (TS-001 §10 R5)** — not implemented. `Options` render in whatever order
+  the caller supplies; a caller wanting "most-used first, selected pinned" computes that itself.
+  Needs a usage counter per studio/field that does not exist yet — phase 2, per TS-001's own
+  admission, not silently assumed here.
+- **`Name` carries no `EditContext` validation wiring** — unlike `FlowSelect` (which extends
+  `InputBase<string?>`), `OptionPicker<TValue>`'s generic `TValue` cannot share one `InputBase<T>`
+  base across every consumer's concrete type without a per-instantiation parser. Every current call
+  site treats the field as required-by-convention (checked at submit, same pattern `CreateSlotPage`
+  already uses for Дисципліна/Простір/Викладач) rather than via `DataAnnotationsValidator`. Revisit
+  if a consumer genuinely needs inline `ValidationMessage` wiring.
+- **Migration is incremental, not a flag-day rewrite.** `FlowSelect` stays documented in
+  component-canon §2 until its last call site migrates; this spec and that one coexist deliberately
+  during the transition.
