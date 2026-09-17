@@ -393,6 +393,14 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > page today. Making Full observable here means moving this region onto the same windowed,
    > all-status read `/classes` uses — a separate task, not this one's bounded scope.
 
+   > **Seats wording (#5794) — this region used to render the free-count-only phrasing
+   > (`StudioClasses.SpotsLeftPlural`/`SpotLeftSingular`) unconditionally, so the same class read
+   > «залишилось місць: 11» here and «11 / 12 місць» on `/s/{Slug}/classes` for the identical fact.
+   > `SeatsLabel` now threshold-branches exactly like `classes/spec.md`'s own *Capacity / status
+   > states* table: `StudioClasses.SpotsAvailable` (`{free} / {capacity}`) above
+   > `FillingUpThreshold`, the free-count phrasing at or below it. See `page-canon.md` → *§6d. Seats
+   > / capacity wording* for the cross-surface ruling this correction follows.
+
    > **Price (#5030).** `AvailableSlotDto` now carries `PriceKopecks` (see *Discrepancies*
    > below), so every open row shows it beside the seat count — `PublicPriceDisplay.Format`
    > when priced, «Безкоштовно» when null or zero, never blank (same convention as
