@@ -52,6 +52,14 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
     private const string StudioName = "Демо-стенд · перевірка бронювання";
     public const string HostEmail = "stand.host@demo.flowos.ua";
     public const string StudentEmail = "stand.student@demo.flowos.ua";
+    // #5849 — a third identity, deliberately never a membership holder and never linked as the
+    // instructor. stand.student picked up an active membership through an earlier manual walkthrough
+    // (SKILL.md documents the drift) and stand.host IS the instructor for every seeded class, so
+    // neither can reach the real pay-online picker any more — every booking short-circuits to either
+    // "your membership covers this" or "you teach this class". This account exists only to book and
+    // pay, so the checkout half of this scenario stays reachable by a guaranteed identity rather than
+    // depending on someone's personal login.
+    public const string PayerEmail = "stand.payer@demo.flowos.ua";
     public const string DemoPassword = "Demo!Stand#2026";
 
     private const string Discipline = "Hatha";
@@ -83,6 +91,27 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         await TopUpScheduleAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpPaymentCredentialAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpTrialPolicyAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpPayerAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #5849 — unconditional, like the three top-ups above and for the same reason: ProvisionAsync's
+    // creation of `payer` is create-once and never reaches the staging tenant this scenario seeded
+    // before this identity existed. Checked by email rather than relying on IdentityResult's duplicate
+    // failure, so a re-run is a clean no-op rather than a caught-and-ignored exception.
+    private static async Task TopUpPayerAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var payer = await userManager.FindByEmailAsync(PayerEmail).ConfigureAwait(false);
+        if (payer is not null)
+            return;
+
+        payer = FlowOSUser.CreatePlatformUser(SeedPhones.For(PayerEmail), PayerEmail);
+        payer.EmailConfirmed = true;
+        ThrowIfFailed(await userManager.CreateAsync(payer, DemoPassword).ConfigureAwait(false), "stand payer");
+
+        await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, new PlatformActorId(payer.Id), PayerEmail), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // #5508 — unconditional, like the credential top-up above and for the same reason (#3881/#3906):
@@ -146,6 +175,9 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, new PlatformActorId(student.Id), StudentEmail), cancellationToken)
             .ConfigureAwait(false);
+
+        // #5849 — the payer identity is created by TopUpPayerAsync below, which SeedAsync always runs
+        // after this method returns (new tenant or existing one alike) — see its own comment for why.
 
         var hostActorId = new PlatformActorId(host.Id);
         await services.GetRequiredService<CreatePractitionerProfileHandler>()
