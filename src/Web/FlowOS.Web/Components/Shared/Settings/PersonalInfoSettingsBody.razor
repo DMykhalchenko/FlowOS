@@ -33,7 +33,13 @@
     @* MaxLength mirrors the register form (#5206): the column's bound, offered to the browser so the
        person cannot type a name the aggregate will refuse. The enforcement is in the aggregate (#5217);
        this only saves the round trip. *@
-    <FlowLineField Label="@Localizer["SecuritySettings.DisplayName"]"
+    @* #5793 — @key forces a fresh FlowLineField instance on a refused write: Blazor's parameter diffing
+       skips SetParametersAsync when an unchanged-looking Value ("Stored Name" before and after a
+       rejection) reaches an otherwise-identical component slot, so the box keeps showing the refused
+       input the internal <input> already has. Bumping the key on rejection makes it a different slot,
+       forcing a real re-render from _displayName rather than being silently skipped. *@
+    <FlowLineField @key="_displayNameRevision"
+                   Label="@Localizer["SecuritySettings.DisplayName"]"
                    Name="DisplayName" Type="text" Autocomplete="name" Required="true"
                    MaxLength="@ProfileDisplayName.MaxLength"
                    Value="@_displayName"
@@ -62,6 +68,9 @@
 @code {
     private Guid _userId;
     private string? _displayName;
+    // #5793 — bumped whenever a refused write must force the DisplayName field's box to visibly revert
+    // (see the @key comment above); read-only outside OnDisplayNameChangedAsync's own rejection paths.
+    private int _displayNameRevision;
     private string? _socialMediaLink;
     private string? _location;
     private bool _hasPractitionerProfile;
@@ -109,7 +118,6 @@
     private async Task OnDisplayNameChangedAsync(ChangeEventArgs e)
     {
         var value = e.Value?.ToString()?.Trim() ?? string.Empty;
-        _displayName = value;
         _message = null;
 
         if (string.IsNullOrWhiteSpace(value))
@@ -126,8 +134,11 @@
 
         if (rejection is not null)
         {
+            // Deliberately NOT assigning _displayName here — the write was refused, so the field must
+            // revert to the last-saved value on re-render rather than keep the refused input (#5793).
             _message = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
             _isError = true;
+            _displayNameRevision++;
             return;
         }
 
@@ -137,9 +148,11 @@
             // as no_profile, not a write failure.
             _message = Localizer["SecuritySettings.Status.NoProfile"].Value;
             _isError = true;
+            _displayNameRevision++;
             return;
         }
 
+        _displayName = value;
         _message = Localizer["SecuritySettings.Status.DisplayNameChanged"].Value;
         _isError = false;
     }
