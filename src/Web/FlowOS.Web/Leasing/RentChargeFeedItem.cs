@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Leasing;
 
@@ -33,7 +33,7 @@ public sealed record RentChargeFeedItem(RentChargeDto Charge, string? FaceRef = 
         ? RentChargeStateFormatter.PayerFallback()
         : Charge.PayerDisplayName;
 
-    string? IEventFeedItem.Location => Money.FromKopecks(Charge.AmountKopecks).ToDisplay();
+    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Charge.AmountKopecks);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
