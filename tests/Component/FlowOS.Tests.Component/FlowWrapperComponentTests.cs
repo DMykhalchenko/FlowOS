@@ -35,19 +35,21 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
         Assert.Contains("Studio", cut.Markup);
     }
 
+    // TS-001 (#5848) — FlowSelect retired; OptionPicker<TValue> is the choice-control primitive now.
+    // 2 options always resolves Auto mode to Inline, so the selection renders as a chip, not a native
+    // <select> value.
     [Fact]
-    public void Should_Render_Select_With_Flow_Class_And_Options()
+    public void Should_Render_OptionPicker_With_Op_Class_And_Options()
     {
         string? value = "Europe/Kyiv";
-        var cut = Render<FlowSelect>(parameters => parameters
+        var cut = Render<OptionPicker<string>>(parameters => parameters
             .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value)
             .Add(p => p.Name, "time-zone")
-            .Add(p => p.Options, new List<FlowSelectOption> { new("UTC", "UTC"), new("Europe/Kyiv", "Europe/Kyiv") }));
+            .Add(p => p.Options, new List<PickerOption<string>> { new("UTC", "UTC"), new("Europe/Kyiv", "Europe/Kyiv") }));
 
-        Assert.Contains("flow-select", cut.Markup);   // native <select> (touch) kept
+        Assert.Contains("op-inline", cut.Markup);
         Assert.Contains("Europe/Kyiv", cut.Markup);
-        Assert.Equal("Europe/Kyiv", cut.Find("select").GetAttribute("value"));
+        Assert.Equal("Europe/Kyiv", cut.Find(".opt-chip--sel").TextContent.Trim());
     }
 
     [Fact]

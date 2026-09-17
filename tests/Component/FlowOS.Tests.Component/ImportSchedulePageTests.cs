@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using AngleSharp.Dom;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
@@ -240,9 +241,11 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Parse(cut);
 
         // Seeded with the studio's first space, visibly, as the manual create form preselects it (#2825).
-        Assert.Equal(DefaultHallId.ToString(), cut.Find("select[name=import-default-hall]").GetAttribute("value"));
+        // 2 halls always resolves OptionPicker's Auto mode to Inline, so the selection is a chip, not a
+        // native select's value.
+        Assert.Equal("Sakura", DefaultHallField(cut).QuerySelector(".opt-chip--sel")!.TextContent.Trim());
 
-        cut.Find("select[name=import-default-hall]").Change(OtherHallId.ToString());
+        PickChip(DefaultHallField(cut), "Bamboo hall");
         Confirm(cut);
 
         // …and CHANGING it moves the rows. The first version assigned _halls[0] inside ToView instead, so
@@ -263,8 +266,8 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         var cut = RenderPage();
         Parse(cut);
 
-        cut.FindAll(".imp-row select")[0].Change(OtherHallId.ToString());          // row 1, by hand
-        cut.Find("select[name=import-default-hall]").Change(DefaultHallId.ToString());
+        PickChip(RowOpField(cut, 0, hall: true), "Bamboo hall");          // row 1, by hand
+        PickChip(DefaultHallField(cut), "Sakura");
 
         Confirm(cut);
 
@@ -297,13 +300,12 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         var cut = RenderPage();
         Parse(cut);
 
-        // The selects used to disappear the moment a row was filled, so a wrong batch default — or a fuzzy
-        // match that landed on the wrong room — could never be undone: re-picking the default is a no-op
-        // once no row is empty, and the row's own control was gone.
-        var rowSelects = cut.FindAll(".imp-row select");
-        Assert.Equal(2, rowSelects.Count);
+        // The pickers used to disappear the moment a row was filled, so a wrong batch default — or a
+        // fuzzy match that landed on the wrong room — could never be undone: re-picking the default is a
+        // no-op once no row is empty, and the row's own control was gone.
+        Assert.Equal(2, cut.FindAll(".imp-row")[0].QuerySelectorAll(".imp-picks .op-field").Count);
 
-        rowSelects[0].Change(OtherHallId.ToString());
+        PickChip(RowOpField(cut, 0, hall: true), "Bamboo hall");
         Confirm(cut);
 
         Assert.Equal(OtherHallId, Assert.Single(_schedule.Confirmed).Command.HallId!.Value.Value);
@@ -371,10 +373,30 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
             await dock.Current!.OnSave.InvokeAsync();
         }).GetAwaiter().GetResult();
 
-    // FlowSelect renders a native <select> for touch alongside its desktop listbox; driving that is the
-    // stable route in a component test (the listbox needs a click on a popup this suite has no layout for).
+    // 1 instructor ("Margo") always resolves OptionPicker's Auto mode to Static — a fact with a
+    // "Змінити"/Change promotion link, not a control — so picking one means promoting first.
     private static void ChooseDefaultInstructor(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find("select[name=import-default-instructor]").Change(InstructorId.ToString());
+    {
+        var opField = DefaultOpField(cut, "Default instructor");
+        opField.QuerySelector(".op-static-link")!.Click();
+        PickChip(DefaultOpField(cut, "Default instructor"), "Margo");
+    }
+
+    private static IElement DefaultOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label) =>
+        cut.FindAll(".op-label").First(l => l.TextContent.Contains(label)).ParentElement!;
+
+    // 2 halls always resolves Auto to Inline, so the field's chips are rendered up front — no promotion.
+    private static IElement DefaultHallField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        DefaultOpField(cut, "Default hall");
+
+    // Row-level pickers carry no Label (OptionPicker's Name is reserved, never rendered to the DOM — see
+    // its spec), so they are located positionally within their row's own .imp-picks: hall first,
+    // instructor second, exactly the markup order ImportSchedulePage.razor renders them in.
+    private static IElement RowOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int rowIndex, bool hall) =>
+        cut.FindAll(".imp-row")[rowIndex].QuerySelectorAll(".imp-picks .op-field")[hall ? 0 : 1];
+
+    private static void PickChip(IElement opField, string optionText) =>
+        opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(optionText)).Click();
 
     // The confirm key's LABEL is rendered by FlowDock, outside this page's render tree, so it is never in
     // cut.Markup. Read what the panel actually published to the dock — that is the thing under test.

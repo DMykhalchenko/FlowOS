@@ -288,7 +288,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client, tenant: TenantId.New());
 
-        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("1"));
+        PickChip(TrialOpField(cut), "On (free)");
         await ClickTrialSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
@@ -308,7 +308,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]) { TrialEnabled = true };
         var cut = RenderWith(client, tenant: TenantId.New());
 
-        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("0"));
+        PickChip(TrialOpField(cut), "Off");
         await ClickTrialSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.False(client.TrialEnabled));
@@ -329,7 +329,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client, tenant: TenantId.New());
 
-        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("2"));
+        PickChip(TrialOpField(cut), "On (discounted price)");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
         // The TRIAL group's Save, not the page's first (#5368 put the billing-email group above it).
@@ -405,8 +405,17 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
     private static AngleSharp.Dom.IElement TrialSaveButton(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find("#trial-class").Closest("section.ps-grp")!.QuerySelectorAll("button")
+        => TrialOpField(cut).Closest("section.ps-grp")!.QuerySelectorAll("button")
             .First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
+
+    // TS-001 (#5848) — 3 options always resolves OptionPicker's Auto mode to Inline, so the trial
+    // field renders `.opt-chip` buttons up front, never a native select.
+    private static AngleSharp.Dom.IElement TrialOpField(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".op-label").First(l => l.TextContent.Contains("Trial for newcomers")).ParentElement!;
+
+    private static void PickChip(AngleSharp.Dom.IElement opField, string optionText) =>
+        opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(optionText)).Click();
 
     // #5368 — the element holding ONE provider's controls, found by the provider its inputs are named for.
     // The online rails now share a group, so a provider is a `.ps-sub` inside it while the in-person
@@ -759,8 +768,10 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
 
-        Assert.Empty(cut.FindAll("#trial-class"));
-        Assert.Empty(cut.FindAll("#payment-timing"));
+        // OptionPicker's Name is reserved for future EditContext wiring and never reaches the DOM (its
+        // own spec), so the absence check is on each field's own label instead.
+        Assert.DoesNotContain("Trial for newcomers", cut.Markup);
+        Assert.DoesNotContain("Payment timing", cut.Markup);
     }
 
     // The control that keeps the test above honest: the same two controls DO render for a studio, so the
@@ -770,8 +781,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), tenant: TenantId.New());
 
-        Assert.Single(cut.FindAll("#trial-class"));
-        Assert.Single(cut.FindAll("#payment-timing"));
+        Assert.Single(cut.FindAll(".op-label"), l => l.TextContent.Contains("Trial for newcomers"));
+        Assert.Single(cut.FindAll(".op-label"), l => l.TextContent.Contains("Payment timing"));
     }
 
 }

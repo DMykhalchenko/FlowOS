@@ -116,7 +116,7 @@ public abstract class FlowOSTestContext : BunitContext
         // TS-001 — OptionPicker imports js/opt-overflow.js for its Inline mode's chip-overflow probe
         // (component-canon §0a). Same reasoning as flow-ring.js above: registered once here rather than
         // per test class, since OptionPicker is the choice-control primitive and renders across most of
-        // this suite once CreateSlotPage and its siblings migrate off FlowSelect.
+        // this suite (FlowSelect retired, #5848 migrated its last call site).
         var optOverflow = JSInterop.SetupModule($"./js/opt-overflow.js?v={FlowOS.Web.AssetVersion.Current}");
         optOverflow.SetupVoid("observe", _ => true).SetVoidResult();
         optOverflow.SetupVoid("unobserve", _ => true).SetVoidResult();

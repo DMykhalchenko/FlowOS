@@ -106,6 +106,13 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
             .Add(c => c.Practitioner, Row(profileId))
             .Add(c => c.StudioTenantId, Tenant));
 
+        // Exactly 1 unlinked instructor resolves OptionPicker's Auto mode to Static — a fact ("Is this
+        // someone already on your schedule?") with a "Change" promotion link, not a control — so the
+        // name itself surfaces only once promoted to Inline (TS-001, #5848).
+        var opField = cut.FindAll(".op-label")
+            .First(l => l.TextContent.Contains("Is this someone already on your schedule?")).ParentElement!;
+        opField.QuerySelector(".op-static-link")!.Click();
+
         Assert.Contains("Ірина Коваль", cut.Markup);
     }
 
@@ -120,7 +127,9 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
             .Add(c => c.Practitioner, Row(profileId))
             .Add(c => c.StudioTenantId, Tenant));
 
-        Assert.DoesNotContain("link-instructor", cut.Markup);
+        // OptionPicker's Name is reserved for future EditContext wiring and never reaches the DOM (its
+        // own spec), so the absence check is on the field's own label instead.
+        Assert.DoesNotContain("Is this someone already on your schedule?", cut.Markup);
     }
 
     [Fact]
@@ -138,8 +147,8 @@ public sealed class PractitionerDetailInviteInstructorPickerTests : FlowOSTestCo
             .Add(c => c.Practitioner, Row(profileId))
             .Add(c => c.StudioTenantId, Tenant));
 
-        var select = cut.FindComponent<FlowSelect>();
-        await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(instructorId.ToString()));
+        var picker = cut.FindComponent<OptionPicker<string>>();
+        await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(instructorId.ToString()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var inviteKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "add");

@@ -31,11 +31,13 @@
                            value="@captured.HeadingText"
                            @onchange="@(e => captured.HeadingText = e.Value?.ToString())" />
                     <div class="cbe-level">
-                        <FlowSelect Name="@($"cbe-level-{captured.Order}")"
-                                    Label="@Localizer["ContentBlockEditor.HeadingLevel"]"
-                                    Options="LevelOptions"
-                                    Disabled="@Disabled"
-                                    @bind-Value="captured.HeadingLevelText" />
+                        <OptionPicker TValue="string"
+                                      Name="@($"cbe-level-{captured.Order}")"
+                                      Label="@Localizer["ContentBlockEditor.HeadingLevel"]"
+                                      Options="LevelOptions"
+                                      Disabled="@Disabled"
+                                      Required="true"
+                                      @bind-Value="captured.HeadingLevelText" />
                     </div>
                 }
                 else if (captured.BlockType == "RichText")
@@ -135,11 +137,13 @@
 
     <div class="cbe-add-row">
         <div class="cbe-add-type">
-            <FlowSelect Name="cbe-add-type"
-                        Label="@Localizer["ContentBlockEditor.BlockType"]"
-                        Options="TypeOptions"
-                        Disabled="@Disabled"
-                        @bind-Value="_addType" />
+            <OptionPicker TValue="string"
+                          Name="cbe-add-type"
+                          Label="@Localizer["ContentBlockEditor.BlockType"]"
+                          Options="TypeOptions"
+                          Disabled="@Disabled"
+                          Required="true"
+                          @bind-Value="_addType" />
         </div>
         <FlowButton Text="@Localizer["ContentBlockEditor.AddBlock"].Value" Icon="add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
                     Disabled="@Disabled" Click="AddBlock" />
@@ -153,25 +157,25 @@
     private string? _addType = "RichText";
 
     // H1–H4 are structural labels, not localized copy — the same in every language. Written with the
-    // explicit FlowSelectOption type (not target-typed `new(...)`) so the dock-key literal-label guard
-    // (#2524) does not mistake a select-option value for a hardcoded dock-key label.
-    private static readonly IReadOnlyList<FlowSelectOption> LevelOptions =
+    // explicit PickerOption type (not target-typed `new(...)`) so the dock-key literal-label guard
+    // (#2524) does not mistake a picker-option value for a hardcoded dock-key label.
+    private static readonly IReadOnlyList<PickerOption<string>> LevelOptions =
     [
-        new FlowSelectOption("1", "H1"),
-        new FlowSelectOption("2", "H2"),
-        new FlowSelectOption("3", "H3"),
-        new FlowSelectOption("4", "H4"),
+        new PickerOption<string>("1", "H1"),
+        new PickerOption<string>("2", "H2"),
+        new PickerOption<string>("3", "H3"),
+        new PickerOption<string>("4", "H4"),
     ];
 
     // Block-type options carry the humanized, localized labels (never the raw enum name — #2023).
-    private IReadOnlyList<FlowSelectOption> TypeOptions =>
+    private IReadOnlyList<PickerOption<string>> TypeOptions =>
     [
-        new FlowSelectOption("Heading", TypeLabel("Heading")),
-        new FlowSelectOption("RichText", TypeLabel("RichText")),
-        new FlowSelectOption("Cta", TypeLabel("Cta")),
-        new FlowSelectOption("Embed", TypeLabel("Embed")),
-        new FlowSelectOption("Image", TypeLabel("Image")),
-        new FlowSelectOption("Gallery", TypeLabel("Gallery")),
+        new PickerOption<string>("Heading", TypeLabel("Heading")),
+        new PickerOption<string>("RichText", TypeLabel("RichText")),
+        new PickerOption<string>("Cta", TypeLabel("Cta")),
+        new PickerOption<string>("Embed", TypeLabel("Embed")),
+        new PickerOption<string>("Image", TypeLabel("Image")),
+        new PickerOption<string>("Gallery", TypeLabel("Gallery")),
     ];
 
     private void AddBlock()

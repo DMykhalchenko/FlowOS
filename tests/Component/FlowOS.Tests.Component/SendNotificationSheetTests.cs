@@ -153,8 +153,15 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
             .Add(p => p.TenantId, Tenant)
             .Add(p => p.PresetClient, presetClient));
 
+    // OptionPicker's Name is reserved for future EditContext wiring and never reaches the DOM (its own
+    // spec) — the component itself is what carries it, so the two pickers on this page (channel,
+    // template) are distinguished by their live Name parameter rather than a rendered attribute.
     private static void SelectTemplate(IRenderedComponent<SendNotificationSheet> cut, string templateKey)
-        => cut.Find("select[name=feed-notification-template]").Change(templateKey);
+    {
+        var picker = cut.FindComponents<OptionPicker<string>>()
+            .First(c => c.Instance.Name == "feed-notification-template");
+        cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(templateKey));
+    }
 
     // Drive the real picker rather than poking the component's field: search, then Select the row.
     private static void SelectClient(IRenderedComponent<SendNotificationSheet> cut)
