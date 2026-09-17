@@ -252,6 +252,12 @@
     //     deep link instead of the header click that surfaced #2752: opening one while Host is active
     //     silently reconciled onto Teacher, which is how #5596's Host-branch eyebrow on VenuesPage went
     //     unobserved — the deep link to /practitioner/venues never arrived as Host to render it (#5743).
+    //   - /me/workspace — the role-aware app-launcher grid every facet's dock now opens on
+    //     (docs/ui/pages/workspace/spec.md, #5335), same category as /me/settings/feed/event/notifications
+    //     above. It had no exclusion arm and fell into the generic `me/` → Student rule below, so
+    //     BuildFacetsAsync's restore of a persisted Teacher/Host preference was immediately undone by
+    //     this same OnInitializedAsync call on any circuit whose first/only page is /me/workspace — a
+    //     fresh load (hard reload, bookmark, deep link), not in-app navigation (#5818).
     //   - /calendar, /account/* — every facet's shared home / non-facet-owned account pages.
     // A facet's OWN space under its prefix (/practitioner/* other than the shared routes named above,
     // /admin/*, and the student-owned /me/* pages like /me/bookings) still reconciles — arriving there
@@ -271,6 +277,12 @@
         // without this line it fell into the generic `me/` → Student rule below and silently demoted a
         // Host (or Teacher) who tapped the bell (#2771). Same shared-surface category as settings/feed/event.
         _ when path.StartsWith("me/notifications", StringComparison.OrdinalIgnoreCase) => null,
+        // #5818 — the dock's app-launcher grid, reached from every facet's own dock (docs/ui/pages/
+        // workspace/spec.md, #5335). Without this arm a fresh circuit landing directly on /me/workspace
+        // fell into the generic `me/` → Student rule below and undid BuildFacetsAsync's just-restored
+        // Teacher/Host preference on the very same OnInitializedAsync call. Same shared-surface category
+        // as settings/feed/event/notifications above.
+        _ when path.StartsWith("me/workspace", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/profile", StringComparison.OrdinalIgnoreCase) => null,
         // #5743 — the folder's other PractitionerOrHost (shared) pages: VenuesPage/CreateHallPage,
         // CollaborationsPage/InviteCollaborationPage, InstructorsPage/CreateStudioInstructorPage,
