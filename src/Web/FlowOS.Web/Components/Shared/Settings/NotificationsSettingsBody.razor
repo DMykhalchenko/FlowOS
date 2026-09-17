@@ -319,10 +319,22 @@ else
     private bool _messengerBusy;
 
     // #5603 — a resolved tenant with no CRM client relationship of the reader's own: a teacher/host reading
-    // about THEIR events, not a studio's clients. Drives the Telegram copy's connected/connectable framing
-    // and whether the Messenger row (which has no host-addressed delivery path at all) renders.
+    // about THEIR events, not a studio's clients. Drives whether the Messenger row (which has no
+    // host-addressed delivery path at all) renders — see _isPractitioner below for the Telegram copy's own
+    // framing question, which #5810 split off from this flag.
     private bool _isStaffTenant;
     private bool _showMessengerRow;
+
+    // #5810 — whether this reader is ALSO a practitioner (holds Teacher or Host facet membership),
+    // regardless of whether they happen to be a CRM client of the resolved tenant too. _isStaffTenant
+    // answers a narrower question ("no CRM client relationship at all") that a dual-hat person — a
+    // teacher/host who is also someone's CRM client — always fails, so the Telegram row kept the
+    // client-framed copy for them even on /practitioner/settings (the "dual-hat person" the #5603 spec
+    // named as deliberately unsolved). Facet MEMBERSHIP is the same signal collaboration.invited already
+    // gates on below, for the identical #2762 reason: the effect (a delivered notification about this
+    // reader's own events) is theirs regardless of which studio resolved the tenant or which hat is
+    // currently active.
+    private bool _isPractitioner;
 
     // #2861 — the person's quiet-hours window. Starts as the disabled default; the browser's timezone is
     // captured after first render (OnAfterRenderAsync) so a first save records the real zone.
@@ -367,13 +379,13 @@ else
             : Shared["Notifications.Telegram.NoStudio"].Value)
         : _telegram switch
         {
-            { IsConnected: true } => Shared[_isStaffTenant
+            { IsConnected: true } => Shared[_isPractitioner
                 ? "Notifications.Telegram.ConnectedStaff"
                 : "Notifications.Telegram.Connected"].Value,
             { DeepLink: not null } => Shared[_platformTelegramConnected
-                ? (_isStaffTenant ? "Notifications.Telegram.NotConnectedStaffPlatformVerified" : "Notifications.Telegram.NotConnectedPlatformVerified")
-                : (_isStaffTenant ? "Notifications.Telegram.NotConnectedStaff" : "Notifications.Telegram.NotConnected")].Value,
-            _ when _isStaffTenant => Shared[_platformTelegramConnected
+                ? (_isPractitioner ? "Notifications.Telegram.NotConnectedStaffPlatformVerified" : "Notifications.Telegram.NotConnectedPlatformVerified")
+                : (_isPractitioner ? "Notifications.Telegram.NotConnectedStaff" : "Notifications.Telegram.NotConnected")].Value,
+            _ when _isPractitioner => Shared[_platformTelegramConnected
                 ? "Notifications.Telegram.UnavailableStaffPlatformVerified"
                 : "Notifications.Telegram.UnavailableStaff"].Value,
             _ => _platformTelegramConnected
@@ -524,6 +536,14 @@ else
         // row for them would be a different, unrelated regression, not what this fix is about.
         _isStaffTenant = _tenantId != Guid.Empty && studios.Count == 0;
         _showMessengerRow = !_isStaffTenant;
+
+        // #5810 — see the field comment: a dual-hat person (CRM client AND Teacher/Host) must not fall
+        // through to the client-framed Telegram copy just because studios.Count > 0. Membership, not the
+        // active facet (#2762) — the same rule collaboration.invited applies below, for the same reason:
+        // the reader is a practitioner whichever hat they are currently wearing.
+        _isPractitioner = _isStaffTenant
+            || await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher)
+            || await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
 
         // #5319/#5825 — Telegram also has a PLATFORM-owned binding (DEC-101/ADR-0005) that this person may
         // already carry from the phone-door sign-in flow (DEC-122), independent of any studio. Asked

@@ -326,10 +326,35 @@ decision they can reverse; an absent binding means there was never anywhere to w
   connection), so that audience has nothing this row could ever offer them; showing it would only ever
   resolve to "unavailable," which is a state to not render rather than a state to explain.
 
-  **Deliberately not solved here: the dual-hat person** — a teacher/host who is *also* someone's CRM client
-  elsewhere. `_isStaffTenant` is computed from the single resolved tenant this component already carries
-  (see the "one studio for now" limitation above), so such a person sees whichever framing that one tenant
-  resolves to. Filed as a follow-up, not decided inside #5603.
+  **The dual-hat person, decided (#5810).** #5603 left this deliberately unsolved: a teacher/host who is
+  *also* someone's CRM client fell through `_isStaffTenant`'s exclusion (`studios.Count == 0`) straight into
+  the client-framed copy, on **every** surface that renders this body, including `/practitioner/settings` —
+  verified live on staging 2026-09-17 against `stand.host` (a demo host who is also a CRM client of their
+  own demo studio): the Telegram row read "«Підключити» відкриває власного Telegram-бота студії…", the
+  client-framed `NotConnected` sentence, on the one settings page that is unambiguously about their own
+  practice. The framing question ("your own events" vs "the studio's clients") is answered by **facet
+  MEMBERSHIP** — does this reader hold Teacher or Host at all — not by whether they *also* happen to hold no
+  CRM client relationship. A new `_isPractitioner` flag (`_isStaffTenant ||
+  FacetRoles.HoldsAsync(Teacher) || FacetRoles.HoldsAsync(Host)`) now drives the Telegram row's
+  connected/connectable/unavailable copy in place of `_isStaffTenant`, for the same #2762 reason
+  `collaboration.invited` below gates on membership rather than the active facet: the effect is the reader's
+  own regardless of which studio resolved the tenant or which hat is currently worn.
+
+  **`_isStaffTenant` itself is unchanged** and keeps its narrower meaning (a bare staff tenant claim with
+  *zero* CRM client relationships) for the one thing that still needs exactly that distinction: the
+  Messenger row's visibility. A dual-hat person **is** a CRM client, so Messenger — inherently a studio
+  Page/IG connection with no host-addressed delivery path — still has something real to offer them, and
+  must keep rendering; only a *pure*-staff person (no client relationship at all) sees no row. Widening
+  Messenger's gate to `_isPractitioner` would have wrongly hidden the row for exactly the population this
+  fix is about.
+
+  **Not solved, still deliberately:** the *cross-tenant* dual-hat person — staff at Studio A, a CRM client
+  only of Studio B. `_isPractitioner` answers "is this reader a practitioner anywhere," which is honest
+  about *who* the copy addresses but says nothing about *which* tenant's binding they are being asked to
+  create — this body still resolves exactly one tenant (the "one studio for now" limitation above), so
+  connecting via a Studio-B-resolved row only ever delivers Studio B's client-addressed notifications,
+  never Studio A's host-addressed ones, however the copy is framed. Closing that gap needs the
+  multi-studio work the note above already tracks, not a copy change.
 - **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
 - **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
 - **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).
