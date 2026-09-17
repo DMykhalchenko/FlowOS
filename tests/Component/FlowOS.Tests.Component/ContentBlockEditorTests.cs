@@ -86,18 +86,20 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
         Assert.DoesNotContain("ContentBlockEditor.", cut.Markup);
         Assert.Equal("Button label", cut.Find("input[name^='block-cta-label']").GetAttribute("placeholder"));
         Assert.Equal("Media ref (e.g. p.abc.def)", cut.Find("input[name^='block-img-ref']").GetAttribute("placeholder"));
-        // #2831 — the block-type picker is now a FlowSelect (§2), whose visible label IS its accessible
-        // name (FlowSelect has no aria-label passthrough), replacing the old raw <select>'s sr-only label.
-        Assert.Equal("Block type", cut.Find(".cbe-add-type .fs-label").TextContent.Trim());
+        // TS-001 (#5848) — the block-type picker is now an OptionPicker, whose visible label IS its
+        // accessible name (no aria-label passthrough), matching FlowSelect's own prior convention.
+        Assert.Equal("Block type", cut.Find(".cbe-add-type .op-label").TextContent.Trim());
 
-        // The add-row type options use the humanized, localized block-type labels (#2023).
-        Assert.Contains("Call to action", cut.Find("#cbe-add-type").TextContent);
+        // The add-row type options use the humanized, localized block-type labels (#2023). 6 options
+        // resolves OptionPicker's Auto mode to Inline, so they render as chips up front.
+        Assert.Contains("Call to action", cut.Find(".cbe-add-type").TextContent);
     }
 
     [Fact]
-    // #2831 — the heading-level picker is a FlowSelect (§2) bound to the int level through the
-    // HeadingLevelText string proxy; H1–H4 are structural labels, not localized copy.
-    public void ContentBlockEditor_HeadingLevel_UsesFlowSelect()
+    // TS-001 (#5848) — the heading-level picker is an OptionPicker bound to the int level through the
+    // HeadingLevelText string proxy; H1–H4 are structural labels, not localized copy. 4 options resolves
+    // Auto to Inline.
+    public void ContentBlockEditor_HeadingLevel_UsesOptionPicker()
     {
         var blocks = new List<ContentBlockEditorItem>
         {
@@ -106,12 +108,9 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
 
         var cut = Render<ContentBlockEditor>(p => p.Add(x => x.Blocks, blocks));
 
-        var levelSelect = cut.Find("#cbe-level-1");
-        Assert.Contains("flow-select", levelSelect.GetAttribute("class"));
-        Assert.Equal("Heading level", cut.Find(".cbe-level .fs-label").TextContent.Trim());
-        // The proxy round-trips the int level onto the string-bound select — H3 is the selected option.
-        Assert.Equal("3", cut.Find("#cbe-level-1 option[selected]").GetAttribute("value"));
-        Assert.Contains("H3", levelSelect.TextContent);
+        Assert.Equal("Heading level", cut.Find(".cbe-level .op-label").TextContent.Trim());
+        // The proxy round-trips the int level onto the string-bound picker — H3 is the selected chip.
+        Assert.Equal("H3", cut.Find(".cbe-level .opt-chip--sel").TextContent.Trim());
     }
 
     [Fact]

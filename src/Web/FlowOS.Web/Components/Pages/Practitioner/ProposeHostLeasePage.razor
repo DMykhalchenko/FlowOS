@@ -53,31 +53,34 @@
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
 
-                @* Component-canon §2 "Select width & row grouping" (#4795): FlowSelect renders one root
-                   (.fs-field), so several selects group in a plain .select-row flex container. *@
-                <div class="select-row">
-                    <FlowSelect Label="@Localizer["ProposeHostLease.Grantee"]"
-                                Placeholder="@GranteePlaceholder"
-                                Name="lease-grantee"
-                                Disabled="@(_loading || _candidates.Count == 0)"
-                                Value="@_model.GranteeActorId"
-                                ValueChanged="@((string? v) => _model.GranteeActorId = v)"
-                                ValueExpression="@(() => _model.GranteeActorId)"
-                                Options="@GranteeOptions" />
+                @* TS-001 (#5848 follow-up) — FlowSelect retired for OptionPicker<TValue>; .select-row
+                   becomes .op-row (every control below is width:100%, so the row no longer needs a
+                   fixed-width flex-wrap to keep two selects aligned). *@
+                <div class="op-row">
+                    <OptionPicker TValue="string"
+                                  Label="@Localizer["ProposeHostLease.Grantee"]"
+                                  Placeholder="@GranteePlaceholder"
+                                  Name="lease-grantee"
+                                  Disabled="@(_loading || _candidates.Count == 0)"
+                                  Required="true"
+                                  Options="@GranteeOptions"
+                                  @bind-Value="_model.GranteeActorId" />
 
-                    @* «вся студія» is this field's PLACEHOLDER, not one of its Options: FlowSelect renders the
-                       empty-valued row itself, and an unset value submits HallId: null — the domain's own
-                       "every hall the studio holds" (HostLease.AuthorisesAt), so the empty choice is the model
-                       rather than a UI convenience. A venue that has defined no hall yet can still lease,
-                       because the placeholder is rendered whether or not Options is empty. *@
-                    <FlowSelect Label="@Localizer["ProposeHostLease.Hall"]"
-                                Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
-                                Name="lease-hall"
-                                Disabled="@_loading"
-                                Value="@_model.HallId"
-                                ValueChanged="@((string? v) => _model.HallId = v)"
-                                ValueExpression="@(() => _model.HallId)"
-                                Options="@HallOptions" />
+                    @* «вся студія» is this field's PLACEHOLDER, not one of its Options: an unset value
+                       submits HallId: null — the domain's own "every hall the studio holds"
+                       (HostLease.AuthorisesAt), so the empty choice is the model rather than a UI
+                       convenience. Not Required, so OptionPicker's own Clearable default (!Required)
+                       renders that placeholder as the leading "no selection" chip/Sheet-empty-value
+                       itself — no separate fake option needed, matching FlowSelect's old contract. A
+                       venue that has defined no hall yet can still lease: an empty Options list still
+                       resolves Static and still shows the placeholder text. *@
+                    <OptionPicker TValue="string"
+                                  Label="@Localizer["ProposeHostLease.Hall"]"
+                                  Placeholder="@Localizer["ProposeHostLease.WholeVenue"]"
+                                  Name="lease-hall"
+                                  Disabled="@_loading"
+                                  Options="@HallOptions"
+                                  @bind-Value="_model.HallId" />
                 </div>
                 @* FlowSelect does not render its own field messages the way FlowLineField does, so an
                    unanswered required select would fail validation with nothing on screen — the dock key
@@ -140,16 +143,17 @@
         ? Localizer["ProposeHostLease.Loading"].Value
         : Localizer["ProposeHostLease.GranteePlaceholder"].Value;
 
-    private IReadOnlyList<FlowSelectOption> GranteeOptions =>
-        [.. _candidates.Select(c => new FlowSelectOption(c.ActorId.ToString(), c.DisplayName))];
+    private IReadOnlyList<PickerOption<string>> GranteeOptions =>
+        [.. _candidates.Select(c => new PickerOption<string>(c.ActorId.ToString(), c.DisplayName))];
 
-    // Real halls only. «вся студія» is the field's PLACEHOLDER and FlowSelect renders it itself — passing
-    // it here as well put it in the native select twice, and in the desktop listbox as a selectable row
-    // that renders checkmarked while nothing is chosen (#4679; the contract is stated in FlowSelect.razor).
-    // The default reading of the field is still the domain's own null: that is what an unset Value means.
-    private IReadOnlyList<FlowSelectOption> HallOptions =>
+    // Real halls only. «вся студія» is the field's PLACEHOLDER and OptionPicker's own Clearable chip
+    // renders it — passing it here as well would put it in the option list twice, and as a selectable
+    // row that renders checkmarked while nothing is chosen (#4679; the contract predates OptionPicker,
+    // originally stated in FlowSelect.razor). The default reading of the field is still the domain's
+    // own null: that is what an unset Value means.
+    private IReadOnlyList<PickerOption<string>> HallOptions =>
     [
-        .. _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)),
+        .. _halls.Select(h => new PickerOption<string>(h.Id.ToString(), h.Name)),
     ];
 
     protected override void OnInitialized() => _editContext = new EditContext(_model);

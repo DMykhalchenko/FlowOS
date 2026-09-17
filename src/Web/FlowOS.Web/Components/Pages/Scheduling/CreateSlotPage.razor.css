@@ -1,27 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-/* TS-001 (#5844 follow-up) — replaces .select-row for a pair of OptionPickers (Тип/Дисципліна,
-   Викладач/Простір): an even 50/50 split instead of .select-row's fixed-width flex-wrap, since every
-   OptionPicker is already width:100% of its own column (component-canon §0a) rather than sizing to
-   --select-w or to its own content. Mobile-first: stacks below 640px, matching every other two-up row
-   on this page. */
-.op-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4, 16px);
-}
-
-@media (min-width: 640px) {
-    .op-row {
-        flex-direction: row;
-    }
-
-    .op-row > * {
-        flex: 1 1 0;
-        min-width: 0;
-    }
-}
-
 /* #2534 — the space-mismatch note (page-canon §6c C). It INFORMS: a quiet line beside the field, tone of
    a remark rather than an error. It must not look like a validation failure, because it is not one —
    the save goes through. */

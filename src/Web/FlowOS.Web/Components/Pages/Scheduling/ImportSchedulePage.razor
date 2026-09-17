@@ -99,24 +99,24 @@
         {
             @if (_step == ImportStep.Review)
             {
-                @* Component-canon §2 "Select width & row grouping" (#4795): FlowSelect renders one root
-                   (.fs-field), so several selects group in a plain .select-row flex container — no
-                   per-select wrapper div needed. *@
-                <div class="select-row">
-                    <FlowSelect Label="@Localizer["ImportSchedule.DefaultHall"]"
-                                Options="@_hallOptions"
-                                Placeholder="@Localizer["ImportSchedule.Choose"]"
-                                Name="import-default-hall"
-                                Value="@_defaultHallId"
-                                ValueChanged="ApplyDefaultHall"
-                                ValueExpression="@(() => _defaultHallId)" />
-                    <FlowSelect Label="@Localizer["ImportSchedule.DefaultInstructor"]"
-                                Options="@_instructorOptions"
-                                Placeholder="@Localizer["ImportSchedule.Choose"]"
-                                Name="import-default-instructor"
-                                Value="@_defaultInstructorId"
-                                ValueChanged="ApplyDefaultInstructor"
-                                ValueExpression="@(() => _defaultInstructorId)" />
+                @* TS-001 (#5848 follow-up) — FlowSelect retired for OptionPicker<TValue>; .select-row
+                   becomes .op-row (every control below is width:100%, so no fixed-width flex-wrap is
+                   needed to keep the two fields' right edges aligned). *@
+                <div class="op-row">
+                    <OptionPicker TValue="string"
+                                  Label="@Localizer["ImportSchedule.DefaultHall"]"
+                                  Options="@_hallOptions"
+                                  Placeholder="@Localizer["ImportSchedule.Choose"]"
+                                  Name="import-default-hall"
+                                  Value="@_defaultHallId"
+                                  ValueChanged="ApplyDefaultHall" />
+                    <OptionPicker TValue="string"
+                                  Label="@Localizer["ImportSchedule.DefaultInstructor"]"
+                                  Options="@_instructorOptions"
+                                  Placeholder="@Localizer["ImportSchedule.Choose"]"
+                                  Name="import-default-instructor"
+                                  Value="@_defaultInstructorId"
+                                  ValueChanged="ApplyDefaultInstructor" />
                 </div>
 
                 @* Back to the pasted text. It is a body link, not a dock key: §4a's dock is
@@ -195,21 +195,21 @@
                                 <span class="@(row.InstructorId is null ? "imp-warn" : "imp-detail")">@Localizer["ImportSchedule.InstructorNotFound", unmatchedInstructor]</span>
                             }
 
-                            @* Both selects render on EVERY parsed row, filled or not. Hiding a select once
-                               its row was filled meant a wrong pick — a mis-chosen batch default, a fuzzy
-                               match that landed on the wrong room — could never be corrected: re-picking the
+                            @* Both pickers render on EVERY parsed row, filled or not. Hiding one once its
+                               row was filled meant a wrong pick — a mis-chosen batch default, a fuzzy match
+                               that landed on the wrong room — could never be corrected: re-picking the
                                default is a no-op once no row is empty, and the row's own control was gone. *@
-                            <div class="select-row imp-picks">
-                                <FlowSelect Options="@_hallOptions"
-                                            Placeholder="@Localizer["ImportSchedule.ChooseHall"]"
-                                            Value="@(row.HallId?.ToString())"
-                                            ValueChanged="@(v => SetRowHall(row, v))"
-                                            ValueExpression="@(() => _defaultHallId)" />
-                                <FlowSelect Options="@_instructorOptions"
-                                            Placeholder="@Localizer["ImportSchedule.ChooseInstructor"]"
-                                            Value="@(row.InstructorId?.ToString())"
-                                            ValueChanged="@(v => SetRowInstructor(row, v))"
-                                            ValueExpression="@(() => _defaultInstructorId)" />
+                            <div class="op-row imp-picks">
+                                <OptionPicker TValue="string"
+                                              Options="@_hallOptions"
+                                              Placeholder="@Localizer["ImportSchedule.ChooseHall"]"
+                                              Value="@(row.HallId?.ToString())"
+                                              ValueChanged="@(v => SetRowHall(row, v))" />
+                                <OptionPicker TValue="string"
+                                              Options="@_instructorOptions"
+                                              Placeholder="@Localizer["ImportSchedule.ChooseInstructor"]"
+                                              Value="@(row.InstructorId?.ToString())"
+                                              ValueChanged="@(v => SetRowInstructor(row, v))" />
                             </div>
                         }
                     </span>
@@ -259,8 +259,8 @@
     private readonly List<ImportRowView> _rows = [];
 
     private IReadOnlyList<HallDto> _halls = [];
-    private IReadOnlyList<FlowSelectOption> _hallOptions = [];
-    private IReadOnlyList<FlowSelectOption> _instructorOptions = [];
+    private IReadOnlyList<PickerOption<string>> _hallOptions = [];
+    private IReadOnlyList<PickerOption<string>> _instructorOptions = [];
     private IReadOnlyDictionary<string, string> _elementBySlug = new Dictionary<string, string>();
 
     private string? _defaultHallId;
@@ -321,14 +321,14 @@
         // than after first render (#3261's reasoning: a required select that arrives late would let the
         // surface render in a state its own rule forbids).
         _halls = await ScheduleClient.GetHallsAsync(_tenantId.Value, CancellationToken.None);
-        _hallOptions = _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)).ToList();
+        _hallOptions = _halls.Select(h => new PickerOption<string>(h.Id.ToString(), h.Name)).ToList();
 
         // The studio's own first space, offered as the default rather than imposed — the host sees it in
         // the control and can change it before anything is created (#2825's courtesy, made visible).
         _defaultHallId = _halls.Count > 0 ? _halls[0].Id.ToString() : null;
 
         var instructors = await InstructorClient.GetInstructorsAsync(_tenantId.Value, CancellationToken.None);
-        _instructorOptions = instructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName)).ToList();
+        _instructorOptions = instructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName)).ToList();
 
         _elementBySlug = PractitionerClient.GetDisciplineTaxonomy()
             .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)

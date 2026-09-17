@@ -3,52 +3,26 @@
 | field | value |
 |---|---|
 | **Type** | `FlowSelect` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSelect.razor` |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Select (line + chevron) |
-| **Vocabulary** | *(field variant)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done |
+| **Source** | ~~`src/Web/FlowOS.Web/Components/Shared/FlowSelect.razor`~~ — deleted |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — superseded by `OptionPicker<TValue>` |
+| **Vocabulary** | *(field variant, retired)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) — historical only |
+| **Status** | **retired (TS-001, #5848)** — **deleted**: zero call sites anywhere in `src/`. `OptionPicker<TValue>` ([`../OptionPicker/spec.md`](../OptionPicker/spec.md)) replaced it as the canonical choice-control primitive; #5848 migrated the last of seven remaining call sites, at which point the `DeadComponentGuardTests` architecture guard caught the component as dead and this deletion followed. |
 
-Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `InputBase<string?>` (works standalone via `Value`/`ValueChanged` and inside an `EditForm`). Caller supplies an `Options` list (value + label); FlowSelect renders the native `<select>` on touch and a custom washi listbox on desktop from that one source.
+> ⚠ **This component no longer exists.** The file was deleted in #5848 — dead UI code with a live spec is
+> **bait**: a future implementer reuses it, and the spec is what tells them it is real. This page is kept as
+> the historical record of what the component was and why it went, not as a description of anything in the
+> tree. See [`../OptionPicker/spec.md`](../OptionPicker/spec.md) for the control that replaced it, and
+> `component-canon.md` §0a for the defect (`FlowSelect`'s native mobile `<select>` sizing to its own
+> content, drawing a different right edge per control) that motivated the replacement.
 
-## API
+The rest of this document (API, states, behaviour) is left below verbatim as the historical record of
+what `FlowSelect` was.
 
-| Parameter | Type | Default | Purpose |
-|---|---|---|---|
-| `Options` | `IReadOnlyList<FlowSelectOption>` | `[]` | **EditorRequired.** The `(Value, Label)` choices — drives both the native `<select>` (touch) and the custom listbox (desktop). |
-| `Placeholder` | `string?` | `null` | Shown when nothing is selected: as the desktop **trigger** text, and as a leading empty **native `<option>`** so the touch picker has a prompt instead of defaulting to the first real option (#2766). Never list it in `Options` — that puts it in the desktop listbox as a real, checkmarked choice. |
-| `Name` | `string?` | `null` | Field name. |
-| `Disabled` | `bool` | `false` | Disabled. |
-| `Class` | `string?` | `null` | Extra CSS. |
-| `TrailingAction` | `FlowSelectTrailingAction?` (`Label`, `OnClick`) | `null` | **#5606** — a pinned row at the FOOT of the desktop listbox (e.g. "+ Add teacher"): an ACT, not a choice — no ✓ glyph, take-ink text, invokes `OnClick` instead of selecting a value, closes the popup on click. **Desktop only**: a native `<select>` cannot carry a non-`<option>` row, so a caller offering this needs its own mobile fallback (create-slot's `.cs-add-instructor` note is the precedent — shown only on touch via a `min-width: 768px` CSS hide, matching this component's own native/custom breakpoint). |
-| *(InputBase)* | — | — | `Value`/`ValueChanged`, `@bind-Value` in `EditForm`. |
+---
 
-## Behaviour & states (§2)
+## What it was
 
-- **Closed:** line + chevron, **no box**; label small above.
-- **Open — two form factors** (canon §9: one component, layout by form-factor):
-  - **Mobile / touch:** the **native picker** (canon-sanctioned — thumb-friendly OS wheel).
-  - **Desktop:** a **custom washi listbox** — tonal `--paper-1` panel, options as **line-rows** (hairline row-slits), hover = faint cell-tone, **selected in `--take` + ✓**. Never the unstyled OS popup.
-- Focus/error/disabled inherit the line-field language.
+Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extended `InputBase<string?>` (worked standalone via `Value`/`ValueChanged` and inside an `EditForm`). The caller supplied an `Options` list (value + label); `FlowSelect` rendered the native `<select>` on touch and a custom washi listbox on desktop from that one source.
 
-## Accessibility
-
-Native `<select>` semantics on mobile; the desktop custom listbox needs `role="listbox"`/`option`, `aria-selected`, keyboard (↑↓/Enter/Esc, type-ahead).
-
-## Width & row grouping (#4795)
-
-FlowSelect renders **one root element** (`.fs-field`, wrapping the optional label + `.fs` control) so
-a consuming page can group several selects in a plain `.select-row` flex container without a per-select
-wrapper `div`. See component-canon.md §2 "Select width & row grouping": below `sm` a select is full
-container width; at/above `sm`, selects inside a `.select-row` hold the shared `--select-w` (240px)
-and wrap to a new line rather than shrinking. Standalone (no `.select-row` parent) a select stays
-100% width at every breakpoint, unchanged from before.
-
-## Composition
-
-- **Composed by:** admin filters/forms, discipline/type choosers.
-- **#5606** — create-slot's Викладач select is the first `TrailingAction` consumer: "+ Add teacher" pinned at the foot of the listbox, always present (not gated on an empty roster — a host adding a second teacher mid-form is as real a case as an empty one).
-
-## Discrepancies / backlog
-
-- ~~Desktop open-list is native-only → unstyled OS chrome.~~ **Resolved (#1981):** desktop renders the custom washi listbox (mobile stays native); the API moved from `<option>` `ChildContent` to an `Options` list so both renders share one source. Follow-up: type-ahead on the desktop listbox.
+Its own component (`FlowSelectOption`, `FlowSelectTrailingAction`) and CSS (`FlowSelect.razor.css`, the global `.flow-select` rule in `app.css`) were removed alongside it in #5848.

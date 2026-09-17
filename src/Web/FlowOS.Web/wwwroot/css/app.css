@@ -916,52 +916,27 @@ a {
     min-width: min(100%, 260px);
 }
 
-/* ── Select ── */
-.flow-select {
-    min-height: 38px;
-    border: 1px solid var(--line-1);
-    border-radius: 6px;
-    background-color: var(--paper-2);
-    color: var(--sumi);
-    font: inherit;
-    font-size: var(--text-sm);
-    padding: 0 var(--space-3);
-    /* Strip the native control chrome — iOS Safari otherwise renders its own system box and
-       double-chevron, which reads as foreign next to the inset washi fields (#898) — and draw a
-       washi chevron in its place. */
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: var(--space-7, 28px);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23897e6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right var(--space-3, 12px) center;
-    background-size: 12px;
-}
-
-[data-theme="dark"] .flow-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b7261' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-}
-
-.flow-select:focus-visible {
-    border-color: var(--take);
-    outline: 2px solid var(--take-lo);
-    outline-offset: 1px;
-}
-
-/* ── Select row grouping (component-canon.md §2 "Select width & row grouping", #4795) ──
-   Groups an arbitrary count of FlowSelects at one shared fixed width. Below `sm` every Select is
-   full-width, one per line — the default flex-basis here. At/above `sm` each Select holds
-   --select-w and wraps to a new line rather than shrinking. Global (not scoped) so a page's own
-   .select-row markup works without ::deep. */
-.select-row {
+/* ── OptionPicker row grouping (component-canon.md §2, TS-001/#5848 — supersedes the retired
+   .select-row/--select-w scheme above, fully removed from every call site) ── Groups an arbitrary
+   count of OptionPickers in the order they already appear. Below `sm` every field is full-width, one
+   per line. At/above `sm` fields split evenly (each already `width:100%` of its own column — unlike
+   the retired scheme, no fixed per-field width is needed to keep right edges aligned). Global (not
+   scoped) so a page's own .op-row markup works without ::deep, and a page may still add its own
+   scoped .op-row rule (e.g. margin) on top — CSS isolation only narrows a scoped rule's own
+   specificity, it does not exclude the global one. */
+.op-row {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
+    flex-direction: column;
+    gap: var(--space-4, 16px);
 }
 
 @media (min-width: 640px) {
-    .select-row > .fs-field {
-        flex: 0 0 var(--select-w);
+    .op-row {
+        flex-direction: row;
+    }
+
+    .op-row > * {
+        flex: 1 1 0;
         min-width: 0;
     }
 }
@@ -969,8 +944,8 @@ a {
 /* ── OptionPicker chips (TS-001, component-canon §0a) — GLOBAL, not OptionPicker.razor.css-scoped,
    deliberately: an ORDERED NUMERIC SCALE (Тривалість, CreateSlotPage) needs this exact chip visual
    without routing through OptionPicker itself (TS-001 §3 N1's own exclusion), and a component-scoped
-   class is invisible outside the component that declares it. Same reasoning as `.flow-select`/
-   `.flow-input` above living here rather than in FlowSelect's/FlowLineField's own scoped sheets.
+   class is invisible outside the component that declares it. Same reasoning as `.flow-input`
+   above living here rather than in FlowLineField's own scoped sheet.
    This is a NAMED EXCEPTION to component-canon §0/§3's "no box / no fill" law (§0a) — a chip fills
    and borders on selection, which nothing else in this system does. */
 .opt-inline {
@@ -1434,8 +1409,7 @@ a {
    13px; on touch devices (coarse pointer — phones/tablets) bump controls to 16px so tapping a field
    never zooms the viewport. */
 @media (pointer: coarse) {
-    .flow-input,
-    .flow-select {
+    .flow-input {
         font-size: 16px;
     }
 

@@ -211,13 +211,12 @@
     {
         <h3>@Localizer["Instructors.EndConfirmTitle", _pendingEnd.DisplayName]</h3>
         <p>@Localizer["Instructors.EndConfirmBody"]</p>
-        <FlowSelect Label="@Localizer["Instructors.EndReasonLabel"]"
-                    Placeholder="@Localizer["Instructors.EndReasonPlaceholder"]"
-                    Name="end-collaboration-reason"
-                    Value="@_endReason"
-                    ValueChanged="@((string? v) => _endReason = v)"
-                    ValueExpression="@(() => _endReason)"
-                    Options="@_endReasonOptions" />
+        <OptionPicker TValue="string"
+                      Label="@Localizer["Instructors.EndReasonLabel"]"
+                      Placeholder="@Localizer["Instructors.EndReasonPlaceholder"]"
+                      Name="end-collaboration-reason"
+                      Options="@_endReasonOptions"
+                      @bind-Value="_endReason" />
         @if (_endError is not null)
         {
             <p class="ins-error" role="alert">@_endError</p>
@@ -293,8 +292,8 @@
     private string? _porukaError;
     private string? _porukaNotice;
 
-    private IReadOnlyList<FlowSelectOption> _endReasonOptions =>
-        [.. StudioCollaborationEndReasons.All.Select(code => new FlowSelectOption(code, Localizer[$"Instructors.EndReason.{code}"]))];
+    private IReadOnlyList<PickerOption<string>> _endReasonOptions =>
+        [.. StudioCollaborationEndReasons.All.Select(code => new PickerOption<string>(code, Localizer[$"Instructors.EndReason.{code}"]))];
 
     // The party THIS viewer can act as, resolved once from their own claims exactly as the HTTP endpoint
     // resolves it — so what the page offers and what the aggregate will accept cannot drift apart.

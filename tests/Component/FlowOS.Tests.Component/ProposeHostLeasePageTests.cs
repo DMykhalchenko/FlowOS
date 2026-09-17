@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using AngleSharp.Dom;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -19,53 +20,65 @@ namespace FlowOS.Tests.Component;
 // survived review and a live walk-through: nothing here could have failed.
 public sealed class ProposeHostLeasePageTests : FlowOSTestContext
 {
-    // The placeholder belongs to FlowSelect, which renders it as the native <select>'s empty-valued row.
-    // Passing it in Options as well produced it TWICE — and the assertion is on the count of empty-valued
-    // options rather than on the label, because a second copy is invisible in any screenshot and reads as
-    // a normal select.
+    // #4679's defect (the placeholder duplicated in the desktop listbox) is now structurally
+    // prevented: OptionPicker's own Clearable chip renders the "whole venue" placeholder, and
+    // HallOptions carries real halls only — there is no longer a code path that could inject it
+    // twice. With exactly 1 real hall, Options.Count == 1 resolves Static (TS-001 mode rule), so
+    // the field starts as a fact ("вся студія" — nothing chosen yet) with a Change link; promoting
+    // to Inline must render exactly ONE clear/placeholder chip alongside the one real hall's chip.
     [Fact]
-    public void HallSelect_OffersExactlyOneEmptyValuedRow()
+    public void HallField_OffersExactlyOneEmptyValuedChip_OncePromoted()
     {
         var cut = RenderPage(halls: [new HallView(Guid.NewGuid(), "Great hall", 12, null, null)]);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#lease-hall option")));
+        var opField = HallOpField(cut);
+        Assert.Equal("whole venue", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
 
-        var options = cut.FindAll("#lease-hall option");
-        Assert.Equal(1, options.Count(o => o.GetAttribute("value") is null or ""));
-        Assert.Equal(2, options.Count);
+        opField.QuerySelector(".op-static-link")!.Click();
+        opField = HallOpField(cut);
+
+        var chips = opField.QuerySelectorAll(".opt-chip");
+        Assert.Equal(2, chips.Length);
+        Assert.Equal(1, chips.Count(c => c.TextContent.Trim() == "whole venue"));
     }
 
-    // The desktop listbox iterates Options ONLY, so anything injected there is offered as a real answer —
-    // and, while nothing is chosen, rendered with a checkmark as if it had been chosen. Real halls only.
+    // The chip list iterates Options ONLY (the placeholder is OptionPicker's own Clearable chip, not
+    // a member of Options), so anything the caller adds there is offered as a real answer. Real halls
+    // only.
     [Fact]
-    public void DesktopListbox_ListsRealHallsOnly_NeverThePlaceholder()
+    public void ChipList_ListsRealHallsOnly_NeverThePlaceholder()
     {
         var cut = RenderPage(halls: [new HallView(Guid.NewGuid(), "Great hall", 12, null, null)]);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#lease-hall option")));
+        var opField = HallOpField(cut);
+        opField.QuerySelector(".op-static-link")!.Click();
+        opField = HallOpField(cut);
 
-        // Whatever the trigger renders, the option SET is what the listbox draws from: one real hall.
-        var listed = cut.FindAll("#lease-hall option")
-            .Where(o => o.GetAttribute("value") is { Length: > 0 })
-            .Select(o => o.TextContent.Trim())
+        var listed = opField.QuerySelectorAll(".opt-chip")
+            .Select(c => c.TextContent.Trim())
+            .Where(t => t != "whole venue")
             .ToList();
 
         Assert.Equal(["Great hall"], listed);
     }
 
     // The whole-venue lease is the reason the empty value exists at all (null HallId = every hall the
-    // studio holds, AuthorisesAt). Removing the injected option must not remove the choice — FlowSelect
-    // renders the placeholder whether or not Options is empty, which is what a studio with no halls needs.
+    // studio holds, AuthorisesAt). A venue with no halls yet must still read as this choice by default
+    // — Options.Count == 0 also resolves Static, so the field shows the placeholder without needing any
+    // interaction at all (there is nothing else to promote to that isn't just the same empty choice).
     [Fact]
     public void AVenueWithNoHalls_StillOffersTheEmptyChoice()
     {
         var cut = RenderPage(halls: []);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#lease-hall option")));
+        var opField = HallOpField(cut);
+        Assert.Equal("whole venue", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+    }
 
-        var options = cut.FindAll("#lease-hall option");
-        Assert.Single(options);
-        Assert.Equal(string.Empty, options[0].GetAttribute("value") ?? string.Empty);
+    private static IElement HallOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+        return cut.FindAll(".op-label").First(l => l.TextContent.Contains("Hall")).ParentElement!;
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<HallView> halls)

@@ -87,13 +87,12 @@
        (§ Empty state, component-canon §4) — an empty picker would just be a UI keyword. *@
     @if (_unlinkedInstructors.Count > 0)
     {
-        <FlowSelect Label="@Localizer["Feed.Practitioner.LinkInstructor.Label"]"
-                    Placeholder="@Localizer["Feed.Practitioner.LinkInstructor.Placeholder"]"
-                    Name="link-instructor"
-                    Value="@_selectedInstructorId"
-                    ValueChanged="@((string? v) => _selectedInstructorId = v)"
-                    ValueExpression="@(() => _selectedInstructorId)"
-                    Options="@_instructorOptions" />
+        <OptionPicker TValue="string"
+                      Label="@Localizer["Feed.Practitioner.LinkInstructor.Label"]"
+                      Placeholder="@Localizer["Feed.Practitioner.LinkInstructor.Placeholder"]"
+                      Name="link-instructor"
+                      Options="@_instructorOptions"
+                      @bind-Value="_selectedInstructorId" />
     }
 
     @* The classes are the reason to look at this person, and they arrive ON the row — no fetch here, no
@@ -176,13 +175,13 @@
     private string? _notice;
 
     // #4468 — unlinked (LinkedActorId == null) StudioInstructor placeholders on the inviting tenant's
-    // roster, and the one the host designated (if any). Guid, not the row itself: FlowSelect's Options
-    // are string value/label pairs (§2), and the id is all InviteAsync needs.
+    // roster, and the one the host designated (if any). Guid, not the row itself: OptionPicker's Options
+    // are value/label pairs, and the id is all InviteAsync needs.
     private IReadOnlyList<StudioInstructorDto> _unlinkedInstructors = [];
     private string? _selectedInstructorId;
 
-    private IReadOnlyList<FlowSelectOption> _instructorOptions =>
-        [.. _unlinkedInstructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName))];
+    private IReadOnlyList<PickerOption<string>> _instructorOptions =>
+        [.. _unlinkedInstructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName))];
 
     private Guid _loadedActorId;
 

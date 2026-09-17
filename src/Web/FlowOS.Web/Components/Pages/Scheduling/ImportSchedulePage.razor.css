@@ -39,9 +39,9 @@
     margin: var(--space-4) 0 0;
 }
 
-/* The batch defaults and per-row picks now use the shared .select-row grouping (app.css,
-   component-canon.md §2 "Select width & row grouping", #4795) — no page-local grid needed. */
-.select-row {
+/* The batch defaults and per-row picks now use the shared .op-row grouping (app.css,
+   component-canon.md §2, TS-001/#5848) — no page-local grid needed. */
+.op-row {
     margin-bottom: var(--space-2);
 }
 

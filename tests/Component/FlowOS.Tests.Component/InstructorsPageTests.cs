@@ -292,8 +292,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
-        cut.Find("dialog.ins-confirm select").Change("collaboration_end.by_mutual_agreement");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        PickEndReason(cut, "By mutual agreement");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
         cut.WaitForAssertion(() =>
@@ -318,8 +318,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         var cut = RenderPage(_tenantId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
-        cut.Find("dialog.ins-confirm select").Change("collaboration_end.other");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        PickEndReason(cut, "Another reason");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
         cut.WaitForAssertion(() => Assert.NotNull(_collaborations.LastEndedBy));
@@ -337,8 +337,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         var cut = RenderPage(_tenantId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm select")));
-        cut.Find("dialog.ins-confirm select").Change("collaboration_end.other");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        PickEndReason(cut, "Another reason");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
         cut.WaitForAssertion(() =>
@@ -370,6 +370,11 @@ public sealed class InstructorsPageTests : FlowOSTestContext
 
     private static CollaborationDto Collaboration(Guid id, Guid actorId) =>
         new(id, Guid.NewGuid(), actorId, Guid.NewGuid(), nameof(CollaborationStatus.Active), false);
+
+    // 4 reasons always resolves OptionPicker to Inline (2..InlineLimit), so the end-confirm dialog
+    // always renders `.opt-chip` buttons — never Static or Sheet.
+    private static void PickEndReason(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string reasonLabel) =>
+        cut.FindAll("dialog.ins-confirm .opt-chip").First(c => c.TextContent.Trim() == reasonLabel).Click();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string role = FlowOSRoles.Host)
     {

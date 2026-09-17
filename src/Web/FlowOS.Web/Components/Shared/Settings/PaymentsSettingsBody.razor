@@ -82,11 +82,13 @@ else
         {
             <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
         }
-        <FlowSelect Label="@Shared["PaymentsSettings.TimingLabel"].Value"
-                    Name="payment-timing"
-                    Options="TimingOptions"
-                    @bind-Value="_timingValue"
-                    @bind-Value:after="OnTimingChangedAsync" />
+        <OptionPicker TValue="string"
+                      Label="@Shared["PaymentsSettings.TimingLabel"].Value"
+                      Name="payment-timing"
+                      Options="TimingOptions"
+                      Required="true"
+                      @bind-Value="_timingValue"
+                      @bind-Value:after="OnTimingChangedAsync" />
     </section>
 
     @* #3262/#3643 — provider trial toggle for newcomers. Off/Free/Discounted; Discounted reveals a
@@ -102,10 +104,12 @@ else
         {
             <p class="flow-inline-message flow-inline-message-error" role="status">@_trialError</p>
         }
-        <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
-                    Name="trial-class"
-                    Options="TrialOptions"
-                    @bind-Value="_trialValue" />
+        <OptionPicker TValue="string"
+                      Label="@Shared["PaymentsSettings.TrialLabel"].Value"
+                      Name="trial-class"
+                      Options="TrialOptions"
+                      Required="true"
+                      @bind-Value="_trialValue" />
         @if (_trialValue == TrialDiscounted)
         {
             <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
@@ -422,7 +426,7 @@ else
     private bool _timingBusy;
     private string? _timingMessage;
 
-    private IReadOnlyList<FlowSelectOption> TimingOptions =>
+    private IReadOnlyList<PickerOption<string>> TimingOptions =>
     [
         new(((int)PaymentTimingPolicy.Off).ToString(), Shared["PaymentsSettings.TimingOff"]),
         new(((int)PaymentTimingPolicy.Optional).ToString(), Shared["PaymentsSettings.TimingOptional"]),
@@ -430,7 +434,7 @@ else
     ];
 
     // #3262/#3643 — provider trial mode (Off/Free/Discounted). The option VALUES are consts, not string
-    // literals, so the FlowSelectOption construction does not trip the dock-key hardcoded-label guard,
+    // literals, so the PickerOption construction does not trip the dock-key hardcoded-label guard,
     // which flags a string-literal first argument to a constructor in a .razor (DockKeyLocalizationGuardTests).
     // The LABELS here come from the localizer.
     private const string TrialOff = "0";
@@ -442,7 +446,7 @@ else
     private string? _trialMessage;
     private string? _trialError;
 
-    private IReadOnlyList<FlowSelectOption> TrialOptions =>
+    private IReadOnlyList<PickerOption<string>> TrialOptions =>
     [
         new(TrialOff, Shared["PaymentsSettings.TrialDisabled"]),
         new(TrialFree, Shared["PaymentsSettings.TrialEnabled"]),
