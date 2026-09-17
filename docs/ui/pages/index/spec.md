@@ -190,6 +190,18 @@ Moving the manifesto lower; whether «Одна стрічка: твої заня
 intended third «твої…» triad; whether «Практика» is a product term; and that Article II.2 is said about
 a dozen times on this page while II.4, II.6 and II.7 are not said at all.
 
+### Terminology fix — «ставка» → «ціна» (Host bullet 2, `Home.B3Role3Point2`)
+
+«Зал здається погодинно: умови, **ставка** й облік оренди — у системі» named the hall's price with
+the same word the market reads as "stake"/"wage rate"/"bid" — the concept is a price, and «ціна» is
+already this spec's own convention (item 1 of Copy v3, above: «тариф, not «план»» — pick the term the
+category uses, not a near-synonym with a different reading). Same correction as the sibling
+`HostLease`/`ProposeHostLease` forms (`docs/ui/pages/practitioner/host-leases/new/spec.md`), which
+already renamed the identical field from «Ставка» to «Ціна» to match `CreateProduct.PriceUah` /
+`CreateMembershipPlan.PriceUah`. One word changes; the bullet's claim (hourly hall rental, terms and
+rent tracking live in the system) is unchanged. `docs/ui/pages/platform/subscriptions/mockup.html`'s
+«піврічна промо-ставка» is a genuine discount rate, not a price, and stays as-is — out of scope here.
+
 ---
 
 ## Footer — company social accounts, and the marks that are NOT there (#5617)
