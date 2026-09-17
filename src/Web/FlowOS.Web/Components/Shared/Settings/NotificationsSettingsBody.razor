@@ -288,9 +288,11 @@ else
     private bool _disconnecting;
     private bool _busy;
 
-    // #5319 — only asked when _tenantId is empty (no studio at all): whether this person's PLATFORM
-    // Telegram binding (DEC-101/ADR-0005, the phone-door verification flow, DEC-122) is active. Answers a
-    // different question from _telegram above, which is tenant-scoped and stays unqueried in this case.
+    // #5319/#5825 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
+    // verification flow, DEC-122) is active. Answers a different question from _telegram below, which is
+    // tenant-scoped, and is asked regardless of whether a tenant was resolved (#5825 — the fact is equally
+    // true and equally cheap to ask for a person who has a studio; the prior gate on _tenantId == Guid.Empty
+    // made the answer depend on an unrelated fact, whether this person happens to be a CRM client yet).
     private bool _platformTelegramConnected;
 
     // #4514 — the code-entry affordance next to the Connect deep-link.
@@ -339,6 +341,12 @@ else
     // not a studio's client-facing booking/waitlist updates, so the sentence names that instead. The
     // unavailable/no-studio branches are unchanged — they name the studio or its absence, not who the
     // notifications are for, so they read correctly for either audience.
+    //
+    // #5825 — a resolved tenant no longer hides the platform-owned fact #5319 surfaces for the no-studio
+    // case. When the tenant-scoped binding is connected the platform fact adds nothing (delivery already
+    // works); everywhere else — connectable or unavailable, client or staff — the copy now says the
+    // platform identity is verified alongside the tenant-scoped state, instead of reading as if DEC-101's
+    // binding does not exist the moment a studio relationship happens to be resolved.
     private string TelegramDetail => _tenantId == Guid.Empty
         ? (_platformTelegramConnected
             ? Shared["Notifications.Telegram.PlatformConnectedNoStudio"].Value
@@ -348,13 +356,19 @@ else
             { IsConnected: true } => Shared[_isStaffTenant
                 ? "Notifications.Telegram.ConnectedStaff"
                 : "Notifications.Telegram.Connected"].Value,
-            { DeepLink: not null } => Shared[_isStaffTenant
-                ? "Notifications.Telegram.NotConnectedStaff"
-                : "Notifications.Telegram.NotConnected"].Value,
-            _ when _isStaffTenant => Shared["Notifications.Telegram.UnavailableStaff"].Value,
-            _ => string.IsNullOrEmpty(_studioName)
-                ? Shared["Notifications.Telegram.Unavailable"].Value
-                : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value,
+            { DeepLink: not null } => Shared[_platformTelegramConnected
+                ? (_isStaffTenant ? "Notifications.Telegram.NotConnectedStaffPlatformVerified" : "Notifications.Telegram.NotConnectedPlatformVerified")
+                : (_isStaffTenant ? "Notifications.Telegram.NotConnectedStaff" : "Notifications.Telegram.NotConnected")].Value,
+            _ when _isStaffTenant => Shared[_platformTelegramConnected
+                ? "Notifications.Telegram.UnavailableStaffPlatformVerified"
+                : "Notifications.Telegram.UnavailableStaff"].Value,
+            _ => _platformTelegramConnected
+                ? (string.IsNullOrEmpty(_studioName)
+                    ? Shared["Notifications.Telegram.UnavailablePlatformVerified"].Value
+                    : Shared["Notifications.Telegram.UnavailableNamedPlatformVerified", _studioName].Value)
+                : (string.IsNullOrEmpty(_studioName)
+                    ? Shared["Notifications.Telegram.Unavailable"].Value
+                    : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value),
         };
 
     // #3858 — three states again, same shape as TelegramDetail above; #3868 adds the same fourth
@@ -496,6 +510,14 @@ else
         _isStaffTenant = _tenantId != Guid.Empty && studios.Count == 0;
         _showMessengerRow = !_isStaffTenant;
 
+        // #5319/#5825 — Telegram also has a PLATFORM-owned binding (DEC-101/ADR-0005) that this person may
+        // already carry from the phone-door sign-in flow (DEC-122), independent of any studio. Asked
+        // regardless of whether a tenant was resolved (#5825): the fact is equally true, and equally cheap
+        // to ask, whether or not this person happens to be a CRM client yet. Messenger has no such
+        // platform-scoped equivalent (a Facebook/Instagram binding is inherently a studio Page/IG
+        // connection), so only Telegram asks this question.
+        _platformTelegramConnected = await TelegramClient.HasActivePlatformBindingAsync(_actorId, CancellationToken.None);
+
         // Where a notification would go, resolved before we talk about which ones you want. Only asked when
         // a real tenant was just resolved above (from the CRM lookup, or a staff tenant claim) — there is
         // nothing tenant-specific to say about delivery for a person who is nobody's client (#3868).
@@ -511,15 +533,6 @@ else
             {
                 _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
             }
-        }
-        else
-        {
-            // #5319 — no tenant-scoped delivery to ask about, but Telegram also has a PLATFORM-owned
-            // binding (DEC-101/ADR-0005) that this person may already carry from the phone-door sign-in
-            // flow (DEC-122), regardless of any studio. Messenger has no such platform-scoped equivalent
-            // (a Facebook/Instagram binding is inherently a studio Page/IG connection), so only Telegram
-            // asks this second question.
-            _platformTelegramConnected = await TelegramClient.HasActivePlatformBindingAsync(_actorId, CancellationToken.None);
         }
 
         // #2659 — THE TYPES ARE THE ONES THAT ARE ACTUALLY DELIVERED, ON THE CHANNEL THAT ACTUALLY DELIVERS.
