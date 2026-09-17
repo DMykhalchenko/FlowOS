@@ -75,12 +75,22 @@
     // null = not loaded, or not the Student facet — the widget renders nothing.
     private IReadOnlyList<IEventFeedItem>? _upcoming;
 
+    // LoadAsync runs once from OnParametersSetAsync and again on every Facets.Changed — the latter
+    // fires mid-flight of the former whenever the facet resolves (or switches) while the first run
+    // is still awaiting Upcoming.GetAsync. Without a generation guard the first run's continuation
+    // applies its (now-stale) isStudent verdict on top of whatever the newer run already committed
+    // — the Teacher/Host grid with the Student widget bolted above it (#5800). A run only commits
+    // its result if no newer run has started since.
+    private int _loadGeneration;
+
     protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
 
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
     private async Task LoadAsync()
     {
+        var generation = ++_loadGeneration;
+
         if (AuthenticationStateTask is null)
             return;
 
@@ -89,6 +99,9 @@
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         if (actor is null || !Guid.TryParse(actor, out var actorGuid))
         {
+            if (generation != _loadGeneration)
+                return;
+
             _tiles = [];
             _upcoming = null;
             return;
@@ -131,8 +144,15 @@
                 "/me/settings?active=disciplines"));
         }
 
+        var upcoming = isStudent ? await Upcoming.GetAsync(actorId, tenantId, CancellationToken.None) : null;
+
+        // A newer LoadAsync (Facets.Changed firing while this run was still awaiting Upcoming) has
+        // already committed its own result — this run's verdict is stale, so it must not overwrite it.
+        if (generation != _loadGeneration)
+            return;
+
         _tiles = tiles;
-        _upcoming = isStudent ? await Upcoming.GetAsync(actorId, tenantId, CancellationToken.None) : null;
+        _upcoming = upcoming;
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>
