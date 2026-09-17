@@ -43,8 +43,12 @@ internal sealed class OccurrenceTimeoutService : PeriodicWorker
         _logger = logger;
     }
 
-    // The grace window is a full day, so nothing is overdue in the first hour of a process either way —
-    // the sweep has always waited one interval before its first run and keeps doing so.
+    // #5807 — kept false, but no longer for "nothing is overdue in the first hour" (that reasoning is
+    // exactly what let restarts starve this sweep for hours, see UnclosedOccurrenceReminderService).
+    // This is now load-bearing for #5722's ordering: UnclosedOccurrenceReminderService runs on every
+    // host start, so waiting one full interval here guarantees an escalation tick has already had its
+    // chance before this sweep's first check — the 1h head start #5722 intends, deterministically, on
+    // every start rather than as an accident of which tick happened to fire first.
     protected override bool RunOnStart => false;
 
     protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
