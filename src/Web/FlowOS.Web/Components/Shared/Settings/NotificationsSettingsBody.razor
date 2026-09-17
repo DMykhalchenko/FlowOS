@@ -42,6 +42,15 @@ else
        above it to separate from); the component never implemented that override. *@
     <div class="ns-cat ns-cat-first">@Shared["Notifications.Personal.Title"]</div>
 
+    @* #5826 — studios[0] is still the only studio this page resolves preferences against (see the
+       OnInitializedAsync comment on that limitation). A person who is a CRM client of more than one studio
+       previously had the rest silently vanish, with nothing on the page saying so. This note names the gap
+       without pretending to close it: a per-studio switcher is future work, tracked separately. *@
+    @if (_additionalStudioCount > 0)
+    {
+        <p class="ns-note" role="status">@Shared["Notifications.MultiStudioNote", _studioName ?? string.Empty, _additionalStudioCount]</p>
+    }
+
     @* #2570 — WHERE a notification goes, above WHICH notifications you get. This row is the only way to
        connect Telegram from inside the product; until it existed, the delivery path had no recipient and
        every Telegram notification died as RecipientNotResolved. It renders OUTSIDE the _types check on
@@ -284,6 +293,11 @@ else
     // name it WITH. Only populated for the CRM-resolved (client) path; a staff tenant claim carries no name.
     private string? _studioName;
 
+    // #5826 — studios[0] is still the only one this page resolves (the "one studio for now" limitation is
+    // unchanged), but a person who is a client of more than one studio deserves to be TOLD only one is
+    // shown here, rather than the rest silently vanishing. Count of studios beyond the one shown.
+    private int _additionalStudioCount;
+
     private TelegramConnectionDto? _telegram;
     private bool _disconnecting;
     private bool _busy;
@@ -486,6 +500,7 @@ else
             _tenantId = tenant.Value;
             _recipientId = $"client:{clientId}";
             _studioName = tenantName;
+            _additionalStudioCount = studios.Count - 1;
         }
 
         // #5603 — a resolved tenant with no CRM client hit is a bare staff claim (teacher/host), not a

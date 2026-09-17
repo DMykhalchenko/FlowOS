@@ -698,6 +698,28 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.ns-row-action"));
     }
 
+    // #5826 — a client of more than one studio previously had the rest silently vanish (studios[0] is
+    // still the only one preferences resolve against). The page must now say so.
+    [Fact]
+    public void MultiStudioClient_NotesTheOtherStudiosAreNotShown()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 2);
+
+        Assert.Contains(FakeCrm.TenantNameValue, cut.Markup);
+        Assert.Contains("2 other studio", cut.Markup);
+        Assert.Contains(cut.FindAll("p.ns-note"), p => p.TextContent.Contains(FakeCrm.TenantNameValue, StringComparison.Ordinal));
+    }
+
+    // #5826 — a client of exactly one studio is the common case and must not see a note about studios
+    // that do not exist.
+    [Fact]
+    public void SingleStudioClient_ShowsNoMultiStudioNote()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.DoesNotContain("other studio", cut.Markup);
+    }
+
     [Fact]
     public void MessengerConnected_ShowsDisplayNameAndDisconnectAction()
     {
@@ -957,9 +979,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
-        bool telegramHasNoBot = false, bool platformTelegramConnected = false)
+        bool telegramHasNoBot = false, bool platformTelegramConnected = false, int additionalStudioCount = 0)
     {
-        Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
+        Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null, additionalStudioCount));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
         // reports it disconnected; connect it here so the Telegram rows are live (the default), and flip it to
         // exercise the gated state. #3868 — telegramHasNoBot exercises the third ("unavailable", no DeepLink)
@@ -1246,15 +1268,30 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         internal static Guid TenantIdValue = Guid.NewGuid();
         private readonly Guid? _clientId;
+        private readonly int _additionalStudioCount;
 
-        public FakeCrm(Guid? clientId) => _clientId = clientId;
+        public FakeCrm(Guid? clientId, int additionalStudioCount = 0)
+        {
+            _clientId = clientId;
+            _additionalStudioCount = additionalStudioCount;
+        }
 
         internal const string TenantNameValue = "Studio Aria";
 
+        // #5826 — additionalStudioCount mints extra (tenant, client, name) rows beyond studios[0] so a test
+        // can exercise the multi-studio note without the component ever resolving preferences against them
+        // (it still only ever reads studios[0], per the "one studio for now" limitation).
         public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>(_clientId is null
-                ? []
-                : [(new TenantId(TenantIdValue), _clientId.Value, TenantNameValue)]);
+        {
+            if (_clientId is null)
+                return Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>([]);
+
+            var studios = new List<(TenantId, Guid, string)> { (new TenantId(TenantIdValue), _clientId.Value, TenantNameValue) };
+            for (var i = 0; i < _additionalStudioCount; i++)
+                studios.Add((new TenantId(Guid.NewGuid()), Guid.NewGuid(), $"Other Studio {i + 1}"));
+
+            return Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>(studios);
+        }
 
         public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(_clientId is null

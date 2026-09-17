@@ -38,6 +38,16 @@ since the body's own scope is worth naming regardless of what precedes it.
 Order, top to bottom:
 
 0. **Scope header** — `Notifications.Personal.Title`, an `.ns-cat` eyebrow (see above).
+   **Multi-studio note (#5826).** `OnInitializedAsync` still resolves preferences against exactly
+   `studios[0]` — the "one studio for now" limitation named in that method's own comment is unchanged by
+   this fix, and a real per-studio switcher remains future work, not decided here. What changed: when
+   `Crm.GetStudiosWhereActorIsClientAsync` returns more than one studio, a `.ns-note` line
+   (`Notifications.MultiStudioNote`, params: the shown studio's name, the count of the rest) renders
+   directly below the scope header, naming that other studio relationships exist and are not shown or
+   editable on this page. Before this, a client of 2+ studios had the other studios' preferences silently
+   inaccessible with no indication anything was missing (#5826). The note is absent whenever
+   `studios.Count <= 1` (including the pure-staff and no-studio-at-all populations, for whom the note would
+   be false).
 1. **Delivery rows** (render first — *where*, above *which*, #2570):
    - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
      deep-link; no working bot → an honest "unavailable" detail, no action. **The connectable detail text
