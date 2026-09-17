@@ -224,6 +224,32 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-cap-count"));
     }
 
+    // #5801 — Feed.Spots was a bare noun («місць») appended after the count regardless of value, so a
+    // capacity-1 slot read «1 місць» instead of «1 місце». Now routed through ProfileMetaFormatter's
+    // Slavic 3-form rule, matching #5738's fix for the same class of bug elsewhere.
+    [Theory]
+    [InlineData(1, "1 місце")]
+    [InlineData(2, "2 місця")]
+    [InlineData(5, "5 місць")]
+    public void FlowCard_TotalOnly_UkrainianCulture_UsesTheCorrectPluralForm(int capacityTotal, string expected)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+
+            var cut = Render<FlowCard>(p => p
+                .Add(c => c.Item, MakeItem(capacityTotal: capacityTotal, capacityBooked: null))
+                .Add(c => c.OnOpen, EventCallback.Empty));
+
+            Assert.Equal(expected, cut.Find(".fc-cap-count").TextContent.Trim());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     // ── A class that has ended (#3081, canon §6c) ────────────────────────────
 
     [Fact]

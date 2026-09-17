@@ -86,7 +86,7 @@ else
                 <div class="pf-halls" aria-label="@Localizer["ProfileSocial.HallsAria"]">
                     @foreach (var h in _hero.Halls)
                     {
-                        <span class="pf-hall-chip"><b>@h.Name</b> · @Localizer["ProfileSocial.HallCapacity", h.Capacity]</span>
+                        <span class="pf-hall-chip"><b>@h.Name</b> · @ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", h.Capacity)</span>
                     }
                 </div>
             }
