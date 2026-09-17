@@ -140,6 +140,21 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = NormalizePhone(phone);
     }
 
+    // #5795 — canonicalizes an already-present Phone value (a startup backfill concern), without
+    // touching the rest of the profile. UpdateProfile also re-validates name/email, which are
+    // unrelated to this fix and would risk failing an otherwise-safe backfill on unrelated legacy
+    // data. The caller has already resolved `canonicalPhone` to true E.164 (via AccountPhoneKey,
+    // which — unlike this aggregate's own PhoneNumber VO — can add a missing country code); this
+    // still routes it through NormalizePhone rather than assigning directly, so every write to
+    // Phone goes through the same validation as every other one.
+    public void CanonicalizePhone(string canonicalPhone)
+    {
+        if (IsErased || string.IsNullOrWhiteSpace(Phone))
+            return;
+
+        Phone = NormalizePhone(canonicalPhone);
+    }
+
     // Optional contact phone: blank → null; otherwise validated/normalized via the shared VO.
     private static string? NormalizePhone(string? phone)
     {

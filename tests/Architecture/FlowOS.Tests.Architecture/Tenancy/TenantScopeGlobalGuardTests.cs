@@ -8,10 +8,12 @@ namespace FlowOS.Tests.Architecture.Tenancy;
 // from "this query forgot to scope". So every caller of TenantScope.Global is named here, and a
 // new one added to the allowlist without discussion is the finding this guard exists to catch.
 //
-// Today's only entrant is PersonalDataProjectionBackfillJob, the one-time export-backfill job
+// Today's entrants are PersonalDataProjectionBackfillJob, the one-time export-backfill job
 // (#4629): it MUST see every actor across every tenant to backfill a complete personal-data
 // projection, confines the scope to its own call (entered and disposed in one `using`), and is
-// reachable from nowhere but the Web composition root's startup path — not from any request.
+// reachable from nowhere but the Web composition root's startup path — not from any request; and
+// CrmClientPhoneNormalization (#5795), the same shape for crm.clients.phone — every existing row
+// across every tenant, same confinement, same startup-only reach.
 public sealed class TenantScopeGlobalGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
@@ -21,6 +23,7 @@ public sealed class TenantScopeGlobalGuardTests
     private static readonly HashSet<string> AllowedCallers = new(StringComparer.Ordinal)
     {
         "src/Web/FlowOS.Web/Privacy/PersonalDataProjectionBackfillJob.cs",
+        "src/Web/FlowOS.Web/CRM/CrmClientPhoneNormalization.cs",
     };
 
     [Fact]

@@ -967,6 +967,15 @@ if (applyMigrations)
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.LegacyPhoneNumberNormalization"),
         CancellationToken.None);
 
+    // #5795 — the same fixup as #5405 above, for crm.clients.phone: an already-present but
+    // non-canonical value (Contact.PhoneNumber, unlike AccountPhoneKey, cannot add a missing country
+    // code on write, so nothing else ever revisits one). Idempotent and conservative the same way.
+    await FlowOS.Web.CRM.CrmClientPhoneNormalization.RunAsync(
+        sp.GetRequiredService<CrmDbContext>(),
+        sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Tenancy.ITenantContextAccessor>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.CRM.CrmClientPhoneNormalization"),
+        CancellationToken.None);
+
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);
