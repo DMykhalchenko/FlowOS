@@ -204,7 +204,9 @@ public sealed class SlotDetailTests : FlowOSTestContext
             Assert.Contains("/media/cover.jpg", cut.Markup);
             Assert.Contains("Olena", cut.Markup);
             Assert.Contains("Зал «Сакура»", cut.Markup);
-            Assert.Contains("250.00 UAH", cut.Markup);
+            // #5803 — PublicPriceDisplay ("250 ₴"), same formatter EventDetail's price row uses.
+            Assert.Contains("250 ₴", cut.Markup);
+            Assert.DoesNotContain("UAH", cut.Markup);
         });
         Assert.DoesNotContain("sld-hero-photo--empty", cut.Markup);
     }

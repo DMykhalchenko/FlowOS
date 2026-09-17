@@ -37,7 +37,7 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 ## Content
 
-- **Hero** — the payer's display name as the ctx eyebrow; the **amount owed** as the focus (`Money.ToDisplay()`, numeral face); a fixed localized sub-line naming what this is (a rent charge is not tied to a human-readable order description the way a debt is — `Leasing` never learns one, by the opaque-ref discipline DEC-096 states).
+- **Hero** — the payer's display name as the ctx eyebrow; the **amount owed** as the focus (`AdminMoneyDisplay.Format()`, e.g. «600,00 ₴», numeral face — **not** `Money.ToDisplay()`, #5803: this obligation has no public twin, same operator-surface shape as `DebtDetail`/`PaymentDetail`); a fixed localized sub-line naming what this is (a rent charge is not tied to a human-readable order description the way a debt is — `Leasing` never learns one, by the opaque-ref discipline DEC-096 states).
 - **Waive-reason field** — appears only once «Списати» is chosen (see Dock below); a single-line text input, the same law `DebtDetail`'s method radiogroup and `CollaborationsPage`'s End-reason field already use: an input that is the record's own argument lives in the body, never in a second sheet (§6b — a detail sheet must not open another sheet).
 - **Terminal outcome line** — when the charge is already `Settled`/`Waived`/`Cancelled`: the outcome word plus, for Waived/Cancelled, the recorded reason code (localized where a mapping exists, the raw code otherwise — same fallback `DomainErrorLocalizer` uses for an unmapped code).
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when a transition is refused.

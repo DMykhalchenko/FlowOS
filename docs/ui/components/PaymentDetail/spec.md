@@ -28,7 +28,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 
 ## Content
 
-- **Hero** — the client's display name as the ctx eyebrow (falls back to a generic label when the payment carries none); the **amount as the focus** (`Money.ToDisplay()`, numeral face — never raw kopecks); the payment description as the sub-line.
+- **Hero** — the client's display name as the ctx eyebrow (falls back to a generic label when the payment carries none); the **amount as the focus** (`AdminMoneyDisplay.Format()`, e.g. «1 500,50 ₴», numeral face — never raw kopecks). **Not** `Money.ToDisplay()` (#5803) — a payment has no public twin, the operator-surface shape `AdminMoneyDisplay` exists for, same as its `DebtDetail`/`RentChargeDetail`/`OrderDetail`/`CreditDetail` siblings on this same feed cell. The payment description as the sub-line.
 - **Method rows** — the three payment methods (готівка · термінал · онлайн), a real `role="radiogroup"` with `aria-checked` (the retired dialog used plain buttons with neither). This is the accept's **input**, which is why it sits in the body: the dock key waits on it rather than a second sheet opening to ask.
 - **Error** — a localized domain error under the methods (`flow-inline-message-error`) when an accept is refused.
 
