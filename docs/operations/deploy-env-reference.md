@@ -36,6 +36,8 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `Auth__Jwt__SigningKey` | secret | `Auth:Jwt` | empty ⇒ JWT scheme off |
 | `Auth__Jwt__Issuer` / `Auth__Jwt__Audience` | setting | `Auth:Jwt` | |
 | `Auth__Social__Google__ClientId` / `__ClientSecret` | secret | `Auth:Social` | Google sign-in (see google-integrations-setup.md) |
+| `GoogleOAuth__ClientId` / `__ClientSecret` | secret | `GoogleOAuth` (bound identically in Integrations and Practitioner Infrastructure) | A **different** Google Cloud OAuth client from `Auth__Social__Google__*` above — this one backs the two Calendar-connect flows (`IntegrationsGoogleConnectEndpoints` Pattern A, `PractitionerGoogleCalendarConnectEndpoints` Pattern B), not sign-in. Empty ⇒ both connect endpoints redirect back to their own settings tab with `...=unconfigured` rather than sending an empty `client_id` to Google (#3970 lineage). **Undocumented anywhere before #5791** — the reason nobody registered the redirect URIs below on staging. |
+| `GoogleOAuth__RedirectBaseUrl` | setting | `IntegrationsGoogleConnectEndpoints.BuildCallbackUri` / `PractitionerGoogleCalendarConnectEndpoints.BuildCallbackUri` (read off `IConfiguration` directly, not bound through `GoogleOAuthOptions`) | Optional override for the scheme+host both Calendar-connect endpoints build their `redirect_uri` from — same shape as `Meta__OAuthRedirectBaseUrl` below: empty ⇒ falls back to the current request's own scheme+host, correct only when the deployment terminates TLS itself or forwards `X-Forwarded-Proto`/`Host` faithfully. **Whatever value this resolves to on a stand must be registered, byte-for-byte, as an Authorized redirect URI on the `GoogleOAuth` client** — `<base>/connect/integrations/google-calendar/callback` and `<base>/connect/practitioner-google-calendar/callback` (google-integrations-setup.md § *Calendar Connect callback URIs*). A value set here without the matching console registration reproduces the exact `redirect_uri_mismatch` #5791 reported, past every FlowOS surface that could explain it. |
 | `Auth__Social__Facebook__AppId` / `__AppSecret` | secret | `Auth:Social` | Facebook sign-in (see meta-integrations-setup.md) |
 | `Media__Store` | setting | `Media:Store` | `filesystem` (default) or `r2` |
 | `Media__R2__ServiceUrl` / `__BucketName` / `__AccessKeyId` / `__SecretAccessKey` | secret | `Media:R2` | R2 media store (#1197); ServiceUrl = account endpoint, no bucket suffix |
@@ -115,6 +117,9 @@ Auth__Jwt__Audience=
 Auth__Jwt__SigningKey=
 Auth__Social__Google__ClientId=
 Auth__Social__Google__ClientSecret=
+GoogleOAuth__ClientId=
+GoogleOAuth__ClientSecret=
+GoogleOAuth__RedirectBaseUrl=
 Auth__Social__Facebook__AppId=
 Auth__Social__Facebook__AppSecret=
 Media__Store=r2
@@ -157,6 +162,7 @@ R2_BACKUP_BUCKET=
 - Payments: Monobank token — from the merchant cabinet.
 - Telegram: [`telegram-setup.md`](telegram-setup.md) · bot tokens are **per-studio in the DB**, not a deploy var; only `Telegram__WebhookBaseUrl` is deploy config.
 - Google sign-in: [`google-integrations-setup.md`](google-integrations-setup.md).
+- Google Calendar connect (Integrations + Practitioner): [`google-integrations-setup.md`](google-integrations-setup.md) § *Calendar Connect callback URIs* — a separate `GoogleOAuth` client from sign-in above, #5791.
 - Meta (Facebook) sign-in: [`meta-integrations-setup.md`](meta-integrations-setup.md).
 
 ## Known drift to reconcile (docs vs code)

@@ -145,6 +145,28 @@ handler forwards internally after it completes. Google itself only ever needs to
 `/signin-google`, and that **one** URI per stage covers both sign-in and account linking — the
 handler is shared, so there is nothing extra to register for linking.
 
+### Calendar Connect callback URIs — a SECOND, separate registration (#5791)
+
+Calendar sync (#3173/#4416) shipped after this guide was first written and uses its **own** OAuth
+client/config section (`GoogleOAuth`, Step 4 below) — **not** `Auth:Social:Google` above, and not
+the `/signin-google` URI. It has two connect surfaces, each with its own callback path that must be
+registered separately:
+
+| Surface | Callback path (append to the same per-stage base as `/signin-google` above) |
+|---|---|
+| Pattern A — tenant/studio calendar sync (`IntegrationsGoogleConnectEndpoints`) | `/connect/integrations/google-calendar/callback` |
+| Pattern B — practitioner's own calendar (`PractitionerGoogleCalendarConnectEndpoints`) | `/connect/practitioner-google-calendar/callback` |
+
+Both read the exact `redirect_uri` they send from `GoogleOAuth:RedirectBaseUrl` when set, falling
+back to the incoming request's own scheme+host otherwise (`BuildCallbackUri` in each endpoint
+file) — same fallback shape as `/signin-google`, and the same failure mode: whatever value it
+resolves to on a given stage must be on that OAuth client's "Authorized redirect URIs" list, or
+Google answers `redirect_uri_mismatch` on its own domain with nothing in FlowOS to explain it.
+**This is exactly what #5791 found on staging**: `https://staging.mykhalchenko.org/connect/integrations/google-calendar/callback`
+was never added, because until this section existed nothing named it as something to register —
+this guide predated the feature. **Register both callback paths above, for every stage that has a
+`GoogleOAuth` client configured, before relying on either connect flow.**
+
 ---
 
 ## Step 4 — Required configuration keys (names for the app)
@@ -165,10 +187,21 @@ itself stays out of the repo either way.
 
 There is no `Auth:Social:Google:RedirectUri`, `:Scopes` or `:Calendar:Enabled` key: the redirect
 URI is fixed by the handler's `CallbackPath` (`/signin-google`, above) and the sign-in scopes
-(`openid`, `email`, `profile`) are hardcoded in `AddSocialProviders`, not configurable. Calendar
-sync (Step 2) has no implementation yet, so there is nothing for a `Calendar` key to enable —
-when it ships, its own config section and variable will need documenting here, not implied by
-this table.
+(`openid`, `email`, `profile`) are hardcoded in `AddSocialProviders`, not configurable.
+
+**Calendar sync (Step 2) is a separate `GoogleOAuth` section**, bound in both the Integrations and
+Practitioner Infrastructure projects from the same config keys:
+
+```
+GoogleOAuth__ClientId          = <oauth client id>            # can be the SAME Cloud project as sign-in, a DIFFERENT OAuth client
+GoogleOAuth__ClientSecret      = <oauth client secret>         # SECRET
+GoogleOAuth__RedirectBaseUrl   = <optional scheme+host override>
+```
+
+Without the first two, both Calendar-connect endpoints redirect back to their own settings tab with
+`...=unconfigured` rather than sending an empty `client_id` to Google. See the *Calendar Connect
+callback URIs* section above for which paths must be registered against this client, and
+`deploy-env-reference.md` for the canonical per-stand storage.
 
 ---
 
