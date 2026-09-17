@@ -958,6 +958,9 @@
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
   </data>
+  <data name="Notifications.MultiStudioNote" xml:space="preserve">
+    <value>Showing notifications for {0}. You're also a client of {1} other studio(s) — their preferences aren't shown here yet.</value>
+  </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Transactional</value>
   </data>

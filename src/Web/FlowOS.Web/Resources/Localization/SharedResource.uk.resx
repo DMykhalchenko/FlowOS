@@ -958,6 +958,9 @@
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Опції з'являться тут, коли їх стане більше.</value>
   </data>
+  <data name="Notifications.MultiStudioNote" xml:space="preserve">
+    <value>Показано сповіщення для {0}. Ви також клієнт інших студій (ще {1}) — їхні налаштування тут поки не показано.</value>
+  </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Транзакційні</value>
   </data>
