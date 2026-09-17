@@ -204,6 +204,49 @@ rent tracking live in the system) is unchanged. `docs/ui/pages/platform/subscrip
 
 ---
 
+## Copy pass 5 (#5855) — «FlowOS пропонує», and the section headings centre
+
+Two changes to the capability section, both owner decisions, both driven by how the heading RENDERS
+rather than by what it says.
+
+**1. `Home.B3Title`: «FlowOS допомагає» → «FlowOS пропонує»** (en: «FlowOS helps you» → «FlowOS offers
+you»). The owner looked at the rendered page and said «допомагає» read long and complicated at heading
+size. That is a typographic objection, and it is sharper than it looks: the heading renders at
+`font-weight: 700`, where the Cyrillic currently sets ~53% heavier in the stem than the Latin beside
+it (see #5855 and the weight-remap note in `radzen-theme.css`). Letter density therefore costs more
+here than elsewhere — and «допомагає» carries two of the dense forms (д, м) across a nine-letter run,
+while «пропонує» carries none of ж/щ/ю/м/д at all. It is the lightest of the options considered,
+including the shorter «Можливості», which is denser despite being one word.
+
+**This does not disturb the grammar rule this spec already settled.** Copy v3 item 3 records that the
+lead is a whole sentence and that the heading frames all three columns rather than grammatically
+owning one; Copy pass 4 (#5709) completed that. So the heading's verb may change without any column
+lead changing, and none did. The hazard list under *The rule this section leaves behind* was checked:
+a framing heading makes no capability claim, so the claims all remain in the bullets, untouched.
+
+**2. `lp-b3` and `lp-steps` headings centre — this is the CODE catching up to the mockup, not a new
+decision.** The owner asked for the capability heading to be centred; checking the mockup afterwards
+showed it had specified exactly that all along. `mockup.html` carries `text-align: center` on both
+`.b3 h2` and `.how h2` (the steps block), and deliberately carries none on `.barrier-text h2`. The
+implementation had drifted from all three. So the change restores canon rather than revising it, and
+the barrier's left alignment is canon too, not an inference from its grid.
+
+The rule lives on `.lp-section-inner > h2`, and the **child** combinator is load-bearing: the barrier's
+`h2` sits one level deeper and is spared, which is what keeps its two-column grid (`1.15fr 0.85fr`)
+reading correctly.
+
+> **Still drifted, not fixed here.** `mockup.html`'s `.feed-head h2` — the block since renamed
+> `lp-scope-head` (#5096) — has **no** `text-align`, so canon puts it left, while the implementation
+> centres it. Opposite direction to the two above. Left alone deliberately: it was outside the owner's
+> ask, and which side is right is a design question rather than a drift to silently resolve.
+
+> **Warning for #5856.** That issue proposes replacing `>` with a descendant combinator, to reach
+> three headings that currently match no size rule at all and fall to the UA default 21px. Doing that
+> would also start matching `lp-barrier`'s heading and silently centre it, breaking the two-column
+> layout. Whoever fixes #5856 must exclude the barrier explicitly.
+
+---
+
 ## Footer — company social accounts, and the marks that are NOT there (#5617)
 
 The owner asked for two additions: the marks of Monobank, Hetzner and Cloudflare, and links to the

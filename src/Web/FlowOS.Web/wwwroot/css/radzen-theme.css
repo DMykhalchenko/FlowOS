@@ -229,7 +229,24 @@
      - ascent/descent-override pin Spectral's line box to Mincho's (1.16 / 0.288; Spectral's own are
        1.059 / 0.463). Without them a Cyrillic heading gets a deeper line box than a Latin one and
        the leading changes depending on which script the text happens to be in. lineGap is 0 in
-       both fonts, so line-gap-override states that rather than leaving it to the default. */
+       both fonts, so line-gap-override states that rather than leaving it to the default.
+
+   WEIGHT REMAP — the 700 slot is served by the Spectral 600 FILE, on purpose. Spectral's weight axis
+   is steeper than Mincho's, so equal nominal weights do not produce equal colour, and the gap widens
+   as weight rises. Stem thickness of the identical letterform E/Е relative to cap height, Cyrillic
+   over Latin: 1.134 at 400, 1.187 at 500, 1.313 at 600, and 1.529 at 700 — at the top the Cyrillic
+   stems are half again as thick. Cap height compounds it: Spectral's capitals are 9.3% shorter, so
+   heavier strokes sit in a shorter capital and read denser still. Serving Spectral 600 here brings
+   the 700 slot to ~1.15 by stem and 1.026 by ink area, the closest either instrument gets.
+
+   This matters more than the numbers suggest because BOTH the landing hero h1 and every section h2
+   are font-weight: 700 (Home.razor.css) — the whole heading system sits at the worst point on that
+   curve. `size-adjust` cannot address this: it scales size, not weight.
+
+   The mismatch was invisible to a screenshot and to a reading of the CSS; it was caught by a person
+   looking at the rendered hero and saying the Cyrillic looked heavier, and only then measured. The
+   mirror-image defect on the sans side — where a 600 request pins Latin to 700 while the variable
+   Onest face honours 600 exactly — is #5862. */
 @font-face {
     font-family: 'Zen Old Mincho';
     font-style: normal;
@@ -271,7 +288,8 @@
     font-style: normal;
     font-weight: 700;
     font-display: swap;
-    src: url('/fonts/spectral-700-cyrillic.woff2') format('woff2');
+    /* Spectral SIX-hundred, deliberately, in the 700 slot — see the weight-remap note above. */
+    src: url('/fonts/spectral-600-cyrillic.woff2') format('woff2');
     unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
     size-adjust: 99.78%;
     ascent-override: 116%;
