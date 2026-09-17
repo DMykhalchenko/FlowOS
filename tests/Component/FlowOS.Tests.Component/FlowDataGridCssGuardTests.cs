@@ -38,7 +38,12 @@ public sealed class FlowDataGridCssGuardTests
 
     private static string ExtractRuleBlock(string css, string selector)
     {
-        var match = Regex.Match(css, Regex.Escape(selector) + @"\s*\{(?<body>[^}]*)\}");
+        // Anchored so `selector` must be a whole selector in the rule's comma list, not a substring
+        // of a longer compound/descendant selector (e.g. `.flow-client-picker .flow-data-grid.rz-data-grid`
+        // contains `.flow-data-grid.rz-data-grid` verbatim — an unanchored match picked up a narrow-viewport
+        // override rule scoped to the pickers instead of the grid's own root rule, #5798).
+        var pattern = @"(?<=^|[,}])\s*" + Regex.Escape(selector) + @"\s*\{(?<body>[^}]*)\}";
+        var match = Regex.Match(css, pattern, RegexOptions.Multiline);
         Assert.True(match.Success, $"CSS rule '{selector}' not found in app.css");
         return match.Groups["body"].Value;
     }

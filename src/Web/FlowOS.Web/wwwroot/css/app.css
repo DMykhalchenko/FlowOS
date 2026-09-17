@@ -1554,6 +1554,43 @@ a {
     margin-top: 12px;
 }
 
+/* Picker results stack below `sm` (#5798): a name·email·select row is wider than 390px, and
+   #897's scroll-within-the-grid-box behaviour still requires a touch-drag to reach the trailing
+   Select column — a real click at 390px landed on nothing because the button was off the visible
+   edge. Below the breakpoint each row's cells stack full-width instead, so nothing scrolls and the
+   Select button sits in the normal tap flow. */
+@media (max-width: 639px) {
+    .flow-client-picker .flow-data-grid.rz-data-grid,
+    .flow-slot-picker .flow-data-grid.rz-data-grid,
+    .flow-product-picker .flow-data-grid.rz-data-grid {
+        overflow-x: visible;
+    }
+
+    .flow-client-picker .flow-data-grid thead,
+    .flow-slot-picker .flow-data-grid thead,
+    .flow-product-picker .flow-data-grid thead {
+        display: none;
+    }
+
+    .flow-client-picker .flow-data-grid tbody tr,
+    .flow-slot-picker .flow-data-grid tbody tr,
+    .flow-product-picker .flow-data-grid tbody tr {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: var(--space-3, 12px) 0;
+    }
+
+    .flow-client-picker .flow-data-grid tbody td,
+    .flow-slot-picker .flow-data-grid tbody td,
+    .flow-product-picker .flow-data-grid tbody td {
+        display: block;
+        width: 100%;
+        padding: 0;
+    }
+}
+
 /* Order line items: product name grows, a narrow qty field, a quiet remove — one row per product. */
 .flow-line-items {
     display: flex;
