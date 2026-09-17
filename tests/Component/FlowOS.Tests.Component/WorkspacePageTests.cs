@@ -31,7 +31,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Contains("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
-        Assert.Contains("/me/settings/disciplines", hrefs);
+        Assert.Contains("/me/settings?active=disciplines", hrefs);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Equal(18, hrefs.Count);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
-        Assert.DoesNotContain("/me/settings/disciplines", hrefs);
+        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // HostRankOrder: 19 cells.
         var hrefs = TileHrefs(cut);
         Assert.Equal(19, hrefs.Count);
-        Assert.DoesNotContain("/me/settings/disciplines", hrefs);
+        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
     [Fact]

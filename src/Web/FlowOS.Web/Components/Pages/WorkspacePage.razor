@@ -124,7 +124,11 @@
             tiles.Add(new Tile(
                 "disciplines",
                 Localizer["Workspace.ExtraDisciplines"].Value,
-                "/me/settings/disciplines"));
+                // NOT /me/settings/disciplines — that route renders the onboarding DisciplineGate
+                // (full-screen chip picker + Close/Guide/Save dock), reserved for the first-run hard
+                // gate. An already-onboarded student belongs on the settings-ring Disciplines tab
+                // (RoleBasedFeedAssistProvider.Routes.StudentDisciplines uses the same route).
+                "/me/settings?active=disciplines"));
         }
 
         _tiles = tiles;
