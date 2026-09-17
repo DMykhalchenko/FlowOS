@@ -196,6 +196,48 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
+    public async Task AlreadyExpiredLocallyBeforeTheSweepEverSeesIt_StillGetsTheAbandonedReminder()
+    {
+        // #5808 — MonobankPaymentAlreadyConfirmedByTheProvider_IsNotReminded and
+        // MonobankInvoiceExpiredAtTheProvider_StillGetsTheAbandonedReminder both cover the live reconcile
+        // this sweep forces on a row that is still LOCALLY Pending when the sweep reads it. This covers
+        // the case #5723 missed: MonobankInvoiceReconciliationWorker's OWN 15-minute tick can reach the
+        // row FIRST (it may fire at 70 minutes, before this sweep's own 70-minute tick does) and commit it
+        // Expired straight to the store — no live call inside RemindOneAsync involved at all. A candidate
+        // query that still filters on locally-Pending would never even offer this row to RemindOneAsync
+        // again, silently dropping every reminder for it, including the final one.
+        var h = new Harness();
+        var (payment, _) = h.SeedMonobankCheckout(hoursUntilClassStarts: 240);
+        payment.Expire(payment.CreatedAt.AddMinutes(70));
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(75), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(PaymentReminderSweeper.AbandonedTemplateKey, only.TemplateKey);
+    }
+
+    [Fact]
+    public async Task LiqPayExpiredByTheTwentyFourHourTtl_StillGetsTheFinalReminder()
+    {
+        // #5808 (code review) — the same failure mode as
+        // AlreadyExpiredLocallyBeforeTheSweepEverSeesIt_StillGetsTheAbandonedReminder, but for the OTHER
+        // path a row leaves Pending: ExpireStalePaymentsCommand's provider-agnostic 24h Ttl is the ONLY
+        // thing that ever reaps a LiqPay row (no status endpoint to reconcile against), so a candidate
+        // query that stayed Monobank-only for its Expired half would reproduce #5808 for LiqPay the moment
+        // a booking's final-reminder window opens more than 24h after the checkout was abandoned.
+        var h = new Harness();
+        var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 48);
+        payment.Expire(payment.CreatedAt.AddHours(24));
+
+        var sent = await h.Sweeper.SweepAsync(slotStart.AddHours(-11), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(PaymentReminderSweeper.FinalTemplateKey, only.TemplateKey);
+    }
+
+    [Fact]
     public async Task NonBookingCheckout_IsIgnored()
     {
         var h = new Harness();
@@ -238,13 +280,18 @@ public sealed class PaymentReminderSweeperTests
             payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => Task.FromResult(Store.FirstOrDefault(
                     p => p.Id == ci.Arg<PaymentId>() && p.TenantId == ci.Arg<TenantId>())));
-            payments.GetStalePendingAsync(Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            payments.GetReminderCandidatesAsync(
+                    Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
-                    var createdBefore = ci.Arg<DateTimeOffset>();
-                    var take = ci.Arg<int>();
+                    var createdBefore = ci.ArgAt<DateTimeOffset>(0);
+                    var expiredNotBefore = ci.ArgAt<DateTimeOffset>(1);
+                    var take = ci.ArgAt<int>(2);
                     return (IReadOnlyList<Payment>)Store
-                        .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+                        .Where(p => p.CreatedAt < createdBefore
+                            && (p.Status == PaymentStatus.Pending
+                                || (p.Status == PaymentStatus.Expired
+                                    && p.ExpiredAt is not null && p.ExpiredAt >= expiredNotBefore)))
                         .OrderBy(p => p.CreatedAt).Take(take).ToList();
                 });
             payments.GetByOrderAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())

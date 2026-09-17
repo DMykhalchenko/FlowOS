@@ -54,6 +54,8 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
        || p.Kind == SettlementKind.Refund)));
     public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetReminderCandidatesAsync(DateTimeOffset createdBefore, DateTimeOffset expiredNotBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
