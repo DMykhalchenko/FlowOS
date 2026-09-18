@@ -10,6 +10,7 @@
 @using Microsoft.AspNetCore.Identity
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
+@using FlowOS.Web.Errors
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -707,6 +708,12 @@
     // #5876 — the disconnect half of StartPhoneVerificationAsync above. No navigation: unlike issuing a
     // deep link, revoking has nowhere else to send the person, so it updates this component's own state
     // in place, same shape TelegramConnectClient.DisconnectAsync's Blazor callers already use.
+    //
+    // Routed through DomainAction.TryAsync even though DisconnectAsync raises no domain rejection today
+    // (FlowOS.Tests.Architecture.Web.DomainRejectionGuardTests.EveryComponentThatMutates_HasANet, #2715):
+    // a component that calls a `*DisconnectAsync` runs on a circuit with no middleware behind it, so a
+    // rejection the domain adds LATER would otherwise reach the <ErrorBoundary> and take the page down
+    // with no arm here to catch it.
     private async Task DisconnectPlatformTelegramAsync()
     {
         if (_disconnectTelegramBusy)
@@ -720,7 +727,12 @@
             if (user is null)
                 return;
 
-            await PhoneVerification.DisconnectAsync(PlatformActorId.From(user.Id), CancellationToken.None);
+            var (_, rejection) = await DomainAction.TryAsync(
+                () => PhoneVerification.DisconnectAsync(PlatformActorId.From(user.Id), CancellationToken.None));
+
+            if (rejection is not null)
+                return;
+
             _hasActivePlatformTelegramBinding = false;
         }
         finally
