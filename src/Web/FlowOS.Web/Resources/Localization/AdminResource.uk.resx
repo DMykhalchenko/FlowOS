@@ -143,7 +143,7 @@
     <value>Новий клієнт</value>
   </data>
   <data name="ClientList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування клієнтами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати клієнтами, спершу оберіть студію.</value>
   </data>
   <data name="ClientList.SearchAria" xml:space="preserve">
     <value>Пошук клієнтів</value>
@@ -182,7 +182,7 @@
     <value>До списку клієнтів</value>
   </data>
   <data name="ClientDetail.ForbiddenBody" xml:space="preserve">
-    <value>Для керування клієнтами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати клієнтами, спершу оберіть студію.</value>
   </data>
   <data name="ClientDetail.Loading" xml:space="preserve">
     <value>Завантаження клієнта...</value>
@@ -338,7 +338,7 @@
     <value>Списується першим</value>
   </data>
   <data name="ClientCard.MembershipVisitsLeft" xml:space="preserve">
-    <value>Залишилось {0}</value>
+    <value>Залишилося візитів: {0}</value>
   </data>
   <data name="ClientCard.MembershipValid" xml:space="preserve">
     <value>Діє до</value>
@@ -389,7 +389,7 @@
     <value>Скасовано</value>
   </data>
   <data name="ClientCard.TrustPrivate" xml:space="preserve">
-    <value>Довіра — приватна, без чисел і не показується.</value>
+    <value>Довіра приватна: без чисел і не показується клієнтам.</value>
   </data>
   <data name="ClientCard.TrustAria" xml:space="preserve">
     <value>Примітка про конфіденційність довіри</value>
@@ -404,7 +404,7 @@
     <value>До списку клієнтів</value>
   </data>
   <data name="CreateClient.ForbiddenBody" xml:space="preserve">
-    <value>Для керування клієнтами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати клієнтами, спершу оберіть студію.</value>
   </data>
   <data name="CreateClient.FormAria" xml:space="preserve">
     <value>Створення клієнта</value>
@@ -455,7 +455,7 @@
     <value>Нове бронювання</value>
   </data>
   <data name="BookingList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування бронюваннями потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати бронюваннями, спершу оберіть студію.</value>
   </data>
   <data name="BookingList.FilterAria" xml:space="preserve">
     <value>Пошук бронювань за клієнтом</value>
@@ -512,7 +512,7 @@
     <value>До бронювань</value>
   </data>
   <data name="CreateBooking.ForbiddenBody" xml:space="preserve">
-    <value>Для керування бронюваннями потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати бронюваннями, спершу оберіть студію.</value>
   </data>
   <data name="CreateBooking.FormAria" xml:space="preserve">
     <value>Створення бронювання</value>
@@ -554,7 +554,7 @@
     <value>Список очікування</value>
   </data>
   <data name="Waitlist.ForbiddenBody" xml:space="preserve">
-    <value>Для керування списком очікування потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати списком очікування, спершу оберіть студію.</value>
   </data>
   <data name="Waitlist.LookupAria" xml:space="preserve">
     <value>Пошук запису у списку очікування</value>
@@ -590,7 +590,7 @@
     <value>Приєднано</value>
   </data>
   <data name="Waitlist.Promoted" xml:space="preserve">
-    <value>Підвищено</value>
+    <value>Переведено до запису</value>
   </data>
   <data name="Waitlist.Removed" xml:space="preserve">
     <value>Вилучено</value>
@@ -611,7 +611,7 @@
     <value>Активного запису у списку очікування для цього клієнта та слота не знайдено.</value>
   </data>
   <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
-    <value>Приєднано до списку очікування на позицію #{0}.</value>
+    <value>Додано до списку очікування, місце №{0}.</value>
   </data>
   <data name="Waitlist.RemovedFromWaitlist" xml:space="preserve">
     <value>Вилучено зі списку очікування.</value>
@@ -626,7 +626,7 @@
     <value>До розкладу</value>
   </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
-    <value>Щоб створити заняття, потрібен контекст студії — приєднайтеся до існуючої або відкрийте власну.</value>
+    <value>Щоб створити заняття, потрібна студія — приєднайтеся до наявної або відкрийте власну.</value>
   </data>
   <data name="CreateSlot.ForbiddenCta" xml:space="preserve">
     <value>Переглянути варіанти</value>
@@ -635,7 +635,7 @@
     <value>Спочатку додайте простір</value>
   </data>
   <data name="CreateSlot.NeedsSpaceBody" xml:space="preserve">
-    <value>Заняття має де відбутися. Додайте простір, а тоді поверніться сюди, щоб завершити створення заняття.</value>
+    <value>Заняттю потрібне місце, де воно відбудеться. Додайте простір, а тоді поверніться сюди, щоб завершити створення заняття.</value>
   </data>
   <data name="CreateSlot.NeedsSpaceCta" xml:space="preserve">
     <value>Додати простір</value>
@@ -686,25 +686,25 @@
     <value>Створити</value>
   </data>
   <data name="CreateSlot.Created" xml:space="preserve">
-    <value>Слот "{0}" створено ({1}).</value>
+    <value>Слот «{0}» створено ({1}).</value>
   </data>
   <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
     <value>Дата початку некоректна.</value>
   </data>
   <data name="CreateSlot.InvalidEndDate" xml:space="preserve">
-    <value>Дата закінчення некоректна або має бути після дати початку.</value>
+    <value>Дата закінчення некоректна або раніша за дату початку.</value>
   </data>
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
-    <value>Місткість повинна бути позитивним цілим числом.</value>
+    <value>Місткість має бути додатним цілим числом.</value>
   </data>
   <data name="CreateSlot.SpaceRequired" xml:space="preserve">
-    <value>Оберіть простір — заняття, до якого ніхто не дійде, це не заняття.</value>
+    <value>Оберіть простір — заняття, до якого ніхто не дійде, — це не заняття.</value>
   </data>
   <data name="CreateSlot.SpaceMismatch" xml:space="preserve">
-    <value>«{1}» не вказує {0} серед практик, які вітає. Ви все одно можете запланувати — заявлене господарем інформує, а не забороняє.</value>
+    <value>Простір «{1}» не вказав практику «{0}» серед бажаних. Ви все одно можете запланувати заняття — цей перелік лише підказка, а не заборона.</value>
   </data>
   <data name="CreateSlot.DisciplineRequired" xml:space="preserve">
-    <value>Оберіть дисципліну — заняття без практики не побачить ніхто.</value>
+    <value>Оберіть дисципліну — заняття без дисципліни не побачить ніхто.</value>
   </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
     <value>Ціна повинна бути невід'ємною сумою у гривнях.</value>
@@ -740,7 +740,7 @@
     <value>Оберіть викладача</value>
   </data>
   <data name="CreateSlot.InstructorRequired" xml:space="preserve">
-    <value>Оберіть викладача — заняття веде хтось, і учасники мають знати хто.</value>
+    <value>Оберіть викладача — заняття хтось веде, і учасники мають знати, хто.</value>
   </data>
   <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
     <value>Додати викладача</value>
@@ -791,10 +791,10 @@
     <value>Оформлення</value>
   </data>
   <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
-    <value>Усіх записано, але розрахунок не вдалося зафіксувати для: {0}. Запишіть його зі «Оплати».</value>
+    <value>Усіх записано, але розрахунок не вдалося зафіксувати для: {0}. Зафіксуйте його в розділі «Оплати».</value>
   </data>
   <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
-    <value>Забагато учасників для місткості. Скоротіть список або збільште місткість.</value>
+    <value>Учасників більше, ніж дозволяє місткість. Скоротіть список або збільште місткість.</value>
   </data>
   <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
     <value>Слот створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
@@ -842,16 +842,16 @@
     <value>Редагування</value>
   </data>
   <data name="EditSlot.SubtitleBooked" xml:space="preserve">
-    <value>{0} записаних</value>
+    <value>Записано: {0}</value>
   </data>
   <data name="EditSlot.Save" xml:space="preserve">
     <value>Зберегти</value>
   </data>
   <data name="EditSlot.CancelEvent" xml:space="preserve">
-    <value>Скасувати</value>
+    <value>Скасувати заняття</value>
   </data>
   <data name="EditSlot.CancelConfirm" xml:space="preserve">
-    <value>Скасування цієї події сповістить записаних учасників і є незворотним. Продовжити?</value>
+    <value>Записані учасники отримають сповіщення, а скасування не можна буде відкликати. Продовжити?</value>
   </data>
   <data name="EditSlot.CancelEventConfirmAction" xml:space="preserve">
     <value>Підтвердити скасування</value>
@@ -869,7 +869,7 @@
     <value>Новий слот</value>
   </data>
   <data name="ScheduleList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування розкладом потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати розкладом, спершу оберіть студію.</value>
   </data>
   <data name="ScheduleList.Loading" xml:space="preserve">
     <value>Завантаження слотів...</value>
@@ -914,7 +914,7 @@
     <value>URL вставки</value>
   </data>
   <data name="ContentBlockEditor.ImageMediaRef" xml:space="preserve">
-    <value>Медіа-посилання (напр. p.abc.def)</value>
+    <value>Медіапосилання (напр. p.abc.def)</value>
   </data>
   <data name="ContentBlockEditor.AltText" xml:space="preserve">
     <value>Альтернативний текст</value>
@@ -923,7 +923,7 @@
     <value>Підпис (необов’язково)</value>
   </data>
   <data name="ContentBlockEditor.GalleryMediaRef" xml:space="preserve">
-    <value>Медіа-посилання</value>
+    <value>Медіапосилання</value>
   </data>
   <data name="ContentBlockEditor.AddImage" xml:space="preserve">
     <value>Додати зображення</value>
@@ -965,13 +965,13 @@
     <value>напр. studio.closure</value>
   </data>
   <data name="ScheduleList.SlotOpened" xml:space="preserve">
-    <value>Слот відкрито для бронювання.</value>
+    <value>Слот відкрито для запису.</value>
   </data>
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
     <value>Слот скасовано.</value>
   </data>
   <data name="ScheduleList.InspectorAria" xml:space="preserve">
-    <value>Деталі слоту</value>
+    <value>Деталі слота</value>
   </data>
   <data name="ScheduleList.ColTitle" xml:space="preserve">
     <value>Назва</value>
@@ -1001,7 +1001,7 @@
     <value>Прибрати</value>
   </data>
   <data name="EditProduct.DiscontinueConfirm" xml:space="preserve">
-    <value>Прибрати цей товар з каталогу? Він більше не буде доступний для продажу.</value>
+    <value>Прибрати цей товар із каталогу? Він більше не буде доступний для продажу.</value>
   </data>
   <data name="EditProduct.DiscontinueConfirmAction" xml:space="preserve">
     <value>Прибрати з каталогу</value>
@@ -1010,7 +1010,7 @@
     <value>Товар не знайдено.</value>
   </data>
   <data name="ProductList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати магазином, спершу оберіть студію.</value>
   </data>
   <data name="ProductList.ListAria" xml:space="preserve">
     <value>Список товарів</value>
@@ -1055,7 +1055,7 @@
     <value>До товарів</value>
   </data>
   <data name="CreateProduct.ForbiddenBody" xml:space="preserve">
-    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати магазином, спершу оберіть студію.</value>
   </data>
   <data name="CreateProduct.FormAria" xml:space="preserve">
     <value>Форма створення товару</value>
@@ -1100,13 +1100,13 @@
     <value>Створити</value>
   </data>
   <data name="CreateProduct.Created" xml:space="preserve">
-    <value>Товар "{0}" створено.</value>
+    <value>Товар «{0}» створено.</value>
   </data>
   <data name="CreateProduct.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
   <data name="CreateProduct.StatusAvailable" xml:space="preserve">
-    <value>В продажу</value>
+    <value>У продажу</value>
   </data>
   <data name="CreateProduct.StatusHidden" xml:space="preserve">
     <value>Прихований</value>
@@ -1118,7 +1118,7 @@
     <value>Новий тариф</value>
   </data>
   <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
-    <value>Керування тарифами потребує вибраного контексту студії.</value>
+    <value>Щоб керувати тарифами, спершу оберіть студію.</value>
   </data>
   <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
     <value>Форма створення тарифу</value>
@@ -1181,7 +1181,7 @@
     <value>Створити замовлення</value>
   </data>
   <data name="OrderList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати магазином, спершу оберіть студію.</value>
   </data>
   <data name="OrderList.ListAria" xml:space="preserve">
     <value>Список замовлень</value>
@@ -1217,7 +1217,7 @@
     <value>До замовлень</value>
   </data>
   <data name="PlaceOrder.ForbiddenBody" xml:space="preserve">
-    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати магазином, спершу оберіть студію.</value>
   </data>
   <data name="PlaceOrder.FormAria" xml:space="preserve">
     <value>Форма створення замовлення</value>
@@ -1250,7 +1250,7 @@
     <value>Надіслати посилання на оплату</value>
   </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування платежами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати платежами, спершу оберіть студію.</value>
   </data>
   <data name="PaymentList.FilterAria" xml:space="preserve">
     <value>Фільтрувати платежі</value>
@@ -1295,7 +1295,7 @@
     <value>До платежів</value>
   </data>
   <data name="Checkout.ForbiddenBody" xml:space="preserve">
-    <value>Для керування платежами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати платежами, спершу оберіть студію.</value>
   </data>
   <data name="Checkout.NoRailTitle" xml:space="preserve">
     <value>Немає підключеного онлайн-провайдера</value>
@@ -1385,7 +1385,7 @@
     <value>Абонемент не знайдено.</value>
   </data>
   <data name="MembershipList.ForbiddenBody" xml:space="preserve">
-    <value>Для керування абонементами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати абонементами, спершу оберіть студію.</value>
   </data>
   <data name="MembershipList.FilterAria" xml:space="preserve">
     <value>Пошук абонементів за клієнтом</value>
@@ -1448,7 +1448,7 @@
     <value>До абонементів</value>
   </data>
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
-    <value>Для керування абонементами потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати абонементами, спершу оберіть студію.</value>
   </data>
   <data name="CreateMembership.SelectClientAria" xml:space="preserve">
     <value>Вибрати клієнта</value>
@@ -1538,7 +1538,7 @@
     <value>Нова сторінка</value>
   </data>
   <data name="ContentHub.ForbiddenBody" xml:space="preserve">
-    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати контентом, спершу оберіть студію.</value>
   </data>
   <data name="ContentHub.Loading" xml:space="preserve">
     <value>Завантаження сторінок...</value>
@@ -1622,7 +1622,7 @@
     <value>Назад до контенту</value>
   </data>
   <data name="CreateContent.ForbiddenBody" xml:space="preserve">
-    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати контентом, спершу оберіть студію.</value>
   </data>
   <data name="CreateContent.FormAria" xml:space="preserve">
     <value>Форма створення сторінки контенту</value>
@@ -1667,7 +1667,7 @@
     <value>Назад до контенту</value>
   </data>
   <data name="EditContent.ForbiddenBody" xml:space="preserve">
-    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати контентом, спершу оберіть студію.</value>
   </data>
   <data name="EditContent.Loading" xml:space="preserve">
     <value>Завантаження сторінки...</value>
@@ -1676,7 +1676,7 @@
     <value>Сторінку не знайдено</value>
   </data>
   <data name="EditContent.NotFoundBody" xml:space="preserve">
-    <value>Ця сторінка контенту не існує або була видалена.</value>
+    <value>Цієї сторінки не існує, або її видалено.</value>
   </data>
   <data name="EditContent.EditAria" xml:space="preserve">
     <value>Редагувати сторінку контенту</value>
@@ -1733,13 +1733,13 @@
     <value>Завантажити нове</value>
   </data>
   <data name="OgImagePicker.Uploading" xml:space="preserve">
-    <value>Завантаження…</value>
+    <value>Надсилання…</value>
   </data>
   <data name="OgImagePicker.TooLarge" xml:space="preserve">
-    <value>Зображення має бути менше 5 МБ.</value>
+    <value>Зображення має бути меншим за 5 МБ.</value>
   </data>
   <data name="OgImagePicker.InvalidType" xml:space="preserve">
-    <value>Дозволені лише JPEG, PNG і WebP зображення.</value>
+    <value>Дозволено лише зображення JPEG, PNG і WebP.</value>
   </data>
   <data name="EditContent.SeoPreviewSearchLabel" xml:space="preserve">
     <value>Результат пошуку</value>
@@ -1802,7 +1802,7 @@
     <value>Скасувати публікацію цієї сторінки? Вона більше не буде публічно доступною.</value>
   </data>
   <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
-    <value>Заархівувати цю сторінку? Вона буде прихована та позначена як заархівована.</value>
+    <value>Заархівувати цю сторінку? Її буде приховано й позначено як архівну.</value>
   </data>
   <data name="PlatformContentEditor.ConfirmPublish" xml:space="preserve">
     <value>Опублікувати цю сторінку? Вона стане публічно доступною за своїм посиланням.</value>
@@ -1877,7 +1877,7 @@
     <value>Не вдалося знайти запис відвідуваності.</value>
   </data>
   <data name="Attendance.Marked" xml:space="preserve">
-    <value>Відвідуваність позначено як {0}.</value>
+    <value>Відвідуваність позначено: {0}.</value>
   </data>
   <data name="Attendance.AlreadyMarked" xml:space="preserve">
     <value>Це бронювання вже має іншу позначку відвідуваності. Оновіть запис перед зміною.</value>
@@ -1898,7 +1898,7 @@
     <value>Завантаження сповіщень в очікуванні...</value>
   </data>
   <data name="Notifications.ForbiddenBody" xml:space="preserve">
-    <value>Сповіщеннями можуть керувати власники студії, адміністратори студії та адміністратори стійки з вибраною студією.</value>
+    <value>Сповіщеннями можуть керувати власники студії, адміністратори студії та адміністратори рецепції з вибраною студією.</value>
   </data>
   <data name="Notifications.ErrorTitle" xml:space="preserve">
     <value>Сповіщення недоступні</value>
@@ -1979,7 +1979,7 @@
     <value>Бронювання — Скасовано</value>
   </data>
   <data name="Notifications.Template.BookingUpcomingList" xml:space="preserve">
-    <value>Бронювання — Майбутній список</value>
+    <value>Бронювання — список майбутніх</value>
   </data>
   <data name="Notifications.Template.BookingNoUpcoming" xml:space="preserve">
     <value>Бронювання — Немає майбутніх</value>
@@ -2006,7 +2006,7 @@
     <value>Досягнення</value>
   </data>
   <data name="Gamification.ForbiddenBody" xml:space="preserve">
-    <value>Для керування гейміфікацією потрібен вибраний контекст студії.</value>
+    <value>Щоб керувати досягненнями, спершу оберіть студію.</value>
   </data>
   <data name="Gamification.LookupAria" xml:space="preserve">
     <value>Пошук досягнень за клієнтом</value>
@@ -2030,7 +2030,7 @@
     <value>Розблоковано</value>
   </data>
   <data name="Gamification.ColUnlockedAt" xml:space="preserve">
-    <value>Розблоковано о</value>
+    <value>Дата розблокування</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування</value>
@@ -2045,7 +2045,7 @@
     <value>Студія</value>
   </data>
   <data name="Settings.StudioDesc" xml:space="preserve">
-    <value>Профіль студії, контактні дані та публічна присутність</value>
+    <value>Профіль студії, контактні дані та публічна сторінка</value>
   </data>
   <data name="Settings.SpacesLabel" xml:space="preserve">
     <value>Простори</value>
@@ -2081,28 +2081,28 @@
     <value>Налаштування студії</value>
   </data>
   <data name="StudioSettings.ForbiddenBody" xml:space="preserve">
-    <value>Для налаштувань студії потрібен вибраний контекст студії.</value>
+    <value>Щоб змінити налаштування студії, спершу оберіть студію.</value>
   </data>
   <data name="StudioSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
   <data name="StudioSettings.CompletenessAria" xml:space="preserve">
-    <value>Повнота NAP</value>
+    <value>Повнота даних для пошуку</value>
   </data>
   <data name="StudioSettings.CompletenessHeading" xml:space="preserve">
-    <value>Повнота лістингу</value>
+    <value>Повнота профілю</value>
   </data>
   <data name="StudioSettings.AllComplete" xml:space="preserve">
     <value>Усі обов'язкові поля заповнено.</value>
   </data>
   <data name="StudioSettings.CompleteFollowing" xml:space="preserve">
-    <value>Заповніть наступні поля, щоб покращити видимість у локальному пошуку:</value>
+    <value>Заповніть такі поля, щоб покращити видимість у локальному пошуку:</value>
   </data>
   <data name="StudioSettings.FieldMissing" xml:space="preserve">
-    <value>{0} відсутнє</value>
+    <value>Не заповнено: {0}</value>
   </data>
   <data name="StudioSettings.DetailsAria" xml:space="preserve">
-    <value>Дані NAP</value>
+    <value>Контактні дані</value>
   </data>
   <data name="StudioSettings.BusinessInfo" xml:space="preserve">
     <value>Інформація про бізнес</value>
@@ -2150,7 +2150,7 @@
     <value>Галерея</value>
   </data>
   <data name="StudioSettings.GalleryIntro" xml:space="preserve">
-    <value>Фото на вашій публічній сторінці, поруч із фото залів. До 12 штук; одне можна позначити як основне.</value>
+    <value>Фото на вашій публічній сторінці, поруч із фото залів. До 12 фото; одне можна позначити як основне.</value>
   </data>
   <data name="StudioSettings.GbpHeading" xml:space="preserve">
     <value>Профіль Google Business</value>
@@ -2171,7 +2171,7 @@
     <value>За скільки годин до заняття клієнт ще може скасувати своє бронювання. Стосується і вже зроблених бронювань, не лише нових.</value>
   </data>
   <data name="StudioSettings.CancellationWindowLabel" xml:space="preserve">
-    <value>Вікно скасування (год)</value>
+    <value>Скасування не пізніше ніж за (год)</value>
   </data>
   <data name="StudioSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Введіть ціле число годин, нуль або більше.</value>
@@ -2267,7 +2267,7 @@
     <value>Telegram-бот</value>
   </data>
   <data name="TelegramSettings.ForbiddenBody" xml:space="preserve">
-    <value>Для налаштувань Telegram потрібен вибраний контекст студії.</value>
+    <value>Щоб налаштувати Telegram, спершу оберіть студію.</value>
   </data>
   <data name="TelegramSettings.StatusAria" xml:space="preserve">
     <value>Стан підключення</value>
@@ -2330,7 +2330,7 @@
     <value>Бота відключено.</value>
   </data>
   <data name="TelegramSettings.DisconnectFailed" xml:space="preserve">
-    <value>Не вдалося відключити.</value>
+    <value>Не вдалося відключити бота.</value>
   </data>
   <data name="TelegramSettings.ConnectError" xml:space="preserve">
     <value>Сталася неочікувана помилка.</value>
@@ -2342,7 +2342,7 @@
     <value>Не вдалося зареєструвати вебхук. Переконайтеся, що ваш сервер є публічно доступним, і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.ErrBanned" xml:space="preserve">
-    <value>Цього бота заблоковано Telegram. Створіть нового бота через @BotFather.</value>
+    <value>Telegram заблокував цього бота. Створіть нового бота через @BotFather.</value>
   </data>
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
@@ -2354,7 +2354,7 @@
     <value>Канали для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
-    <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (новий клас, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
+    <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (нове заняття, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
   </data>
   <data name="TelegramSettings.GenerateCode" xml:space="preserve">
     <value>Згенерувати код</value>
@@ -2483,7 +2483,7 @@
     <value>Google Календар</value>
   </data>
   <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
-    <value>Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються і не зберігаються.</value>
+    <value>Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються й не зберігаються.</value>
   </data>
   <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
     <value>Не під'єднано</value>
@@ -2522,7 +2522,7 @@
     <value>Не вдалося під'єднати Google Календар. Спробуйте ще раз.</value>
   </data>
   <data name="GoogleCalendarSettings.ErrUnconfigured" xml:space="preserve">
-    <value>Синхронізація з Google Календарем ще не доступна на цьому розгортанні.</value>
+    <value>Синхронізація з Google Календарем поки недоступна.</value>
   </data>
   <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
     <value>Щось пішло не так під час від'єднання Google Календаря. Спробуйте ще раз.</value>
@@ -2552,10 +2552,10 @@
     <value>З'єднання з Google Календарем більше немає. Оновіть сторінку.</value>
   </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
-    <value>Налаштування Messenger вимагають обраного контексту студії.</value>
+    <value>Щоб налаштувати Messenger, спершу оберіть студію.</value>
   </data>
   <data name="MessengerSettings.Intro" xml:space="preserve">
-    <value>Підключіть Facebook Page або Instagram professional-акаунт студії, щоб надсилати сповіщення учасникам у Messenger.</value>
+    <value>Підключіть сторінку Facebook або професійний акаунт Instagram студії, щоб надсилати сповіщення учасникам у Messenger.</value>
   </data>
   <data name="MessengerSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -2582,7 +2582,7 @@
     <value>Підключено</value>
   </data>
   <data name="MessengerSettings.StateDegraded" xml:space="preserve">
-    <value>Порушено</value>
+    <value>Працює з перебоями</value>
   </data>
   <data name="MessengerSettings.ConnectPage" xml:space="preserve">
     <value>Підключити сторінку</value>
@@ -2597,7 +2597,7 @@
     <value>{0} відключено.</value>
   </data>
   <data name="MessengerSettings.DisconnectFailed" xml:space="preserve">
-    <value>Не вдалося відключити.</value>
+    <value>Не вдалося відключити сторінку.</value>
   </data>
   <data name="MessengerSettings.Connected" xml:space="preserve">
     <value>Сторінку підключено.</value>
@@ -2609,7 +2609,7 @@
     <value>Підключення не завершилося на боці Facebook. Якщо ви закрили діалогове вікно випадково, спробуйте ще раз.</value>
   </data>
   <data name="MessengerSettings.ConnectFailedSession" xml:space="preserve">
-    <value>Термін дії посилання для підключення сплив або воно було відкрито в іншому сеансі. Спробуйте ще раз із цієї сторінки.</value>
+    <value>Термін дії посилання для підключення сплив, або його відкрили в іншому сеансі. Спробуйте ще раз із цієї сторінки.</value>
   </data>
   <data name="MessengerSettings.ConnectFailedRefused" xml:space="preserve">
     <value>Facebook відхилив підключення. Повторна спроба навряд чи допоможе — попросіть адміністратора платформи перевірити налаштування застосунку Meta.</value>
@@ -2633,7 +2633,7 @@
     <value>Налаштуйте свій профіль, щоб почати проводити заняття у FlowOS.</value>
   </data>
   <data name="Profile.DisplayName" xml:space="preserve">
-    <value>Відображуване ім’я</value>
+    <value>Публічне ім’я</value>
   </data>
   <data name="Profile.DisplayNamePlaceholder" xml:space="preserve">
     <value>Ваше публічне ім’я</value>
@@ -2912,10 +2912,10 @@
     <value>Напрям довіри</value>
   </data>
   <data name="TrustLedger.Direction.Strengthened" xml:space="preserve">
-    <value>Зміцнила</value>
+    <value>Зміцнення</value>
   </data>
   <data name="TrustLedger.Direction.Weakened" xml:space="preserve">
-    <value>Послабила</value>
+    <value>Послаблення</value>
   </data>
   <data name="TrustLedger.Direction.Neutral" xml:space="preserve">
     <value>Без змін</value>
@@ -2936,7 +2936,7 @@
     <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та студіями.</value>
   </data>
   <data name="TrustLedger.BelowFloorHint" xml:space="preserve">
-    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — акти, які ви втримаєте далі, спершу відновлять цю різницю, і лише тоді напрям зрушить.</value>
+    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
   </data>
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Довіра за роллю</value>
@@ -2966,7 +2966,7 @@
     <value>Простір</value>
   </data>
   <data name="TrustLedger.ActType.BookingMadeOnTime" xml:space="preserve">
-    <value>Бронювання вчасно</value>
+    <value>Вчасне бронювання</value>
   </data>
   <data name="TrustLedger.ActType.SessionCompleted" xml:space="preserve">
     <value>Заняття проведено</value>
@@ -3035,7 +3035,7 @@
     <value>Додати фото</value>
   </data>
   <data name="MediaLibrary.Uploading" xml:space="preserve">
-    <value>Завантаження…</value>
+    <value>Надсилання…</value>
   </data>
   <data name="MediaLibrary.SetDefault" xml:space="preserve">
     <value>Зробити головним</value>
@@ -3056,13 +3056,13 @@
     <value>Видалення…</value>
   </data>
   <data name="MediaLibrary.TooLarge" xml:space="preserve">
-    <value>Зображення має бути менше 10 МБ.</value>
+    <value>Зображення має бути меншим за 10 МБ.</value>
   </data>
   <data name="MediaLibrary.MaxReached" xml:space="preserve">
-    <value>Досягнуто максимум — 12 фото.</value>
+    <value>Досягнуто максимуму — 12 фото.</value>
   </data>
   <data name="MediaLibrary.InvalidType" xml:space="preserve">
-    <value>Дозволені лише JPEG, PNG і WebP зображення.</value>
+    <value>Дозволено лише зображення JPEG, PNG і WebP.</value>
   </data>
   <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
     <value>Фото портфоліо {0}</value>
@@ -3074,7 +3074,7 @@
     <value>Даних практики ще немає</value>
   </data>
   <data name="Profile.PracticeQualitiesNone" xml:space="preserve">
-    <value>Глибина практики накопичується з проведеними заняттями за вашими дисциплінами.</value>
+    <value>Глибина практики зростає, коли ви проводите заняття зі своїх дисциплін.</value>
   </data>
   <data name="Profile.PracticeQualitiesDepth" xml:space="preserve">
     <value>Глибина</value>
@@ -3257,7 +3257,7 @@
     <value>Зали</value>
   </data>
   <data name="Venues.Subtitle" xml:space="preserve">
-    <value>Управляйте просторами студії</value>
+    <value>Керуйте просторами студії</value>
   </data>
   <data name="Venues.Add" xml:space="preserve">
     <value>Додати</value>
@@ -3368,7 +3368,7 @@
     <value>Видалити {0}?</value>
   </data>
   <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
-    <value>Заповнювач буде видалено назавжди. Його більше не можна буде призначити на заняття.</value>
+    <value>Цей запис інструктора буде видалено назавжди. Призначити його на заняття вже не вдасться.</value>
   </data>
   <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -3383,7 +3383,7 @@
     <value>Не вдалося видалити цього інструктора — можливо, він уже призначений на заняття.</value>
   </data>
   <data name="Instructors.UnlinkedNote" xml:space="preserve">
-    <value>Не підключено — не з'явиться у стрічці учнів і на публічних сторінках, поки ця людина не приєднається до FlowOS і не погодиться на ваше запрошення.</value>
+    <value>Не підключено — не з’явиться в стрічці учнів і на публічних сторінках, поки ця людина не приєднається до FlowOS і не прийме вашого запрошення.</value>
   </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Запросити</value>
@@ -3476,7 +3476,7 @@
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
   <data name="CreateInstructor.UnlinkedNote" xml:space="preserve">
-    <value>Створює внутрішній запис студії. З'явиться у стрічці учнів і на публічних сторінках лише після того, як ця людина приєднається до FlowOS і погодиться на запрошення до співпраці з вашою студією.</value>
+    <value>Створює внутрішній запис студії. З’явиться в стрічці учнів і на публічних сторінках лише після того, як ця людина приєднається до FlowOS і прийме запрошення до співпраці з вашою студією.</value>
   </data>
   <data name="InviteCollaboration.PageTitle" xml:space="preserve">
     <value>Запросити до співпраці</value>
@@ -3485,7 +3485,7 @@
     <value>Запросити до співпраці</value>
   </data>
   <data name="InviteCollaboration.Subtitle" xml:space="preserve">
-    <value>Запросіть практика до вашої студії</value>
+    <value>Запросіть практика до своєї студії</value>
   </data>
   <data name="InviteCollaboration.Send" xml:space="preserve">
     <value>Надіслати запрошення</value>
@@ -3515,19 +3515,19 @@
     <value>Знайдіть практиків для своєї студії</value>
   </data>
   <data name="Practitioners.ConfigureText" xml:space="preserve">
-    <value>Налаштуйте, які дисципліни вітає ваша студія, щоб знайти відповідних практиків.</value>
+    <value>Налаштуйте, які дисципліни приймає ваша студія, щоб знайти відповідних практиків.</value>
   </data>
   <data name="Practitioners.ConfigureLink" xml:space="preserve">
     <value>Налаштування студії</value>
   </data>
   <data name="Practitioners.Info" xml:space="preserve">
-    <value>Показано практиків, чиї дисципліни збігаються з тими, що вітає ваша студія.</value>
+    <value>Показано практиків, чиї дисципліни збігаються з тими, що приймає ваша студія.</value>
   </data>
   <data name="Practitioners.FiltersAria" xml:space="preserve">
     <value>Активні фільтри дисциплін</value>
   </data>
   <data name="Practitioners.ListAria" xml:space="preserve">
-    <value>Викладачі</value>
+    <value>Практики</value>
   </data>
   <data name="Practitioners.Loading" xml:space="preserve">
     <value>Завантаження практиків…</value>
@@ -3593,7 +3593,7 @@
     <value>Від'єднання…</value>
   </data>
   <data name="IntegrationsSettings.Revoked" xml:space="preserve">
-    <value>{0} від'єднано від {1}.</value>
+    <value>Від’єднано: {0} ({1}).</value>
   </data>
   <data name="IntegrationsSettings.RevokeFailed" xml:space="preserve">
     <value>Не вдалося від'єднати. Спробуйте ще раз.</value>
@@ -3605,7 +3605,7 @@
     <value>Під'єднати</value>
   </data>
   <data name="IntegrationsSettings.Connected" xml:space="preserve">
-    <value>{0} під'єднано до {1}.</value>
+    <value>Під’єднано: {0} ({1}).</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailed" xml:space="preserve">
     <value>Не вдалося під'єднати. Спробуйте ще раз.</value>
@@ -3614,10 +3614,10 @@
     <value>Під'єднання скасовано.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedSession" xml:space="preserve">
-    <value>Сесія завершилась до того, як під'єднання зберегло результат. Спробуйте ще раз.</value>
+    <value>Сесія завершилася раніше, ніж під’єднання встигло завершитися. Спробуйте ще раз.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedRefused" xml:space="preserve">
-    <value>Google відхилив під'єднання. Спробуйте ще раз — якщо повторюється, потрібен платформовий адміністратор.</value>
+    <value>Google відхилив під’єднання. Спробуйте ще раз; якщо помилка повториться, зверніться до адміністратора платформи.</value>
   </data>
   <data name="IntegrationsSettings.ConnectUnconfigured" xml:space="preserve">
     <value>Цей провайдер ще не налаштований для під'єднання.</value>
@@ -3785,7 +3785,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PrivacyQueue.DeniedBody" xml:space="preserve">
-    <value>Запитами на приватність керує платформа, а не студія. Запит стосується всього акаунта людини, а він охоплює різні студії.</value>
+    <value>Запитами на приватність керує платформа, а не студія. Запит стосується всього акаунта людини, який охоплює кілька студій.</value>
   </data>
   <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -3809,10 +3809,10 @@
     <value>Ліди</value>
   </data>
   <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
-    <value>{0} неопрацьованих</value>
+    <value>Без відповіді: {0}</value>
   </data>
   <data name="ConversionLeadQueue.Days" xml:space="preserve">
-    <value>{0} дн</value>
+    <value>{0} дн.</value>
   </data>
   <data name="ConversionLeadQueue.Answered" xml:space="preserve">
     <value>Відповіли</value>
@@ -3845,7 +3845,7 @@
     <value>Логотип</value>
   </data>
   <data name="StudioSettings.LogoHelp" xml:space="preserve">
-    <value>Знак вашої студії — показується на публічній сторінці та в розкладі. Найкраще підходить квадратний: він вписується, а не обрізається. Студії без логотипа показують ініціал.</value>
+    <value>Знак вашої студії — показується на публічній сторінці та в розкладі. Найкраще підходить квадратний: він вписується, а не обрізається. Якщо логотипа немає, показуємо першу літеру назви.</value>
   </data>
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Завантажити логотип</value>
@@ -3881,7 +3881,7 @@
     <value>Порядок колонок:</value>
   </data>
   <data name="ImportSchedule.FormatRequired" xml:space="preserve">
-    <value>Назва · Дата · Початок · Кінець · Місткість · Напрям</value>
+    <value>Назва · Дата · Початок · Кінець · Місткість · Дисципліна</value>
   </data>
   <data name="ImportSchedule.FormatThen" xml:space="preserve">
     <value>, далі необов'язкові</value>
@@ -3890,7 +3890,7 @@
     <value>Зал · Викладач · Ціна · Опис</value>
   </data>
   <data name="ImportSchedule.FormatDelimiters" xml:space="preserve">
-    <value>. Табуляція, крапка з комою або кома — байдуже, казати не треба.</value>
+    <value>. Розділювач — табуляція, крапка з комою або кома; вказувати його не треба.</value>
   </data>
   <data name="ImportSchedule.FormatExample" xml:space="preserve">
     <value>Хатха ранкова · 02.09.2026 · 08:00 · 09:30 · 12 · hatha · Сакура · Марго · 350</value>
@@ -3911,10 +3911,10 @@
     <value>Розпізнати</value>
   </data>
   <data name="ImportSchedule.ReviewTitle" xml:space="preserve">
-    <value>Огляд · {0} рядків</value>
+    <value>Огляд · рядків: {0}</value>
   </data>
   <data name="ImportSchedule.ReviewSubtitle" xml:space="preserve">
-    <value>Розпізнано {0} · не вдалося {1} · заголовок {2}</value>
+    <value>Розпізнано: {0} · не розпізнано: {1} · заголовок: {2}</value>
   </data>
   <data name="ImportSchedule.ResultTitle" xml:space="preserve">
     <value>Створено {0} з {1}</value>
@@ -3953,7 +3953,7 @@
     <value>Рядок {0}</value>
   </data>
   <data name="ImportSchedule.SkippedHeader" xml:space="preserve">
-    <value>Прийнято за назви колонок — не імпортуємо. Якщо це дані, поверніться і додайте рядок із назвами колонок вище.</value>
+    <value>Прийнято за назви колонок — не імпортуємо. Якщо це дані, поверніться й додайте рядок із назвами колонок вище.</value>
   </data>
   <data name="ImportSchedule.RowCreated" xml:space="preserve">
     <value>створено</value>
@@ -3965,7 +3965,7 @@
     <value>Викладача не знайдено: «{0}»</value>
   </data>
   <data name="ImportSchedule.AttentionNote" xml:space="preserve">
-    <value>{0} з {1} рядків не буде створено — потребують уваги або не прочитані</value>
+    <value>Не буде створено рядків: {0} із {1} — вони потребують уваги або їх не вдалося прочитати</value>
   </data>
   <data name="ImportSchedule.NothingToCreate" xml:space="preserve">
     <value>Жоден рядок ще не готовий — кожному потрібні зал і викладач.</value>
@@ -3992,10 +3992,10 @@
     <value>Виправте таблицю й повторіть — уже створені заняття не дублюються.</value>
   </data>
   <data name="ImportSchedule.ResultSubtitleNone" xml:space="preserve">
-    <value>Нічого не створено — причина по кожному рядку нижче</value>
+    <value>Нічого не створено — причини для кожного рядка наведено нижче</value>
   </data>
   <data name="ImportSchedule.FileNotUtf8" xml:space="preserve">
-    <value>Цей файл не у кодуванні UTF-8. Збережіть його як CSV UTF-8 або скопіюйте рядки і вставте вище.</value>
+    <value>Цей файл не в кодуванні UTF-8. Збережіть його як CSV UTF-8 або скопіюйте рядки й вставте вище.</value>
   </data>
   <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
     <value>Не вдалося прочитати файл. Спробуйте ще раз або вставте рядки вище.</value>
@@ -4220,7 +4220,7 @@
     <value>Завантаження вчителів, які можуть з вами зв'язатися…</value>
   </data>
   <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
-    <value>Жоден вчитель зараз не має права писати вам</value>
+    <value>Жоден учитель зараз не має права писати вам</value>
   </data>
   <data name="TeacherChannel.EmptyHint" xml:space="preserve">
     <value>Тут з'являться вчителі, щойно право на зв'язок буде встановлено.</value>
@@ -4250,13 +4250,13 @@
     <value>{0} контактів з {1}</value>
   </data>
   <data name="ClientRelationships.Detail.One" xml:space="preserve">
-    <value>Відколи {1} · востаннє {2} · {0} дія</value>
+    <value>З {1} · востаннє {2} · {0} дія</value>
   </data>
   <data name="ClientRelationships.Detail.Few" xml:space="preserve">
-    <value>Відколи {1} · востаннє {2} · {0} дії</value>
+    <value>З {1} · востаннє {2} · {0} дії</value>
   </data>
   <data name="ClientRelationships.Detail.Many" xml:space="preserve">
-    <value>Відколи {1} · востаннє {2} · {0} дій</value>
+    <value>З {1} · востаннє {2} · {0} дій</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
     <value>Ціна</value>
@@ -4403,13 +4403,13 @@
     <value>Редагувати профіль</value>
   </data>
   <data name="FindSpace.RequestCollaboration" xml:space="preserve">
-    <value>Запросити до співпраці</value>
+    <value>Надіслати запит</value>
   </data>
   <data name="FindSpace.CloseSelection" xml:space="preserve">
     <value>Закрити</value>
   </data>
   <data name="FindSpace.WithdrawProposal" xml:space="preserve">
-    <value>Скасувати пропозицію</value>
+    <value>Відкликати запит</value>
   </data>
   <data name="FindSpace.RequestedOn" xml:space="preserve">
     <value>Запит надіслано {0}</value>
@@ -4418,7 +4418,7 @@
     <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="CollaborationRequest.WithdrawNote" xml:space="preserve">
-    <value>Студія більше не побачить цей запит. Більше нічого не зміниться — ви ще ні про що не домовились.</value>
+    <value>Студія більше не бачитиме цей запит. Інше не зміниться — ви ще ні про що не домовилися.</value>
   </data>
   <data name="Instructors.EndCollaboration" xml:space="preserve">
     <value>Завершити співпрацю</value>
@@ -4463,13 +4463,13 @@
     <value>Дати поруку за {0}?</value>
   </data>
   <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
-    <value>Порука — це ваше поручительство за цю людину, і студія ставить на кон власну Довіру. Запис до реєстру довіри неможливо скасувати: його можна лише компенсувати наступними діями. Дати поруку можна один раз.</value>
+    <value>Порука — це ваше поручительство за цю людину, і студія ставить на кін власну Довіру. Запис у реєстрі довіри неможливо скасувати: його можна лише компенсувати наступними діями. Дати поруку можна один раз.</value>
   </data>
   <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
     <value>Дати поруку</value>
   </data>
   <data name="Instructors.Granting" xml:space="preserve">
-    <value>Запис…</value>
+    <value>Збереження…</value>
   </data>
   <data name="Instructors.PorukaDone" xml:space="preserve">
     <value>Поруку за {0} записано до реєстру довіри.</value>
