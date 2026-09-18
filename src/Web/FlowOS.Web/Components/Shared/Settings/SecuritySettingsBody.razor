@@ -114,6 +114,26 @@
                 @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
             </button>
         </p>
+        @* #5877 — a permanent pointer, not a reactive one: a refusal here happens on the platform bot's
+           webhook (PlatformTelegramReplies.TelegramAccountAlreadyBound, when this person's Telegram
+           account already vouches for a DIFFERENT FlowOS account) and never round-trips back to this
+           circuit — StartPhoneVerificationAsync above navigates successfully whenever a deep link exists
+           at all, regardless of what the bot decides afterward. Three refusals in three minutes on one
+           production account (flowos-ops#1984) looked like a dead button with nothing on screen to say
+           otherwise. Opens the existing #5408/DEC-126 "Change number" form via OpenPhoneChangeFromHint
+           (never TogglePhoneChangeEditing — see that method's own comment) rather than duplicating its
+           "Змінити номер" label: this line names the ACT (confirm), the header names the OUTCOME
+           (change) — ChangePhoneNumberWhy below still does the job of telling the two apart once open.
+           Muted and unconditional rather than auto-expanding the form: Telegram is the correct one-tap
+           answer for most people arriving at this gate (#5137: 5 of 7 production accounts had no phone
+           key at all), and forcing an SMS-OTP form open for everyone to serve a minority's failure mode
+           would confuse the common case this issue explicitly must not disturb. *@
+        <p class="sec-phone-verify flow-muted">
+            <span>@Localizer["SecuritySettings.PhoneVerifyTroubleHint"]</span>
+            <button type="button" class="sec-edit" @onclick="OpenPhoneChangeFromHint">
+                @Localizer["SecuritySettings.VerifyPhoneBySms"]
+            </button>
+        </p>
     }
     else if (!PhoneConfirmedWithNumber)
     {
@@ -498,6 +518,16 @@
     private void TogglePhoneChangeEditing()
     {
         _phoneChangeEditing = !_phoneChangeEditing;
+        PhoneChangePhase = null;
+    }
+
+    // #5877 — the Telegram-trouble hint's own opener, deliberately not a second caller of
+    // TogglePhoneChangeEditing above: two independent buttons sharing one toggle would let whichever one
+    // is clicked SECOND close a form the first one just opened (e.g. the header opens it, then the hint —
+    // still visible below the now-open form — flips it shut again). This one only ever opens.
+    private void OpenPhoneChangeFromHint()
+    {
+        _phoneChangeEditing = true;
         PhoneChangePhase = null;
     }
 
