@@ -259,6 +259,67 @@ public sealed class ClientTests
         Assert.Equal("crm.client_email_invalid", ex.Message);
     }
 
+    // DEC-133 (#5894) — a phone-keyed account books without an email; before this, every such booking on
+    // prod failed here because the caller handed the phone over as the email.
+    [Fact]
+    public void CreateLinked_NoEmailButAPhone_CreatesAClientReachableByPhone()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, "Олена Коваль", "+380501234567");
+
+        Assert.Null(client.Email);
+        Assert.Equal("+380501234567", client.Phone);
+        Assert.Equal("Олена", client.FirstName);
+        Assert.Null(Assert.Single(client.DomainEvents.OfType<ClientCreated>()).Email);
+    }
+
+    [Fact]
+    public void CreateLinked_NoEmailNoNameButAPhone_IsNamedByThePhone()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), email: "  ", phone: "+380501234567");
+
+        Assert.Null(client.Email);
+        Assert.Equal("+380501234567", client.FirstName);
+    }
+
+    [Fact]
+    public void CreateLinked_NeitherEmailNorPhone_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, "Олена"));
+        Assert.Equal("crm.client_email_required", ex.Message);
+    }
+
+    // The exact prod shape: the phone number passed AS the email is still refused — the fix is at the
+    // caller (which no longer does that), not a laxer email check.
+    [Fact]
+    public void CreateLinked_PhoneNumberPassedAsTheEmail_IsStillRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.CreateLinked(Tenant, PlatformActorId.New(), "+380501234567", phone: "+380501234567"));
+        Assert.Equal("crm.client_email_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateProfile_ClientWithOnlyAPhone_CanBeRenamedWithoutInventingAnEmail()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, phone: "+380501234567");
+
+        client.UpdateProfile("Olena", "Koval", email: "", phone: "+380501234567");
+
+        Assert.Equal("Olena", client.FirstName);
+        Assert.Null(client.Email);
+    }
+
+    [Fact]
+    public void UpdateProfile_RemovingBothEmailAndPhone_Throws()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => client.UpdateProfile("Olena", "Koval", email: null, phone: null));
+        Assert.Equal("crm.client_email_required", ex.Message);
+    }
+
     // #5017 — a display name on file must win over the email-derived fallback, not just be accepted.
     [Fact]
     public void CreateLinked_WithDisplayName_SplitsFirstAndLastName()

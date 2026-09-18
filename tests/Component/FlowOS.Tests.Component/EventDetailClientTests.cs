@@ -361,6 +361,45 @@ public sealed class EventDetailClientTests
         Assert.Single(bookings.Added);
     }
 
+    // DEC-133 (#5894) — the prod failure: a phone-keyed account (no email) could not book at all; the CRM
+    // client refused the phone number it was handed as an email and the exception killed the circuit.
+    [Fact]
+    public async Task RegisterAsync_PhoneKeyedAccountWithNoEmail_Books()
+    {
+        var slotId = ScheduleSlotId.New();
+        var bookings = new FakeBookingRepository();
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(TenantId.New(), slotId)), new FakeClientRepository(), bookings,
+            new FakeNotificationRepository(),
+            extraServices: s => s.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(
+                _ => new FixedLinkedClientCommandLookup(email: null, phone: "+380501234567")));
+
+        var outcome = await client.RegisterAsync(
+            slotId.Value, new PlatformActorId(Guid.NewGuid()), "+380501234567", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
+    }
+
+    // A CRM refusal is answered like any other refused booking, never thrown past the client.
+    [Fact]
+    public async Task RegisterAsync_CrmRefusesTheClient_ReturnsFailed_InsteadOfThrowing()
+    {
+        var slotId = ScheduleSlotId.New();
+        var bookings = new FakeBookingRepository();
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(TenantId.New(), slotId)), new FakeClientRepository(), bookings,
+            new FakeNotificationRepository(),
+            extraServices: s => s.AddLogging().AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(
+                _ => new FixedLinkedClientCommandLookup(email: null, phone: null)));
+
+        var outcome = await client.RegisterAsync(
+            slotId.Value, new PlatformActorId(Guid.NewGuid()), "", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Failed, outcome);
+        Assert.Empty(bookings.Added);
+    }
+
     // Control: a tenant nobody gated must keep booking exactly as before — RegisterAsync_Confirmed above
     // already asserts this, but restated here with the same fake to make the pairing explicit.
     [Fact]
@@ -767,6 +806,7 @@ public sealed class EventDetailClientTests
         services.AddScoped<IPractitionerProfileRepository>(_ => practitionerProfileRepository ?? new ThrowingPractitionerProfileRepository());
         services.AddScoped<ITenantStatusQuery>(_ => new FakeTenantStatusQuery(bookingOpen));
         services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
+        services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
         services.AddScoped<JoinWaitlistHandler>(_ => new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings));
         services.AddScoped<IClientRepository>(_ => clients);

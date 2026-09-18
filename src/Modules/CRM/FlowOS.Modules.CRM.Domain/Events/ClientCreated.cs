@@ -10,7 +10,7 @@ public sealed record ClientCreated(
     ClientId ClientId,
     string FirstName,
     string LastName,
-    string Email,
+    string? Email,
     DateTimeOffset OccurredAtUtc) : ICarriesPersonalData
 {
     // #4618 — the event says what personal data it carries and whose, so that no projector anywhere

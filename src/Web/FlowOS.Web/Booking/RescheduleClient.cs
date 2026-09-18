@@ -129,7 +129,9 @@ public sealed class RescheduleClient : IRescheduleClient
 
         var tenantId = new TenantId(newTenantIdValue);
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
+            .HandleAsync(
+                await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenantId, actor, cancellationToken).ConfigureAwait(false),
+                cancellationToken)
             .ConfigureAwait(false);
 
         // #3096 — null means pay-per-class, not a failure.

@@ -19,7 +19,11 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
     // Normalized to lowercase — canonical identity key within tenant (INV-CRM-002).
-    public string Email { get; private set; } = string.Empty;
+    // DEC-133 (#5894) — null for a client who has only a phone: since DEC-116 the phone is the account
+    // key and email is optional recovery, so a phone-keyed person books without one. Null, never an empty
+    // string (the #5135 precedent) — uq_clients_tenant_email treats NULLs as distinct, "" would collide.
+    // Every write path still requires an email OR a phone, so a client is never unreachable.
+    public string? Email { get; private set; }
     public string? Phone { get; private set; }
     public ClientStatus Status { get; private set; } = ClientStatus.Active;
     public string? PrivateNote { get; private set; }
@@ -56,7 +60,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Client() { }
 
-    private Client(ClientId id, TenantId tenantId, string firstName, string lastName, string email, string? phone)
+    private Client(ClientId id, TenantId tenantId, string firstName, string lastName, string? email, string? phone)
     {
         Id = id;
         TenantId = tenantId;
@@ -121,7 +125,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         _events.Add(new ClientInactivated(TenantId, Id, DateTimeOffset.UtcNow));
     }
 
-    public void UpdateProfile(string firstName, string lastName, string email, string? phone)
+    public void UpdateProfile(string firstName, string lastName, string? email, string? phone)
     {
         if (IsErased)
             throw new InvalidOperationException("crm.client_erased");
@@ -129,15 +133,16 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("crm.client_name_required");
         if (string.IsNullOrWhiteSpace(lastName))
             throw new InvalidOperationException("crm.client_name_required");
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("crm.client_email_required");
-        if (!ContactEmail.TryCreate(email, out var parsedEmail))
-            throw new InvalidOperationException("crm.client_email_invalid");
+
+        var normalizedPhone = NormalizePhone(phone);
+        // DEC-133 — a client booked by phone alone has no email, and the studio must still be able to
+        // correct their name without inventing one.
+        var parsedEmail = ParseOptionalEmail(email, normalizedPhone);
 
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
-        Email = parsedEmail.Value;
-        Phone = NormalizePhone(phone);
+        Email = parsedEmail;
+        Phone = normalizedPhone;
     }
 
     // #5795 — canonicalizes an already-present Phone value (a startup backfill concern), without
@@ -153,6 +158,21 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             return;
 
         Phone = NormalizePhone(canonicalPhone);
+    }
+
+    // Email or phone, at least one: a blank email is absent, a non-blank one must parse.
+    private static string? ParseOptionalEmail(string? email, string? normalizedPhone)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            if (normalizedPhone is null)
+                throw new InvalidOperationException("crm.client_email_required");
+            return null;
+        }
+
+        if (!ContactEmail.TryCreate(email, out var parsedEmail))
+            throw new InvalidOperationException("crm.client_email_invalid");
+        return parsedEmail.Value;
     }
 
     // Optional contact phone: blank → null; otherwise validated/normalized via the shared VO.
@@ -192,10 +212,13 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // profile's name does this fall back to the email local part — a name derived from an address is
     // better than none, but it was, until #5017, the ONLY name this constructor ever produced, so a
     // roster with a real display name on file still showed an email fragment.
-    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string email, string? displayName = null, string? phone = null)
+    //
+    // DEC-133 (#5894) — `email` is optional when `phone` is present: a phone-keyed account (DEC-116) has
+    // none, and booking must not demand one. A present-but-malformed email is still refused.
+    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string? email, string? displayName = null, string? phone = null)
     {
-        if (!ContactEmail.TryCreate(email, out var parsedEmail))
-            throw new InvalidOperationException("crm.client_email_invalid");
+        var normalizedPhone = NormalizePhone(phone);
+        var parsedEmail = ParseOptionalEmail(email, normalizedPhone);
 
         string firstName;
         string lastName;
@@ -208,7 +231,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         }
         else
         {
-            firstName = parsedEmail.Value.Split('@')[0];
+            firstName = parsedEmail?.Split('@')[0] ?? normalizedPhone!;
             lastName = string.Empty;
         }
 
@@ -217,8 +240,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             tenantId,
             firstName,
             lastName,
-            parsedEmail.Value,
-            NormalizePhone(phone))
+            parsedEmail,
+            normalizedPhone)
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,

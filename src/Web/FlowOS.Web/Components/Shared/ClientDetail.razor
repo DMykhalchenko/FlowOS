@@ -216,7 +216,7 @@
         {
             _firstName = _card.FirstName;
             _lastName = _card.LastName;
-            _email = _card.Email;
+            _email = _card.Email ?? string.Empty;
             _phone = _card.Phone ?? string.Empty;
         }
         _notice = null;

@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Identity;
+
+namespace FlowOS.Web.Booking;
+
+/// DEC-133 (#5894) — builds the <see cref="ResolveOrCreateLinkedClientCommand"/> a booking path needs from
+/// the ACCOUNT, not from the sign-in claims. The claims-based version every path used was
+/// <c>ClaimTypes.Email ?? ClaimTypes.Name</c>, and for a phone-keyed account (DEC-116: UserName = phone, no
+/// email) that handed the phone number to the CRM as an email, which refused it — every booking by such a
+/// person failed, on prod, as an unhandled circuit exception.
+///
+/// <para>Email is the account's own, or null. Phone is the confirmed one (#5017, via
+/// <see cref="LinkedClientIdentityResolver"/>); when there is no email at all it falls back to the account's
+/// phone key, because that is then the only way the studio can reach the person — the account was opened
+/// with it.</para>
+///
+/// <para>Reads through its own child scope (ADR-0014): <c>BookingPage</c> injects this on the circuit, and a
+/// <c>UserManager</c> resolved there would share the circuit's Identity <c>DbContext</c> with every other
+/// component on screen.</para>
+public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public LinkedClientCommandLookup(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    public async Task<ResolveOrCreateLinkedClientCommand> ForAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var user = await sp.GetRequiredService<UserManager<FlowOSUser>>()
+            .FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
+        var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
+            sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(),
+            user, actorId, cancellationToken).ConfigureAwait(false);
+
+        var email = string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
+        if (email is null)
+            phone ??= user?.PhoneNumber;
+
+        return new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, displayName, phone);
+    }
+}

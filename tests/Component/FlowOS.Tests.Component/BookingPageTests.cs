@@ -88,6 +88,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => clients);
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
 
         Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
@@ -478,6 +479,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => clients);
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));

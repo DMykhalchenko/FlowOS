@@ -142,6 +142,7 @@ public static class NotificationTaxonomy
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.
         [NudgeTemplateKeys.StudentCompleteProfile] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.StudentFindClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.StudentAddEmail] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.TeacherSetDisciplines] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.TeacherCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.HostCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),

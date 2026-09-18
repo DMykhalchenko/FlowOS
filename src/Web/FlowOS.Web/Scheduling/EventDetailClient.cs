@@ -375,9 +375,8 @@ public sealed class EventDetailClient : IEventDetailClient
             return RegisterOutcome.PhoneNotConfirmed;
 
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
-        var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
-            .ConfigureAwait(false);
+        if (await TryResolveClientAsync(sp, tenantId, actor, cancellationToken).ConfigureAwait(false) is not { } crmClientId)
+            return RegisterOutcome.Failed;
 
         // #3096 — null means pay-per-class, not a failure. Resolved from this same scope so its own
         // handler shares this call's DbContext rather than the circuit's (ADR-0014).
@@ -527,6 +526,28 @@ public sealed class EventDetailClient : IEventDetailClient
         }
     }
 
+    // #5894 — both callers resolve the client BEFORE their own try, so a CRM refusal (crm.client_email_invalid
+    // for every phone-keyed account, on prod) escaped as an unhandled exception and killed the circuit. A
+    // refusal now answers Failed like every other refused booking, and says which code it was.
+    private static async Task<FlowOS.Modules.CRM.Domain.ValueObjects.ClientId?> TryResolveClientAsync(
+        IServiceProvider sp, TenantId tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var command = await sp.GetRequiredService<FlowOS.Web.Booking.ILinkedClientCommandLookup>()
+                .ForAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+            return await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+                .HandleAsync(command, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                ex, "Resolving the CRM client for actor {ActorId} in tenant {TenantId} was refused: {ErrorCode}",
+                actor.Value, tenantId.Value, ex.Message);
+            return null;
+        }
+    }
+
     public async Task<RegisterOutcome> JoinWaitlistAsync(
         Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
     {
@@ -567,9 +588,8 @@ public sealed class EventDetailClient : IEventDetailClient
         if (phoneUnverifiedAndGated)
             return RegisterOutcome.PhoneNotConfirmed;
 
-        var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
-            .ConfigureAwait(false);
+        if (await TryResolveClientAsync(sp, tenantId, actor, cancellationToken).ConfigureAwait(false) is not { } crmClientId)
+            return RegisterOutcome.Failed;
 
         try
         {

@@ -93,6 +93,8 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
 
 - **Email** — the email text becomes a `mailto:` link when `ClientCardModel.IsEmailConfirmed` is true
   (the client's `FlowOSUser.EmailConfirmed`, ASP.NET Identity's own field); otherwise plain text, unchanged.
+  **No email, no row (DEC-133, #5894)** — a client who booked with a phone-keyed account has no email at
+  all; the row is omitted, exactly as the phone row already is when there is no phone.
 - **Phone — `tel:` renders whenever a phone number exists, verified or not (owner ruling, 2026-09-06,
   #5232).** This **narrows** the 2026-08-30 ruling below; it does not overturn it — see the dated note
   right after this list for what changed and why. `ClientCardModel.IsPhoneVerified` is no longer read by

@@ -141,17 +141,21 @@
        renders whenever a phone exists, independent of IsPhoneVerified. *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
-        <div class="cc-row">
-            <FlowIcon Name="mail" Size="16" />
-            @if (Card.IsEmailConfirmed)
-            {
-                <a class="cc-row-val cc-row-link" href="mailto:@Card.Email" aria-label="@Localizer["ClientCard.ActionEmail"]">@Card.Email</a>
-            }
-            else
-            {
-                <span class="cc-row-val">@Card.Email</span>
-            }
-        </div>
+        @* DEC-133 (#5894) — a client booked by phone alone has no email; no row, like the phone row below. *@
+        @if (!string.IsNullOrWhiteSpace(Card.Email))
+        {
+            <div class="cc-row">
+                <FlowIcon Name="mail" Size="16" />
+                @if (Card.IsEmailConfirmed)
+                {
+                    <a class="cc-row-val cc-row-link" href="mailto:@Card.Email" aria-label="@Localizer["ClientCard.ActionEmail"]">@Card.Email</a>
+                }
+                else
+                {
+                    <span class="cc-row-val">@Card.Email</span>
+                }
+            </div>
+        }
         @if (!string.IsNullOrWhiteSpace(Card.Phone))
         {
             <div class="cc-row">

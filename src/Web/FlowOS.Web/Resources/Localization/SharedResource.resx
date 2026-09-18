@@ -973,6 +973,9 @@
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Complete your profile</value>
   </data>
+  <data name="Notifications.Nudge.AddEmail" xml:space="preserve">
+    <value>Add an email to your account</value>
+  </data>
   <data name="Notifications.Nudge.FindClass" xml:space="preserve">
     <value>Find your first class</value>
   </data>
