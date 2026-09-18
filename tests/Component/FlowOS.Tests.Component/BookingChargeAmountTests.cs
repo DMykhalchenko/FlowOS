@@ -53,4 +53,12 @@ public sealed class BookingChargeAmountTests
     {
         Assert.Equal(TrialPrice, EventDetailClient.OwedKopecks(OrderOwing(TrialPrice), ListPrice));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-20_000)]
+    public void OwedKopecks_SettledOrOverSettledOrder_OwesNothing_NotTheListPrice(long outstanding)
+    {
+        Assert.Equal(0, EventDetailClient.OwedKopecks(OrderOwing(outstanding), ListPrice));
+    }
 }

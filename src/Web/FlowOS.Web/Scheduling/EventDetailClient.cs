@@ -728,8 +728,10 @@ public sealed class EventDetailClient : IEventDetailClient
     // #5880 — the two amount decisions of the pay path, pure so they can be pinned without a provider.
     // What is owed is the order's outstanding balance; the slot's list price is only the fallback for an
     // order that does not exist yet (outstanding unknown), where it is the one figure available.
+    // Only a NULL balance means "no order"; a settled (0) or over-settled (negative) one owes nothing, and
+    // reading it as unknown would show the list price on an order that has already been paid.
     public static long OwedKopecks(PaymentStatusView status, long listPriceKopecks) =>
-        status.OutstandingKopecks is > 0 ? status.OutstandingKopecks.Value : listPriceKopecks;
+        status.OutstandingKopecks is { } outstanding ? Math.Max(outstanding, 0) : listPriceKopecks;
 
     // Null means "do not open a checkout yet": a discounted trial whose order has not been provisioned
     // cannot be priced from the list price without charging the full class fee for a discounted claim.
@@ -766,7 +768,11 @@ public sealed class EventDetailClient : IEventDetailClient
         // #5880 — what the payer is asked to pay is what the ORDER says is owed, not the slot's list price:
         // a discounted-trial order owes the trial price, and the prompt read the slot's 500 while the order
         // said 300. No order yet (outstanding unknown) keeps the list price — the only figure there is.
-        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), status.CanPay, status.HasOutstandingDebt, mark);
+        // The key is offered only where InitiateBookingPaymentAsync would open a checkout — a discounted trial
+        // whose order is not provisioned yet would refuse there, and an offered key that refuses is worse than none.
+        var canPay = status.CanPay
+            && ChargeKopecks(status, booking?.IsDiscountedTrial ?? false, detail.PriceKopecks ?? 0) is not null;
+        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark);
     }
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
