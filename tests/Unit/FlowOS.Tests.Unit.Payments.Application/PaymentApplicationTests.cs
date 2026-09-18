@@ -724,6 +724,78 @@ public sealed class PaymentApplicationTests
         Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
     }
 
+    // #5880 — FlowOS prod: a discounted-trial order owed 30000 and the checkout asked for 50000. Both rails
+    // must refuse a charge above the balance, before a row or an invoice exists.
+    [Fact]
+    public async Task GenerateCheckout_AmountAboveWhatTheOrderOwes_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-trial", 30000, "Trial class (discounted)", DateTimeOffset.UtcNow), CancellationToken.None);
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-trial", 50000, "Class", "https://cb", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.amount_exceeds_outstanding", ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "booking-trial", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GenerateCheckout_AmountEqualToWhatTheOrderOwes_Proceeds()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-trial-ok", 30000, "Trial class (discounted)", DateTimeOffset.UtcNow), CancellationToken.None);
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "booking-trial-ok", 30000, "Class", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "booking-trial-ok", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateMonobankInvoice_AmountAboveWhatTheOrderOwes_RefusesBeforeMintingAnInvoice()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-trial", 30000, "Trial class (discounted)", DateTimeOffset.UtcNow), CancellationToken.None);
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), api, new FakePaymentProviderCredentialResolver(), Connections());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-trial", 50000, "Class", "https://wh", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.amount_exceeds_outstanding", ex.Message);
+        Assert.Null(await repo.FindByProviderOrderRefAsync(Tenant, "mono-trial", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateMonobankInvoice_OrderAlreadySettled_Refuses()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-paid-old", 30000, "Class", DateTimeOffset.UtcNow);
+        await orders.AddAsync(order, CancellationToken.None);
+        var settled = Payment.Create(Tenant, order.Id, Client, "mono-paid-old", 30000, "Class");
+        settled.MarkCompleted("{}", DateTimeOffset.UtcNow);
+        await repo.AddAsync(settled, CancellationToken.None);
+        order.RepointSubject("mono-paid-new", 30000, "Class", DateTimeOffset.UtcNow);
+        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-paid-new", 30000, "Class", "https://wh", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.order_already_settled", ex.Message);
+    }
+
     // #3655 — a checkout abandoned past PaymentExpiryWorker's 24h TTL used to be unpayable forever: the
     // Expired row's ProviderOrderRef WAS the booking's subject ref, so every later attempt hit
     // `payment.order_id_exists` regardless of that row's status. Only a still-Pending most-recent attempt

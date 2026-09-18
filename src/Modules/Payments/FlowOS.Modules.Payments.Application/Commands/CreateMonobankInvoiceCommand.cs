@@ -65,6 +65,10 @@ public sealed class CreateMonobankInvoiceHandler
         if (mostRecentAttempt is { Status: PaymentStatus.Pending })
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
 
+        // #5880 — the same balance guard as GenerateLiqPayCheckoutHandler (#3443), which this rail never had:
+        // an already-settled order and a charge above what is owed both refuse before any invoice is minted.
+        order.EnsureChargeable(command.AmountKopecks, existingAttempts.Select(SettlementLine.From));
+
         var providerOrderRef = mostRecentAttempt is null
             ? command.OrderId
             : LiqPayAttemptReference.NewRetryRef(command.OrderId);
