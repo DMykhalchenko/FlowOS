@@ -26,7 +26,8 @@ public static class RefundOwedReason
     // #5060 — a Monobank callback proved the charge succeeded AFTER the payment had already been marked
     // Failed and its consumers (seat release, membership-purchase cancellation) had already acted. The
     // money is real; the seat/membership slot may already be gone, so the fix is compensating the money
-    // back, never reversing the Failed status. Written only by Payment.MarkCompletedByMonobankAfterFailure.
+    // back, never reversing the Failed status. Written by Payment.MarkCompletedByMonobankAfterFailure and,
+    // since #5886, its LiqPay mirror MarkCompletedByLiqPayAfterFailure — same fact, either rail.
     public const string LateSettlementAfterFailure = "payment.late_settlement_after_failure";
 
     public static readonly IReadOnlyCollection<string> All =

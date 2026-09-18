@@ -48,6 +48,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.host_cancelled"] = "Notifications.Type.BookingHostCancelled",
             ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
             ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
+            // #5886 — the refund-owed twin of the two entries above.
+            ["payment.host_refund_owed"] = "Notifications.Type.PaymentHostRefundOwed",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
 
             // #5625 — the client-facing counterpart: an online checkout started and never completed.

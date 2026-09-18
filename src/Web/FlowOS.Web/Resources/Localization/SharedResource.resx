@@ -940,6 +940,9 @@
   <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
     <value>An order was paid twice</value>
   </data>
+  <data name="Notifications.Type.PaymentHostRefundOwed" xml:space="preserve">
+    <value>You owe money back to a payer</value>
+  </data>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Your payment wasn't completed</value>
   </data>
@@ -1143,6 +1146,15 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Subject" xml:space="preserve">
+    <value>You owe money back to a payer</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
+    <value>A payment in your studio is owed back to the person who paid it. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
+    <value>A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Your payment wasn't completed</value>

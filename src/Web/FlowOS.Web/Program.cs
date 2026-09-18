@@ -550,6 +550,14 @@ builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAccepte
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompletedHandler>();
 
+// #5886 — the mirror-image alert: money is owed BACK to the payer and nobody was told. PaymentRefundOwed
+// had no consumer at all, and MonobankPaymentSettledAfterFailure/LiqPayPaymentSettledAfterFailure (the
+// late-success-after-a-failure case, on each rail) land the row in RefundOwed without ever raising
+// PaymentRefundOwed — see PaymentRefundOwedHostAlertHandler's class remarks.
+builder.Services.AddScoped<IOutboxEventHandler, PaymentRefundOwedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, MonobankPaymentSettledAfterFailureHostAlertHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, LiqPayPaymentSettledAfterFailureHostAlertHandler>();
+
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBookingConfirmedHandler>();

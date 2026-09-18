@@ -124,6 +124,8 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
             [nameof(MonobankPaymentCompleted)] = ("Monobank", "Completed"),
             [nameof(MonobankPaymentFailed)] = ("Monobank", "Failed"),
             [nameof(MonobankPaymentSettledAfterFailure)] = ("Monobank", "SettledAfterFailure"),
+            // #5886 — the LiqPay mirror of the entry directly above.
+            [nameof(LiqPayPaymentSettledAfterFailure)] = ("LiqPay", "SettledAfterFailure"),
             [nameof(PosChargeInitiated)] = ("POS", "Initiated"),
             [nameof(PosChargeCompleted)] = ("POS", "Completed"),
             [nameof(PosChargeFailed)] = ("POS", "Failed"),

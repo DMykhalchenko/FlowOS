@@ -74,6 +74,11 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
+        // #5886 — an unresolved obligation with the same shape as the over-settled credit directly above:
+        // money the studio holds that it does not get to keep. ЧЕРГА for the identical reason — a duty
+        // with a clock, no CTA by rule (the resolution — refund the payer — happens outside FlowOS).
+        ["payment.host_refund_owed"] = EmailLetterMood.Queue,
+
         // #5624 — close the class before OccurrenceTimeoutService resolves it silently: a duty with a
         // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
         ["attendance.occurrence_needs_closing"] = EmailLetterMood.Queue,

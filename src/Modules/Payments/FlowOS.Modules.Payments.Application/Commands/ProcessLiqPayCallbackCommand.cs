@@ -104,7 +104,14 @@ public sealed class ProcessLiqPayCallbackHandler
         // provider saying otherwise. Comparing against Pending here would have swallowed the settlement
         // one layer above the domain guard that was widened to accept it, and the studio would have taken
         // money FlowOS never recorded.
-        if (!payment.IsSettleable)
+        //
+        // #5886 — a `success`/`sandbox` callback arriving on an already-Failed row is a THIRD case, not
+        // "already processed": LiqPay's delivery carries no ordering guarantee either, so a stale
+        // `failure` can land before this fresher `success` for the same order (the mirror of #5060 on the
+        // Monobank rail). Before this, IsSettleable's blanket false swallowed it here — no event, no log
+        // line, nothing (the "mirror gap" the bug names). ApplyPaymentStatusAsync now routes this shape to
+        // MarkCompletedByLiqPayAfterFailure instead of the generic MarkCompleted.
+        if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command))
             return PaymentDto.From(payment);
 
         // #5064 — the card-token side effect runs BEFORE the payment transition below, not after:
@@ -143,7 +150,7 @@ public sealed class ProcessLiqPayCallbackHandler
             if (reloaded is null)
                 return PaymentDto.From(payment); // gone by the time we retried — report what we last knew.
 
-            if (reloaded.IsSettleable)
+            if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command))
                 await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);
 
             if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
@@ -170,11 +177,30 @@ public sealed class ProcessLiqPayCallbackHandler
     // above — the bank has the money and FlowOS records neither the settlement nor the seat. An
     // unrecognised status therefore leaves the payment UNCHANGED and says so: guessing "failed" from an
     // unknown word is the one answer that cannot be walked back.
+    // #5886 — the ONE predicate both the top-level idempotency guard and the retry path ask, so they
+    // cannot drift onto two different ideas of "this is the late-success case" the way #3417's own comment
+    // on Payment.IsSettleable warns against.
+    private static bool IsLateSuccessAfterFailure(Payment payment, ProcessLiqPayCallbackCommand command) =>
+        payment.Status is PaymentStatus.Failed && command.Status is "success" or "sandbox";
+
     private async Task ApplyPaymentStatusAsync(
         Payment payment, ProcessLiqPayCallbackCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (command.Status is "success" or "sandbox")
         {
+            // #5886 — mirrors MonobankInvoiceStatus.Apply's SettledAfterFailure branch: checked BEFORE
+            // MarkCompleted, not folded into it, because a Failed row already has consequences (seat
+            // release, membership-purchase cancellation) that a plain Completed flip would contradict
+            // rather than compensate.
+            if (payment.Status is PaymentStatus.Failed)
+            {
+                payment.MarkCompletedByLiqPayAfterFailure(command.Data, now);
+                _logger.LogWarning(
+                    "LiqPay order {OrderId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
+                    command.OrderId, payment.Id);
+                return;
+            }
+
             payment.MarkCompleted(command.Data, now);
 
             // #3699 — the callback can outlive the booking: a cancellation before the callback landed

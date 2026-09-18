@@ -10,6 +10,24 @@
   ],
   "cells": [
     {
+      "event": "LiqPayPaymentSettledAfterFailure",
+      "subject": "Booking",
+      "status": "justifiedAbsence",
+      "issue": "5886"
+    },
+    {
+      "event": "LiqPayPaymentSettledAfterFailure",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence",
+      "issue": "5886"
+    },
+    {
+      "event": "LiqPayPaymentSettledAfterFailure",
+      "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3911"
+    },
+    {
       "event": "MonobankPaymentCompleted",
       "subject": "Booking",
       "status": "orderLevelConsumer",
