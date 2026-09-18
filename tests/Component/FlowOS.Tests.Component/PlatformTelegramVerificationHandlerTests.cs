@@ -201,6 +201,63 @@ public sealed class PlatformTelegramVerificationHandlerTests
         Assert.True(fresh.IsActive);
     }
 
+    // #5876 / flowos-ops#1984 — THE FINDING THIS TEST EXISTS FOR. On prod, one Telegram user held ACTIVE
+    // platform bindings for two different actors because activation only superseded the SAME actor's
+    // older bindings. Refuse rather than silently revoke actor A's binding: activating here would let
+    // whoever holds this Telegram account today sever actor A's already-verified channel with no notice.
+    [Fact]
+    public async Task Start_WhenThisTelegramAccountAlreadyVerifiesADifferentActor_RefusesAndActivatesNothing()
+    {
+        var (handler, bindings, _, sender) = Build();
+        var actorA = new PlatformActorId(Guid.NewGuid());
+        var actorB = new PlatformActorId(Guid.NewGuid());
+
+        var actorAsBinding = PlatformTelegramBinding.Issue(actorA, "old", Now.AddDays(-1));
+        actorAsBinding.Activate(TgUser, ChatId, Now.AddDays(-1));
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(actorAsBinding));
+
+        var actorBsPending = PlatformTelegramBinding.Issue(actorB, "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(actorBsPending));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.False(actorBsPending.IsActive);
+        // Actor A's already-proven channel is untouched, not silently revoked.
+        Assert.True(actorAsBinding.IsActive);
+        await bindings.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        await sender.Received(1).SendAsync(
+            ChatId, PlatformTelegramReplies.TelegramAccountAlreadyBound, Arg.Any<CancellationToken>());
+        await sender.DidNotReceiveWithAnyArgs().SendRequestContactAsync(default, default!, default);
+    }
+
+    // Its control: the guard must fire only for a DIFFERENT actor. Reconnecting the SAME actor's own
+    // Telegram account (e.g. a stale row that never expired) must still activate normally.
+    [Fact]
+    public async Task Start_WhenThisTelegramAccountsExistingBindingIsTheSameActor_StillActivates()
+    {
+        var (handler, bindings, _, sender) = Build();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var stale = PlatformTelegramBinding.Issue(actorId, "old", Now.AddDays(-1));
+        stale.Activate(TgUser, ChatId, Now.AddDays(-1));
+        bindings.FindActiveByTelegramUserIdAsync(TgUser, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(stale));
+
+        var fresh = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<PlatformTelegramBinding?>(fresh));
+        bindings.ListActiveByActorAsync(actorId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([stale, fresh]));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.True(fresh.IsActive);
+        await bindings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await sender.Received(1).SendRequestContactAsync(ChatId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Start_WithAnUnknownCode_SaysSo_AndActivatesNothing()
     {

@@ -138,5 +138,11 @@ public sealed class AccountKeyGateTests : FlowOSTestContext
         public Task<PlatformPhoneVerificationInvite> IssueAsync(
             PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(new PlatformPhoneVerificationInvite("https://t.me/bot?start=stub"));
+
+        public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> DisconnectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 }
