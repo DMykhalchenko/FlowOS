@@ -142,6 +142,15 @@ Rules: Mincho serif for names/titles/wordmark. Gothic sans for all UI/body. Goth
 
 **Two of these families render Cyrillic from a different font than their name suggests**, via a `unicode-range` split in `radzen-theme.css` — the family name in the token is still the one to write, but the glyphs a Ukrainian user sees come from elsewhere, and a by-eye "is the right font loaded?" check will mislead you. `--sans` Cyrillic is served by **Onest** (#5003: Google's Zen Kaku Gothic New does not vary Є/є, Ґ/ґ, Ї/ї by weight). `--serif` Cyrillic is served by **Spectral** (#5855: Zen Old Mincho's own Cyrillic lowercase carries ~45% empty side-bearing upstream, so it is never shipped — and the previous Georgia fall-through left headings on an OS-dependent serif). Latin is unaffected in both cases.
 
+**The three families have 400 / 500 / 700 and nothing else — `--serif` alone also has 600.** A weight
+outside that set is not an error and not a smaller step; CSS font matching silently rounds it to a
+face that does exist (for a target above 500 it searches UPWARD first, so `600` lands on `700`). So
+asking for 600 on `--sans` or `--num` does not give you something between medium and bold — it gives
+you bold, while reading in the stylesheet as if it were lighter. Write the weight you will actually
+get. This is why #5858 found two labels at nominally different weights (600 and 700) rendering
+identically, and why #5862 had to pin the Cyrillic face: a variable face that honoured 600 exactly,
+inside a family whose Latin faces rounded it to 700, made the two scripts disagree in one string.
+
 **Mobile minimum:** body ≥ 16px (prevents iOS Safari auto-zoom on focused inputs).
 
 ## Spacing (4px base)
