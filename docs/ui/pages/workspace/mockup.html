@@ -1,4 +1,4 @@
-<!-- Mockup for docs/ui/pages/workspace/spec.md — /me/workspace (Воркспейс, SHELL-tier).
+<!-- Mockup for docs/ui/pages/workspace/spec.md — /me/workspace (Робочий простір, SHELL-tier).
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
      Squircle tiles: filled --paper-1 (the nav-dock/FlowPlate button-group tone, §0 — NOT a new fill
      exception, an application of the existing one), 22% border-radius, no border. Icon: 32px line
@@ -11,7 +11,7 @@
      only sparse role (3 feed cells). The other three extras this mockup originally sketched
      (Абонемент/Мої записи/Моя історія) turned out to be dead-end redirect stubs into /me/profile and
      /me/feed, dropped in #5335's implementation review; Teacher/Host get nothing extra either way.
-     Nav-dock: Воркспейс replaces Стрічка as the home key (owner correction — Workspace exists BECAUSE
+     Nav-dock: Робочий простір replaces Стрічка as the home key (owner correction — Workspace exists BECAUSE
      the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
      Student upcoming widget (#5605): top of the field, grid width, ≤3 FlowCard rows or one empty line.
      Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
@@ -20,7 +20,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<title>Mockup — /me/workspace (Воркспейс)</title>
+<title>Mockup — /me/workspace (Робочий простір)</title>
 <link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -124,14 +124,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </div>
 
 <div class="shell">
-  <p class="note"><b>Воркспейс замінює Стрічку як вхід</b> — «Актуальне» тепер звичайний тайл, і він стоїть у НИЖНЬОМУ ряду ліворуч, під великим пальцем біля дока. Заголовка сторінки немає: домашній екран себе не підписує, а клавіша дока вже підсвічена. Календар/Профіль лишаються в доку, тому тут не дублюються. Студенту (3 фіди) додано єдину його справді не винесену сторінку — Дисципліни; Викладачу/Господарю не додано нічого.</p>
+  <p class="note"><b>Робочий простір замінює Стрічку як вхід</b> — «Актуальне» тепер звичайний тайл, і він стоїть у НИЖНЬОМУ ряду ліворуч, під великим пальцем біля дока. Заголовка сторінки немає: домашній екран себе не підписує, а клавіша дока вже підсвічена. Календар/Профіль лишаються в доку, тому тут не дублюються. Студенту (3 фіди) додано єдину його справді не винесену сторінку — Дисципліни; Викладачу/Господарю не додано нічого.</p>
   <div class="stage"><section class="up" id="up" aria-label="Найближче за вашими дисциплінами"></section><div class="grid" id="grid"></div></div>
   <p class="note"><label><input type="checkbox" id="upEmpty" onchange="setRole(document.querySelector('.roletabs button[aria-pressed=true]').dataset.role)"> порожній стан віджета</label></p>
   <div class="rowcount" id="rowcount"></div>
 </div>
 
 <nav class="nav-dock" aria-label="Основна навігація">
-  <button class="key" type="button" aria-current="page">▦ Воркспейс</button>
+  <button class="key" type="button" aria-current="page">▦ Робочий простір</button>
   <button class="key" type="button">▤ Календар</button>
   <button class="key" type="button">◔ Профіль</button>
 </nav>

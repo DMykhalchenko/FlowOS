@@ -209,6 +209,9 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
 
 ## Discrepancies / backlog
 
+- **Dock label renamed «Воркспейс» → «Робочий простір»** (owner, 2026-09-19, #5892): the anglicism was an
+  unfinished part, not a choice. Canon, mockups, resx (`Nav.Workspace`, `Workspace.PageTitle`) and the guard
+  tests changed together. The history bullets below keep the old name, because that is what #5335 shipped.
 - **Wired (#5335).** `WorkspacePage.razor` implements `/me/workspace`; the dock's first key is now
   literally labelled "Воркспейс" and routes there (below resolves the nav-entry-point question this
   section used to leave open).

@@ -42,7 +42,7 @@ public interface IAttendanceAdminClient
     // #3932 (#3241 slice c) — a person who came WITHOUT a booking. The same RecordStudentPresentCommand as
     // a booked student, differing only in CommitKind: the walk-in-ness is a property of how the presence was
     // committed, not a separate operation. Kept as its own method rather than a CommitKind parameter on
-    // RecordStudentPresentAsync so the roster's «Присутній» key cannot pass WalkIn by accident.
+    // RecordStudentPresentAsync so the roster's «Присутність» key cannot pass WalkIn by accident.
     Task<RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
 
     // Hard-delete, walk-in-only, pre-seal (act.only_walk_in_removable). A booked or self-attested part is a
@@ -253,7 +253,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // The teacher is a row only when the occurrence actually carries a teacher part, and the row's
         // subject is the one the aggregate holds — not one re-derived here from the slot. Open() lays that
         // part for a hired teacher DISTINCT from the host; a host teaching their own class holds the Host
-        // part alone, and offering «Присутній» there would call RecordTeacherPresent with the host's own
+        // part alone, and offering «Присутність» there would call RecordTeacherPresent with the host's own
         // subject, which the aggregate refuses (act.subject_already_holds_role). Ask the occurrence.
         var teacherPart = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Teacher);
         string? unlinkedTeacherName = null;

@@ -245,7 +245,7 @@
     <value>Стрічка</value>
   </data>
   <data name="Nav.Workspace" xml:space="preserve">
-    <value>Воркспейс</value>
+    <value>Робочий простір</value>
   </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Календар</value>
@@ -1303,16 +1303,16 @@ Email: {Email}
 Надіслано: {SubmittedAt}</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
-    <value>Заняття завершено — підтвердіть, що ви були</value>
+    <value>Заняття завершено — підтвердіть, що ви там були</value>
   </data>
   <data name="Email.attendance.class.closed.Body" xml:space="preserve">
-    <value>Заняття, у якому ви брали участь, завершилося. Підтвердіть присутність і поділіться довірою у FlowOS.</value>
+    <value>Заняття, у якому ви брали участь, завершилося. Підтвердіть присутність і, якщо заняття щось змінило, змініть довіру у FlowOS.</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing.Subject" xml:space="preserve">
     <value>Ваше заняття потрібно закрити</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing.Body" xml:space="preserve">
-    <value>Заняття, яке ви провели, завершилося, але досі не закрите. Закрийте його, щоб зафіксувати відвідуваність і довіру.</value>
+    <value>Заняття, яке ви провели, завершилося, але досі не закрите. Закрийте його, щоб зафіксувати відвідуваність — після цього учні зможуть змінити довіру.</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing_escalation.Subject" xml:space="preserve">
     <value>Заняття досі потребує закриття</value>

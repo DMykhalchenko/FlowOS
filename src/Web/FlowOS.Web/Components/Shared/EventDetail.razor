@@ -534,7 +534,7 @@
                                 @* «Прибрати» on an uncorroborated walk-in row and nowhere else, and only while the
                                    act is open. The aggregate refuses everything else: a BOOKED part is a real prior
                                    fact (act.only_walk_in_removable) and a SELF-ATTESTED one is the person's own word
-                                   (act.corroborated_walk_in_not_removable) — both are retracted via «Не з'явився» →
+                                   (act.corroborated_walk_in_not_removable) — both are retracted via «Неявка» →
                                    NotFulfilled, never deleted. IsRemovableWalkIn asks the same two questions the
                                    aggregate asks, in the same order, so the key cannot drift from the guard. *@
                                 @if (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
@@ -549,7 +549,7 @@
                            foot of the list, not the bare count this used to be: a host cannot act on
                            «+1 незареєстрованих», and the studio's own loss is not in a number at all.
 
-                           No «Присутній»/«Не з'явився» here, and that is not an oversight — they hold no
+                           No «Присутність»/«Неявка» here, and that is not an oversight — they hold no
                            participant part to mark (DEC-057's surrogate subject is undelivered). The badge
                            and the sub-line are what stop the missing buttons reading as a bug (#2523).
 

@@ -161,7 +161,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         // #3098 — THIS TEACHER MAY ALREADY BE PRESENT, and until self-attestation (#3088) nothing could
         // make that happen before this method ran. Now they can have confirmed themselves, so the host
-        // pressing «Присутній» on the roster arrives here to find the part already resolved.
+        // pressing «Присутність» on the roster arrives here to find the part already resolved.
         //
         // Recording it again is CORROBORATION, not a duplicate and not an error: `RecordedBy` moves from
         // nobody to the host, and the evidence becomes Corroborated (#3088). Adding a second part instead

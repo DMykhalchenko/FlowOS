@@ -59,7 +59,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Equal("/calendar", brand.GetAttribute("href"));
     }
 
-    // #5335 — Воркспейс replaced Стрічка as the dock's home key; being on /me/feed no longer lights
+    // #5335 — Робочий простір replaced Стрічка as the dock's home key; being on /me/feed no longer lights
     // the dock at all, since Стрічка/Актуальне is now reached as an in-grid tile, not a dock destination.
     [Fact]
     public void DockNav_Workspace_Item_Is_Active_When_On_Workspace_Route()

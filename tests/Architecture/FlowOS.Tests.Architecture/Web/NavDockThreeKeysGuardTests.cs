@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Воркспейс · Календар ·
+/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Робочий простір · Календар ·
 /// Профіль (page-canon §shell, TRC-SHELL-OS-001). Role-specific surfaces (teacher Розклад,
 /// host Студія) are projections inside Feed/Calendar, never extra dock items. A fourth key —
 /// or a renamed destination — fails here. (The contextual dock that swaps the keys for
 /// Закрити/Guide/Save while an editor is open is a separate component and not in scope.)
-/// Воркспейс replaced Стрічка as the home key in #5335 — see docs/ui/pages/workspace/spec.md.
+/// Робочий простір replaced Стрічка as the home key in #5335 — see docs/ui/pages/workspace/spec.md.
 /// </summary>
 public sealed class NavDockThreeKeysGuardTests
 {
@@ -34,7 +34,7 @@ public sealed class NavDockThreeKeysGuardTests
 
         Assert.True(
             keyCount == 3,
-            $"The nav-dock must render exactly three keys (Воркспейс · Календар · Профіль); "
+            $"The nav-dock must render exactly three keys (Робочий простір · Календар · Профіль); "
             + $"FlowDock.razor declares {keyCount}. Role surfaces are projections inside "
             + $"Feed/Calendar, never extra dock items (page-canon §shell).");
     }
