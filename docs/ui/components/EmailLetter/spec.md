@@ -61,7 +61,7 @@ Nine blocks, top to bottom. Four are conditional; the mood decides which (§ *Th
 | 1 | **Preheader** | always | First ~90 characters of the plain-text body, hidden from the rendered letter, shown by the inbox as the preview line | `display:none` |
 | 2 | **Wordmark** | always | The `flow` mark, centred, PNG (§ *The wordmark is a PNG*) | 140 × 50 CSS px |
 | 3 | **Mood rule** | always | A 1px full-bleed hairline directly under the wordmark, in the mood's accent ink | `--line` width, accent colour |
-| 4 | **Eyebrow** | always | The mood's **one word**, uppercase, letter-spaced | 11px `--sans`, accent ink |
+| 4 | **Eyebrow** | always | The mood's **short label** (one word, or two where one cannot carry the ask), uppercase, letter-spaced | 11px `--sans`, accent ink |
 | 5 | **Headline** | always | The template's resolved `Subject`, verbatim — never a second copy written for the letter | 26px/1.25 `--serif`, `--sumi` |
 | 6 | **Prose** | always | The template's resolved `Body`, verbatim. `\n\n` → new paragraph, single `\n` → `<br>` | 16px/1.6 `--sans`, `--sumi-2` |
 | 7 | **Fact block** | conditional | Label/value rows on a `--paper-1` tone step | § *The fact block* |
@@ -96,16 +96,19 @@ while differing in structure. That is intended. There are more distinguishable l
 there are accent tones in the washi palette, and inventing a sixth hue to keep a 1:1 mapping would
 break §2's discipline for the sake of a table's tidiness.
 
-Moods are named by what the letter **asks of the reader**, not by which module sent it — a Ukrainian
-noun, one word, and that word is the eyebrow.
+Moods are named by what the letter **asks of the reader**, not by which module sent it. The mood's *name*
+(КЛЮЧ, ЗВЕРШЕНО, …) is this spec's identifier. The **eyebrow** the reader sees is plain words that say the
+ask outright. They were first the mood names themselves, and «Звершено», «Рух», «Вікно» and «Черга» said
+nothing to a reader who has not read this spec. The owner ratified the reader-facing set on 2026-09-19
+(#5892). A label may be two words where one cannot carry the ask («Не пропустіть», «Потрібна дія»).
 
-| Mood | Eyebrow (uk / en) | Accent ink | Fact block | CTA | Postscript | Keys |
+| Mood | Eyebrow shown (uk / en) | Accent ink | Fact block | CTA | Postscript | Keys |
 |---|---|---|---|---|---|---|
-| 1 | **КЛЮЧ** / KEY | `--take-ink` | never | **always** | security note | 2 |
-| 2 | **ЗВЕРШЕНО** / SETTLED | `--take-ink` | when facts exist | never | — | 4 |
-| 3 | **РУХ** / MOVEMENT | `--wave-ink` | **always** | when resolvable | — | 4 |
-| 4 | **ВІКНО** / WINDOW | `--ouchre-ink` | **always** (carries the deadline) | when resolvable | — | 3 |
-| 5 | **ЧЕРГА** / QUEUE | `--ouchre-ink` | never | when resolvable | — | 5 |
+| 1 | **ДОСТУП** / KEY | `--take-ink` | never | **always** | security note | 2 |
+| 2 | **ГОТОВО** / SETTLED | `--take-ink` | when facts exist | never | — | 4 |
+| 3 | **ЗМІНИ** / MOVEMENT | `--wave-ink` | **always** | when resolvable | — | 4 |
+| 4 | **НЕ ПРОПУСТІТЬ** / WINDOW | `--ouchre-ink` | **always** (carries the deadline) | when resolvable | — | 3 |
+| 5 | **ПОТРІБНА ДІЯ** / QUEUE | `--ouchre-ink` | never | when resolvable | — | 5 |
 | 6 | **ВІДМОВА** / REFUSAL | `--rose-ink` | never | **never** | reply-to note | 2 |
 
 **1 · КЛЮЧ** — *you asked for access; here it is.* The link **is** the message, so the letter is

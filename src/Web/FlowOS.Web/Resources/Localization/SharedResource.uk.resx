@@ -1444,19 +1444,19 @@ Email: {Email}
     <value>© Учасники OpenStreetMap</value>
   </data>
   <data name="Email.Mood.Key" xml:space="preserve">
-    <value>Ключ</value>
+    <value>Доступ</value>
   </data>
   <data name="Email.Mood.Settled" xml:space="preserve">
-    <value>Звершено</value>
+    <value>Готово</value>
   </data>
   <data name="Email.Mood.Movement" xml:space="preserve">
-    <value>Рух</value>
+    <value>Зміни</value>
   </data>
   <data name="Email.Mood.Window" xml:space="preserve">
-    <value>Вікно</value>
+    <value>Не пропустіть</value>
   </data>
   <data name="Email.Mood.Queue" xml:space="preserve">
-    <value>Черга</value>
+    <value>Потрібна дія</value>
   </data>
   <data name="Email.Mood.Refusal" xml:space="preserve">
     <value>Відмова</value>

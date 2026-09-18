@@ -581,7 +581,7 @@ public sealed class EmailLetterComposerTests
         // which is passed in. `lang` matters for the same reason: a screen reader pronouncing Ukrainian
         // prose as English is the failure mode.
         Assert.Contains($"<html lang=\"{culture}\">", html, StringComparison.Ordinal);
-        Assert.Contains(culture == "uk" ? ">Ключ<" : ">Key<", html, StringComparison.Ordinal);
+        Assert.Contains(culture == "uk" ? ">Доступ<" : ">Key<", html, StringComparison.Ordinal);
         Assert.Contains(
             culture == "uk" ? "Транзакційні листи не можна вимкнути." : "Transactional mail cannot be turned off.",
             html, StringComparison.Ordinal);
