@@ -65,22 +65,39 @@ public sealed record ReconcileMonobankInvoicesCommand(DateTimeOffset Now, TimeSp
             $"MaxAge must be greater than Grace ({Grace}); the window would otherwise be inverted and match nothing.");
 }
 
+// #5887 — the sibling of ReconcileMonobankInvoicesCommand above, but for QueuedMonobankCallback
+// rows rather than stuck Payment rows: no Grace half, because a queued callback should be retried
+// EVERY tick (there is no equivalent of "give the checkout a moment to finish" to wait out — the
+// credential either resolves or it doesn't), only MaxAge, bounding how long a permanently-departed
+// payee's queue entry is retried before it is dropped as Expired.
+public sealed record ReplayQueuedMonobankCallbacksCommand(DateTimeOffset Now, TimeSpan MaxAge, int BatchSize = 50);
+
 public sealed class ReconcileMonobankInvoicesHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
     private readonly IMonobankApiClient _api;
     private readonly IPaymentProviderCredentialResolver _credentials;
+    private readonly IQueuedMonobankCallbackRepository _queuedCallbacks;
+    private readonly ICredentialEncryptionService _encryption;
+    private readonly IMonobankSignatureService _signature;
+    private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
     private readonly ILogger<ReconcileMonobankInvoicesHandler> _logger;
 
     public ReconcileMonobankInvoicesHandler(
         IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api,
-        IPaymentProviderCredentialResolver credentials, ILogger<ReconcileMonobankInvoicesHandler> logger)
+        IPaymentProviderCredentialResolver credentials, IQueuedMonobankCallbackRepository queuedCallbacks,
+        ICredentialEncryptionService encryption, IMonobankSignatureService signature,
+        SaveStoredPaymentMethodHandler saveStoredPaymentMethod, ILogger<ReconcileMonobankInvoicesHandler> logger)
     {
         _payments = payments;
         _orders = orders;
         _api = api;
         _credentials = credentials;
+        _queuedCallbacks = queuedCallbacks;
+        _encryption = encryption;
+        _signature = signature;
+        _saveStoredPaymentMethod = saveStoredPaymentMethod;
         _logger = logger;
     }
 
@@ -337,6 +354,173 @@ public sealed class ReconcileMonobankInvoicesHandler
         _logger.LogInformation(
             "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status} (after one concurrency retry).",
             invoiceId.Value, result.Status);
+        return 1;
+    }
+
+    // #5887 — the replay sweep for QueuedMonobankCallback: same per-row isolation and per-row commit
+    // shape as HandleAsync above, for the same reason (#5073) — one row whose payee never reconnects
+    // must not block every younger queued row behind it.
+    /// <returns>How many queued callbacks this call actually REPLAYED (verified and applied).</returns>
+    public async Task<int> HandleReplayAsync(ReplayQueuedMonobankCallbacksCommand command, CancellationToken cancellationToken)
+    {
+        var pending = await _queuedCallbacks.GetPendingAsync(command.BatchSize, cancellationToken).ConfigureAwait(false);
+
+        if (pending.Count == 0)
+            return 0;
+
+        var replayed = 0;
+
+        foreach (var queued in pending)
+        {
+            try
+            {
+                replayed += await ReplayOneAsync(queued, command.Now, command.MaxAge, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex, "Queued Monobank callback replay failed for invoice {InvoiceId}; left pending for the next sweep.",
+                    queued.MonobankInvoiceId.Value);
+            }
+        }
+
+        return replayed;
+    }
+
+    /// <returns>1 when this call replayed the callback, 0 otherwise.</returns>
+    private async Task<int> ReplayOneAsync(
+        QueuedMonobankCallback queued, DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken)
+    {
+        if (now - queued.ReceivedAt > maxAge)
+        {
+            queued.MarkExpired(now);
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogWarning(
+                "Queued Monobank callback for invoice {InvoiceId} expired without its payee's credential ever resolving; dropped.",
+                queued.MonobankInvoiceId.Value);
+            return 0;
+        }
+
+        // Same lookups the live handler makes, in the same order: the payment names the order, and
+        // the order names the payee whose credential must resolve before anything else can proceed.
+        var payment = await _payments.FindByMonobankInvoiceIdAsync(queued.MonobankInvoiceId, cancellationToken).ConfigureAwait(false);
+        if (payment is null)
+        {
+            queued.MarkExpired(now); // gone — nothing left to apply this callback to.
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
+
+        var order = await _orders.FindAsync(payment.OrderId, payment.TenantId, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+        {
+            queued.MarkExpired(now); // same reasoning as the live handler's own order-not-found branch: unverifiable, permanently.
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
+
+        ResolvedProviderCredential credential;
+        try
+        {
+            credential = await _credentials.ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            return 0; // still unresolvable — try again next tick, until MaxAge above gives up on it.
+        }
+
+        var rawBody = _encryption.Decrypt(queued.RawBodyCipherText, order.Payee);
+
+        // The queue defers verification, it never weakens it — same call, same arguments a live
+        // delivery would have used. Only a payload that verifies against a NOW-resolvable credential
+        // is ever applied.
+        if (!await _signature.VerifySignatureAsync(rawBody, queued.XSignBase64, credential.PlaintextCredential, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogWarning(
+                "Queued Monobank callback for invoice {InvoiceId} failed signature verification on replay; discarding as tampered or stale.",
+                queued.MonobankInvoiceId.Value);
+            queued.MarkVerificationFailed(now);
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
+
+        if (!MonobankCallbackPayload.TryParse(rawBody, out var payload) || payload is null)
+        {
+            // A verified signature over an unparsable body should not happen — the signature covers
+            // exactly the bytes that were parsed at capture time — but nothing here trusts that on
+            // faith either. Treated the same as a failed verification: never applied.
+            _logger.LogError(
+                "Queued Monobank callback for invoice {InvoiceId} verified but its stored body could not be parsed; discarding.",
+                queued.MonobankInvoiceId.Value);
+            queued.MarkVerificationFailed(now);
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
+
+        var isWalletCreation = MonobankCallbackApplier.IsWalletCreation(payload.WalletStatus, payload.WalletCardToken);
+        if (isWalletCreation)
+        {
+            var display = MonobankCallbackApplier.ParseMaskedPan(payload.WalletMaskedPan);
+            await _saveStoredPaymentMethod.HandleAsync(
+                new SaveStoredPaymentMethodCommand(
+                    payment.TenantId, payment.ClientId, PaymentProvider.Monobank,
+                    new ProviderToken(payload.WalletCardToken!), display),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        var hasPaymentStatus = !string.IsNullOrEmpty(payload.Status);
+
+        // #5887 review — mirrors the live handler's own #2371 guard: a verified body that carries
+        // neither a status nor a wallet-created event is unexpected (a malformed payload, or a
+        // garbled field), not a legitimate no-op. The row still resolves as Replayed below — there is
+        // nothing further replay can do with an empty fact — but silently doing so would hide exactly
+        // the trace #2371 exists to keep.
+        if (!hasPaymentStatus && !isWalletCreation)
+            _logger.LogWarning(
+                "Queued Monobank callback for invoice {InvoiceId} carried neither a payment status nor a wallet-created event on replay (WalletStatus={WalletStatus}); payment left unchanged.",
+                queued.MonobankInvoiceId.Value, payload.WalletStatus);
+
+        MonobankCallbackApplier.ApplyPaymentStatus(payment, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+
+        var committed = await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false);
+        if (!committed)
+        {
+            var reloaded = await _payments.FindByMonobankInvoiceIdAsync(queued.MonobankInvoiceId, cancellationToken).ConfigureAwait(false);
+            if (reloaded is null)
+            {
+                // Gone by the time we retried — nothing left to ever apply this callback to. Distinct
+                // from the live handler's equivalent branch (which simply returns 200 and lets
+                // monobank's own redelivery or the status sweep try again): this callback IS the
+                // recovery mechanism, so there is no "again" once its target has vanished.
+                queued.MarkExpired(now);
+                await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return 0;
+            }
+
+            MonobankCallbackApplier.ApplyPaymentStatus(reloaded, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+            committed = await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false);
+
+            if (!committed)
+            {
+                // #5887 review — bounded to one retry like the live handler, but the CONSEQUENCE
+                // differs: the live handler's equivalent loss is harmless (monobank's own redelivery
+                // or the status sweep is still coming). Here the queued row is the only place this
+                // fact is held, so it must stay Pending rather than being marked Replayed — a false
+                // "replayed successfully" would permanently discard a write that never actually
+                // landed, with no further sweep tick ever revisiting it (RequirePending forbids any
+                // transition once a row leaves Pending, and GetPendingAsync excludes it thereafter).
+                _logger.LogWarning(
+                    "Queued Monobank callback for invoice {InvoiceId} lost the concurrency race twice during replay; left pending for the next sweep tick.",
+                    queued.MonobankInvoiceId.Value);
+                return 0;
+            }
+        }
+
+        queued.MarkReplayed(now);
+        await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation(
+            "Queued Monobank callback for invoice {InvoiceId} replayed successfully after its payee's credential resolved again.",
+            queued.MonobankInvoiceId.Value);
         return 1;
     }
 }

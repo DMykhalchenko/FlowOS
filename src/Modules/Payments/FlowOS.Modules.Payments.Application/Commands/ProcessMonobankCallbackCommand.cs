@@ -29,18 +29,23 @@ public sealed class ProcessMonobankCallbackHandler
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankSignatureService _signature;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
+    private readonly IQueuedMonobankCallbackRepository _queuedCallbacks;
+    private readonly ICredentialEncryptionService _encryption;
     private readonly ILogger<ProcessMonobankCallbackHandler> _logger;
 
     public ProcessMonobankCallbackHandler(
         IPaymentRepository repository, IOrderRepository orders,
         IPaymentProviderCredentialResolver credentials, IMonobankSignatureService signature,
-        SaveStoredPaymentMethodHandler saveStoredPaymentMethod, ILogger<ProcessMonobankCallbackHandler> logger)
+        SaveStoredPaymentMethodHandler saveStoredPaymentMethod, IQueuedMonobankCallbackRepository queuedCallbacks,
+        ICredentialEncryptionService encryption, ILogger<ProcessMonobankCallbackHandler> logger)
     {
         _repository = repository;
         _orders = orders;
         _credentials = credentials;
         _signature = signature;
         _saveStoredPaymentMethod = saveStoredPaymentMethod;
+        _queuedCallbacks = queuedCallbacks;
+        _encryption = encryption;
         _logger = logger;
     }
 
@@ -76,10 +81,20 @@ public sealed class ProcessMonobankCallbackHandler
 
         // A studio may legally disconnect its provider once nothing is blocking-pending, and monobank's
         // walletData tokenization webhook (or a redelivery) can arrive after that — at which point the
-        // resolver refuses with payment.provider_not_connected. Same reasoning as above: unverifiable
-        // rather than invalid, and a 500 here would loop the provider forever against a studio that has
-        // deliberately left. The saveCard token is lost in that window, which is the narrower bug —
-        // tracked separately rather than papered over by verifying against somebody else's key.
+        // resolver refuses with payment.provider_not_connected. Same reasoning as the order-not-found
+        // branch above as far as the STATUS CODE goes — still 200, never a throw: this endpoint is
+        // unauthenticated pre-signature, so anyone who has observed this invoiceId could otherwise
+        // replay it at will, unbounded by monobank's own 3-attempt policy, which is exactly the
+        // platform-wide IP-ban vector ADR-0009 warns about (not "forever" from monobank's own
+        // redelivery, which the ADR and ReconcileMonobankInvoicesCommand both confirm is bounded to 3
+        // — the risk is an attacker who isn't bound by that count at all).
+        //
+        // #5887 — but unlike the order-not-found case, this one IS potentially recoverable: the
+        // credential may resolve again (a transient disconnect, or the narrow #4601 race). So rather
+        // than dropping the callback outright, its verified-later replay is QUEUED: the raw body and
+        // signature are held (encrypted — see QueuedMonobankCallback) for ReconcileMonobankInvoicesHandler's
+        // replay sweep to re-verify and apply once the credential resolves, bounded by the sweep's own
+        // MaxAge so a permanently-departed studio's queue entry does not accumulate forever either.
         ResolvedProviderCredential credential;
         try
         {
@@ -89,8 +104,9 @@ public sealed class ProcessMonobankCallbackHandler
         catch (InvalidOperationException ex)
         {
             _logger.LogError(
-                ex, "monobank callback for invoice {InvoiceId} could not resolve the payee's credential; the callback cannot be verified and was ignored.",
+                ex, "monobank callback for invoice {InvoiceId} could not resolve the payee's credential; queueing the callback for replay once it does.",
                 command.InvoiceId);
+            await QueueForReplayAsync(payment, order.Payee, command, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -109,10 +125,10 @@ public sealed class ProcessMonobankCallbackHandler
         // the handler before it ever reaches the retry logic below. Running this first, while `payment` is
         // still Unchanged, means that save can only ever fail for ITS OWN reason (the unique-token
         // violation TryAddAsync already handles), never for payment's.
-        var isWalletCreation = command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken);
+        var isWalletCreation = MonobankCallbackApplier.IsWalletCreation(command.WalletStatus, command.WalletCardToken);
         if (isWalletCreation)
         {
-            var display = ParseMaskedPan(command.WalletMaskedPan);
+            var display = MonobankCallbackApplier.ParseMaskedPan(command.WalletMaskedPan);
             await _saveStoredPaymentMethod.HandleAsync(
                 new SaveStoredPaymentMethodCommand(
                     payment.TenantId, payment.ClientId, PaymentProvider.Monobank,
@@ -121,7 +137,7 @@ public sealed class ProcessMonobankCallbackHandler
         }
 
         var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
-        ApplyPaymentStatus(payment, command, hasPaymentStatus, now);
+        MonobankCallbackApplier.ApplyPaymentStatus(payment, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
 
         // An empty Status is legitimate only for a wallet-creation ping. A callback that carries neither
         // a payment status nor a wallet-created event is genuinely unexpected — a malformed payload or a
@@ -148,7 +164,7 @@ public sealed class ProcessMonobankCallbackHandler
             if (reloaded is null)
                 return; // gone by the time we retried — nothing left to apply the transition to.
 
-            ApplyPaymentStatus(reloaded, command, hasPaymentStatus, now);
+            MonobankCallbackApplier.ApplyPaymentStatus(reloaded, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
 
             if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
                 // Bounded to one retry. A third writer squeezing into this exact window is left to
@@ -161,44 +177,33 @@ public sealed class ProcessMonobankCallbackHandler
         }
     }
 
-    // #5053 — the status vocabulary itself lives in MonobankInvoiceStatus, because the webhook is no
-    // longer its only reader: `expired` is the one word monobank never delivers here, so the status
-    // re-query learns it instead and both must read the same whitelist. A saveCardData invoice's
-    // tokenization webhook can arrive with no payment status of its own — only run the payment state
-    // transition when one is actually present, so a wallet-only ping never wrongly marks a still-pending
-    // payment as failed.
-    private void ApplyPaymentStatus(Payment payment, ProcessMonobankCallbackCommand command, bool hasPaymentStatus, DateTimeOffset now)
+    // #5887 (review) — the FIRST unresolvable delivery for a given (tenant, invoice, kind) is
+    // captured; every later one is a no-op. Deliberately not an upsert: see QueuedMonobankCallback's
+    // own comment for why "latest delivery wins" is unsafe both against a redelivering attacker
+    // (this endpoint is unauthenticated pre-signature) and against Monobank's own unordered
+    // delivery (a stale `failure` must never overwrite an already-queued `success`). The existence
+    // check runs BEFORE encrypting so a flood of redeliveries against an already-queued or
+    // already-terminal row costs one lookup, not one DataProtection call each.
+    private async Task QueueForReplayAsync(
+        Payment payment, ConnectionOwner payee, ProcessMonobankCallbackCommand command, CancellationToken cancellationToken)
     {
-        if (!hasPaymentStatus)
-            return;
+        var invoiceId = new MonobankInvoiceId(command.InvoiceId);
+        var isWalletCallback = MonobankCallbackApplier.IsWalletCreation(command.WalletStatus, command.WalletCardToken);
 
-        var outcome = MonobankInvoiceStatus.Apply(
-            payment, command.Status, command.FailureCode, command.RawBody, now);
+        var existing = await _queuedCallbacks
+            .FindAsync(payment.TenantId, invoiceId, isWalletCallback, cancellationToken).ConfigureAwait(false);
 
-        if (outcome is MonobankStatusOutcome.NonTerminal)
-            _logger.LogInformation(
-                "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
-                command.InvoiceId, command.Status);
-        else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
-            // Anomaly, not routine: a client was charged after already being told the payment failed,
-            // and the seat/membership it funded may already be gone. Logged loud so it does not sit
-            // unnoticed in a passive money feed (#5060).
-            _logger.LogWarning(
-                "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
-                command.InvoiceId, payment.Id);
-        else if (outcome is MonobankStatusOutcome.Unrecognised)
-            _logger.LogWarning(
-                "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
-                command.InvoiceId, command.Status);
-    }
+        if (existing is not null)
+            return; // already captured (Pending) or already resolved one way (terminal) — nothing to redo.
 
-    // maskedPan format "444403******1902" — brand from the BIN (shared CardBrand.FromBin), last4 from the
-    // trailing digits. Expiry is never available from this webhook (see MaskedCardDisplay) — never guessed.
-    private static MaskedCardDisplay ParseMaskedPan(string? maskedPan)
-    {
-        if (string.IsNullOrWhiteSpace(maskedPan) || maskedPan.Length < 4)
-            return new MaskedCardDisplay(CardBrand.Unknown, "0000", null, null);
+        var cipherText = _encryption.Encrypt(command.RawBody, payee);
+        var queued = QueuedMonobankCallback.Received(
+            payment.TenantId, invoiceId, payment.Id, isWalletCallback, cipherText, command.XSignBase64, DateTimeOffset.UtcNow);
 
-        return new MaskedCardDisplay(CardBrand.FromBin(maskedPan[0]), maskedPan[^4..], null, null);
+        // Race with a concurrent first delivery for the same key is fine either way: whichever
+        // writer's insert commits first is the one the replay sweep will find, and the other's
+        // TryAddAsync simply returns false — there is nothing left to reconcile between two
+        // identical, unverified failures.
+        await _queuedCallbacks.TryAddAsync(queued, cancellationToken).ConfigureAwait(false);
     }
 }

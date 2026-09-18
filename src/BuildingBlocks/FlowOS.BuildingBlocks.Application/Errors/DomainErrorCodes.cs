@@ -192,6 +192,14 @@ public static class DomainErrorCodes
         // sweep) that changed this exact row between the host's read and their click. User-facing: the
         // host must be told to refresh and look again, not shown a raw key or a generic 500.
         public const string ConcurrentModification = "payment.concurrent_modification";
+        // #5887 — a queued callback's own invariant: once it leaves Pending (Replayed, Expired, or
+        // VerificationFailed) nothing may transition it again. Reached only by a defensive check —
+        // the replay sweep's own query already filters to Pending rows — so this guards against a
+        // future caller, not an expected runtime path. Not user-facing: the only caller that could
+        // throw it (ReconcileMonobankInvoicesHandler's background replay sweep) catches and logs at
+        // the per-row batch boundary rather than surfacing it through a Blazor page's
+        // DomainErrorLocalizer.Localize(ex.Message), same as Subscription.NotFound above.
+        public const string QueuedCallbackInvalidTransition = "payment.queued_callback_invalid_transition";
     }
 
     public static class Integration

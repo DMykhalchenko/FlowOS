@@ -338,8 +338,18 @@ public sealed class PaymentReminderSweeperTests
             credentials.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
                 .Returns(new ResolvedProviderCredential("token", IsPlatformFallback: false));
 
+            // #5887 — this sweep test exercises status reconciliation only, never the replay path, so
+            // the queue/encryption/signature/wallet-save dependencies just need to be valid, non-throwing
+            // collaborators rather than anything meaningfully seeded.
+            var queuedCallbacks = Substitute.For<IQueuedMonobankCallbackRepository>();
+            var encryption = Substitute.For<ICredentialEncryptionService>();
+            var signature = Substitute.For<IMonobankSignatureService>();
+            var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(
+                Substitute.For<IStoredPaymentMethodRepository>(), encryption, Substitute.For<IProviderTokenHasher>());
+
             var reconcile = new ReconcileMonobankInvoicesHandler(
-                payments, orders, _monobankApi, credentials, NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+                payments, orders, _monobankApi, credentials, queuedCallbacks, encryption, signature,
+                saveStoredPaymentMethod, NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
 
             // A real (status-aware) store — the actual mechanism the sweep's idempotency rests on, not a
             // stand-in for it. Mirrors NotificationRepository.ExistsForCorrelationAsync exactly: a one-shot

@@ -48,6 +48,9 @@ public sealed class DomainErrorLocalizerTests
         DomainErrorCodes.Integration.GoogleCalendarEventInvalidRange,
         DomainErrorCodes.Integration.GoogleCalendarRequestFailed,
         DomainErrorCodes.Integration.GoogleOAuthTokenRequestFailed,
+        // #5887 — QueuedMonobankCallback's own invariant guard; the only caller that could throw it
+        // (the background replay sweep) catches and logs, never surfaces to a page.
+        DomainErrorCodes.Payment.QueuedCallbackInvalidTransition,
     };
 
     public static IEnumerable<object[]> AllDomainErrorCodeCases() =>

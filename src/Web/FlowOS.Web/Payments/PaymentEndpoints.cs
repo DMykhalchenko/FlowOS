@@ -153,32 +153,19 @@ internal static class PaymentEndpoints
             // #4318 — the LiqPay hazard's twin, fixed with it rather than left for the next scanner: this
             // endpoint is anonymous too, and JsonDocument.Parse throws on a body that is not JSON, before
             // the X-Sign check downstream can refuse it.
-            if (!TryParseJsonObject(body, out var monoDoc))
+            // #5887 — this parse is shared with ReconcileMonobankInvoicesHandler's replay sweep
+            // (MonobankCallbackPayload), which has to reconstruct the same fields from a STORED raw
+            // body with no HTTP request to read a header from. One parser, so a future field
+            // addition/rename cannot silently diverge between the live and replayed paths.
+            if (!MonobankCallbackPayload.TryParse(body, out var payload) || payload is null)
             {
                 logger.LogWarning("monobank callback rejected: request body was not a JSON object.");
                 return Results.BadRequest(new { error = "payment.invalid_payload" });
             }
 
-            using var doc = monoDoc;
-            var root = doc.RootElement;
-            var invoiceId = root.TryGetProperty("invoiceId", out var inv) ? inv.GetString() ?? string.Empty : string.Empty;
-            var status = root.TryGetProperty("status", out var st) ? st.GetString() ?? string.Empty : string.Empty;
-            var failureCode = root.TryGetProperty("errCode", out var err) ? err.GetString() : null;
-
-            // Present only on invoices created with saveCardData (#2296/DEC-067) — a separate
-            // tokenization-status notification monobank sends alongside (or instead of) a payment-status one.
-            string? walletCardToken = null, walletId = null, walletStatus = null, walletMaskedPan = null;
-            if (root.TryGetProperty("walletData", out var wallet) && wallet.ValueKind == System.Text.Json.JsonValueKind.Object)
-            {
-                walletCardToken = wallet.TryGetProperty("cardToken", out var cardTokenProp) ? cardTokenProp.GetString() : null;
-                walletId = wallet.TryGetProperty("walletId", out var wid) ? wid.GetString() : null;
-                walletStatus = wallet.TryGetProperty("status", out var ws) ? ws.GetString() : null;
-                walletMaskedPan = wallet.TryGetProperty("maskedPan", out var mp) ? mp.GetString() : null;
-            }
-
             await handler.HandleAsync(new ProcessMonobankCallbackCommand(
-                invoiceId, status, failureCode, body, xSign,
-                walletCardToken, walletId, walletStatus, walletMaskedPan), ct);
+                payload.InvoiceId, payload.Status, payload.FailureCode, body, xSign,
+                payload.WalletCardToken, payload.WalletId, payload.WalletStatus, payload.WalletMaskedPan), ct);
             return Results.Ok();
         });
 
