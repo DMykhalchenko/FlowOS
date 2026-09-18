@@ -74,6 +74,13 @@ internal static class PlatformTelegramReplies
         "Цей номер зараз належить двом обліковим записам, тож ми не можемо самі обрати, у який вас "
         + "впустити — це вирішує людина, а не бот. Напишіть нам, ми обʼєднаємо їх і збережемо все ваше.";
 
+    // #5876 / flowos-ops#1984 — the SplitAcrossAccounts hazard, one identifier over: this Telegram
+    // account, not a phone number. Same refusal, same tail ("a human decides, write to us") — only the
+    // opening clause differs, because SplitAcrossAccounts's wording names a number this update never had.
+    internal const string TelegramAccountAlreadyBound =
+        "Цей Telegram-акаунт вже підтверджує інший обліковий запис FlowOS, тож ми не можемо прив'язати "
+        + "його сюди — це вирішує людина, а не бот. Напишіть нам, ми обʼєднаємо їх.";
+
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
 }

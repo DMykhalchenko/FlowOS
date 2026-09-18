@@ -6592,3 +6592,66 @@ broken one (#4788).
 - Next Action: owner may confirm or override this scope narrowing. The follow-up audit is closed:
   `FollowedStudiosFeedSource`/`FollowedActorsIntentFeedSource` are fixed (#5839); the Discover cell was
   found to be unreachable for this marker and needs no change.
+
+## DEC-132
+- Title: A Telegram account already ACTIVE for one platform actor refuses activation for a different
+  actor — it is not silently superseded
+- Status: Decided (engineering judgment call scoped to a S2/P2 bug fix — applies the already-decided
+  #5520 "refuse and say why" precedent to a second identifier type; not a novel ruling, so no separate
+  owner ruling sought)
+- Priority: P2
+- Owner: — (implemented per #5876; flowos-domain-designer subagent consulted for the invariant
+  question, no separate owner ruling sought given the direct #5520 precedent)
+- Supersedes: nothing. Narrows DEC-101's revoke-on-rebind behaviour to same-actor reconnection only;
+  does not touch #2685's "revoke-the-old" rule, which governs a different shape (see Context).
+- Related: #5876 (this bug), flowos-ops#1984 (the prod incident that surfaced it — one `telegram_user_id`
+  held two ACTIVE `PlatformTelegramBinding` rows, for two different actors), DEC-101 (`PlatformTelegramBinding`
+  is `IPlatformOwned`; its existing revoke-older-active-bindings behaviour is the mechanism this entry
+  narrows), #5520 (the phone-number analogue: `ActorPhoneVerification`, `AccountPhoneConflict`,
+  `TelegramSignInRegistration` all refuse rather than pick a winner when one identifier is claimed by two
+  accounts), #2685 (`OneActiveBindingPerPerson` — same-actor, different shape, see Context)
+- Context: `PlatformTelegramVerificationHandler.ActivateAsync` superseded only the SAME actor's older
+  bindings (`ListActiveByActorAsync(binding.ActorId)`), so a different actor's already-ACTIVE binding for
+  the same `telegram_user_id` was left untouched. On prod this let one real person's two FlowOS accounts
+  (one email-keyed, one phone-keyed) both hold an ACTIVE platform binding for the same Telegram account;
+  `FindActiveByTelegramUserIdAsync` could not tell them apart, and the #5520 sign-in guard then refused
+  phone verification for one of the two. Two existing precedents pull in different directions: #2685
+  (`OneActiveBindingPerPerson`) revokes an actor's OWN older Telegram account when they reconnect via a
+  new one — explicitly "REVOKE-THE-OLD, never REFUSE-THE-NEW," because refusing there once stranded
+  someone who lost access to their old account with no self-service way out (#2570). But #2685's shape is
+  one actor, two Telegram accounts over time — no third party is affected. This bug's shape is the
+  opposite: one Telegram account, two different actors. Silently revoking the other actor's binding here
+  would let whoever holds a given Telegram account today unilaterally sever a *different* actor's
+  already-verified channel with no notice to them — exactly the "one accountholder unilaterally affecting
+  another's identity" hazard #5520 already refuses for a phone number claimed by two accounts.
+- Decision:
+  - **Refuse, don't revoke.** Before activating a pending `PlatformTelegramBinding`,
+    `PlatformTelegramVerificationHandler.ActivateAsync` now checks
+    `FindActiveByTelegramUserIdAsync(telegramUserId)`: if it returns a binding whose `ActorId` differs
+    from the pending binding's actor, activation is refused — the aggregate is never mutated, nothing is
+    saved, and the deep-link code stays unconsumed so the person can retry once a human has resolved
+    which account should keep this Telegram account (a support merge, matching #5520's stance).
+  - **The invariant lives at the application seam, not the aggregate.** `PlatformTelegramBinding.Activate`
+    cannot see other actors' bindings — enforcing "one ACTIVE binding per `telegram_user_id` across
+    actors" needs a repository query spanning aggregates, the same shape `ActorPhoneVerification` already
+    uses for the phone case. `Activate()`'s own single-aggregate refusals (revoked/already-active/expired)
+    are unchanged.
+  - **Same-actor reconnection is unaffected.** When the existing active binding belongs to the SAME actor
+    (e.g. a stale row), the guard does not fire and DEC-101's existing revoke-older-bindings sweep runs as
+    before — #2685's rule is narrowed to same-actor only, not replaced.
+  - **New reply, not a reused one.** `PlatformTelegramReplies.SplitAcrossAccounts` names a phone number in
+    its wording, which this update never carried — a new `TelegramAccountAlreadyBound` constant keeps
+    #5520's "a human decides, write to us" tail while naming the Telegram account instead.
+  - **No DB-level unique index in this change.** flowos-ops#1984 is the open incident tracking the
+    existing bad prod row (two ACTIVE bindings for one `telegram_user_id`); a unique filtered index on
+    `telegram_user_id WHERE active` would fail to apply until that data is remediated — the same ordering
+    #2685's own index required ("the index cannot be created over data that already violates it"). Adding
+    it is a follow-up once flowos-ops#1984's data is cleaned, not part of this change.
+- Impacted Docs: none beyond this entry — no architecture doc exists for `PlatformTelegramBinding` beyond
+  DEC-101 itself (`docs/architecture/telegram-identity-binding.md` documents the tenant-scoped
+  `TelegramIdentityBinding`, a different aggregate).
+- Risks if Delayed: the prod incident (flowos-ops#1984) recurs for any other Telegram account shared
+  across two accounts — S2, live, but bounded to the phone-verification/sign-in surface #5520 already
+  guards, not a data-integrity or tenant-isolation break.
+- Next Action: none — implemented in #5876. flowos-ops#1984's data cleanup and the follow-up unique index
+  remain open separately.

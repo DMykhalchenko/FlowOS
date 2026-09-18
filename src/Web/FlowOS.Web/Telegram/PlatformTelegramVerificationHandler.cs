@@ -208,6 +208,31 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
+        // #5876 / flowos-ops#1984 — this Telegram account may already be someone ELSE's proven channel.
+        // `Activate` only knows about ITS OWN aggregate, so the cross-actor question has to be asked here,
+        // against the repository, before any write — the same shape #5520 already uses for a phone number
+        // contested by two accounts (ActorPhoneVerification checks via repository before confirming).
+        // Refuse rather than silently revoke the other actor: activating here would let whoever holds this
+        // Telegram account today sever that other actor's already-verified channel with no notice to them.
+        // #2685's "revoke-the-old" does not apply — that rule supersedes ONE actor's own older Telegram
+        // accounts, never a DIFFERENT actor's. Left unconsumed, the code can be retried once a human has
+        // resolved which account should keep this Telegram account.
+        var existingActiveBinding = await _bindings
+            .FindActiveByTelegramUserIdAsync(update.FromUserId!.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existingActiveBinding is not null && existingActiveBinding.ActorId != binding.ActorId)
+        {
+            _logger.LogWarning(
+                "Platform Telegram deep link activation refused: telegram user {TelegramUserId} is "
+                + "already ACTIVE for a different actor {ExistingActorId} (attempted actor "
+                + "{AttemptedActorId}, flowos-ops#1984)",
+                update.FromUserId!.Value, existingActiveBinding.ActorId, binding.ActorId);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.TelegramAccountAlreadyBound, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         try
         {
             binding.Activate(update.FromUserId!.Value, chatId, _clock.GetUtcNow());
