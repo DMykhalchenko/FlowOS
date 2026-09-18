@@ -156,13 +156,21 @@ inside a family whose Latin faces rounded it to 700, made the two scripts disagr
 ## Spacing (4px base)
 
 ```css
---sp-1: 4px    --sp-2: 8px    --sp-3: 12px   --sp-4: 16px
---sp-5: 20px   --sp-6: 24px   --sp-8: 32px   --sp-10: 40px
---sp-12: 48px  --sp-16: 64px
+--space-1: 4px    --space-2: 8px    --space-3: 12px   --space-4: 16px
+--space-5: 20px   --space-6: 24px   --space-7: 28px   --space-8: 32px
+--space-10: 40px  --space-12: 48px  --space-16: 64px
 ```
 
-Admin surfaces: card pad `--sp-3`–`--sp-4`, row gap `--sp-2`.
-Tenant/public: section rhythm `--sp-6`–`--sp-12`, card pad `--sp-4`.
+Admin surfaces: card pad `--space-3`–`--space-4`, row gap `--space-2`.
+Tenant/public: section rhythm `--space-6`–`--space-12`, card pad `--space-4`.
+
+**The names are `--space-N`. This table said `--sp-N` until #5859, and those aliases have not existed
+since #1731**, which migrated them to their call sites and deleted them. The correction matters more
+than a rename usually would, because of *how* the wrong name fails: an undefined custom property
+inside a shorthand invalidates the **whole declaration**, so `gap: 12px var(--sp-8)` does not fall
+back to 12px — it drops the gap entirely, silently, with no console error and no failing build. A
+doc that names a token which no longer exists is therefore not a cosmetic staleness; it hands the
+next author a value that deletes the rule they were writing.
 
 ## Radii
 

@@ -285,6 +285,42 @@ The reusable half is why it read as a finding: the property was looked for on th
 displays it rather than on the element that sets it, and an inherited property is invisible to that
 search. An absence of `text-align` on an `h2` is not evidence of left alignment; the computed value
 is, and the parent is where it came from.
+## Hero CTA spacing (#5859) — the last lever left inside canon §3
+
+The hero's key action and its alternative are both 17px/400 and are distinguished only by colour
+(`--take-ink` vs `--sumi-2`) and by the primary's trailing chevron. That is not an accident to be
+corrected: `component-canon.md` §3 *Buttons (NO fill)* forbids fill, bold weight and glow, and #4738
+already spent the one remaining legal lever — a leading/trailing glyph — on that chevron. So when the
+pair reads as one unit rather than as a choice, **spacing is the only instrument left**, and it
+touches neither fill nor weight nor type.
+
+`.lp-hero-cta` column gap 12px → **`--space-8` (32px)**. The row gap deliberately stays at 12px:
+
+| viewport | layout | distance between the two keys |
+|---|---|---|
+| 1440 | side by side | 32px |
+| 768 | side by side | 32px |
+| 390 | wrapped | 12px vertical, unchanged |
+
+Once the pair wraps on a phone it is already unmistakably sequential; widening the vertical gap there
+would only push the second key further down and out of easy thumb reach. The final block reuses the
+same class and moves with it.
+
+**The header pair is deliberately NOT changed, and this is measured rather than assumed.**
+`.lp-nav-actions` is a four-item nav row — Викладачі · Увійти · Почати · UA — on a uniform 14px
+rhythm, and «Увійти» is `display: none` below 480px, so at phone width the pair does not exist there
+at all. It is not the hero's primary/ghost pair repeated; it is two of four siblings in a row with
+documented overflow pressure. Widening one gap inside it is a separate design question about nav
+grouping, not this one.
+
+**What was refused, so it is not re-litigated.** A broader version of this — filled background, bold
+weight, 48px min-height on the primary — was checked against canon and rejected on four grounds, all
+recorded on #5859: §3 is an explicit owner ruling that supersedes an earlier filled-key rule; the
+landing fill was already tried and reverted (#3393 → #3513, recorded in `app.css`); #4738 addressed
+the resulting legibility problem; and the remaining grounds did not survive measurement — the hit
+area is 51px, above the 44px floor, and hover and focus states are both present. If §3 is ever
+reopened, the deciding evidence should be a click-through count on the hero primary, not a judgement
+about affordance.
 
 ---
 
