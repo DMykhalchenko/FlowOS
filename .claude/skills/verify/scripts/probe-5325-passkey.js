@@ -11,7 +11,7 @@
 //
 // Four steps, and 1 and 4 are the controls:
 //   1 no passkeys on the account            → the premise (a later "one row" is not just any row)
-//   2 press «Додати паскей»                 → a row appears, and the DB has the credential
+//   2 press «Додати ключ доступу»                 → a row appears, and the DB has the credential
 //   3 clear cookies, open the door, assert  → signed in, with the number field never touched
 //   4 remove the virtual authenticator, retry → the door refuses
 //
@@ -33,7 +33,7 @@ const PHONE_FIELD = 'form#af input[name="PhoneNumber"]';
 // A real CDP mouse click lands at viewport coordinates, so a control BELOW the fold is clicked at a
 // point where nothing is — `clickSelector` still reports true, because it found the element and
 // dispatched. Scroll it under the pointer first, and assert the hit-test, or a miss reads as a dead
-// button (measured: the settings «Додати паскей» sits at y≈737 in an 800px viewport).
+// button (measured: the settings «Додати ключ доступу» sits at y≈737 in an 800px viewport).
 // The settings body renders from a Blazor circuit AFTER its own async load, so a fixed sleep measures
 // the machine's mood rather than the product: the same run found the control at 3.5s once and missed it
 // the next time. Poll for the thing itself.
@@ -113,12 +113,12 @@ async function clickInView(send, selector) {
   const addVisible = await waitFor(send,
     `(() => { const b = document.querySelector('${ADD_BUTTON}'); return !!b && !b.hasAttribute('hidden'); })()`);
   say(before === 0, `no passkey rows before (found ${before})`);
-  say(hasAddButton === true, 'the «Додати паскей» control is in the markup');
+  say(hasAddButton === true, 'the «Додати ключ доступу» control is in the markup');
   say(addVisible === true, 'and passkey.js revealed it (it ships `hidden`)');
 
   // 2 — the real ceremony.
   const addClick = await clickInView(send, ADD_BUTTON);
-  say(addClick === 'ok', `the «Додати паскей» control was actually under the pointer (${addClick})`);
+  say(addClick === 'ok', `the «Додати ключ доступу» control was actually under the pointer (${addClick})`);
   await sleep(5000);
   await waitFor(send, `document.querySelectorAll('form[action="/account/passkey/remove"]').length === 1`);
   const after = await evaluate(send, `document.querySelectorAll('form[action="/account/passkey/remove"]').length`);

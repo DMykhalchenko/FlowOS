@@ -109,7 +109,7 @@
     // `mediation` is the only difference between the two ways in, and it is a big one:
     //   'conditional' — the browser offers the passkey INSIDE the number field's autofill, so the door
     //                   stays one field and nothing appears unless a passkey actually exists here.
-    //   undefined     — the modal picker, for the explicit «увійти паскеєм» row in the sheet.
+    //   undefined     — the modal picker, for the explicit «увійти ключем доступу» row in the sheet.
     function assert(mediation, signal, returnUrl) {
         return fetchOptions('/account/passkey/request-options')
             .then(function (options) {
@@ -234,7 +234,7 @@
 
     // AND AGAIN WHENEVER THE DOM CHANGES, because the settings body is rendered by a Blazor CIRCUIT after
     // its own async load — the passkey control does not exist at DOMContentLoaded, at `enhancedload`, or
-    // at any moment this file could name in advance. Measured live: without this the «Додати паскей»
+    // at any moment this file could name in advance. Measured live: without this the «Додати ключ доступу»
     // button stayed `hidden` forever on a browser that fully supports WebAuthn, which is
     // indistinguishable from a browser that does not have it — the exact reading the reveal exists to
     // avoid. The observer is the only thing that can be right about a control whose arrival is decided

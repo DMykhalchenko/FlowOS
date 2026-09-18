@@ -66,7 +66,7 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Assert.NotNull(cut.Find("input[name=PhoneNumber]"));
 
         OpenSocialSheet(cut);
-        // #5325 — `:not([data-passkey])`, because the sheet's FIRST row is now «увійти паскеєм» and this
+        // #5325 — `:not([data-passkey])`, because the sheet's FIRST row is now «увійти ключем доступу» and this
         // selector was positional. A passkey row carries no Blazor handler (it is driven by passkey.js),
         // so the positional form failed with «the element does not have an event handler for onclick» —
         // a message about the wrong element entirely. Name the row by what it is.
