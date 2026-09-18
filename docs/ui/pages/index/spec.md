@@ -392,6 +392,34 @@ is left open, exactly as the ruling left it.
 
 Separately: **`--num` is a misnomer for this use.** It is the utility register, not "the font for
 numbers"; `--meta` would describe it. That rename touches other call sites and is its own decision.
+## FAQ row interaction states (#5857)
+
+A `<summary>` is natively focusable and keyboard-operable, so it is an interactive element and
+component-canon §3's state set applies to it in full. The rows carried no `:hover`, no
+`:focus-visible` and no `:active` rule at all. `mockup.html` draws only the resting row, so canon was
+silent rather than contradicted — this records the decision so it stays settled.
+
+| state | treatment |
+|---|---|
+| hover | `background: var(--key-press)`, inside `@media (hover: hover)` |
+| focus-visible | `2px solid var(--take)`, `outline-offset: -2px` |
+| active | `background: var(--key-press)` |
+
+Two details are deliberate, not incidental:
+
+- **The ring is drawn INWARD** (`outline-offset: -2px`), unlike the landing's `.lp-btn` ring, which
+  sits 2px outside. A FAQ row is full-bleed between two hairlines with no gap to draw into; an
+  outward ring traces over the neighbouring row's border and reads as though two rows were focused.
+- **Hover is gated on `@media (hover: hover)` and the ring is not.** A touch device must not inherit
+  a background that sticks after a tap; a focus ring has no such hazard, and it is the accessibility
+  half of this change while hover is polish.
+
+**A correction to the issue's own premise, which reported "no visible indication".** The row was not
+drawing nothing: with no authored rule it fell back to Chrome's own `1px auto rgb(16,16,16)` ring.
+The defect is that this is the BROWSER's ring rather than the product's, and it does not vary with
+theme while the page's background does. After the fix a focused row reports the identical outline to
+the `.lp-btn` beside it in each theme (`94,122,63` light / `136,165,95` dark) — which is what the
+probe asserts, rather than the much weaker "an outline exists".
 
 ---
 
