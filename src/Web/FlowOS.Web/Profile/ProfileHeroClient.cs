@@ -229,7 +229,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             return [];
 
         // Batch-resolve each distinct studio (tenant) once, not per row — the name AND the logo, from
-        // the same read. #5699: a teacher's own «Де викладала» list is studio-focus (ProfileEventRow
+        // the same read. #5699: a teacher's own «Де викладає» list is studio-focus (ProfileEventRow
         // spec → API, `Focus="Studio"`), so the row's face is the STUDIO's, and PractitionerProfilePage's
         // RowAvatarRef has always taken that branch — against a field nothing ever wrote, so every such
         // row fell back to a monogram for a studio whose logo the public pages render.

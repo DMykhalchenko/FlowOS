@@ -86,7 +86,7 @@ public sealed class HostOwnProfileNoTeacherRouteTests : FlowOSTestContext
 
         // And they are rendered AS A HOST, not as a teacher. With the facet unresolved, ResolveIsHost
         // returns false and the page used to label a host-only account «ВИКЛАДАЧ» and head their list
-        // «Де викладала» — false about someone who holds no Teacher role at all.
+        // «Де викладає» — false about someone who holds no Teacher role at all.
         // The role label / list heading are NOT asserted here: `IStringLocalizer<PublicResource>` resolves
         // to neither the key nor the resource value under bUnit, so an assertion on either passes or fails
         // for reasons that have nothing to do with the facet. That the host renders AS A HOST with the

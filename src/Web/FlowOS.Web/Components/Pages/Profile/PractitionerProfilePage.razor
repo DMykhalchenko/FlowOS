@@ -94,7 +94,7 @@ else
         <ListContent>
             <section class="pf-list" aria-label="@ListLabel">
                 <p class="pf-list-eb">@ListLabel</p>
-                @* Teacher «Де викладала» (studio-focus) / Host «Заняття у студії» (teacher-focus), #2150. *@
+                @* Teacher «Де викладає» (studio-focus) / Host «Заняття у студії» (teacher-focus), #2150. *@
                 @if (_hero.TaughtEvents.Count == 0)
                 {
                     <p class="pf-list-empty">@ListEmpty</p>
@@ -171,7 +171,7 @@ else
         ? Localizer["ProfileSocial.StudioClassesEmpty"].Value
         : Localizer["ProfileSocial.TaughtAtEmpty"].Value;
 
-    // Host list is teacher-focus (the teacher who taught in the studio); a teacher's own «Де викладала»
+    // Host list is teacher-focus (the teacher who taught in the studio); a teacher's own «Де викладає»
     // is studio-focus (the venue is the subject, the person being constant — the profile owner). #2150.
     private ProfileEventFocus TaughtFocus => _isHost ? ProfileEventFocus.Teacher : ProfileEventFocus.Studio;
 

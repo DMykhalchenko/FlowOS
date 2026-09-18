@@ -17,14 +17,14 @@ The **Профіль** dock destination for a practitioner (Teacher or Host face
 
 **The avatar here is the PERSON's — there is only one face (#2681, owner ruling 2026-07-14: «залишаємо одне обличчя»).** This page's upload used to write `PractitionerProfile.Avatar` while `/me/profile` wrote `FlowOSUser.AvatarRef`, so a practitioner had **two faces on two screens**, each screen internally consistent and neither aware of the other: change your photo here, and the one on `/me/profile` still looked back at you — and vice versa. The image was never role-scoped (both uploads wrote it under `MediaScope.ForPlatform(actorId)`, keyed to the human); only the pointer was. Both screens now read and write the same person pointer via `IPersonAvatarClient`, and `PractitionerProfile.Avatar` is gone from the domain. A role is a **facet** of a human (ADR-0016, #2583) — a facet has no face of its own.
 
-**Ratified design (smith, 2026-07-07, #2131) — supersedes the role-scoped quick-actions direction it replaced. SHIPPED (#2150).** No button row: below the hero, Teacher gets «про себе» → gallery → «Де викладала» (events taught, **studio-focus** — studio-icon avatar, `discipline · city` eyebrow); Host gets about → halls (chips: name · capacity) → gallery → «Заняття у студії» (**teacher-focus** — colored teacher avatars, `зал · discipline` eyebrow). Event rows reuse the feed row law (component-canon §6) with the focus shifted per role.
+**Ratified design (smith, 2026-07-07, #2131) — supersedes the role-scoped quick-actions direction it replaced. SHIPPED (#2150).** No button row: below the hero, Teacher gets «про себе» → gallery → «Де викладає» (events taught, **studio-focus** — studio-icon avatar, `discipline · city` eyebrow); Host gets about → halls (chips: name · capacity) → gallery → «Заняття у студії» (**teacher-focus** — colored teacher avatars, `зал · discipline` eyebrow). Event rows reuse the feed row law (component-canon §6) with the focus shifted per role.
 
 ## Component inventory
 
 Shared `Profile` component (hero: avatar + role label + disciplines + location + meta) with:
 
 - **`AboutContent`** — for a Host, the halls block (`pf-hall-chip`, name · capacity) from `_hero.Halls` (`PractitionerProfilePage.razor:66-73`, wired via `GetPractitionerHeroAsync`, #2150). The «про себе» bio text itself is still absent (see Discrepancies) — the read-model has no bio field.
-- **`ListContent`** — the «Де викладала» / «Заняття у студії» list of `ProfileEventRow`s over `_hero.TaughtEvents` (`:76-99`), `Focus` resolved per role (`ProfileEventFocus.Studio` for a teacher, `.Teacher` for a host).
+- **`ListContent`** — the «Де викладає» / «Заняття у студії» list of `ProfileEventRow`s over `_hero.TaughtEvents` (`:76-99`), `Focus` resolved per role (`ProfileEventFocus.Studio` for a teacher, `.Teacher` for a host).
 - The existing gallery (`ShowGallery`/`GalleryRefs`), which **opens centred on the practitioner's designated default photo** (`DefaultGalleryRef`, #3310) — the middle tile when none is designated. The designation itself is made in the §4a drum's Галерея category (`./edit/spec.md`), not here.
 
 The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live page — `pf-ak` has no occurrence anywhere under `src/`.
@@ -58,7 +58,7 @@ The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live pa
   practitioner nor a student profile still has no store to write a city into; a host who also holds
   either facet reaches the settings row like anyone else. Not this page's own gap any more, and not
   fully closed either — recorded here because this page is where the question was first noticed.
-- `_isHost` (from the `Host` role claim / active facet) branches the **content below the hero**, not an action row: Host → the halls chips in `AboutContent` + a teacher-focus «Заняття у студії» list; Teacher → no halls + a studio-focus «Де викладала» list. It also drives the role label, the list heading, and the list's empty copy.
+- `_isHost` (from the `Host` role claim / active facet) branches the **content below the hero**, not an action row: Host → the halls chips in `AboutContent` + a teacher-focus «Заняття у студії» list; Teacher → no halls + a studio-focus «Де викладає» list. It also drives the role label, the list heading, and the list's empty copy.
 - Avatar select → `SetAvatarAsync` (max 5MB, validated client-side by size only) → reload.
 - **Довіра is never surfaced** on this page (matches page-canon §5a: "Довіра never shown").
 

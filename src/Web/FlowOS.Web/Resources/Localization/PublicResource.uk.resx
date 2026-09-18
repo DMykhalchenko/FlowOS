@@ -80,7 +80,7 @@
     <value>Немає облікового запису?</value>
   </data>
   <data name="SignIn.Error.Invalid" xml:space="preserve">
-    <value>Невірний email або пароль.</value>
+    <value>Неправильний email або пароль.</value>
   </data>
   <data name="SignIn.Error.Locked" xml:space="preserve">
     <value>Обліковий запис заблоковано. Спробуйте через 15 хвилин.</value>
@@ -107,7 +107,7 @@
     <value>Вхід через Telegram недоступний на цій інсталяції.</value>
   </data>
   <data name="SignIn.Error.TelegramSessionLost" xml:space="preserve">
-    <value>Той вхід через Telegram завершився або відбувся в іншому браузері. Почніть його тут заново.</value>
+    <value>Час на вхід через Telegram минув, або його завершили в іншому браузері. Почніть заново тут.</value>
   </data>
   <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
     <value>Вхід через Facebook недоступний на цій інсталяції.</value>
@@ -158,7 +158,7 @@
     <value>Паролі не збігаються.</value>
   </data>
   <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
-    <value>Цей номер телефону некоректний. Перевірте цифри і спробуйте ще раз.</value>
+    <value>Цей номер телефону некоректний. Перевірте цифри й спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.EmailTaken" xml:space="preserve">
     <value>Цю адресу email уже використовує інший обліковий запис.</value>
@@ -170,16 +170,16 @@
     <value>Цей пароль не відповідає вимогам. Виберіть довший, із літерами та цифрами.</value>
   </data>
   <data name="SignIn.Error.RegisterFailed" xml:space="preserve">
-    <value>Не вдалося створити обліковий запис. Перевірте дані і спробуйте ще раз.</value>
+    <value>Не вдалося створити акаунт. Перевірте дані й спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
     <value>Цей номер телефону вже прив'язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
   </data>
   <data name="SignIn.Error.PhoneSplitAcrossAccounts" xml:space="preserve">
-    <value>Цей номер зараз належить двом обліковим записам, тож ми не можемо самі обрати, у який вас впустити — це вирішує людина, а не двері. Напишіть нам, ми обʼєднаємо їх і збережемо все ваше.</value>
+    <value>Цей номер зараз належить двом акаунтам, тож ми не можемо самі вибрати, до якого з них вас впустити, — це має вирішити людина. Напишіть нам: ми об’єднаємо їх і збережемо все ваше.</value>
   </data>
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
-    <value>Цей номер уже належить обліковому запису, який входить в інший спосіб. Увійдіть за email і паролем нижче, а тоді підтвердьте цей номер у Налаштування → Безпека, щоб зробити його вашим номером входу.</value>
+    <value>Цей номер уже належить акаунту, який входить в інший спосіб. Увійдіть за email і паролем нижче, а тоді підтвердьте цей номер у розділі «Налаштування → Безпека», щоб зробити його вашим номером входу.</value>
   </data>
   <data name="Register.PageTitle" xml:space="preserve">
     <value>Створити обліковий запис</value>
@@ -203,7 +203,7 @@
     <value>Продовжити з Facebook</value>
   </data>
   <data name="Register.HaveAccount" xml:space="preserve">
-    <value>Вже маєте обліковий запис?</value>
+    <value>Уже маєте акаунт?</value>
   </data>
   <data name="Register.DefaultStudioName" xml:space="preserve">
     <value>Студія «{0}»</value>
@@ -280,7 +280,7 @@
     <value>Email для відновлення (необов'язково)</value>
   </data>
   <data name="NewAccount.RecoveryEmailHint" xml:space="preserve">
-    <value>Якщо ви колись втратите доступ до цього номера, адреса буде шляхом назад.</value>
+    <value>Якщо ви колись втратите доступ до цього номера, за цією адресою ви зможете відновити доступ.</value>
   </data>
   <data name="NewAccount.Error.NameRequired" xml:space="preserve">
     <value>Будь ласка, введіть ім'я.</value>
@@ -304,7 +304,7 @@
     <value>За номером телефону</value>
   </data>
   <data name="ForgotPassword.Method.Email" xml:space="preserve">
-    <value>За поштою</value>
+    <value>За email</value>
   </data>
   <data name="ForgotPassword.SendCode" xml:space="preserve">
     <value>Надіслати код</value>
@@ -322,7 +322,7 @@
     <value>Код неправильний або застарів. Запросіть новий.</value>
   </data>
   <data name="ForgotPassword.Error.phone_number_invalid" xml:space="preserve">
-    <value>Це не схоже на номер телефону. Перевірте і спробуйте ще раз.</value>
+    <value>Це не схоже на номер телефону. Перевірте й спробуйте ще раз.</value>
   </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
     <value>Надіслати посилання</value>
@@ -370,7 +370,7 @@
     <value>Увійти, щоб отримати нове посилання</value>
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
-    <value>Перевірте вхідні: знайдіть лист для підтвердження та натисніть посилання всередині.</value>
+    <value>Перевірте вхідні: знайдіть лист для підтвердження й перейдіть за посиланням у ньому.</value>
   </data>
   <data name="SecureAccount.PageTitle" xml:space="preserve">
     <value>Захистіть акаунт</value>
@@ -379,7 +379,7 @@
     <value>Захистіть акаунт</value>
   </data>
   <data name="SecureAccount.Risk" xml:space="preserve">
-    <value>Ви зареєструвалися через Telegram. Якщо колись втратите доступ до цього Telegram-акаунту — ваш акаунт FlowOS буде втрачено разом із ним, іншого доказу поки немає. Додайте ще один спосіб входу нижче або пропустіть і зробіть це пізніше в налаштуваннях безпеки.</value>
+    <value>Ви зареєструвалися через Telegram. Якщо колись втратите доступ до цього Telegram-акаунта, разом із ним буде втрачено й ваш акаунт FlowOS — іншого способу підтвердити, що це ви, поки немає. Додайте ще один спосіб входу нижче або пропустіть і зробіть це пізніше в налаштуваннях безпеки.</value>
   </data>
   <data name="SecureAccount.SetPassword" xml:space="preserve">
     <value>Встановити пароль</value>
@@ -388,7 +388,7 @@
     <value>Продовжити через Google</value>
   </data>
   <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
-    <value>Продовжити через Meta</value>
+    <value>Продовжити з Facebook</value>
   </data>
   <data name="SecureAccount.Skip" xml:space="preserve">
     <value>Поки пропустити</value>
@@ -526,16 +526,16 @@
     <value>Будь ласка, введіть код, який ми надіслали.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpIncorrect" xml:space="preserve">
-    <value>Цей код невірний. Спробуйте ще раз.</value>
+    <value>Цей код неправильний. Спробуйте ще раз.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpExpired" xml:space="preserve">
     <value>Термін дії цього коду закінчився. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpAlreadyUsed" xml:space="preserve">
-    <value>Цей код вже було використано. Запросіть новий.</value>
+    <value>Цей код уже використано. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpAttemptsExceeded" xml:space="preserve">
-    <value>Забагато невірних спроб. Запросіть новий код.</value>
+    <value>Забагато хибних спроб. Запросіть новий код.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
     <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
@@ -814,7 +814,7 @@
     <value> — Заняття</value>
   </data>
   <data name="StudioClasses.MetaDescriptionSuffix" xml:space="preserve">
-    <value> — записуйтеся на найближчі заняття, перевіряйте наявність місць і бронюйте своє місце.</value>
+    <value> — найближчі заняття, вільні місця й онлайн-запис.</value>
   </data>
   <data name="StudioClasses.BreadcrumbHome" xml:space="preserve">
     <value>Головна</value>
@@ -865,7 +865,7 @@
     <value>залишилось місць: {0}</value>
   </data>
   <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
-    <value>{0} / {1} місць</value>
+    <value>Місць: {0} / {1}</value>
   </data>
   <data name="StudioClasses.FullJoinWaitlist" xml:space="preserve">
     <value>Немає місць · черга</value>
@@ -1096,13 +1096,13 @@
     <value> — FlowOS</value>
   </data>
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
-    <value> — незалежний практик на FlowOS. Записуйтеся на заняття та дивіться найближчі сесії.</value>
+    <value> — незалежний практик на FlowOS. Записуйтеся на найближчі заняття.</value>
   </data>
   <data name="PractitionerPublic.BreadcrumbHome" xml:space="preserve">
     <value>Головна</value>
   </data>
   <data name="PractitionerPublic.NotFound" xml:space="preserve">
-    <value>Практика не знайдено.</value>
+    <value>Такого практика не знайдено.</value>
   </data>
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
@@ -1111,7 +1111,7 @@
     <value>Рівень довіри</value>
   </data>
   <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
-    <value>{0} Довіра</value>
+    <value>Довіра: {0}</value>
   </data>
   <data name="PractitionerPublic.UpcomingClasses" xml:space="preserve">
     <value>Найближчі заняття</value>
@@ -1138,13 +1138,13 @@
     <value>Профіль практика ще не налаштований.</value>
   </data>
   <data name="ProfileSocial.AllClasses" xml:space="preserve">
-    <value>Всі заняття</value>
+    <value>Усі заняття</value>
   </data>
   <data name="ProfileMembership.Eyebrow" xml:space="preserve">
     <value>Абонемент</value>
   </data>
   <data name="ProfileMembership.FactDetail" xml:space="preserve">
-    <value>{0} візитів · до {1}</value>
+    <value>Відвідувань: {0} · до {1}</value>
   </data>
   <data name="ProfileMembership.EmptyContext" xml:space="preserve">
     <value>Абонемента ще немає</value>
@@ -1168,7 +1168,7 @@
     <value>Зали</value>
   </data>
   <data name="ProfileSocial.TaughtAt" xml:space="preserve">
-    <value>Де викладала</value>
+    <value>Де викладає</value>
   </data>
   <data name="ProfileSocial.TaughtAtEmpty" xml:space="preserve">
     <value>Ще немає проведених занять.</value>
@@ -1240,7 +1240,7 @@
     <value>Змінити фото</value>
   </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
-    <value>Зображення має бути менше 5 МБ.</value>
+    <value>Зображення має бути не більшим за 5 МБ.</value>
   </data>
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>Не вдалося відкрити це зображення. Спробуйте фото у форматі JPEG, PNG або WebP.</value>
@@ -1267,7 +1267,7 @@
     <value>Про себе</value>
   </data>
   <data name="ProfileBioEdit.Label" xml:space="preserve">
-    <value>Про себе і свою практику</value>
+    <value>Про себе й свою практику</value>
   </data>
   <data name="ProfileBioEdit.Hint" xml:space="preserve">
     <value>До {0} символів. Залиште порожнім, щоб прибрати.</value>
@@ -1303,7 +1303,7 @@
     <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
-    <value>Записатись: {0}</value>
+    <value>Записатися: {0}</value>
   </data>
   <data name="PractitionerPublic.ShowMoreSessions" xml:space="preserve">
     <value>Показати ще</value>
@@ -1312,10 +1312,10 @@
     <value>Налаштування акаунту</value>
   </data>
   <data name="Settings.Stub.Body" xml:space="preserve">
-    <value>Розділ у розробці — детальний дизайн полів під час імплементації.</value>
+    <value>Розділ ще в розробці.</value>
   </data>
   <data name="Settings.Stub.Subscription" xml:space="preserve">
-    <value>Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</value>
+    <value>Платні тарифи ще не запущено — функції студії поки безкоштовні. Тарифи й оплата з’являться тут, коли FlowOS запустить власну оплату підписки.</value>
   </data>
   <data name="Settings.Section.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
@@ -1351,13 +1351,13 @@
     <value>Платіжна система</value>
   </data>
   <data name="Settings.Section.PaymentMethods" xml:space="preserve">
-    <value>Оплата</value>
+    <value>Способи оплати</value>
   </data>
   <data name="Settings.Section.Subscription" xml:space="preserve">
     <value>Підписка</value>
   </data>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
-    <value>Публічний фід</value>
+    <value>Публічний календар</value>
   </data>
   <data name="Settings.Section.GoogleCalendar" xml:space="preserve">
     <value>Google Календар</value>
@@ -1432,7 +1432,7 @@
     <value>Ваша стрічка ще порожня.</value>
   </data>
   <data name="Feed.EmptyHint" xml:space="preserve">
-    <value>Підпишіться на вчителя у їх профілі, щоб бачити тут майбутні заняття.</value>
+    <value>Підпишіться на викладача в його профілі, щоб бачити тут майбутні заняття.</value>
   </data>
   <data name="Feed.SlotAt" xml:space="preserve">
     <value>у</value>
@@ -1528,7 +1528,7 @@
     <value>П'ять оплат</value>
   </data>
   <data name="Achievement.FirstVisitConsumed" xml:space="preserve">
-    <value>Перше заняття використано</value>
+    <value>Перше заняття з абонемента</value>
   </data>
   <data name="Feed.GroupContent" xml:space="preserve">
     <value>Сторінки</value>
@@ -1627,7 +1627,7 @@
     <value>Надіслано</value>
   </data>
   <data name="NotificationStatus.Failed" xml:space="preserve">
-    <value>Не вдалося</value>
+    <value>Не надіслано</value>
   </data>
   <data name="Feed.GroupWaitlist" xml:space="preserve">
     <value>Черга</value>
@@ -1879,7 +1879,7 @@
     <value>Повернено</value>
   </data>
   <data name="Feed.TrustPending" xml:space="preserve">
-    <value>Чи змінила довіру?</value>
+    <value>Чи змінило заняття вашу довіру?</value>
   </data>
   <data name="Feed.GroupClients" xml:space="preserve">
     <value>Клієнти</value>
@@ -2002,7 +2002,7 @@
     <value>Спробувати як Учитель</value>
   </data>
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
-    <value>Ділитися практикою — потрібні дисципліни.</value>
+    <value>Діліться практикою: для цього оберіть дисципліни, які викладаєте.</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
     <value>Стежити</value>
@@ -2047,10 +2047,10 @@
     <value>Тепер веде в {0}</value>
   </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
-    <value>Поки ніхто не веде ваші практики</value>
+    <value>Поки ніхто не веде заняття з ваших дисциплін</value>
   </data>
   <data name="FeedAssist.Practitioners.EmptyDetail" xml:space="preserve">
-    <value>Тут показані лише практики тих напрямів, які приймає ваша студія. Прийміть більше — і підійде більше людей.</value>
+    <value>Тут видно лише викладачів тих дисциплін, які приймає ваша студія. Додайте дисципліни — і людей стане більше.</value>
   </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>Поки нікого з обраних практик</value>
@@ -2062,13 +2062,13 @@
     <value>Знайти практиків і студії</value>
   </data>
   <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
-    <value>Хто веде поруч — і записатися на перше заняття.</value>
+    <value>Подивіться, хто веде заняття поруч, і запишіться на перше.</value>
   </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
   </data>
   <data name="FeedAssist.Favorites.QuietDetail" xml:space="preserve">
-    <value>У тих, кого ви стежите, поки немає найближчих занять. Погляньте, що є ще.</value>
+    <value>У тих, за ким ви стежите, поки немає найближчих занять. Погляньте, що є ще.</value>
   </data>
   <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
     <value>Ваших занять ще немає</value>
@@ -2092,13 +2092,13 @@
     <value>Розклад порожній</value>
   </data>
   <data name="FeedAssist.Host.Sub" xml:space="preserve">
-    <value>Наповніть його — заняття стануть доступні для бронювання.</value>
+    <value>Наповніть його — і на заняття можна буде записатися.</value>
   </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Запросити викладача</value>
   </data>
   <data name="FeedAssist.Host.InviteDetail" xml:space="preserve">
-    <value>Зареєстрованого або позаштатного у ростер.</value>
+    <value>Додайте до команди зареєстрованого або позаштатного викладача.</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
@@ -2197,7 +2197,7 @@
     <value>Почати досліджувати</value>
   </data>
   <data name="Onboarding.Skip" xml:space="preserve">
-    <value>Ще не вирішив — пропустити</value>
+    <value>Ще не знаю — пропустити</value>
   </data>
 
   <data name="Discover.PageTitle" xml:space="preserve">
@@ -2291,7 +2291,7 @@
     <value>Оберіть дисципліни, для яких підходить ваш простір.</value>
   </data>
   <data name="Disciplines.GuideText" xml:space="preserve">
-    <value>Оберіть дисципліни, що вам близькі — за ними формується ваша стрічка й профіль. Інші розділи заблоковані, доки не збережено.</value>
+    <value>Оберіть дисципліни, що вам близькі, — за ними формуються ваша стрічка й профіль. Інші розділи заблоковані, доки ви не збережете вибір.</value>
   </data>
   <data name="Disciplines.SectionsLabel" xml:space="preserve">
     <value>Розділи налаштувань</value>
@@ -2321,7 +2321,7 @@
     <value>Практика</value>
   </data>
   <data name="Disciplines.GateHint" xml:space="preserve">
-    <value>Доки не збережено, інші розділи заблоковані.</value>
+    <value>Доки ви не збережете вибір, інші розділи заблоковані.</value>
   </data>
   <data name="Detail.Back" xml:space="preserve">
     <value>Назад</value>
@@ -2720,7 +2720,7 @@
     <value>Спробувати знову</value>
   </data>
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
-    <value>Тут нічого опрацьовувати — подію вже оцінено або вікно зачинене.</value>
+    <value>Тут нічого опрацьовувати — заняття вже оцінено або час для відповіді минув.</value>
   </data>
   <data name="TrustReflection.BackToFeed" xml:space="preserve">
     <value>До стрічки</value>
@@ -2762,10 +2762,10 @@
     <value>Не вдалося зафіксувати. Спробуйте ще раз.</value>
   </data>
   <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
-    <value>Кому й куди?</value>
+    <value>Кому й у який бік?</value>
   </data>
   <data name="TrustReflection.PrivacyNote" xml:space="preserve">
-    <value>Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Можна змінити не всім.</value>
+    <value>Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Не обов’язково змінювати для всіх.</value>
   </data>
   <data name="TrustReflection.Strengthened" xml:space="preserve">
     <value>Зміцнила</value>
@@ -2819,10 +2819,10 @@
     <value>Електронна пошта</value>
   </data>
   <data name="SecuritySettings.ChangeEmailNeedsPassword" xml:space="preserve">
-    <value>Поштою ви входите в акаунт, тому для її зміни потрібен пароль.</value>
+    <value>Ви входите за цією адресою, тож для її зміни потрібен пароль.</value>
   </data>
   <data name="SecuritySettings.ConfirmWithPassword" xml:space="preserve">
-    <value>Пароль, щоб підтвердити</value>
+    <value>Пароль для підтвердження</value>
   </data>
   <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
     <value>Змінити</value>
@@ -2846,7 +2846,7 @@
     <value>Надіслати лист ще раз</value>
   </data>
   <data name="SecuritySettings.Status.EmailChanged" xml:space="preserve">
-    <value>Пошту оновлено. Ми надіслали лист із підтвердженням на нову адресу — поки ви його не відкриєте, запис лишається закритим.</value>
+    <value>Пошту оновлено. Ми надіслали лист із підтвердженням на нову адресу — поки ви його не відкриєте, записатися на заняття не вийде.</value>
   </data>
   <data name="SecuritySettings.Status.ConfirmationSent" xml:space="preserve">
     <value>Лист із підтвердженням надіслано. Перевірте вхідні та теку «Спам».</value>
@@ -2888,7 +2888,7 @@
     <value>Введіть ім'я.</value>
   </data>
   <data name="SecuritySettings.Status.NoProfile" xml:space="preserve">
-    <value>Поки немає профілю для перейменування — спершу завершіть онбординг.</value>
+    <value>Поки немає профілю для перейменування — спершу завершіть налаштування профілю.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberRequired" xml:space="preserve">
     <value>Введіть номер телефону.</value>
@@ -2906,7 +2906,7 @@
     <value>Місто оновлено.</value>
   </data>
   <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
-    <value>Поки немає профілю для оновлення — спершу завершіть онбординг.</value>
+    <value>Поки немає профілю для оновлення — спершу завершіть налаштування профілю.</value>
   </data>
   <data name="SecuritySettings.Password" xml:space="preserve">
     <value>Пароль</value>
@@ -2930,19 +2930,19 @@
     <value>Пароль оновлено.</value>
   </data>
   <data name="Conversion.PageTitle" xml:space="preserve">
-    <value>Приведіть FlowOS у своє місто — FlowOS</value>
+    <value>Запросіть FlowOS у своє місто — FlowOS</value>
   </data>
   <data name="Conversion.MetaDescription" xml:space="preserve">
-    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч набереться щільність практиків.</value>
+    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч буде достатньо практиків.</value>
   </data>
   <data name="Conversion.Eyebrow" xml:space="preserve">
     <value>FlowOS</value>
   </data>
   <data name="Conversion.Title" xml:space="preserve">
-    <value>Приведіть FlowOS у своє місто</value>
+    <value>Запросіть FlowOS у своє місто</value>
   </data>
   <data name="Conversion.Subtitle" xml:space="preserve">
-    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч набереться щільність практиків.</value>
+    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч буде достатньо практиків.</value>
   </data>
   <data name="Conversion.NameLabel" xml:space="preserve">
     <value>Ім'я</value>
@@ -2963,7 +2963,7 @@
     <value>Львів</value>
   </data>
   <data name="Conversion.CityHint" xml:space="preserve">
-    <value>Місто — головне. Саме за локацією ми розуміємо, де вже майже є щільність, щоб покликати вас першими.</value>
+    <value>Місто — головне. Саме за ним ми бачимо, де практиків уже майже достатньо, щоб покликати вас першими.</value>
   </data>
   <data name="Conversion.DisciplineLabel" xml:space="preserve">
     <value>Практика</value>
@@ -2993,7 +2993,7 @@
     <value>Ви перші у своєму місті</value>
   </data>
   <data name="Conversion.DoneBody" xml:space="preserve">
-    <value>Дякуємо. Ми зберегли ваш контакт за локацією і напишемо, щойно поруч набереться щільність практиків, хостів і учнів — щоб стрічка ожила з першого дня.</value>
+    <value>Дякуємо. Ми зберегли ваш контакт і напишемо, щойно поруч буде достатньо практиків, хостів і учнів — щоб стрічка ожила з першого дня.</value>
   </data>
   <data name="Conversion.BackHome" xml:space="preserve">
     <value>На головну</value>
@@ -3011,7 +3011,7 @@
     <value>Зворотний зв'язок — FlowOS</value>
   </data>
   <data name="Feedback.MetaDescription" xml:space="preserve">
-    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+    <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
   <data name="Feedback.Eyebrow" xml:space="preserve">
     <value>FlowOS</value>
@@ -3020,7 +3020,7 @@
     <value>Зворотний зв'язок</value>
   </data>
   <data name="Feedback.Subtitle" xml:space="preserve">
-    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+    <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
   <data name="Feedback.NameLabel" xml:space="preserve">
     <value>Ім'я (необов'язково)</value>
@@ -3053,7 +3053,7 @@
     <value>Дякуємо</value>
   </data>
   <data name="Feedback.DoneBody" xml:space="preserve">
-    <value>Ми отримали ваше повідомлення і напишемо у відповідь.</value>
+    <value>Ми отримали ваше повідомлення й напишемо у відповідь.</value>
   </data>
   <data name="Feedback.BackHome" xml:space="preserve">
     <value>На головну</value>
@@ -3206,13 +3206,13 @@
     <value>Викладачі — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Перегляньте викладачів на FlowOS і знайдіть вчителя за дисципліною.</value>
+    <value>Перегляньте викладачів на FlowOS і знайдіть учителя за дисципліною.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
     <value>Викладачі</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
-    <value>Вчителі, які ведуть свою практику на FlowOS.</value>
+    <value>Викладачі, які ведуть свою практику на FlowOS.</value>
   </data>
   <data name="Directory.SearchDisciplines" xml:space="preserve">
     <value>Пошук дисциплін</value>
@@ -3302,13 +3302,13 @@
     <value> — студія</value>
   </data>
   <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
-    <value> — простір йоги та відновлення: заняття, викладачі, як нас знайти.</value>
+    <value> — студія на FlowOS: заняття, викладачі, як нас знайти.</value>
   </data>
   <data name="StudioHome.StudioLabel" xml:space="preserve">
     <value>Студія</value>
   </data>
   <data name="StudioHome.PrimaryCta" xml:space="preserve">
-    <value>Записатись на заняття</value>
+    <value>Записатися на заняття</value>
   </data>
   <data name="StudioHome.PrimaryCtaPreview" xml:space="preserve">
     <value>Переглянути розклад</value>
@@ -3338,13 +3338,13 @@
     <value>Абонементи</value>
   </data>
   <data name="StudioHome.PlanVisits" xml:space="preserve">
-    <value>{0} занять</value>
+    <value>Занять: {0}</value>
   </data>
   <data name="StudioHome.PlanUnlimited" xml:space="preserve">
     <value>Безліміт</value>
   </data>
   <data name="StudioHome.PlanValidity" xml:space="preserve">
-    <value>діє {0} днів</value>
+    <value>строк дії: {0} дн.</value>
   </data>
   <data name="StudioHome.PlanBuy" xml:space="preserve">
     <value>Придбати</value>
@@ -3395,7 +3395,7 @@
     <value>Сайт</value>
   </data>
   <data name="ProfileSocialEdit.Hint" xml:space="preserve">
-    <value>Впишіть нік (@maria) або повне посилання. Viber і Сайт приймають лише повне посилання. Порожнє поле — прибрати.</value>
+    <value>Впишіть нік (@maria) або повне посилання. Viber і Сайт приймають лише повне посилання. Щоб прибрати, залиште поле порожнім.</value>
   </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
     <value>Це не схоже ні на нік, ні на посилання {0}.</value>
@@ -3419,7 +3419,7 @@
     <value>Зараз не вдалося перевірити цей запит. Спробуйте пізніше — інструкція нижче лишається чинною.</value>
   </data>
   <data name="DataDeletion.Status.Unknown" xml:space="preserve">
-    <value>За цим кодом немає відкритого запиту. Його вже опрацьовано, або з цим входом не було пов'язаних даних.</value>
+    <value>За цим кодом немає відкритого запиту: або його вже опрацьовано, або з цим входом не пов’язано жодних даних.</value>
   </data>
   <data name="DataDeletion.Status.Recorded" xml:space="preserve">
     <value>Запит на видалення зафіксовано {0}. Його опрацьовує людина, і ми зв'яжемося з вами щодо нього.</value>
@@ -3446,10 +3446,10 @@
     <value>Якщо ви входили лише через Facebook</value>
   </data>
   <data name="DataDeletion.How.Facebook.Body" xml:space="preserve">
-    <value>Пароль FlowOS не потрібен. У Facebook відкрийте Налаштування → Додатки та сайти, знайдіть FlowOS і видаліть його — Facebook повідомить нам про видалення даних, пов'язаних із цим входом, а ви отримаєте код підтвердження, який працює на цій сторінці.</value>
+    <value>Пароль FlowOS не потрібен. У Facebook відкрийте Налаштування → Додатки та сайти, знайдіть FlowOS і видаліть його — Facebook передасть нам запит на видалення даних, пов’язаних із цим входом, а ви отримаєте код підтвердження, який працює на цій сторінці.</value>
   </data>
   <data name="DataDeletion.Timing" xml:space="preserve">
-    <value>Запити опрацьовує людина, не миттєво. Якщо щось потребуватиме уточнення, ми зв'яжемося з вами.</value>
+    <value>Запити опрацьовує людина, тож не миттєво. Якщо щось потребуватиме уточнення, ми зв’яжемося з вами.</value>
   </data>
   <data name="DataDeletion.SeePrivacy" xml:space="preserve">
     <value>Читати Політику приватності</value>
@@ -3545,7 +3545,7 @@
     <value>FlowOS — платформа для практиків і студій. Ви платите за інструмент, яким ведете свою практику: профіль, базу учнів, розклад, записи.</value>
   </data>
   <data name="Pricing.Scope" xml:space="preserve">
-    <value>Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий договір: платформа їх не продає й не отримує.</value>
+    <value>Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий договір: платформа не є їх продавцем і не отримує цих коштів.</value>
   </data>
   <data name="Pricing.Free.Name" xml:space="preserve">
     <value>Безкоштовно</value>
@@ -3602,7 +3602,7 @@
     <value>Написати нам</value>
   </data>
   <data name="Pricing.NoPrice" xml:space="preserve">
-    <value>Ціни на Pro ще не оголошені. Безкоштовний тариф уже працює і залишиться безкоштовним. Коли Pro можна буде оплатити — ціна з’явиться тут, і саме її ви побачите на оплаті.</value>
+    <value>Ціни на Pro ще не оголошені. Безкоштовний тариф уже працює й залишиться безкоштовним. Коли Pro можна буде оплатити, ціна з’явиться тут — і саме її ви сплатите.</value>
   </data>
   <data name="Pricing.Period.Month" xml:space="preserve">
     <value>/міс</value>
@@ -3671,7 +3671,7 @@
     <value>Юридичні документи</value>
   </data>
   <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі просунуті можливості вийдуть окремими модулями — поза ціною Pro.</value>
+    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
   </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Контакти</value>
@@ -3704,13 +3704,13 @@
     <value>Години підтримки</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
-    <value>Контактні дані ще не опубліковані. Реквізити з'являться тут, щойно власник додасть їх у конфігурацію.</value>
+    <value>Контактні дані ще не опубліковані. Реквізити з’являться тут, щойно ми їх додамо.</value>
   </data>
   <data name="Feed.SlotsImport" xml:space="preserve">
     <value>Імпортувати розклад</value>
   </data>
   <data name="Feed.SlotsImportHint" xml:space="preserve">
-    <value>Вставте таблицю з таблиць або Telegram</value>
+    <value>Вставте таблицю з Google Таблиць, Excel або Telegram</value>
   </data>
   <data name="Pricing.Payer.Practitioner" xml:space="preserve">
     <value>Практик</value>
@@ -3731,7 +3731,7 @@
     <value>Запропонувати зал</value>
   </data>
   <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
-    <value>Запропонувати час у залі практику</value>
+    <value>Запропонувати практикові час у залі</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Налаштування студії</value>
@@ -3767,7 +3767,7 @@
     <value>напр. Київ</value>
   </data>
   <data name="HostOnboarding.Step3.Title" xml:space="preserve">
-    <value>Які дисципліни вітає ваш простір?</value>
+    <value>Для яких дисциплін підходить ваш простір?</value>
   </data>
   <data name="HostOnboarding.Step3.Subtitle" xml:space="preserve">
     <value>Змінити вибір можна будь-коли в налаштуваннях студії.</value>
@@ -3827,7 +3827,7 @@
     <value>Номер підтверджено.</value>
   </data>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
-    <value>Це поле не редагується. Скористайтеся «Змінити номер» нижче, щоб перенести акаунт на новий.</value>
+    <value>Це поле не редагується. Скористайтеся кнопкою «Змінити номер» нижче, щоб перенести акаунт на новий номер.</value>
   </data>
   <data name="SecuritySettings.TelegramBindingActive" xml:space="preserve">
     <value>Telegram привʼязаний до цього акаунта.</value>
@@ -3842,7 +3842,7 @@
     <value>Скасувати</value>
   </data>
   <data name="SecuritySettings.ChangePhoneNumberWhy" xml:space="preserve">
-    <value>Telegram вище підтверджує, що це справді ви. Для зміни самого номера потрібен код по SMS.</value>
+    <value>Telegram вище підтверджує, що це справді ви. Для зміни самого номера потрібен код із SMS.</value>
   </data>
   <data name="SecuritySettings.NewPhoneNumber" xml:space="preserve">
     <value>Новий номер телефону</value>
@@ -3863,7 +3863,7 @@
     <value>Це вже ваш номер.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberTaken" xml:space="preserve">
-    <value>Цей номер вже використовує інший акаунт.</value>
+    <value>Цей номер уже використовує інший акаунт.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneConfirmedByAnotherAccount" xml:space="preserve">
     <value>Цей номер уже підтверджено на іншому акаунті. Напишіть нам, і ми обʼєднаємо їх.</value>
@@ -3944,7 +3944,7 @@
     <value>Назад</value>
   </data>
   <data name="TelegramWaiting.AlreadyConfirmed" xml:space="preserve">
-    <value>Я підтвердив у Telegram</value>
+    <value>Уже підтверджено в Telegram</value>
   </data>
   <data name="SignIn.Error.TelegramLinkExpired" xml:space="preserve">
     <value>Це посилання в Telegram більше не діє. Почніть заново тут.</value>
@@ -3962,7 +3962,7 @@
     <value>Найближче за вашими дисциплінами</value>
   </data>
   <data name="Workspace.UpcomingEmpty" xml:space="preserve">
-    <value>Ми в пошуку відповідних подій за обраними дисциплінами.</value>
+    <value>Шукаємо заняття за обраними дисциплінами.</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти ключем доступу</value>
@@ -3971,7 +3971,7 @@
     <value>Ключі доступу</value>
   </data>
   <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
-    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Ключ доступу входить у цей акаунт — він не замінює ваш номер, який залишається шляхом усередину, якщо пристрій загублено.</value>
+    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Ключ доступу — ще один спосіб увійти в цей акаунт. Він не замінює номер телефону: за номером ви й далі зможете увійти, якщо загубите пристрій.</value>
   </data>
   <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
     <value>Ключів доступу ще немає.</value>
