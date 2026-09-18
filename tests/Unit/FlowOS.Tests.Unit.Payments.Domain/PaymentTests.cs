@@ -254,4 +254,46 @@ public sealed class PaymentTests
         Assert.Equal(PaymentStatus.RefundOwed, p.Status);
         Assert.Single(p.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
     }
+
+    // #5886 — the LiqPay mirror of the MarkCompletedByMonobankAfterFailure block above (#5060's argument
+    // applies verbatim on this rail too).
+    [Fact]
+    public void MarkCompletedByLiqPayAfterFailure_FromFailed_MovesToRefundOwedAndEmitsEvent()
+    {
+        var p = Pending();
+        p.MarkFailed("liqpay.decline", "{}", Now);
+
+        p.MarkCompletedByLiqPayAfterFailure("{}", Now);
+
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, p.RefundReason);
+        Assert.Equal(Now, p.CompletedAt);
+        Assert.Equal(Now, p.RefundOwedAt);
+        var raised = Assert.Single(p.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+        Assert.Equal("liqpay.decline", raised.SupersededFailureCode);
+    }
+
+    [Fact]
+    public void MarkCompletedByLiqPayAfterFailure_FromPending_IsANoOp()
+    {
+        var p = Pending();
+
+        p.MarkCompletedByLiqPayAfterFailure("{}", Now); // not Failed — nothing to supersede
+
+        Assert.Equal(PaymentStatus.Pending, p.Status);
+        Assert.Empty(p.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
+
+    [Fact]
+    public void MarkCompletedByLiqPayAfterFailure_IsIdempotentOnRepeat()
+    {
+        var p = Pending();
+        p.MarkFailed("liqpay.decline", "{}", Now);
+
+        p.MarkCompletedByLiqPayAfterFailure("{}", Now);
+        p.MarkCompletedByLiqPayAfterFailure("{}", Now); // replay — already moved on, must not throw or double-raise
+
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
 }

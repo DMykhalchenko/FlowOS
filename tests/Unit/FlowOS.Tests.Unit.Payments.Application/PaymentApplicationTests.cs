@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -1087,6 +1088,34 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         Assert.Equal(nameof(PaymentStatus.RefundOwed), dto.Status);
+    }
+
+    // #5886 — the LiqPay mirror of ProcessMonobankCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt.
+    // Before this fix, ProcessLiqPayCallbackHandler's IsSettleable guard silently discarded this callback —
+    // no event, no status change, no log line — the "mirror gap" the bug names.
+    [Fact]
+    public async Task ProcessCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-liqpay-race");
+
+        var afterFailure = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-race", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, afterFailure!.Status);
+
+        // The genuine, fresher settlement arrives second.
+        var dto = await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-liqpay-race", "success", null),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.RefundOwed), dto.Status);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-race", CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
+        Assert.NotNull(payment.CompletedAt); // the charge genuinely completed — kept, not discarded
+        Assert.NotNull(payment.RefundOwedAt);
+        Assert.Single(payment.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
     }
 
     [Fact]

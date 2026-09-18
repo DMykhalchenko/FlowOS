@@ -36,6 +36,8 @@ public static class TelegramTemplateKeys
     // routes (card, Monobank, in-person terminal, hand-recorded cash) — the host cares that money arrived,
     // not by which rail.
     public const string PaymentHostReceived = "telegram.payment.host_received";
+    // #5886 — the mirror-image alert: money the studio holds is owed back to the payer.
+    public const string PaymentHostRefundOwed = "telegram.payment.host_refund_owed";
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";

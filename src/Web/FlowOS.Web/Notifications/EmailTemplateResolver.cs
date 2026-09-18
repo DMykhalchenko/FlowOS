@@ -32,6 +32,8 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.host_seat_released"] = ["Name", "ClassName"],
         ["payment.host_received"] = ["Name", "Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
+        // #5886 — the refund-owed twin of the two entries above.
+        ["payment.host_refund_owed"] = ["Name", "Price"],
 
         // #5625 — PaymentReminderSweeper always resolves the amount off the fresh Payment row it just
         // reconciled, so this is supplied on every send; the static Body below is still the fallback of

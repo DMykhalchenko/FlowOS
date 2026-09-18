@@ -1,0 +1,256 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #5886 — none of these three events had a consumer at all before this: PaymentRefundOwed (booking
+// cancellation / order voided), MonobankPaymentSettledAfterFailure and LiqPayPaymentSettledAfterFailure
+// (a late success on either rail after the row was already marked Failed). The fan-out is the thing under
+// test, same reasoning as PaymentHostNotificationHandlerTests: a host told about SOME refund-owed routes
+// and silently not others keeps a picture that is wrong rather than incomplete.
+public sealed class PaymentRefundOwedHostAlertHandlerTests
+{
+    private sealed record Built(
+        PaymentRefundOwedHostAlertHandler Handler,
+        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey,
+            IReadOnlyDictionary<string, string> Parameters)> Attempted);
+
+    // Public because [Theory] InlineData carries it into a public test method signature.
+    public enum Route { BookingCancellation, MonobankLateSuccess, LiqPayLateSuccess }
+
+    private static string EventTypeFor(Route route) => route switch
+    {
+        Route.BookingCancellation => "FlowOS.Modules.Payments.Domain.Events.PaymentRefundOwed",
+        Route.MonobankLateSuccess => "FlowOS.Modules.Payments.Domain.Events.MonobankPaymentSettledAfterFailure",
+        Route.LiqPayLateSuccess => "FlowOS.Modules.Payments.Domain.Events.LiqPayPaymentSettledAfterFailure",
+        _ => throw new ArgumentOutOfRangeException(nameof(route)),
+    };
+
+    private static Built Build(Route route, Payment? payment, PlatformActorId? host, bool telegramBound = true)
+    {
+        var attempted = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
+
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(payment));
+
+        var hostResolver = Substitute.For<ITenantHostResolver>();
+        hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(host));
+
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(),
+            Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var request = ci.ArgAt<NotificationRequest>(0);
+                attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey, request.CorrelationKey, request.Parameters));
+                return Task.FromResult(true);
+            });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        var reachability = HostReachability.For(host, telegramBound);
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Client?>(null));
+
+        PaymentRefundOwedHostAlertHandler handler = route switch
+        {
+            Route.BookingCancellation => new PaymentRefundOwedNotificationHandler(
+                payments, hostResolver, reachability, request, clients,
+                NullLogger<PaymentRefundOwedNotificationHandler>.Instance),
+            Route.MonobankLateSuccess => new MonobankPaymentSettledAfterFailureHostAlertHandler(
+                payments, hostResolver, reachability, request, clients,
+                NullLogger<MonobankPaymentSettledAfterFailureHostAlertHandler>.Instance),
+            Route.LiqPayLateSuccess => new LiqPayPaymentSettledAfterFailureHostAlertHandler(
+                payments, hostResolver, reachability, request, clients,
+                NullLogger<LiqPayPaymentSettledAfterFailureHostAlertHandler>.Instance),
+            _ => throw new ArgumentOutOfRangeException(nameof(route)),
+        };
+
+        return new Built(handler, attempted);
+    }
+
+    private static OutboxMessage ARefundOwedMessage(Route route, TenantId tenantId, Guid paymentId) =>
+        OutboxMessage.For(
+            tenantId,
+            EventTypeFor(route),
+            JsonSerializer.Serialize(new
+            {
+                TenantId = new { Value = tenantId.Value },
+                PaymentId = new { Value = paymentId },
+                OrderId = "order-ref",
+                OccurredAt = DateTimeOffset.UtcNow,
+            }),
+            DateTimeOffset.UtcNow);
+
+    private static Payment ARefundOwedPayment(TenantId tenantId, Route route, string? clientDisplayName = null)
+    {
+        var payment = Payment.Create(
+            tenantId, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            Guid.NewGuid().ToString(), 50000, "Yoga class", clientDisplayName: clientDisplayName);
+
+        var now = DateTimeOffset.UtcNow;
+        switch (route)
+        {
+            case Route.BookingCancellation:
+                payment.MarkCompleted("callback", now);
+                payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, now);
+                break;
+            case Route.MonobankLateSuccess:
+                payment.AttachMonobankInvoice(new MonobankInvoiceId($"inv_{Guid.NewGuid():N}"), "https://pay.monobank.ua/x", now);
+                payment.MarkFailedByMonobank("mono.decline", "{}", now);
+                payment.MarkCompletedByMonobankAfterFailure("{}", now);
+                break;
+            case Route.LiqPayLateSuccess:
+                payment.MarkFailed("liqpay.decline", "{}", now);
+                payment.MarkCompletedByLiqPayAfterFailure("{}", now);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(route));
+        }
+
+        return payment;
+    }
+
+    // The fan-out itself. Three events, one outcome.
+    [Theory]
+    [InlineData(Route.BookingCancellation)]
+    [InlineData(Route.MonobankLateSuccess)]
+    [InlineData(Route.LiqPayLateSuccess)]
+    public async Task HandleAsync_EveryRoute_NotifiesTheHostOnBothChannels(Route route)
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var payment = ARefundOwedPayment(tenantId, route);
+
+        var built = Build(route, payment, actorId);
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(route, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+        Assert.All(built.Attempted, a => Assert.Equal("payment.host_refund_owed", a.TemplateKey));
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    [Fact]
+    public async Task HandleAsync_HostWithNoTelegramBinding_RequestsEmailOnly()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
+
+        var built = Build(Route.BookingCancellation, payment, new PlatformActorId(Guid.NewGuid()), telegramBound: false);
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        var only = Assert.Single(built.Attempted);
+        Assert.Equal(NotificationChannel.Email, only.Channel);
+    }
+
+    [Fact]
+    public async Task HandleAsync_CorrelatesOnThePaymentId()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
+
+        var built = Build(Route.BookingCancellation, payment, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.All(built.Attempted, a => Assert.Equal(payment.Id.Value.ToString(), a.CorrelationKey));
+    }
+
+    // Re-reads the CURRENT status rather than trusting the event: a replay arriving after the studio
+    // already refunded the payer must not tell them, again, that they owe money they no longer hold.
+    [Fact]
+    public async Task HandleAsync_PaymentAlreadyRefunded_NotifiesNobody()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
+        payment.MarkRefunded("refunded to the payer", DateTimeOffset.UtcNow);
+
+        var built = Build(Route.BookingCancellation, payment, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    [Fact]
+    public async Task HandleAsync_NoHostAccount_NotifiesNobodyAndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
+
+        var built = Build(Route.BookingCancellation, payment, host: null);
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UnknownPayment_NotifiesNobodyAndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+
+        var built = Build(Route.BookingCancellation, payment: null, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    // #3890-style parameters: the payer's name and the formatted amount flow through as request-time
+    // Parameters, the same dict for every channel of the one raise.
+    [Fact]
+    public async Task HandleAsync_PaymentWithClientDisplayName_ParametersCarryNameAndFormattedPrice()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation, clientDisplayName: "Олена Коваль");
+
+        var built = Build(Route.BookingCancellation, payment, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.NotEmpty(built.Attempted);
+        Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
+        Assert.All(built.Attempted, a => Assert.Equal("500 ₴", a.Parameters["Price"]));
+    }
+}

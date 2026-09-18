@@ -42,6 +42,7 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       #3911
 /// PaymentRefundRejected    — (read direct)  — (read direct)      #3911
 /// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) #3911
+/// LiqPayPaymentSettledAfterFailure — (read direct, #5886) — (read direct, #5886) #3911
 /// </code>
 ///
 /// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) and
@@ -158,6 +159,11 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("MonobankPaymentSettledAfterFailure", Booking)] = "#5060 — read directly off Payment, same RefundOwed read path",
         [("MonobankPaymentSettledAfterFailure", Membership)] = "#5060 — read directly off Payment, same RefundOwed read path",
         [("MonobankPaymentSettledAfterFailure", Shop)] = "#3911 — Shop not wired to Payments",
+
+        // #5886 — the LiqPay mirror of the three entries directly above (same reasoning, other rail).
+        [("LiqPayPaymentSettledAfterFailure", Booking)] = "#5886 — read directly off Payment, same RefundOwed read path",
+        [("LiqPayPaymentSettledAfterFailure", Membership)] = "#5886 — read directly off Payment, same RefundOwed read path",
+        [("LiqPayPaymentSettledAfterFailure", Shop)] = "#3911 — Shop not wired to Payments",
     };
 
     /// <summary>
@@ -304,7 +310,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(15, events.Count);
+        Assert.Equal(16, events.Count);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentFailed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);
@@ -436,6 +442,15 @@ public sealed class PaymentOutcomeConsumerCensusTests
         // Order's own balance rather than which subject-reference convention produced the settlement, same
         // as the *OnVoidedOrderHandler family. Either reason alone would exclude it from subject coverage.
         if (handler.StartsWith("OverSettledOrder", StringComparison.Ordinal))
+            return "Notification";
+
+        // #5886 — PaymentRefundOwedHostAlertHandler family: same shape as the HostNotification/
+        // OverSettledOrder families above (tells a human money is owed back; the compensation already
+        // happened on the Failed/cancellation event's own consumer, so this does not itself move the
+        // booking/membership toward a consistent state).
+        if (handler is "PaymentRefundOwedNotificationHandler"
+            or "MonobankPaymentSettledAfterFailureHostAlertHandler"
+            or "LiqPayPaymentSettledAfterFailureHostAlertHandler")
             return "Notification";
 
         throw new InvalidOperationException(

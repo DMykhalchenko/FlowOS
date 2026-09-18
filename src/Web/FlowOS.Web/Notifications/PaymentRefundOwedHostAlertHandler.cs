@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Payments;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Notifications;
+
+/// <summary>
+/// #5886 — the studio side of "money is owed back". <c>PaymentRefundOwed</c> (raised by every writer of
+/// <see cref="Payment.MarkRefundOwed"/> — <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler"/>,
+/// <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnOrderVoidedHandler"/>,
+/// <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnSettlementOfVoidedOrderHandler"/>, and
+/// <c>ProcessLiqPayCallbackHandler</c>'s success-against-a-voided-order branch), plus
+/// <c>MonobankPaymentSettledAfterFailure</c> and <c>LiqPayPaymentSettledAfterFailure</c> — which land the
+/// row in <see cref="PaymentStatus.RefundOwed"/> WITHOUT going through <c>MarkRefundOwed</c> (see
+/// <see cref="Payment.MarkCompletedByMonobankAfterFailure"/> / <see cref="Payment.MarkCompletedByLiqPayAfterFailure"/>)
+/// — all mean the same fact to the host: money is sitting with the studio that it does not get to keep,
+/// and nobody was told. Before this, none of the three events had a consumer at all (#5886's own bug text).
+/// </summary>
+/// <remarks>
+/// <para>The correlation key is the PAYMENT, matching <see cref="PaymentHostNotificationHandler"/>'s
+/// sibling family: each event names exactly one Payment row entering RefundOwed, and a redelivered outbox
+/// message collides with the row the first attempt wrote (unique on tenant/recipient/correlation/channel/
+/// template) rather than sending twice.</para>
+///
+/// <para>Re-reads the CURRENT status rather than trusting the event, same reasoning as
+/// <see cref="PaymentHostNotificationHandler"/>: under at-least-once delivery a replay can arrive after the
+/// row has moved on — the host already refunded it, or a refund attempt was confirmed — and "you owe this
+/// back" is then a stale fact about money the studio no longer holds.</para>
+/// </remarks>
+public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
+{
+    public const string TemplateKey = "payment.host_refund_owed";
+
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
+
+    private readonly IPaymentRepository _payments;
+    private readonly ITenantHostResolver _hostResolver;
+    private readonly HostChannelReachability _reachability;
+    private readonly RequestNotificationHandler _requestNotification;
+    private readonly IClientRepository _clients;
+    private readonly ILogger _logger;
+
+    protected PaymentRefundOwedHostAlertHandler(
+        IPaymentRepository payments,
+        ITenantHostResolver hostResolver,
+        HostChannelReachability reachability,
+        RequestNotificationHandler requestNotification,
+        IClientRepository clients,
+        ILogger logger)
+    {
+        _payments = payments;
+        _hostResolver = hostResolver;
+        _reachability = reachability;
+        _requestNotification = requestNotification;
+        _clients = clients;
+        _logger = logger;
+    }
+
+    public abstract string EventType { get; }
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<RefundOwedPayload>(message.Payload)
+            ?? throw new InvalidOperationException("outbox.settlement_unreadable");
+
+        var tenantId = new TenantId(payload.TenantId.Value);
+
+        var payment = await _payments
+            .FindAsync(new PaymentId(payload.PaymentId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (payment is null)
+            return;
+
+        // Re-read the CURRENT status rather than trusting the event — see class remarks.
+        if (payment.Status is not PaymentStatus.RefundOwed)
+            return;
+
+        var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (actorId is null)
+        {
+            _logger.LogWarning(
+                "No notifiable host actor for the refund owed on payment {PaymentId} on tenant {TenantId} — " +
+                "studio has no Host-role account. Not retried.",
+                payment.Id.Value, tenantId.Value);
+            return;
+        }
+
+        var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
+
+        // #3893 — ask which channels can actually reach this person BEFORE writing a row, same as
+        // PaymentHostNotificationHandler. Email is never filtered out, so a host who has connected nothing
+        // still hears.
+        var channels = await _reachability
+            .FilterAsync(Channels, tenantId, actorId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
+
+        foreach (var channel in channels)
+        {
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        tenantId,
+                        channel,
+                        TemplateKey,
+                        recipient,
+                        payment.Id.Value.ToString(),
+                        parameters),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning(
+                    "Domain refused the payment.host_refund_owed notification on channel {Channel} for outbox message {OutboxId}: {Code}. " +
+                    "Not retried — a rejection does not become acceptance.",
+                    channel, message.Id, ex.Message);
+            }
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
+        TenantId tenantId, Payment payment, CancellationToken cancellationToken)
+    {
+        var parameters = new Dictionary<string, string>
+        {
+            ["Price"] = PublicPriceDisplay.Format(payment.AmountKopecks),
+        };
+
+        if (!string.IsNullOrWhiteSpace(payment.ClientDisplayName))
+        {
+            parameters["Name"] = payment.ClientDisplayName;
+            return parameters;
+        }
+
+        var client = await _clients
+            .FindAsync(new ClientId(payment.ClientId.Value), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        if (client is not null && !client.IsErased)
+            parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();
+
+        return parameters;
+    }
+
+    // The three raising events share this prefix (TenantId/PaymentId/OrderId/OccurredAt); each adds
+    // members of its own (Reason, InvoiceId, SupersededFailureCode) that System.Text.Json ignores here.
+    // Value objects serialise as { "Value": "<guid>" }.
+    private sealed record RefundOwedPayload(GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt);
+
+    private sealed record GuidValue(Guid Value);
+}

@@ -46,6 +46,14 @@ public static class NotificationTaxonomy
         // studio that mutes payment pings should not keep hearing about this one either.
         ["payment.host_over_settled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5886 — the mirror-image alert: money the studio holds is owed back to the payer (a cancellation
+        // settled after the fact, an order voided out from under a settlement, or a late success arriving
+        // after the payment was already marked Failed on either rail). Operational/Normal, matching its
+        // payment.host_received/payment.host_over_settled siblings for the same reason — useful, not a
+        // legal deadline, and a studio that mutes payment pings should not keep hearing about this one
+        // either.
+        ["payment.host_refund_owed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #5625 — the third of three reminders in epic #5591: an online checkout was started and never
         // completed, so the booking stands unpaid while the seat is held. A prompt to act, not a receipt,
         // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed

@@ -940,6 +940,9 @@
   <data name="Notifications.Type.PaymentHostOverSettled" xml:space="preserve">
     <value>Замовлення оплачено двічі</value>
   </data>
+  <data name="Notifications.Type.PaymentHostRefundOwed" xml:space="preserve">
+    <value>Ви заборгували гроші платнику</value>
+  </data>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>
@@ -1137,6 +1140,15 @@
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення від {Name} оплачено двічі — лишився невирішений залишок {Price} на користь клієнта. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Subject" xml:space="preserve">
+    <value>Ви заборгували гроші платнику</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
+    <value>Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
+    <value>Оплату {Price} від {Name} потрібно повернути. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Вашу оплату не завершено</value>

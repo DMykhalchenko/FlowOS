@@ -66,6 +66,9 @@ public sealed class BookingPaymentOutcomeCoverageTests
         // PaymentRefundOwed above. The seat was already released by the Failed callback's own consumer
         // (SeatReleaseOnPaymentAbandonmentHandler) and is not this event's to re-take.
         ["MonobankPaymentSettledAfterFailure"] = "#5060 — read directly off Payment, same RefundOwed read path",
+
+        // #5886 — the LiqPay mirror of the entry directly above (same reasoning, other rail).
+        ["LiqPayPaymentSettledAfterFailure"] = "#5886 — read directly off Payment, same RefundOwed read path",
     };
 
     /// <summary>
@@ -108,11 +111,11 @@ public sealed class BookingPaymentOutcomeCoverageTests
     // found no registrations) would let the assertion above pass vacuously and keep passing through the
     // very defect it exists for — same discipline as every sibling guard in this namespace.
     [Fact]
-    public void TheParse_FindsAllFifteenKnownTerminalTransitions()
+    public void TheParse_FindsAllSixteenKnownTerminalTransitions()
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(15, events.Count);
+        Assert.Equal(16, events.Count);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentAbandonmentLapsed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);

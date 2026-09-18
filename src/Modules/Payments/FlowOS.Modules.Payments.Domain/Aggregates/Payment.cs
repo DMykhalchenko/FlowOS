@@ -371,6 +371,34 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             TenantId, Id, ProviderOrderRef, MonobankInvoiceId.Value, supersededFailureCode, now));
     }
 
+    // #5886 — the LiqPay mirror of MarkCompletedByMonobankAfterFailure directly above, for the identical
+    // reason (#5060's argument applies verbatim: LiqPay's callback delivery carries no ordering guarantee
+    // either). Before this existed, ProcessLiqPayCallbackHandler's IsSettleable guard simply returned on a
+    // Failed row with no event, no log line, nothing — the mirror gap #5886 names. No MonobankInvoiceId
+    // equivalent to null-check: LiqPay has no invoice concept distinct from ProviderOrderRef.
+    [ExemptFromMoneyTransitionCoverage(
+        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+    public void MarkCompletedByLiqPayAfterFailure(string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        // Idempotent: a replay that finds the row already moved on (RefundOwed from this same call, or
+        // anything else) is the ordinary at-least-once case, not an error.
+        if (Status != PaymentStatus.Failed)
+            return;
+
+        var supersededFailureCode = FailureCode ?? string.Empty;
+
+        Status = PaymentStatus.RefundOwed;
+        CallbackData = callbackData;
+        CompletedAt = now;
+        RefundReason = RefundOwedReason.LateSettlementAfterFailure;
+        RefundOwedAt = now;
+        _events.Add(new LiqPayPaymentSettledAfterFailure(
+            TenantId, Id, ProviderOrderRef, supersededFailureCode, now));
+    }
+
     // #2872 — the in-person PrivatBank «Термінал» (NFC POS) charge is realtime and BANK-CONFIRMED, so it
     // models like the online (Monobank) flow and NOT the manual Accept: Create (Pending) → record the
     // operation token as the terminal handoff starts → MarkPosChargeCompleted/Failed on the check.php

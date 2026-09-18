@@ -14,6 +14,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
+        // #5886 — the refund-owed twin of the entry directly above.
+        [TelegramTemplateKeys.PaymentHostRefundOwed] = ["Name", "Price"],
         // #4514 — the adoption code a still-Pending binding's /start reply carries.
         [TelegramTemplateKeys.StartOnboardingPrompt] = ["Code"],
     };
@@ -140,6 +142,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Надійшла оплата за ваше заняття. Деталі — у FlowOS.",
             ["uk-UA"] = "Надійшла оплата за ваше заняття. Деталі — у FlowOS.",
         },
+        // #5886 — this is the DEGRADE fallback; see ParameterizedTemplates below for the copy used when
+        // the request carries Name + Price.
+        [TelegramTemplateKeys.PaymentHostRefundOwed] = new()
+        {
+            ["en"] = "A payment in your studio is owed back to the person who paid it. See the details in FlowOS.",
+            ["uk"] = "Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.",
+            ["uk-UA"] = "Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.",
+        },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {
             ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",
@@ -230,6 +240,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A payment of {Price} from {Name} has arrived. See the details in FlowOS.",
             ["uk"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
             ["uk-UA"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
+        },
+        [TelegramTemplateKeys.PaymentHostRefundOwed] = new()
+        {
+            ["en"] = "A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.",
+            ["uk"] = "Оплату {Price} від {Name} потрібно повернути. Деталі — у FlowOS.",
+            ["uk-UA"] = "Оплату {Price} від {Name} потрібно повернути. Деталі — у FlowOS.",
         },
         // #4514 — the parameterized companion of StartOnboardingPrompt above: this binding is Pending, and
         // this code is how the signed-in person names it from Notifications settings without a fresh deep
