@@ -112,6 +112,18 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
   borrowing those class names here would give an *unstyled* element rather than an inherited one — the
   same trap this spec already records for `.sec-edit` (#4663, #4736).
 
+  **A working alternative gets named here too, not only implied (#5877).** The banner is the first
+  thing read on arrival, and for most people Telegram is the correct, single-tap answer (#5137: 5 of 7
+  production accounts arrive with no phone key at all). But when a person's Telegram account already
+  vouches for a *different* FlowOS account, the bot refuses **inside the Telegram chat**
+  (`PlatformTelegramReplies.TelegramAccountAlreadyBound`) — a request that never round-trips to this
+  circuit, so the banner cannot react to it and can only state, permanently, that a second way exists.
+  One sentence appended to `KeyGateBody`: «...Не вдається підтвердити через Telegram? Нижче також можна
+  підтвердити номер кодом із SMS.» / "...Can't confirm through Telegram? You can also confirm a number
+  by SMS code below." Phrased as a conditional ("can't confirm"), never naming the Telegram-binding
+  conflict specifically — the common case has no such conflict, and naming it would read as a warning
+  aimed at everyone.
+
 - **Phone verification note** (#4823) — a line directly UNDER the phone row, not a section of its own: it
   is a fact about that row, and the person who has just typed a number is exactly who needs telling that a
   number is not proof of itself. Unverified → «Номер ще не підтверджено.» plus a `.sec-edit` text button
@@ -193,6 +205,46 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
   The action reuses this component's own `.sec-edit` rule rather than a class borrowed from elsewhere:
   Blazor scopes CSS per component, so a borrowed class is an *unstyled* class, not an inherited one
   (#4663, and #4736 where two adjacent CTAs rendered as one run-on word on production for exactly that).
+
+  **A permanent pointer sits directly under the Telegram button too, not only in the banner (#5877).**
+  Prod measured three Telegram refusals in three minutes on one account (flowos-ops#1984) — the retries
+  happen here, at the button, well after the banner has scrolled out of active attention. **This cannot
+  be a reactive hint**: the refusal is a bot-webhook-side event with no signal back to the browser —
+  `StartPhoneVerificationAsync` reports success (navigates) whenever a deep link exists at all,
+  regardless of what the bot does afterward. So the pointer renders unconditionally, inside the same
+  `@if (!_phoneConfirmed && PhoneVerification.IsAvailable)` block, as a second, `flow-muted`-toned
+  `.sec-phone-verify` line directly below the Telegram row: «Не вдається підтвердити через Telegram?»
+  ("Trouble confirming through Telegram?", `SecuritySettings.PhoneVerifyTroubleHint`) plus a `.sec-edit`
+  button «Підтвердити номер по SMS» ("Confirm number by SMS", `SecuritySettings.VerifyPhoneBySms`).
+
+  **Deliberately not a second «Змінити номер».** An identically-labelled second button doing the
+  identical thing, sitting one line under the header's own "Change number" toggle, is exactly the
+  duplication `ChangePhoneNumberWhy`'s own comment already warns against. This one names the *act*
+  (confirm); the header names the *outcome* (change) — `ChangePhoneNumberWhy` still does the job of
+  distinguishing the two mechanisms once the form is open.
+
+  **Opens, never toggles.** The hint's button (`OpenPhoneChangeFromHint`) sets `_phoneChangeEditing =
+  true` unconditionally rather than reusing `TogglePhoneChangeEditing` directly — two independent
+  openers sharing one toggle would let the *second* click close a form the *first* one just opened
+  (header opens it, hint — still visible below — flips it shut). Only the header's own button keeps
+  toggle/cancel behaviour.
+
+  **Does not auto-expand on gate arrival.** Defaulting `_phoneChangeEditing = true` whenever the
+  security hard gate is active was considered and rejected: it would put a re-authenticating SMS-OTP
+  form in front of the ~5-in-7 accounts for whom Telegram is the single-tap right answer, to serve a
+  minority's failure mode. Progressive disclosure stays the default; the hint is a one-click door in,
+  not an always-open one.
+
+  **What this does not resolve, named rather than guessed at.** The escape only *works* when the
+  person has a phone number the SMS OTP can prove that isn't already someone else's key. When their
+  real number already keys their *other* account via the same Telegram binding, typing it here still
+  refuses — correctly and *audibly* this time, with the existing `phone_number_taken` message — a real
+  on-screen reason instead of a silent Telegram failure, but not a resolution of the two-account
+  collision (DEC-132): the same dead end this spec's #5520-family precedents already route to support
+  for a contested number. **Open, for the owner, not decided here:** whether `phone_number_taken`'s own
+  copy should point at support/merge (mirroring `TelegramAccountAlreadyBound`'s "Напишіть нам, і ми
+  обʼєднаємо їх.") is a natural follow-up but a separate decision about a different string on a
+  different failure, out of #5877's scope.
 
   Why Telegram and not an SMS code: it is the only channel that costs nothing — Telegram vouches for the
   number itself, with no OTP — and it needs a **platform** bot because every studio bot is tenant-owned

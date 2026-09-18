@@ -3803,7 +3803,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Phone number required</value>
   </data>
   <data name="SecuritySettings.KeyGateBody" xml:space="preserve">
-    <value>The rest of FlowOS is locked until your phone number is confirmed — it is what identifies your account. Confirm it through Telegram below; the number comes from Telegram itself, you do not type it.</value>
+    <value>The rest of FlowOS is locked until your phone number is confirmed — it is what identifies your account. Confirm it through Telegram below; the number comes from Telegram itself, you do not type it. Can't confirm through Telegram? You can also confirm a number by SMS code below.</value>
   </data>
   <data name="SecuritySettings.PhoneNotAdded" xml:space="preserve">
     <value>No number yet — it will come from Telegram.</value>
@@ -3813,6 +3813,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.VerifyPhoneViaTelegram" xml:space="preserve">
     <value>Verify via Telegram</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerifyTroubleHint" xml:space="preserve">
+    <value>Trouble confirming through Telegram?</value>
+  </data>
+  <data name="SecuritySettings.VerifyPhoneBySms" xml:space="preserve">
+    <value>Confirm number by SMS</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Confirmed</value>

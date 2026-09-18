@@ -3803,7 +3803,7 @@
     <value>Потрібен номер телефону</value>
   </data>
   <data name="SecuritySettings.KeyGateBody" xml:space="preserve">
-    <value>Решта FlowOS залишається замкненою, доки номер не підтверджено — саме він визначає ваш акаунт. Підтвердьте його через Telegram нижче: номер надійде з Telegram, вводити його не треба.</value>
+    <value>Решта FlowOS залишається замкненою, доки номер не підтверджено — саме він визначає ваш акаунт. Підтвердьте його через Telegram нижче: номер надійде з Telegram, вводити його не треба. Не вдається підтвердити через Telegram? Нижче також можна підтвердити номер кодом із SMS.</value>
   </data>
   <data name="SecuritySettings.PhoneNotAdded" xml:space="preserve">
     <value>Номер не додано — він надійде з Telegram.</value>
@@ -3813,6 +3813,12 @@
   </data>
   <data name="SecuritySettings.VerifyPhoneViaTelegram" xml:space="preserve">
     <value>Підтвердити через Telegram</value>
+  </data>
+  <data name="SecuritySettings.PhoneVerifyTroubleHint" xml:space="preserve">
+    <value>Не вдається підтвердити через Telegram?</value>
+  </data>
+  <data name="SecuritySettings.VerifyPhoneBySms" xml:space="preserve">
+    <value>Підтвердити номер по SMS</value>
   </data>
   <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
     <value>Підтверджено</value>
