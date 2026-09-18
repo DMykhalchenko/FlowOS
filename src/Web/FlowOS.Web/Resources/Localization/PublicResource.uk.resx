@@ -3953,25 +3953,25 @@
     <value>Ми в пошуку відповідних подій за обраними дисциплінами.</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
-    <value>Увійти паскеєм</value>
+    <value>Увійти ключем доступу</value>
   </data>
   <data name="SecuritySettings.Passkeys" xml:space="preserve">
-    <value>Паскеї</value>
+    <value>Ключі доступу</value>
   </data>
   <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
-    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Паскей входить у цей акаунт — він не замінює ваш номер, який залишається шляхом усередину, якщо пристрій загублено.</value>
+    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Ключ доступу входить у цей акаунт — він не замінює ваш номер, який залишається шляхом усередину, якщо пристрій загублено.</value>
   </data>
   <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
-    <value>Паскеїв ще немає.</value>
+    <value>Ключів доступу ще немає.</value>
   </data>
   <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
-    <value>Додати паскей</value>
+    <value>Додати ключ доступу</value>
   </data>
   <data name="SecuritySettings.PasskeyRemove" xml:space="preserve">
     <value>Видалити</value>
   </data>
   <data name="SecuritySettings.PasskeyUnnamed" xml:space="preserve">
-    <value>Паскей</value>
+    <value>Ключ доступу</value>
   </data>
   <data name="SecuritySettings.PasskeySynced" xml:space="preserve">
     <value>Синхронізується між пристроями · додано {0}</value>

@@ -378,7 +378,7 @@ the provider rows below have, and the same standing the phone row above explicit
   therefore offers passkey only as a way IN (see
   [`account/sign-in`](../../pages/account/sign-in/spec.md)), and the ceremony that *creates* a credential
   is reachable only from an authenticated session.
-- **«Додати паскей» is `hidden` in the markup and revealed by `passkey.js`.** Whether an authenticator
+- **«Додати ключ доступу» is `hidden` in the markup and revealed by `passkey.js`.** Whether an authenticator
   exists is a fact only the browser holds and the server cannot ask, so this is the one control in this
   body decided client-side. Same rule as the provider rows' three honest states below (#3842), applied to
   the one question the server cannot answer — a button that cannot open anything is worse than no button.
