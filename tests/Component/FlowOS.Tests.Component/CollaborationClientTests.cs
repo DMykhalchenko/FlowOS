@@ -104,7 +104,7 @@ public sealed class CollaborationClientTests
 
     // #5496 — the public page (the only caller of GetActiveCollaborationsAsync) renders every row it
     // gets back with no display fold of its own, unlike Sessions; this read-side cap is what stops an
-    // unbounded collaboration count from growing "Де викладала" without bound.
+    // unbounded collaboration count from growing "Де викладає" without bound.
     [Fact]
     public async Task GetActiveCollaborationsAsync_CapsAtTwenty()
     {

@@ -413,7 +413,7 @@ row and only clip the paint.
 *visible* 5: `NextSession` reads `_sessions[0]` (the full fetched list), never `VisibleSessions`. The
 cap only bounds what the Sessions **list** shows; it does not change what the sticky CTA books (#5495).
 
-**«Де викладала» (Where I teach) was checked for the same unbounded shape in the same pass** — it
+**«Де викладає» (Where I teach) was checked for the same unbounded shape in the same pass** — it
 had the same absence of a cap (`ICollaborationClient.GetActiveCollaborationsAsync` returned every
 Active collaboration, no `Take`). It gets a **read-level cap only (20, matching the Sessions ceiling
 for symmetry)**, not a display fold: a collaboration row is a single 44px line, not a multi-line card,

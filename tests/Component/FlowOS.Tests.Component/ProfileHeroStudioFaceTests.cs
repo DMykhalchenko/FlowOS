@@ -14,7 +14,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5699 — a teacher's own «Де викладала» list is studio-focus (ProfileEventRow spec → API,
+// #5699 — a teacher's own «Де викладає» list is studio-focus (ProfileEventRow spec → API,
 // `Focus="Studio"`), and PractitionerProfilePage.RowAvatarRef has always taken that branch. It read
 // ProfileEventItemDto.StudioPhotoUrl, which this builder never wrote, so every such row fell back to a
 // monogram for a studio whose logo the public pages render — a broken feature indistinguishable from a
