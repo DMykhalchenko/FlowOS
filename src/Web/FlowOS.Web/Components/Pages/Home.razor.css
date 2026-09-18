@@ -282,9 +282,17 @@ p { margin: 0; }
 }
 
 /* ── Section shared ── */
+/* The child combinator is load-bearing for the centring, not just the size: it matches exactly the
+   two single-column section headings (lp-b3, lp-steps) that carried no alignment of their own, while
+   lp-scope/lp-faq/lp-final are already centred by their own -head wrappers. lp-barrier must NOT be
+   centred — it is a two-column grid (1.15fr 0.85fr) whose heading is deliberately left — and it is
+   spared only because its h2 is nested one level deeper. #5856 proposes replacing `>` with a
+   descendant to fix three headings that match no size rule; doing that would silently centre the
+   barrier too, so that change must exclude it explicitly. */
 .lp-section-inner > h2 {
     font-size: clamp(26px, 4vw, 34px);
     font-weight: 700;
+    text-align: center;
 }
 /* FlowOS#4238: flagged against the higher-specificity `.lp-scope-head .lp-section-lede` (#5096, was `.lp-feed-head`) — no
    cascade risk, that rule only sets margin-left/margin-right, disjoint from the properties here. */
