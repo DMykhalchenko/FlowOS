@@ -321,6 +321,77 @@ the resulting legibility problem; and the remaining grounds did not survive meas
 area is 51px, above the 44px floor, and hover and focus states are both present. If §3 is ever
 reopened, the deciding evidence should be a click-through count on the hero primary, not a judgement
 about affordance.
+## Uppercase labels (#5858) — one base class, three modifiers, and a canon line corrected
+
+The landing had three uppercase labels giving three different answers to one question:
+
+| | family | size | weight | tracking | colour |
+|---|---|---|---|---|---|
+| canon, `washi-tokens.md:138` | **serif** | 11px | 600 | 0.10em | — |
+| `.lp-eyebrow` | `--num` | 13px | 600 | 0.08em | `--take-ink` |
+| `.lp-instrument-label` | `--num` | 11px | 700 | 0.08em | `--take-ink` |
+| `.lp-footer-group-title` | *(none declared)* | 11px | 600 | 0.08em | `--sumi-3` |
+
+**The canon line was the stale party, not the code** — owner ruling. When every live consumer
+diverges from canon in the SAME direction (all three on `--num`, none on serif), the canon is what to
+suspect. Three reasons, hardest first: `--serif` has no Cyrillic of its own, so before #5855 a serif
+label fell through to whatever serif the visitor's OS supplied; even after it, a serif at 11–13px in
+dark theme with a ~1px stem either disappears or smears, and uppercase-with-tracking is the worst case
+for a serif because the extra spacing pulls apart details that are already weak; and *role* — serif is
+the brand voice, the grotesque is utility, a label is metadata. Move labels to serif and the role
+split disappears.
+
+### The distinction between the two labels never reached a screen
+
+`.lp-eyebrow` asked for `600` and `.lp-instrument-label` for `700`. Zen Kaku Gothic Antique declares
+**400/500/700 only**, and for a target above 500 CSS font matching searches upward first — so `600`
+resolved to the **700** face and the two rendered **identically**. The issue's own table was
+describing a hierarchy that existed only in the stylesheet. Weight is now `500` explicitly, which is
+the first time the section label is actually lighter than the card label.
+
+### The shape
+
+```css
+.lp-label        { font-family: var(--num); font-weight: 500; text-transform: uppercase;
+                   letter-spacing: .08em; color: var(--take-ink); }
+.lp-label--section { font-size: 13px; }              /* above an h2 */
+.lp-label--card    { font-size: 12px; letter-spacing: .10em; }   /* above an h3 */
+.lp-label--nav     { font-size: 12px; letter-spacing: .10em; color: var(--sumi-3); }
+```
+
+**The base class earns its place for a reason beyond tidiness.** The global
+`p, span, h1..h4 { letter-spacing: -0.01em }` means any FUTURE uppercase label that forgets its own
+tracking gets **negative** tracking on capitals — precisely backwards. A base class closes that for
+good rather than relying on each author remembering.
+
+**Two sizes, not one,** because the ratio to the heading each introduces says so: the section label is
+0.38 of a 34px `h2`, the card label 0.71 of a 17px `h3`. On 13px the card label would be 0.87 — a
+label competing with the thing it labels. The card label is 12px rather than the old 11px because 11
+was a *symptom*: the triptych `h3` was only 15px. The healthy pair is 12/17, so `.lp-instrument h3`
+moved to 17px in the same change — raising the heading is what makes 12px right.
+
+The wider tracking on the smaller tier is optical, not decorative: uppercase Cyrillic needs more air
+than Latin at 11–12px, because Ж, Щ and Ю are denser than Latin capitals and collide sooner.
+
+### Two deviations from the ruling's own sketch, both deliberate
+
+- **`--take-ink`, not `--take-hi`.** `--take-hi` is the hover tone and a fill/line value; `--take-ink`
+  is the text-safe twin, which is what both live labels already used and what the ink-twin rule in
+  `washi-tokens.md` prescribes for small coloured text. Using the hover tone for 12px uppercase would
+  reopen exactly the contrast split #3590 closed.
+- **`--sumi-3`, not `--ink-muted`.** `--ink-muted` does not exist in this codebase — grepped, zero
+  occurrences. `--sumi-3` is the muted ink and is what the footer label already carried.
+
+### Still open
+
+The footer label was asked about as possibly a third, deliberate choice. Measured, it was not: its
+rule declared no `font-family` at all and simply inherited the body's `--sans`, so nobody had chosen a
+third font. It joins the other two on `--num` here. Whether `.lp-label--nav` should instead be treated
+as a *nav group heading* rather than a section label — a different component, on `--sans` on purpose —
+is left open, exactly as the ruling left it.
+
+Separately: **`--num` is a misnomer for this use.** It is the utility register, not "the font for
+numbers"; `--meta` would describe it. That rename touches other call sites and is its own decision.
 
 ---
 
