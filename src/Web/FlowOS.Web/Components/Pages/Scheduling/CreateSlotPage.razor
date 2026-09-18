@@ -311,7 +311,7 @@
                                   AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
                                   AddNewHref="@($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")"
                                   @bind-Value="_selectedInstructorId"
-                                  @bind-Value:after="ApplyDefaultTitle" />
+                                  @bind-Value:after="OnInstructorChanged" />
 
                     @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
                        way to is not a class. Every studio has a space by default, so this never dead-ends a
@@ -622,6 +622,10 @@
     // Викладач (#3261) — the tenant's studio-instructor roster; option value = the roster entry id carried
     // to Scheduling as a plain Guid. _instructorsLoaded distinguishes "not read yet" from "read, and the
     // studio genuinely has nobody" — only the second may show the add-an-instructor affordance.
+    // _instructors is the raw roster (kept alongside _instructorOptions, #5871) — it carries LinkedActorId,
+    // which _instructorOptions' plain Id/DisplayName pair does not, and Дисципліна needs it to resolve
+    // the SELECTED instructor's own practitioner-profile disciplines.
+    private IReadOnlyList<StudioInstructorDto> _instructors = [];
     private IReadOnlyList<PickerOption<string>> _instructorOptions = [];
     private string? _selectedInstructorId;
     private bool _instructorsLoaded;
@@ -972,18 +976,26 @@
     // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
     // each entry to a FlowSelect option: value = the slug carried into the Scheduling command, Element =
     // the five-elements colour dot. Empty option keeps «no discipline» selectable (nullable string).
-    // #2825 — the discipline list is the host's OWN configured practices, not the whole platform taxonomy:
-    // a host teaches a handful of things, so offering every discipline on the platform (Hip Hop, Acro…)
-    // both misleads and buries their real ones. Read the host's practitioner-profile disciplines; a host
-    // who hasn't set any yet (or has no profile) falls back to the full taxonomy so the required field is
-    // never un-fillable. Same Name/Element shape either way, so the element colour dot is unchanged.
+    // #2825, corrected by #5871 — the discipline list is a TEACHING PRACTITIONER's own configured
+    // practices, not the whole platform taxonomy: a practitioner teaches a handful of things, so offering
+    // every discipline on the platform (Hip Hop, Acro…) both misleads and buries their real ones. #2825
+    // read that practitioner as whichever actor was FILLING OUT the form — true only when the host and the
+    // teacher are the same person. On prod (Syntez Studio) a staff/admin routinely schedules classes on
+    // behalf of a roster of instructors, so the form was showing the staff member's own (often empty, or
+    // irrelevant) discipline set instead of the class's actual teacher's. The list now follows Викладач:
+    // the SELECTED instructor's linked practitioner profile, re-read on every instructor change
+    // (OnInstructorChanged above) and again for a saved slot's instructor on edit-load. An unlinked
+    // instructor row, one with no practitioner profile, or none set yet (a fresh create, before the host
+    // has picked a teacher) all fall back to the full taxonomy so Дисципліна is never un-fillable. Same
+    // Name/Element shape either way, so the element colour dot is unchanged.
     private async Task LoadDisciplinesAsync()
     {
         var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
 
-        var actorId = await GetActorIdAsync();
-        if (actorId is not null
-            && await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None) is { Disciplines.Count: > 0 } profile)
+        var linkedActorId = _instructors
+            .FirstOrDefault(i => i.Id.ToString() == _selectedInstructorId)?.LinkedActorId;
+        if (linkedActorId is { } actorGuid
+            && await PractitionerClient.GetOwnProfileAsync(new PlatformActorId(actorGuid), CancellationToken.None) is { Disciplines.Count: > 0 } profile)
         {
             _disciplineOptions = profile.Disciplines
                 .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element))
@@ -1121,17 +1133,13 @@
             _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
         }
 
-        if (_tenantId is not null && !_disciplinesLoaded)
-        {
-            _disciplinesLoaded = true;
-            await LoadDisciplinesAsync();
-        }
-
         if (_tenantId is not null && !_hallsLoaded)
             await LoadHallsAsync(_tenantId.Value);
 
-        // #3261 — loaded here, with halls and disciplines, and NOT after first render like the payment
-        // context: the roster is needed to DRAW a required field, not to add a sentence to the form.
+        // #3261 — loaded here, with halls, and NOT after first render like the payment context: the
+        // roster is needed to DRAW a required field, not to add a sentence to the form. #5871 — also
+        // moved ahead of disciplines: Дисципліна now reads the SELECTED instructor's own profile, so the
+        // roster (and, on edit, which instructor the saved slot names) must be known first.
         if (_tenantId is not null && !_instructorsLoaded)
             await LoadInstructorsAsync(_tenantId.Value);
 
@@ -1140,6 +1148,14 @@
 
         if (_tenantId is not null && IsEdit && !_editLoaded)
             await LoadForEditAsync(_tenantId.Value);
+
+        // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
+        // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
+        if (_tenantId is not null && !_disciplinesLoaded)
+        {
+            _disciplinesLoaded = true;
+            await LoadDisciplinesAsync();
+        }
     }
 
     // Edit prefill (#2173): load the slot's editable fields and seed the same fields the create form
@@ -1259,8 +1275,20 @@
     private async Task LoadInstructorsAsync(TenantId tenantId)
     {
         _instructorsLoaded = true;
-        var instructors = await InstructorClient.GetInstructorsAsync(tenantId, CancellationToken.None);
-        _instructorOptions = instructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName)).ToList();
+        _instructors = await InstructorClient.GetInstructorsAsync(tenantId, CancellationToken.None);
+        _instructorOptions = _instructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName)).ToList();
+    }
+
+    // #5871 — Дисципліна changes with Викладач: reload the option list for the newly selected instructor's
+    // own practitioner profile, and drop a previously chosen discipline the new instructor doesn't teach
+    // rather than silently keeping an invalid value the OptionPicker no longer offers.
+    private async Task OnInstructorChanged()
+    {
+        var previous = _selectedDiscipline;
+        await LoadDisciplinesAsync();
+        if (previous is not null && _disciplineOptions.All(o => o.Value != previous))
+            _selectedDiscipline = null;
+        ApplyDefaultTitle();
     }
 
     private async Task OnHallChanged()

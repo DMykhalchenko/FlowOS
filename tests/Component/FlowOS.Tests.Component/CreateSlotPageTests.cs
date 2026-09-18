@@ -343,40 +343,84 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(save.Enabled, "there is nothing to submit with no studio context — the Save key must not invite a call the domain will refuse");
     }
 
-    // #2825 — the discipline select scopes to the host's OWN profile disciplines, not the whole platform
-    // taxonomy: a host teaches a handful of practices, and burying them under every platform discipline is
-    // both misleading and unusable. A host with a profile sees theirs; the taxonomy-only entries are absent.
+    // #5871 (supersedes #2825) — the discipline select scopes to the SELECTED INSTRUCTOR's own profile
+    // disciplines, not the whole platform taxonomy: an instructor teaches a handful of practices, and
+    // burying them under every platform discipline is both misleading and unusable. Once an instructor
+    // with a profile is chosen, the list shows theirs; the taxonomy-only entries are absent.
     [Fact]
-    public void Discipline_Dropdown_Shows_Host_Own_Disciplines_Not_Full_Taxonomy()
+    public void Discipline_Dropdown_Shows_Selected_Instructors_Own_Disciplines_Not_Full_Taxonomy()
     {
+        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
         _practitionerClient.OwnProfile = new PractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Маргарита", "marharyta", "Active",
+            Guid.NewGuid(), Guid.NewGuid(), "Олена", "olena", "Active",
             [new DisciplineDto("Hatha", "Yoga", "Earth"), new DisciplineDto("Vinyasa", "Yoga", "Wood")],
             [], null, null, DateTimeOffset.UtcNow);
 
-        var cut = RenderPageWithActor();
+        var cut = RenderPage();
+        SelectInstructor(cut);
 
         Assert.Contains("Hatha", cut.Markup);
         Assert.Contains("Vinyasa", cut.Markup);
-        Assert.DoesNotContain("Ashtanga Mysore", cut.Markup);   // taxonomy-only → hidden once the host has their own
+        Assert.DoesNotContain("Ashtanga Mysore", cut.Markup);   // taxonomy-only → hidden once the instructor has their own
     }
 
-    // #2825 — a host who hasn't configured any disciplines still needs a fillable required field: the list
-    // falls back to the full taxonomy rather than rendering empty.
+    // #5871 — an instructor linked to an account with no disciplines configured yet still needs a
+    // fillable required field: the list falls back to the full taxonomy rather than rendering empty.
     [Fact]
-    public void Discipline_Dropdown_Falls_Back_To_Taxonomy_When_Host_Has_No_Disciplines()
+    public void Discipline_Dropdown_Falls_Back_To_Taxonomy_When_Instructor_Has_No_Disciplines()
     {
+        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
         _practitionerClient.OwnProfile = new PractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "New", "new-host", "Active",
+            Guid.NewGuid(), Guid.NewGuid(), "New", "new-instructor", "Active",
             [], [], null, null, DateTimeOffset.UtcNow);
 
-        var cut = RenderPageWithActor();
+        var cut = RenderPage();
+        SelectInstructor(cut);
 
         Assert.Contains("Ashtanga Mysore", cut.Markup);
     }
 
-    // Renders the create page as a host whose principal carries the platform_actor_id claim, so the page
-    // resolves the actor and reads the host's own disciplines (#2825). Mirrors the existing claim helpers.
+    // #5871 — the reported defect: the list used to read the ACTING USER's own profile, so an admin
+    // scheduling on behalf of a roster of instructors saw the admin's own (often irrelevant) disciplines
+    // even with no instructor chosen yet. With nobody selected the list must show the full taxonomy,
+    // never the current actor's own profile.
+    [Fact]
+    public void Discipline_Dropdown_Shows_Full_Taxonomy_Before_An_Instructor_Is_Chosen_Even_When_The_Acting_User_Has_A_Profile()
+    {
+        _practitionerClient.OwnProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Staff", "staff", "Active",
+            [new DisciplineDto("Hatha", "Yoga", "Earth")], [], null, null, DateTimeOffset.UtcNow);
+
+        var cut = RenderPageWithActor();
+
+        Assert.Contains("Ashtanga Mysore", cut.Markup);
+        Assert.DoesNotContain("Hatha", cut.Markup);
+    }
+
+    // #5871 — picking a discipline before an instructor is known (full taxonomy), then choosing an
+    // instructor whose own list doesn't offer it, must drop the now-invalid selection rather than
+    // silently keeping a value the reloaded OptionPicker no longer lists.
+    [Fact]
+    public void Changing_Instructor_Drops_A_Discipline_The_New_Instructor_Does_Not_Teach()
+    {
+        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
+        _practitionerClient.OwnProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Олена", "olena", "Active",
+            [new DisciplineDto("Hatha", "Yoga", "Earth")], [], null, null, DateTimeOffset.UtcNow);
+
+        var cut = RenderPage();
+        SelectDiscipline(cut, "Ashtanga Mysore");   // full taxonomy, no instructor chosen yet
+        SelectInstructor(cut);                      // Олена only teaches Hatha
+
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateCalled, "the dropped discipline must be reported as missing, not silently saved");
+        Assert.Contains("reaches no one", cut.Markup);
+    }
+
+    // Renders the create page as a host whose principal carries the platform_actor_id claim — used by
+    // the CreatedByActorId-threading tests below, not by Дисципліна any more (#5871 moved that to the
+    // selected instructor's own profile). Mirrors the existing claim helpers.
     // #5357 — actorId/type are optional so the ownership-threading tests below can pin a known actor and
     // reach the series path, without disturbing the two existing callers that only need "some actor".
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor(Guid? actorId = null, string? type = null)
@@ -2008,13 +2052,19 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // than leave a required field permanently un-fillable.
         public bool NoInstructors { get; set; }
 
+        // #5871 — the default roster entry's linked platform actor, null by default (an unlinked
+        // placeholder row, same as a fresh `CreateAsync`). Дисципліна's instructor-scoped lookup reads
+        // this to resolve `IPractitionerClient.GetOwnProfileAsync`; tests that need the selected
+        // instructor's OWN disciplines to show set it to a real id.
+        public Guid? DefaultInstructorLinkedActorId { get; set; }
+
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
             => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
 
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>(NoInstructors
                 ? []
-                : [new StudioInstructorDto(DefaultInstructorId, "Олена Ковальчук", null)]);
+                : [new StudioInstructorDto(DefaultInstructorId, "Олена Ковальчук", DefaultInstructorLinkedActorId)]);
 
         public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => Task.FromResult("/media/fake-avatar");
