@@ -97,14 +97,42 @@
 }
 /* #5003 — Onest stands in for Zen Kaku Gothic New's own Cyrillic subset (see
    comment at the top of this file). One variable file covers the whole weight
-   axis, so a single @font-face with a weight RANGE — rather than three
-   duplicated per-weight blocks pointing at three copies of the same bytes —
-   lets the browser interpolate the exact requested weight instead of pinning
-   to the nearest of 400/500/700. */
+   axis, so all three blocks below point at the same bytes; the browser fetches
+   it once.
+
+   #5862 — the axis is PINNED to 400/500/700, the three weights the Zen faces
+   actually have, rather than declared as the `100 900` range it supports. The
+   range was the original choice and its stated reason was sound in isolation —
+   let the browser interpolate the exact requested weight instead of pinning to
+   the nearest static face. What it did not account for is that the two scripts
+   share one family: at `font-weight: 600` the Latin has no 600 face and CSS
+   font matching rounds it UP to 700, while Onest interpolated exactly 600, so
+   the Latin rendered heavier than the Cyrillic inside the same string — at any
+   weight outside {400, 500, 700}, and src/Web asks for 600 in over two thousand
+   rules. Three pinned faces make both scripts round the same way, which is the
+   invariant that matters: a requested weight is honoured for both or rounded
+   for both, never one each. The interpolation benefit is only given up for
+   weights no Latin face could have matched anyway. */
 @font-face {
     font-family: 'Zen Kaku Gothic New';
     font-style: normal;
-    font-weight: 100 900;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/onest-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: 'Zen Kaku Gothic New';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/onest-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: 'Zen Kaku Gothic New';
+    font-style: normal;
+    font-weight: 700;
     font-display: swap;
     src: url('/fonts/onest-cyrillic.woff2') format('woff2');
     unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
