@@ -198,6 +198,41 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
   number itself, with no OTP — and it needs a **platform** bot because every studio bot is tenant-owned
   and a person may belong to no studio (ADR-0005, DEC-101).
 
+- **Disconnect Telegram (#5876) — the self-service escape this binding never had.** A person whose
+  Telegram account is already `PlatformTelegramBinding`-ACTIVE for a DIFFERENT FlowOS account (two
+  accounts belonging to the same real person is the common case; see DEC-132) had, until this, exactly
+  one way out: a support conversation, the same dead end this spec's own #5520-family precedents accept
+  for a contested phone number — but unlike a phone conflict, there is no ownership ambiguity here: only
+  the account that already HOLDS the binding can reach this control, because reaching it at all requires
+  signing into that account. A single line, `.sec-phone-verify` (the same class the unconfirmed states
+  above use), renders whenever `IPlatformTelegramVerificationClient.HasActiveBindingAsync` is true:
+  **"Telegram is linked to this account."** plus a `.sec-edit.sec-edit--danger` action, **"Disconnect
+  Telegram"**, that calls `DisconnectAsync` and revokes the binding in place — no navigation, no query-
+  string round trip, the same in-circuit shape `StartPhoneVerificationAsync` above already uses for the
+  Issue half of this same lifecycle.
+
+  **Renders on its OWN condition, independent of `PhoneConfirmedWithNumber` above.** DEC-126 ruling 2
+  changes the account's key phone by SMS OTP and *deliberately* never rebinds or revokes
+  `PlatformTelegramBinding` — so a stale platform binding can stand ACTIVE while the number Telegram
+  once vouched for is no longer the one on screen. Folding this into either the confirmed or unconfirmed
+  branch above would hide the action exactly when the two facts disagree, which is precisely when
+  disconnecting the stale binding matters most.
+
+  **No confirm step, unlike `NotificationsSettingsBody`'s two-step Disconnect for the tenant-scoped
+  binding.** This component's own precedent for a destructive action is Google/Facebook **Unlink** and
+  **PasskeyRemove** — a single click, `.sec-edit.sec-edit--danger` — not a second, confirming click. Two
+  facts make single-click safe here: `PlatformTelegramBinding.Revoke` is unconditional and idempotent
+  (no aggregate state refuses it), and losing this binding does not remove a way into the account — it
+  degrades the phone-door sign-in's Telegram delivery leg to its existing SMS fallback (DEC-122 ruling
+  6), the same graceful-degradation guarantee that flow already gives an unconfigured bot.
+
+  **No `last_credential`-style guard, and that is a deliberate difference from Unlink above, not an
+  oversight.** Google/Facebook Unlink guards against removing the account's only ASP.NET Identity login
+  provider. `PlatformTelegramBinding` is not an Identity login provider at all — it is the mechanism that
+  VERIFIES the phone number, not a sign-in credential of its own — so the question Unlink's guard asks
+  ("would this leave the account with no way in?") does not apply to it the same way, and does not gate
+  this action.
+
 - **Email address** (FlowOS#5015) — the account's own address, and the **second** row in this section that
   is native-POST rather than instant-apply (see *Personal info vs Password* below, which is no longer a
   one-member exception). Rendered as a `<form method="post" action="/account/change-email">` holding a

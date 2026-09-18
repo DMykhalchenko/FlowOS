@@ -20,6 +20,18 @@ public interface IPlatformTelegramVerificationClient
 
     /// <summary>Mints a fresh single-use code for this person and returns the deep link that spends it.</summary>
     Task<PlatformPhoneVerificationInvite> IssueAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    /// <summary>Whether this person currently holds an ACTIVE platform Telegram binding — independent of
+    /// whether their phone number is confirmed: DEC-126 ruling 2 changes the key phone by SMS OTP and
+    /// deliberately never touches this binding, so a stale one can outlive the number it originally
+    /// vouched for. This is the fact <see cref="DisconnectAsync"/>'s availability depends on.</summary>
+    Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    /// <summary>#5876 — the self-service escape this account never had: frees this Telegram account so a
+    /// DIFFERENT actor's deep-link activation (refused while this binding stood, per DEC-132) can
+    /// succeed, without a support conversation. Revokes this person's own active binding(s); returns false
+    /// when there was nothing to disconnect.</summary>
+    Task<bool> DisconnectAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 // #4823 — the WEB half of the flow: the person is signed in here, which is the only reason the bot can
@@ -70,4 +82,33 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
     // 16 URL-safe characters from a cryptographic RNG. Possession of the code IS the claim that this
     // Telegram account belongs to that person, so it must not be guessable — the same standard
     // TelegramLinkCode's own issuing path holds itself to.
+
+    public async Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+        return await bindings.HasActiveBindingAsync(actorId, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #5876 — no aggregate-level refusal exists to honour: PlatformTelegramBinding.Revoke is unconditional
+    // and idempotent (RevokedAtUtc ??= now), by design, the same way DisconnectAsync's tenant-scoped twin
+    // (TelegramConnectClient) needs none either. No last-credential guard either: unlike RemoveLoginAsync
+    // (Google/Facebook), this binding is not an Identity login provider — losing it degrades the phone-door
+    // sign-in's Telegram leg to its existing SMS fallback (DEC-122 ruling 6), it does not remove a way in.
+    public async Task<bool> DisconnectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var bindings = scope.ServiceProvider.GetRequiredService<IPlatformTelegramBindingRepository>();
+
+        var active = await bindings.ListActiveByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (active.Count == 0)
+            return false;
+
+        var now = _clock.GetUtcNow();
+        foreach (var binding in active)
+            binding.Revoke(now);
+
+        await bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 }

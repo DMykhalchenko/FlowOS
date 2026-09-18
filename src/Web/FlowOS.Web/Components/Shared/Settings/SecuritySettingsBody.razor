@@ -124,6 +124,27 @@
     }
     @* else: confirmed and numbered — the badge in .sec-phone-head above already said so. *@
 
+    @* #5876 — the self-service escape this binding never had. Independent of PhoneConfirmedWithNumber
+       above: DEC-126 ruling 2 changes the key phone by SMS OTP and deliberately never revokes this
+       binding, so it can stand active while the confirmed number above is no longer the one Telegram
+       vouched for — this renders on its own condition rather than folding into either branch above.
+       Frees this Telegram account so a DIFFERENT FlowOS account's deep-link activation (refused while
+       this binding stands, DEC-132/#5876) can succeed without a support conversation. Single click, no
+       confirm step — matching THIS component's own Unlink/PasskeyRemove convention rather than importing
+       NotificationsSettingsBody's two-step pattern: Revoke is unconditional and idempotent, and losing
+       this binding degrades the sign-in door's Telegram leg to its existing SMS fallback (DEC-122 ruling
+       6) rather than removing a way in. *@
+    @if (_hasActivePlatformTelegramBinding)
+    {
+        <p class="sec-phone-verify" role="status">
+            <span>@Localizer["SecuritySettings.TelegramBindingActive"]</span>
+            <button type="button" class="sec-edit sec-edit--danger" disabled="@_disconnectTelegramBusy"
+                    @onclick="DisconnectPlatformTelegramAsync">
+                @Localizer["SecuritySettings.DisconnectTelegram"]
+            </button>
+        </p>
+    }
+
     @* #5408/DEC-126 — CHANGING the key phone, a separate affordance from the Telegram note above.
        Reuses the email row's header-toggle + progressive-disclosure shape (#5378) rather than a third
        interaction pattern: `_phoneChangeEditing` reveals a collapsed two-step form, native POST for the
@@ -453,6 +474,10 @@
     private string? _email;
     private bool _emailConfirmed;
 
+    // #5876 — set in OnInitializedAsync, independent of _phoneConfirmed (see the razor comment above).
+    private bool _hasActivePlatformTelegramBinding;
+    private bool _disconnectTelegramBusy;
+
     // #5378 — whether the password/submit step is revealed. Starts collapsed so the header-row «Змінити»
     // trigger is the only thing next to the field until someone actually asks to change it; the resend
     // note above stays visible regardless, since it is a fact about the row, not part of the edit action.
@@ -635,6 +660,8 @@
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
             _phoneConfirmed = user.PhoneNumberConfirmed;
+            _hasActivePlatformTelegramBinding = await PhoneVerification
+                .HasActiveBindingAsync(PlatformActorId.From(user.Id), CancellationToken.None);
 
             // #5137 — the RELEASE half of the account-key gate, and the only place it can be decided.
             // MainLayout holds a person on the strength of the phone_confirmed CLAIM, which is issued at
@@ -675,6 +702,31 @@
             return;
 
         Nav.NavigateTo(invite.DeepLink, forceLoad: true);
+    }
+
+    // #5876 — the disconnect half of StartPhoneVerificationAsync above. No navigation: unlike issuing a
+    // deep link, revoking has nowhere else to send the person, so it updates this component's own state
+    // in place, same shape TelegramConnectClient.DisconnectAsync's Blazor callers already use.
+    private async Task DisconnectPlatformTelegramAsync()
+    {
+        if (_disconnectTelegramBusy)
+            return;
+
+        _disconnectTelegramBusy = true;
+        try
+        {
+            var auth = await AuthState.GetAuthenticationStateAsync();
+            var user = await UserManager.GetUserAsync(auth.User);
+            if (user is null)
+                return;
+
+            await PhoneVerification.DisconnectAsync(PlatformActorId.From(user.Id), CancellationToken.None);
+            _hasActivePlatformTelegramBinding = false;
+        }
+        finally
+        {
+            _disconnectTelegramBusy = false;
+        }
     }
 
     // The authenticator supplies no device name of its own, so the row is titled with what the person

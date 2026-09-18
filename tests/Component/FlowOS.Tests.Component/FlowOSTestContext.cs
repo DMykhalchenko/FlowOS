@@ -712,6 +712,14 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Telegram.PlatformPhoneVerificationInvite> IssueAsync(
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Web.Telegram.PlatformPhoneVerificationInvite(null));
+
+        public Task<bool> HasActiveBindingAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> DisconnectAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 
     private sealed class NullTelegramConnectClient : FlowOS.Web.Telegram.ITelegramConnectClient

@@ -3823,6 +3823,12 @@
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
     <value>Це поле не редагується. Скористайтеся «Змінити номер» нижче, щоб перенести акаунт на новий.</value>
   </data>
+  <data name="SecuritySettings.TelegramBindingActive" xml:space="preserve">
+    <value>Telegram привʼязаний до цього акаунта.</value>
+  </data>
+  <data name="SecuritySettings.DisconnectTelegram" xml:space="preserve">
+    <value>Відвʼязати Telegram</value>
+  </data>
   <data name="SecuritySettings.ChangePhoneNumber" xml:space="preserve">
     <value>Змінити номер</value>
   </data>

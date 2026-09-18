@@ -3823,6 +3823,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
     <value>This field can't be typed into. Use "Change number" below to move your account to a new one.</value>
   </data>
+  <data name="SecuritySettings.TelegramBindingActive" xml:space="preserve">
+    <value>Telegram is linked to this account.</value>
+  </data>
+  <data name="SecuritySettings.DisconnectTelegram" xml:space="preserve">
+    <value>Disconnect Telegram</value>
+  </data>
   <data name="SecuritySettings.ChangePhoneNumber" xml:space="preserve">
     <value>Change number</value>
   </data>

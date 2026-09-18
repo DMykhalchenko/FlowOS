@@ -341,6 +341,68 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5876 — the self-service escape a person whose Telegram is bound to a DIFFERENT actor never had:
+    // renders independent of PhoneConfirmedWithNumber (this account's phone is confirmed via SMS OTP
+    // here, not Telegram — DEC-126 ruling 2 — yet the platform binding is still active), because the
+    // action frees the Telegram account regardless of which channel confirmed the number on screen.
+    [Fact]
+    public void TelegramDisconnect_Renders_WhenAnActivePlatformBindingExists_EvenIfPhoneConfirmedByOtherMeans()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.PhoneNumber = "+380501110000";
+        user.PhoneNumberConfirmed = true;
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient(hasActiveBinding: true));
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(
+                "sec-edit--danger",
+                cut.Find(".sec-phone-verify button.sec-edit").GetAttribute("class"));
+        });
+    }
+
+    [Fact]
+    public void TelegramDisconnect_IsAbsent_WhenNoActivePlatformBindingExists()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.PhoneNumber = "+380501110000";
+        user.PhoneNumberConfirmed = true;
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient(hasActiveBinding: false));
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-head .ctxbadge")));
+        Assert.Empty(cut.FindAll(".sec-phone-verify"));
+    }
+
+    [Fact]
+    public void TelegramDisconnect_Click_RevokesTheBinding_AndTheActionDisappears()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.PhoneNumber = "+380501110000";
+        user.PhoneNumberConfirmed = true;
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        var client = new AvailablePhoneVerificationClient(hasActiveBinding: true);
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(_ => client);
+
+        var cut = Render<SecuritySettingsBody>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-verify button.sec-edit")));
+
+        cut.Find(".sec-phone-verify button.sec-edit").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(client.DisconnectCalled);
+            Assert.Empty(cut.FindAll(".sec-phone-verify"));
+        });
+    }
+
     // #5714 — the badge and the toggle button used to be two independent flex items in
     // .sec-phone-head/.sec-email-head, so a flex-wrap could split them across two lines (badge
     // beside the field, button wrapped alone) or, at a large enough text scale, wrap them together
@@ -385,13 +447,26 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    private sealed class AvailablePhoneVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
+    private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false)
+        : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
     {
         public bool IsAvailable => true;
+        public bool DisconnectCalled { get; private set; }
 
         public Task<FlowOS.Web.Telegram.PlatformPhoneVerificationInvite> IssueAsync(
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Web.Telegram.PlatformPhoneVerificationInvite("https://t.me/bot?start=x"));
+
+        public Task<bool> HasActiveBindingAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(hasActiveBinding && !DisconnectCalled);
+
+        public Task<bool> DisconnectAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            DisconnectCalled = true;
+            return Task.FromResult(hasActiveBinding);
+        }
     }
 
     private void WireUp(
