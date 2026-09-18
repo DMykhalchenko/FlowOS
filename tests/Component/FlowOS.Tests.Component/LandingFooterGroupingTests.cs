@@ -23,7 +23,7 @@ public sealed class LandingFooterGroupingTests : FlowOSTestContext
         {
             Assert.Equal("NAV", g.NodeName);
             Assert.False(string.IsNullOrWhiteSpace(g.GetAttribute("aria-label")));
-            Assert.False(string.IsNullOrWhiteSpace(g.QuerySelector(".lp-footer-group-title")?.TextContent));
+            Assert.False(string.IsNullOrWhiteSpace(g.QuerySelector(".lp-label--nav")?.TextContent));
         });
     }
 

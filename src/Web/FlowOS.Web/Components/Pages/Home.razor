@@ -127,7 +127,7 @@
     <section class="lp-barrier lp-zone-raised" aria-labelledby="lp-barrier-title">
         <div class="lp-section-inner lp-barrier-inner">
             <div class="lp-scroll">
-                <p class="lp-eyebrow">@Localizer["Home.BarrierEyebrow"]</p>
+                <p class="lp-label lp-label--section">@Localizer["Home.BarrierEyebrow"]</p>
                 <h2 id="lp-barrier-title">@Localizer["Home.BarrierTitle"]</h2>
                 <p class="lp-barrier-p">@Localizer["Home.BarrierBody1"]</p>
                 <p class="lp-barrier-p">@Localizer["Home.BarrierBody2"]</p>
@@ -149,17 +149,17 @@
             </ol>
             <div class="lp-instruments lp-scroll">
                 <div class="lp-instrument">
-                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument1Label"]</p>
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument1Label"]</p>
                     <h3>@Localizer["Home.BarrierInstrument1Title"]</h3>
                     <p>@Localizer["Home.BarrierInstrument1Body"]</p>
                 </div>
                 <div class="lp-instrument">
-                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument2Label"]</p>
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument2Label"]</p>
                     <h3>@Localizer["Home.BarrierInstrument2Title"]</h3>
                     <p>@Localizer["Home.BarrierInstrument2Body"]</p>
                 </div>
                 <div class="lp-instrument">
-                    <p class="lp-instrument-label">@Localizer["Home.BarrierInstrument3Label"]</p>
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument3Label"]</p>
                     <h3>@Localizer["Home.BarrierInstrument3Title"]</h3>
                     <p>@Localizer["Home.BarrierInstrument3Body"]</p>
                 </div>
@@ -176,7 +176,7 @@
     <section class="lp-scope" aria-labelledby="lp-scope-title">
         <div class="lp-section-inner">
             <div class="lp-scope-head lp-scroll">
-                <p class="lp-eyebrow">@Localizer["Home.ScopeEyebrow"]</p>
+                <p class="lp-label lp-label--section">@Localizer["Home.ScopeEyebrow"]</p>
                 <h2 id="lp-scope-title">@Localizer["Home.ScopeTitle"]</h2>
                 <p class="lp-section-lede">@Localizer["Home.ScopeBody"]</p>
             </div>
@@ -221,7 +221,7 @@
     <section class="lp-faq lp-zone-raised" aria-labelledby="lp-faq-title">
         <div class="lp-section-inner">
             <div class="lp-faq-head lp-scroll">
-                <p class="lp-eyebrow">@Localizer["Home.FaqEyebrow"]</p>
+                <p class="lp-label lp-label--section">@Localizer["Home.FaqEyebrow"]</p>
                 <h2 id="lp-faq-title">@Localizer["Home.FaqTitle"]</h2>
             </div>
             <div class="lp-faq-list lp-scroll">
@@ -281,14 +281,14 @@
            members are places you can go. They return as real links when their pages exist. *@
         <div class="lp-footer-links">
             <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupProduct"]">
-                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupProduct"]</p>
+                <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupProduct"]</p>
                 <a class="lp-link" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
                 <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
                 <a class="lp-link" href="/pricing">@Localizer["Home.Pricing"]</a>
                 <a class="lp-link" href="#lp-faq-title">@Localizer["Home.Faq"]</a>
             </nav>
             <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupCommunity"]">
-                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupCommunity"]</p>
+                <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupCommunity"]</p>
                 <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
                 <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
             </nav>
@@ -299,7 +299,7 @@
                (component-canon §12), and consent is why it exists. CSP-safe — consent.js binds
                [data-cc-open] via a delegated listener, no inline handler. *@
             <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupLegal"]">
-                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupLegal"]</p>
+                <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupLegal"]</p>
                 <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
                 <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
                 <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
@@ -311,7 +311,7 @@
                what a visitor scans for when they want a human, and items 6-7 of a seven-item legal
                list is where that need went to die. *@
             <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupContact"]">
-                <p class="lp-footer-group-title">@Localizer["Home.FooterGroupContact"]</p>
+                <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupContact"]</p>
                 <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
                 <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
                 @* #5617 — FlowOS's own accounts, in the Contacts cluster because they are another way to

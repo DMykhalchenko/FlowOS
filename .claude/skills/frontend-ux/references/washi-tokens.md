@@ -135,10 +135,30 @@ Default follows `prefers-color-scheme`. User override persists. Text in dark is 
 | H2 (card title) | 15px | 500 | 0 | sans |
 | Body | 14px | 400 | -0.01em | sans |
 | Body-sm (meta) | 12–13px | 400 | 0 | sans |
-| Label (eyebrow) | 11px | 600 | 0.10em uppercase | serif |
+| Label — section | 13px | 500 | 0.08em uppercase | num |
+| Label — card / nav | 12px | 500 | 0.10em uppercase | num |
 | Mono-num (inline) | 13px | 500 | 0.02em | num |
 
 Rules: Mincho serif for names/titles/wordmark. Gothic sans for all UI/body. Gothic Antique for all numbers. Never scale font-size with viewport except H1 clamp.
+
+**Labels are `--num`, not serif — owner ruling, #5858, and this line is the thing that was corrected.**
+It read *"Label (eyebrow) = 11px / 600 / 0.10em uppercase / SERIF"* while every live consumer used
+`--num`. When each shipped component diverges from canon in the SAME direction, the canon is the
+likely stale party, and here it was. Three reasons, hardest first: `--serif` has no Cyrillic of its
+own, so before #5855 a serif label fell through to whatever serif the visitor's OS had; even after it,
+a serif at 11–13px in dark theme with a ~1px stem either disappears or smears, and uppercase-with-
+tracking is the worst case for a serif because the extra spacing pulls apart details already weak;
+and *role* — serif is the brand voice, the grotesque is utility, and a label is metadata. Move labels
+to serif and the role split disappears.
+
+Two sizes, not one, and the reason is the ratio to the heading each introduces: the section label sits
+at 0.38 against a 34px `h2`, the card label at 0.71 against a 17px `h3`. Putting the card label on
+13px would make it 0.87 — a label competing with the thing it labels. The wider tracking on the
+smaller pair is optical, not decorative: uppercase Cyrillic needs more air than Latin at that size,
+because Ж, Щ and Ю are denser than Latin capitals and collide sooner.
+
+**`--num` is a misnomer for this use** — it is the *utility register*, not "the font for numbers".
+`--meta` would describe it. That rename touches other call sites and is its own decision (#5858).
 
 **Two of these families render Cyrillic from a different font than their name suggests**, via a `unicode-range` split in `radzen-theme.css` — the family name in the token is still the one to write, but the glyphs a Ukrainian user sees come from elsewhere, and a by-eye "is the right font loaded?" check will mislead you. `--sans` Cyrillic is served by **Onest** (#5003: Google's Zen Kaku Gothic New does not vary Є/є, Ґ/ґ, Ї/ї by weight). `--serif` Cyrillic is served by **Spectral** (#5855: Zen Old Mincho's own Cyrillic lowercase carries ~45% empty side-bearing upstream, so it is never shipped — and the previous Georgia fall-through left headings on an OS-dependent serif). Latin is unaffected in both cases.
 

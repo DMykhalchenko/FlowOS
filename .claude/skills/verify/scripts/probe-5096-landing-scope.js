@@ -44,7 +44,7 @@ const THEMES = ['light', 'dark'];
           interactiveInScope: scope ? scope.querySelectorAll('a, button, input, [tabindex], [role=tab]').length : -1,
           // footer
           footerGroups: q('.lp-footer-links .lp-footer-group').length,
-          footerGroupTitles: [...q('.lp-footer-group-title')].map(e => e.textContent.trim()),
+          footerGroupTitles: [...q('.lp-label--nav')].map(e => e.textContent.trim()),
           footerLinks: q('.lp-footer-group a[href]').length,
           footerDeadHrefs: [...q('.lp-footer-group a[href]')].filter(a => {
             const h = a.getAttribute('href'); return !h || h === '#';

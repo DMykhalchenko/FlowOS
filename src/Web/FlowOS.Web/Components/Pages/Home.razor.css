@@ -22,6 +22,55 @@ p { margin: 0; }
 .lp-zone-raised { background: var(--paper-1); }
 .lp-zone-deep   { background: var(--paper-deep); }
 
+/* ── Uppercase labels (#5858) ──
+   One base class and three modifiers, replacing .lp-eyebrow / .lp-instrument-label /
+   .lp-footer-group-title, which had drifted into three different answers to the same question.
+
+   OWNER RULING (#5858): labels stay on --num and do NOT move to serif, and washi-tokens.md's
+   "Label (eyebrow) = 11px/600/0.10em/SERIF" was the stale party, not the code. Three reasons, hardest
+   first: --serif has no Cyrillic of its own, so before #5855 a serif label fell to whatever the OS
+   supplied; even after it, a serif at 11-13px in dark theme with a ~1px stem either disappears or
+   smears, and uppercase-with-tracking is the worst case for a serif because the extra spacing pulls
+   apart details that are already weak; and role — serif is the brand voice, the grotesque is utility,
+   and a label is metadata. Move labels to serif and the role split disappears.
+
+   THE BASE CLASS EARNS ITS PLACE FOR A REASON BEYOND TIDINESS. The global
+   `p, span, h1..h4 { letter-spacing: -0.01em }` means any FUTURE uppercase label that forgets its own
+   tracking gets NEGATIVE tracking on capitals — precisely backwards. A base class closes that for
+   good instead of relying on each author remembering.
+
+   WEIGHT IS 500, EXPLICITLY, AND THAT IS A REAL CHANGE. Antique declares 400/500/700 only, so the
+   eyebrow's `600` was already resolving UP to the 700 face: it and .lp-instrument-label's `700`
+   rendered IDENTICALLY, and the distinction between them existed only in the stylesheet. 500 is the
+   weight that makes the section label genuinely lighter than a card label — the intent the two
+   numbers were reaching for and never achieved.
+
+   TWO SIZES, NOT ONE. Collapsing them is wrong on the numbers: a label against the heading it
+   introduces sits at 0.38 for the section label (13px over a 34px h2) and 0.71 for the card label
+   (12px over a 17px h3). Raising the card label to 13px would put it at 0.87 — a label competing
+   with the thing it labels. 12px rather than the old 11px because 11 was a symptom of the triptych
+   h3 being only 15px; the healthy pair is 12/17.
+
+   12px is a literal because the type scale has no step between --text-xs (11px) and --text-sm (13px).
+   Whether it should get one is left open rather than answered by inventing a token name here. */
+.lp-label {
+    font-family: var(--num);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+.lp-label--section { font-size: var(--text-sm); margin-bottom: 16px; }
+/* 0.10em, not the base 0.08em: uppercase Cyrillic at 11-12px optically needs more air than Latin —
+   Ж, Щ and Ю are denser than Latin capitals and collide sooner. */
+.lp-label--card,
+.lp-label--nav { font-size: 12px; letter-spacing: 0.10em; }
+.lp-label--card { margin-bottom: 6px; }
+/* The footer group heading names a destination rather than introducing a section, so it stays muted
+   rather than taking the take-coloured label treatment — this is the one place the three labels
+   deliberately differ in more than size. Its spacing comes from .lp-footer-group's own gap. */
+.lp-label--nav { color: var(--sumi-3); }
+
 /* ── Hero — centered ── */
 .lp-hero {
     position: relative;
@@ -33,15 +82,6 @@ p { margin: 0; }
     flex-direction: column;
     align-items: center;
     text-align: center;
-}
-.lp-eyebrow {
-    font-family: var(--num);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--take-ink);
-    margin-bottom: 16px;
 }
 .lp-hero h1 {
     font-size: clamp(34px, 6vw, 56px);
@@ -133,24 +173,19 @@ p { margin: 0; }
     grid-template-columns: 1fr;
     gap: 22px;
 }
-.lp-instrument-label {
-    font-family: var(--num);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--take-ink);
-    margin-bottom: 6px;
-}
-.lp-instrument h3 { font-size: var(--text-md); font-weight: 600; margin-bottom: 4px; }
-.lp-instrument p:not(.lp-instrument-label) { font-size: var(--text-sm); color: var(--sumi-2); line-height: 1.5; }
+/* #5858 — 17px, not 15px. The card label above it is 12px, and the owner's ratio for a label
+   against the heading it introduces is ~0.73; 12/15 is 0.80, where the label starts competing
+   with the thing it labels, while 12/17 is 0.71. Raising the heading is what makes 12px right,
+   which is why the two moved together rather than the label being tuned alone. */
+.lp-instrument h3 { font-size: var(--text-lg); font-weight: 600; margin-bottom: 4px; }
+.lp-instrument p:not(.lp-label) { font-size: var(--text-sm); color: var(--sumi-2); line-height: 1.5; }
 
 /* ── Scope field — replaces the imitation feed panel (#5096) ── */
 /* ONE measure for the whole section: head and field are both 40rem, replacing the 40rem-head /
    30rem-panel split that left the old panel a 44%-of-container island. */
 .lp-scope { padding: 40px 0 48px; }
 .lp-scope-head { max-width: 40rem; margin: 0 auto 28px; text-align: center; }
-.lp-scope-head .lp-eyebrow { margin: 0 auto 10px; }
+.lp-scope-head .lp-label--section { margin: 0 auto 10px; }
 .lp-scope-head .lp-section-lede { margin-left: auto; margin-right: auto; }
 .lp-scope-field {
     display: flex;
@@ -186,7 +221,7 @@ p { margin: 0; }
 /* ── FAQ (#3976) ── */
 .lp-faq { padding: 40px 0 48px; }
 .lp-faq-head { max-width: 36rem; margin: 0 auto 24px; text-align: center; }
-.lp-faq-head .lp-eyebrow { margin: 0 auto 10px; }
+.lp-faq-head .lp-label--section { margin: 0 auto 10px; }
 .lp-faq-list { max-width: 44rem; margin: 0 auto; border-top: 1px solid var(--line-1); }
 .lp-faq-item { border-bottom: 1px solid var(--line-1); }
 .lp-faq-item summary {
@@ -352,7 +387,7 @@ p { margin: 0; }
     margin-bottom: 10px;
 }
 .lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
-/* FlowOS#4238: flagged against the higher-specificity `.lp-instrument p:not(.lp-instrument-label)`
+/* FlowOS#4238: flagged against the higher-specificity `.lp-instrument p:not(.lp-label)`
    (L131) — both set `color`/`line-height`, but `.lp-step` (the Steps <ol>) and `.lp-instrument` (the
    Barrier section's instrument cards) are separate, never-nested DOM subtrees, so no <p> can ever
    match both selectors. No cascade risk. */
@@ -389,13 +424,6 @@ p { margin: 0; }
    are the one place on this page a thumb has to hit a 15px line of text. Reset on desktop, where a
    44px row would only pad the columns out. */
 .lp-footer-group .lp-link { align-self: flex-start; min-height: 44px; display: flex; align-items: center; }
-.lp-footer-group-title {
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-    font-weight: 600;
-}
 /* #5021 — LiqPay's own brand mark, its own line above the copyright row (docs/ui/pages/home/spec.md).
    The source asset is a full-color mark, not a theme-swappable one, so it renders identically in both
    themes — LiqPay's brand book recommends (not requires) a monochrome variant for dark backgrounds;
