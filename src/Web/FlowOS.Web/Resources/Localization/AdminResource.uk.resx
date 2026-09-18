@@ -1856,10 +1856,10 @@
     <value>Позначити відвідуваність</value>
   </data>
   <data name="Attendance.Present" xml:space="preserve">
-    <value>Присутній</value>
+    <value>Присутність</value>
   </data>
   <data name="Attendance.NoShow" xml:space="preserve">
-    <value>Не з'явився</value>
+    <value>Неявка</value>
   </data>
   <data name="Attendance.StatusNotFound" xml:space="preserve">
     <value>Не знайдено</value>

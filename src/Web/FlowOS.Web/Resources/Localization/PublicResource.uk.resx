@@ -562,10 +562,10 @@
     <value>FlowOS — середовище, побудоване на довірі</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
-    <value>FlowOS — для тих, хто шукає знання, хто їх передає, і хто створює для цього простір. Записи, оплати й жива репутація — а знання, стосунки й Довіра лишаються з тобою.</value>
+    <value>FlowOS — для тих, хто шукає знання, хто їх передає і хто створює для цього простір. Записи, оплати й жива репутація — а знання, стосунки й Довіра лишаються з вами.</value>
   </data>
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
-    <value>FlowOS — середовище, побудоване на довірі. Твої знання. Твої люди. Твоя Довіра.</value>
+    <value>FlowOS — середовище, побудоване на довірі. Ваші знання. Ваші люди. Ваша Довіра.</value>
   </data>
   <data name="PublicHeader.SkipToContent" xml:space="preserve">
     <value>Перейти до вмісту</value>
@@ -586,49 +586,49 @@
     <value>Почати</value>
   </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
-    <value>Твоя цікавість.</value>
+    <value>Ваша цікавість.</value>
   </data>
   <data name="Home.HeroTitleLine2" xml:space="preserve">
-    <value>Твої знання.</value>
+    <value>Ваші знання.</value>
   </data>
   <data name="Home.HeroTitleLine3" xml:space="preserve">
-    <value>Твій простір.</value>
+    <value>Ваш простір.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Онлайн-запис, розклад занять, абонементи й клієнтська база — для студій, для викладачів без студії, і для тих, хто шукає, у кого вчитися.</value>
+    <value>Онлайн-запис, розклад занять, абонементи й клієнтська база — для студій, для викладачів без студії і для тих, хто шукає, у кого вчитися.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Практика — твоя особиста, безкоштовна назавжди, без студії. Вже маєш акаунт? Обери «Увійти».</value>
+    <value>Ваша практика — особиста й безкоштовна назавжди, без студії. Уже маєте акаунт? Оберіть «Увійти».</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Почни за один день</value>
+    <value>Почніть за один день</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
-    <value>Створи свою практику</value>
+    <value>Створіть свою практику</value>
   </data>
   <data name="Home.Step1Body" xml:space="preserve">
-    <value>Налаштуй простір, послуги й розклад; з першої хвилини вони твої.</value>
+    <value>Налаштуйте простір, послуги й розклад; з першої хвилини вони ваші.</value>
   </data>
   <data name="Home.Step2Title" xml:space="preserve">
-    <value>Запроси своїх людей</value>
+    <value>Запросіть своїх людей</value>
   </data>
   <data name="Home.Step2Body" xml:space="preserve">
-    <value>Учні, яких ти вже навчаєш, записуються та оплачують під твоїм ім’ям і лишаються на зв’язку.</value>
+    <value>Учні, яких ви вже навчаєте, записуються й оплачують під вашим ім’ям і лишаються на зв’язку.</value>
   </data>
   <data name="Home.Step3Title" xml:space="preserve">
-    <value>Веди заняття</value>
+    <value>Ведіть заняття</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
-    <value>Нагадування, оплати й облік відвідуваності далі йдуть без тебе, доки Довіра зростає.</value>
+    <value>Нагадування, оплати й облік відвідуваності далі працюють самі, доки Довіра зростає.</value>
   </data>
   <data name="Home.FinalTitle" xml:space="preserve">
-    <value>Твої знання. Твої люди. Твоя Довіра.</value>
+    <value>Ваші знання. Ваші люди. Ваша Довіра.</value>
   </data>
   <data name="Home.FinalSub" xml:space="preserve">
-    <value>Почни безкоштовно сьогодні. Усе, що ти напрацюєш, лишається з тобою.</value>
+    <value>Почніть безкоштовно сьогодні. Усе, що ви напрацюєте, лишається з вами.</value>
   </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Створено насамперед для практиків</value>
@@ -649,25 +649,25 @@
     <value>Світ звик міряти знання дипломами й рейтингами, хоча диплом не гарантує вміння, а рейтинг можна купити. Через це справжній учитель часто лишається невидимим — просто тому, що не має чим «довести».</value>
   </data>
   <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>Насправді все вирішується в один момент: до нього ти — незнайомець зі словами, після нього — Учитель. Цей перехід не робить ні документ, ні алгоритм — його робить довіра.</value>
+    <value>Насправді все вирішується в один момент: до нього ви — незнайомець зі словами, після нього — Учитель. Цей перехід не робить ні документ, ні алгоритм — його робить довіра.</value>
   </data>
   <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS побудований навколо цього моменту: він не роздає бейджі й не рахує зірочки, а робить видимим те, що ти справді зробив — проведені заняття, людей, які повернулися, стосунки, які тривають.</value>
+    <value>FlowOS побудований навколо цього моменту: він не роздає бейджі й не рахує зірочки, а робить видимим те, що ви справді зробили, — проведені заняття, людей, які повернулися, стосунки, які тривають.</value>
   </data>
   <data name="Home.BarrierStep1Label" xml:space="preserve">
-    <value>Тягнешся до знання</value>
+    <value>Тягнетеся до знання</value>
   </data>
   <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>Шукаєш того, хто справді вміє і кому можна повірити.</value>
+    <value>Шукаєте того, хто справді вміє і кому можна повірити.</value>
   </data>
   <data name="Home.BarrierStep2Label" xml:space="preserve">
-    <value>Перетинаєш бар'єр недовіри</value>
+    <value>Перетинаєте бар’єр недовіри</value>
   </data>
   <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>Бачиш не обіцянки, а зроблене: заняття, учнів, історію.</value>
+    <value>Бачите не обіцянки, а зроблене: заняття, учнів, історію.</value>
   </data>
   <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Знаходиш свого Учителя</value>
+    <value>Знаходите свого Учителя</value>
   </data>
   <data name="Home.BarrierStep3Sub" xml:space="preserve">
     <value>Учителем людину робить не диплом, а той, хто їй довірився.</value>
@@ -676,7 +676,7 @@
     <value>Видимість</value>
   </data>
   <data name="Home.BarrierInstrument1Title" xml:space="preserve">
-    <value>Тебе видно за ділами</value>
+    <value>Вас видно за ділами</value>
   </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
     <value>Репутація складається з проведених занять і людей, які повернулися, а не з паперів.</value>
@@ -694,10 +694,10 @@
     <value>Обіг</value>
   </data>
   <data name="Home.BarrierInstrument3Title" xml:space="preserve">
-    <value>Довіра йде за тобою</value>
+    <value>Довіра йде за вами</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Зміниш студію, місто чи навіть справу, і Довіра перейде разом із тобою, бо записана на тебе, а не на студію.</value>
+    <value>Змініть студію, місто чи навіть справу — і Довіра перейде разом із вами, бо записана на вас, а не на студію.</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Перш ніж почати</value>
@@ -709,7 +709,7 @@
     <value>Чи потрібен сертифікат?</value>
   </data>
   <data name="Home.FaqA1" xml:space="preserve">
-    <value>Ні. Репутація тут будується на зробленому: проведених заняттях і учнях, які повернулися. Якщо твоя дисципліна вимагає ліцензії за законом, це лишається твоєю відповідальністю, але FlowOS власних бар'єрів не ставить.</value>
+    <value>Ні. Репутація тут будується на зробленому: проведених заняттях і учнях, які повернулися. Якщо ваша дисципліна вимагає ліцензії за законом, це лишається вашою відповідальністю, але FlowOS власних бар’єрів не ставить.</value>
   </data>
   <data name="Home.FaqQ2" xml:space="preserve">
     <value>Це лише для йоги й руху?</value>
@@ -721,34 +721,34 @@
     <value>Що станеться з моїми учнями, якщо я піду зі студії?</value>
   </data>
   <data name="Home.FaqA3" xml:space="preserve">
-    <value>Вони лишаться твоїми: профіль, історія занять і Довіра йдуть за тобою, а студія приймає твою практику, а не володіє нею.</value>
+    <value>Вони лишаться вашими: профіль, історія занять і Довіра йдуть за вами; студія лише приймає вашу практику, а не володіє нею.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Чи бере FlowOS відсоток?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>Ні. Нуль відсотків з твого доходу — завжди, а не лише на старті.</value>
+    <value>Ні. Нуль відсотків із вашого доходу — завжди, а не лише на старті.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Це безкоштовно?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платиш лише тоді, коли хочеш, щоб рутину робила система, — наприклад, приймати картки онлайн. Відсотка з доходу немає ніколи. Самостійний хостинг з'явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
+    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платите лише тоді, коли хочете, щоб рутину робила система, — наприклад, приймала оплату карткою онлайн. Відсотка з доходу немає ніколи. Самостійний хостинг з’явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>Що таке Довіра?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>Не рейтинг зірочок, а запис реальних дій: заняття, що відбулися, стосунки, що тривають. Її не можна купити, лише напрацювати, і вона належить тобі.</value>
+    <value>Не рейтинг зірочок, а запис реальних дій: заняття, що відбулися, стосунки, що тривають. Її не можна купити, лише напрацювати, і вона належить вам.</value>
   </data>
   <data name="Home.FaqQ7" xml:space="preserve">
     <value>Чи можу я забрати свої дані?</value>
   </data>
   <data name="Home.FaqA7" xml:space="preserve">
-    <value>Так. У налаштуваннях «Приватність» є запит на вивантаження: протягом 30 днів ми надішлемо історію занять, Довіру та дані про кожного твого учня — відколи він із тобою, як часто ходить і в скількох студіях ви перетиналися. Це вбудоване право, а не те, що треба випрошувати в підтримці.</value>
+    <value>Так. У налаштуваннях «Приватність» є запит на вивантаження: протягом 30 днів ми надішлемо історію занять, Довіру та дані про кожного вашого учня — відколи він із вами, як часто ходить і в скількох студіях ви перетиналися. Це вбудоване право, а не те, що треба випрошувати в підтримці.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
-    <value>Ціни</value>
+    <value>Тарифи</value>
   </data>
   <data name="Home.Faq" xml:space="preserve">
     <value>Питання</value>
@@ -763,16 +763,16 @@
     <value>Цікавість</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Заняття з дисциплін, які тобі цікаві</value>
+    <value>Заняття з дисциплін, які вам цікаві</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Викладачі й студії твого міста зібрані в одному розкладі</value>
+    <value>Викладачі й студії вашого міста зібрані в одному розкладі</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
     <value>Запис у два дотики: ціну й деталі видно ще до входу</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>Абонемент оформлюєш онлайн, а відвідування списуються самі</value>
+    <value>Абонемент оформлюєте онлайн, а відвідування списуються самі</value>
   </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Викладач</value>
@@ -784,10 +784,10 @@
     <value>Заняття, серія або майстерклас створюються за кілька кроків</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>Зал шукаєш і домовляєшся про оренду всередині платформи</value>
+    <value>Зал шукаєте й домовляєтеся про оренду всередині платформи</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Ведеш у своєму просторі чи в парку — запис працює так само</value>
+    <value>Ведете у своєму просторі чи в парку — запис працює так само</value>
   </data>
   <data name="Home.B3Role2Point4" xml:space="preserve">
     <value>Розклад із повторюваними заняттями; наявний розклад можна імпортувати</value>
@@ -799,7 +799,7 @@
     <value>Простір</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Заняття ведуть твої інструктори та запрошені викладачі</value>
+    <value>Заняття ведуть ваші інструктори та запрошені викладачі</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
     <value>Зал здається погодинно: умови, ціна й облік оренди — у системі</value>
@@ -1483,7 +1483,7 @@
     <value>Актуальне</value>
   </data>
   <data name="Feed.GroupDiscover" xml:space="preserve">
-    <value>Досліджуй</value>
+    <value>Досліджуйте</value>
   </data>
   <data name="Feed.GroupFavorites" xml:space="preserve">
     <value>Обране</value>
@@ -1822,7 +1822,7 @@
     <value>Зал і викладач — у наступному кроці</value>
   </data>
   <data name="Feed.CreateHintTeacher" xml:space="preserve">
-    <value>Ти — викладач цього заняття</value>
+    <value>Ви — викладач цього заняття</value>
   </data>
   <data name="Feed.EventTypeClass" xml:space="preserve">
     <value>Заняття</value>
@@ -2462,10 +2462,10 @@
     <value>Ростер для цього заняття недоступний.</value>
   </data>
   <data name="Detail.RosterPresent" xml:space="preserve">
-    <value>Присутній</value>
+    <value>Присутність</value>
   </data>
   <data name="Detail.RosterAbsent" xml:space="preserve">
-    <value>Не з'явився</value>
+    <value>Неявка</value>
   </data>
   <data name="Detail.RosterPending" xml:space="preserve">
     <value>Очікується</value>
@@ -2744,10 +2744,10 @@
     <value>Ви були на цьому занятті?</value>
   </data>
   <data name="TrustReflection.PresenceYes" xml:space="preserve">
-    <value>Так, був</value>
+    <value>Так</value>
   </data>
   <data name="TrustReflection.PresenceNo" xml:space="preserve">
-    <value>Ні, не був</value>
+    <value>Ні, мене не було</value>
   </data>
   <data name="TrustReflection.PresenceHint" xml:space="preserve">
     <value>Показується лише поки присутність не підтверджена. Якщо хост уже відмітив вас — одразу до питання про довіру.</value>
@@ -3284,7 +3284,7 @@
     <value>Викладачі</value>
   </data>
   <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Шукаєш вчителя?</value>
+    <value>Шукаєте вчителя?</value>
   </data>
   <data name="Home.BrowsePractitioners" xml:space="preserve">
     <value>Переглянути практиків</value>
@@ -3884,7 +3884,7 @@
     <value>Йога. Скрипка. Мова. Гончарство. Крав-мага. Усе, що передається особисто.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
-    <value>FlowOS не питає, що саме ти викладаєш: якщо твоє знання передається живою зустріччю, воно тут на місці. Одна стрічка: твої заняття, твої люди, твій розклад.</value>
+    <value>FlowOS не питає, що саме ви викладаєте: якщо ваше знання передається через живу зустріч, воно тут на місці. Одна стрічка: ваші заняття, ваші люди, ваш розклад.</value>
   </data>
   <data name="Home.ScopeDisciplines" xml:space="preserve">
     <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Пілатес|Плавання|Скелелазіння|Бокс|Айкідо|Стрільба з лука|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Верхова їзда|Садівництво</value>
@@ -3899,7 +3899,7 @@
     <value>Спільнота</value>
   </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
-    <value>Правове</value>
+    <value>Правова інформація</value>
   </data>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Контакти</value>
@@ -3953,7 +3953,7 @@
     <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
   </data>
   <data name="Workspace.PageTitle" xml:space="preserve">
-    <value>Воркспейс — FlowOS</value>
+    <value>Робочий простір — FlowOS</value>
   </data>
   <data name="Workspace.ExtraDisciplines" xml:space="preserve">
     <value>Дисципліни</value>
@@ -3992,13 +3992,13 @@
     <value>Лише цей пристрій · додано {0}</value>
   </data>
   <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>Знаходиш, у кого вчитися, і не губиш це в переписці.</value>
+    <value>Знаходите, у кого вчитися, і не губите це в переписці.</value>
   </data>
   <data name="Home.B3Role1Point5" xml:space="preserve">
-    <value>Заняття заповнене — стаєш у чергу й дізнаєшся першим, коли звільниться місце</value>
+    <value>Заняття заповнене — стаєте в чергу й дізнаєтеся першими, коли звільниться місце</value>
   </data>
   <data name="Home.B3Role1Point6" xml:space="preserve">
-    <value>Сповіщення про зміни та скасування приходять у Telegram, на пошту чи в застосунок і мовчать у твої години тиші</value>
+    <value>Сповіщення про зміни та скасування приходять у Telegram, на пошту чи в застосунок і мовчать у ваші години тиші</value>
   </data>
   <data name="Home.B3Role1Point7" xml:space="preserve">
     <value>Вхід через Telegram, Google або Facebook</value>
@@ -4007,31 +4007,31 @@
     <value>Довіра після заняття лишається приватною: ніяких зірочок і відгуків</value>
   </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>Ведеш заняття, знаходиш зал і будуєш своє ім'я.</value>
+    <value>Ведете заняття, знаходите зал і будуєте своє ім’я.</value>
   </data>
   <data name="Home.B3Role2Point5" xml:space="preserve">
-    <value>Двосторонній Google Calendar і один календарний лінк для учнів</value>
+    <value>Двосторонній Google Calendar і одне посилання на календар для учнів</value>
   </data>
   <data name="Home.B3Role2Point6" xml:space="preserve">
     <value>Telegram-група сама розсилає анонси, зміни, скасування та вільні місця</value>
   </data>
   <data name="Home.B3Role2Point7" xml:space="preserve">
-    <value>Своя сторінка, блог і власна база учнів, яка йде з тобою</value>
+    <value>Своя сторінка, блог і власна база учнів, яка йде з вами</value>
   </data>
   <data name="Home.B3Role2Point8" xml:space="preserve">
-    <value>Гроші отримуєш на місці: готівкою або терміналом ПриватБанку, без комісії платформи</value>
+    <value>Гроші отримуєте на місці: готівкою або терміналом ПриватБанку, без комісії платформи</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>Заповнюєш розклад і не платиш за це чесністю.</value>
+    <value>Заповнюєте розклад і не платите за це чесністю.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Абонементи, з яких відвідування списуються при закритті заняття</value>
+    <value>Абонементи, з яких відвідування списуються після закриття заняття</value>
   </data>
   <data name="Home.B3Role3Point5" xml:space="preserve">
-    <value>Клієнтська база з запрошеннями, нотатками й відповідями з Facebook та Instagram</value>
+    <value>Клієнтська база із запрошеннями, нотатками й відповідями з Facebook та Instagram</value>
   </data>
   <data name="Home.B3Role3Point6" xml:space="preserve">
-    <value>Офлайн-оплати безкоштовні, онлайн-картки — на платному тарифі</value>
+    <value>Оплата на місці безкоштовна, оплата карткою онлайн — на платному тарифі</value>
   </data>
   <data name="Home.B3Role3Point7" xml:space="preserve">
     <value>Сторінка студії з блогом, яку видно в пошуку</value>

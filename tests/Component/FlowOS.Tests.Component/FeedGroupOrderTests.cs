@@ -60,7 +60,7 @@ public sealed class FeedGroupOrderTests
     [Fact]
     public void Student_Ring_IsExactlyThreeCells_ActualCentred()
     {
-        // ring == dock (#2903): Обране and Досліджуй one swipe each side of Актуальне.
+        // ring == dock (#2903): Обране and Досліджуйте one swipe each side of Актуальне.
         var ids = FeedGroupPolicy.Resolve(Student).Select(g => g.Id).ToArray();
         Assert.Equal(
             [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId],
@@ -210,7 +210,7 @@ public sealed class FeedGroupOrderTests
                 // Cells ranked BEFORE it keep their exact pre-#3731 positions; cells ranked AFTER it do
                 // NOT. The fan-out alternates sides by rank INDEX, so inserting one cell mid-list shifts
                 // every later index by one and swaps the side it lands on: «Сторінки»/«Досягнення»/
-                // «Досліджуй»/«pro-upgrade» move from the left arm to the right, «Сповіщення»/«Практики»/
+                // «Досліджуйте»/«pro-upgrade» move from the left arm to the right, «Сповіщення»/«Практики»/
                 // «Обране» the other way. Only an append at the very END of the rank list (#3183's
                 // «pro-upgrade») leaves every other cell's position untouched.
                 //

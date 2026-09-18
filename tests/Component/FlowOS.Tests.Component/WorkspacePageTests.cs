@@ -25,7 +25,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        // StudentRankOrder: Актуальне · Обране · Досліджуй (3) + Дисципліни (1) = 4.
+        // StudentRankOrder: Актуальне · Обране · Досліджуйте (3) + Дисципліни (1) = 4.
         var hrefs = TileHrefs(cut);
         Assert.Equal(4, hrefs.Count);
         Assert.Contains("/me/feed", hrefs);

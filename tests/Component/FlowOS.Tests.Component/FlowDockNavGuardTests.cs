@@ -4,9 +4,9 @@ namespace FlowOS.Tests.Component;
 
 /// <summary>
 /// Tier-2 canon guard (TRC-SHELL-001, TRC-UI-CONTROLS-001): FlowDock must render exactly
-/// three nav keys — Воркспейс (workspace), Календар (calendar), Профіль (profile). Adding or
+/// three nav keys — Робочий простір (workspace), Календар (calendar), Профіль (profile). Adding or
 /// removing a key changes the shell contract and requires a deliberate design decision.
-/// Воркспейс replaced Стрічка as the home key in #5335 (docs/ui/pages/workspace/spec.md).
+/// Робочий простір replaced Стрічка as the home key in #5335 (docs/ui/pages/workspace/spec.md).
 /// </summary>
 public sealed class FlowDockNavGuardTests : FlowOSTestContext
 {

@@ -15,7 +15,7 @@ public sealed class MainLayoutLocalizationTests : FlowOSTestContext
 
     [Theory]
     [InlineData("en", "Workspace", "Calendar")]
-    [InlineData("uk", "Воркспейс", "Календар")]
+    [InlineData("uk", "Робочий простір", "Календар")]
     public void NavLabels_RenderInResolvedCulture(string culture, string workspace, string calendar)
     {
         var original = CultureInfo.CurrentUICulture;

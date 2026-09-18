@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Воркспейс·Календар·Профіль).
-   Воркспейс replaces Стрічка as the home key (#5335, docs/ui/pages/workspace/spec.md) — «Актуальне»
+@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Робочий простір·Календар·Профіль).
+   Робочий простір replaces Стрічка as the home key (#5335, docs/ui/pages/workspace/spec.md) — «Актуальне»
    is now an ordinary in-grid tile, reachable from the Workspace launcher rather than the dock itself.
    In a settings/editor surface (ShellDockState.ContextActive) the keys are replaced by the
    contextual actions Закрити · Довідка · Зберегти — the save key is the lit key
@@ -76,7 +76,7 @@
         else
         {
             <div class="dk-wrap">
-                @* #5335 — Воркспейс replaces Стрічка as the home key (docs/ui/pages/workspace/spec.md).
+                @* #5335 — Робочий простір replaces Стрічка as the home key (docs/ui/pages/workspace/spec.md).
                    «Актуальне» is now an ordinary tile inside the launcher grid, not a dock destination,
                    so this key is a plain nav link with no return-to-anchor special case. *@
                 <a href="/me/workspace"
