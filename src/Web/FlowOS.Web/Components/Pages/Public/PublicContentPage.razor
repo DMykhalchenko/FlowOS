@@ -231,7 +231,8 @@ else if (Page is not null)
 
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is not null)
-            await _shareModule.DisposeAsync();
+        if (_shareModule is null) return;
+        try { await _shareModule.DisposeAsync(); }
+        catch (JSDisconnectedException) { /* circuit already gone — nothing to clean up client-side */ }
     }
 }

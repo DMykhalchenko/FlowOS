@@ -306,8 +306,11 @@
     public async ValueTask DisposeAsync()
     {
         if (_module is null) return;
-        try { await _module.InvokeVoidAsync("unobserve", _inlineRef); }
+        try
+        {
+            await _module.InvokeVoidAsync("unobserve", _inlineRef);
+            await _module.DisposeAsync();
+        }
         catch (JSDisconnectedException) { /* circuit already gone — nothing to clean up client-side */ }
-        await _module.DisposeAsync();
     }
 }
