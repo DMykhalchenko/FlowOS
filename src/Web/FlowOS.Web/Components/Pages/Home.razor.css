@@ -236,6 +236,24 @@ p { margin: 0; }
     justify-content: space-between;
     gap: 12px;
 }
+/* #5857 — the row is natively focusable and keyboard-operable, and had neither a hover nor a focus
+   rule: a keyboard or screen-magnifier user moved through seven questions with nothing showing which
+   one Enter would open. component-canon §3 requires the full state set on every interactive element.
+   The two states are not equal in kind — hover is polish, the focus ring is the accessibility fix —
+   so hover stays inside `@media (hover: hover)` (a touch device must not inherit a sticky hover
+   background) while the ring is unconditional.
+   `outline-offset` is NEGATIVE here, unlike the landing's `.lp-btn` ring which sits 2px outside. A
+   FAQ row is full-bleed between two hairlines with no gap to draw into; an outward ring would trace
+   over the neighbouring row's border and read as though two rows were focused. */
+@media (hover: hover) {
+    .lp-faq-item summary:hover { background: var(--key-press); }
+}
+.lp-faq-item summary:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+.lp-faq-item summary:active { background: var(--key-press); }
 .lp-faq-item summary::-webkit-details-marker { display: none; }
 .lp-faq-item summary::after {
     content: '+';
