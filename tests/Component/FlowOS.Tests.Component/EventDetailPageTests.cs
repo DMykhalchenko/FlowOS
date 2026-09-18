@@ -18,7 +18,7 @@ namespace FlowOS.Tests.Component;
 // primary lives on the contextual nav-dock (ShellDockState), not an in-page button row.
 // #2524 — the dock's labels are LOCALIZED now, so under the invariant/EN test culture they render in
 // English. They used to be hardcoded Ukrainian literals — eleven «Закрити» across the detail family, plus
-// «Записатися» · «Скасувати» · «Провести заняття» · «Долучитись» · «Підтвердити» · «Назад» on EventDetail's
+// «Записатися» · «Скасувати» · «Провести заняття» · «Стати в чергу» · «Підтвердити» · «Назад» on EventDetail's
 // own dock — and each one's comment justified itself by pointing at the previous one. It stayed invisible
 // while every key beside it happened to be Ukrainian too, and became plainly visible the moment a localized
 // «Follow»/«Invite» landed next to it (#2519/#2543): one dock, two languages.
@@ -414,7 +414,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // The other end of the same rule: a studio with no online route has nothing to charge with, so
-    // «Оплатити зараз» — an answer nothing could honour — is not offered. «Оплатити після» still is,
+    // «Оплатити зараз» — an answer nothing could honour — is not offered. «Оплатити пізніше» still is,
     // because it is not an empty choice: it is what actually happens, and it keeps the CONFIRM step.
     //
     // That second half is the point. `PaymentTimingPolicy.Off` is the DEFAULT, so collapsing this case to
@@ -988,7 +988,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("a[href^='mailto:']"));
         Assert.Empty(cut.FindAll(".ev-signup-row:last-child .ev-reach"));
 
-        // «без облікованки» explains why that person receives no in-app notification — which is exactly
+        // «без акаунта» explains why that person receives no in-app notification — which is exactly
         // why someone has to phone them.
         Assert.Contains("no account", cut.Markup);
     }

@@ -116,7 +116,7 @@ public sealed class SignUpListClient : ISignUpListClient
     }
 
     // One resolution for both sections, so a queued person reads exactly as a confirmed one: same name
-    // shape, same HasPlatformAccount rule that drives «без облікованки», same erasure exclusion. An erased
+    // shape, same HasPlatformAccount rule that drives «без акаунта», same erasure exclusion. An erased
     // or missing client is skipped in both — a person who cannot be named and cannot be phoned is not a row.
     private static async Task<SignUpEntry?> ResolveEntryAsync(
         ICrmAdminClient crm, TenantId tenantId, Guid clientId, CancellationToken cancellationToken)

@@ -73,8 +73,8 @@ public sealed class SlotDetailTests : FlowOSTestContext
     }
 
     // ── #5025 — the per-session public-iCal-feed toggle (TRC-ICAL-FEED-001) ────────────────────────────
-    // The key's LABEL names the act, so it flips with state: an included slot offers «Прибрати з фіду»
-    // (EN "Hide from feed"), an excluded one «Додати у фід». Component tests resolve EN copy.
+    // The key's LABEL names the act, so it flips with state: an included slot offers «Прибрати зі стрічки»
+    // (EN "Hide from feed"), an excluded one «Додати в стрічку». Component tests resolve EN copy.
 
     private FakeScheduleAdminClient UseRecordingClient()
     {

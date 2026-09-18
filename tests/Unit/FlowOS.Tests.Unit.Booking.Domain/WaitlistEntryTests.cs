@@ -240,7 +240,7 @@ public sealed class WaitlistEntryTests
     // ── #3067 — the queue for a class that has begun ─────────────────────
     //
     // This is the likelier half of the defect, not the afterthought: a class that already happened is very
-    // often FULL, and EventDetail routes a full class to «Долучитись» instead of the book key. So the
+    // often FULL, and EventDetail routes a full class to «Стати в чергу» instead of the book key. So the
     // past-class path landed here by default. Queueing for a class that has begun is nonsense one step
     // removed — the queue exists to fill a seat someone vacates, and nobody vacates a seat in a class
     // that is over.

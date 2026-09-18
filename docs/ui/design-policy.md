@@ -206,6 +206,83 @@ Message resource guidance:
 
 ---
 
+## Ukrainian Copy Style (uk-UA)
+
+Ukrainian is the primary locale, and English is the neutral source file. Every rule below was measured against the
+3,309 strings in `Resources/Localization/*.uk.resx` (#5892, 2026-09-18). A rule that has a normative source
+(Український правопис 2019, this repo's fonts) is **settled**. A rule that is a choice between two correct forms is
+marked **proposed** until the owner ratifies it in review, and **open** where no choice has been made yet.
+
+### Address form — open
+
+The product addresses a person with lowercase **«ви / ваш»** mid-sentence (about 170 strings), and capitalised only at the
+start of a sentence. The landing page (`PublicResource:Home.*`, 46 strings) says **«ти»**, as do two Feed strings
+(`Feed.GroupDiscover`, `Feed.CreateHintTeacher`) that sit inside the «ви» product and are simply inconsistent. Whether the landing keeps
+its own voice or joins the product's is the owner's call, and is not decided here. Until it is decided, do not
+convert either side, and **never mix the two within one screen or one message**.
+
+### Terms — proposed
+
+One concept, one word. The counts are occurrences across all uk strings.
+
+| Concept | Use | Do not use | Why |
+|---|---|---|---|
+| A booking (noun / verb) | **запис**, **записатися** | бронь; «бронювання» in client-facing copy | «запис» 117 vs «бронювання» 36. It is the word the booking surface already leads with |
+| A stored record *of* something | **історія**, **картка**, «записано в …» | «запис» | keeps «запис» free to mean a booking — «вона зберігається в записі про бронювання» collides the two |
+| The platform identity | **акаунт** | обліковий запис, облікованка | 55 vs 35 vs 2. It is in СУМ, it is shorter, and it avoids a second meaning of «запис» |
+| The feed | **Стрічка** | фід | canon name (page-canon §0) |
+| A UI control a person presses | **кнопка** | ключ | «ключ» is the canon's internal word for a dock key. In copy it reads as a credential key (API keys are also «ключ») |
+| The trust record | **Довіра** (capitalised) | — | a named product concept (settings category «Довіра»). The everyday feeling stays lowercase: «побудоване на довірі» |
+| A membership | **абонемент** | — | platform billing is **підписка** — never cross them (billing and studio payments are separate) |
+| Cancel | **скасувати** | відмінити | Russianism |
+| Email as a field label | **Email** (kept) | — | 47 uses. «Ел. пошта» is correct too, but switching is churn without a reader benefit |
+
+Person and role words follow the facet, not a single term: the studio says **клієнт**, the teacher says **учень**, a
+class's roster says **учасник**. A role name is **інструктор** (a studio's role assignment) or **практик** (the portable
+identity). Choose by whose screen it is. Do not alternate two of them within one screen.
+
+### Grammar — settled
+
+- **No hard-coded plural around a number.** «{0} днів» is wrong for 1 and for 2–4. Use a number-agnostic form — «Днів: {0}»,
+  «Занять: {0}» — or pluralise in code (the English rule above already forbids hard-coded plural logic).
+- **A placeholder is always nominative.** `{Name}` and `{ClassName}` are filled with a name as stored, so «від {Name}»
+  renders «від Олена Петренко» and «на {ClassName}» renders «на Ранкова йога». Never put a placeholder where Ukrainian
+  wants an oblique case. Hang the case on a frame word («на заняття «{ClassName}»»), or give the value its own slot
+  («Платник: {Name}»). About 15 money and booking templates in resx, plus their Telegram copies, break this today.
+- **«сплатити» + an amount, «оплатити» + a service:** «Сплатити {0}», «Оплатити заняття».
+- **No gendered past tense addressed to an unknown person.** «Вийшов з черги» and «Отримав місце» exclude half the readers.
+  Use an impersonal form: «Місце отримано», «У черзі з {0}».
+- **Russianisms and calques** that have appeared here: існуючий → наявний; при збереженні → під час збереження; вікно
+  (скасування) зачинене → скасувати вже не можна; вірний (= правильний) → правильний; співпадати → збігатися.
+- **Every sentence has its object.** «Не вдалося.» is not a message: say what failed.
+
+### Euphony (милозвучність) — settled
+
+Правопис 2019 §23–§25:
+
+- **у / в:** between vowels, and after a vowel before a consonant → **в** («Ви в списку»). Between consonants, and at the
+  start of a sentence before a consonant → **у**. Before в, ф, льв, св, тв, хв → **у** («у Viber», «у вкладці»).
+- **і / й:** after a vowel, whether a consonant or a vowel follows → **й** («перевірте й спробуйте», «списано й абонемент»).
+  Between consonants, before й/я/ю/є/ї, and after a pause → **і** («брат і сестра», «Оля і Яна»). Keep «і» for a
+  deliberate pause or contrast («хто і коли»).
+- **з / із / зі:** **із** between consonants («вийшли із черги»); **зі** before a cluster that starts with з/с/ш/щ
+  («зі стрічки», «зі студії»); **з** elsewhere.
+
+### Typography — settled
+
+- Apostrophe: **’ (U+2019)**. It is the only apostrophe that every bundled font carries. The ʼ letter (U+02BC) is in
+  none of `wwwroot/fonts/*.woff2` and falls back to a system glyph, and the ASCII ' is a typewriter mark.
+- Ellipsis: **…** (one character), never «...». Placeholders that show a URL pattern keep their literal text.
+- Quotes: **«…»**, with „…“ for a quote inside a quote. Never ASCII "…".
+- Dash: **—** with spaces in a sentence, **–** without spaces in a range («10–12»).
+
+### Where this is enforced
+
+Nowhere mechanical yet: this section is the reference for review. The legal pages (`/privacy`, `/terms`, `/offer`,
+`/refund-policy`) are the owner's legal wording. Review proposes changes to them and never edits them.
+
+---
+
 ## Radzen Usage Boundaries
 
 **Radzen IS used for:**

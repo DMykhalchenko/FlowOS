@@ -292,7 +292,7 @@
         @if (_step == Step.Booking)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.BookingStepAria"]">
-                @* #5569 — «Бронь не вимагає оплати — присутність робить акт» is TRUE under every flow
+                @* #5569 — «Оплата не потрібна — достатньо прийти» is TRUE under every flow
                    except one, and under that one it is the opposite of true: a Required policy is
                    prepay, which is why the step below offers «зараз» alone there. Seen on a live run
                    with the policy flipped — the sentence sat directly above a single pay-now option.
@@ -519,7 +519,7 @@
                                 <span class="ev-roster-badge ev-roster-badge--@RosterBadgeClass(row.Fulfilment)">@RosterBadgeLabel(row.Fulfilment)</span>
                                 @* #3932 — outlined, after the fulfilment badge, never instead of it: every row
                                    in this list answers «did they come» first. This one adds «without a
-                                   booking», a fact about the RECORD (same law as #3126's «Без облікованки»). *@
+                                   booking», a fact about the RECORD (same law as #3126's «Без акаунта»). *@
                                 @if (row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn)
                                 {
                                     <span class="ev-roster-badge ev-roster-badge--walkin">@Localizer["Detail.RosterWalkIn"]</span>
