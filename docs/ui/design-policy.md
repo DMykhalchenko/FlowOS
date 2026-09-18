@@ -213,13 +213,11 @@ Ukrainian is the primary locale, and English is the neutral source file. Every r
 (Український правопис 2019, this repo's fonts) is **settled**. A rule that is a choice between two correct forms is
 marked **proposed** until the owner ratifies it in review, and **open** where no choice has been made yet.
 
-### Address form — open
+### Address form — ratified: «ви»
 
-The product addresses a person with lowercase **«ви / ваш»** mid-sentence (about 170 strings), and capitalised only at the
-start of a sentence. The landing page (`PublicResource:Home.*`, 46 strings) says **«ти»**, as do two Feed strings
-(`Feed.GroupDiscover`, `Feed.CreateHintTeacher`) that sit inside the «ви» product and are simply inconsistent. Whether the landing keeps
-its own voice or joins the product's is the owner's call, and is not decided here. Until it is decided, do not
-convert either side, and **never mix the two within one screen or one message**.
+Every surface addresses a person as **«ви / ваш»**, lowercase mid-sentence and capitalised only at the start of a
+sentence. The landing too (owner, 2026-09-19, #5892). It used «ти» (46 `Home.*` strings, plus `Feed.GroupDiscover` and
+`Feed.CreateHintTeacher`), and those convert. **Never mix the two within one screen or one message.**
 
 ### Terms — proposed
 
@@ -231,6 +229,8 @@ One concept, one word. The counts are occurrences across all uk strings.
 | A stored record *of* something | **історія**, **картка**, «записано в …» | «запис» | keeps «запис» free to mean a booking — «вона зберігається в записі про бронювання» collides the two |
 | The platform identity | **акаунт** | обліковий запис, облікованка | 55 vs 35 vs 2. It is in СУМ, it is shorter, and it avoids a second meaning of «запис» |
 | The feed | **Стрічка** | фід | canon name (page-canon §0) |
+| The workspace (dock home key) | **Робочий простір** | Воркспейс | ratified by the owner, 2026-09-19: the anglicism was an unfinished part, not a choice |
+| What a person does to trust after a class | **змінити довіру** | поділитися довірою, зафіксувати довіру | ratified by the owner, 2026-09-19: trust moves, it is not handed over |
 | A UI control a person presses | **кнопка** | ключ | «ключ» is the canon's internal word for a dock key. In copy it reads as a credential key (API keys are also «ключ») |
 | The trust record | **Довіра** (capitalised) | — | a named product concept (settings category «Довіра»). The everyday feeling stays lowercase: «побудоване на довірі» |
 | A membership | **абонемент** | — | platform billing is **підписка** — never cross them (billing and studio payments are separate) |
@@ -251,7 +251,8 @@ identity). Choose by whose screen it is. Do not alternate two of them within one
   («Платник: {Name}»). About 15 money and booking templates in resx, plus their Telegram copies, break this today.
 - **«сплатити» + an amount, «оплатити» + a service:** «Сплатити {0}», «Оплатити заняття».
 - **No gendered past tense addressed to an unknown person.** «Вийшов з черги» and «Отримав місце» exclude half the readers.
-  Use an impersonal form: «Місце отримано», «У черзі з {0}».
+  Use an impersonal form: «Місце отримано», «У черзі з {0}». A status or action about attendance is a noun: **«Присутність / Неявка»**,
+  never «Присутній / Не з'явився» (owner, 2026-09-19).
 - **Russianisms and calques** that have appeared here: існуючий → наявний; при збереженні → під час збереження; вікно
   (скасування) зачинене → скасувати вже не можна; вірний (= правильний) → правильний; співпадати → збігатися.
 - **Every sentence has its object.** «Не вдалося.» is not a message: say what failed.
