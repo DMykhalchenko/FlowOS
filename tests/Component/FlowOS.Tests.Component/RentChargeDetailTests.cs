@@ -11,7 +11,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #4642 — RentChargeDetail: «Отримано» settles on one tap (RentCharge.Settle takes no argument, DEC-096
-// makes the caller's own tenant scope the enforcement); «Списати» gates on a required reason, the same
+// makes the caller's own tenant scope the enforcement); «Не стягувати» gates on a required reason, the same
 // law PaymentDetail's method radiogroup follows for its own required input.
 public sealed class RentChargeDetailTests : FlowOSTestContext
 {

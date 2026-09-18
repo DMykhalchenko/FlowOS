@@ -65,7 +65,7 @@
     <value>Розблокувати Pro</value>
   </data>
   <data name="Plans.Lead" xml:space="preserve">
-    <value>Pro відкриває розширені можливості для вашої студії.</value>
+    <value>Pro відкриває розширені можливості для вашої студії чи практики.</value>
   </data>
   <data name="Plans.FeaturesAria" xml:space="preserve">
     <value>Можливості Pro</value>
@@ -74,7 +74,7 @@
     <value>Онлайн-оплати</value>
   </data>
   <data name="Plans.FeatureOnlinePaymentsDetail" xml:space="preserve">
-    <value>Підключіть LiqPay або Monobank і приймайте картки онлайн.</value>
+    <value>Підключіть LiqPay або Monobank і приймайте оплату карткою онлайн.</value>
   </data>
   <data name="Plans.FeatureAchievementsName" xml:space="preserve">
     <value>Досягнення</value>
@@ -86,7 +86,7 @@
     <value>Повне порівняння можливостей — незабаром.</value>
   </data>
   <data name="Plans.AlreadySubscribed" xml:space="preserve">
-    <value>У вас вже є підписка. Перевірте її стан у Налаштування → Підписка.</value>
+    <value>У вас уже є підписка. Перевірте її стан у розділі «Налаштування → Підписка».</value>
   </data>
   <data name="Plans.PurchaseAria" xml:space="preserve">
     <value>Оформити підписку Pro</value>
@@ -113,7 +113,7 @@
     <value>Оформити підписку</value>
   </data>
   <data name="Plans.RecurringDisclosure" xml:space="preserve">
-    <value>Картку буде збережено. Поновлюється автоматично. Скасування підписки припиняє наступні списання.</value>
+    <value>Картку буде збережено. Підписка поновлюється автоматично. Скасування підписки припиняє наступні списання.</value>
   </data>
   <data name="Plans.Acceptance.Prefix" xml:space="preserve">
     <value>Оформлюючи підписку, ви приймаєте:</value>
@@ -1139,7 +1139,7 @@
     <value>Безліміт</value>
   </data>
   <data name="CreateMembershipPlan.Visits" xml:space="preserve">
-    <value>Занять</value>
+    <value>Кількість занять</value>
   </data>
   <data name="CreateMembershipPlan.ValidityDays" xml:space="preserve">
     <value>Строк, днів</value>
@@ -1283,7 +1283,7 @@
     <value>Створено</value>
   </data>
   <data name="PaymentList.ColCompleted" xml:space="preserve">
-    <value>Завершено</value>
+    <value>Оплачено</value>
   </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>Нова оплата</value>
@@ -1301,7 +1301,7 @@
     <value>Немає підключеного онлайн-провайдера</value>
   </data>
   <data name="Checkout.NoRailBody" xml:space="preserve">
-    <value>Підключіть онлайн-еквайер, перш ніж створювати посилання на оплату — інакше клієнту нічим буде платити.</value>
+    <value>Підключіть онлайн-провайдера, перш ніж створювати посилання на оплату, — інакше клієнтові нічим буде платити.</value>
   </data>
   <data name="Checkout.NoRailAction" xml:space="preserve">
     <value>Перейти до налаштувань оплат</value>
@@ -1328,7 +1328,7 @@
     <value>Результат оплати</value>
   </data>
   <data name="Checkout.Generated" xml:space="preserve">
-    <value>Оплату сформовано. Ідентифікатор платежу: {0}</value>
+    <value>Посилання на оплату створено. Ідентифікатор платежу: {0}</value>
   </data>
   <data name="Checkout.RedirectHint" xml:space="preserve">
     <value>Відкриє LiqPay у новій вкладці — картка, Apple Pay і Google Pay на підтримуваних пристроях.</value>
@@ -1337,7 +1337,7 @@
     <value>Відкриє сторінку оплати monobank у новій вкладці.</value>
   </data>
   <data name="Checkout.Pay" xml:space="preserve">
-    <value>Сплатити</value>
+    <value>Оплатити</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Дані</value>
@@ -1349,7 +1349,7 @@
     <value>Формування...</value>
   </data>
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
-    <value>Сформувати</value>
+    <value>Створити посилання</value>
   </data>
   <data name="MembershipList.Title" xml:space="preserve">
     <value>Абонементи</value>
@@ -1436,7 +1436,7 @@
     <value>Абонемент {0} призупинено.</value>
   </data>
   <data name="MembershipList.InspectorAria" xml:space="preserve">
-    <value>Деталі абонементу</value>
+    <value>Деталі абонемента</value>
   </data>
   <data name="CreateMembership.PageTitle" xml:space="preserve">
     <value>Новий абонемент</value>
@@ -1496,10 +1496,10 @@
     <value>Безліміт</value>
   </data>
   <data name="CreateMembership.ValidFrom" xml:space="preserve">
-    <value>Дійсний з</value>
+    <value>Діє з</value>
   </data>
   <data name="CreateMembership.ValidUntil" xml:space="preserve">
-    <value>Чинний до</value>
+    <value>Діє до</value>
   </data>
   <data name="CreateMembership.StudioTime" xml:space="preserve">
     <value>Час студії (UTC)</value>
@@ -1526,7 +1526,7 @@
     <value>Будь ласка, спочатку оберіть клієнта.</value>
   </data>
   <data name="CreateMembership.InvalidVisitCount" xml:space="preserve">
-    <value>Кількість відвідувань має бути позитивним числом.</value>
+    <value>Кількість відвідувань має бути додатним числом.</value>
   </data>
   <data name="CreateMembership.InvalidDates" xml:space="preserve">
     <value>Введіть коректні дати: дата закінчення має бути після дати початку.</value>
@@ -3107,7 +3107,7 @@
     <value>Отримано</value>
   </data>
   <data name="RentCharge.Waive" xml:space="preserve">
-    <value>Списати</value>
+    <value>Не стягувати</value>
   </data>
   <data name="RentCharge.CancelWaive" xml:space="preserve">
     <value>Скасувати</value>
@@ -3131,22 +3131,22 @@
     <value>Оренда</value>
   </data>
   <data name="RentCharges.Title" xml:space="preserve">
-    <value>Розрахунки</value>
+    <value>Оренда</value>
   </data>
   <data name="RentCharges.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
   <data name="RentCharges.EmptyTitle" xml:space="preserve">
-    <value>Нічого не винні</value>
+    <value>Боргів з оренди немає</value>
   </data>
   <data name="RentCharges.EmptyHint" xml:space="preserve">
-    <value>Тут з'являться нарахування оренди від студій, де ви викладаєте.</value>
+    <value>Тут з’являться нарахування оренди від залів, де ви викладаєте.</value>
   </data>
   <data name="RentCharges.LandlordFallback" xml:space="preserve">
     <value>Студія</value>
   </data>
   <data name="RentCharges.StatusDue" xml:space="preserve">
-    <value>Очікує</value>
+    <value>До сплати</value>
   </data>
   <data name="RentCharges.StatusSettled" xml:space="preserve">
     <value>Оплачено</value>
@@ -3158,7 +3158,7 @@
     <value>Скасовано</value>
   </data>
   <data name="Payments.Record" xml:space="preserve">
-    <value>Записати</value>
+    <value>Зафіксувати платіж</value>
   </data>
   <data name="Payments.RecordHint" xml:space="preserve">
     <value>Зафіксувати платіж, який уже отримано</value>
@@ -3206,7 +3206,7 @@
     <value>Сума (грн)</value>
   </data>
   <data name="Payments.RecordShort" xml:space="preserve">
-    <value>Записати</value>
+    <value>Зафіксувати</value>
   </data>
   <data name="Payments.RefundTitle" xml:space="preserve">
     <value>Повернення</value>
@@ -3227,13 +3227,13 @@
     <value>{0} з {1}</value>
   </data>
   <data name="Payments.PartialRemainderNotSupported" xml:space="preserve">
-    <value>Решту цього ордера поки не можна записати звідси.</value>
+    <value>Решту за цим замовленням поки не можна зафіксувати звідси.</value>
   </data>
   <data name="Payments.CreditAccruedVsSettled" xml:space="preserve">
     <value>Нараховано {0} / отримано {1}</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
-    <value>Студія отримала більше, ніж належало за цим замовленням. Можливі наступні кроки: повернути різницю клієнту, зарахувати як передоплату за наступне замовлення, або лишити й зафіксувати причину. Жоден з них поки не має кнопки тут.</value>
+    <value>Студія отримала більше, ніж належало за цим замовленням. Можливі такі кроки: повернути різницю клієнтові, зарахувати її як передоплату за наступне замовлення або залишити й записати причину. Для жодного з них тут поки немає кнопки.</value>
   </data>
   <data name="Payments.MethodCash" xml:space="preserve">
     <value>Готівка</value>
@@ -4019,7 +4019,7 @@
     <value>видалений суб'єкт</value>
   </data>
   <data name="SubscriptionLedger.StatusTrialing" xml:space="preserve">
-    <value>Пробний</value>
+    <value>Пробна</value>
   </data>
   <data name="SubscriptionLedger.StatusActive" xml:space="preserve">
     <value>Активна</value>
@@ -4049,7 +4049,7 @@
     <value>Публічна оферта, ред. {0}</value>
   </data>
   <data name="SubscriptionLedger.TermsKindRefundPolicy" xml:space="preserve">
-    <value>Політика повернень, ред. {0}</value>
+    <value>Політика повернення, ред. {0}</value>
   </data>
   <data name="SubscriptionLedger.TermsMeta" xml:space="preserve">
     <value>Прийнято {0} · замовлення {1}</value>
@@ -4112,10 +4112,10 @@
     <value>Вкажіть причину — вона залишиться в записі.</value>
   </data>
   <data name="SubscriptionLedger.ErrPeriodsInvalid" xml:space="preserve">
-    <value>Кількість періодів — щонайменше 1, або порожньо для безстрокової.</value>
+    <value>Кількість періодів — щонайменше 1; або залиште поле порожнім, щоб знижка діяла безстроково.</value>
   </data>
   <data name="SubscriptionLedger.ErrCancelled" xml:space="preserve">
-    <value>Підписку скасовано — знижку на неї вже не надати.</value>
+    <value>Підписку скасовано — надати на неї знижку вже не можна.</value>
   </data>
   <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
     <value>У цього суб'єкта немає підписки.</value>
@@ -4166,13 +4166,13 @@
     <value>Рік</value>
   </data>
   <data name="SubscriptionLedger.ReferenceLabel" xml:space="preserve">
-    <value>Референс</value>
+    <value>Призначення платежу</value>
   </data>
   <data name="SubscriptionLedger.ErrSubjectIdInvalid" xml:space="preserve">
     <value>Вкажіть коректний ідентифікатор суб'єкта.</value>
   </data>
   <data name="SubscriptionLedger.ErrReferenceRequired" xml:space="preserve">
-    <value>Вкажіть референс — він визначає, який рахунок це погашає.</value>
+    <value>Вкажіть призначення платежу — за ним видно, який рахунок цей платіж погашає.</value>
   </data>
   <data name="SubscriptionLedger.ErrInvoiceAlreadyOpen" xml:space="preserve">
     <value>У цього суб'єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
@@ -4181,19 +4181,19 @@
     <value>Наразі не опубліковано жодної пропозиції підписки — рахунок виставити ще не можна.</value>
   </data>
   <data name="SubscriptionLedger.ErrTermsChanged" xml:space="preserve">
-    <value>Опублікована пропозиція змінилася, поки форма була відкрита — відкрийте її знову і спробуйте ще раз.</value>
+    <value>Опублікована пропозиція змінилася, поки форма була відкрита, — відкрийте її знову й спробуйте ще раз.</value>
   </data>
   <data name="SubscriptionLedger.ErrInvoiceNotFound" xml:space="preserve">
     <value>Цього рахунку вже не існує.</value>
   </data>
   <data name="SubscriptionLedger.ErrInvoiceAlreadyConfirmed" xml:space="preserve">
-    <value>Цей рахунок вже підтверджено — можливо, щойно кимось іншим.</value>
+    <value>Цей рахунок уже підтверджено — можливо, щойно хтось інший.</value>
   </data>
   <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
     <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб'єкту потрібно оформити підписку заново.</value>
   </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
-    <value>Не вдалося визначити вашу особу — увійдіть повторно і спробуйте підтвердити ще раз.</value>
+    <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
   </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Завантажуємо ваших клієнтів…</value>
@@ -4268,7 +4268,7 @@
     <value>напишіть коротко</value>
   </data>
   <data name="HostLease.EndNote" xml:space="preserve">
-    <value>Завершення зупиняє лише наступні створення. Заняття, вже створені за цим дозволом, залишаються за практиком.</value>
+    <value>Після завершення нові заняття за цією орендою створювати не можна. Уже створені заняття залишаються за практиком.</value>
   </data>
   <data name="HostLease.Withdraw" xml:space="preserve">
     <value>Відкликати</value>
@@ -4352,7 +4352,7 @@
     <value>Зал</value>
   </data>
   <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
-    <value>вся студія</value>
+    <value>уся студія</value>
   </data>
   <data name="ProposeHostLease.From" xml:space="preserve">
     <value>З</value>
@@ -4364,7 +4364,7 @@
     <value>Ціна, грн</value>
   </data>
   <data name="ProposeHostLease.RateHint" xml:space="preserve">
-    <value>0 — приймаєте безкоштовно.</value>
+    <value>0 — зал надається безкоштовно.</value>
   </data>
   <data name="ProposeHostLease.Loading" xml:space="preserve">
     <value>завантаження…</value>
