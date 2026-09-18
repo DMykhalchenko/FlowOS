@@ -75,11 +75,15 @@ internal static class PlatformTelegramReplies
         + "впустити — це вирішує людина, а не бот. Напишіть нам, ми обʼєднаємо їх і збережемо все ваше.";
 
     // #5876 / flowos-ops#1984 — the SplitAcrossAccounts hazard, one identifier over: this Telegram
-    // account, not a phone number. Same refusal, same tail ("a human decides, write to us") — only the
-    // opening clause differs, because SplitAcrossAccounts's wording names a number this update never had.
+    // account, not a phone number. Same refusal, same tail ("a human decides, write to us and we merge
+    // and keep everything") — only the opening clause differs, since SplitAcrossAccounts's wording names
+    // a number this update never had. Mirrors SplitAcrossAccounts's structure, not just its meaning: it
+    // names BOTH accounts up front ("з яким із двох"), so nothing later needs a plural pronoun with
+    // nothing plural stated to point back to.
     internal const string TelegramAccountAlreadyBound =
-        "Цей Telegram-акаунт вже підтверджує інший обліковий запис FlowOS, тож ми не можемо прив'язати "
-        + "його сюди — це вирішує людина, а не бот. Напишіть нам, ми обʼєднаємо їх.";
+        "Цей Telegram-акаунт уже використовується для підтвердження іншого облікового запису FlowOS, "
+        + "тож ми не можемо самі вирішити, з яким із двох йому лишитися — це вирішує людина, а не бот. "
+        + "Напишіть нам, і ми обʼєднаємо облікові записи та збережемо все ваше.";
 
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
