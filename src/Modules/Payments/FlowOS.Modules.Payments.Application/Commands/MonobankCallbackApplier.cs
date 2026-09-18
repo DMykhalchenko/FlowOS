@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+// #5887 — the ONE place "verify → apply status" is written, shared by the live
+// ProcessMonobankCallbackHandler and ReconcileMonobankInvoicesHandler's replay sweep, so the two
+// paths cannot independently drift the way #5060/#5886 already warn about for other duplicated
+// status logic in this same file family. Neither caller re-verifies the signature here — that
+// happens once, at its own call site, against whichever credential and raw body that caller has.
+public static class MonobankCallbackApplier
+{
+    // #5053 — see ProcessMonobankCallbackHandler's own note: the status vocabulary lives in
+    // MonobankInvoiceStatus so the live callback and the reconcile/replay sweeps all read the same
+    // whitelist. A saveCardData invoice's tokenization ping can carry no payment status of its own —
+    // only run the transition when one is actually present.
+    public static void ApplyPaymentStatus(
+        Payment payment, string status, string? failureCode, string rawBody, bool hasPaymentStatus,
+        DateTimeOffset now, ILogger logger, string invoiceId)
+    {
+        if (!hasPaymentStatus)
+            return;
+
+        var outcome = MonobankInvoiceStatus.Apply(payment, status, failureCode, rawBody, now);
+
+        if (outcome is MonobankStatusOutcome.NonTerminal)
+            logger.LogInformation(
+                "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
+                invoiceId, status);
+        else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
+            logger.LogWarning(
+                "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
+                invoiceId, payment.Id);
+        else if (outcome is MonobankStatusOutcome.Unrecognised)
+            logger.LogWarning(
+                "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
+                invoiceId, status);
+    }
+
+    // maskedPan format "444403******1902" — brand from the BIN (shared CardBrand.FromBin), last4
+    // from the trailing digits. Expiry is never available from this webhook (see MaskedCardDisplay)
+    // — never guessed.
+    public static MaskedCardDisplay ParseMaskedPan(string? maskedPan)
+    {
+        if (string.IsNullOrWhiteSpace(maskedPan) || maskedPan.Length < 4)
+            return new MaskedCardDisplay(CardBrand.Unknown, "0000", null, null);
+
+        return new MaskedCardDisplay(CardBrand.FromBin(maskedPan[0]), maskedPan[^4..], null, null);
+    }
+
+    public static bool IsWalletCreation(string? walletStatus, string? walletCardToken) =>
+        walletStatus == "created" && !string.IsNullOrWhiteSpace(walletCardToken);
+}

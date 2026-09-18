@@ -16,6 +16,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
+    public DbSet<QueuedMonobankCallback> QueuedMonobankCallbacks => Set<QueuedMonobankCallback>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
     public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
@@ -273,6 +274,48 @@ public sealed class PaymentsDbContext : DbContext
             // members of ClientId, not top-level properties), which also means the model snapshot does
             // not know about them and will not drop them. Same pattern as
             // PaymentProviderConnection.Owner's uq_payment_provider_connections_owner_provider above.
+        });
+
+        // #5887 — a Monobank callback held until its payee's credential resolves again; see the
+        // aggregate's own doc comment.
+        builder.Entity<QueuedMonobankCallback>(b =>
+        {
+            b.ToTable("queued_monobank_callbacks", "payments");
+            b.HasKey(q => q.Id);
+            b.Property(q => q.Id)
+             .HasConversion(id => id.Value, raw => new QueuedMonobankCallbackId(raw))
+             .HasColumnName("id");
+            b.Property(q => q.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(q => q.MonobankInvoiceId)
+             .HasConversion(id => id.Value, raw => new MonobankInvoiceId(raw))
+             .HasColumnName("monobank_invoice_id");
+            b.Property(q => q.PaymentId)
+             .HasConversion(id => id.Value, raw => new PaymentId(raw))
+             .HasColumnName("payment_id");
+            b.Property(q => q.IsWalletCallback).HasColumnName("is_wallet_callback");
+            // Ciphertext, at-rest encrypted via ICredentialEncryptionService — no max length, same
+            // unconstrained shape as StoredPaymentMethod.ProviderToken and
+            // PaymentProviderConnection.CredentialRef above.
+            b.Property(q => q.RawBodyCipherText).HasColumnName("raw_body_ciphertext");
+            b.Property(q => q.XSignBase64).HasColumnName("x_sign_base64");
+            b.Property(q => q.ReceivedAt).HasColumnName("received_at");
+            // String, not ordinal — see QueuedCallbackStatus's own doc comment.
+            b.Property(q => q.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(q => q.ResolvedAt).HasColumnName("resolved_at");
+
+            // The queue's own uniqueness rule (see QueuedMonobankCallback.MarkReceived): at most one
+            // row per (tenant, invoice, kind), so a repeat unresolvable delivery upserts instead of
+            // accumulating — the bound that keeps an unauthenticated replay of the same invoiceId from
+            // growing storage without limit.
+            b.HasIndex(nameof(QueuedMonobankCallback.TenantId), nameof(QueuedMonobankCallback.MonobankInvoiceId), nameof(QueuedMonobankCallback.IsWalletCallback))
+             .IsUnique()
+             .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind");
+            // The replay sweep's own query: oldest-first, filtered to Pending, mirrors
+            // ix_payments_status_created_at's reasoning for the sibling stuck-payment sweep.
+            b.HasIndex(nameof(QueuedMonobankCallback.Status), nameof(QueuedMonobankCallback.ReceivedAt))
+             .HasDatabaseName("ix_queued_monobank_callbacks_status_received_at");
         });
 
         // #2949 — a singleton per tenant: TenantId IS the key (no surrogate id), one policy row per studio.

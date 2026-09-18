@@ -543,6 +543,65 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.ToTable("payment_provider_connections", "payments");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.QueuedMonobankCallback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsWalletCallback")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_wallet_callback");
+
+                    b.Property<string>("MonobankInvoiceId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("monobank_invoice_id");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("RawBodyCipherText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("raw_body_ciphertext");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("XSignBase64")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("x_sign_base64");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "ReceivedAt")
+                        .HasDatabaseName("ix_queued_monobank_callbacks_status_received_at");
+
+                    b.HasIndex("TenantId", "MonobankInvoiceId", "IsWalletCallback")
+                        .IsUnique()
+                        .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind");
+
+                    b.ToTable("queued_monobank_callbacks", "payments");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod", b =>
                 {
                     b.Property<Guid>("Id")

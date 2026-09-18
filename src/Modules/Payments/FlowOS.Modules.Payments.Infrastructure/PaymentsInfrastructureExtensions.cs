@@ -181,6 +181,10 @@ public static class PaymentsInfrastructureExtensions
 
         services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
         services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();
+
+        // #5887 — the credential-resolve queue ProcessMonobankCallbackHandler writes to and
+        // ReconcileMonobankInvoicesHandler's replay sweep reads from.
+        services.AddScoped<IQueuedMonobankCallbackRepository, QueuedMonobankCallbackRepository>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
         services.AddScoped<EraseStoredPaymentTokensHandler>();

@@ -204,11 +204,18 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // same row is not itself racing anyone.
     public bool NextSaveLosesTheConcurrencyRace { get; set; }
 
+    // #5887 review — the one-shot flag above can't express "lost the race TWICE", which the replay
+    // sweep's bounded-to-one-retry branch needs a test to reach at all.
+    public bool AlwaysLoseTheConcurrencyRace { get; set; }
+
     public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct)
         => TrySaveConcurrentlyAsync([payment], ct);
 
     public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
     {
+        if (AlwaysLoseTheConcurrencyRace)
+            return Task.FromResult(false);
+
         if (NextSaveLosesTheConcurrencyRace)
         {
             NextSaveLosesTheConcurrencyRace = false;
@@ -353,6 +360,33 @@ file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 file sealed class FakeProviderTokenHasher : IProviderTokenHasher
 {
     public string Hash(string token) => "hash:" + token;
+}
+
+// #5887 — in-memory, per-handler, mirrors every other Fake*Repository in this file: enough to
+// exercise the queue-and-replay path without a real DbContext.
+file sealed class FakeQueuedMonobankCallbackRepository : IQueuedMonobankCallbackRepository
+{
+    private readonly List<QueuedMonobankCallback> _store = [];
+    public IReadOnlyList<QueuedMonobankCallback> All => _store;
+
+    public Task<QueuedMonobankCallback?> FindAsync(TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(q =>
+            q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback));
+
+    public Task<bool> TryAddAsync(QueuedMonobankCallback callback, CancellationToken ct)
+    {
+        if (_store.Any(q => q.TenantId == callback.TenantId && q.MonobankInvoiceId == callback.MonobankInvoiceId && q.IsWalletCallback == callback.IsWalletCallback))
+            return Task.FromResult(false);
+
+        _store.Add(callback);
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<QueuedMonobankCallback>> GetPendingAsync(int batchSize, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<QueuedMonobankCallback>>(
+            _store.Where(q => q.Status == QueuedCallbackStatus.Pending).OrderBy(q => q.ReceivedAt).Take(batchSize).ToList());
+
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
 file sealed class CapturingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
@@ -1430,7 +1464,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fake", "success", null, "{}", "sig"),
             CancellationToken.None);
 
@@ -1457,7 +1491,7 @@ public sealed class PaymentApplicationTests
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
                 new ProcessMonobankCallbackCommand("inv_bad", "success", null, "{}", "bad"),
                 CancellationToken.None));
 
@@ -1486,7 +1520,7 @@ public sealed class PaymentApplicationTests
         var credentials = new FakePaymentProviderCredentialResolver { Credential = "payee-merchant-token" };
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, credentials, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, credentials, sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_token", "success", null, "{}", "sig"),
             CancellationToken.None);
 
@@ -1499,13 +1533,17 @@ public sealed class PaymentApplicationTests
         Assert.Equal(order!.Payee, credentials.LastOwner);
     }
 
-    // #5050 review — a studio may legally disconnect its provider once nothing is blocking-pending, and
-    // monobank can still redeliver (or send the separate walletData webhook) afterwards. The credential
-    // then cannot be resolved, so the callback is UNVERIFIABLE. It must be dropped with a loud log and a
-    // 200, never thrown: a throw 500s an anonymous endpoint and loops the provider's retries forever
-    // against a condition no retry can fix (ADR-0009's IP-ban caveat).
+    // #5887 (was #5050 review) — a studio may legally disconnect its provider once nothing is
+    // blocking-pending, and monobank can still redeliver (or send the separate walletData webhook)
+    // afterwards. The credential then cannot be resolved, so the callback is UNVERIFIABLE. It must
+    // still answer 200, never throw — this endpoint is unauthenticated pre-signature, so a throw
+    // would let an unauthenticated caller who merely knows this invoiceId 500 it at will, unbounded
+    // by monobank's own 3-attempt policy (ADR-0009's IP-ban caveat: the risk is that vector, not
+    // monobank's own redelivery, which IS bounded to 3). But unlike the #5050-era behaviour, the
+    // callback is no longer simply dropped: it is QUEUED, so a later credential resolution (a
+    // reconnect, or the sweep replaying it) can still apply it instead of losing it for good.
     [Fact]
-    public async Task ProcessMonobankCallback_WhenThePayeesProviderIsDisconnected_IsDropped_NotThrown()
+    public async Task ProcessMonobankCallback_WhenThePayeesProviderIsDisconnected_IsQueuedForReplay_NotThrown()
     {
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
@@ -1521,16 +1559,270 @@ public sealed class PaymentApplicationTests
         };
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         var logger = new CapturingLogger<ProcessMonobankCallbackHandler>();
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
 
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, credentials, sig, saveStoredPaymentMethod, logger).HandleAsync(
-            new ProcessMonobankCallbackCommand("inv_gone", "success", null, "{}", "sig"),
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, credentials, sig, saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(), logger).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_gone", "success", null, "{\"invoiceId\":\"inv_gone\",\"status\":\"success\"}", "sig"),
             CancellationToken.None);
 
-        // Dropped, not applied: an unverifiable callback must not settle a payment either.
+        // Not applied yet: an unverifiable callback must not settle a payment either.
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_gone"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
         Assert.Null(sig.LastMerchantToken); // never reached the signature check
         Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+
+        // But not dropped either — queued for a later replay.
+        var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_gone"), isWalletCallback: false, CancellationToken.None);
+        Assert.NotNull(queued);
+        Assert.Equal(QueuedCallbackStatus.Pending, queued!.Status);
+        Assert.Equal(payment.Id, queued.PaymentId);
+    }
+
+    // #5887 review — a redelivery while a row is still Pending must be a pure no-op: not "latest
+    // wins". Two hazards this locks in: (1) this endpoint is unauthenticated pre-signature, so an
+    // attacker who merely knows the invoiceId could otherwise re-POST it forever, each hit resetting
+    // ReceivedAt and holding MaxAge's expiry open indefinitely; (2) monobank's delivery carries no
+    // ordering guarantee, so a stale redelivery could otherwise silently overwrite an
+    // already-queued, more valuable fact with an older or contradicting one.
+    [Fact]
+    public async Task ProcessMonobankCallback_RedeliveredWhileStillQueued_DoesNotResetReceivedAtOrOverwritePayload()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_redelivered" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-redelivered", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver
+        {
+            Refusal = new InvalidOperationException("payment.provider_not_connected"),
+        };
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
+        var handler = new ProcessMonobankCallbackHandler(
+            repo, orderRepo, credentials, new FakeMonobankSignatureService(), saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(),
+            NullLogger<ProcessMonobankCallbackHandler>.Instance);
+
+        await handler.HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_redelivered", "success", null, "{\"invoiceId\":\"inv_redelivered\",\"status\":\"success\"}", "sig"),
+            CancellationToken.None);
+
+        var firstCapture = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_redelivered"), isWalletCallback: false, CancellationToken.None);
+        Assert.NotNull(firstCapture);
+        var receivedAt = firstCapture!.ReceivedAt;
+        var storedBody = firstCapture.RawBodyCipherText;
+
+        // A "redelivery" carrying a DIFFERENT (stale/contradicting) status for the same invoice.
+        await handler.HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_redelivered", "failure", "declined", "{\"invoiceId\":\"inv_redelivered\",\"status\":\"failure\",\"errCode\":\"declined\"}", "sig"),
+            CancellationToken.None);
+
+        var afterRedelivery = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_redelivered"), isWalletCallback: false, CancellationToken.None);
+        Assert.Equal(receivedAt, afterRedelivery!.ReceivedAt); // the expiry clock never reset
+        Assert.Equal(storedBody, afterRedelivery.RawBodyCipherText); // the original fact was never clobbered
+        Assert.Equal(QueuedCallbackStatus.Pending, afterRedelivery.Status);
+    }
+
+    // #5887 — the other half of the story above: once the payee's credential resolves again, the
+    // replay sweep must recover BOTH halves the live callback would have applied — the payment
+    // status AND the wallet token — since the wallet token exists nowhere else (the status-query API
+    // ReconcileMonobankInvoicesHandler's sibling status sweep uses carries no wallet fields at all).
+    [Fact]
+    public async Task ReconcileMonobankInvoicesHandler_ReplaysQueuedCallback_AppliesStatusAndWalletToken_OnceCredentialResolvesAgain()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_replay" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-replay", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver
+        {
+            Refusal = new InvalidOperationException("payment.provider_not_connected"),
+        };
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
+        var sig = new FakeMonobankSignatureService();
+        var rawBody = "{\"invoiceId\":\"inv_replay\",\"status\":\"success\",\"walletData\":{\"cardToken\":\"card-token-1\",\"walletId\":\"w1\",\"status\":\"created\",\"maskedPan\":\"444403******1902\"}}";
+
+        // Capture: the payee's credential is unresolvable at delivery time.
+        await new ProcessMonobankCallbackHandler(
+                repo, orderRepo, credentials, sig, saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(),
+                NullLogger<ProcessMonobankCallbackHandler>.Instance)
+            .HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_replay", "success", null, rawBody, "sig",
+                    "card-token-1", "w1", "created", "444403******1902"),
+                CancellationToken.None);
+
+        var pending = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_replay"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, pending!.Status); // not applied yet
+        Assert.Empty(storedMethods.Store); // wallet token not saved yet either
+
+        // The payee reconnects.
+        credentials.Refusal = null;
+
+        var reconcile = new ReconcileMonobankInvoicesHandler(
+            repo, orderRepo, api, credentials, queuedCallbacks, new FakeCredentialEncryptionService(), sig,
+            saveStoredPaymentMethod, NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+
+        var replayed = await reconcile.HandleReplayAsync(
+            new ReplayQueuedMonobankCallbacksCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(1, replayed);
+
+        var settled = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_replay"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, settled!.Status);
+        Assert.Single(storedMethods.Store); // the wallet token survived the queue-and-replay round trip
+
+        var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_replay"), isWalletCallback: true, CancellationToken.None);
+        Assert.Equal(QueuedCallbackStatus.Replayed, queued!.Status);
+        Assert.NotNull(queued.ResolvedAt);
+    }
+
+    // #5887 review — a queued row must never be marked Replayed unless the payment write actually
+    // committed. Losing the concurrency race TWICE (the bounded retry's own limit) must leave the
+    // row Pending for the next sweep tick, not silently record a false "replayed successfully" over
+    // a write that never landed — unlike the live handler's equivalent branch, this callback IS the
+    // only place the fact is held, so there is no other backstop if it is marked used up here.
+    [Fact]
+    public async Task ReconcileMonobankInvoicesHandler_Replay_LeavesQueuedCallbackPending_WhenPaymentWriteLosesTheConcurrencyRaceTwice()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_race" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-race", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver
+        {
+            Refusal = new InvalidOperationException("payment.provider_not_connected"),
+        };
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
+
+        await new ProcessMonobankCallbackHandler(
+                repo, orderRepo, credentials, new FakeMonobankSignatureService(), saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(),
+                NullLogger<ProcessMonobankCallbackHandler>.Instance)
+            .HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_race", "success", null, "{\"invoiceId\":\"inv_race\",\"status\":\"success\"}", "sig"),
+                CancellationToken.None);
+
+        credentials.Refusal = null;
+        repo.AlwaysLoseTheConcurrencyRace = true; // every TrySaveConcurrentlyAsync call fails, including the retry.
+        var logger = new CapturingLogger<ReconcileMonobankInvoicesHandler>();
+
+        var reconcile = new ReconcileMonobankInvoicesHandler(
+            repo, orderRepo, api, credentials, queuedCallbacks, new FakeCredentialEncryptionService(), new FakeMonobankSignatureService(),
+            saveStoredPaymentMethod, logger);
+
+        var replayed = await reconcile.HandleReplayAsync(
+            new ReplayQueuedMonobankCallbacksCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(0, replayed);
+
+        // Not the payment's own Status here (per FakePaymentRepository's #5064 comment: this fake
+        // shares the same in-memory instance across a simulated failed save, so its Status reflects
+        // the last ApplyPaymentStatus call regardless of whether TrySaveConcurrentlyAsync "succeeded"
+        // — asserting on it would test the fake's fidelity gap, not this handler). What actually
+        // proves the fix: the queued row was NOT marked used up over a write that never committed.
+        var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_race"), isWalletCallback: false, CancellationToken.None);
+        Assert.Equal(QueuedCallbackStatus.Pending, queued!.Status); // left for the next sweep tick, not falsely marked Replayed
+        Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+    }
+
+    // #5887 — the queue defers verification, it never weakens it: a queued payload whose signature no
+    // longer checks out against the now-resolved credential (tampered in storage, or genuinely stale)
+    // must never be applied, on trust or otherwise.
+    [Fact]
+    public async Task ReconcileMonobankInvoicesHandler_Replay_DiscardsQueuedCallback_WhenSignatureNoLongerVerifies()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_tampered" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-tampered", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver
+        {
+            Refusal = new InvalidOperationException("payment.provider_not_connected"),
+        };
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
+
+        await new ProcessMonobankCallbackHandler(
+                repo, orderRepo, credentials, new FakeMonobankSignatureService(), saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(),
+                NullLogger<ProcessMonobankCallbackHandler>.Instance)
+            .HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_tampered", "success", null, "{\"invoiceId\":\"inv_tampered\",\"status\":\"success\"}", "sig"),
+                CancellationToken.None);
+
+        credentials.Refusal = null;
+        var replaySig = new FakeMonobankSignatureService { NextVerifyResult = false };
+        var logger = new CapturingLogger<ReconcileMonobankInvoicesHandler>();
+
+        var reconcile = new ReconcileMonobankInvoicesHandler(
+            repo, orderRepo, api, credentials, queuedCallbacks, new FakeCredentialEncryptionService(), replaySig,
+            saveStoredPaymentMethod, logger);
+
+        var replayed = await reconcile.HandleReplayAsync(
+            new ReplayQueuedMonobankCallbacksCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(0, replayed);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_tampered"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status); // never applied
+
+        var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_tampered"), isWalletCallback: false, CancellationToken.None);
+        Assert.Equal(QueuedCallbackStatus.VerificationFailed, queued!.Status);
+        Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+    }
+
+    // #5887 — the other edge of the same window: a payee that never reconnects must not be retried
+    // forever. Past MaxAge the row is dropped as Expired rather than occupying the batch's head tick
+    // after tick (#5073's reasoning, reused here for the same shape of poison row).
+    [Fact]
+    public async Task ReconcileMonobankInvoicesHandler_Replay_ExpiresQueuedCallback_PastMaxAge()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_stale" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-stale", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver
+        {
+            Refusal = new InvalidOperationException("payment.provider_not_connected"),
+        };
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var queuedCallbacks = new FakeQueuedMonobankCallbackRepository();
+
+        await new ProcessMonobankCallbackHandler(
+                repo, orderRepo, credentials, new FakeMonobankSignatureService(), saveStoredPaymentMethod, queuedCallbacks, new FakeCredentialEncryptionService(),
+                NullLogger<ProcessMonobankCallbackHandler>.Instance)
+            .HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_stale", "success", null, "{\"invoiceId\":\"inv_stale\",\"status\":\"success\"}", "sig"),
+                CancellationToken.None);
+
+        // Never reconnects — credentials.Refusal stays set for the whole test; expiry must fire on
+        // age alone, before any credential resolution is even attempted.
+        var reconcile = new ReconcileMonobankInvoicesHandler(
+            repo, orderRepo, api, credentials, queuedCallbacks, new FakeCredentialEncryptionService(), new FakeMonobankSignatureService(),
+            saveStoredPaymentMethod, NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+
+        var maxAge = TimeSpan.FromHours(24);
+        var replayed = await reconcile.HandleReplayAsync(
+            new ReplayQueuedMonobankCallbacksCommand(DateTimeOffset.UtcNow + maxAge + TimeSpan.FromMinutes(1), maxAge), CancellationToken.None);
+
+        Assert.Equal(0, replayed);
+
+        var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_stale"), isWalletCallback: false, CancellationToken.None);
+        Assert.Equal(QueuedCallbackStatus.Expired, queued!.Status);
     }
 
     [Fact]
@@ -1545,7 +1837,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fail", "failure", "decline", "{}", "sig"),
             CancellationToken.None);
 
@@ -1571,7 +1863,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
 
         // The stale callback arrives first (delivery order, not modifiedDate order).
         await handler.HandleAsync(
@@ -1612,7 +1904,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_retry", "success", null, "{}", "sig"),
             CancellationToken.None);
 
@@ -1651,7 +1943,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_hold", status, null, "{}", "sig"),
             CancellationToken.None);
 
@@ -1680,7 +1972,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_proc", "processing", null, "{}", "sig"),
             CancellationToken.None);
 
@@ -1709,7 +2001,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
 
         foreach (var status in new[] { first, second })
         {
@@ -1749,7 +2041,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_term", status, "decline", "{}", "sig"),
             CancellationToken.None);
 
@@ -1772,7 +2064,7 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_exp", "expired", "decline", "{}", "sig"),
             CancellationToken.None);
 
@@ -1792,7 +2084,7 @@ public sealed class PaymentApplicationTests
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         // Must not throw — unknown invoiceId is silently ignored.
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_unknown", "success", null, "{}", "sig"),
             CancellationToken.None);
     }
@@ -1810,7 +2102,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeMonobankSignatureService();
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand(
                 "inv_wallet", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig",
                 WalletCardToken: "wallet-token-1", WalletId: "wallet-1", WalletStatus: "created", WalletMaskedPan: "444403******1902"),
@@ -1845,7 +2137,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         var logger = new CapturingLogger<ProcessMonobankCallbackHandler>();
-        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, logger).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), logger).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_unexpected", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig"),
             CancellationToken.None);
 
@@ -2285,8 +2577,11 @@ public sealed class PaymentApplicationTests
 
     private static ReconcileMonobankInvoicesHandler Reconcile(
         IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api,
-        IPaymentProviderCredentialResolver? resolver = null) =>
+        IPaymentProviderCredentialResolver? resolver = null,
+        IQueuedMonobankCallbackRepository? queuedCallbacks = null) =>
         new(payments, orders, api, resolver ?? new FakePaymentProviderCredentialResolver(),
+            queuedCallbacks ?? new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), new FakeMonobankSignatureService(),
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
             NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
 
     private static async Task<Payment> APendingMonobankInvoiceAsync(
@@ -2675,6 +2970,8 @@ public sealed class PaymentApplicationTests
         // "the batch survived one refusal" from "the batch did nothing".
         var settled = await new ReconcileMonobankInvoicesHandler(
                 repo, orders, api, new RefusesTheFirstCallResolver(),
+                new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), new FakeMonobankSignatureService(),
+                new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
                 NullLogger<ReconcileMonobankInvoicesHandler>.Instance)
             .HandleAsync(SweepPastValidity(), CancellationToken.None);
 

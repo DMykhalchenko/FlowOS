@@ -87,5 +87,18 @@ internal sealed class MonobankInvoiceReconciliationWorker : PeriodicWorker
         if (settled > 0)
             _logger.LogInformation(
                 "Settled {Count} monobank payment(s) against the provider's own invoice status.", settled);
+
+        // #5887 — same tick, same worker: a queued callback is retried every 15 minutes until its
+        // payee's credential resolves or MaxAge gives up on it. Reuses this worker's own MaxAge
+        // rather than a fresh constant — no stronger justification was found for a different bound
+        // than "however long this sweep already chases a stuck Payment row", and a queued callback's
+        // payment row is itself one of the rows that constant already governs.
+        var replayed = await handler
+            .HandleReplayAsync(new ReplayQueuedMonobankCallbacksCommand(DateTimeOffset.UtcNow, MaxAge), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (replayed > 0)
+            _logger.LogInformation(
+                "Replayed {Count} queued monobank callback(s) after their payee's credential resolved again.", replayed);
     }
 }
