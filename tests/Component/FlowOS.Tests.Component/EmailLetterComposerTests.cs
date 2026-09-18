@@ -267,10 +267,11 @@ public sealed class EmailLetterComposerTests
     [Theory]
     [InlineData("en", null, "A person will be in touch")]
     [InlineData("en", TestEmailLetterComposer.ReplyToAddress, "Reply to this message and a person will help you.")]
-    // The Ukrainian fallback is asserted in its ESCAPED form — the postscript goes through
-    // `WebUtility.HtmlEncode` like every other string in the letter, and «зв'яжеться» carries an
-    // apostrophe. Asserting the raw resx value fails here for a reason that has nothing to do with #4142.
-    [InlineData("uk", null, "З вами зв&#39;яжеться людина")]
+    // The postscript goes through `WebUtility.HtmlEncode` like every other string in the letter. The
+    // Ukrainian apostrophe is the typographic ’ (U+2019, design-policy → Ukrainian Copy Style, #5892),
+    // which HtmlEncode leaves as is. The ASCII ' it replaced came out as &#39;, so an expectation copied
+    // from the resx would pass or fail depending on which apostrophe the copy happens to use.
+    [InlineData("uk", null, "З вами зв’яжеться людина")]
     [InlineData("uk", TestEmailLetterComposer.ReplyToAddress, "Дайте відповідь на цей лист")]
     public void RefusalPostscript_AsksForAReplyOnlyWhereOneIsDeliverable(
         string culture, string? replyToAddress, string expected)

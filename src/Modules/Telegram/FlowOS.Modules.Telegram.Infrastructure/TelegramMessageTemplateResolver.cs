@@ -220,32 +220,32 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostNotified] = new()
         {
             ["en"] = "New booking for {ClassName} from {Name}.",
-            ["uk"] = "Новий запис на {ClassName} від {Name}.",
-            ["uk-UA"] = "Новий запис на {ClassName} від {Name}.",
+            ["uk"] = "Новий запис на заняття «{ClassName}»: {Name}.",
+            ["uk-UA"] = "Новий запис на заняття «{ClassName}»: {Name}.",
         },
         [TelegramTemplateKeys.BookingHostCancelled] = new()
         {
             ["en"] = "{Name} cancelled their booking for {ClassName}.",
-            ["uk"] = "{Name} скасував(ла) запис на {ClassName}.",
-            ["uk-UA"] = "{Name} скасував(ла) запис на {ClassName}.",
+            ["uk"] = "Скасовано запис на заняття «{ClassName}»: {Name}.",
+            ["uk-UA"] = "Скасовано запис на заняття «{ClassName}»: {Name}.",
         },
         [TelegramTemplateKeys.BookingHostSeatReleased] = new()
         {
             ["en"] = "A held place in {ClassName} for {Name} was not paid for in time and is available again.",
-            ["uk"] = "Бронювання {Name} на {ClassName} не оплатили вчасно — місце знову доступне.",
-            ["uk-UA"] = "Бронювання {Name} на {ClassName} не оплатили вчасно — місце знову доступне.",
+            ["uk"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
+            ["uk-UA"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
         },
         [TelegramTemplateKeys.PaymentHostReceived] = new()
         {
             ["en"] = "A payment of {Price} from {Name} has arrived. See the details in FlowOS.",
-            ["uk"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
-            ["uk-UA"] = "Надійшла оплата {Price} від {Name}. Деталі — у FlowOS.",
+            ["uk"] = "Надійшла оплата {Price}. Платник: {Name}. Деталі — у FlowOS.",
+            ["uk-UA"] = "Надійшла оплата {Price}. Платник: {Name}. Деталі — у FlowOS.",
         },
         [TelegramTemplateKeys.PaymentHostRefundOwed] = new()
         {
             ["en"] = "A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.",
-            ["uk"] = "Оплату {Price} від {Name} потрібно повернути. Деталі — у FlowOS.",
-            ["uk-UA"] = "Оплату {Price} від {Name} потрібно повернути. Деталі — у FlowOS.",
+            ["uk"] = "Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.",
+            ["uk-UA"] = "Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.",
         },
         // #4514 — the parameterized companion of StartOnboardingPrompt above: this binding is Pending, and
         // this code is how the signed-in person names it from Notifications settings without a fresh deep
