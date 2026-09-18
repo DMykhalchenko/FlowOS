@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Localization;
+
 namespace FlowOS.Web.Payments;
 
 // #4904 — the word a credit row reads by, kept beside DebtStateFormatter/PaymentStatusFormatter for
@@ -9,5 +11,5 @@ namespace FlowOS.Web.Payments;
 // the studio («Борг студії» reads like the studio owing on some undefined obligation).
 internal static class CreditStateFormatter
 {
-    public static string Localize() => "Переплата";
+    public static string Localize() => AdminText.Get("State.Credit.Overpayment");
 }

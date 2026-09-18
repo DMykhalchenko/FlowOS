@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Localization;
+
 namespace FlowOS.Web.Leasing;
 
-// Mirrors DebtStateFormatter — the feed row's title/fallback are plain text, not run through
-// IStringLocalizer, matching that sibling's own precedent rather than introducing a second convention.
+// Mirrors DebtStateFormatter: resolved through AdminText (#5892) because the feed row is a record with no
+// DI. «Waived» reads «не стягується», never «списано»: to the practitioner who pays, «списано» means charged.
 internal static class RentChargeStateFormatter
 {
     public static string Description(RentChargeDto charge) => charge.Status switch
     {
-        "Settled" => "Оренда · оплачено",
-        "Waived" => "Оренда · списано",
-        "Cancelled" => "Оренда · скасовано",
-        _ => "Оренда приміщення",
+        "Settled" => AdminText.Get("State.RentCharge.Settled"),
+        "Waived" => AdminText.Get("State.RentCharge.Waived"),
+        "Cancelled" => AdminText.Get("State.RentCharge.Cancelled"),
+        _ => AdminText.Get("State.RentCharge.Default"),
     };
 
-    public static string PayerFallback() => "Практик";
+    public static string PayerFallback() => AdminText.Get("State.PractitionerFallback");
 }

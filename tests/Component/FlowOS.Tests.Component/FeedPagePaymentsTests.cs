@@ -100,6 +100,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     [Fact]
     public void ADebtRow_NamesWhatIsOwed_NotAReceipt()
     {
+        using var culture = UiCultureScope.Use("uk");
         var store = new PaymentsOnlyFeedStore([Debt("Хатха-йога", 25000)]);
 
         var cut = RenderFeed(store, new FakePaymentClient());
@@ -200,6 +201,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     [Fact]
     public void ACreditRow_NamesTheOverpayment()
     {
+        using var culture = UiCultureScope.Use("uk");
         var store = new PaymentsOnlyFeedStore([Credit("Абонемент 8 занять", 30000)]);
 
         var cut = RenderFeed(store, new FakePaymentClient());
@@ -242,6 +244,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     [Fact]
     public void PaymentsGroup_RendersLocalizedStatus_NotRawEnumString()
     {
+        using var culture = UiCultureScope.Use("uk");
         var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000)]);
         var paymentClient = new FakePaymentClient();
 

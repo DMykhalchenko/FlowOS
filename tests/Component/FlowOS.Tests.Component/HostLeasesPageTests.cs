@@ -102,6 +102,7 @@ public sealed class HostLeasesPageTests : FlowOSTestContext
     [Fact]
     public void ExpiredActiveLease_ReadsAsFinished_ThoughNothingStoredSaysSo()
     {
+        using var culture = UiCultureScope.Use("uk");
         // DEC-098: expiry is a computed read, and HostLeaseStatus has no Expired. An Active lease whose
         // window has passed must not read «Active».
         var client = new FakeHostLeaseClient([Dto(
@@ -112,12 +113,13 @@ public sealed class HostLeasesPageTests : FlowOSTestContext
 
         var cut = RenderPage(client);
 
-        cut.WaitForAssertion(() => Assert.Contains("Завершилась", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Строк минув", cut.Markup));
     }
 
     [Fact]
     public void FreeLease_ReadsAsFree_NotAsZeroMoney()
     {
+        using var culture = UiCultureScope.Use("uk");
         // A zero rate is a real term (DEC-098: the venue hosts for free), not a field nobody filled in.
         var client = new FakeHostLeaseClient([Dto(status: "Active", studioName: "Sakura", rateKopecks: 0)]);
 
@@ -130,12 +132,13 @@ public sealed class HostLeasesPageTests : FlowOSTestContext
     [Fact]
     public void WholeVenueLease_NamesTheVenue_NotARawGuid()
     {
+        using var culture = UiCultureScope.Use("uk");
         var hallless = Dto(status: "Proposed", studioName: "Sakura", hallId: null);
         var client = new FakeHostLeaseClient([hallless]);
 
         var cut = RenderPage(client);
 
-        cut.WaitForAssertion(() => Assert.Contains("вся студія", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("уся студія", cut.Markup));
     }
 
     [Fact]

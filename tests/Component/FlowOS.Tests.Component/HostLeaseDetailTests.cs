@@ -123,6 +123,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
     [Fact]
     public void FreeLease_ReadsAsFree_NotAsZeroMoney()
     {
+        using var culture = UiCultureScope.Use("uk");
         var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed", rateKopecks: 0));
 
         Assert.Contains("безкоштовно", cut.Markup);
