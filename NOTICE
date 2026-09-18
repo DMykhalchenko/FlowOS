@@ -3,3 +3,33 @@ Copyright 2026 DMykhalchenko
 
 This product includes software developed by DMykhalchenko and contributors.
 
+--------------------------------------------------------------------------------
+THIRD-PARTY FONTS
+
+This product bundles and redistributes the following font families, each licensed
+under the SIL Open Font License, Version 1.1. The files are Google-Fonts-served
+subsets (split by unicode-range), which the OFL permits as Modified Versions; the
+copyright notice and licence below travel with them as it requires.
+
+The licence texts and their copyright notices are in:
+    src/Web/FlowOS.Web/wwwroot/fonts/licenses/
+
+  Zen Kaku Gothic New       Copyright 2022 The Zen Kaku Gothic Project Authors
+  Zen Kaku Gothic Antique   Copyright 2022 The Zen Kaku Gothic Project Authors
+      https://github.com/googlefonts/zen-kakugothic
+      -> licenses/ZenKakuGothic-OFL.txt
+
+  Zen Old Mincho            Copyright 2021 The Zen Old Mincho Project Authors
+      https://github.com/googlefonts/zen-oldmincho
+      -> licenses/ZenOldMincho-OFL.txt
+
+  Onest                     Copyright 2021 The Onest Project Authors
+      https://github.com/googlefonts/onest
+      -> licenses/Onest-OFL.txt
+
+  Spectral                  Copyright 2017 The Spectral Project Authors
+      https://github.com/productiontype/Spectral
+      -> licenses/Spectral-OFL.txt
+
+See src/Web/FlowOS.Web/wwwroot/fonts/README.md for which family serves which
+typographic role, and why two of them supply a script their name does not suggest.
