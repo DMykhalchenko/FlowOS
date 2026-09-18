@@ -172,6 +172,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // four real payers were overcharged, and the studio's bank statement aggregates acquiring payouts, so
     // this ledger is the only per-payment record that could have caught it. A caller's amount is therefore
     // checked against the balance here rather than trusted.
+    [ExemptFromMoneyTransitionCoverage("a read-only guard before a charge is opened; changes no state")]
     public void EnsureChargeable(long amountKopecks, IEnumerable<SettlementLine> settlements)
     {
         var outstanding = OutstandingKopecks(settlements);
