@@ -4492,4 +4492,76 @@
   <data name="Instructors.RequestDecline" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="State.Payment.Pending" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="State.Payment.Completed" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="State.Payment.Failed" xml:space="preserve">
+    <value>Оплата не вдалася</value>
+  </data>
+  <data name="State.Payment.Refunded" xml:space="preserve">
+    <value>Повернено</value>
+  </data>
+  <data name="State.Payment.Accepted" xml:space="preserve">
+    <value>Прийнято</value>
+  </data>
+  <data name="State.Payment.RefundOwed" xml:space="preserve">
+    <value>Потрібно повернути</value>
+  </data>
+  <data name="State.Payment.Expired" xml:space="preserve">
+    <value>Не завершено</value>
+  </data>
+  <data name="State.Debt.Unpaid" xml:space="preserve">
+    <value>Не оплачено</value>
+  </data>
+  <data name="State.Debt.PartiallyPaid" xml:space="preserve">
+    <value>Оплачено частково</value>
+  </data>
+  <data name="State.Credit.Overpayment" xml:space="preserve">
+    <value>Переплата</value>
+  </data>
+  <data name="State.RentCharge.Settled" xml:space="preserve">
+    <value>Оренда · оплачено</value>
+  </data>
+  <data name="State.RentCharge.Waived" xml:space="preserve">
+    <value>Оренда · не стягується</value>
+  </data>
+  <data name="State.RentCharge.Cancelled" xml:space="preserve">
+    <value>Оренда · скасовано</value>
+  </data>
+  <data name="State.RentCharge.Default" xml:space="preserve">
+    <value>Оренда приміщення</value>
+  </data>
+  <data name="State.HostLease.Proposed" xml:space="preserve">
+    <value>Пропозиція</value>
+  </data>
+  <data name="State.HostLease.Expired" xml:space="preserve">
+    <value>Строк минув</value>
+  </data>
+  <data name="State.HostLease.Active" xml:space="preserve">
+    <value>Діє</value>
+  </data>
+  <data name="State.HostLease.Declined" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="State.HostLease.Withdrawn" xml:space="preserve">
+    <value>Відкликано</value>
+  </data>
+  <data name="State.HostLease.Ended" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="State.HostLease.WholeVenue" xml:space="preserve">
+    <value>уся студія</value>
+  </data>
+  <data name="State.HostLease.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="State.PractitionerFallback" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="State.StudioFallback" xml:space="preserve">
+    <value>Студія</value>
+  </data>
 </root>

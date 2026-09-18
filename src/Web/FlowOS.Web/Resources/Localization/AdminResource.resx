@@ -4492,4 +4492,76 @@
   <data name="Instructors.RequestDecline" xml:space="preserve">
     <value>Decline</value>
   </data>
+  <data name="State.Payment.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="State.Payment.Completed" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="State.Payment.Failed" xml:space="preserve">
+    <value>Payment failed</value>
+  </data>
+  <data name="State.Payment.Refunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="State.Payment.Accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="State.Payment.RefundOwed" xml:space="preserve">
+    <value>Refund owed</value>
+  </data>
+  <data name="State.Payment.Expired" xml:space="preserve">
+    <value>Not completed</value>
+  </data>
+  <data name="State.Debt.Unpaid" xml:space="preserve">
+    <value>Unpaid</value>
+  </data>
+  <data name="State.Debt.PartiallyPaid" xml:space="preserve">
+    <value>Partly paid</value>
+  </data>
+  <data name="State.Credit.Overpayment" xml:space="preserve">
+    <value>Overpayment</value>
+  </data>
+  <data name="State.RentCharge.Settled" xml:space="preserve">
+    <value>Rent · paid</value>
+  </data>
+  <data name="State.RentCharge.Waived" xml:space="preserve">
+    <value>Rent · not charged</value>
+  </data>
+  <data name="State.RentCharge.Cancelled" xml:space="preserve">
+    <value>Rent · cancelled</value>
+  </data>
+  <data name="State.RentCharge.Default" xml:space="preserve">
+    <value>Rent charge</value>
+  </data>
+  <data name="State.HostLease.Proposed" xml:space="preserve">
+    <value>Proposed</value>
+  </data>
+  <data name="State.HostLease.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="State.HostLease.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="State.HostLease.Declined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="State.HostLease.Withdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="State.HostLease.Ended" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="State.HostLease.WholeVenue" xml:space="preserve">
+    <value>whole venue</value>
+  </data>
+  <data name="State.HostLease.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="State.PractitionerFallback" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="State.StudioFallback" xml:space="preserve">
+    <value>Studio</value>
+  </data>
 </root>
