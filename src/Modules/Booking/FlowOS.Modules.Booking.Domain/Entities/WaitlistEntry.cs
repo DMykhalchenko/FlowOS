@@ -68,7 +68,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
 
     // #3067 — `slotStartUtc`/`nowUtc` are REQUIRED and positional, matching Booking.Create. The waitlist is
     // where this rule is EASIEST to forget and the surface most likely to hit it: a class that already
-    // happened is very often full, and EventDetail routes a full class to «Долучитись» instead of the book
+    // happened is very often full, and EventDetail routes a full class to «Стати в чергу» instead of the book
     // key — so the past-class defect lands here by default rather than by accident.
     //
     // Queueing for a class that has begun is nonsense one step removed: the queue exists to fill a seat

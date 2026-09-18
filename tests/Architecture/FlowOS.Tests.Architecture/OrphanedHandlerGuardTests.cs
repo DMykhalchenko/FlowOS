@@ -170,7 +170,7 @@ public sealed class OrphanedHandlerGuardTests
         // feed-level enable/disable/regenerate section (IssueFeedToken/RegenerateFeedToken/
         // DisableFeedToken), never a per-session include/exclude control. #5025 shipped it, and NOT in
         // Settings: the flag belongs to one ScheduleSlot, so it is a dock key on SlotDetail
-        // («Прибрати з фіду»/«Додати у фід») reaching the handler through
+        // («Прибрати зі стрічки»/«Додати в стрічку») reaching the handler through
         // IScheduleAdminClient.SetSlotIncludeInPublicFeedAsync. Entry removed — the handler has a caller.
 
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's

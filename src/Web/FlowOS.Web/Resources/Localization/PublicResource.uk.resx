@@ -979,7 +979,7 @@
     <value>Це заняття більше не відкрите для запису.</value>
   </data>
   <data name="Booking.AlreadyStartedTitle" xml:space="preserve">
-    <value>Це заняття вже відбулося</value>
+    <value>Це заняття вже почалося</value>
   </data>
   <data name="Booking.AlreadyStartedBody" xml:space="preserve">
     <value>Запис закрився, коли заняття почалося. Погляньте, що буде далі.</value>
@@ -1000,7 +1000,7 @@
     <value>залишилось місць: {0}</value>
   </data>
   <data name="Booking.SpotsAvailable" xml:space="preserve">
-    <value>{0} / {1} місць доступно</value>
+    <value>Вільних місць: {0} з {1}</value>
   </data>
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Записуємо…</value>
@@ -1042,7 +1042,7 @@
     <value>Місце заброньовано. Сплатіть {0}, щоб завершити запис.</value>
   </data>
   <data name="Booking.Pay.Completed" xml:space="preserve">
-    <value>Оплачено {0}.</value>
+    <value>Сплачено {0}.</value>
   </data>
   <data name="Booking.Pay.Pending" xml:space="preserve">
     <value>Платіж обробляється. Місце вже за вами — щойно банк підтвердить оплату, статус оновиться.</value>
@@ -1651,16 +1651,16 @@
     <value>Очікує</value>
   </data>
   <data name="WaitlistStatus.Promoted" xml:space="preserve">
-    <value>Отримав місце</value>
+    <value>Місце отримано</value>
   </data>
   <data name="WaitlistStatus.Removed" xml:space="preserve">
-    <value>Вийшов з черги</value>
+    <value>Вже не в черзі</value>
   </data>
   <data name="Waitlist.Leave" xml:space="preserve">
     <value>Прибрати</value>
   </data>
   <data name="Waitlist.JoinedAt" xml:space="preserve">
-    <value>Став у чергу</value>
+    <value>У черзі з</value>
   </data>
   <data name="Feed.GroupOrders" xml:space="preserve">
     <value>Замовлення</value>
@@ -1678,7 +1678,7 @@
     <value>Порожнє замовлення</value>
   </data>
   <data name="Order.ItemCount" xml:space="preserve">
-    <value>{0} позицій</value>
+    <value>Позицій: {0}</value>
   </data>
   <data name="Order.Cancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -1726,7 +1726,7 @@
     <value>Призупинено</value>
   </data>
   <data name="MembershipStatus.Expired" xml:space="preserve">
-    <value>Прострочено</value>
+    <value>Термін дії минув</value>
   </data>
   <data name="Feed.GroupSlots" xml:space="preserve">
     <value>Заняття</value>
@@ -1765,10 +1765,10 @@
     <value>Викладач недоступний</value>
   </data>
   <data name="Slot.RemoveFromFeed" xml:space="preserve">
-    <value>Прибрати з фіду</value>
+    <value>Прибрати зі стрічки</value>
   </data>
   <data name="Slot.AddToFeed" xml:space="preserve">
-    <value>Додати у фід</value>
+    <value>Додати в стрічку</value>
   </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Бронювання</value>
@@ -2339,7 +2339,7 @@
     <value>Провести</value>
   </data>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
-    <value>Долучитись</value>
+    <value>Стати в чергу</value>
   </data>
   <data name="Detail.Reschedule" xml:space="preserve">
     <value>Перенести</value>
@@ -2396,7 +2396,7 @@
     <value>Вільно {0} з {1}</value>
   </data>
   <data name="Detail.BookingStepAria" xml:space="preserve">
-    <value>Запис на подію</value>
+    <value>Запис на заняття</value>
   </data>
   <data name="Detail.CancelStepAria" xml:space="preserve">
     <value>Скасувати запис</value>
@@ -2414,7 +2414,7 @@
     <value>Оплатити зараз</value>
   </data>
   <data name="Detail.PayAfter" xml:space="preserve">
-    <value>Оплатити після</value>
+    <value>Оплатити пізніше</value>
   </data>
   <data name="Detail.Pay" xml:space="preserve">
     <value>Оплатити</value>
@@ -2435,7 +2435,7 @@
     <value>Оплата зараз недоступна. Спробуйте трохи згодом.</value>
   </data>
   <data name="Detail.LoginRequired" xml:space="preserve">
-    <value>Потрібен вхід.</value>
+    <value>Спочатку увійдіть.</value>
   </data>
   <data name="Detail.BookingSuccess" xml:space="preserve">
     <value>Готово — ви записані.</value>
@@ -2447,7 +2447,7 @@
     <value>Підтвердьте email перед записом — перевірте посилання, яке ми надіслали.</value>
   </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
-    <value>Подію не знайдено.</value>
+    <value>Заняття не знайдено.</value>
   </data>
   <data name="Detail.CoverImageAlt" xml:space="preserve">
     <value>Обкладинка заняття</value>
@@ -2459,7 +2459,7 @@
     <value>Не всі учасники підтверджені.</value>
   </data>
   <data name="Detail.RosterUnavailable" xml:space="preserve">
-    <value>Ростер для цього заняття недоступний.</value>
+    <value>Список учасників цього заняття недоступний.</value>
   </data>
   <data name="Detail.RosterPresent" xml:space="preserve">
     <value>Присутність</value>
@@ -2474,7 +2474,7 @@
     <value>Ви у списку очікування.</value>
   </data>
   <data name="Detail.ActionFailed" xml:space="preserve">
-    <value>Не вдалося.</value>
+    <value>Не вдалося виконати дію.</value>
   </data>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Запис скасовано.</value>
@@ -2483,7 +2483,7 @@
     <value>Скасувати можна не пізніше ніж за {0} год до початку заняття.</value>
   </data>
   <data name="Detail.CancelWindowClosed" xml:space="preserve">
-    <value>Вікно скасування зачинене.</value>
+    <value>Скасувати вже не можна — час минув.</value>
   </data>
   <data name="Detail.CancelFailed" xml:space="preserve">
     <value>Не вдалося скасувати.</value>
@@ -2492,7 +2492,7 @@
     <value>Подія</value>
   </data>
   <data name="Detail.LoadError" xml:space="preserve">
-    <value>Не вдалося завантажити подію.</value>
+    <value>Не вдалося завантажити заняття.</value>
   </data>
   <data name="Detail.Retry" xml:space="preserve">
     <value>Спробувати знову</value>
@@ -2540,7 +2540,7 @@
     <value>У черзі</value>
   </data>
   <data name="Detail.SignUpNoAccount" xml:space="preserve">
-    <value>без облікованки</value>
+    <value>без акаунта</value>
   </data>
   <data name="Detail.SignUpCall" xml:space="preserve">
     <value>Зателефонувати: {0}</value>
@@ -2549,7 +2549,7 @@
     <value>Написати: {0}</value>
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
-    <value>Бронь не вимагає оплати — присутність робить акт.</value>
+    <value>Оплата не потрібна — достатньо прийти.</value>
   </data>
   <data name="Detail.CancelWarning" xml:space="preserve">
     <value>Скасування без причини може вплинути на довіру. Вкажіть причину — вона зберігається в записі про бронювання.</value>
@@ -2561,10 +2561,10 @@
     <value>Розпочати заняття</value>
   </data>
   <data name="Detail.UnlinkedTeacher" xml:space="preserve">
-    <value>{0} ще не має облікового запису на платформі — відмітити присутність не можна.</value>
+    <value>{0} ще не має акаунта на платформі — позначити присутність не можна.</value>
   </data>
   <data name="Detail.RosterNoAccount" xml:space="preserve">
-    <value>Без облікованки</value>
+    <value>Без акаунта</value>
   </data>
   <data name="Detail.RosterMembershipNotDrawn" xml:space="preserve">
     <value>абонемент не списано</value>
@@ -2660,7 +2660,7 @@
     <value>безкоштовно</value>
   </data>
   <data name="Participants.Settlement.Comped.Hint" xml:space="preserve">
-    <value>Студія списує цю суму: запрошений гість, компенсація, свій. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
+    <value>Студія не бере плату за це заняття: запрошений гість, компенсація, хтось зі своїх. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
   </data>
   <data name="Participants.SectionLabel" xml:space="preserve">
     <value>Учасники</value>
@@ -3488,7 +3488,7 @@
     <value>Абонемент активний — можна записуватись.</value>
   </data>
   <data name="Purchase.Settling" xml:space="preserve">
-    <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з'явиться у ваших абонементах — сторінку можна закрити.</value>
+    <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з’явиться у списку ваших абонементів — сторінку можна закрити.</value>
   </data>
   <data name="Purchase.Cancelled" xml:space="preserve">
     <value>Оплата не пройшла. Нічого не списано й абонемент не створено.</value>
@@ -3500,13 +3500,13 @@
     <value>Сплачено {0}</value>
   </data>
   <data name="Purchase.Terms.Visits" xml:space="preserve">
-    <value>{0} занять</value>
+    <value>Занять: {0}</value>
   </data>
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Безліміт</value>
   </data>
   <data name="Purchase.Terms.Validity" xml:space="preserve">
-    <value>Діє {0} днів від дня оплати</value>
+    <value>Строк дії: {0} дн. від дня оплати</value>
   </data>
   <data name="Purchase.Terms.Until" xml:space="preserve">
     <value>діє до {0}</value>
