@@ -247,6 +247,47 @@ reading correctly.
 
 ---
 
+## Section headings (#5856) — size is not alignment, and the mockup already said so
+
+**One rule answered two questions, and coupling them is the whole defect.** `.lp-section-inner > h2`
+set `font-size`, `font-weight` AND `text-align` through a child combinator, so a heading's SIZE
+depended on how deeply it happened to be nested. `lp-barrier`, `lp-scope` and `lp-faq` each keep
+their `h2` one level down inside a `-head` wrapper, so they matched no size rule whatsoever and fell
+to the UA default `1.5em` — 21px against the 14px body — while `lp-b3` and `lp-steps`, which happen
+to be direct children, rendered at 34px. The section thesis read smaller than the showcase line above
+it.
+
+The fix splits the rule in two: **size binds to the heading** (`.lp-section-inner h2`, so nesting
+cannot change it), **alignment keeps the child combinator** and the identical selector it always had.
+The warning above is therefore satisfied by construction rather than by an exclusion list — the
+barrier stays left because the alignment selector still does not reach it, and `mockup.html`
+deliberately carries no `text-align` on `.barrier-text h2` (it carries an explicit
+`.barrier-text .eyebrow{text-align:left}` beside it).
+
+**This raises three headings 21px → clamp(26px, 4vw, 34px). That is a visible change, and it moves
+toward the mockup, not away from it.** The mockup is a scaled-down artboard (hero `h1` 26px, section
+headings 19px), so its absolute numbers do not transfer — its *relationships* do, and they are
+unambiguous: every section heading is one size (`.b3`/`.faq`/`.how`/`.feed-head h2` all 19px) and the
+barrier is the LARGEST of them at 21px, never the smallest. The pre-fix implementation had the
+barrier at the bottom of the hierarchy. Equal sizing restores the mockup's ordering; whether the
+barrier should additionally sit a step above its peers is left open rather than guessed.
+
+### Correction — `lp-scope-head` centring was never drift
+
+Copy pass 5 above recorded, under *Still drifted, not fixed here*, that `mockup.html`'s `.feed-head
+h2` carries no `text-align`, so canon puts the scope heading LEFT while the implementation centres
+it. **That reading was wrong, and it is withdrawn.** The `h2` rule carries no `text-align` because
+its parent already does: `.feed-head{text-align:center;max-width:560px;margin:0 auto 18px}`, which
+the heading inherits. Canon centres it and the implementation agrees — there is no drift here and
+nothing to decide.
+
+The reusable half is why it read as a finding: the property was looked for on the element that
+displays it rather than on the element that sets it, and an inherited property is invisible to that
+search. An absence of `text-align` on an `h2` is not evidence of left alignment; the computed value
+is, and the parent is where it came from.
+
+---
+
 ## Footer — company social accounts, and the marks that are NOT there (#5617)
 
 The owner asked for two additions: the marks of Monobank, Hetzner and Cloudflare, and links to the
