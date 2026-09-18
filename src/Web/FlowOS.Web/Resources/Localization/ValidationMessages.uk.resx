@@ -65,7 +65,7 @@
     <value>Вкажіть прізвище.</value>
   </data>
   <data name="EmailRequired" xml:space="preserve">
-    <value>Вкажіть електронну пошту.</value>
+    <value>Вкажіть адресу електронної пошти.</value>
   </data>
   <data name="EmailInvalid" xml:space="preserve">
     <value>Введіть коректну адресу електронної пошти.</value>
@@ -77,7 +77,7 @@
     <value>Назва має містити не більше ніж 200 символів.</value>
   </data>
   <data name="SlugRequired" xml:space="preserve">
-    <value>Вкажіть слаг.</value>
+    <value>Вкажіть адресу сторінки.</value>
   </data>
   <data name="StartTimeRequired" xml:space="preserve">
     <value>Вкажіть час початку.</value>
