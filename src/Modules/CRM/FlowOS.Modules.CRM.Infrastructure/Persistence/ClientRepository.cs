@@ -69,7 +69,7 @@ public sealed class ClientRepository : IClientRepository
             query = query.Where(c =>
                 c.FirstName.ToLower().Contains(term) ||
                 c.LastName.ToLower().Contains(term) ||
-                c.Email.Contains(term));
+                (c.Email != null && c.Email.Contains(term)));
         }
 
         return await query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName)
@@ -98,7 +98,7 @@ public sealed class ClientRepository : IClientRepository
             query = query.Where(c =>
                 c.FirstName.ToLower().Contains(term) ||
                 c.LastName.ToLower().Contains(term) ||
-                c.Email.Contains(term));
+                (c.Email != null && c.Email.Contains(term)));
         }
 
         return query.CountAsync(cancellationToken);

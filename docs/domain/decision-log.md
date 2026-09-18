@@ -6655,3 +6655,39 @@ broken one (#4788).
   guards, not a data-integrity or tenant-isolation break.
 - Next Action: none — implemented in #5876. flowos-ops#1984's data cleanup and the follow-up unique index
   remain open separately.
+
+## DEC-133
+- Title: A CRM client may have no email when it has a phone — a phone-keyed account books, and is then
+  asked once to add an email
+- Status: Decided
+- Priority: P1
+- Owner: Danylo (owner ruling, 2026-09-18, in session on #5894: «лучше записывать на телефон и присылать
+  уведомление о необходимости заполнить емейл с ссылкой на страницу редактирования»)
+- Supersedes: nothing. Narrows INV-CRM-002 as it was implemented (email mandatory on every `Client`); the
+  invariant's own wording — identity keys unique per tenant — is unchanged.
+- Related: #5894 (the prod failure), DEC-116/DEC-121 (phone is the account key, email optional), #5135
+  (absent email is NULL, never ""), #5017 (a linked client is named from the actor's profile), DEC-032
+  (booking = consent to the tenant link)
+- Context: DEC-116 made the phone the account key and email optional, and #5317 let a person with a
+  verified phone past the booking email gate. The CRM was never told: `Client.CreateLinked` required a
+  parseable email, and every booking path built it as `ClaimTypes.Email ?? ClaimTypes.Name` — for a
+  phone-keyed account the Name claim IS the phone number. Every booking by such a person failed with
+  `crm.client_email_invalid` (on `EventDetail` as an unhandled circuit exception). Measured on prod
+  2026-09-18: 7 sessions in two hours, one slot retried six times.
+- Decision:
+  - **`Client.Email` is nullable; email OR phone is required.** `CreateLinked` and `UpdateProfile` accept a
+    blank email when a phone is present (`crm.client_email_required` when neither is); a present email must
+    still parse (`crm.client_email_invalid`). `Client.Create` (a studio typing a client in) is unchanged.
+    Stored as NULL, never "" — `uq_clients_tenant_email` treats NULLs as distinct, "" would collide.
+  - **The booking paths read the account, not the claims** (`ILinkedClientCommandLookup`): the account's
+    email or null; the confirmed phone (#5017), falling back to the account's phone key only when there is
+    no email — then it is the one way the studio can reach the person.
+  - **No match by phone.** With no email, `ResolveOrCreateLinkedClient` skips straight to creating a
+    client. Linking to a studio's existing record on an unverified phone could hand a person someone
+    else's history; the accepted cost is a possible second record for a walk-in the studio typed in.
+  - **One in-app reminder per person** (`nudge.student.add_email`, on `BookingCreated`), linking to
+    `/me/settings?active=security`, where the email is edited. Filed under `TenantId.Platform` with a
+    constant correlation, so the in-app unique index makes it once per person, not once per booking.
+- Impacted Docs: `docs/ui/components/CrmClientDetail/spec.md` (no email → no row).
+- Next Action: none for the decision. Open follow-ups: removing the now-unused `email` parameters threaded
+  through the booking clients; whether the reminder should also go to Telegram.

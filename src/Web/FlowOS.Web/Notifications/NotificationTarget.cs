@@ -69,6 +69,8 @@ public static class NotificationTarget
             // card takes the person straight to the action (and marks the nudge read). Routes verified real.
             NudgeTemplateKeys.StudentCompleteProfile => "/me/profile",
             NudgeTemplateKeys.StudentFindClass => "/me/feed",
+            // The email form lives in the security section (SecuritySettingsBody → /account/change-email).
+            NudgeTemplateKeys.StudentAddEmail => "/me/settings?active=security",
             NudgeTemplateKeys.TeacherSetDisciplines => "/practitioner/settings/disciplines",
             NudgeTemplateKeys.TeacherCreateClass => "/admin/schedule/new",
             NudgeTemplateKeys.HostCreateClass => "/admin/schedule/new",

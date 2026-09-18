@@ -8,7 +8,7 @@ public sealed record ClientCardModel(
     Guid Id,
     string FirstName,
     string LastName,
-    string Email,
+    string? Email,
     string? Phone,
     string Status,
     bool IsErased,

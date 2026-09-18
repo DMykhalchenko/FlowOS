@@ -88,6 +88,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // the action to take. host/teacher create-class share one label (same step, different facet).
             [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",
             [NudgeTemplateKeys.StudentFindClass] = "Notifications.Nudge.FindClass",
+            [NudgeTemplateKeys.StudentAddEmail] = "Notifications.Nudge.AddEmail",
             [NudgeTemplateKeys.TeacherSetDisciplines] = "Notifications.Nudge.SetDisciplines",
             [NudgeTemplateKeys.TeacherCreateClass] = "Notifications.Nudge.CreateClass",
             [NudgeTemplateKeys.HostCreateClass] = "Notifications.Nudge.CreateClass",

@@ -42,7 +42,7 @@ internal sealed class FakeClientRepository : IClientRepository
             q = q.Where(c =>
                 c.FirstName.ToLower().Contains(term) ||
                 c.LastName.ToLower().Contains(term) ||
-                c.Email.Contains(term));
+                (c.Email != null && c.Email.Contains(term)));
         }
 
         return Task.FromResult<IReadOnlyList<Client>>(q.Skip(skip).Take(take).ToList());
@@ -61,7 +61,7 @@ internal sealed class FakeClientRepository : IClientRepository
             q = q.Where(c =>
                 c.FirstName.ToLower().Contains(term) ||
                 c.LastName.ToLower().Contains(term) ||
-                c.Email.Contains(term));
+                (c.Email != null && c.Email.Contains(term)));
         }
 
         return Task.FromResult(q.Count());

@@ -970,6 +970,9 @@
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Заповніть профіль</value>
   </data>
+  <data name="Notifications.Nudge.AddEmail" xml:space="preserve">
+    <value>Додайте email до акаунта</value>
+  </data>
   <data name="Notifications.Nudge.FindClass" xml:space="preserve">
     <value>Знайдіть перше заняття</value>
   </data>

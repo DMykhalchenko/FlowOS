@@ -12,6 +12,9 @@ public static class NudgeTemplateKeys
 {
     public const string StudentCompleteProfile = "nudge.student.complete_profile";
     public const string StudentFindClass = "nudge.student.find_class";
+    // DEC-133 (#5894) — requested after a booking by an account with no email (a phone-keyed account books
+    // without one), not on first run: it is the one nudge with a trigger other than a facet's first screen.
+    public const string StudentAddEmail = "nudge.student.add_email";
     public const string TeacherSetDisciplines = "nudge.teacher.set_disciplines";
     public const string TeacherCreateClass = "nudge.teacher.create_class";
     public const string HostCreateClass = "nudge.host.create_class";
@@ -21,6 +24,7 @@ public static class NudgeTemplateKeys
     [
         StudentCompleteProfile,
         StudentFindClass,
+        StudentAddEmail,
         TeacherSetDisciplines,
         TeacherCreateClass,
         HostCreateClass,

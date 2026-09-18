@@ -66,7 +66,7 @@ internal sealed class ClientsFeedSource
             return _localizer["Clients.Erased"].Value;
 
         var name = $"{c.FirstName} {c.LastName}".Trim();
-        return string.IsNullOrWhiteSpace(name) ? c.Email : name;
+        return string.IsNullOrWhiteSpace(name) ? c.Email ?? c.Phone ?? string.Empty : name;
     }
 
     private string ContextLine(Modules.CRM.Application.Queries.ClientDto c)

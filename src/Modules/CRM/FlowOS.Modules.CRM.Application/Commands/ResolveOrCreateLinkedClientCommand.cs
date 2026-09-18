@@ -11,6 +11,10 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 // Resolution strategy:
 //   1. Find existing Client by (tenant, LinkedActorId) → return Id (idempotent re-booking).
 //   2. Find by (tenant, email) → call Link(actorId) → save → return Id (binds pre-existing record).
+//      DEC-133 (#5894) — skipped when there is no email (a phone-keyed account, DEC-116). Matching by
+//      phone instead is deliberately NOT done here: the phone handed in may be the unverified account
+//      key, and binding a person to a studio's record on an unproven number could give them someone
+//      else's history. The cost is a possible second record for a walk-in the studio typed in by phone.
 //   3. Create new minimal linked Client → save → return Id (first booking on this tenant).
 //
 // DisplayName/Phone (#5017) are the actor's own StudentProfile/PractitionerProfile.DisplayName and
@@ -22,7 +26,8 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 public sealed record ResolveOrCreateLinkedClientCommand(
     TenantId TenantId,
     PlatformActorId ActorId,
-    string Email,
+    // DEC-133 — null for a phone-keyed account with no email; never the phone number or a username.
+    string? Email,
     string? DisplayName = null,
     string? Phone = null);
 
@@ -46,9 +51,11 @@ public sealed class ResolveOrCreateLinkedClientHandler
             return byActor.Id;
 
         // 2 — existing tenant-local client with same email (link it with consent)
-        var byEmail = await _repository
-            .FindByEmailAsync(command.TenantId, command.Email, cancellationToken)
-            .ConfigureAwait(false);
+        var byEmail = string.IsNullOrWhiteSpace(command.Email)
+            ? null
+            : await _repository
+                .FindByEmailAsync(command.TenantId, command.Email, cancellationToken)
+                .ConfigureAwait(false);
 
         if (byEmail is not null)
         {

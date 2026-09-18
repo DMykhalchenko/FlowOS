@@ -1403,7 +1403,7 @@
         // BookingPage); an unlinked walk-in has none, so their CRM id stands in. Recorded here because
         // the picker is the only place both ids are in hand.
         _participantActors[id] = client.LinkedActorId ?? client.Id;
-        _participants.Add(new FlowParticipant(id, name, client.Email));
+        _participants.Add(new FlowParticipant(id, name, client.Email ?? client.Phone ?? string.Empty));
     }
 
     private void RemoveParticipant(FlowParticipant participant)

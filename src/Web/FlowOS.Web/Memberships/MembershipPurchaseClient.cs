@@ -182,8 +182,10 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        var command = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.ILinkedClientCommandLookup>()
+            .ForAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
         var clientId = await scope.ServiceProvider.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email), cancellationToken)
+            .HandleAsync(command, cancellationToken)
             .ConfigureAwait(false);
 
         return clientId.Value;

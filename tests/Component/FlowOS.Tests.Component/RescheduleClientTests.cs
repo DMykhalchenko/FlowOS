@@ -286,6 +286,7 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new GetEventDetailHandler(
             sp.GetRequiredService<IScheduleSlotRepository>(), sp.GetRequiredService<IStudioInstructorRepository>(), sp.GetRequiredService<IHallRepository>()));
         services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));

@@ -213,8 +213,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         return enriched;
     }
 
-    // Null only when the person has no email on their account — `Client.CreateLinked` derives the client's
-    // name from it and refuses a blank, so there is nothing to create and nothing to book with.
+    // Null only when the account is missing. DEC-133 (#5894) — an account with no email books too: the CRM
+    // client is created with the phone instead (this used to return null and refuse the booking).
     private async Task<Guid?> ResolveOrCreateClientAsync(
         TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
@@ -223,7 +223,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
             return existing.Id.Value;
 
         var user = await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(user?.Email))
+        if (user is null)
             return null;
 
         // #5017 — name a brand-new client from the actor's own profile, not the email, when one is on file.
@@ -231,7 +231,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
             _students, _practitioners, user, actorId, cancellationToken).ConfigureAwait(false);
 
         var created = await _resolveClient
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, user.Email, displayName, phone), cancellationToken)
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(
+                tenantId, actorId, string.IsNullOrWhiteSpace(user.Email) ? null : user.Email, displayName,
+                // DEC-133 (#5894) — with no email the account's phone key is the only way to reach them.
+                phone ?? (string.IsNullOrWhiteSpace(user.Email) ? user.PhoneNumber : null)), cancellationToken)
             .ConfigureAwait(false);
 
         return created.Value;

@@ -321,6 +321,8 @@ builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
 // #4787 — the booking/waitlist email-confirmation gate, composed across Booking/Auth in the host.
 builder.Services.AddScoped<FlowOS.Web.Booking.ActorEmailConfirmationLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>();
+// DEC-133 (#5894) — the CRM client a booking resolves is built from the account, not from claims.
+builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS.Web.Booking.LinkedClientCommandLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
@@ -484,6 +486,8 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHand
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostNotifiedNotificationHandler>();
+// DEC-133 (#5894) — a phone-keyed account books without an email and is then asked, once, to add one.
+builder.Services.AddScoped<IOutboxEventHandler, AddEmailNudgeOnBookingHandler>();
 // Shared by both host-facing booking handlers so the recipient chain cannot drift between them (#3871).
 builder.Services.AddScoped<BookingHostRecipientResolver>();
 // #3893 — shared by all three host-facing handlers: which channels can actually reach the recipient. A
