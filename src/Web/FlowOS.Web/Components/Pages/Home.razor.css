@@ -62,7 +62,22 @@ p { margin: 0; }
     font-weight: 500;
     color: var(--sumi-2);
 }
-.lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+/* #5859 — the key action and its alternative are distinguished only by colour and by the primary's
+   trailing chevron (canon §3 forbids fill, bold and glow, and #4738 already spent the one remaining
+   legal lever on that chevron). At 12px apart the two then read as a single pair rather than as a
+   choice, so the only measured defect left inside §3 is the spacing — which touches neither fill nor
+   weight nor type.
+
+   The two axes are set separately, and that is the point. Only the COLUMN gap is the defect: once
+   the pair wraps to two lines on a phone it is already unmistakably sequential, and widening the
+   vertical gap there would only push the second key further down and out of easy thumb reach. So the
+   column gap goes to --space-8 (32px) and the row gap stays at 12px.
+
+   The token is --space-8, NOT --sp-8: the --sp-… aliases washi-tokens.md still lists were migrated
+   to call sites and REMOVED in #1731. An undefined custom property in a shorthand makes the whole
+   `gap` declaration invalid, so the first draft of this line would have dropped the gap entirely
+   rather than failing loudly. */
+.lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px var(--space-8); margin-top: 26px; }
 .lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-2); }
 .lp-hero-find { margin-top: 8px; font-size: var(--text-sm); color: var(--sumi-2); }
 
