@@ -167,6 +167,21 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // instead of as a debt.
     public bool IsSettled(IEnumerable<SettlementLine> settlements) => OutstandingKopecks(settlements) <= 0;
 
+    // #5880 — a charge may collect at most what this order still owes. The Web pay path once charged a
+    // discounted-trial order (owing 30000) the class list price (50000), and nothing in Payments refused it:
+    // four real payers were overcharged, and the studio's bank statement aggregates acquiring payouts, so
+    // this ledger is the only per-payment record that could have caught it. A caller's amount is therefore
+    // checked against the balance here rather than trusted.
+    [ExemptFromMoneyTransitionCoverage("a read-only guard before a charge is opened; changes no state")]
+    public void EnsureChargeable(long amountKopecks, IEnumerable<SettlementLine> settlements)
+    {
+        var outstanding = OutstandingKopecks(settlements);
+        if (outstanding <= 0)
+            throw new InvalidOperationException("payment.order_already_settled");
+        if (amountKopecks > outstanding)
+            throw new InvalidOperationException("payment.amount_exceeds_outstanding");
+    }
+
     // #3684 — the obligation this order named is gone (its booking was cancelled before anything was
     // collected against it). Idempotent no-op if already voided: this is called from an outbox consumer
     // under at-least-once delivery, and a replay must not raise a second event or overwrite the first

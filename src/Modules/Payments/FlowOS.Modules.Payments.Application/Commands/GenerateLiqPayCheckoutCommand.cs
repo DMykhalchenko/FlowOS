@@ -130,8 +130,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // standing between that and a second full charge was a Web-layer boolean deciding whether to show
         // the key (#3414 was that boolean being wrong). A studio's constitutional promise — never charge a
         // student twice for one class — cannot rest on a UI affordance, so the balance refuses here too.
-        if (order.IsSettled(existingAttempts.Select(SettlementLine.From)))
-            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadySettled);
+        order.EnsureChargeable(command.AmountKopecks, existingAttempts.Select(SettlementLine.From));
 
         // #3655 — the FIRST attempt under a booking keeps provider ref == subject ref, unchanged (every
         // existing caller, test, and support query assumes this for the common case). Only a RETRY — the
