@@ -725,6 +725,17 @@ public sealed class EventDetailClient : IEventDetailClient
         return await ResolvePayFlowAsync(sp, detail, RequireTenantId(detail), cancellationToken).ConfigureAwait(false);
     }
 
+    // #5880 — the two amount decisions of the pay path, pure so they can be pinned without a provider.
+    // What is owed is the order's outstanding balance; the slot's list price is only the fallback for an
+    // order that does not exist yet (outstanding unknown), where it is the one figure available.
+    public static long OwedKopecks(PaymentStatusView status, long listPriceKopecks) =>
+        status.OutstandingKopecks is > 0 ? status.OutstandingKopecks.Value : listPriceKopecks;
+
+    // Null means "do not open a checkout yet": a discounted trial whose order has not been provisioned
+    // cannot be priced from the list price without charging the full class fee for a discounted claim.
+    public static long? ChargeKopecks(PaymentStatusView existing, bool isDiscountedTrial, long listPriceKopecks) =>
+        existing.OutstandingKopecks is null && isDiscountedTrial ? null : OwedKopecks(existing, listPriceKopecks);
+
     public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -752,7 +763,10 @@ public sealed class EventDetailClient : IEventDetailClient
             ? BookingPaymentMark.Membership
             : BookingPaymentMarkClient.Resolve(status);
 
-        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanPay, status.HasOutstandingDebt, mark);
+        // #5880 — what the payer is asked to pay is what the ORDER says is owed, not the slot's list price:
+        // a discounted-trial order owes the trial price, and the prompt read the slot's 500 while the order
+        // said 300. No order yet (outstanding unknown) keeps the list price — the only figure there is.
+        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), status.CanPay, status.HasOutstandingDebt, mark);
     }
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
@@ -784,7 +798,8 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var myBookings = await sp.GetRequiredService<IBookingRepository>()
             .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken).ConfigureAwait(false);
-        if (!myBookings.Any(b => b.Id.Value == bookingId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed))
+        var booking = myBookings.FirstOrDefault(b => b.Id.Value == bookingId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
+        if (booking is null)
             return null;
 
         var orderId = BookingPaymentOrderId.For(bookingId);
@@ -846,6 +861,14 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!existing.CanOpenCheckout)
             return null;
 
+        // #5880 — the charge is what the order owes. It used to be `detail.PriceKopecks`, the slot's list price,
+        // so a discounted trial (order: 300) was charged 500 and settled 200 over. An order that does not exist
+        // yet (the BookingConfirmed outbox event has not drained) leaves the list price as the only figure —
+        // right for a full-price class, wrong for a discounted trial, whose order is exactly what carries the
+        // discount: refusing (null, the same answer as "not payable yet") beats guessing the wrong amount.
+        if (ChargeKopecks(existing, booking.IsDiscountedTrial, detail.PriceKopecks.Value) is not { } chargeKopecks)
+            return null;
+
         // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
         // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
         var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
@@ -863,7 +886,7 @@ public sealed class EventDetailClient : IEventDetailClient
             new GenerateOnlineCheckoutCommand(
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
-                detail.PriceKopecks.Value, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
+                chargeKopecks, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
                 ClientDisplayName: clientDisplayName),
             cancellationToken).ConfigureAwait(false);
     }
