@@ -1,4 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* The five families declared below are third-party and SIL OFL licensed — they are not covered by
+   this file's Apache-2.0 identifier, which applies to the stylesheet. Self-hosting a woff2 that the
+   browser downloads is redistribution, so each family's copyright notice and licence text ship
+   beside the fonts in /fonts/licenses/ and are named in NOTICE (#5860). Adding a family here means
+   adding its notice in the same change — see wwwroot/fonts/README.md. */
 /* Self-hosted Washi fonts (#606): replaces the external Google Fonts @import
    so CSP style-src 'self' no longer blocks brand typography. latin + latin-ext
    subsets per weight, plus a targeted kanji subset (忍和紙一二三知), plus the
