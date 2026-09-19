@@ -146,10 +146,10 @@
     <value>Ім'я</value>
   </data>
   <data name="Common.NoRecordsFound" xml:space="preserve">
-    <value>Записів не знайдено.</value>
+    <value>Нічого не знайдено.</value>
   </data>
   <data name="Common.AccessUnavailable" xml:space="preserve">
-    <value>Доступ недоступний</value>
+    <value>Немає доступу</value>
   </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
@@ -161,7 +161,7 @@
     <value>Відновлення з'єднання з сервером…</value>
   </data>
   <data name="Common.ReconnectFailed" xml:space="preserve">
-    <value>Не вдалося відновити з'єднання. Перевірте мережу і повторіть спробу.</value>
+    <value>Не вдалося відновити з’єднання. Перевірте мережу й повторіть спробу.</value>
   </data>
   <data name="Common.ConnectionLost" xml:space="preserve">
     <value>З'єднання втрачено. Оновіть сторінку, щоб продовжити — незбережені зміни на цьому екрані можуть бути втрачені.</value>
@@ -203,7 +203,7 @@
     <value>Налаштування</value>
   </data>
   <data name="Nav.Feedback" xml:space="preserve">
-    <value>Зворотній зв'язок</value>
+    <value>Зворотний зв’язок</value>
   </data>
   <data name="Nav.Platform.Legal" xml:space="preserve">
     <value>Юридичні документи</value>
@@ -362,7 +362,7 @@
     <value>Підтвердьте пароль</value>
   </data>
   <data name="Common.SignIn" xml:space="preserve">
-    <value>Вхід</value>
+    <value>Увійти</value>
   </data>
   <data name="Common.Register" xml:space="preserve">
     <value>Зареєструватися</value>
@@ -371,7 +371,7 @@
     <value>Назад до входу</value>
   </data>
   <data name="Activate.PageTitle" xml:space="preserve">
-    <value>Розширте свою роль</value>
+    <value>Додайте роль</value>
   </data>
   <data name="Activate.Title" xml:space="preserve">
     <value>Розширте свою присутність у FlowOS</value>
@@ -380,16 +380,16 @@
     <value>Додайте нову роль, щоб отримати більше можливостей.</value>
   </data>
   <data name="Activate.Teacher.Title" xml:space="preserve">
-    <value>Вчитель / Практик</value>
+    <value>Викладач</value>
   </data>
   <data name="Activate.Teacher.Desc" xml:space="preserve">
-    <value>Проводьте заняття і формуйте свою репутацію.</value>
+    <value>Проводьте заняття й формуйте свою репутацію.</value>
   </data>
   <data name="Activate.Teacher.Action" xml:space="preserve">
     <value>Стати вчителем</value>
   </data>
   <data name="Activate.Teacher.AlreadyActiveDesc" xml:space="preserve">
-    <value>Ви вже є активним вчителем.</value>
+    <value>Ви вже активний викладач.</value>
   </data>
   <data name="Activate.Teacher.AlreadyActive" xml:space="preserve">
     <value>Перейти до профілю практика</value>
@@ -398,7 +398,7 @@
     <value>Студія / Хост</value>
   </data>
   <data name="Activate.Studio.Desc" xml:space="preserve">
-    <value>Надайте простір для практик і запросіть практиків.</value>
+    <value>Надайте простір для занять і запросіть викладачів.</value>
   </data>
   <data name="Activate.Studio.Action" xml:space="preserve">
     <value>Налаштувати студію</value>
@@ -491,7 +491,7 @@
     <value>Непрочитане</value>
   </data>
   <data name="MyNotifications.MarkRead" xml:space="preserve">
-    <value>Прочитано</value>
+    <value>Позначити прочитаним</value>
   </data>
   <data name="MyNotifications.Delivery.Sent" xml:space="preserve">
     <value>Надіслано через {0}</value>
@@ -737,10 +737,10 @@
     <value>Ми підготуємо копію ваших персональних даних і напишемо на email, коли вона буде готова.</value>
   </data>
   <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
-    <value>Це видаляє весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
+    <value>Буде видалено весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
   </data>
   <data name="PrivacySettings.ErrAlreadyPending" xml:space="preserve">
-    <value>У вас уже є запит такого типу в очікуванні.</value>
+    <value>У вас уже є такий запит, що очікує обробки.</value>
   </data>
   <data name="PrivacySettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
@@ -776,13 +776,13 @@
     <value>Не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedPlatformVerified" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але для цієї студії його ще не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
+    <value>Ваш Telegram підтверджено, але для цієї студії його ще не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, через якого записуються на заняття, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
   </data>
   <data name="Notifications.Telegram.ConnectedStaff" xml:space="preserve">
     <value>Підключено — сповіщення про ваші власні заняття (бронювання, скасування, оплати) приходять сюди.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedStaff" xml:space="preserve">
-    <value>Не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
+    <value>Не підключено. «Підключити» відкриває бота, який сповіщатиме вас про ваші власні заняття (записи, скасування, оплати), щойно ви його запустите.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedStaffPlatformVerified" xml:space="preserve">
     <value>Ваш Telegram підтверджено, але тут його ще не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
@@ -821,7 +821,7 @@
     <value>Підтвердити відключення</value>
   </data>
   <data name="Notifications.Telegram.EnterCode" xml:space="preserve">
-    <value>Вже написали боту? Введіть код</value>
+    <value>Уже написали ботові? Введіть код</value>
   </data>
   <data name="Notifications.Telegram.CodePlaceholder" xml:space="preserve">
     <value>Код від бота</value>
@@ -995,7 +995,7 @@
     <value>онлайн</value>
   </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
-    <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Опції з'являться тут, коли їх стане більше.</value>
+    <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Налаштування з’являться тут, коли типів сповіщень стане більше.</value>
   </data>
   <data name="Notifications.MultiStudioNote" xml:space="preserve">
     <value>Показано сповіщення для {0}. Ви також клієнт інших студій (ще {1}) — їхні налаштування тут поки не показано.</value>
@@ -1016,10 +1016,10 @@
     <value>Тихі години</value>
   </data>
   <data name="Notifications.QuietHours.Enable" xml:space="preserve">
-    <value>Призупинити несрочні сповіщення</value>
+    <value>Увімкнути тихі години</value>
   </data>
   <data name="Notifications.QuietHours.Hint" xml:space="preserve">
-    <value>Затримуються до кінця вікна. Термінові все одно надходять; список у застосунку не змінюється.</value>
+    <value>Затримуються до кінця тихих годин. Термінові все одно надходять; список у застосунку не змінюється.</value>
   </data>
   <data name="Notifications.QuietHours.From" xml:space="preserve">
     <value>Від</value>
@@ -1028,7 +1028,7 @@
     <value>До</value>
   </data>
   <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
-    <value>Час у поясі</value>
+    <value>Часовий пояс</value>
   </data>
   <data name="Notifications.Digest.Title" xml:space="preserve">
     <value>Дайджест</value>
@@ -1037,13 +1037,13 @@
     <value>Щоденний дайджест</value>
   </data>
   <data name="Notifications.Digest.Hint" xml:space="preserve">
-    <value>Об'єднувати неважливі оновлення в один щоденний лист замість окремих повідомлень.</value>
+    <value>Об’єднувати другорядні оновлення в один щоденний лист замість окремих повідомлень.</value>
   </data>
   <data name="Notifications.Digest.Subject" xml:space="preserve">
     <value>Ваш дайджест FlowOS</value>
   </data>
   <data name="Notifications.Digest.Header" xml:space="preserve">
-    <value>У вас {0} оновлень:</value>
+    <value>Нових оновлень: {0}</value>
   </data>
   <data name="Notifications.GenericTitle" xml:space="preserve">
     <value>Сповіщення</value>
@@ -1058,7 +1058,7 @@
     <value>Операційні сповіщення увімкнені за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
-    <value>Нагадування та підказки увімкнені для учасників, які не задали власне налаштування. Підтвердження надходять завжди; промо лишаються за згодою.</value>
+    <value>Нагадування та підказки увімкнені для учасників, які не задали власне налаштування. Підтвердження надходять завжди; рекламні — лише за згодою.</value>
   </data>
   <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
     <value>Канали за замовчуванням</value>
@@ -1067,19 +1067,19 @@
     <value>Email увімкнено за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
-    <value>Надсилати на email учасникам, які не обрали канал. Підтвердження надходять завжди попри це.</value>
+    <value>Надсилати на email учасникам, які не обрали канал. Підтвердження надходять завжди, незалежно від цього.</value>
   </data>
   <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
     <value>Telegram увімкнено за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
-    <value>Надсилати в Telegram учасникам, які не обрали канал. Підтвердження надходять завжди попри це.</value>
+    <value>Надсилати в Telegram учасникам, які не обрали канал. Підтвердження надходять завжди, незалежно від цього.</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
     <value>Тихі години за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHoursEnable" xml:space="preserve">
-    <value>Притримувати несрочні сповіщення вночі</value>
+    <value>Тихі години вночі</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHoursHint" xml:space="preserve">
     <value>Для учасників, які не задали власні тихі години. Термінові сповіщення надходять завжди; підтверджень це не стосується.</value>
@@ -1088,7 +1088,7 @@
     <value>Вас запросили до співпраці</value>
   </data>
   <data name="Email.collaboration.invited.Body" xml:space="preserve">
-    <value>Студія запросила вас викладати разом на FlowOS. Відкрийте FlowOS, щоб прийняти або відхилити.</value>
+    <value>Студія запросила вас викладати в неї через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити запрошення.</value>
   </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Бронювання підтверджено</value>
@@ -1277,7 +1277,7 @@
     <value>Практик просить FlowOS у своєму місті</value>
   </data>
   <data name="Email.platform.conversion_lead_captured.Body" xml:space="preserve">
-    <value>Відвідувач залишив контакт на /bring-flowos. Його деталі не вдалося додати до цього листа.</value>
+    <value>Відвідувач залишив контакт на /bring-flowos. Подробиці заявки не вдалося додати до цього листа.</value>
   </data>
   <data name="Email.platform.conversion_lead_captured.Body.Templated" xml:space="preserve">
     <value>Відвідувач залишив контакт на /bring-flowos:
@@ -1318,16 +1318,16 @@ Email: {Email}
     <value>Заняття досі потребує закриття</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing_escalation.Body" xml:space="preserve">
-    <value>Заняття завершилося більше доби тому і досі не закрите. Закрийте його найближчим часом — інакше воно закриється автоматично, без запису відвідуваності.</value>
+    <value>Заняття завершилося понад добу тому й досі не закрите. Закрийте його найближчим часом — інакше воно закриється автоматично, без запису відвідуваності.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
-    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше протягом деякого часу — відкрийте FlowOS, щоб його зайняти.</value>
+    <value>На занятті, на яке ви стояли в черзі, звільнилося місце. Воно за вами ще деякий час — відкрийте FlowOS, щоб його зайняти.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Body.Templated" xml:space="preserve">
-    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше до {DeadlineAt} — відкрийте FlowOS, щоб його зайняти.</value>
+    <value>На занятті, на яке ви стояли в черзі, звільнилося місце. Воно за вами до {DeadlineAt} — відкрийте FlowOS, щоб його зайняти.</value>
   </data>
   <data name="Subscription.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити підписку. Спробуйте ще раз.</value>
@@ -1486,10 +1486,10 @@ Email: {Email}
     <value>Надіслано</value>
   </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
-    <value>Утримується до</value>
+    <value>Місце за вами до</value>
   </data>
   <data name="Email.Footer.Reason.Transactional" xml:space="preserve">
-    <value>Цей лист надіслано, бо він є частиною дії у вашому обліковому записі FlowOS. Транзакційні листи не можна вимкнути.</value>
+    <value>Цей лист надіслано у зв’язку з дією у вашому акаунті FlowOS. Транзакційні листи не можна вимкнути.</value>
   </data>
   <data name="Email.Footer.Reason.Operational" xml:space="preserve">
     <value>Цей лист надіслано через налаштування сповіщень у вашому обліковому записі FlowOS.</value>
@@ -1531,10 +1531,10 @@ Email: {Email}
     <value>Зворотний зв'язок</value>
   </data>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
-    <value>Помітили щось не так, або є ідея? Напишіть нам — ми читаємо кожне повідомлення.</value>
+    <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>Ми відповімо, використовуючи ім'я та email вашого акаунту — вводити їх ще раз не потрібно.</value>
+    <value>Ми відповімо, використовуючи ім’я та email вашого акаунта, — вводити їх ще раз не потрібно.</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
@@ -1552,7 +1552,7 @@ Email: {Email}
     <value>Дякуємо</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
-    <value>Ми отримали ваше повідомлення. Відповімо на email вашого акаунту.</value>
+    <value>Ми отримали ваше повідомлення. Відповімо на email вашого акаунта.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>
