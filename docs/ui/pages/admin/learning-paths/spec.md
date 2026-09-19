@@ -27,9 +27,9 @@ Author and publish one `LearningPath`: its title/slug, its ordered list of `Path
 
 **No step ever shows a time or a date, anywhere in this form.** `PathStep` carries none (page-canon §6, extended by #5241 — see the *Volume* bullet); a reorder-only ordinal is the whole of a step's position, and the row's own drag/chevron handles say so without a clock ever being asked to.
 
-## Lifecycle — dock keys gated by STATUS, not a segmented field (admin/content's precedent, not «Тарифи»'s)
+## Lifecycle — dock keys gated by STATUS, not a segmented field (admin/content's precedent, not «Види абонементів»'s)
 
-`admin/content/spec.md`: *"the whole page lifecycle (Чернетка → Опубліковано → Архів …) already lived inside the editor's dock."* Three states with real transition rules (not a binary Active/Inactive `SetMembershipPlanActiveCommand` toggle) fit a status-gated **dock**, not «Тарифи»'s single segmented field:
+`admin/content/spec.md`: *"the whole page lifecycle (Чернетка → Опубліковано → Архів …) already lived inside the editor's dock."* Three states with real transition rules (not a binary Active/Inactive `SetMembershipPlanActiveCommand` toggle) fit a status-gated **dock**, not «Види абонементів»'s single segmented field:
 
 | Path status | The dock offers |
 |---|---|
@@ -39,7 +39,7 @@ Author and publish one `LearningPath`: its title/slug, its ordered list of `Path
 | **Archived** | «Назад» + «Зберегти» only — no un-archive: `LearningPath.cs` defines no such transition, so the form does not invent one. |
 | a transition is in flight | the acting key shows "…" and disables; the others stay as-is (the `HostLeaseDetail` convention) |
 
-**«Зберегти» never touches Status** — it is `AddStepCommand`/`RemoveStepCommand`/`ReorderStepsCommand`/a future `UpdateDetails`-shaped title/slug edit, whichever fields changed. Publish/Unpublish/Archive are their own calls, exactly as «Тарифи»'s own Activate/withdraw is "issued as a second call rather than inventing a combined one."
+**«Зберегти» never touches Status** — it is `AddStepCommand`/`RemoveStepCommand`/`ReorderStepsCommand`/a future `UpdateDetails`-shaped title/slug edit, whichever fields changed. Publish/Unpublish/Archive are their own calls, exactly as «Види абонементів»'s own Activate/withdraw is "issued as a second call rather than inventing a combined one."
 
 **The domain places NO restriction on editing steps of a `Published` or `Archived` path**, and this form adds none of its own: `AddStep`/`RemoveStep`/`ReorderSteps` on `LearningPath.cs` check nothing about `Status`. A studio may keep improving a live curriculum's steps after publishing it — the cell asks the DOMAIN, not an assumption about what "published" ought to mean.
 

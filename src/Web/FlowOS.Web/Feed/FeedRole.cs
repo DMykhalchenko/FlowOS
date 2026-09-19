@@ -20,7 +20,7 @@ public enum FeedRole
     Orders,
     Memberships,
 
-    // «Тарифи» (#3731) — the sellable MembershipPlan catalog, distinct from Memberships above (the
+    // «Види абонементів» (#3731) — the sellable MembershipPlan catalog, distinct from Memberships above (the
     // memberships already issued from a plan).
     MembershipPlans,
     // #2543 — the studio's view of practitioners it might work with. A relationship feed of PEOPLE,

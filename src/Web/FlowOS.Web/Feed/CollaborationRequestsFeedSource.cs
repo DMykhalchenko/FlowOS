@@ -11,7 +11,7 @@ namespace FlowOS.Web.Feed;
 // nobody has answered yet. New, not a fold: #4785/#5609 gave the request a place to be made and a place to
 // be seen, but only on the tile of the studio it was sent to.
 //
-// Takes no window, like «Оренда»/«Тарифи»: a request carries the instant it was sent rather than a span to
+// Takes no window, like «Оренда»/«Види абонементів»: a request carries the instant it was sent rather than a span to
 // bound by, and a practitioner holds a handful of collaborations — the whole set loads and the feed's own
 // search filters it.
 internal sealed class CollaborationRequestsFeedSource

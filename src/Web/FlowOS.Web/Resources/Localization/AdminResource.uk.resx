@@ -1112,16 +1112,16 @@
     <value>Прихований</value>
   </data>
   <data name="CreateMembershipPlan.PageTitle" xml:space="preserve">
-    <value>Новий тариф</value>
+    <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.Title" xml:space="preserve">
-    <value>Новий тариф</value>
+    <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати тарифами, спершу оберіть студію.</value>
+    <value>Щоб керувати видами абонементів, спершу оберіть студію.</value>
   </data>
   <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
-    <value>Форма створення тарифу</value>
+    <value>Форма створення виду абонемента</value>
   </data>
   <data name="CreateMembershipPlan.Name" xml:space="preserve">
     <value>Назва</value>
@@ -1160,10 +1160,10 @@
     <value>Знято з продажу</value>
   </data>
   <data name="EditMembershipPlan.PageTitle" xml:space="preserve">
-    <value>Редагувати тариф</value>
+    <value>Редагувати вид абонемента</value>
   </data>
   <data name="EditMembershipPlan.Title" xml:space="preserve">
-    <value>Редагувати тариф</value>
+    <value>Редагувати вид абонемента</value>
   </data>
   <data name="EditMembershipPlan.Subtitle" xml:space="preserve">
     <value>Редагування</value>
@@ -1172,7 +1172,7 @@
     <value>Зберегти</value>
   </data>
   <data name="EditMembershipPlan.NotFound" xml:space="preserve">
-    <value>Тариф не знайдено.</value>
+    <value>Вид абонемента не знайдено.</value>
   </data>
   <data name="OrderList.Title" xml:space="preserve">
     <value>Замовлення</value>
@@ -2348,10 +2348,10 @@
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
     <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (нове заняття, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
@@ -2375,13 +2375,13 @@
     <value>Скопійовано.</value>
   </data>
   <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
-    <value>Завантаження каналів…</value>
+    <value>Завантаження груп…</value>
   </data>
   <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
-    <value>Не вдалося завантажити зареєстровані канали.</value>
+    <value>Не вдалося завантажити зареєстровані групи.</value>
   </data>
   <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
-    <value>Каналів ще не зареєстровано.</value>
+    <value>Груп ще не зареєстровано.</value>
   </data>
   <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
     <value>Telegram-група</value>
@@ -2396,13 +2396,13 @@
     <value>Відкликання…</value>
   </data>
   <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
-    <value>Не вдалося відкликати канал. Спробуйте ще раз.</value>
+    <value>Не вдалося відкликати групу. Спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
     <value>Відкликати «{0}»?</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
-    <value>Цей канал припинить отримувати оголошення студії. Щоб зареєструвати його знову, студії знадобиться новий код.</value>
+    <value>Ця група припинить отримувати оголошення студії. Щоб зареєструвати її знову, студії знадобиться новий код.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
     <value>Скасувати</value>

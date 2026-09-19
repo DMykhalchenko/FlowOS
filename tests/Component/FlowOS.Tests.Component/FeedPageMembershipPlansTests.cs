@@ -19,7 +19,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #3731 — «Тарифи», the new MembershipPlan admin catalog, built straight into a feed cell (same shape as
+// #3731 — «Види абонементів», the new MembershipPlan admin catalog, built straight into a feed cell (same shape as
 // «Товари», #2512 — no time, attention orders it, the row's next-move is the edit form).
 public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
 {

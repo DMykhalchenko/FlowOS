@@ -12,7 +12,7 @@ namespace FlowOS.Web.Payments;
 /// formatter, so the price cannot read differently on the card than on the page it links to.
 ///
 /// #4023 widened the rule from "public surface" to "any surface showing a price a VISITOR also sees". The
-/// «Тарифи» admin feed cell is the first such caller: a membership plan is priced by the operator there and
+/// «Види абонементів» admin feed cell is the first such caller: a membership plan is priced by the operator there and
 /// read by the visitor on /s/{slug} and /s/{slug}/buy/{planId}, so «2400.00 UAH» on one screen and «2400 ₴»
 /// on the other are two prices for one plan to the only person who looks at both. The internal/admin form
 /// still applies to money with no public twin — a payment, a debt, an order line.

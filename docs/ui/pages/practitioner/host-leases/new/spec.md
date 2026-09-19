@@ -21,7 +21,7 @@ The near-twin, `InviteCollaborationCommand`, is issued **inline from the «Ви�
 
 ## Entry point
 
-The «Оренда» feed cell's group-level `AssistRow` («Запропонувати зал»), exactly as «Тарифи»/«Товари» route their create to a form rather than folding it (page-canon §6 — *a create surface is not folded*). The cell's descriptor keeps `AllowsCreate: false` for the same reason those two do: `FeedPage`'s CreateMenu is hardwired to event types, and a create affordance must open the thing its cell is about (#3223).
+The «Оренда» feed cell's group-level `AssistRow` («Запропонувати зал»), exactly as «Види абонементів»/«Товари» route their create to a form rather than folding it (page-canon §6 — *a create surface is not folded*). The cell's descriptor keeps `AllowsCreate: false` for the same reason those two do: `FeedPage`'s CreateMenu is hardwired to event types, and a create affordance must open the thing its cell is about (#3223).
 
 ## Component inventory
 

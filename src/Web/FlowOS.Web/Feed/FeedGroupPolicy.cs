@@ -207,7 +207,7 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
 
-        // «Тарифи» — the sellable MembershipPlan catalog (#3731), new (there was no admin screen to
+        // «Види абонементів» — the sellable MembershipPlan catalog (#3731), new (there was no admin screen to
         // retire). AllowsCreate stays FALSE for the same reason as «Товари»: the cell's own create trigger
         // routes to the plan FORM, not to the CreateMenu's event-creation sheet.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
@@ -245,7 +245,7 @@ public static class FeedGroupPolicy
 
         // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Сповіщення» and «Практики»:
         // leasing out the venue's space is the studio's act, and a Teacher facet on the same tenant must
-        // not acquire it silently. AllowsCreate stays FALSE for the same reason «Тарифи»/«Товари» keep it
+        // not acquire it silently. AllowsCreate stays FALSE for the same reason «Види абонементів»/«Товари» keep it
         // false — the cell's own create trigger routes to the propose FORM, not to the CreateMenu's
         // event-creation sheet (a proposal takes four arguments; #3223).
         if (roles.Contains(FlowOSRoles.Host))
