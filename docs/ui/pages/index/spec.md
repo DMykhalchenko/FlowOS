@@ -161,7 +161,7 @@ rhyme all stay verbatim. The pass works only on surfaces no decision protects.
 
 ### Three corrections — each was a claim, not a style
 
-- **Instrument card 2 (Зворотний зв'язок) duplicated card 1** («Тебе видно за ділами» / «Довіру видно»).
+- **Instrument card 2 (Зворотний зв'язок) duplicated card 1** («Тебе видно за справами» / «Довіру видно»).
   It now describes the post-lesson trust reflection, which is shipped (`TrustReflectionPage`,
   `IssueTrustSignalCommand`, `TrustSentiment`): «Чесно, бо не напоказ» — after a class you can
   strengthen or weaken your trust, and that answer is not published and does not become a score. **What
@@ -860,7 +860,7 @@ records the same gap for its own re-entry point), this footer and the auth scree
 the only two entry points. Note the distinction the cookie note below already draws: these two links
 **explain** the policy; the cookie-settings button **changes** a choice.
 
-**Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Немає нас у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
+**Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Нас немає у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
 
 **Payment-provider trust marks (#5021, config-gated since #5194).** A fourth footer region
 (`lp-footer-marks`), between the link list and the copyright line: the acquirer's own brand mark(s)

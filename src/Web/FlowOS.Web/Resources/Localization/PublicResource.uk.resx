@@ -562,7 +562,7 @@
     <value>FlowOS — середовище, побудоване на довірі</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
-    <value>FlowOS — для тих, хто шукає знання, хто їх передає і хто створює для цього простір. Записи, оплати та жива репутація — а знання, стосунки й Довіра лишаються з вами.</value>
+    <value>FlowOS — для тих, хто шукає знання, хто їх передає й хто створює для цього простір. Записи, оплати та жива репутація — а знання, стосунки й Довіра лишаються з вами.</value>
   </data>
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
     <value>FlowOS — середовище, побудоване на довірі. Ваші знання. Ваші люди. Ваша Довіра.</value>
@@ -580,7 +580,7 @@
     <value>Увійти</value>
   </data>
   <data name="Home.BringToCity" xml:space="preserve">
-    <value>Немає нас у вашому місті?</value>
+    <value>Нас немає у вашому місті?</value>
   </data>
   <data name="PublicHeader.GetStarted" xml:space="preserve">
     <value>Почати</value>
@@ -595,7 +595,7 @@
     <value>Ваш простір.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Онлайн-запис, розклад занять, абонементи та клієнтська база — для студій, для викладачів без студії і для тих, хто шукає, у кого вчитися.</value>
+    <value>Онлайн-запис, розклад занять, абонементи та клієнтська база — для студій, для викладачів без студії й для тих, хто шукає, у кого вчитися.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
@@ -658,7 +658,7 @@
     <value>Тягнетеся до знання</value>
   </data>
   <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>Шукаєте того, хто справді вміє і кому можна повірити.</value>
+    <value>Шукаєте того, хто справді вміє й кому можна повірити.</value>
   </data>
   <data name="Home.BarrierStep2Label" xml:space="preserve">
     <value>Перетинаєте бар’єр недовіри</value>
@@ -676,7 +676,7 @@
     <value>Видимість</value>
   </data>
   <data name="Home.BarrierInstrument1Title" xml:space="preserve">
-    <value>Вас видно за ділами</value>
+    <value>Вас видно за справами</value>
   </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
     <value>Репутація складається з проведених занять і людей, які повернулися, а не з паперів.</value>
@@ -688,7 +688,7 @@
     <value>Чесно, бо не напоказ</value>
   </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Після заняття можна зміцнити або послабити свою довіру. Ця відповідь не публікується і не перетворюється на бал.</value>
+    <value>Після заняття можна зміцнити або послабити свою довіру. Ця відповідь не публікується й не перетворюється на бал.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
     <value>Обіг</value>
@@ -733,7 +733,7 @@
     <value>Це безкоштовно?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платите лише тоді, коли хочете, щоб рутину робила система, — наприклад, приймала оплату карткою онлайн. Відсотка з доходу немає ніколи. Самостійний хостинг з’явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
+    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платите лише тоді, коли хочете, щоб рутину робила система, — наприклад, приймала оплату карткою онлайн. Відсотка з доходу немає ніколи. Власний хостинг з’явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>Що таке Довіра?</value>
@@ -781,7 +781,7 @@
     <value>Знання</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>Заняття, серія або майстер-клас створюються за кілька кроків</value>
+    <value>Заняття, серія або майстер-клас створюється за кілька кроків</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
     <value>Зал шукаєте й домовляєтеся про оренду всередині платформи</value>
