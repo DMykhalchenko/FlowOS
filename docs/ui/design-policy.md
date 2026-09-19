@@ -234,6 +234,7 @@ One concept, one word. The counts are occurrences across all uk strings.
 | A UI control a person presses | **кнопка** | ключ | «ключ» is the canon's internal word for a dock key. In copy it reads as a credential key (API keys are also «ключ») |
 | The trust record | **Довіра** (capitalised) | — | a named product concept (settings category «Довіра»). The everyday feeling stays lowercase: «побудоване на довірі» |
 | A membership | **абонемент** | — | platform billing is **підписка** — never cross them (billing and studio payments are separate) |
+| The studio's catalog of sellable memberships (feed cell, its create/edit pages) | **Види абонементів**, «вид абонемента» | Тарифи, тариф | «тариф» is the platform's own price plan (the pricing page, the free/Pro plan). «Абонементи» is the neighbouring cell of memberships already issued to clients — a second «Абонементи» would put two identical stops in the ring. Owner-chosen, 2026-09-19 |
 | Cancel | **скасувати** | відмінити | Russianism |
 | Email as a field label | **Email** (kept) | — | 47 uses. «Ел. пошта» is correct too, but switching is churn without a reader benefit |
 

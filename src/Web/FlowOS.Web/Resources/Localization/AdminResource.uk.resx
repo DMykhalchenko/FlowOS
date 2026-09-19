@@ -1112,16 +1112,16 @@
     <value>Прихований</value>
   </data>
   <data name="CreateMembershipPlan.PageTitle" xml:space="preserve">
-    <value>Новий тариф</value>
+    <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.Title" xml:space="preserve">
-    <value>Новий тариф</value>
+    <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати тарифами, спершу оберіть студію.</value>
+    <value>Щоб керувати видами абонементів, спершу оберіть студію.</value>
   </data>
   <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
-    <value>Форма створення тарифу</value>
+    <value>Форма створення виду абонемента</value>
   </data>
   <data name="CreateMembershipPlan.Name" xml:space="preserve">
     <value>Назва</value>
@@ -1160,10 +1160,10 @@
     <value>Знято з продажу</value>
   </data>
   <data name="EditMembershipPlan.PageTitle" xml:space="preserve">
-    <value>Редагувати тариф</value>
+    <value>Редагувати вид абонемента</value>
   </data>
   <data name="EditMembershipPlan.Title" xml:space="preserve">
-    <value>Редагувати тариф</value>
+    <value>Редагувати вид абонемента</value>
   </data>
   <data name="EditMembershipPlan.Subtitle" xml:space="preserve">
     <value>Редагування</value>
@@ -1172,7 +1172,7 @@
     <value>Зберегти</value>
   </data>
   <data name="EditMembershipPlan.NotFound" xml:space="preserve">
-    <value>Тариф не знайдено.</value>
+    <value>Вид абонемента не знайдено.</value>
   </data>
   <data name="OrderList.Title" xml:space="preserve">
     <value>Замовлення</value>

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
 
-// «Тарифи» (#3731) — the studio's sellable MembershipPlan catalog, admin plan management folded straight
+// «Види абонементів» (#3731) — the studio's sellable MembershipPlan catalog, admin plan management folded straight
 // into a feed cell rather than built as a dedicated CRUD screen (page-canon §6, "one design, one
 // experience"). No time axis (a plan carries no timestamp), so — like «Товари» (#2512) — it takes no
 // window: the whole tenant catalog loads and the feed's own search filters the loaded set.

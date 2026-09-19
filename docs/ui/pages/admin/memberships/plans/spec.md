@@ -7,12 +7,12 @@
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |
-| **Canon** | [`../../../me/feed/spec.md`](../../../me/feed/spec.md) → «Тарифи» · page-canon §6 · component-canon → *FlowFeedItem* (the no-time row law) |
+| **Canon** | [`../../../me/feed/spec.md`](../../../me/feed/spec.md) → «Види абонементів» · page-canon §6 · component-canon → *FlowFeedItem* (the no-time row law) |
 | **Status** | new (#3731) — there is no retired screen to fold; `MembershipPlan` (#3729) shipped with no admin surface at all. |
 
 ## What this route is
 
-**Nothing renders here.** `/admin/memberships/plans` redirects to the **«Тарифи» cell** of the Стрічка ring — the studio's sellable `MembershipPlan` catalog. Distinct from **«Абонементи»** (`/admin/memberships`, #2529), which lists memberships already *issued* to clients from a plan: a plan is the offer, a membership is one purchase of it.
+**Nothing renders here.** `/admin/memberships/plans` redirects to the **«Види абонементів» cell** of the Стрічка ring — the studio's sellable `MembershipPlan` catalog. Distinct from **«Абонементи»** (`/admin/memberships`, #2529), which lists memberships already *issued* to clients from a plan: a plan is the offer, a membership is one purchase of it.
 
 ## The cell with no time — same shape as «Товари» (#2512)
 

@@ -66,7 +66,7 @@ public sealed class CollaborationRequestsFeedSourceTests
 
         var row = Assert.Single(items);
         // A request has no start and no end — only the instant it was sent — so the drum must render no
-        // clock for it (the «Оренда»/«Тарифи» shape).
+        // clock for it (the «Оренда»/«Види абонементів» shape).
         Assert.False(row.HasTime);
         Assert.Equal("Синтез", row.Title);
         // The DAY is what is asserted, never the month's name: the line is formatted in the CURRENT
