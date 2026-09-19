@@ -29,8 +29,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.StartOnboardingPrompt] = new()
         {
             ["en"] = "Welcome! Your account has been created. Use /help to see available commands.",
-            ["uk"] = "Ласкаво просимо! Ваш обліковий запис створено. Використовуйте /help, щоб переглянути доступні команди.",
-            ["uk-UA"] = "Ласкаво просимо! Ваш обліковий запис створено. Використовуйте /help, щоб переглянути доступні команди.",
+            ["uk"] = "Ласкаво просимо! Ваш акаунт створено. Використовуйте /help, щоб переглянути доступні команди.",
+            ["uk-UA"] = "Ласкаво просимо! Ваш акаунт створено. Використовуйте /help, щоб переглянути доступні команди.",
         },
         [TelegramTemplateKeys.StartWelcomeBack] = new()
         {
@@ -41,8 +41,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.StartRevoked] = new()
         {
             ["en"] = "Your account access has been revoked. Please contact your studio for assistance.",
-            ["uk"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
-            ["uk-UA"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
+            ["uk"] = "Доступ до вашого акаунта скасовано. Зверніться до студії для допомоги.",
+            ["uk-UA"] = "Доступ до вашого акаунта скасовано. Зверніться до студії для допомоги.",
         },
         // #2570 — the link worked. Say so plainly: from now on this account actually receives things,
         // which until now no account ever did.
@@ -61,24 +61,24 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.StartLinked] = new()
         {
             ["en"] = "Connected. You'll now get your booking and waitlist updates here.",
-            ["uk"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
-            ["uk-UA"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
+            ["uk"] = "Підключено. Тепер ви отримуватимете тут сповіщення про записи та чергу очікування.",
+            ["uk-UA"] = "Підключено. Тепер ви отримуватимете тут сповіщення про записи та чергу очікування.",
         },
         // #4503 — connecting is personal, on purpose: this chat is about to receive booking and payment
         // details for whoever types the command, so it must be a chat only they can read.
         [TelegramTemplateKeys.StartWrongChatType] = new()
         {
             ["en"] = "Please message me privately to connect your account — a group chat can't be used for personal notifications.",
-            ["uk"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
-            ["uk-UA"] = "Напишіть мені особисто, щоб підключити обліковий запис — групу не можна використовувати для особистих сповіщень.",
+            ["uk"] = "Напишіть мені особисто, щоб підключити акаунт — групу не можна використовувати для особистих сповіщень.",
+            ["uk-UA"] = "Напишіть мені особисто, щоб підключити акаунт — групу не можна використовувати для особистих сповіщень.",
         },
         // #4527 — the inverse of #4503's StartWrongChatType: an announcement channel IS a group by
         // definition, so /confirm refuses everywhere else instead of the other way around.
         [TelegramTemplateKeys.ConfirmWrongChatType] = new()
         {
             ["en"] = "This command only works inside the group you want to register as an announcement channel.",
-            ["uk"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як канал оголошень.",
-            ["uk-UA"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як канал оголошень.",
+            ["uk"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як групу для оголошень.",
+            ["uk-UA"] = "Ця команда працює лише в групі, яку ви хочете зареєструвати як групу для оголошень.",
         },
         [TelegramTemplateKeys.ConfirmSucceeded] = new()
         {
@@ -89,8 +89,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.ConfirmFailed] = new()
         {
             ["en"] = "Couldn't confirm this group — the code may be wrong, expired, already used, or you may not be an admin here. Get a new code from Studio settings.",
-            ["uk"] = "Не вдалося підтвердити цю групу — код може бути неправильним, простроченим, вже використаним, або ви не є адміністратором тут. Отримайте новий код у налаштуваннях студії.",
-            ["uk-UA"] = "Не вдалося підтвердити цю групу — код може бути неправильним, простроченим, вже використаним, або ви не є адміністратором тут. Отримайте новий код у налаштуваннях студії.",
+            ["uk"] = "Не вдалося підтвердити цю групу — можливо, код неправильний, прострочений чи вже використаний, або ви не адміністратор цієї групи. Отримайте новий код у налаштуваннях студії.",
+            ["uk-UA"] = "Не вдалося підтвердити цю групу — можливо, код неправильний, прострочений чи вже використаний, або ви не адміністратор цієї групи. Отримайте новий код у налаштуваннях студії.",
         },
         [TelegramTemplateKeys.ScheduleUpcomingSlots] = new()
         {
@@ -107,8 +107,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingConfirmed] = new()
         {
             ["en"] = "Your booking is confirmed!",
-            ["uk"] = "Ваше бронювання підтверджено!",
-            ["uk-UA"] = "Ваше бронювання підтверджено!",
+            ["uk"] = "Ваш запис підтверджено!",
+            ["uk-UA"] = "Ваш запис підтверджено!",
         },
         // The seat is NOT held for them (owner ruling 2026-07-12): whoever books first takes it. The
         // wording says so plainly rather than promising a reservation the domain does not make.
@@ -131,8 +131,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostSeatReleased] = new()
         {
             ["en"] = "A held place in your class was not paid for in time and is available again.",
-            ["uk"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
-            ["uk-UA"] = "Бронювання на вашому занятті не оплатили вчасно — місце знову доступне.",
+            ["uk"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
+            ["uk-UA"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
         },
         // #3872 — money arrived. This is the DEGRADE fallback (kept static — see ParameterizedTemplates
         // below for the copy used when the request carries Name + Price).
@@ -147,14 +147,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.PaymentHostRefundOwed] = new()
         {
             ["en"] = "A payment in your studio is owed back to the person who paid it. See the details in FlowOS.",
-            ["uk"] = "Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.",
-            ["uk-UA"] = "Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.",
+            ["uk"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
+            ["uk-UA"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
         },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {
             ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",
-            ["uk"] = "Місце звільнилось, і ви наступні в черзі — забронюйте його, поки не зайняв хтось інший.",
-            ["uk-UA"] = "Місце звільнилось, і ви наступні в черзі — забронюйте його, поки не зайняв хтось інший.",
+            ["uk"] = "Місце звільнилось, і ви наступні в черзі — запишіться, поки його не зайняв хтось інший.",
+            ["uk-UA"] = "Місце звільнилось, і ви наступні в черзі — запишіться, поки його не зайняв хтось інший.",
         },
         [TelegramTemplateKeys.BookingClassFull] = new()
         {
@@ -177,8 +177,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingCancelled] = new()
         {
             ["en"] = "Your booking has been cancelled.",
-            ["uk"] = "Ваше бронювання скасовано.",
-            ["uk-UA"] = "Ваше бронювання скасовано.",
+            ["uk"] = "Ваш запис скасовано.",
+            ["uk-UA"] = "Ваш запис скасовано.",
         },
         [TelegramTemplateKeys.BookingCancellationClosed] = new()
         {
@@ -189,26 +189,26 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingUpcomingList] = new()
         {
             ["en"] = "Your upcoming bookings:",
-            ["uk"] = "Ваші майбутні бронювання:",
-            ["uk-UA"] = "Ваші майбутні бронювання:",
+            ["uk"] = "Ваші майбутні записи:",
+            ["uk-UA"] = "Ваші майбутні записи:",
         },
         [TelegramTemplateKeys.BookingNoUpcoming] = new()
         {
             ["en"] = "You have no upcoming bookings.",
-            ["uk"] = "У вас немає майбутніх бронювань.",
-            ["uk-UA"] = "У вас немає майбутніх бронювань.",
+            ["uk"] = "У вас немає майбутніх записів.",
+            ["uk-UA"] = "У вас немає майбутніх записів.",
         },
         [TelegramTemplateKeys.ErrorBindingRequired] = new()
         {
             ["en"] = "Please register first by sending /start.",
-            ["uk"] = "Будь ласка, спочатку зареєструйтесь, надіславши /start.",
-            ["uk-UA"] = "Будь ласка, спочатку зареєструйтесь, надіславши /start.",
+            ["uk"] = "Спершу зареєструйтеся: надішліть /start.",
+            ["uk-UA"] = "Спершу зареєструйтеся: надішліть /start.",
         },
         [TelegramTemplateKeys.ErrorAccountNotLinked] = new()
         {
             ["en"] = "Your Telegram account is not linked to a studio account. Please contact your studio.",
-            ["uk"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
-            ["uk-UA"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
+            ["uk"] = "Ваш Telegram не прив’язаний до акаунта студії. Зверніться до студії.",
+            ["uk-UA"] = "Ваш Telegram не прив’язаний до акаунта студії. Зверніться до студії.",
         },
     };
 
@@ -253,8 +253,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.StartOnboardingPrompt] = new()
         {
             ["en"] = "Welcome! Your account has been created. To receive notifications here, enter this code in FlowOS → Notifications settings: {Code} (valid 15 minutes). Or use /help to see available commands.",
-            ["uk"] = "Ласкаво просимо! Ваш обліковий запис створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтесь /help, щоб переглянути доступні команди.",
-            ["uk-UA"] = "Ласкаво просимо! Ваш обліковий запис створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтесь /help, щоб переглянути доступні команди.",
+            ["uk"] = "Ласкаво просимо! Ваш акаунт створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтеся /help, щоб переглянути доступні команди.",
+            ["uk-UA"] = "Ласкаво просимо! Ваш акаунт створено. Щоб отримувати тут сповіщення, введіть цей код у FlowOS → Налаштування сповіщень: {Code} (дійсний 15 хвилин). Або скористайтеся /help, щоб переглянути доступні команди.",
         },
     };
 
