@@ -1515,7 +1515,6 @@
                     : _active.Role is FeedRole.Achievements or FeedRole.Notifications or FeedRole.Orders
                         ? (now.AddDays(-AchievementsWindowDays), now)
                         : (now, now.AddDays(90));
-            _dayMarkers = FeedDayMarkerRule.ShouldMarkDays(_active.Role, from, to);
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
@@ -1613,6 +1612,10 @@
                                    .ThenByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true })
                                    .ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
+            // #5944 — decided AFTER the load, because the rule now reads the rows: its density term asks
+            // whether any day in this cell actually groups more than one row, and asking that before the
+            // loader has run measures an empty list and answers "no" every time.
+            _dayMarkers = FeedDayMarkerRule.ShouldMarkDays(_active.Role, from, to, _items, StudioTime);
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,

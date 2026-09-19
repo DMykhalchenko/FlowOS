@@ -16,15 +16,24 @@ Placement and interaction are design decisions, not side effects of writing HTML
 Before Step 1's rationale, answer a prior question: **what kind of surface is this?** FlowOS has one
 shell (`page-canon.md` §1) that every authenticated screen lives inside — a thin top-bar (system
 controls: role label, logout, language, gear, theme, bell — not section nav) around a content area,
-with a floating nav-dock at the bottom holding exactly three destinations: **Стрічка · Календар ·
-Профіль**. Almost everything you build is one of three archetypes, and naming which one answers most
-of your placement questions before you ask them:
+with a floating nav-dock at the bottom holding exactly three destinations: **Робочий простір ·
+Календар · Профіль** (`page-canon.md` §1 — Workspace is the dock's *home* key since #5335, and
+«Актуальне»/Стрічка is reached from it as an ordinary tile, **not** a dock destination of its own;
+signing in still lands on `/me/feed`, which is a different decision and unchanged). Almost everything
+you build is one of three archetypes, and naming which one answers most of your placement questions
+before you ask them:
 
 - **Feed** — a projection of domain events into Стрічка/Календар (`page-canon.md` §6, `component-canon.md`
   §6/§6a). Domain modules (CRM, Bookings, Payments, Memberships...) are *projection providers*, never
-  standalone table screens. A feed is always one mobile-width column, a scroll-driven drum with a
-  centred "зараз" focus row — it does not get an action-dock, and it does not get a nav-dock decision
-  of its own (it lives inside the shell's existing dock).
+  standalone table screens. A feed is always one mobile-width column — it does not get an action-dock,
+  and it does not get a nav-dock decision of its own (it lives inside the shell's existing dock).
+  **It is a FLAT LIST, not a drum.** This line described "a scroll-driven drum with a centred «зараз»
+  focus row" long after #2382 retired the drum for a flat list, which is worse than a stale doc: a
+  mental model nobody goes to verify. Two consequences worth carrying, both measured (FlowOS#5938):
+  the lit line rides each row's *view timeline*, so it marks **whatever is at the scrollport centre**
+  and is not a «зараз» marker; and the `fd-depth` opacity ladder recedes rows by distance from that
+  centre, which is drum geometry still being paid for in contrast (§6a-floor, #3572). Reconciling
+  what the drum left behind is FlowOS#5940 — do not add to it.
 - **Form** — a create/edit surface. ONE pattern for all of them (`component-canon.md` §4a): flat
   line-fields under a header, actions on a bottom action-dock (never a full-width button, never a
   bordered card). Event, client, membership, product, collaboration, hall creation — "the same

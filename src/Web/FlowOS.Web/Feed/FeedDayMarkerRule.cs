@@ -42,8 +42,52 @@ internal static class FeedDayMarkerRule
 
     private const int AWeek = 7;
 
-    public static bool ShouldMarkDays(FeedRole role, DateTimeOffset from, DateTimeOffset to)
-        => !NoMarkers.Contains(role) && (to - from).TotalDays > AWeek;
+    // #5944 — the DENSITY term, and the rule was blind to it until now. The window said a cell qualifies
+    // for dividers by being longer than a week, which is a statement about the RANGE and none at all about
+    // whether the days in it group anything. Measured on a live host feed: «Клієнти» rendered 60 dividers
+    // for 63 rows — a ratio of .95, one divider per row, each a date plus a hairline at full strength while
+    // the rows around it had receded to .68. The furniture outshouted the content it separated. That is not
+    // an edge case, it is the ordinary shape of a small studio: one client a day, one payment a day. The
+    // rule's own comment above says dividers exist because "dozens of rows carry the same date" — the common
+    // case is the opposite one, and nothing here noticed.
+    //
+    // A divider that groups fewer than two rows groups nothing. That is the definition of grouping, not a
+    // threshold chosen by eye, which is why it can be stated as a rule.
+    private const int RowsThatMakeADay = 2;
+
+    // The gate is per CELL, not per day, and that is the load-bearing choice. Suppressing the divider on
+    // each lone day individually would leave a cell where day A (three rows) is marked and day B (one row)
+    // is not — and B's row then reads as a continuation of A, because the only thing that ever said "the day
+    // changed" has gone silent exactly where the change happened. A boundary that appears only sometimes is
+    // worse than one that is always furniture: it is furniture that also lies. So dividers are all-or-nothing
+    // for the cell, and they are ON as soon as ANY day in it genuinely groups — at that point the boundaries
+    // carry real structure and omitting them would be the error.
+    public static bool ShouldMarkDays(
+        FeedRole role, DateTimeOffset from, DateTimeOffset to, IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
+        => !NoMarkers.Contains(role)
+           && (to - from).TotalDays > AWeek
+           && SomeDayGroupsMoreThanOneRow(rows, studioTime);
+
+    private static bool SomeDayGroupsMoreThanOneRow(IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
+    {
+        var perDay = new Dictionary<DateTime, int>();
+        foreach (var row in rows)
+        {
+            // A row that does not know when it is belongs to no day, so it can neither be grouped nor make
+            // a day dense — the same guard DayLabel applies, for the same reason.
+            if (!row.HasTime)
+                continue;
+
+            var day = studioTime.ToDisplay(row.FeedTime).Date;
+            var count = perDay.GetValueOrDefault(day) + 1;
+            if (count >= RowsThatMakeADay)
+                return true;
+
+            perDay[day] = count;
+        }
+
+        return false;
+    }
 
     // The label for row i, or null when it shares its day with the row above it.
     //

@@ -22,6 +22,11 @@ public sealed class FeedDayMarkerTests
     // point is that the frame is now stated rather than inherited from whatever host runs the test.
     private static readonly StudioTime Studio = new(new ConfigurationBuilder().Build());
 
+    // The Theory below is about the ROLE and the WINDOW, so its rows must never be what decides the
+    // answer: two rows on one day satisfy the density term in every case, leaving the role and the window
+    // as the only variables.
+    private static readonly IFeedItem[] Dense = [new Row(Now), new Row(Now.AddHours(-1))];
+
     [Theory]
     // Windows long enough that dozens of rows share a date and the eye needs to see where a day ends.
     [InlineData(FeedRole.Payments, -90, 0, true)]     // «Оплати»    — 90 days back
@@ -38,7 +43,54 @@ public sealed class FeedDayMarkerTests
     [InlineData(FeedRole.Products, -90, 90, false)]
     public void DayMarkers_AppearOnlyInTimeAxisCells_WhoseWindowIsLongerThanAWeek(
         FeedRole role, int fromDays, int toDays, bool expected)
-        => Assert.Equal(expected, FeedDayMarkerRule.ShouldMarkDays(role, Now.AddDays(fromDays), Now.AddDays(toDays)));
+        => Assert.Equal(expected, FeedDayMarkerRule.ShouldMarkDays(
+            role, Now.AddDays(fromDays), Now.AddDays(toDays), Dense, Studio));
+
+    // #5944 — the density term. A cell qualifies by its window, but a divider still has to GROUP something:
+    // the measured «Клієнти» case was 60 dividers for 63 rows, one per row, each at full strength beside
+    // rows the drum had receded to .68.
+    [Fact]
+    public void DayMarkers_AreSilent_WhenNoDayGroupsMoreThanOneRow()
+    {
+        // 60 days, one row each — the ordinary shape of a studio taking one client a day, and the exact
+        // case that produced a divider per row.
+        var sparse = Enumerable.Range(0, 60).Select(d => (IFeedItem)new Row(Now.AddDays(-d))).ToArray();
+
+        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, sparse, Studio));
+    }
+
+    // The gate is per CELL, not per day: one genuinely grouped day turns the dividers on for the whole
+    // cell, because a boundary that appears only on dense days would leave a lone row reading as the
+    // continuation of the group above it.
+    [Fact]
+    public void DayMarkers_AppearForTheWholeCell_AsSoonAsAnyDayGroups()
+    {
+        IFeedItem[] mixed =
+        [
+            new Row(Now),                  // a day with two rows …
+            new Row(Now.AddHours(-2)),
+            new Row(Now.AddDays(-1)),      // … beside days with one
+            new Row(Now.AddDays(-2)),
+        ];
+
+        Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, mixed, Studio));
+    }
+
+    // A row with no time belongs to no day, so it can neither be grouped nor make a day dense — the same
+    // guard DayLabel applies (#2512), asserted here so the density term cannot drift from it.
+    [Fact]
+    public void DayMarkers_AreSilent_WhenTheOnlyRowsSharingADay_HaveNoTime()
+    {
+        IFeedItem[] timeless = [new Row(Now, HasTime: false), new Row(Now, HasTime: false)];
+
+        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, timeless, Studio));
+    }
+
+    // An empty cell groups nothing, and asking before the loader has run is exactly how the gate would be
+    // computed against no rows — FeedPage therefore decides AFTER the load (#5944).
+    [Fact]
+    public void DayMarkers_AreSilent_ForAnEmptyCell()
+        => Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, [], Studio));
 
     // One divider per DAY, not one per row — it appears where the day changes and nowhere else.
     [Fact]
