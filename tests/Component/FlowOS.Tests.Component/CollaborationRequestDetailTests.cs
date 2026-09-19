@@ -20,6 +20,7 @@ namespace FlowOS.Tests.Component;
 public sealed class CollaborationRequestDetailTests : FlowOSTestContext
 {
     [Fact]
+    [UkCulture]
     public void RendersStateContext_AndStudioFocus_WithTheSentDate()
     {
         var cut = RenderDetail(new FakeCollaborationClient());
@@ -76,6 +77,7 @@ public sealed class CollaborationRequestDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    [UkCulture]
     public void UnresolvedStudioName_FallsBackToALabel_NeverAGuid()
     {
         var cut = RenderDetail(new FakeCollaborationClient(), Item(tenantName: null));

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -10,10 +12,9 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
-using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
-using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 using PractitionerActRole = FlowOS.Modules.Practitioner.Domain.TrustLedger.ActRole;
 using PractitionerTrustSubjectRef = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustSubjectRef;
 using TrustActType = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustActType;
@@ -186,8 +187,8 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         var edges = occurrence.PendingReflectionEdgesFor(self, now)
             .OrderBy(e => e.EdgeKind == ActRole.Teacher ? 0 : 1)
             .Select(e => e.EdgeKind == ActRole.Teacher
-                ? new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, teacherName, "знання й практика")
-                : new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, "умови й безпека"))
+                ? new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, teacherName, AdminText.Get("TrustReflection.EdgeTeacher"))
+                : new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost")))
             .ToList();
 
         // THE ACT ANSWERS FOR ITSELF (#2598). Present Student parts, counted off the act — never the

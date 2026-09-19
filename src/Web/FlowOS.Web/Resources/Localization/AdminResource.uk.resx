@@ -4564,4 +4564,46 @@
   <data name="State.StudioFallback" xml:space="preserve">
     <value>Студія</value>
   </data>
+  <data name="RelativeDay.Today" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="RelativeDay.Yesterday" xml:space="preserve">
+    <value>учора</value>
+  </data>
+  <data name="RelativeDay.DaysAgo" xml:space="preserve">
+    <value>{0} дн тому</value>
+  </data>
+  <data name="RelativeDay.WeekAgo" xml:space="preserve">
+    <value>тиждень тому</value>
+  </data>
+  <data name="RelativeDay.WeeksAgo" xml:space="preserve">
+    <value>{0} тиж тому</value>
+  </data>
+  <data name="CollaborationRequest.StateLabel" xml:space="preserve">
+    <value>очікує відповіді</value>
+  </data>
+  <data name="CollaborationRequest.SentOn" xml:space="preserve">
+    <value>Запит надіслано {0}</value>
+  </data>
+  <data name="CollaborationRequest.StudioFallback" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="PaymentDescription.Booking" xml:space="preserve">
+    <value>Запис</value>
+  </data>
+  <data name="PaymentDescription.TrialDiscounted" xml:space="preserve">
+    <value>Пробне заняття (зі знижкою)</value>
+  </data>
+  <data name="TrustReflection.EdgeTeacher" xml:space="preserve">
+    <value>знання й практика</value>
+  </data>
+  <data name="TrustReflection.EdgeHost" xml:space="preserve">
+    <value>умови й безпека</value>
+  </data>
+  <data name="MembershipPlan.ValidityDays" xml:space="preserve">
+    <value>{0}д</value>
+  </data>
+  <data name="Debt.OutstandingOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
 </root>
