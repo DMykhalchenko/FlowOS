@@ -83,7 +83,7 @@
     <value>Неправильний email або пароль.</value>
   </data>
   <data name="SignIn.Error.Locked" xml:space="preserve">
-    <value>Обліковий запис заблоковано. Спробуйте через 15 хвилин.</value>
+    <value>Акаунт заблоковано. Спробуйте через 15 хвилин.</value>
   </data>
   <data name="SignIn.Error.Missing" xml:space="preserve">
     <value>Будь ласка, введіть email та пароль.</value>
@@ -116,10 +116,10 @@
     <value>Google не надав адресу email.</value>
   </data>
   <data name="SignIn.Error.GoogleLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив'язати ваш обліковий запис Google.</value>
+    <value>Не вдалося прив'язати ваш акаунт Google.</value>
   </data>
   <data name="SignIn.Error.GoogleCreateFailed" xml:space="preserve">
-    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+    <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.FacebookFailed" xml:space="preserve">
     <value>Не вдалося увійти через Facebook. Спробуйте ще раз.</value>
@@ -128,10 +128,10 @@
     <value>Вхід через Facebook вимкнено для цієї студії.</value>
   </data>
   <data name="SignIn.Error.FacebookLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив'язати ваш обліковий запис Facebook.</value>
+    <value>Не вдалося прив'язати ваш акаунт Facebook.</value>
   </data>
   <data name="SignIn.Error.FacebookCreateFailed" xml:space="preserve">
-    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+    <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.FacebookSessionExpired" xml:space="preserve">
     <value>Сесія входу через Facebook завершилася. Спробуйте ще раз.</value>
@@ -161,7 +161,7 @@
     <value>Цей номер телефону некоректний. Перевірте цифри й спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.EmailTaken" xml:space="preserve">
-    <value>Цю адресу email уже використовує інший обліковий запис.</value>
+    <value>Цю адресу email уже використовує інший акаунт.</value>
   </data>
   <data name="SignIn.Error.EmailInvalid" xml:space="preserve">
     <value>Ця адреса email некоректна.</value>
@@ -182,10 +182,10 @@
     <value>Цей номер уже належить акаунту, який входить в інший спосіб. Увійдіть за email і паролем нижче, а тоді підтвердьте цей номер у розділі «Налаштування → Безпека», щоб зробити його вашим номером входу.</value>
   </data>
   <data name="Register.PageTitle" xml:space="preserve">
-    <value>Створити обліковий запис</value>
+    <value>Створити акаунт</value>
   </data>
   <data name="Register.Title" xml:space="preserve">
-    <value>Створити обліковий запис</value>
+    <value>Створити акаунт</value>
   </data>
   <data name="Register.ContinueWithEmail" xml:space="preserve">
     <value>Продовжити з email</value>
@@ -194,7 +194,7 @@
     <value>Повне ім'я</value>
   </data>
   <data name="Register.CreateAccount" xml:space="preserve">
-    <value>Створити обліковий запис</value>
+    <value>Створити акаунт</value>
   </data>
   <data name="Register.ContinueWithGoogle" xml:space="preserve">
     <value>Продовжити з Google</value>
@@ -236,7 +236,7 @@
     <value>Не можу увійти</value>
   </data>
   <data name="ForgotPassword.Sent" xml:space="preserve">
-    <value>Якщо обліковий запис із таким email існує, посилання для скидання надіслано. Перевірте вхідні.</value>
+    <value>Якщо акаунт із таким email існує, посилання для скидання надіслано. Перевірте вхідні.</value>
   </data>
   <data name="Email.PasswordReset.Subject" xml:space="preserve">
     <value>Відновлення пароля FlowOS</value>
@@ -397,7 +397,7 @@
     <value>Налаштування безпеки</value>
   </data>
   <data name="SecuritySettings.Eyebrow" xml:space="preserve">
-    <value>Обліковий запис · Безпека</value>
+    <value>Акаунт · Безпека</value>
   </data>
   <data name="SecuritySettings.Title" xml:space="preserve">
     <value>Способи входу</value>
@@ -424,19 +424,19 @@
     <value>Прив'язати Facebook</value>
   </data>
   <data name="SecuritySettings.Status.Unlinked" xml:space="preserve">
-    <value>Обліковий запис Google успішно відв'язано.</value>
+    <value>Акаунт Google успішно відв'язано.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookUnlinked" xml:space="preserve">
-    <value>Обліковий запис Facebook успішно відв'язано.</value>
+    <value>Акаунт Facebook успішно відв'язано.</value>
   </data>
   <data name="SecuritySettings.Status.Linked" xml:space="preserve">
-    <value>Обліковий запис Google успішно прив'язано.</value>
+    <value>Акаунт Google успішно прив'язано.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinked" xml:space="preserve">
-    <value>Обліковий запис Facebook успішно прив'язано.</value>
+    <value>Акаунт Facebook успішно прив'язано.</value>
   </data>
   <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
-    <value>Не вдалося прив'язати обліковий запис Google. Спробуйте ще раз.</value>
+    <value>Не вдалося прив'язати акаунт Google. Спробуйте ще раз.</value>
   </data>
   <data name="SecuritySettings.Status.LinkUnavailable" xml:space="preserve">
     <value>Прив'язка Google недоступна на цій інсталяції.</value>
@@ -445,19 +445,19 @@
     <value>Прив'язка Facebook недоступна на цій інсталяції.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив'язати обліковий запис Facebook. Спробуйте ще раз.</value>
+    <value>Не вдалося прив'язати акаунт Facebook. Спробуйте ще раз.</value>
   </data>
   <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
     <value>Неможливо відв'язати — це ваш єдиний спосіб входу.</value>
   </data>
   <data name="SecuritySettings.Status.AlreadyLinked" xml:space="preserve">
-    <value>Ваш обліковий запис Google вже прив'язано.</value>
+    <value>Ваш акаунт Google вже прив'язано.</value>
   </data>
   <data name="SecuritySettings.Status.NotLinked" xml:space="preserve">
     <value>Жодного облікового запису Google не прив'язано.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookAlreadyLinked" xml:space="preserve">
-    <value>Ваш обліковий запис Facebook вже прив'язано.</value>
+    <value>Ваш акаунт Facebook вже прив'язано.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookNotLinked" xml:space="preserve">
     <value>Жодного облікового запису Facebook не прив'язано.</value>
@@ -484,7 +484,7 @@
     <value>Цей email прив'язано до іншого облікового запису.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
-    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+    <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
   <data name="CompletePhoneSignup.PageTitle" xml:space="preserve">
     <value>Завершення реєстрації</value>
@@ -547,7 +547,7 @@
     <value>Введіть своє ім'я — воно стане іменем у вашому профілі.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
-    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+    <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
   <data name="SignOut.PageTitle" xml:space="preserve">
     <value>Вихід</value>
@@ -2597,7 +2597,7 @@
     <value>За цим іменем нікого не знайдено.</value>
   </data>
   <data name="Detail.RosterWalkInLinkedOnly" xml:space="preserve">
-    <value>Лише люди з обліковим записом на платформі</value>
+    <value>Лише люди з акаунтом на платформі</value>
   </data>
   <data name="Detail.RosterWalkInCancel" xml:space="preserve">
     <value>Скасувати</value>

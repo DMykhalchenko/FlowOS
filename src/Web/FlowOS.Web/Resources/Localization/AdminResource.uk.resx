@@ -3446,7 +3446,7 @@
     <value>Новий інструктор</value>
   </data>
   <data name="CreateInstructor.Subtitle" xml:space="preserve">
-    <value>Викладач без облікового запису</value>
+    <value>Викладач без акаунта</value>
   </data>
   <data name="CreateInstructor.CreateInstructor" xml:space="preserve">
     <value>Створити</value>
@@ -3536,7 +3536,7 @@
     <value>Не знайдено практиків, що відповідають дисциплінам вашої студії.</value>
   </data>
   <data name="Practitioners.ForbiddenBody" xml:space="preserve">
-    <value>Робочий простір цієї студії недоступний для вашого облікового запису.</value>
+    <value>Робочий простір цієї студії недоступний для вашого акаунта.</value>
   </data>
   <data name="ClientDetail.Invite" xml:space="preserve">
     <value>Запросити</value>
