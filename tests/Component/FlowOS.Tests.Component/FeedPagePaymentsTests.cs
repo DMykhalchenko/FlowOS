@@ -210,11 +210,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Contains("Переплата", cut.Markup);
     }
 
-    // Tapping a credit row opens CreditDetail, and the dock offers nothing beyond «Закрити» — the
-    // domain-scoped decision recorded in the CreditDetail spec (no command applies generically to an
-    // over-settled Order today), not an oversight to add a key to later.
+    // Tapping a credit row opens CreditDetail, and the dock offers «Закрити» plus the one next-move the
+    // domain has a command for (#5883, «Записати повернення»). «Зарахувати»/«Лишити» still have none.
     [Fact]
-    public void TappingACreditRow_OpensCreditDetail_WithOnlyTheCloseKey()
+    public void TappingACreditRow_OpensCreditDetail_WithTheCloseAndRecordRefundKeys()
     {
         var store = new PaymentsOnlyFeedStore([Credit("Абонемент 8 занять", 30000)]);
         var cut = RenderFeed(store, new FakePaymentClient());
@@ -225,7 +224,30 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<CreditDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Single(dock.Current!.Keys!);
+        Assert.Equal(2, dock.Current!.Keys!.Count);
+    }
+
+    // #5883 — once the excess is recorded as returned the order no longer reads over-settled, so the row
+    // leaves the cell instead of staying behind as a credit that no longer exists.
+    [Fact]
+    public async Task RecordingTheRefund_RemovesTheCreditRow_AndClosesTheSheet()
+    {
+        var store = new PaymentsOnlyFeedStore([Credit("Абонемент 8 занять", 30000)]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<CreditDetail>()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var refundKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => refundKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindComponents<CreditDetail>());
+            Assert.Empty(cut.FindAll(".fd .fd-item"));
+        });
     }
 
     [Fact]
@@ -703,6 +725,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
             string providerTransactionReference, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task RecordRefundAsync(
+            Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
 
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)

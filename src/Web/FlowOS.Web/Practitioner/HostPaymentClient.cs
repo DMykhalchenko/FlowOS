@@ -101,6 +101,10 @@ public interface IHostPaymentClient
     // the caller can distinguish confirmed-success (row is now Refunded), confirmed-rejection, and the
     // ambiguous case (row stays RefundOwed, retry or the reconciliation worker resolves it later).
     Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken);
+
+    // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
+    // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
+    Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
 }
 
 public enum HostSettleRefundResult
@@ -270,6 +274,16 @@ public sealed class HostPaymentClient : IHostPaymentClient
             PaymentStatus.RefundFailed => HostSettleRefundResult.Rejected,
             _ => HostSettleRefundResult.AwaitingVerification,
         };
+    }
+
+    public async Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RecordRefundHandler>();
+        await handler.HandleAsync(
+            new RecordRefundCommand(new TenantId(tenantId), new OrderId(orderId), amountKopecks, reason, actorId),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static HostPaymentView ToView(PaymentDto dto) => new(

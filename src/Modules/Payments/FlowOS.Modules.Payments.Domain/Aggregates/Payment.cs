@@ -150,6 +150,48 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         return payment;
     }
 
+    // #5883 — a refund the host has ALREADY paid out of band (cash at the desk, a transfer from the
+    // studio's own account) and now records. Same ledger shape as CreateRefundAttempt — its own
+    // SettlementKind.Refund row against the same order, never a mutation of the charge it reverses — but
+    // no provider was called and none will answer, so it is born Completed: there is no in-flight state
+    // for a reconciliation worker to resolve. RefundActorId/RefundSourceKind mark it as attested by a
+    // human, the same way MarkRefundedManually does, so a report never reads it as provider-confirmed.
+    // Whether `amountKopecks` fits the order's over-settled amount is the handler's job; this factory only
+    // knows its own row and the charge it reverses.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund row born Completed: money leaving, recorded after the fact (Kind is Refund by construction); " +
+        "excluded from money-IN and from abandonment by definition")]
+    public static Payment CreateRecordedRefund(TenantId tenantId, OrderId orderId, Payment originalPayment,
+        long amountKopecks, string providerOrderRef, string reason, string actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(originalPayment);
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerOrderRef);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+
+        if (amountKopecks <= 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        if (originalPayment.Kind is not (SettlementKind.Charge or SettlementKind.Cash)
+            || originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+            throw new InvalidOperationException("payment.refund_requires_completed");
+
+        var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
+            originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
+            originalPayment.Provider, originalPayment.Id, now);
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, payment.ClientId,
+            amountKopecks, reason, now, payment.Provider, payment.Kind));
+
+        // The same transition a provider-confirmed refund makes, so there is exactly one way a refund row
+        // reaches Completed.
+        payment.MarkRefundConfirmed(now);
+        payment.RefundReason = reason;
+        payment.RefundedAt = now;
+        payment.RefundSourceKind = RefundSource.ManualReconciliation;
+        payment.RefundActorId = actorId;
+        return payment;
+    }
+
     // #3417 — the states an AUTHORITATIVE settlement may still act on.
     //
     // Expired is here on purpose, and it is the load-bearing half of the fix. The reaper marks a payment

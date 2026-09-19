@@ -68,6 +68,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
+        services.AddScoped<RecordRefundHandler>();
         // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3). #5054 made the
         // seam per-RAIL rather than per-process: the registry keys these by IRefundProvider.Provider and
         // SettleRefundHandler resolves the one that took the money (DEC-094 rule 1). A rail with no entry

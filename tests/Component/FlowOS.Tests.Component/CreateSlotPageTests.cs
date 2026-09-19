@@ -2322,6 +2322,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             string providerTransactionReference, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task RecordRefundAsync(
+            Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();

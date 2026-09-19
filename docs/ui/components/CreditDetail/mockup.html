@@ -12,9 +12,11 @@
   debt — Order.OutstandingKopecks < 0 where a debt is > 0 — and reads as its own kind because its
   next-move question differs from both siblings (#4904).
 
-  Read-only in v1: no dock key beyond «Закрити». The domain confirms only SettleRefundCommand, which
-  fires on a Payment already RefundOwed, not on an arbitrary over-settled Order — offering a refund
-  key here would be offered-then-refused, the failure §6b names outright.
+  One next-move since #5883: «Записати повернення» records that the host ALREADY returned the excess
+  (cash at the studio, a transfer) as a Refund row on the order — no provider call. It acts on the
+  ORDER, not on a payment, because an over-settled order is not backed by a RefundOwed payment. Once
+  recorded the ledger reads outstanding 0 and the row leaves the cell. The other two moves from the
+  point alert (apply as prepayment / keep and record why) still have no command and no key.
 -->
 <style>
   :root{
@@ -101,7 +103,7 @@
 </div>
 
 <div class="frame">
-  <p class="cap">2 · CreditDetail · narrow (390) · read-only, one dock key</p>
+  <p class="cap">2 · CreditDetail · narrow (390) · two dock keys (#5883)</p>
   <div class="shell">
     <div class="drum dim">
       <div class="row"><span class="av credit"></span><span class="row-b"><span class="row-ctx credit">ПЕРЕПЛАТА</span><div class="row-name">Абонемент 8 занять</div><span class="row-amt">300,00 ₴</span></span></div>
@@ -115,20 +117,20 @@
       </div>
       <div class="partial"><span>Нараховано / отримано</span><b>900,00 ₴ / 1 200,00 ₴</b></div>
       <div class="manual">
-        Студія отримала більше, ніж належало за цим замовленням. Можливі наступні кроки:
+        Студія отримала більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнту
+        (готівкою в студії або переказом) — запишіть це: сума переплати зникне з обліку.
         <ul>
-          <li>повернути різницю клієнту;</li>
-          <li>зарахувати як передоплату за наступне замовлення;</li>
-          <li>лишити й зафіксувати причину.</li>
+          <li>зарахувати як передоплату за наступне замовлення — поки без кнопки;</li>
+          <li>лишити й зафіксувати причину — поки без кнопки.</li>
         </ul>
-        Жоден з них поки не має кнопки тут — див. spec → Dock.
       </div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Закрити</span>
+      <span class="key"><i>✓</i>Записати повернення</span>
     </div>
   </div>
-  <p class="note">FOCUS = the amount collected <b>twice</b>, not either settlement on its own. No dock key beyond «Закрити»: the domain's only refund command (<code>SettleRefundCommand</code>) fires on a <code>Payment</code> already <code>RefundOwed</code>, not on an arbitrary over-settled <code>Order</code> — offering one here would be offered-then-refused.</p>
+  <p class="note">FOCUS = the amount collected <b>twice</b>, not either settlement on its own. «Записати повернення» records the <b>whole</b> credit as returned. It is offered only while the order is over-settled, so it can never be refused for that reason; a second press after success is impossible because the row has left the cell.</p>
 </div>
 
 <div class="frame dark">
@@ -145,20 +147,20 @@
       </div>
       <div class="partial"><span>Нараховано / отримано</span><b>900,00 ₴ / 1 200,00 ₴</b></div>
       <div class="manual">
-        Студія отримала більше, ніж належало за цим замовленням. Можливі наступні кроки:
+        Студія отримала більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнту
+        (готівкою в студії або переказом) — запишіть це: сума переплати зникне з обліку.
         <ul>
-          <li>повернути різницю клієнту;</li>
-          <li>зарахувати як передоплату за наступне замовлення;</li>
-          <li>лишити й зафіксувати причину.</li>
+          <li>зарахувати як передоплату за наступне замовлення — поки без кнопки;</li>
+          <li>лишити й зафіксувати причину — поки без кнопки.</li>
         </ul>
-        Жоден з них поки не має кнопки тут — див. spec → Dock.
       </div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Закрити</span>
+      <span class="key"><i>✓</i>Записати повернення</span>
     </div>
   </div>
-  <p class="note">The first draft of this task's DoD asked for a way to "get to a refund" from here. What the domain actually confirms is one command scoped to a different aggregate state — recorded in the spec's Open section as the real next step, not built ahead of a <code>domain:payments</code> decision on scope (owner ruling, 2026-09-03).</p>
+  <p class="note">#5883: the studio's own record is the only per-payment ledger — Monobank pays out one lump sum with no per-payment breakdown — so a refund made outside FlowOS must be recorded here or it exists nowhere.</p>
 </div>
 
 </body>
