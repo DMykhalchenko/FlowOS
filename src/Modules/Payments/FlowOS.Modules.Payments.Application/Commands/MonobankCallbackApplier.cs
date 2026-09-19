@@ -60,4 +60,11 @@ public static class MonobankCallbackApplier
 
     public static bool IsWalletCreation(string? walletStatus, string? walletCardToken) =>
         walletStatus == "created" && !string.IsNullOrWhiteSpace(walletCardToken);
+
+    // #5888 — the LiqPay rule (a card is stored only after a payment that did not fail): a callback can
+    // carry walletData.status=created next to a `failure`, and storing it leaves the payer a saved card
+    // that never completed a charge. A tokenization ping with NO payment status and an in-flight status
+    // still store — the token is real and a later terminal callback cannot walk a stored card back.
+    public static bool ShouldStoreCard(string? walletStatus, string? walletCardToken, string? paymentStatus) =>
+        IsWalletCreation(walletStatus, walletCardToken) && paymentStatus is not ("failure" or "reversed" or "expired");
 }
