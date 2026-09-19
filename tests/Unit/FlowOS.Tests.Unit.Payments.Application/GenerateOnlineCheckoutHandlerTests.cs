@@ -108,7 +108,7 @@ public sealed class GenerateOnlineCheckoutHandlerTests
                 NullLogger<GenerateLiqPayCheckoutHandler>.Instance),
             new CreateMonobankInvoiceHandler(
                 Payments, new OrderProvisioner(Orders), new FakeMonobankApiClient(),
-                new OnlineCheckoutCredentialResolver(Connections), Connections));
+                new OnlineCheckoutCredentialResolver(Connections), Connections, new OnlineCheckoutAlwaysProEntitlement()));
 
         public GenerateOnlineCheckoutCommand Command(string orderId = OrderRef, string? clientDisplayName = null) => new(
             Tenant, Payee, Client, orderId, 10000, "Class",
