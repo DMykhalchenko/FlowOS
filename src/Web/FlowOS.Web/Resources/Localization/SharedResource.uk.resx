@@ -143,7 +143,7 @@
     <value>Збільшити</value>
   </data>
   <data name="Common.Name" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="Common.NoRecordsFound" xml:space="preserve">
     <value>Нічого не знайдено.</value>
@@ -158,13 +158,13 @@
     <value>Сторінка {0} з {1}</value>
   </data>
   <data name="Common.Reconnecting" xml:space="preserve">
-    <value>Відновлення з'єднання з сервером…</value>
+    <value>Відновлення з’єднання з сервером…</value>
   </data>
   <data name="Common.ReconnectFailed" xml:space="preserve">
     <value>Не вдалося відновити з’єднання. Перевірте мережу й повторіть спробу.</value>
   </data>
   <data name="Common.ConnectionLost" xml:space="preserve">
-    <value>З'єднання втрачено. Оновіть сторінку, щоб продовжити — незбережені зміни на цьому екрані можуть бути втрачені.</value>
+    <value>З’єднання втрачено. Оновіть сторінку, щоб продовжити — незбережені зміни на цьому екрані можуть бути втрачені.</value>
   </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Оновити сторінку</value>
@@ -272,7 +272,7 @@
     <value>Оновіть сторінку або поверніться до робочого простору.</value>
   </data>
   <data name="Table.Name" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="Table.Email" xml:space="preserve">
     <value>Email</value>
@@ -485,7 +485,7 @@
     <value>Поки що немає сповіщень</value>
   </data>
   <data name="MyNotifications.EmptyBody" xml:space="preserve">
-    <value>Усе, що вам надішлють, з'явиться тут.</value>
+    <value>Усе, що вам надішлють, з’явиться тут.</value>
   </data>
   <data name="MyNotifications.Unread" xml:space="preserve">
     <value>Непрочитане</value>
@@ -530,7 +530,7 @@
     <value>Учень обирає: онлайн або в студії</value>
   </data>
   <data name="PaymentsSettings.TimingRequired" xml:space="preserve">
-    <value>Обовʼязкова онлайн-передоплата</value>
+    <value>Обов’язкова онлайн-передоплата</value>
   </data>
   <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
     <value>Час оплати збережено.</value>
@@ -650,10 +650,10 @@
     <value>Оновлення…</value>
   </data>
   <data name="PaymentsSettings.Disconnect" xml:space="preserve">
-    <value>Від'єднати</value>
+    <value>Від’єднати</value>
   </data>
   <data name="PaymentsSettings.Disconnecting" xml:space="preserve">
-    <value>Від'єднання…</value>
+    <value>Від’єднання…</value>
   </data>
   <data name="PaymentsSettings.ConnectIntroMonobank" xml:space="preserve">
     <value>Токен мерчанта monobank Acquiring. Під час збереження він шифрується — після цього показується лише статус з’єднання.</value>
@@ -1190,7 +1190,7 @@
     <value>Ваш пробний період завершився</value>
   </data>
   <data name="Email.platform.subscription.trial_expired.Body" xml:space="preserve">
-    <value>Ваш пробний період FlowOS Pro завершився без прив'язаного способу оплати. Ваші дані збережено — почати знову можна будь-коли в налаштуваннях.</value>
+    <value>Ваш пробний період FlowOS Pro завершився без прив’язаного способу оплати. Ваші дані збережено — почати знову можна будь-коли в налаштуваннях.</value>
   </data>
   <data name="Email.platform.subscription.discount_expired.Subject" xml:space="preserve">
     <value>Знижка на вашу підписку закінчилася</value>
@@ -1282,7 +1282,7 @@
   <data name="Email.platform.conversion_lead_captured.Body.Templated" xml:space="preserve">
     <value>Відвідувач залишив контакт на /bring-flowos:
 
-Ім'я: {Name}
+Ім’я: {Name}
 Email: {Email}
 Місто: {City}
 Напрям: {Discipline}
@@ -1297,7 +1297,7 @@ Email: {Email}
   <data name="Email.platform.feedback_submission_captured.Body.Templated" xml:space="preserve">
     <value>Відвідувач надіслав відгук через /feedback:
 
-Ім'я: {Name}
+Ім’я: {Name}
 Email: {Email}
 Повідомлення: {Message}
 Надіслано: {SubmittedAt}</value>
@@ -1342,7 +1342,7 @@ Email: {Email}
     <value>Історія рахунків</value>
   </data>
   <data name="Subscription.InvoicesEmpty" xml:space="preserve">
-    <value>Історія рахунків зʼявиться згодом.</value>
+    <value>Історія рахунків з’явиться згодом.</value>
   </data>
   <data name="Subscription.NoCard" xml:space="preserve">
     <value>Спосіб оплати не додано.</value>
@@ -1465,7 +1465,7 @@ Email: {Email}
     <value>Відкрити у FlowOS</value>
   </data>
   <data name="Email.Fact.Name" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="Email.Fact.ClassName" xml:space="preserve">
     <value>Заняття</value>
@@ -1522,13 +1522,13 @@ Email: {Email}
        Те саме формулювання, що й у публічної форми (PublicResource, Feedback.*), з підказкою про
        підстановку email з акаунту. -->
   <data name="MeFeedback.PageTitle" xml:space="preserve">
-    <value>Зворотний зв'язок</value>
+    <value>Зворотний зв’язок</value>
   </data>
   <data name="MeFeedback.Eyebrow" xml:space="preserve">
     <value>FlowOS</value>
   </data>
   <data name="MeFeedback.Title" xml:space="preserve">
-    <value>Зворотний зв'язок</value>
+    <value>Зворотний зв’язок</value>
   </data>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
     <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
