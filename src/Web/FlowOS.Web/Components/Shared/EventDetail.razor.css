@@ -183,6 +183,9 @@ a.ev-hero-studio:focus-visible,
     white-space: nowrap;
 }
 
+/* #5893 — the list price beside a discounted trial's price: secondary, struck through. */
+.ev-price-was { font-weight: 400; color: var(--sumi-3); text-decoration: line-through; margin-inline-start: 6px; }
+
 /* #5745 — the viewer's own booking payment mark, same tokens as FlowCard's fc-payment-label (#5622):
    the price row must not go on stating a bare amount once a booking exists to name its coverage. */
 .ev-payment-label {

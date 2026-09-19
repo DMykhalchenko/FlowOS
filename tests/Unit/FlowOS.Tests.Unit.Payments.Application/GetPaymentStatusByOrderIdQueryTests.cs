@@ -154,6 +154,17 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     }
 
     [Fact]
+    public async Task CarriesTheOrdersAmountDue_EvenOnceSettled()
+    {
+        var fixture = Booking("booking-abc", withSettlement: false);
+        Settlement(fixture, 30000, "booking-abc").MarkCompleted("{}", DateTimeOffset.UtcNow);
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+
+        Assert.Equal(fixture.Order.AmountDueKopecks, view.OrderAmountDueKopecks);
+    }
+
+    [Fact]
     public async Task ReturnsCompleted_OnceSettled()
     {
         var fixture = Booking("booking-abc", withSettlement: false);

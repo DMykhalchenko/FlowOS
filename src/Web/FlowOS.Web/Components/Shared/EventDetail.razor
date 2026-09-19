@@ -165,7 +165,15 @@
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
                     @if (_model.PriceKopecks is { } shown)
                     {
-                        <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
+                        @* #5893 — a Discounted trial's price is the figure; the list price is a struck-through secondary. *@
+                        @if (TrialPriceKopecks() is { } trialPrice && shown > 0)
+                        {
+                            <span class="ev-row-tx">@PublicPriceDisplay.Format(trialPrice) <s class="ev-price-was" aria-label="@Localizer["Detail.ListPriceAria"]">@PublicPriceDisplay.Format(shown)</s></span>
+                        }
+                        else
+                        {
+                            <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
+                        }
                     }
                     @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
                        never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
@@ -660,6 +668,16 @@
     // #5000 — true when either the offered trial or the viewer's own trial booking runs under the studio's
     // Discounted mode, so the badge can say so instead of always reading as the Free wording.
     private bool _trialIsDiscounted;
+    private long? _trialDiscountedPriceKopecks;
+
+    // #5893 — the trial price the viewer will pay: the shared eligibility read for a newcomer, the booking's
+    // own order for a viewer who already holds the discounted trial. Null (list price shown) when it is not a
+    // Discounted trial or the price is unknown.
+    private long? TrialPriceKopecks() =>
+        !_trialIsDiscounted ? null
+        : _myBookingIsTrial && _myBookingId is not null ? _paymentState?.OrderAmountDueKopecks
+        : _trialEligible ? _trialDiscountedPriceKopecks
+        : null;
     private bool _isFollowing;
     private bool _isFollowingStudio;
     private string _email = string.Empty;
@@ -918,6 +936,7 @@
             _trialEligible = trial.TrialApplies;
             _myBookingIsTrial = myBookingTrial.IsTrial;
             _trialIsDiscounted = trial.IsDiscounted || myBookingTrial.IsDiscounted;
+            _trialDiscountedPriceKopecks = trial.DiscountedPriceKopecks;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
             _calendarConflict = calendarConflict;

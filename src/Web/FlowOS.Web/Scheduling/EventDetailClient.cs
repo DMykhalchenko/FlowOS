@@ -111,7 +111,7 @@ public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 // #5745 — Mark mirrors the feed card's own BookingPaymentMark (#5622), so the detail screen states
 // how a booking is covered (Оплачено/Очікує оплату/Абонемент/Повернено) in the same terms as the card,
 // instead of the bare price with no status the bug found.
-public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None)
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None, long? OrderAmountDueKopecks = null)
 {
     public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanPay;
 
@@ -792,7 +792,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // whose order is not provisioned yet would refuse there, and an offered key that refuses is worse than none.
         var canPay = status.CanPay
             && ChargeKopecks(status, booking?.IsDiscountedTrial ?? false, detail.PriceKopecks ?? 0) is not null;
-        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark);
+        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks);
     }
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(

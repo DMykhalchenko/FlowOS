@@ -2389,6 +2389,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.DiscountedTrialBadge" xml:space="preserve">
     <value>Discounted first class</value>
   </data>
+  <data name="Detail.ListPriceAria" xml:space="preserve">
+    <value>List price</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>No spots left</value>
   </data>
