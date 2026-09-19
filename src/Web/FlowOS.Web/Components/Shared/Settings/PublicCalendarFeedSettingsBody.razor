@@ -10,6 +10,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Feeds
+@implements IAsyncDisposable
 @inject IPublicCalendarFeedClient FeedClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -217,6 +218,16 @@ else
             _message = Localizer["PublicCalendarFeed.Copied"];
             _isError = false;
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null) return;
+        try
+        {
+            await _shareModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { /* circuit already gone — nothing to clean up client-side */ }
     }
 
     private string MapError(string? errorCode) => errorCode switch
