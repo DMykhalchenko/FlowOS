@@ -101,7 +101,7 @@ internal static class PaymentEndpoints
             var result = await handler.HandleAsync(
                 new ProcessLiqPayCallbackCommand(
                     tenant, data, signature, payload.OrderId, payload.Status, payload.FailureCode,
-                    payload.CardToken, payload.CardMask, payload.CardBrand), ct);
+                    payload.CardToken, payload.CardMask, payload.CardBrand, payload.AmountKopecks), ct);
             return Results.Ok(result);
         }).DisableAntiforgery();
         // Server-to-server webhook: LiqPay POSTs form fields (data/signature) with no antiforgery token,
@@ -204,7 +204,12 @@ internal static class PaymentEndpoints
                 // LiqPay's reusable-token fields for a saved card.
                 ReadString(root, "token"),
                 ReadString(root, "sender_card_mask2"),
-                ReadString(root, "sender_card_type"));
+                ReadString(root, "sender_card_type"),
+                // #5889 — a hryvnia decimal; anything else is "not reported", never a mismatch.
+                root.TryGetProperty("amount", out var amount) && amount.ValueKind == System.Text.Json.JsonValueKind.Number
+                    && amount.TryGetDecimal(out var hryvnias)
+                        ? FlowOS.Modules.Payments.Application.Commands.ProviderReportedAmount.FromHryvnias(hryvnias)
+                        : null);
             return true;
         }
 
@@ -243,10 +248,10 @@ internal static class PaymentEndpoints
 
     private sealed record LiqPayCallbackPayload(
         string OrderId, string Status, string? FailureCode,
-        string? CardToken, string? CardMask, string? CardBrand)
+        string? CardToken, string? CardMask, string? CardBrand, long? AmountKopecks)
     {
         internal static readonly LiqPayCallbackPayload Empty =
-            new(string.Empty, string.Empty, null, null, null, null);
+            new(string.Empty, string.Empty, null, null, null, null, null);
     }
 
     private sealed class PaymentEndpointsMarker;

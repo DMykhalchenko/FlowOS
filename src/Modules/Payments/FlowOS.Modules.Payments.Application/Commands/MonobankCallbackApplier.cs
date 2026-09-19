@@ -26,6 +26,9 @@ public static class MonobankCallbackApplier
 
         var outcome = MonobankInvoiceStatus.Apply(payment, status, failureCode, rawBody, now);
 
+        if (outcome is MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure)
+            ProviderReportedAmount.Flag(payment, MonobankCallbackPayload.ReadAmountKopecks(rawBody), now, logger, invoiceId);
+
         if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(
                 "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",

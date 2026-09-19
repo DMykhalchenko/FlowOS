@@ -11,6 +11,26 @@ public sealed record MonobankCallbackPayload(
     string InvoiceId, string Status, string? FailureCode,
     string? WalletCardToken, string? WalletId, string? WalletStatus, string? WalletMaskedPan)
 {
+    // monobank's `amount` is the invoice amount in kopecks. Null when absent or not an integer, which the
+    // caller reads as "not reported" (#5889).
+    public static long? ReadAmountKopecks(string rawBody)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(rawBody);
+            return doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("amount", out var amount)
+                && amount.ValueKind == JsonValueKind.Number
+                && amount.TryGetInt64(out var kopecks)
+                    ? kopecks
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public static bool TryParse(string rawBody, out MonobankCallbackPayload? payload)
     {
         payload = null;

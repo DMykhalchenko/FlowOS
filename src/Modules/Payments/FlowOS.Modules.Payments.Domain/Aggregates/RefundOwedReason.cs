@@ -34,6 +34,11 @@ public static class RefundOwedReason
     // carries when the provider reported the reversal itself; kept out of `All`, which gates MarkRefundOwed.
     public const string ReversedByProvider = "payment.reversed_by_provider";
 
+    // #5889 — the provider's callback reported a different amount than the payment row was minted for.
+    // Which side is right is not decidable here, so the row is settled as the provider says it is and
+    // flagged for the host rather than left looking like a clean completion.
+    public const string AmountMismatch = "payment.amount_mismatch";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure];
+        [BookingCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch];
 }
