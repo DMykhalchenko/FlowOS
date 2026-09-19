@@ -616,7 +616,7 @@
     <value>Запросіть своїх людей</value>
   </data>
   <data name="Home.Step2Body" xml:space="preserve">
-    <value>Учні, яких ви вже навчаєте, записуються та оплачують під вашим ім’ям і лишаються на зв’язку.</value>
+    <value>Учні, яких ви вже навчаєте, записуються до вас і платять вам напряму, лишаючись на зв’язку.</value>
   </data>
   <data name="Home.Step3Title" xml:space="preserve">
     <value>Ведіть заняття</value>
@@ -688,10 +688,10 @@
     <value>Чесно, бо не напоказ</value>
   </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Після заняття можна зміцнити або послабити свою довіру. Ця відповідь не публікується й не перетворюється на бал.</value>
+    <value>Після заняття можна зміцнити або послабити свою довіру до викладача. Ваша відповідь не публікується й не перетворюється на бал.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
-    <value>Обіг</value>
+    <value>Переносність</value>
   </data>
   <data name="Home.BarrierInstrument3Title" xml:space="preserve">
     <value>Довіра йде за вами</value>
@@ -3881,7 +3881,7 @@
     <value>Будь-яка практика</value>
   </data>
   <data name="Home.ScopeTitle" xml:space="preserve">
-    <value>Йога. Скрипка. Мова. Гончарство. Крав-мага. Усе, що передається особисто.</value>
+    <value>Йога. Скрипка. Мови. Гончарство. Крав-мага. Усе, що передається особисто.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
     <value>FlowOS не питає, що саме ви викладаєте: якщо ваше знання передається через живу зустріч, воно тут на місці. Одна стрічка: ваші заняття, ваші люди, ваш розклад.</value>
@@ -4025,7 +4025,7 @@
     <value>Заповнюєте розклад і не платите за просування.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Абонементи, з яких відвідування списуються після закриття заняття</value>
+    <value>Абонементи, за якими відвідування списуються після закриття заняття</value>
   </data>
   <data name="Home.B3Role3Point5" xml:space="preserve">
     <value>Клієнтська база із запрошеннями, нотатками та відповідями з Facebook і Instagram</value>
