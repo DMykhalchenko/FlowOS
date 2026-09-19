@@ -47,9 +47,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
-        bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false)
+        bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
+        long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
+        {
+            TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
+            PaymentState = paymentState,
+        });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
@@ -630,6 +635,61 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
+    }
+
+    // #5893 — the price row shows the price the viewer will pay, not the list price the pay step then contradicts.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTrialPrice(
+        long listKopecks, long? trialPrice = null, BookingPaymentState? paymentState = null, Guid? myBooking = null,
+        bool eligible = true, bool ownTrial = false, bool discounted = true)
+    {
+        var id = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks),
+            myBooking: myBooking, trialEligible: eligible, myBookingIsTrial: ownTrial, trialIsDiscounted: discounted,
+            trialDiscountedPriceKopecks: trialPrice, paymentState: paymentState);
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    [Fact]
+    public void Price_EligibleNewcomerDiscountedTrial_ShowsTrialPriceWithListPriceStruck()
+    {
+        var cut = RenderTrialPrice(50000, trialPrice: 30000);
+
+        cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
+        Assert.Contains("500", cut.Find(".ev-row--price .ev-price-was").TextContent);
+        Assert.DoesNotContain("300", cut.Find(".ev-price-was").TextContent);
+    }
+
+    [Fact]
+    public void Price_OwnDiscountedTrialBooking_ShowsWhatTheOrderOwes()
+    {
+        var cut = RenderTrialPrice(50000, paymentState: new BookingPaymentState(
+                BookingPayFlow.StudioOnly, 0, false, false, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, OrderAmountDueKopecks: 30000),
+            myBooking: Guid.NewGuid(), eligible: false, ownTrial: true);
+
+        cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
+        Assert.Contains("500", cut.Find(".ev-price-was").TextContent);
+    }
+
+    [Fact]
+    public void Price_FreeModeTrial_KeepsListPrice()
+    {
+        var cut = RenderTrialPrice(50000, discounted: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find(".ev-row--price .ev-row-tx").TextContent));
+        Assert.Empty(cut.FindAll(".ev-price-was"));
+    }
+
+    [Fact]
+    public void Price_ReturningStudent_KeepsListPriceAndNoBadge()
+    {
+        var cut = RenderTrialPrice(50000, trialPrice: 30000, eligible: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find(".ev-row--price .ev-row-tx").TextContent));
+        Assert.Empty(cut.FindAll(".ev-price-was"));
+        Assert.Empty(cut.FindAll(".ev-trial-badge"));
     }
 
     // #5000 — a studio running a Discounted-mode trial policy must see Detail.DiscountedTrialBadge, not the
@@ -1293,6 +1353,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #3408 — the studio's provider credential can refuse at the moment the key is pressed, which no
         // dock-key gate can predict from the aggregate.
         public string? CheckoutRefusal { get; set; }
+        public long? TrialDiscountedPriceKopecks { get; set; }
         public FakeEventDetailClient(
             EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
             bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false)
@@ -1314,7 +1375,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
-            Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted));
+            Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted, _trialEligible && _trialIsDiscounted ? TrialDiscountedPriceKopecks : null));
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)

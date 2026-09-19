@@ -2389,6 +2389,9 @@
   <data name="Detail.DiscountedTrialBadge" xml:space="preserve">
     <value>Знижка на перше заняття</value>
   </data>
+  <data name="Detail.ListPriceAria" xml:space="preserve">
+    <value>Звичайна ціна</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>Немає вільних місць</value>
   </data>

@@ -58,6 +58,8 @@
   .row .rt{margin-left:auto;color:var(--sumi-2);font-variant-numeric:tabular-nums}
   .row.price .val{font-weight:600}
   .row.price.free .val{color:var(--take)}
+  /* #5893 — discounted trial: the trial price is the figure, the list price a struck-through secondary. */
+  .row.price .was{font-weight:400;color:var(--sumi-3);text-decoration:line-through;margin-left:6px}
   .desc{font-size:14px;line-height:1.55;color:var(--sumi-2);margin:0 0 14px}
   .cap-box{background:var(--paper-2);border-radius:12px;padding:12px 14px}
   .cap-head{display:flex;justify-content:space-between;font-size:13px;color:var(--sumi-2);margin-bottom:8px}
@@ -161,7 +163,7 @@
         <div class="ev-rows">
           <div class="row"><span class="ic">🗓</span><span>субота, 4 липня</span><span class="rt">09:00–10:30</span></div>
           <div class="row"><span class="ic">🚪</span><span>Зал «Вода»</span></div>
-          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Безкоштовне пробне</span><span class="val rt">250 ₴</span></div>
+          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Знижка на перше заняття</span><span class="val rt">150 ₴ <s class="was" aria-label="Звичайна ціна">250 ₴</s></span></div>
         </div>
         <p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
         <div class="cap-box">

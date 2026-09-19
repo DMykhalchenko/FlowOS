@@ -42,7 +42,7 @@ public sealed record GetPaymentStatusByOrderIdQuery(TenantId TenantId, string Or
 // surface, with the seat held and the money owed. An attempt that is still Pending has not consumed anything;
 // it can be handed back to the payer as-is.
 public sealed record PaymentStatusView(
-    PaymentStatus? Status, long AmountKopecks, string? FailureCode, long? OutstandingKopecks, PaymentStatus? AttemptUnderThisRefStatus)
+    PaymentStatus? Status, long AmountKopecks, string? FailureCode, long? OutstandingKopecks, PaymentStatus? AttemptUnderThisRefStatus, long? OrderAmountDueKopecks = null)
 {
     // Kept as the name every caller already asks by, now derived rather than passed: two fields that must
     // agree about the same row are two chances for them to disagree.
@@ -129,7 +129,7 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         // An order with no settlement row at all still answers "nothing settled", but it can state what is
         // owed — the caller asked about money, and the amount due is the knowable part.
         return reported is null
-            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef)
-            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef);
+            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks)
+            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks);
     }
 }
