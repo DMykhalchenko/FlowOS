@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Memberships;
@@ -49,7 +51,7 @@ public sealed record MembershipPlanFeedItem(MembershipPlanDto Plan, string Statu
     // operator does after authoring a plan. The four sibling money projections (payments, debts, orders,
     // products) have no public twin to disagree with and are deliberately left on ToDisplay.
     string? IEventFeedItem.Location =>
-        $"{(Plan.IsUnlimited ? "∞" : Plan.VisitCount.ToString())} · {Plan.ValidityDays}д · {PublicPriceDisplay.Format(Plan.PriceKopecks)}";
+        $"{(Plan.IsUnlimited ? "∞" : Plan.VisitCount.ToString())} · {string.Format(CultureInfo.CurrentCulture, AdminText.Get("MembershipPlan.ValidityDays"), Plan.ValidityDays)} · {PublicPriceDisplay.Format(Plan.PriceKopecks)}";
 
     // #4023 — a membership card, not a location pin: the detail line above is visits · validity · price,
     // and the plan has no place at all.

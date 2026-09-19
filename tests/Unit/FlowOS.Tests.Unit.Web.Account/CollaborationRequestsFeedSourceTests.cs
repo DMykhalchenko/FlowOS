@@ -57,6 +57,7 @@ public sealed class CollaborationRequestsFeedSourceTests
     }
 
     [Fact]
+    [UkCulture]
     public async Task Row_HasNoClock_AndWritesTheSentDateIntoItsDetailLine()
     {
         var sent = new DateTimeOffset(2026, 9, 14, 8, 0, 0, TimeSpan.Zero);
@@ -85,6 +86,7 @@ public sealed class CollaborationRequestsFeedSourceTests
     }
 
     [Fact]
+    [UkCulture]
     public async Task Row_WithoutAResolvedStudioName_NamesSomething_NeverAGuid()
     {
         var items = await new CollaborationRequestsFeedSource(
