@@ -671,7 +671,7 @@
     <value>Кінець *</value>
   </data>
   <data name="CreateSlot.StudioTime" xml:space="preserve">
-    <value>Час студії (UTC)</value>
+    <value>Час студії</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
     <value>Місткість</value>

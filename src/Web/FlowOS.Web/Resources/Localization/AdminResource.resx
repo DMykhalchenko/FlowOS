@@ -671,7 +671,7 @@
     <value>End *</value>
   </data>
   <data name="CreateSlot.StudioTime" xml:space="preserve">
-    <value>Studio time (UTC)</value>
+    <value>Studio time</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
     <value>Capacity</value>
