@@ -2339,7 +2339,7 @@
     <value>Недійсний токен бота. Скопіюйте токен від @BotFather і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.ErrWebhookFailed" xml:space="preserve">
-    <value>Не вдалося зареєструвати вебхук. Переконайтеся, що ваш сервер є публічно доступним, і спробуйте ще раз.</value>
+    <value>Не вдалося зареєструвати вебхук бота. Спробуйте ще раз за кілька хвилин. Якщо помилка повторюється, зверніться до підтримки FlowOS.</value>
   </data>
   <data name="TelegramSettings.ErrBanned" xml:space="preserve">
     <value>Telegram заблокував цього бота. Створіть нового бота через @BotFather.</value>
