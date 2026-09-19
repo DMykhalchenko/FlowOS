@@ -2339,7 +2339,7 @@
     <value>Invalid bot token. Please copy the token from @BotFather and try again.</value>
   </data>
   <data name="TelegramSettings.ErrWebhookFailed" xml:space="preserve">
-    <value>Webhook registration failed. Make sure your server is publicly reachable and try again.</value>
+    <value>Could not register the bot's webhook. Please try again in a few minutes. If it keeps happening, contact FlowOS support.</value>
   </data>
   <data name="TelegramSettings.ErrBanned" xml:space="preserve">
     <value>This bot has been banned by Telegram. Please create a new bot via @BotFather.</value>
@@ -2348,10 +2348,10 @@
     <value>Connection failed. Please check the token and try again.</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
-    <value>Announcement channels</value>
+    <value>Announcement groups</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
-    <value>Announcement channels</value>
+    <value>Announcement groups</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
     <value>Add this bot to a group your clients are already in, then confirm it here — the studio's own announcements (a new class, a schedule change, a free place) will reach the room.</value>
@@ -2375,13 +2375,13 @@
     <value>Copied to clipboard.</value>
   </data>
   <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
-    <value>Loading channels…</value>
+    <value>Loading groups…</value>
   </data>
   <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
-    <value>Could not load registered channels.</value>
+    <value>Could not load registered groups.</value>
   </data>
   <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
-    <value>No channels registered yet.</value>
+    <value>No groups registered yet.</value>
   </data>
   <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
     <value>Telegram group</value>
@@ -2396,13 +2396,13 @@
     <value>Revoking…</value>
   </data>
   <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
-    <value>Could not revoke this channel. Please try again.</value>
+    <value>Could not revoke this group. Please try again.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
     <value>Revoke "{0}"?</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
-    <value>This channel will stop receiving studio announcements. To register it again, the studio will need a new code.</value>
+    <value>This group will stop receiving studio announcements. To register it again, the studio will need a new code.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
     <value>Cancel</value>

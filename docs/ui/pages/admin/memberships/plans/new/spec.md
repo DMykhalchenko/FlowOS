@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Give studio staff a surface to sell a membership: name, plan type (visit-count vs unlimited), visit count or validity span, price, and sale status — reached from `/admin/memberships/plans`'s «Новий тариф» trigger (create) or a «Тарифи» row (edit).
+Give studio staff a surface to sell a membership: name, plan type (visit-count vs unlimited), visit count or validity span, price, and sale status — reached from `/admin/memberships/plans`'s «Новий вид абонемента» trigger (create) or a «Види абонементів» row (edit).
 
 ## Component inventory
 

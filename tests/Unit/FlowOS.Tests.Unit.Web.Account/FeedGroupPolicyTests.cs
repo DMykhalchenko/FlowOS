@@ -143,7 +143,7 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
-        // «Тарифи» carries no create trigger either (#3731): the cell's own affordance routes to the plan
+        // «Види абонементів» carries no create trigger either (#3731): the cell's own affordance routes to the plan
         // form, not to the CreateMenu's event-creation sheet.
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.MembershipPlansId).AllowsCreate);
         // «Оренда» likewise (#4646): its create trigger routes to the propose FORM — a proposal takes
@@ -186,7 +186,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToList();
 
-        // #3183 +1 «pro-upgrade» (Host descriptor); #3731 +1 «Тарифи»; #4646 +1 «Оренда» (Host-only);
+        // #3183 +1 «pro-upgrade» (Host descriptor); #3731 +1 «Види абонементів»; #4646 +1 «Оренда» (Host-only);
         // #4908 dropped «Учні» (no writer then) to 21; #4953 restores it (both writers reachable now —
         // FeedGroupPolicy.cs), back to 22, the pre-#4908 count.
         // #5655 +1 «Запити» (Teacher descriptor), 22 → 23.

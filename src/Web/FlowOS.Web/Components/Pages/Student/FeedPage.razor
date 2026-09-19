@@ -682,7 +682,7 @@
             }
             else if (_active?.Role == FeedRole.MembershipPlans)
             {
-                @* «Тарифи» (#3731) — the sellable MembershipPlan catalog, built straight into a feed cell
+                @* «Види абонементів» (#3731) — the sellable MembershipPlan catalog, built straight into a feed cell
                    rather than a dedicated CRUD screen (there was no retired page to fold — #3729 shipped
                    with no admin surface at all). Same shape as «Товари» (#2512): a plan carries NO TIME, so
                    rows render no clock, and ATTENTION orders the drum instead — a withdrawn plan sits above
@@ -859,7 +859,7 @@
                    reachable only from a test.
                    No clock on the row: a lease carries a WINDOW, and neither end of it is the moment the
                    lease happens — so the window is written into the detail line and ATTENTION orders the
-                   drum instead, «Тарифи»'s shape (#3731). Tap a row → HostLeaseDetail: «Відкликати»
+                   drum instead, «Види абонементів»'s shape (#3731). Tap a row → HostLeaseDetail: «Відкликати»
                    (Proposed) and «Завершити» (Active, reason first) are dock keys there. «Прийняти» is
                    NOT — only the grantee answers (DEC-032/DEC-098), on /practitioner/host-leases. *@
                 <div class="fd-ct">
@@ -1903,7 +1903,7 @@
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
 
-    // #3731 — Тарифи rows navigate to the plan EDIT form, same shape as Товари: no detail sheet.
+    // #3731 — «Види абонементів» rows navigate to the plan EDIT form, same shape as Товари: no detail sheet.
     private void OpenMembershipPlan(MembershipPlanFeedItem item) => Nav.NavigateTo($"/admin/memberships/plans/{item.Plan.Id}/edit");
 
     // #2536 — Бронювання rows open BookingDetail; «Скасувати» is a danger dock key that asks for the reason

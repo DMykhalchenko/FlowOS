@@ -204,7 +204,7 @@ public sealed class FeedGroupOrderTests
         var ids = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToArray();
         Assert.Equal(
             [
-                // #3731 — «Тарифи» (membership-plans) is ranked one tier below «Абонементи», ahead of
+                // #3731 — «Види абонементів» (membership-plans) is ranked one tier below «Абонементи», ahead of
                 // «Сторінки»/«Сповіщення»/«Досягнення» in the rank list, so it lands in the fan-out here.
                 //
                 // Cells ranked BEFORE it keep their exact pre-#3731 positions; cells ranked AFTER it do

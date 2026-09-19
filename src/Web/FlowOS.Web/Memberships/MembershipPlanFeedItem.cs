@@ -7,7 +7,7 @@ using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Memberships;
 
-// Adapts a MembershipPlan to IEventFeedItem for FlowCard rendering in the «Тарифи» cell (#3731).
+// Adapts a MembershipPlan to IEventFeedItem for FlowCard rendering in the «Види абонементів» cell (#3731).
 //
 // Same shape as ProductFeedItem (#2512) — a plan carries no timestamp anywhere (Name, VisitCount,
 // IsUnlimited, ValidityDays, PriceKopecks, IsActive), so HasTime is false and FlowCard renders no clock.

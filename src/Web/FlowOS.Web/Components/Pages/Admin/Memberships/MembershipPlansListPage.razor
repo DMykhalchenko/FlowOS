@@ -4,7 +4,7 @@
 @inject NavigationManager Nav
 
 @* /admin/memberships/plans is not a screen (#3731) — same law as every other admin list (page-canon §6,
-   "one design, one experience"). The MembershipPlan catalog is a FEED CELL: «Тарифи» in the Стрічка ring.
+   "one design, one experience"). The MembershipPlan catalog is a FEED CELL: «Види абонементів» in the Стрічка ring.
    This route survives only as a redirect. There is no retired screen to replace — the catalog (#3729) is
    new — so this is the first PR to build both the domain wiring's caller AND its cell at once.
 
@@ -22,7 +22,7 @@
                          cell: it loads the whole tenant catalog, and the feed's search filters it.
      · activate/deactivate → a Status segmented field on the edit FORM, mirroring «Товари»'s own
                          available/hidden toggle — not a separate dock action or detail sheet.
-     · «Новий тариф»   → a group-level trigger on the cell → /admin/memberships/plans/new. *@
+     · «Новий вид абонемента»   → a group-level trigger on the cell → /admin/memberships/plans/new. *@
 
 @code {
     protected override void OnInitialized() =>
