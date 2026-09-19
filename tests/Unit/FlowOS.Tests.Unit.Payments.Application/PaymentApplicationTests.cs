@@ -1152,6 +1152,44 @@ public sealed class PaymentApplicationTests
         Assert.Single(payment.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
     }
 
+    // #5890 — `reversed` after Completed used to hit the IsSettleable guard and vanish.
+    [Fact]
+    public async Task ProcessCallback_ReversedAfterCompleted_RecordsRefunded()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-liqpay-rev");
+        var handler = LiqPayCallback(repo, sig, Connections());
+        await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-liqpay-rev", "success", null), CancellationToken.None);
+
+        var dto = await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-liqpay-rev", "reversed", null), CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Refunded), dto.Status);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-rev", CancellationToken.None);
+        Assert.Equal(RefundSource.ReportedByProvider, payment!.RefundSourceKind);
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_ReversedAfterCompleted_RecordsRefunded()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_revd" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-revd", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_revd", "success", null, "{}", "sig"), CancellationToken.None);
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_revd", "reversed", null, "{}", "sig"), CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_revd"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Refunded, payment!.Status);
+        Assert.Equal(RefundSource.ReportedByProvider, payment.RefundSourceKind);
+    }
+
     [Fact]
     public async Task GenerateCheckout_SaveCard_UsesActionPayWithRecurringByToken_NeverSubscribe()
     {

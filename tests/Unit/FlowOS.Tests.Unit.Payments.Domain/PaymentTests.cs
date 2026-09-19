@@ -229,6 +229,33 @@ public sealed class PaymentTests
         Assert.Equal("mono.decline", raised.SupersededFailureCode);
     }
 
+    // #5890 — a refund done in the provider's dashboard reaches FlowOS only as `reversed`.
+    [Fact]
+    public void MarkReversedByProvider_FromCompleted_RecordsRefundedAndIsIdempotent()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_rev"), "https://pay.monobank.ua/inv_rev", Now);
+        p.MarkCompletedByMonobank("{}", Now);
+
+        p.MarkReversedByProvider("{}", Now);
+        p.MarkReversedByProvider("{}", Now);
+
+        Assert.Equal(PaymentStatus.Refunded, p.Status);
+        Assert.Equal(RefundSource.ReportedByProvider, p.RefundSourceKind);
+        Assert.Equal(RefundOwedReason.ReversedByProvider, p.RefundReason);
+        Assert.Single(p.DomainEvents.OfType<PaymentRefunded>());
+    }
+
+    [Fact]
+    public void MarkReversedByProvider_FromPending_Throws()
+    {
+        var p = Pending();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => p.MarkReversedByProvider("{}", Now));
+
+        Assert.Equal("payment.refund_requires_completed", ex.Message);
+    }
+
     [Fact]
     public void MarkCompletedByMonobankAfterFailure_FromPending_IsANoOp()
     {
