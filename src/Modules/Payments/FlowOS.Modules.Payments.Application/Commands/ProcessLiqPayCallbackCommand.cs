@@ -111,7 +111,7 @@ public sealed class ProcessLiqPayCallbackHandler
         // Monobank rail). Before this, IsSettleable's blanket false swallowed it here — no event, no log
         // line, nothing (the "mirror gap" the bug names). ApplyPaymentStatusAsync now routes this shape to
         // MarkCompletedByLiqPayAfterFailure instead of the generic MarkCompleted.
-        if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command))
+        if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command) && !IsReversalOfSettled(payment, command))
             return PaymentDto.From(payment);
 
         // #5064 — the card-token side effect runs BEFORE the payment transition below, not after:
@@ -150,7 +150,7 @@ public sealed class ProcessLiqPayCallbackHandler
             if (reloaded is null)
                 return PaymentDto.From(payment); // gone by the time we retried — report what we last knew.
 
-            if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command))
+            if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command) || IsReversalOfSettled(reloaded, command))
                 await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);
 
             if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
@@ -183,6 +183,12 @@ public sealed class ProcessLiqPayCallbackHandler
     private static bool IsLateSuccessAfterFailure(Payment payment, ProcessLiqPayCallbackCommand command) =>
         payment.Status is PaymentStatus.Failed && command.Status is "success" or "sandbox";
 
+    // #5890 — `reversed` on a row that already settled is the provider saying the money went back; the
+    // IsSettleable guard above used to swallow it, leaving the order paid after the money had left.
+    private static bool IsReversalOfSettled(Payment payment, ProcessLiqPayCallbackCommand command) =>
+        command.Status is "reversed"
+        && payment.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed;
+
     private async Task ApplyPaymentStatusAsync(
         Payment payment, ProcessLiqPayCallbackCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -211,6 +217,13 @@ public sealed class ProcessLiqPayCallbackHandler
             var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
             if (order is { IsVoided: true })
                 payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
+        }
+        else if (IsReversalOfSettled(payment, command))
+        {
+            payment.MarkReversedByProvider(command.Data, now);
+            _logger.LogWarning(
+                "LiqPay reported order {OrderId} reversed after payment {PaymentId} settled; recorded as Refunded.",
+                command.OrderId, payment.Id);
         }
         else if (command.Status is "failure" or "error" or "reversed")
             payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);

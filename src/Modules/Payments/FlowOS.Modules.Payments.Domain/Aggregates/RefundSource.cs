@@ -10,4 +10,7 @@ public enum RefundSource
     // A host attested the refund happened via the provider's own back-office dashboard, out of band.
     // Recorded distinctly so a report can say "attested by a human", not silently imply provider-confirmed.
     ManualReconciliation = 1,
+    // #5890 — the provider's own `reversed` callback told us the money went back (a refund or reversal done
+    // in its dashboard). Neither a FlowOS-initiated call nor a host attestation: nobody here did it.
+    ReportedByProvider = 2,
 }

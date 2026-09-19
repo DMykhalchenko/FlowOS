@@ -34,6 +34,10 @@ public static class MonobankCallbackApplier
             logger.LogWarning(
                 "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
                 invoiceId, payment.Id);
+        else if (outcome is MonobankStatusOutcome.ReversedAfterSettlement)
+            logger.LogWarning(
+                "Monobank invoice {InvoiceId} was reversed after payment {PaymentId} settled; recorded as Refunded.",
+                invoiceId, payment.Id);
         else if (outcome is MonobankStatusOutcome.Unrecognised)
             logger.LogWarning(
                 "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",

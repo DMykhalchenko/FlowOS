@@ -30,6 +30,10 @@ public static class RefundOwedReason
     // since #5886, its LiqPay mirror MarkCompletedByLiqPayAfterFailure — same fact, either rail.
     public const string LateSettlementAfterFailure = "payment.late_settlement_after_failure";
 
+    // #5890 — not an OWED reason (nothing is owed: the money already left). It is the RefundReason a row
+    // carries when the provider reported the reversal itself; kept out of `All`, which gates MarkRefundOwed.
+    public const string ReversedByProvider = "payment.reversed_by_provider";
+
     public static readonly IReadOnlyCollection<string> All =
         [BookingCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure];
 }

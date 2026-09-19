@@ -472,6 +472,30 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, reason, now));
     }
 
+    // #5890 — the provider reported `reversed` for a row FlowOS holds as settled: the money already left
+    // (a refund or reversal done in the provider's own dashboard), so this is Refunded, not RefundOwed.
+    // Idempotent on redelivery; a row that never settled has nothing to reverse and is left to the
+    // caller's failure path.
+    [ExemptFromMoneyTransitionCoverage(
+        "reverses an already-settled row on the provider's word; money going OUT, not a first-time settlement or an abandonment")]
+    public void MarkReversedByProvider(string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        if (Status is PaymentStatus.Refunded)
+            return;
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
+            throw new InvalidOperationException("payment.refund_requires_completed");
+
+        Status = PaymentStatus.Refunded;
+        CallbackData = callbackData;
+        RefundReason = RefundOwedReason.ReversedByProvider;
+        RefundedAt = now;
+        RefundSourceKind = RefundSource.ReportedByProvider;
+        _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, RefundOwedReason.ReversedByProvider, now));
+    }
+
     // DEC-069-A (#3419) ruling #5 — a host attesting the refund happened via the provider's own
     // back-office dashboard, out of band from IRefundProvider. Requires actor identity and a provider
     // transaction reference so the attestation is auditable and distinguishable from a real

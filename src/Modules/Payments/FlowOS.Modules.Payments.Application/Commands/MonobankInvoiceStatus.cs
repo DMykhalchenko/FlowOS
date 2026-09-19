@@ -39,6 +39,12 @@ public enum MonobankStatusOutcome
     /// <c>RefundOwed</c> instead (#5060).
     /// </summary>
     SettledAfterFailure,
+
+    /// <summary>
+    /// `reversed` arrived for a payment already settled — the money went back in the provider's own
+    /// dashboard, and the payment was recorded as Refunded (#5890).
+    /// </summary>
+    ReversedAfterSettlement,
 }
 
 // #5053 — the invoice-status vocabulary, in ONE place, because two paths now read it.
@@ -120,6 +126,12 @@ public static class MonobankInvoiceStatus
 
                 payment.Expire(now);
                 return MonobankStatusOutcome.Expired;
+
+            // #5890 — `reversed` after the payment settled is money going BACK, not a refusal:
+            // MarkFailedByMonobank no-ops on a non-settleable row, so it used to vanish.
+            case "reversed" when payment.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed:
+                payment.MarkReversedByProvider(evidence, now);
+                return MonobankStatusOutcome.ReversedAfterSettlement;
 
             case "failure" or "reversed":
                 // WHITESPACE, not just null. `MarkFailedByMonobank` opens with

@@ -278,6 +278,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             case MonobankStatusOutcome.Failed:
             case MonobankStatusOutcome.Expired:
             case MonobankStatusOutcome.SettledAfterFailure:
+            case MonobankStatusOutcome.ReversedAfterSettlement:
                 return await CommitSettlementAsync(payment, invoiceId, result, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AlreadySettled:
