@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Linq;
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -31,21 +33,32 @@ public sealed class CreateMonobankInvoiceHandler
     private readonly IMonobankApiClient _api;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly IPaymentProviderConnectionRepository _connections;
+    private readonly IProEntitlementQuery _entitlements;
 
     public CreateMonobankInvoiceHandler(
         IPaymentRepository repository, OrderProvisioner orders, IMonobankApiClient api,
         IPaymentProviderCredentialResolver credentialResolver,
-        IPaymentProviderConnectionRepository connections)
+        IPaymentProviderConnectionRepository connections, IProEntitlementQuery entitlements)
     {
         _repository = repository;
         _orders = orders;
         _api = api;
         _credentialResolver = credentialResolver;
         _connections = connections;
+        _entitlements = entitlements;
     }
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
     {
+        // #5885 — the same gate GenerateLiqPayCheckoutHandler applies (#4564, DEC-094 rule 3/7, DEC-099): a
+        // lapsed payee cannot open a NEW obligation on this rail either, while an order that already exists
+        // stays payable so the client is not stranded. The payee is the existing order's own, else the
+        // venue — the fallback EnsureAsync below provisions a first-time order under.
+        var existingOrder = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        var payee = existingOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
+        if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("platform.pro_required");
+
         var order = await _orders
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
             // for a booking). Studio(...) is only the fallback for an order this call is the first to
@@ -143,4 +156,11 @@ public sealed class CreateMonobankInvoiceHandler
 
         return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);
     }
+
+    // The ORDER PAYEE's entitlement (DEC-094 rule 7), not the tenant's — a practitioner-owned connection
+    // (DEC-095) has no tenant to read.
+    private Task<bool> IsProAsync(ConnectionOwner payee, CancellationToken cancellationToken) =>
+        payee.Kind == ConnectionOwnerKind.Studio
+            ? _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken)
+            : _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken);
 }

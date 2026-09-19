@@ -107,7 +107,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new CreateMonobankInvoiceHandler(
                 Substitute.For<IPaymentRepository>(), new OrderProvisioner(Substitute.For<IOrderRepository>()),
                 Substitute.For<IMonobankApiClient>(), Substitute.For<IPaymentProviderCredentialResolver>(),
-                new EmptyPaymentProviderConnectionRepository())));
+                new EmptyPaymentProviderConnectionRepository(), AlwaysProEntitlement())));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
@@ -499,7 +499,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new CreateMonobankInvoiceHandler(
                 Substitute.For<IPaymentRepository>(), new OrderProvisioner(Substitute.For<IOrderRepository>()),
                 Substitute.For<IMonobankApiClient>(), Substitute.For<IPaymentProviderCredentialResolver>(),
-                new EmptyPaymentProviderConnectionRepository())));
+                new EmptyPaymentProviderConnectionRepository(), AlwaysProEntitlement())));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(

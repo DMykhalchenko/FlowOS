@@ -801,7 +801,7 @@ public sealed class PaymentApplicationTests
         var orders = new FakeOrderRepository();
         await orders.AddAsync(Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-trial", 30000, "Trial class (discounted)", DateTimeOffset.UtcNow), CancellationToken.None);
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), api, new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-trial", 50000, "Class", "https://wh", "https://ret"),
@@ -822,7 +822,7 @@ public sealed class PaymentApplicationTests
         settled.MarkCompleted("{}", DateTimeOffset.UtcNow);
         await repo.AddAsync(settled, CancellationToken.None);
         order.RepointSubject("mono-paid-new", 30000, "Class", DateTimeOffset.UtcNow);
-        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, new OrderProvisioner(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-paid-new", 30000, "Class", "https://wh", "https://ret"),
@@ -1218,7 +1218,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-1", 10000, "Membership", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1256,7 +1256,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository { NextSaveLosesTheOrderIdRace = true };
         var handler = new CreateMonobankInvoiceHandler(
-            repo, Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections());
+            repo, Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -1327,7 +1327,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
         await handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
@@ -1348,7 +1348,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
 
         var first = await handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-retry", 10000, "Plan", "https://wh", "https://ret"),
@@ -1370,7 +1370,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
 
         await handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pending", 10000, "Plan", "https://wh", "https://ret"),
@@ -1397,13 +1397,68 @@ public sealed class PaymentApplicationTests
         var api = new FakeMonobankApiClient { Throws = new TimeoutException("response lost") };
 
         await Assert.ThrowsAsync<TimeoutException>(() =>
-            new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
                 new CreateMonobankInvoiceCommand(Tenant, Client, "mono-lost", 10000, "Plan", "https://wh", "https://ret"),
                 CancellationToken.None));
 
         Assert.Equal(1, api.Calls);
         Assert.Equal(0, await repo.CountByTenantAsync(Tenant, null, CancellationToken.None));
         Assert.Equal(0, repo.SaveCount);
+    }
+
+    // #5885 — LiqPay's Pro gate (#4564, DEC-099), which the Monobank rail never had: a lapsed payee opening a
+    // BRAND-NEW obligation is refused before any invoice is minted or row written.
+    [Fact]
+    public async Task CreateMonobankInvoice_LapsedPayee_NewOrder_RefusesWithProRequired()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery(isPro: false));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-lapsed-new", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+
+        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal(0, api.Calls);
+        Assert.Equal(0, await repo.CountByTenantAsync(Tenant, null, CancellationToken.None));
+    }
+
+    // An order provisioned before the lapse stays payable — the client, not the lapsed subject, would otherwise
+    // be stranded (the same owner ruling the LiqPay twin pins).
+    [Fact]
+    public async Task CreateMonobankInvoice_LapsedPayee_ExistingOrder_StillPayable()
+    {
+        var orders = new FakeOrderRepository();
+        await orders.AddAsync(
+            Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-lapsed-existing", 10000, "Plan", DateTimeOffset.UtcNow),
+            CancellationToken.None);
+        var handler = new CreateMonobankInvoiceHandler(
+            new FakePaymentRepository(), new OrderProvisioner(orders), new FakeMonobankApiClient(),
+            new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery(isPro: false));
+
+        var result = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-lapsed-existing", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, result.PaymentId);
+    }
+
+    // The control: a Pro payee opening a new order is untouched, so the refusal above is about entitlement
+    // and not about order existence.
+    [Fact]
+    public async Task CreateMonobankInvoice_ProPayee_NewOrder_Succeeds()
+    {
+        var handler = new CreateMonobankInvoiceHandler(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(),
+            new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery(isPro: true));
+
+        var result = await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-pro-new", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, result.PaymentId);
     }
 
     // The other half of the same ordering: on success the row is written WITH its invoice id already
@@ -1414,7 +1469,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-one-save", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1440,7 +1495,7 @@ public sealed class PaymentApplicationTests
         using var aborted = new CancellationTokenSource();
         var api = new FakeMonobankApiClient { CancelWhenCalled = aborted };
 
-        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-aborted", 10000, "Plan", "https://wh", "https://ret"),
             aborted.Token);
 
@@ -1458,7 +1513,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-ok", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1483,7 +1538,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_bad" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-bad", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1512,7 +1567,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_token" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-token", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1548,7 +1603,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_gone" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-gone", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1590,7 +1645,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_redelivered" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-redelivered", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1634,7 +1689,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_replay" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-replay", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1693,7 +1748,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_race" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-race", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1743,7 +1798,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_tampered" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-tampered", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1791,7 +1846,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var orderRepo = new FakeOrderRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_stale" };
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-stale", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1831,7 +1886,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_fail" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-fail", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1857,7 +1912,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_race" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-race", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1895,7 +1950,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_retry" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-retry", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1937,7 +1992,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_hold" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-hold", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1966,7 +2021,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_proc" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-proc", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -1995,7 +2050,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_seq" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-seq", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2035,7 +2090,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_term" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-term", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2059,7 +2114,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_exp" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-exp", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2095,7 +2150,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
             CancellationToken.None);
 
@@ -2130,7 +2185,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_unexpected" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-unexpected", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2323,7 +2378,7 @@ public sealed class PaymentApplicationTests
         var connection = ConnectedTo(PaymentProvider.Monobank);
 
         await new CreateMonobankInvoiceHandler(
-            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(connection)).HandleAsync(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(connection), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-verify", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2336,7 +2391,7 @@ public sealed class PaymentApplicationTests
     public async Task CreateMonobankInvoice_NoTenantConnection_StampsNothing()
     {
         var result = await new CreateMonobankInvoiceHandler(
-            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-fallback", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -2589,7 +2644,7 @@ public sealed class PaymentApplicationTests
     {
         await new CreateMonobankInvoiceHandler(
                 repo, new OrderProvisioner(orders), new FakeMonobankApiClient { InvoiceId = "inv_" + orderRef },
-                new FakePaymentProviderCredentialResolver(), Connections())
+                new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery())
             .HandleAsync(
                 new CreateMonobankInvoiceCommand(Tenant, Client, orderRef, 10000, "Membership", "https://wh", "https://ret"),
                 CancellationToken.None);
