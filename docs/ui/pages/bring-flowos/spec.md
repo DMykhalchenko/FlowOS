@@ -15,7 +15,7 @@
 
 ## Purpose
 
-The route that serves the `ConversionForm`. One form, one page, no other content — a visitor arrives here from the landing's «Немає нас у вашому місті?» link, or from a shared link, to say *"there is no density in my city yet."*
+The route that serves the `ConversionForm`. One form, one page, no other content — a visitor arrives here from the landing's «Нас немає у вашому місті?» link, or from a shared link, to say *"there is no density in my city yet."*
 
 ## Component inventory
 

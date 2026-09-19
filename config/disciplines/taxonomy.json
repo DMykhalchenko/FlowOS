@@ -53,7 +53,7 @@
     { "name": "Mastering",           "element": "Metal", "nameUk": "Мастеринг" },
     { "name": "Acting",              "element": "Fire",  "nameUk": "Акторська майстерність" },
 
-    { "name": "Language",            "element": "Wood",  "nameUk": "Мова" },
+    { "name": "Language",            "element": "Wood",  "nameUk": "Мови" },
 
     { "name": "Pottery",             "element": "Earth", "nameUk": "Гончарство" },
     { "name": "Woodworking",         "element": "Earth", "nameUk": "Столярство" },
