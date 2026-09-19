@@ -178,25 +178,33 @@
 }
 
 /* #2481 — the day divider. It scrolls WITH the content because it belongs to the content: a sticky band
-   would fight the ring above it, and one that receded with the rows would read as a broken row. It does
-   not light and does not take focus — «зараз» stays the only boundary the drum lights. A hairline with a
-   date, and nothing more. */
+   would fight the ring above it. It does not light and does not take focus — «зараз» stays the only
+   boundary the drum lights.
+   #5947 — and because it belongs to the content, it RECEDES with it. It used to be a hairline + date
+   OUTSIDE the ladder: `.fd-day` is a SIBLING of `.fd-item` and carried neither the view-timeline nor the
+   animation, so it sat at opacity 1 while the rows around it ran down to .68. Measured live: 62 of 63
+   rows receded, every divider at full strength, `animation-name: none` — in the rim, where the drum
+   deliberately quiets the content, the brightest thing on screen was the furniture. The ::after line is
+   gone too: the date is a LABEL now, and the row's own projection line is the feed's only line language
+   (it was three, stacked inside ~200px — eight rules for four rows).
+   The ink is `--sumi`, NOT `--sumi-3`, and that is arithmetic rather than taste: entering the ladder
+   makes this a ladder host, so §6a-ink applies — at the .68 floor `--sumi-3` would need alpha .997 to
+   hold AA. Hierarchy here is size + weight, which is what §6a-ink says it must be. */
 .fd-day {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 14px 4px 6px;
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
+    color: var(--sumi);
     letter-spacing: .04em;
     text-transform: lowercase;
-}
-
-.fd-day::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line-1);
+    /* Same timeline NAME as the row, declared on this element — a scoped view-timeline resolves on the
+       element that declares it, so each divider rides its own progress exactly as each row does. */
+    view-timeline: --fd-row block;
+    animation: fd-depth linear both;
+    animation-timeline: --fd-row;
+    animation-range: cover 0% cover 100%;
 }
 
 .fd-item {
@@ -353,6 +361,9 @@
     .fd-item[data-fd-now] { opacity: 1; }
     .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
+    /* #5947 — the divider holds the same static mark as the rows. Left at 1 it would reproduce the
+       exact inversion this branch's readers cannot scroll away from. */
+    .fd-day { animation: none; opacity: .68; }
 }
 
 /* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
@@ -364,6 +375,10 @@
    .fd--stream). The bottom lead-out fade (.fd mask) is unchanged — the stream still rolls off above the
    dock. */
 .fd--stream .fd-item { animation: none; transform: none; opacity: 1; }
+/* #5947 — in an even-weight stream there is no ladder to join, so the divider does not recede either.
+   Receding it here would be the inversion turned inside out: furniture quieter than a list that is
+   deliberately all one weight. */
+.fd--stream .fd-day { animation: none; transform: none; opacity: 1; }
 /* FlowOS#4238: flagged against the higher-specificity `.fd-item:has(.fc-card--clickable:active)::after`
    above (L330, width:86%) — real property overlap (width/background/box-shadow/opacity all shared),
    but accounted for: L377 below (`.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width:
@@ -430,6 +445,8 @@
        audience least able to scroll a row to centre to read it. */
     .fd-item { animation: none; transform: none; opacity: .68; }
     .fd-item[data-fd-now] { opacity: 1; }
+    /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
+    .fd-day { animation: none; transform: none; opacity: .68; }
     .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
