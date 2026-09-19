@@ -1022,8 +1022,9 @@
             else if (_selectedCredit is { } credit)
             {
                 @* #4904 — an over-settled order is its own kind: money collected TWICE, the inverse of a
-                   debt. Read-only in v1 (no dock key beyond «Закрити») — see CreditDetail spec → Dock. *@
+                   debt. Its one next-move (#5883) records the excess as returned — see CreditDetail spec → Dock. *@
                 <CreditDetail Credit="credit" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                              OnRefunded="@(() => CreditRefunded(credit))"
                               OnClose="ClearSelection" />
             }
             else if (_selectedHostLease is { } hostLease)
@@ -1797,9 +1798,17 @@
         ClearSelection();
     }
 
-    // #4904 — a credit row opens CreditDetail (read-only). The row stands for an over-settled order, the
-    // inverse of a debt; there is nothing to record here, so no "resolved/recorded" callback exists.
+    // #4904 — a credit row opens CreditDetail. The row stands for an over-settled order, the inverse of a
+    // debt.
     private void OpenCredit(CreditFeedItem item) => _selectedCredit = item;
+
+    // #5883 — the excess was recorded as returned, so the order no longer reads over-settled: the row
+    // leaves the list the same way a recorded debt does.
+    private void CreditRefunded(CreditFeedItem item)
+    {
+        _items.RemoveAll(i => i.Id == item.Credit.OrderId);
+        ClearSelection();
+    }
 
     // #4646 — a lease row opens HostLeaseDetail: a permission, not money, so neither money sheet fits.
     private void OpenHostLease(HostLeaseFeedItem item) => _selectedHostLease = item;

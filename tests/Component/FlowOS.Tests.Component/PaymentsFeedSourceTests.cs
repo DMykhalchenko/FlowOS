@@ -328,6 +328,10 @@ public sealed class PaymentsFeedSourceTests
             string providerTransactionReference, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        public Task RecordRefundAsync(
+            Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => Task.FromResult(HostSettleRefundResult.Confirmed);

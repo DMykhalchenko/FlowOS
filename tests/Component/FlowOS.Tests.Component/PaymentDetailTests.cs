@@ -263,6 +263,18 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             string providerTransactionReference, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public (Guid OrderId, long AmountKopecks, string Reason, string ActorId)? RecordedRefund { get; private set; }
+        public Exception? RecordRefundException { get; set; }
+
+        public Task RecordRefundAsync(
+            Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+        {
+            if (RecordRefundException is not null)
+                throw RecordRefundException;
+            RecordedRefund = (orderId, amountKopecks, reason, actorId);
+            return Task.CompletedTask;
+        }
+
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
         {

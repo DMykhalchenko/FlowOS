@@ -162,6 +162,9 @@ public static class DomainErrorCodes
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
+        public const string RefundAmountInvalid = "payment.refund_amount_invalid";
+        public const string OrderNotOverSettled = "payment.order_not_over_settled";
+        public const string OrderNotFoundForRefund = "payment.order_not_found";
         public const string LiqPayNotConfigured = "payment.liqpay_not_configured";
         // #3881 — a demo tenant's deliberately fake LiqPay credential. Distinct from "not configured":
         // this studio is not misconfigured and nobody should reconnect anything, so the copy that asks an

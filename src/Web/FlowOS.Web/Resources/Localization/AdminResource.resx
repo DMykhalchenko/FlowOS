@@ -3233,7 +3233,10 @@
     <value>{0} due / {1} received</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
-    <value>The studio received more than this order required. Possible next steps: return the difference to the client, apply it toward a future order, or keep it and record why. None of these has a button here yet.</value>
+    <value>The studio received more than this order required. If the difference has already been returned to the client (cash at the studio or a transfer), record it — the overpayment then disappears from the ledger. Applying it as a prepayment for a later order, or keeping it with a reason, is not available here yet.</value>
+  </data>
+  <data name="Payments.RecordRefund" xml:space="preserve">
+    <value>Record refund</value>
   </data>
   <data name="Payments.MethodCash" xml:space="preserve">
     <value>Cash</value>
