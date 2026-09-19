@@ -1190,6 +1190,27 @@ public sealed class PaymentApplicationTests
         Assert.Equal(RefundSource.ReportedByProvider, payment.RefundSourceKind);
     }
 
+    // #5901 — the anonymous callback must not 500 when the payee's credential cannot be resolved; the
+    // callback is ignored and the payment reported as it stands.
+    [Fact]
+    public async Task ProcessCallback_PayeeCredentialUnresolvable_IsIgnoredNotThrown()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-disconnected");
+        var resolver = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+
+        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, resolver,
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-disconnected", "success", null),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Pending), dto.Status);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-disconnected", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+    }
+
     // #5889 — a callback that reports a different amount than the row was minted for is not recorded as a
     // clean completion, on either rail; a callback that reports the same amount, or none, is unaffected.
     [Theory]

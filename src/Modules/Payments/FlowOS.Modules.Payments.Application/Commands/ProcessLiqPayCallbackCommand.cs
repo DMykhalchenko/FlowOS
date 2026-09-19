@@ -63,7 +63,25 @@ public sealed class ProcessLiqPayCallbackHandler
             : await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
         var payee = payeeOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
 
-        var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        // #5901 — the mirror of #5887 on the Monobank rail: the resolver refuses with
+        // payment.provider_not_connected when the payee has disconnected, and this endpoint is anonymous
+        // pre-signature, so letting that propagate would let anyone who knows an order id 500 it at will
+        // (ADR-0009's IP-ban caveat). The callback is UNVERIFIABLE, not invalid: nothing is applied, the
+        // payment is reported as it stands. Unlike Monobank there is no replay queue here, so a genuine
+        // settlement that lands in this window is not applied by this path.
+        ResolvedProviderCredential credential;
+        try
+        {
+            credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (payment is not null)
+        {
+            _logger.LogError(
+                ex, "LiqPay callback for order {OrderId} could not resolve the payee's credential; the callback cannot be verified and was ignored.",
+                command.OrderId);
+            return PaymentDto.From(payment);
+        }
+
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
             throw new InvalidOperationException("payment.invalid_signature");
 
