@@ -149,7 +149,7 @@
     <value>Пошук клієнтів</value>
   </data>
   <data name="ClientList.SearchPlaceholder" xml:space="preserve">
-    <value>Ім'я або email</value>
+    <value>Ім’я або email</value>
   </data>
   <data name="ClientList.Loading" xml:space="preserve">
     <value>Завантаження клієнтів...</value>
@@ -263,13 +263,13 @@
     <value>Редагування профілю клієнта</value>
   </data>
   <data name="ClientDetail.FirstName" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="ClientDetail.LastName" xml:space="preserve">
     <value>Прізвище</value>
   </data>
   <data name="ClientDetail.PhoneOptionalPlaceholder" xml:space="preserve">
-    <value>Телефон (необов'язково)</value>
+    <value>Телефон (необов’язково)</value>
   </data>
   <data name="ClientDetail.SaveChanges" xml:space="preserve">
     <value>Зберегти</value>
@@ -410,13 +410,13 @@
     <value>Створення клієнта</value>
   </data>
   <data name="CreateClient.FirstName" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="CreateClient.LastName" xml:space="preserve">
     <value>Прізвище</value>
   </data>
   <data name="CreateClient.PhoneOptional" xml:space="preserve">
-    <value>Необов'язково</value>
+    <value>Необов’язково</value>
   </data>
   <data name="CreateClient.GdprNote" xml:space="preserve">
     <value>Згода на обробку даних (GDPR) реєструється від імені клієнта під час створення.</value>
@@ -707,7 +707,7 @@
     <value>Оберіть дисципліну — заняття без дисципліни не побачить ніхто.</value>
   </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
-    <value>Ціна повинна бути невід'ємною сумою у гривнях.</value>
+    <value>Ціна повинна бути невід’ємною сумою у гривнях.</value>
   </data>
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>з календаря</value>
@@ -1460,7 +1460,7 @@
     <value>Пошук</value>
   </data>
   <data name="CreateMembership.SearchPlaceholder" xml:space="preserve">
-    <value>Ім'я або email</value>
+    <value>Ім’я або email</value>
   </data>
   <data name="CreateMembership.SelectedClient" xml:space="preserve">
     <value>Вибрано {0} {1}.</value>
@@ -1505,7 +1505,7 @@
     <value>Час студії (UTC)</value>
   </data>
   <data name="CreateMembership.ColName" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="CreateMembership.ColEmail" xml:space="preserve">
     <value>Email</value>
@@ -1703,7 +1703,7 @@
     <value>Напишіть свій контент тут...</value>
   </data>
   <data name="EditContent.SeoSummary" xml:space="preserve">
-    <value>SEO-метадані (необов'язково)</value>
+    <value>SEO-метадані (необов’язково)</value>
   </data>
   <data name="EditContent.MetaTitle" xml:space="preserve">
     <value>Meta-заголовок</value>
@@ -1751,7 +1751,7 @@
     <value>студія</value>
   </data>
   <data name="EditContent.SeoPreviewSlugPlaceholderTooltip" xml:space="preserve">
-    <value>Слаг студії поки недоступний у цьому прев'ю</value>
+    <value>Слаг студії поки недоступний у цьому прев’ю</value>
   </data>
   <data name="EditContent.Saving" xml:space="preserve">
     <value>Збереження...</value>
@@ -1922,7 +1922,7 @@
     <value>Немає сповіщень в очікуванні</value>
   </data>
   <data name="Notifications.EmptyBody" xml:space="preserve">
-    <value>Нові запити операційних сповіщень з'являтимуться тут, доки обробка доставки не просуне їх далі.</value>
+    <value>Нові запити операційних сповіщень з’являтимуться тут, доки обробка доставки не просуне їх далі.</value>
   </data>
   <data name="Notifications.EmptyAria" xml:space="preserve">
     <value>Немає сповіщень в очікуванні</value>
@@ -2093,7 +2093,7 @@
     <value>Повнота профілю</value>
   </data>
   <data name="StudioSettings.AllComplete" xml:space="preserve">
-    <value>Усі обов'язкові поля заповнено.</value>
+    <value>Усі обов’язкові поля заповнено.</value>
   </data>
   <data name="StudioSettings.CompleteFollowing" xml:space="preserve">
     <value>Заповніть такі поля, щоб покращити видимість у локальному пошуку:</value>
@@ -2156,7 +2156,7 @@
     <value>Профіль Google Business</value>
   </data>
   <data name="StudioSettings.GbpIntro" xml:space="preserve">
-    <value>Прив'яжіть свій профіль Google Business, щоб відвідувачі могли перейти прямо до вашого лістингу. Має бути посилання maps.google.com або maps.app.goo.gl.</value>
+    <value>Прив’яжіть свій профіль Google Business, щоб відвідувачі могли перейти прямо до вашого лістингу. Має бути посилання maps.google.com або maps.app.goo.gl.</value>
   </data>
   <data name="StudioSettings.GbpLabel" xml:space="preserve">
     <value>URL профілю Google Business</value>
@@ -2195,7 +2195,7 @@
     <value>Соціальний вхід</value>
   </data>
   <data name="StudioSettings.SocialIntro" xml:space="preserve">
-    <value>Увімкніть або вимкніть соціальний вхід для кожного налаштованого провайдера. Вимкнення провайдера блокує нові входи через нього, але не видаляє вже прив'язані облікові записи.</value>
+    <value>Увімкніть або вимкніть соціальний вхід для кожного налаштованого провайдера. Вимкнення провайдера блокує нові входи через нього, але не видаляє вже прив’язані облікові записи.</value>
   </data>
   <data name="StudioSettings.Enabled" xml:space="preserve">
     <value>Увімкнено</value>
@@ -2348,10 +2348,10 @@
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
     <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (нове заняття, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
@@ -2375,13 +2375,13 @@
     <value>Скопійовано.</value>
   </data>
   <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
-    <value>Завантаження каналів…</value>
+    <value>Завантаження груп…</value>
   </data>
   <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
-    <value>Не вдалося завантажити зареєстровані канали.</value>
+    <value>Не вдалося завантажити зареєстровані групи.</value>
   </data>
   <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
-    <value>Каналів ще не зареєстровано.</value>
+    <value>Груп ще не зареєстровано.</value>
   </data>
   <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
     <value>Telegram-група</value>
@@ -2396,13 +2396,13 @@
     <value>Відкликання…</value>
   </data>
   <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
-    <value>Не вдалося відкликати канал. Спробуйте ще раз.</value>
+    <value>Не вдалося відкликати групу. Спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
     <value>Відкликати «{0}»?</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
-    <value>Цей канал припинить отримувати оголошення студії. Щоб зареєструвати його знову, студії знадобиться новий код.</value>
+    <value>Ця група припинить отримувати оголошення студії. Щоб зареєструвати її знову, студії знадобиться новий код.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -2507,13 +2507,13 @@
     <value>Не вдалося підключити</value>
   </data>
   <data name="GoogleCalendarSettings.Disconnect" xml:space="preserve">
-    <value>Від'єднати</value>
+    <value>Від’єднати</value>
   </data>
   <data name="GoogleCalendarSettings.Disconnecting" xml:space="preserve">
-    <value>Від'єднання…</value>
+    <value>Від’єднання…</value>
   </data>
   <data name="GoogleCalendarSettings.Disconnected" xml:space="preserve">
-    <value>Google Календар від'єднано.</value>
+    <value>Google Календар від’єднано.</value>
   </data>
   <data name="GoogleCalendarSettings.Connected" xml:space="preserve">
     <value>Google Календар підключено.</value>
@@ -2525,13 +2525,13 @@
     <value>Синхронізація з Google Календарем поки недоступна.</value>
   </data>
   <data name="GoogleCalendarSettings.ErrDisconnect" xml:space="preserve">
-    <value>Щось пішло не так під час від'єднання Google Календаря. Спробуйте ще раз.</value>
+    <value>Щось пішло не так під час від’єднання Google Календаря. Спробуйте ще раз.</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonLabel" xml:space="preserve">
     <value>Причина</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonRefreshFailed" xml:space="preserve">
-    <value>Google більше не приймає це з'єднання — перепідключіться, щоб відновити синхронізацію.</value>
+    <value>Google більше не приймає це з’єднання — перепідключіться, щоб відновити синхронізацію.</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonProviderError" xml:space="preserve">
     <value>Google Календар повернув помилку. Зазвичай це минає само — спробуйте ще раз за кілька хвилин.</value>
@@ -2549,7 +2549,7 @@
     <value>Синхронізація досі не працює. Перепідключіться, якщо це повторюється.</value>
   </data>
   <data name="GoogleCalendarSettings.RetryNotFound" xml:space="preserve">
-    <value>З'єднання з Google Календарем більше немає. Оновіть сторінку.</value>
+    <value>З’єднання з Google Календарем більше немає. Оновіть сторінку.</value>
   </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Щоб налаштувати Messenger, спершу оберіть студію.</value>
@@ -3320,7 +3320,7 @@
     <value>Видалити «{0}»?</value>
   </data>
   <data name="Venues.DeleteBody" xml:space="preserve">
-    <value>Цю дію не можна скасувати. Заняття, що були в цьому залі, збережуться без прив'язки до залу.</value>
+    <value>Цю дію не можна скасувати. Заняття, що були в цьому залі, збережуться без прив’язки до залу.</value>
   </data>
   <data name="Venues.Cancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -3446,7 +3446,7 @@
     <value>Новий інструктор</value>
   </data>
   <data name="CreateInstructor.Subtitle" xml:space="preserve">
-    <value>Викладач без облікового запису</value>
+    <value>Викладач без акаунта</value>
   </data>
   <data name="CreateInstructor.CreateInstructor" xml:space="preserve">
     <value>Створити</value>
@@ -3458,7 +3458,7 @@
     <value>Для керування інструкторами потрібна студія.</value>
   </data>
   <data name="CreateInstructor.Name" xml:space="preserve">
-    <value>Ім'я</value>
+    <value>Ім’я</value>
   </data>
   <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
     <value>напр. Олена К.</value>
@@ -3536,7 +3536,7 @@
     <value>Не знайдено практиків, що відповідають дисциплінам вашої студії.</value>
   </data>
   <data name="Practitioners.ForbiddenBody" xml:space="preserve">
-    <value>Робочий простір цієї студії недоступний для вашого облікового запису.</value>
+    <value>Робочий простір цієї студії недоступний для вашого акаунта.</value>
   </data>
   <data name="ClientDetail.Invite" xml:space="preserve">
     <value>Запросити</value>
@@ -3587,16 +3587,16 @@
     <value>Остання помилка</value>
   </data>
   <data name="IntegrationsSettings.Revoke" xml:space="preserve">
-    <value>Від'єднати</value>
+    <value>Від’єднати</value>
   </data>
   <data name="IntegrationsSettings.Revoking" xml:space="preserve">
-    <value>Від'єднання…</value>
+    <value>Від’єднання…</value>
   </data>
   <data name="IntegrationsSettings.Revoked" xml:space="preserve">
     <value>Від’єднано: {0} ({1}).</value>
   </data>
   <data name="IntegrationsSettings.RevokeFailed" xml:space="preserve">
-    <value>Не вдалося від'єднати. Спробуйте ще раз.</value>
+    <value>Не вдалося від’єднати. Спробуйте ще раз.</value>
   </data>
   <data name="IntegrationsSettings.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити інтеграції.</value>
@@ -3767,7 +3767,7 @@
     <value>Цей акаунт уже видалено — підтвердження зараз не дійде до людини.</value>
   </data>
   <data name="PrivacyQueue.NoteLabel" xml:space="preserve">
-    <value>Коментар — обовʼязковий лише для відмови</value>
+    <value>Коментар — обов’язковий лише для відмови</value>
   </data>
   <data name="PrivacyQueue.Complete" xml:space="preserve">
     <value>Виконано</value>
@@ -3779,7 +3779,7 @@
     <value>Немає запитів на приватність</value>
   </data>
   <data name="PrivacyQueue.EmptyBody" xml:space="preserve">
-    <value>Коли хтось попросить експорт або видалення даних, запит зʼявиться тут.</value>
+    <value>Коли хтось попросить експорт або видалення даних, запит з’явиться тут.</value>
   </data>
   <data name="PrivacyQueue.DeniedHeading" xml:space="preserve">
     <value>Доступ лише для платформи</value>
@@ -3800,7 +3800,7 @@
     <value>Такого запиту більше не існує.</value>
   </data>
   <data name="PrivacyQueue.ArtifactLabel" xml:space="preserve">
-    <value>Куди доставлено експорт? — посилання, обовʼязкове для завершення</value>
+    <value>Куди доставлено експорт? — посилання, обов’язкове для завершення</value>
   </data>
   <data name="PrivacyQueue.ErrArtifactRequired" xml:space="preserve">
     <value>Експорт не можна позначити виконаним без посилання на те, куди його доставлено.</value>
@@ -3824,7 +3824,7 @@
     <value>Немає неопрацьованих лідів</value>
   </data>
   <data name="ConversionLeadQueue.EmptyBody" xml:space="preserve">
-    <value>Коли хтось залишить контакт через форму, лід зʼявиться тут.</value>
+    <value>Коли хтось залишить контакт через форму, лід з’явиться тут.</value>
   </data>
   <data name="ConversionLeadQueue.DeniedHeading" xml:space="preserve">
     <value>Доступ лише для платформи</value>
@@ -3884,7 +3884,7 @@
     <value>Назва · Дата · Початок · Кінець · Місткість · Дисципліна</value>
   </data>
   <data name="ImportSchedule.FormatThen" xml:space="preserve">
-    <value>, далі необов'язкові</value>
+    <value>, далі необов’язкові</value>
   </data>
   <data name="ImportSchedule.FormatOptional" xml:space="preserve">
     <value>Зал · Викладач · Ціна · Опис</value>
@@ -4016,7 +4016,7 @@
     <value>Решта</value>
   </data>
   <data name="SubscriptionLedger.SubjectGone" xml:space="preserve">
-    <value>видалений суб'єкт</value>
+    <value>видалений суб’єкт</value>
   </data>
   <data name="SubscriptionLedger.StatusTrialing" xml:space="preserve">
     <value>Пробна</value>
@@ -4094,7 +4094,7 @@
     <value>Ще немає жодної підписки</value>
   </data>
   <data name="SubscriptionLedger.EmptyBody" xml:space="preserve">
-    <value>Коли студія або практик оформить Pro, підписка зʼявиться тут.</value>
+    <value>Коли студія або практик оформить Pro, підписка з’явиться тут.</value>
   </data>
   <data name="SubscriptionLedger.DeniedHeading" xml:space="preserve">
     <value>Доступ лише для платформи</value>
@@ -4118,7 +4118,7 @@
     <value>Підписку скасовано — надати на неї знижку вже не можна.</value>
   </data>
   <data name="SubscriptionLedger.ErrNotFound" xml:space="preserve">
-    <value>У цього суб'єкта немає підписки.</value>
+    <value>У цього суб’єкта немає підписки.</value>
   </data>
   <data name="SubscriptionLedger.CountTruncated" xml:space="preserve">
     <value>показано перші 200, є ще</value>
@@ -4142,7 +4142,7 @@
     <value>Виставити</value>
   </data>
   <data name="SubscriptionLedger.SubjectKindLabel" xml:space="preserve">
-    <value>Суб'єкт</value>
+    <value>Суб’єкт</value>
   </data>
   <data name="SubscriptionLedger.SubjectKindStudio" xml:space="preserve">
     <value>Студія</value>
@@ -4151,7 +4151,7 @@
     <value>Практик</value>
   </data>
   <data name="SubscriptionLedger.SubjectIdLabel" xml:space="preserve">
-    <value>Ідентифікатор суб'єкта</value>
+    <value>Ідентифікатор суб’єкта</value>
   </data>
   <data name="SubscriptionLedger.PeriodLabel" xml:space="preserve">
     <value>Період</value>
@@ -4169,13 +4169,13 @@
     <value>Призначення платежу</value>
   </data>
   <data name="SubscriptionLedger.ErrSubjectIdInvalid" xml:space="preserve">
-    <value>Вкажіть коректний ідентифікатор суб'єкта.</value>
+    <value>Вкажіть коректний ідентифікатор суб’єкта.</value>
   </data>
   <data name="SubscriptionLedger.ErrReferenceRequired" xml:space="preserve">
     <value>Вкажіть призначення платежу — за ним видно, який рахунок цей платіж погашає.</value>
   </data>
   <data name="SubscriptionLedger.ErrInvoiceAlreadyOpen" xml:space="preserve">
-    <value>У цього суб'єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
+    <value>У цього суб’єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
   </data>
   <data name="SubscriptionLedger.ErrTermsNotPublished" xml:space="preserve">
     <value>Наразі не опубліковано жодної пропозиції підписки — рахунок виставити ще не можна.</value>
@@ -4190,7 +4190,7 @@
     <value>Цей рахунок уже підтверджено — можливо, щойно хтось інший.</value>
   </data>
   <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
-    <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб'єкту потрібно оформити підписку заново.</value>
+    <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
   </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
@@ -4205,7 +4205,7 @@
     <value>Поки що на вас ніхто не підписаний</value>
   </data>
   <data name="Followers.EmptyHint" xml:space="preserve">
-    <value>Підписники з'являться тут, щойно хтось підпишеться на вас.</value>
+    <value>Підписники з’являться тут, щойно хтось підпишеться на вас.</value>
   </data>
   <data name="Followers.Block" xml:space="preserve">
     <value>Заблокувати</value>
@@ -4217,13 +4217,13 @@
     <value>Невідомо</value>
   </data>
   <data name="TeacherChannel.Loading" xml:space="preserve">
-    <value>Завантаження вчителів, які можуть з вами зв'язатися…</value>
+    <value>Завантаження вчителів, які можуть з вами зв’язатися…</value>
   </data>
   <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
     <value>Жоден учитель зараз не має права писати вам</value>
   </data>
   <data name="TeacherChannel.EmptyHint" xml:space="preserve">
-    <value>Тут з'являться вчителі, щойно право на зв'язок буде встановлено.</value>
+    <value>Тут з’являться вчителі, щойно право на зв’язок буде встановлено.</value>
   </data>
   <data name="TeacherChannel.Revoke" xml:space="preserve">
     <value>Відкликати</value>
@@ -4235,7 +4235,7 @@
     <value>Поки що немає жодних стосунків із клієнтами</value>
   </data>
   <data name="ClientRelationships.EmptyHint" xml:space="preserve">
-    <value>Стосунки з'являться тут після першого спільного заняття, де б воно не відбулося.</value>
+    <value>Стосунки з’являться тут після першого спільного заняття, де б воно не відбулося.</value>
   </data>
   <data name="ClientRelationships.VisibleToggleTitle" xml:space="preserve">
     <value>Показувати у вашому списку клієнтів</value>
@@ -4301,7 +4301,7 @@
     <value>Пропозицій немає</value>
   </data>
   <data name="HostLeases.EmptyHint" xml:space="preserve">
-    <value>Тут з'являться зали, які студії пропонують вам на певний період.</value>
+    <value>Тут з’являться зали, які студії пропонують вам на певний період.</value>
   </data>
   <data name="HostLeases.Accept" xml:space="preserve">
     <value>Прийняти</value>
@@ -4427,7 +4427,7 @@
     <value>Завершити співпрацю з {0}?</value>
   </data>
   <data name="Instructors.EndConfirmBody" xml:space="preserve">
-    <value>Заняття з розкладу залишаються за студією — записи учнів не скасовуються. Завершується звʼязок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка студії більше не посилатиметься на її профіль. Відновити співпрацю може лише вона — прийнявши нове запрошення.</value>
+    <value>Заняття з розкладу залишаються за студією — записи учнів не скасовуються. Завершується зв’язок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка студії більше не посилатиметься на її профіль. Відновити співпрацю може лише вона — прийнявши нове запрошення.</value>
   </data>
   <data name="Instructors.EndConfirmConfirm" xml:space="preserve">
     <value>Завершити співпрацю</value>
