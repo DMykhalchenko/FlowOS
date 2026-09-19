@@ -10,7 +10,7 @@ namespace FlowOS.Web.Feed;
 // «Оренда» (#4646) — the host leases this studio has offered or granted (DEC-094 rule 2 / DEC-098).
 // New, not a fold: #4626 shipped the aggregate with no surface at all.
 //
-// Takes no window, like «Тарифи»/«Товари»: a lease carries a span rather than an instant (so there is no
+// Takes no window, like «Види абонементів»/«Товари»: a lease carries a span rather than an instant (so there is no
 // axis to bound it by), and a venue holds a handful of leases — the whole tenant set loads and the feed's
 // own search filters it.
 internal sealed class HostLeasesFeedSource
