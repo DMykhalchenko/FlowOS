@@ -1,6 +1,7 @@
 using System.Reflection;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.JSInterop;
 using Xunit;
 
@@ -56,5 +57,14 @@ public sealed class JsModuleDisposalSwallowsCircuitDropTests
         SetPrivateField(page, "_shareModule", new ThrowsOnDisposeJsModule());
 
         await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task PublicCalendarFeedSettingsBody_DisposeAsync_SwallowsDisconnectFromShareModuleTeardown()
+    {
+        var body = new PublicCalendarFeedSettingsBody();
+        SetPrivateField(body, "_shareModule", new ThrowsOnDisposeJsModule());
+
+        await body.DisposeAsync();
     }
 }
