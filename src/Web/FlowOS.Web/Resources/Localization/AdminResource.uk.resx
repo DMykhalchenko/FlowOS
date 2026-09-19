@@ -2348,10 +2348,10 @@
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsAria" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
-    <value>Канали для оголошень</value>
+    <value>Групи для оголошень</value>
   </data>
   <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
     <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення студії (нове заняття, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
@@ -2375,13 +2375,13 @@
     <value>Скопійовано.</value>
   </data>
   <data name="TelegramSettings.ChannelsLoading" xml:space="preserve">
-    <value>Завантаження каналів…</value>
+    <value>Завантаження груп…</value>
   </data>
   <data name="TelegramSettings.ChannelsLoadFailed" xml:space="preserve">
-    <value>Не вдалося завантажити зареєстровані канали.</value>
+    <value>Не вдалося завантажити зареєстровані групи.</value>
   </data>
   <data name="TelegramSettings.ChannelsEmpty" xml:space="preserve">
-    <value>Каналів ще не зареєстровано.</value>
+    <value>Груп ще не зареєстровано.</value>
   </data>
   <data name="TelegramSettings.UnknownChatTitle" xml:space="preserve">
     <value>Telegram-група</value>
@@ -2396,13 +2396,13 @@
     <value>Відкликання…</value>
   </data>
   <data name="TelegramSettings.RevokeFailed" xml:space="preserve">
-    <value>Не вдалося відкликати канал. Спробуйте ще раз.</value>
+    <value>Не вдалося відкликати групу. Спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmTitle" xml:space="preserve">
     <value>Відкликати «{0}»?</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
-    <value>Цей канал припинить отримувати оголошення студії. Щоб зареєструвати його знову, студії знадобиться новий код.</value>
+    <value>Ця група припинить отримувати оголошення студії. Щоб зареєструвати її знову, студії знадобиться новий код.</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
     <value>Скасувати</value>
