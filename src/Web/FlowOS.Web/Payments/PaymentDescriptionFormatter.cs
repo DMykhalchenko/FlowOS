@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Localization;
+
 namespace FlowOS.Web.Payments;
 
 // #5626 — Order.Description carries either a real slot title (already whatever language the studio
@@ -14,8 +16,8 @@ internal static class PaymentDescriptionFormatter
 {
     public static string Localize(string description) => description switch
     {
-        "Booking" => "Бронювання",
-        "Trial class (discounted)" => "Пробне заняття (зі знижкою)",
+        "Booking" => AdminText.Get("PaymentDescription.Booking"),
+        "Trial class (discounted)" => AdminText.Get("PaymentDescription.TrialDiscounted"),
         _ => description,
     };
 }

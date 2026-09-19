@@ -235,6 +235,7 @@ One concept, one word. The counts are occurrences across all uk strings.
 | The trust record | **Довіра** (capitalised) | — | a named product concept (settings category «Довіра»). The everyday feeling stays lowercase: «побудоване на довірі» |
 | A membership | **абонемент** | — | platform billing is **підписка** — never cross them (billing and studio payments are separate) |
 | Cancel | **скасувати** | відмінити | Russianism |
+| Connecting a service (Telegram, Google Calendar, a Facebook/Instagram page) | **підключити**, «підключення», «підключено» | під'єднати | 46 vs 26 before #5915. Both are correct Ukrainian; one word wins on frequency. Not the same as **прив'язати** — linking a Google/Facebook account to sign-in |
 | Email as a field label | **Email** (kept) | — | 47 uses. «Ел. пошта» is correct too, but switching is churn without a reader benefit |
 
 Person and role words follow the facet, not a single term: the studio says **клієнт**, the teacher says **учень**, a

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Practitioner;
 
 namespace FlowOS.Web.Payments;
@@ -42,7 +44,7 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     string? IEventFeedItem.Location => IsPartiallySettled
-        ? $"{AdminMoneyDisplay.Format(Debt.OutstandingKopecks)} з {AdminMoneyDisplay.Format(Debt.AmountDueKopecks)}"
+        ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OutstandingOf"), AdminMoneyDisplay.Format(Debt.OutstandingKopecks), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
         : AdminMoneyDisplay.Format(Debt.OutstandingKopecks);
 
     int IEventFeedItem.CapacityTotal => 0;

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
@@ -12,11 +14,11 @@ internal static class RelativeDateFormatter
         var days = (DateTimeOffset.UtcNow - dt).TotalDays;
         return days switch
         {
-            < 1 => "сьогодні",
-            < 2 => "учора",
-            < 7 => $"{(int)days} дн тому",
-            < 14 => "тиждень тому",
-            < 30 => $"{(int)(days / 7)} тиж тому",
+            < 1 => AdminText.Get("RelativeDay.Today"),
+            < 2 => AdminText.Get("RelativeDay.Yesterday"),
+            < 7 => string.Format(CultureInfo.CurrentCulture, AdminText.Get("RelativeDay.DaysAgo"), (int)days),
+            < 14 => AdminText.Get("RelativeDay.WeekAgo"),
+            < 30 => string.Format(CultureInfo.CurrentCulture, AdminText.Get("RelativeDay.WeeksAgo"), (int)(days / 7)),
             _ => studioTime.ToDisplay(dt).ToString("d MMM"),
         };
     }

@@ -183,6 +183,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     // price to name ("Booking" for a comp order, "Trial class (discounted)" for a discounted trial claim)
     // must not leak to the UI unlocalized — the same rule already applied to PaymentDto.Status.
     [Fact]
+    [UkCulture]
     public void ATrialClassPayment_ShowsTheLocalizedDescription_NotTheRawEnglishLiteral()
     {
         var store = new PaymentsOnlyFeedStore([Item("Trial class (discounted)", 0, "Completed", DateTimeOffset.UtcNow.AddDays(-1))]);
