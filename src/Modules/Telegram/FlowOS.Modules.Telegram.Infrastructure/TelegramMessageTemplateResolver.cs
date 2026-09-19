@@ -207,8 +207,8 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.ErrorAccountNotLinked] = new()
         {
             ["en"] = "Your Telegram account is not linked to a studio account. Please contact your studio.",
-            ["uk"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
-            ["uk-UA"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
+            ["uk"] = "Ваш Telegram не прив’язаний до акаунта студії. Зверніться до студії.",
+            ["uk-UA"] = "Ваш Telegram не прив’язаний до акаунта студії. Зверніться до студії.",
         },
     };
 

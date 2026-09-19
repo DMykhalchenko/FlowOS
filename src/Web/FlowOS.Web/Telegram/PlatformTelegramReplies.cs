@@ -72,7 +72,7 @@ internal static class PlatformTelegramReplies
     // exactly the authenticator the person would then be told to use.
     internal const string SplitAcrossAccounts =
         "Цей номер зараз належить двом акаунтам, тож ми не можемо самі обрати, у який вас "
-        + "впустити — це вирішує людина, а не бот. Напишіть нам, ми об'єднаємо їх і збережемо все ваше.";
+        + "впустити — це вирішує людина, а не бот. Напишіть нам, ми об’єднаємо їх і збережемо все ваше.";
 
     // #5876 / flowos-ops#1984 — the SplitAcrossAccounts hazard, one identifier over: this Telegram
     // account, not a phone number. Same refusal, same tail ("a human decides, write to us and we merge
@@ -83,7 +83,7 @@ internal static class PlatformTelegramReplies
     internal const string TelegramAccountAlreadyBound =
         "Цей Telegram-акаунт уже використовується для підтвердження іншого акаунта FlowOS, "
         + "тож ми не можемо самі вирішити, з яким із двох йому лишитися — це вирішує людина, а не бот. "
-        + "Напишіть нам, і ми об'єднаємо акаунти та збережемо все ваше.";
+        + "Напишіть нам, і ми об’єднаємо акаунти та збережемо все ваше.";
 
     internal const string StartFirst =
         "Спочатку відкрийте посилання для підтвердження у FlowOS — без нього ми не знаємо, чий це номер.";
