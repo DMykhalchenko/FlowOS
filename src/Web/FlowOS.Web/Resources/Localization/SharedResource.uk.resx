@@ -584,7 +584,7 @@
     <value>Налаштування пробного заняття збережено.</value>
   </data>
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
-    <value>Під'єднано</value>
+    <value>Підключено</value>
   </data>
   <data name="PaymentsSettings.Payout" xml:space="preserve">
     <value>Виплати</value>
@@ -635,10 +635,10 @@
     <value>Облікові дані</value>
   </data>
   <data name="PaymentsSettings.Connect" xml:space="preserve">
-    <value>Під'єднати</value>
+    <value>Підключити</value>
   </data>
   <data name="PaymentsSettings.Connecting" xml:space="preserve">
-    <value>Під’єднання…</value>
+    <value>Підключення…</value>
   </data>
   <data name="PaymentsSettings.Rotate" xml:space="preserve">
     <value>Оновити ключ</value>
@@ -662,10 +662,10 @@
     <value>Приватний ключ мерчанта LiqPay. Під час збереження він шифрується — після цього показується лише статус з’єднання.</value>
   </data>
   <data name="PaymentsSettings.ErrAlreadyConnected" xml:space="preserve">
-    <value>Цього провайдера вже під’єднано.</value>
+    <value>Цього провайдера вже підключено.</value>
   </data>
   <data name="PaymentsSettings.ErrNotConnected" xml:space="preserve">
-    <value>Цього провайдера не під’єднано.</value>
+    <value>Цього провайдера не підключено.</value>
   </data>
   <data name="PaymentsSettings.ErrCredentialRequired" xml:space="preserve">
     <value>Вкажіть облікові дані.</value>
@@ -692,10 +692,10 @@
     <value>Онлайн-оплата — на Pro</value>
   </data>
   <data name="PaymentsSettings.ErrProRequired" xml:space="preserve">
-    <value>Онлайн-оплата доступна на Pro. Оновіть план, щоб під'єднати цього провайдера.</value>
+    <value>Онлайн-оплата доступна на Pro. Оновіть план, щоб підключити цього провайдера.</value>
   </data>
   <data name="PaymentsSettings.ProLockedDisconnectFinal" xml:space="preserve">
-    <value>На безкоштовному плані це незворотно — під’єднати онлайн-провайдера знову можна лише на Pro.</value>
+    <value>На безкоштовному плані це незворотно — підключити онлайн-провайдера знову можна лише на Pro.</value>
   </data>
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
@@ -1010,7 +1010,7 @@
     <value>Маркетингові</value>
   </data>
   <data name="Notifications.ConnectTelegramHint" xml:space="preserve">
-    <value>Під'єднайте Telegram вище, щоб їх отримувати.</value>
+    <value>Підключіть Telegram вище, щоб їх отримувати.</value>
   </data>
   <data name="Notifications.QuietHours.Title" xml:space="preserve">
     <value>Тихі години</value>

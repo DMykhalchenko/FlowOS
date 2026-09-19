@@ -2486,25 +2486,25 @@
     <value>Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх студіях, де ви працюєте. Деталі особистих подій ніколи не читаються й не зберігаються.</value>
   </data>
   <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
-    <value>Не під'єднано</value>
+    <value>Не підключено</value>
   </data>
   <data name="GoogleCalendarSettings.Connect" xml:space="preserve">
-    <value>Під'єднати</value>
+    <value>Підключити</value>
   </data>
   <data name="GoogleCalendarSettings.State" xml:space="preserve">
     <value>Стан</value>
   </data>
   <data name="GoogleCalendarSettings.StateConnecting" xml:space="preserve">
-    <value>Під'єднання…</value>
+    <value>Підключення…</value>
   </data>
   <data name="GoogleCalendarSettings.StateConnected" xml:space="preserve">
-    <value>Під'єднано</value>
+    <value>Підключено</value>
   </data>
   <data name="GoogleCalendarSettings.StateDegraded" xml:space="preserve">
     <value>Синхронізацію призупинено — перепідключіться</value>
   </data>
   <data name="GoogleCalendarSettings.StateFailed" xml:space="preserve">
-    <value>Не вдалося під'єднати</value>
+    <value>Не вдалося підключити</value>
   </data>
   <data name="GoogleCalendarSettings.Disconnect" xml:space="preserve">
     <value>Від'єднати</value>
@@ -2516,10 +2516,10 @@
     <value>Google Календар від'єднано.</value>
   </data>
   <data name="GoogleCalendarSettings.Connected" xml:space="preserve">
-    <value>Google Календар під'єднано.</value>
+    <value>Google Календар підключено.</value>
   </data>
   <data name="GoogleCalendarSettings.ErrConnect" xml:space="preserve">
-    <value>Не вдалося під'єднати Google Календар. Спробуйте ще раз.</value>
+    <value>Не вдалося підключити Google Календар. Спробуйте ще раз.</value>
   </data>
   <data name="GoogleCalendarSettings.ErrUnconfigured" xml:space="preserve">
     <value>Синхронізація з Google Календарем поки недоступна.</value>
@@ -2531,7 +2531,7 @@
     <value>Причина</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonRefreshFailed" xml:space="preserve">
-    <value>Google більше не приймає це з'єднання — перепід'єднайтеся, щоб відновити синхронізацію.</value>
+    <value>Google більше не приймає це з'єднання — перепідключіться, щоб відновити синхронізацію.</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonProviderError" xml:space="preserve">
     <value>Google Календар повернув помилку. Зазвичай це минає само — спробуйте ще раз за кілька хвилин.</value>
@@ -2546,7 +2546,7 @@
     <value>Синхронізацію з Google Календарем відновлено.</value>
   </data>
   <data name="GoogleCalendarSettings.RetryStillDegraded" xml:space="preserve">
-    <value>Синхронізація досі не працює. Перепід'єднайтеся, якщо це повторюється.</value>
+    <value>Синхронізація досі не працює. Перепідключіться, якщо це повторюється.</value>
   </data>
   <data name="GoogleCalendarSettings.RetryNotFound" xml:space="preserve">
     <value>З'єднання з Google Календарем більше немає. Оновіть сторінку.</value>
@@ -3557,7 +3557,7 @@
     <value>У вас немає доступу до інтеграцій студії.</value>
   </data>
   <data name="IntegrationsSettings.Intro" xml:space="preserve">
-    <value>Під'єднуйте зовнішні провайдери та стежте за їхнім станом. Google вже доступний; інші провайдери — незабаром.</value>
+    <value>Підключайте зовнішні провайдери та стежте за їхнім станом. Google вже доступний; інші провайдери — незабаром.</value>
   </data>
   <data name="IntegrationsSettings.Loading" xml:space="preserve">
     <value>Завантаження інтеграцій…</value>
@@ -3566,7 +3566,7 @@
     <value>Для цієї студії поки немає доступних інтеграцій.</value>
   </data>
   <data name="IntegrationsSettings.StateConnected" xml:space="preserve">
-    <value>Під'єднано</value>
+    <value>Підключено</value>
   </data>
   <data name="IntegrationsSettings.StateError" xml:space="preserve">
     <value>Помилка</value>
@@ -3575,7 +3575,7 @@
     <value>Синхронізація призупинена — повторюємо спробу</value>
   </data>
   <data name="IntegrationsSettings.StateNotConnected" xml:space="preserve">
-    <value>Не під'єднано</value>
+    <value>Не підключено</value>
   </data>
   <data name="IntegrationsSettings.Unavailable" xml:space="preserve">
     <value>Недоступно</value>
@@ -3602,25 +3602,25 @@
     <value>Не вдалося завантажити інтеграції.</value>
   </data>
   <data name="IntegrationsSettings.Connect" xml:space="preserve">
-    <value>Під'єднати</value>
+    <value>Підключити</value>
   </data>
   <data name="IntegrationsSettings.Connected" xml:space="preserve">
-    <value>Під’єднано: {0} ({1}).</value>
+    <value>Підключено: {0} ({1}).</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailed" xml:space="preserve">
-    <value>Не вдалося під'єднати. Спробуйте ще раз.</value>
+    <value>Не вдалося підключити. Спробуйте ще раз.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedDeclined" xml:space="preserve">
-    <value>Під'єднання скасовано.</value>
+    <value>Підключення скасовано.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedSession" xml:space="preserve">
-    <value>Сесія завершилася раніше, ніж під’єднання встигло завершитися. Спробуйте ще раз.</value>
+    <value>Сесія завершилася раніше, ніж підключення встигло завершитися. Спробуйте ще раз.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedRefused" xml:space="preserve">
-    <value>Google відхилив під’єднання. Спробуйте ще раз; якщо помилка повториться, зверніться до адміністратора платформи.</value>
+    <value>Google відхилив підключення. Спробуйте ще раз; якщо помилка повториться, зверніться до адміністратора платформи.</value>
   </data>
   <data name="IntegrationsSettings.ConnectUnconfigured" xml:space="preserve">
-    <value>Цей провайдер ще не налаштований для під'єднання.</value>
+    <value>Цей провайдер ще не налаштований для підключення.</value>
   </data>
   <data name="IntegrationsSettings.Cap.SocialLogin" xml:space="preserve">
     <value>Вхід через соцмережу</value>
