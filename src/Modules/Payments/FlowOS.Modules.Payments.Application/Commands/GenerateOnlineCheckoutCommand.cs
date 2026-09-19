@@ -73,7 +73,7 @@ public sealed class GenerateOnlineCheckoutHandler
                 new CreateMonobankInvoiceCommand(
                     command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
                     command.MonobankWebHookUrl, command.ReturnUrl, command.SaveCard,
-                    ClientDisplayName: command.ClientDisplayName),
+                    ClientDisplayName: command.ClientDisplayName, Payee: command.Payee),
                 cancellationToken).ConfigureAwait(false);
             return OnlineCheckoutResult.FromMonobank(monoResult);
         }

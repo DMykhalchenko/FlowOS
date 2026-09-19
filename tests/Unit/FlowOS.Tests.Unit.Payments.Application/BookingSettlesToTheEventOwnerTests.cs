@@ -83,6 +83,87 @@ public sealed class BookingSettlesToTheEventOwnerTests
         Assert.Equal(practitioner, order!.Payee);
     }
 
+    // #5884 — the monobank mirror of the three checkout tests above. That rail dropped the payee, so an
+    // order it was first to provision was pinned to the venue and the invoice minted on the venue's token.
+    [Fact]
+    public async Task MonobankCheckout_MintsWithThePractitionersCredential_WhenThePractitionerOwnsTheClass()
+    {
+        var orders = new SeededOrders();
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+        orders.Seed(Order.Create(Venue, practitioner, Client, "booking-5", 25_000, "Хатха-йога", DateTimeOffset.UtcNow));
+
+        var resolver = new RecordingCredentialResolver();
+        await NewMonobankHandler(orders, resolver).HandleAsync(
+            new CreateMonobankInvoiceCommand(
+                Venue, Client, "booking-5", 25_000, "Хатха-йога", "https://wh", "https://ret",
+                Payee: ConnectionOwner.Studio(Venue)),
+            CancellationToken.None);
+
+        Assert.Equal(practitioner, resolver.LastOwner);
+    }
+
+    [Fact]
+    public async Task MonobankCheckout_ProvisionsTheOrderWithTheCommandsPayee_WhenNoOrderExistsYet()
+    {
+        var orders = new SeededOrders();
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+        var resolver = new RecordingCredentialResolver();
+
+        await NewMonobankHandler(orders, resolver).HandleAsync(
+            new CreateMonobankInvoiceCommand(
+                Venue, Client, "booking-6", 25_000, "Хатха-йога", "https://wh", "https://ret", Payee: practitioner),
+            CancellationToken.None);
+
+        var order = await orders.FindBySubjectRefAsync(Venue, "booking-6", CancellationToken.None);
+        Assert.Equal(practitioner, order!.Payee);
+        Assert.Equal(practitioner, resolver.LastOwner);
+    }
+
+    // The control: the tenant-admin charge endpoint names no payee, and its order is the venue's.
+    [Fact]
+    public async Task MonobankCheckout_ProvisionsTheOrderToTheVenue_WhenNoPayeeIsNamed()
+    {
+        var orders = new SeededOrders();
+
+        await NewMonobankHandler(orders, new RecordingCredentialResolver()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Venue, Client, "charge-7", 25_000, "Абонемент", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var order = await orders.FindBySubjectRefAsync(Venue, "charge-7", CancellationToken.None);
+        Assert.Equal(ConnectionOwner.Studio(Venue), order!.Payee);
+    }
+
+    // The reported path end to end: the practitioner has only monobank, the venue has nothing, and the
+    // student pays before the order is provisioned. Before #5884 the rail was picked from the practitioner's
+    // connections and the invoice then asked for the venue's — `payment.provider_not_connected`.
+    [Fact]
+    public async Task OnlineCheckout_OnMonobank_SettlesToThePractitioner_WhenNoOrderExistsYet()
+    {
+        var orders = new SeededOrders();
+        var practitioner = ConnectionOwner.Practitioner(Teacher);
+        var connections = new OnlineCheckoutConnectionRepository();
+        connections.SeedConnected(practitioner, PaymentProvider.Monobank);
+        var resolver = new OnlineCheckoutCredentialResolver(connections);
+        var payments = new SeededPayments();
+
+        var result = await new GenerateOnlineCheckoutHandler(
+            connections,
+            new GenerateLiqPayCheckoutHandler(
+                payments, new OrderProvisioner(orders), new PassThroughSignature(), resolver,
+                new OnlineCheckoutAlwaysProEntitlement(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance),
+            new CreateMonobankInvoiceHandler(payments, new OrderProvisioner(orders), new FakeMonobankApiClient(), resolver, connections,
+                new OnlineCheckoutAlwaysProEntitlement()))
+            .HandleAsync(
+                new GenerateOnlineCheckoutCommand(
+                    Venue, practitioner, Client, "booking-8", 25_000, "Хатха-йога",
+                    "https://cb", "https://wh", "https://ret"),
+                CancellationToken.None);
+
+        Assert.Equal(PaymentProvider.Monobank, result.Provider);
+        var order = await orders.FindBySubjectRefAsync(Venue, "booking-8", CancellationToken.None);
+        Assert.Equal(practitioner, order!.Payee);
+    }
+
     [Fact]
     public async Task Refund_GoesBackThroughTheRailTheChargeRanThrough()
     {
@@ -121,6 +202,10 @@ public sealed class BookingSettlesToTheEventOwnerTests
         return new(new SeededPayments(), new OrderProvisioner(orders), new PassThroughSignature(), resolver,
             entitlements, NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
     }
+
+    private static CreateMonobankInvoiceHandler NewMonobankHandler(SeededOrders orders, IPaymentProviderCredentialResolver resolver) =>
+        new(new SeededPayments(), new OrderProvisioner(orders), new FakeMonobankApiClient(), resolver,
+            new OnlineCheckoutConnectionRepository(), new OnlineCheckoutAlwaysProEntitlement());
 }
 
 // Records what the handler asked for rather than what it did with the answer: the defect this issue

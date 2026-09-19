@@ -1175,7 +1175,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_revd" };
         var orderRepo = new FakeOrderRepository();
-        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-revd", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 

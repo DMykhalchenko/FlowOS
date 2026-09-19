@@ -22,7 +22,11 @@ public sealed record CreateMonobankInvoiceCommand(
     string RedirectUrl,
     bool SaveCard = false,
     string? WalletId = null,
-    string? ClientDisplayName = null);
+    string? ClientDisplayName = null,
+    // #5884 / DEC-094 rule 1 — the event's owner, mirroring GenerateLiqPayCheckoutCommand.Payee. Used only
+    // when no order exists yet under this reference; null keeps the venue, which is right for the
+    // tenant-admin charge endpoint (the only caller that has no event owner to name).
+    ConnectionOwner? Payee = null);
 
 public sealed record MonobankInvoiceResult(string PageUrl, Guid PaymentId, string InvoiceId);
 
@@ -61,9 +65,10 @@ public sealed class CreateMonobankInvoiceHandler
 
         var order = await _orders
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
-            // for a booking). Studio(...) is only the fallback for an order this call is the first to
-            // provision, which on this rail is a tenant-admin charge and is the venue's by definition.
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
+            // for a booking). The command's payee applies only to an order this call is the first to
+            // provision — a booking paid before OrderOnBookingConfirmedHandler has drained (#5884); without
+            // it the invoice was minted on the venue's token and the order pinned to the venue for good.
+            .EnsureAsync(command.TenantId, command.Payee ?? ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
 
         // #5582 — refuse only a LIVE attempt under THIS subject ref, mirroring GenerateLiqPayCheckoutHandler
