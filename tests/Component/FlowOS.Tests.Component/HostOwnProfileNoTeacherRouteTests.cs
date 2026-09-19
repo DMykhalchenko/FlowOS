@@ -90,7 +90,7 @@ public sealed class HostOwnProfileNoTeacherRouteTests : FlowOSTestContext
         // The role label / list heading are NOT asserted here: `IStringLocalizer<PublicResource>` resolves
         // to neither the key nor the resource value under bUnit, so an assertion on either passes or fails
         // for reasons that have nothing to do with the facet. That the host renders AS A HOST with the
-        // facet unset («ХОСТ», halls, «Заняття у студії») was measured on a live dev server instead.
+        // facet unset («ХОСТ», halls, «Заняття в студії») was measured on a live dev server instead.
     }
 
     [Fact]

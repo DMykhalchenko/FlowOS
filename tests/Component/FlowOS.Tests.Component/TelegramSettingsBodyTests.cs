@@ -17,7 +17,7 @@ namespace FlowOS.Tests.Component;
 // #2193 (forms canon Slice A) — TelegramSettingsBody rides the flat/line canon (component-canon
 // §1.3/§2/§4a): tonal-hairline sections + key/value status line-rows + a FlowLineField token field,
 // no boxed .flow-panel form cards (the twin of the DONE StudioSettingsBody).
-// #4529 — Announcement channels section: generate code, list/revoke channels, native <dialog> confirm.
+// #4529 — Announcement groups section: generate code, list/revoke channels, native <dialog> confirm.
 public sealed class TelegramSettingsBodyTests : FlowOSTestContext
 {
     [Fact]
@@ -33,7 +33,7 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
             // Token field is a canon FlowLineField (.lf), not a boxed FlowInput.
             Assert.Single(cut.FindAll(".tsb-grp .lf input.lf-input"));
             // Not connected — no bot to add to a group, so no announcement-channels section (#4504).
-            Assert.Empty(cut.FindAll("section[aria-label='Announcement channels']"));
+            Assert.Empty(cut.FindAll("section[aria-label='Announcement groups']"));
         });
     }
 
@@ -57,8 +57,8 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll("section[aria-label='Announcement channels']"));
-            Assert.Contains(cut.FindAll(".tsb-empty"), e => e.TextContent.Contains("No channels registered yet"));
+            Assert.NotEmpty(cut.FindAll("section[aria-label='Announcement groups']"));
+            Assert.Contains(cut.FindAll(".tsb-empty"), e => e.TextContent.Contains("No groups registered yet"));
         });
     }
 
@@ -91,7 +91,7 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.DoesNotContain("Old group", cut.Markup);
-            Assert.Contains(cut.FindAll(".tsb-empty"), e => e.TextContent.Contains("No channels registered yet"));
+            Assert.Contains(cut.FindAll(".tsb-empty"), e => e.TextContent.Contains("No groups registered yet"));
         });
     }
 

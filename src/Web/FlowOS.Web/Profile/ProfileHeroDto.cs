@@ -23,7 +23,7 @@ public sealed record ProfileHeroDto(
     bool IsHost,
     string? Slug,
     // Role-scoped event lists for the hero (#2150): a student's «Останні заняття» (attended,
-    // teacher-focus), a practitioner/host's «Де викладає»/«Заняття у студії» (taught). Joined at the
+    // teacher-focus), a practitioner/host's «Де викладає»/«Заняття в студії» (taught). Joined at the
     // composition root from Attendance occurrence refs + Scheduling detail. Empty until events exist.
     IReadOnlyList<ProfileEventItemDto> AttendedEvents,
     IReadOnlyList<ProfileEventItemDto> TaughtEvents,

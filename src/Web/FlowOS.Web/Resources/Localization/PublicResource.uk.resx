@@ -1174,7 +1174,7 @@
     <value>Ще немає проведених занять.</value>
   </data>
   <data name="ProfileSocial.StudioClasses" xml:space="preserve">
-    <value>Заняття у студії</value>
+    <value>Заняття в студії</value>
   </data>
   <data name="ProfileSocial.StudioClassesEmpty" xml:space="preserve">
     <value>Ще немає занять у студії.</value>
@@ -2074,7 +2074,7 @@
     <value>Ваших занять ще немає</value>
   </data>
   <data name="FeedAssist.Practitioner.Sub" xml:space="preserve">
-    <value>Ви — джерело подій: створіть перше, і воно з’явиться у стрічках учнів.</value>
+    <value>Ви — джерело подій: створіть перше, і воно з’явиться в стрічках учнів.</value>
   </data>
   <data name="FeedAssist.Practitioner.ProfileTitle" xml:space="preserve">
     <value>Заповнити профіль</value>
@@ -2125,10 +2125,10 @@
     <value>За вашим запитом нічого не знайдено.</value>
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
-    <value>В календар</value>
+    <value>У календар</value>
   </data>
   <data name="Feed.ToCalendarSub" xml:space="preserve">
-    <value>далі — історія у календарі</value>
+    <value>далі — історія в календарі</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>
@@ -2471,7 +2471,7 @@
     <value>Очікується</value>
   </data>
   <data name="Detail.WaitlistJoined" xml:space="preserve">
-    <value>Ви у списку очікування.</value>
+    <value>Ви в списку очікування.</value>
   </data>
   <data name="Detail.ActionFailed" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
@@ -3071,7 +3071,7 @@
     <value>Практикую з (рік)</value>
   </data>
   <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
-    <value>Рік, коли ви почали практику — показується як «N років практики» на вашій картці у Discover.</value>
+    <value>Рік, коли ви почали практику — показується як «N років практики» на вашій картці в Discover.</value>
   </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Згода на файли cookie</value>
@@ -3488,7 +3488,7 @@
     <value>Абонемент активний — можна записуватись.</value>
   </data>
   <data name="Purchase.Settling" xml:space="preserve">
-    <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з’явиться у списку ваших абонементів — сторінку можна закрити.</value>
+    <value>Оплата ще обробляється. Щойно банк підтвердить, абонемент з’явиться в списку ваших абонементів — сторінку можна закрити.</value>
   </data>
   <data name="Purchase.Cancelled" xml:space="preserve">
     <value>Оплата не пройшла. Нічого не списано й абонемент не створено.</value>
@@ -3638,7 +3638,7 @@
     <value>Валюта</value>
   </data>
   <data name="Pricing.Disclosure.CurrencyValue" xml:space="preserve">
-    <value>Гривня (UAH, ₴). Списання з картки відбувається у гривні.</value>
+    <value>Гривня (UAH, ₴). Списання з картки відбувається в гривні.</value>
   </data>
   <data name="Pricing.Disclosure.TaxKey" xml:space="preserve">
     <value>Оподаткування</value>
@@ -3755,7 +3755,7 @@
     <value>Допоможіть учням вас знайти. Адреса необов’язкова — її можна додати пізніше.</value>
   </data>
   <data name="HostOnboarding.Step2.StreetAddress" xml:space="preserve">
-    <value>Вулиця і будинок</value>
+    <value>Вулиця й будинок</value>
   </data>
   <data name="HostOnboarding.Step2.StreetPlaceholder" xml:space="preserve">
     <value>напр. вул. Тестова, 1</value>
