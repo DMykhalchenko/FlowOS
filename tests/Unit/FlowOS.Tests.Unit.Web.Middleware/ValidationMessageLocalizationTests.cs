@@ -9,7 +9,7 @@ public sealed class ValidationMessageLocalizationTests
 {
     [Theory]
     [InlineData("en", "First name is required.")]
-    [InlineData("uk", "Вкажіть ім'я.")]
+    [InlineData("uk", "Вкажіть ім’я.")]
     public void ValidationMessages_ResolvePerCulture(string culture, string expected)
         => WithCulture(culture, () => Assert.Equal(expected, ValidationMessages.FirstNameRequired));
 
@@ -17,7 +17,7 @@ public sealed class ValidationMessageLocalizationTests
     // resolves ErrorMessageResourceType+Name through the ResourceManager honouring CurrentUICulture.
     [Theory]
     [InlineData("en", "First name is required.")]
-    [InlineData("uk", "Вкажіть ім'я.")]
+    [InlineData("uk", "Вкажіть ім’я.")]
     public void RequiredAttribute_WithResource_FormatsLocalizedMessage(string culture, string expected)
     {
         var attribute = new RequiredAttribute
