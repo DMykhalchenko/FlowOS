@@ -562,7 +562,7 @@
     <value>FlowOS — середовище, побудоване на довірі</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
-    <value>FlowOS — для тих, хто шукає знання, хто їх передає і хто створює для цього простір. Записи, оплати й жива репутація — а знання, стосунки й Довіра лишаються з вами.</value>
+    <value>FlowOS — для тих, хто шукає знання, хто їх передає і хто створює для цього простір. Записи, оплати та жива репутація — а знання, стосунки й Довіра лишаються з вами.</value>
   </data>
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
     <value>FlowOS — середовище, побудоване на довірі. Ваші знання. Ваші люди. Ваша Довіра.</value>
@@ -595,7 +595,7 @@
     <value>Ваш простір.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Онлайн-запис, розклад занять, абонементи й клієнтська база — для студій, для викладачів без студії і для тих, хто шукає, у кого вчитися.</value>
+    <value>Онлайн-запис, розклад занять, абонементи та клієнтська база — для студій, для викладачів без студії і для тих, хто шукає, у кого вчитися.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
@@ -616,7 +616,7 @@
     <value>Запросіть своїх людей</value>
   </data>
   <data name="Home.Step2Body" xml:space="preserve">
-    <value>Учні, яких ви вже навчаєте, записуються й оплачують під вашим ім’ям і лишаються на зв’язку.</value>
+    <value>Учні, яких ви вже навчаєте, записуються та оплачують під вашим ім’ям і лишаються на зв’язку.</value>
   </data>
   <data name="Home.Step3Title" xml:space="preserve">
     <value>Ведіть заняття</value>
@@ -769,7 +769,7 @@
     <value>Викладачі й студії вашого міста зібрані в одному розкладі</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Запис у два дотики: ціну й деталі видно ще до входу</value>
+    <value>Запис у два дотики: ціну та деталі видно ще до входу</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
     <value>Абонемент оформлюєте онлайн, а відвідування списуються самі</value>
@@ -4028,7 +4028,7 @@
     <value>Абонементи, з яких відвідування списуються після закриття заняття</value>
   </data>
   <data name="Home.B3Role3Point5" xml:space="preserve">
-    <value>Клієнтська база із запрошеннями, нотатками й відповідями з Facebook та Instagram</value>
+    <value>Клієнтська база із запрошеннями, нотатками та відповідями з Facebook і Instagram</value>
   </data>
   <data name="Home.B3Role3Point6" xml:space="preserve">
     <value>Оплата на місці безкоштовна, оплата карткою онлайн — на платному тарифі</value>
