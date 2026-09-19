@@ -2214,6 +2214,30 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 
+    [Theory]
+    [InlineData("failure")]
+    [InlineData("reversed")]
+    [InlineData("expired")]
+    public async Task ProcessMonobankCallback_WalletCreatedOnFailedPayment_StoresNoCard(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet_failed" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet-failed", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
+            CancellationToken.None);
+
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand(
+                "inv_wallet_failed", Status: status, FailureCode: "err", RawBody: "{}", XSignBase64: "sig",
+                WalletCardToken: "wallet-token-1", WalletId: "wallet-1", WalletStatus: "created", WalletMaskedPan: "444403******1902"),
+            CancellationToken.None);
+
+        Assert.Empty(storedMethods.Store);
+    }
+
     // #2371 — an empty Status is legitimate only for a wallet-creation ping. A callback with neither a
     // payment status nor a wallet-created event is the genuinely-unexpected case; instead of silently
     // leaving the payment Pending it must be surfaced (logged), so a garbled/malformed webhook is visible.

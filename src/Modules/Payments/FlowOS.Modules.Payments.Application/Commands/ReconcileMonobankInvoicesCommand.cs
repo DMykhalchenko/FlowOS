@@ -459,7 +459,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         }
 
         var isWalletCreation = MonobankCallbackApplier.IsWalletCreation(payload.WalletStatus, payload.WalletCardToken);
-        if (isWalletCreation)
+        if (MonobankCallbackApplier.ShouldStoreCard(payload.WalletStatus, payload.WalletCardToken, payload.Status))
         {
             var display = MonobankCallbackApplier.ParseMaskedPan(payload.WalletMaskedPan);
             await _saveStoredPaymentMethod.HandleAsync(
