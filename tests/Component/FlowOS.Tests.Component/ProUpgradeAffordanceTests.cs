@@ -1,5 +1,8 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Components.Shared;
+using Microsoft.Extensions.Configuration;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Tests.Component;
 
@@ -43,7 +46,22 @@ public sealed class ProUpgradeAffordanceTests
     public void ProUpgradeCell_IsTimeless_SoItGetsNoDayMarkers()
     {
         // Its loader is always empty and it has no clock; a day divider would impose an axis it lacks.
+        // Rows that WOULD satisfy the density term (#5944) are passed deliberately, so this asserts the
+        // Timeless rule and not the new gate: an empty list would make it pass for the wrong reason.
+        var now = DateTimeOffset.UtcNow;
+        IFeedItem[] dense = [new StubRow(now), new StubRow(now.AddHours(-1))];
+
         Assert.False(FeedDayMarkerRule.ShouldMarkDays(
-            FeedRole.ProUpgrade, DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow));
+            FeedRole.ProUpgrade, now.AddDays(-30), now, dense, new StudioTime(new ConfigurationBuilder().Build())));
+    }
+
+    private sealed record StubRow(DateTimeOffset When) : IFeedItem
+    {
+        Guid IFeedItem.Id => Guid.Empty;
+        string IFeedItem.Title => string.Empty;
+        DateTimeOffset IFeedItem.FeedTime => When;
+        string? IFeedItem.AccentElement => null;
+        bool IFeedItem.HasTime => true;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
     }
 }
