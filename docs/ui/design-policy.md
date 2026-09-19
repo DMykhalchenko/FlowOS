@@ -219,9 +219,9 @@ Every surface addresses a person as **«ви / ваш»**, lowercase mid-sentenc
 sentence. The landing too (owner, 2026-09-19, #5892). It used «ти» (46 `Home.*` strings, plus `Feed.GroupDiscover` and
 `Feed.CreateHintTeacher`), and those convert. **Never mix the two within one screen or one message.**
 
-### Terms — proposed
+### Terms — ratified
 
-One concept, one word. The counts are occurrences across all uk strings.
+One concept, one word. The counts are occurrences across all uk strings. Ratified by the owner as a whole table, 2026-09-19 (#5892); a change to a row is a change to this table first, then to the copy.
 
 | Concept | Use | Do not use | Why |
 |---|---|---|---|
