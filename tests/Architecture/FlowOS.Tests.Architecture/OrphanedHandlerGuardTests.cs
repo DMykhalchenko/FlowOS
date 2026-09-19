@@ -197,7 +197,7 @@ public sealed class OrphanedHandlerGuardTests
         // it through the registered ITelegramUpdateHandler, so both came off this list. #4529 (T4) wired
         // IssueTelegramGroupLinkCodeHandler/ListTelegramAnnouncementChannelsHandler/
         // RevokeTelegramAnnouncementChannelHandler through TelegramAdminClient into
-        // TelegramSettingsBody's Announcement channels section — all three are registered and reached by
+        // TelegramSettingsBody's Announcement groups section — all three are registered and reached by
         // a real caller now, so all three come off this list.
 
         // ── Leasing/HostLease (#4626): all five handlers were wired by #4646 — Propose by the studio's

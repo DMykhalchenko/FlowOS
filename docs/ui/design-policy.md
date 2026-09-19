@@ -269,6 +269,12 @@ identity). Choose by whose screen it is. Do not alternate two of them within one
 - **і / й:** after a vowel, whether a consonant or a vowel follows → **й** («перевірте й спробуйте», «списано й абонемент»).
   Between consonants, before й/я/ю/є/ї, and after a pause → **і** («брат і сестра», «Оля і Яна»). Keep «і» for a
   deliberate pause or contrast («хто і коли»).
+- **«та» as a third option for «і/й»** (owner, 2026-09-19): where conjunctions stack — two or more in one sentence, or the
+  same one in every item of a block — swap one for **«та»** («оплати та жива репутація», «нотатками та відповідями з
+  Facebook і Instagram»). Not where «та» could read as «but», and never two «та» in a row. It is a style choice, so a
+  single «й» after a vowel is still correct and needs no change.
+- **Latin names by their first sound:** «Flow…», «Facebook» begin with the sound ф, so the canon's «before ф → у» applies
+  («у FlowOS», «у Facebook»). «Discover», «Viber» do not («в Discover», «у Viber» only because V is в).
 - **з / із / зі:** **із** between consonants («вийшли із черги»); **зі** before a cluster that starts with з/с/ш/щ
   («зі стрічки», «зі студії»); **з** elsewhere.
 

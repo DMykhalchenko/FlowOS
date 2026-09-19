@@ -557,7 +557,7 @@
     <value>Щоб керувати списком очікування, спершу оберіть студію.</value>
   </data>
   <data name="Waitlist.LookupAria" xml:space="preserve">
-    <value>Пошук запису у списку очікування</value>
+    <value>Пошук запису в списку очікування</value>
   </data>
   <data name="Waitlist.LookupTitle" xml:space="preserve">
     <value>Знайти запис</value>
@@ -608,7 +608,7 @@
     <value>Приєднатися до списку очікування</value>
   </data>
   <data name="Waitlist.NoEntryFound" xml:space="preserve">
-    <value>Активного запису у списку очікування для цього клієнта та слота не знайдено.</value>
+    <value>Активного запису в списку очікування для цього клієнта та слота не знайдено.</value>
   </data>
   <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
     <value>Додано до списку очікування, місце №{0}.</value>
@@ -707,7 +707,7 @@
     <value>Оберіть дисципліну — заняття без дисципліни не побачить ніхто.</value>
   </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
-    <value>Ціна повинна бути невід’ємною сумою у гривнях.</value>
+    <value>Ціна повинна бути невід’ємною сумою в гривнях.</value>
   </data>
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>з календаря</value>
@@ -2129,7 +2129,7 @@
     <value>Часовий пояс</value>
   </data>
   <data name="StudioSettings.TimezoneHelp" xml:space="preserve">
-    <value>Час занять відображається у цьому часовому поясі.</value>
+    <value>Час занять відображається в цьому часовому поясі.</value>
   </data>
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Профіль Google Business</value>
@@ -2168,7 +2168,7 @@
     <value>Скасування бронювання</value>
   </data>
   <data name="StudioSettings.CancellationWindowIntro" xml:space="preserve">
-    <value>За скільки годин до заняття клієнт ще може скасувати своє бронювання. Стосується і вже зроблених бронювань, не лише нових.</value>
+    <value>За скільки годин до заняття клієнт ще може скасувати своє бронювання. Стосується й вже зроблених бронювань, не лише нових.</value>
   </data>
   <data name="StudioSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Скасування не пізніше ніж за (год)</value>
@@ -3947,7 +3947,7 @@
     <value>Рядки</value>
   </data>
   <data name="ImportSchedule.NothingParsed" xml:space="preserve">
-    <value>З цього тексту нічого не вдалося прочитати. Перевірте порядок колонок вище і спробуйте ще раз.</value>
+    <value>З цього тексту нічого не вдалося прочитати. Перевірте порядок колонок вище й спробуйте ще раз.</value>
   </data>
   <data name="ImportSchedule.RowN" xml:space="preserve">
     <value>Рядок {0}</value>
@@ -4346,7 +4346,7 @@
     <value>оберіть практика</value>
   </data>
   <data name="ProposeHostLease.NoCandidates" xml:space="preserve">
-    <value>Спершу запросіть практика у комірці «Практики».</value>
+    <value>Спершу запросіть практика в комірці «Практики».</value>
   </data>
   <data name="ProposeHostLease.Hall" xml:space="preserve">
     <value>Зал</value>
