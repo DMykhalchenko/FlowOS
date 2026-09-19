@@ -3284,10 +3284,10 @@
     <value>Викладачі</value>
   </data>
   <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Шукаєте вчителя?</value>
+    <value>Шукаєте викладача?</value>
   </data>
   <data name="Home.BrowsePractitioners" xml:space="preserve">
-    <value>Переглянути практиків</value>
+    <value>Переглянути викладачів</value>
   </data>
   <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
     <value>Головна FlowOS</value>
