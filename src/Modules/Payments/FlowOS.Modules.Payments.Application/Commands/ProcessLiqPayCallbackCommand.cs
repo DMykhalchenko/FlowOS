@@ -19,7 +19,8 @@ public sealed record ProcessLiqPayCallbackCommand(
     string? FailureCode,
     string? CardToken = null,
     string? CardMask = null,
-    string? CardBrand = null);
+    string? CardBrand = null,
+    long? ReportedAmountKopecks = null);
 
 public sealed class ProcessLiqPayCallbackHandler
 {
@@ -235,6 +236,10 @@ public sealed class ProcessLiqPayCallbackHandler
             var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
             if (order is { IsVoided: true })
                 payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
+
+            // #5889 — after the void check so a voided order keeps its more specific reason (MarkRefundOwed
+            // is a no-op on a row already RefundOwed); the mismatch is still logged as an Error either way.
+            ProviderReportedAmount.Flag(payment, command.ReportedAmountKopecks, now, _logger, command.OrderId);
         }
         else if (IsReversalOfSettled(payment, command))
         {

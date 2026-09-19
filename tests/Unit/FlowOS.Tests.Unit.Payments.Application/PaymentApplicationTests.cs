@@ -1211,6 +1211,53 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 
+    // #5889 — a callback that reports a different amount than the row was minted for is not recorded as a
+    // clean completion, on either rail; a callback that reports the same amount, or none, is unaffected.
+    [Theory]
+    [InlineData(9000L, true)]
+    [InlineData(11000L, true)]
+    [InlineData(10000L, false)]
+    [InlineData(null, false)]
+    public async Task ProcessCallback_ReportedAmountDiffersFromRow_FlagsAmountMismatch(long? reported, bool flagged)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-amount");
+
+        await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-amount", "success", null, ReportedAmountKopecks: reported),
+            CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-amount", CancellationToken.None);
+        Assert.Equal(flagged ? PaymentStatus.RefundOwed : PaymentStatus.Completed, payment!.Status);
+        Assert.Equal(flagged ? RefundOwedReason.AmountMismatch : null, payment.RefundReason);
+        Assert.NotNull(payment.CompletedAt);
+    }
+
+    [Theory]
+    [InlineData(9000L, true)]
+    [InlineData(10000L, false)]
+    [InlineData(null, false)]
+    public async Task ProcessMonobankCallback_ReportedAmountDiffersFromRow_FlagsAmountMismatch(long? reported, bool flagged)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_amt" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-amt", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(),
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        var body = reported is { } amount ? $"{{\"invoiceId\":\"inv_amt\",\"status\":\"success\",\"amount\":{amount}}}" : "{}";
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_amt", "success", null, body, "sig"), CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_amt"), CancellationToken.None);
+        Assert.Equal(flagged ? PaymentStatus.RefundOwed : PaymentStatus.Completed, payment!.Status);
+        Assert.Equal(flagged ? RefundOwedReason.AmountMismatch : null, payment.RefundReason);
+    }
+
     [Fact]
     public async Task GenerateCheckout_SaveCard_UsesActionPayWithRecurringByToken_NeverSubscribe()
     {
