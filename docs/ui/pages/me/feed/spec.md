@@ -89,6 +89,10 @@ The **client sees a living stream, not a dated timeline.** The «зараз» dr
 
 **What this deliberately does NOT change (presentation-only — Cmd Scope N/A):** the `now ± 7 days` window and the descending sort are untouched (`DefaultActiveFeedStore.ActualAsync`). The past week is still *loaded*, so the **pending-reflection door (#2601)** — a `Trust` row for a sealed act whose 24h window is open, which lives just below «зараз» — is unaffected: it keeps its own «Чи змінила довіру?» question-label and its navigation, independent of the retired past-mark. Only the visual timeline chrome is removed; no query, sort or window moves. The «в календар» terminus (count-gated) still tails the stream — the calendar is where a client goes to read history *as* a timeline, which is the honest home for the axis this stream sheds.
 
+## The «зараз» marker (#5941)
+
+Timeline cells (Актуальне and the teacher/host commitment feeds that reach the generic list) render a persistent **`FeedNowMarker`** separator at the future/past boundary — before the first row at or behind now (descending sort), or closing the list when every row is ahead. It is computed from the rows, not from scroll position (`NowBoundaryIndex`), and is absent under a search filter and in cells with no «зараз». Captions carry the axis: «↑ попереду · зараз · було ↓» (arrows flip on an ascending list). The drum's scroll-centre-lit `fd-line` is retired; `data-fd-now` remains only as the initial-scroll target for `feed-focus.js`. Day dividers are not reintroduced (Актуальне's ±7-day window still excludes them).
+
 ## Day markers on the drum (#2481)
 
 **A row already says *when it is*; a marker says *where the day ends*.** These are different jobs, and only the second was missing.

@@ -467,6 +467,32 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-past-label"));
     }
 
+    // #5941 — «зараз» is a property of the content, so the persistent marker is a child of the list, ahead
+    // of the first row that is already behind now. Here the only row is finished, so it opens the list.
+    [Fact]
+    public void ActualFeed_CarriesAPersistentNowMarker_AtTheBoundary()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Host));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        var children = cut.Find(".fd").Children.ToList();
+        Assert.Single(cut.FindAll(".fd .fd-now"));
+        Assert.True(children[0].ClassList.Contains("fd-now"));
+    }
+
     private sealed class EmptyCreatorFeedStore : IActiveFeedStore
     {
         private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =

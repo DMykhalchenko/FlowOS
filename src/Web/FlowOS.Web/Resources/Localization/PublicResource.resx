@@ -2124,6 +2124,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>Nothing matches your search.</value>
   </data>
+  <data name="Feed.Now" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="Feed.NowAhead" xml:space="preserve">
+    <value>ahead</value>
+  </data>
+  <data name="Feed.NowBehind" xml:space="preserve">
+    <value>behind</value>
+  </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
   </data>

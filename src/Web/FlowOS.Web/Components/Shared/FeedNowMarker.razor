@@ -1,0 +1,20 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FeedNowMarker — the persistent «зараз» boundary of a timeline feed cell (component-canon §6a, #5941).
+   A property of the CONTENT: it sits between the rows behind and the rows ahead and stays there however
+   the list is scrolled, unlike the drum's centre-lit line, which marks the scrollport centre. Its two
+   captions also carry the axis direction, so a reader can tell which way is future without reading a
+   row's small relative-day text. *@
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="fd-now" role="separator" aria-label="@Localizer["Feed.Now"]">
+    <span class="fd-now-side">@(Descending ? "↑" : "↓") @Localizer["Feed.NowAhead"]</span>
+    <span class="fd-now-label">@Localizer["Feed.Now"]</span>
+    <span class="fd-now-side">@Localizer["Feed.NowBehind"] @(Descending ? "↓" : "↑")</span>
+</div>
+
+@code {
+    /// <summary>True when the list runs future → past down the screen (the Актуальне default).</summary>
+    [Parameter] public bool Descending { get; set; } = true;
+}

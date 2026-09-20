@@ -2124,6 +2124,15 @@
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>За вашим запитом нічого не знайдено.</value>
   </data>
+  <data name="Feed.Now" xml:space="preserve">
+    <value>зараз</value>
+  </data>
+  <data name="Feed.NowAhead" xml:space="preserve">
+    <value>попереду</value>
+  </data>
+  <data name="Feed.NowBehind" xml:space="preserve">
+    <value>було</value>
+  </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
   </data>
