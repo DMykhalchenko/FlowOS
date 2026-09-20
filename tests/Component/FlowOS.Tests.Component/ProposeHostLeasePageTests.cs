@@ -102,6 +102,8 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
     {
         public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
+        public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);
+
         public Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(
             PlatformActorId granteeActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostLeaseDto>>([]);

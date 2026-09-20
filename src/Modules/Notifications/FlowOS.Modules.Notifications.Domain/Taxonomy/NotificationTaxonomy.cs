@@ -65,6 +65,12 @@ public static class NotificationTaxonomy
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
+        // classified the same way: addressed to you and asking for an answer, but a person may reasonably
+        // mute lease offers, so Operational (opt-out-able) at Normal urgency rather than a non-negotiable
+        // receipt. Unanswered it costs the venue an unfilled hall, not the recipient a missed commitment.
+        ["lease.proposed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You moved off the waitlist into the class — useful, but a person may reasonably mute waitlist
         // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.

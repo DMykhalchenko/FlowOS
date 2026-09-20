@@ -457,6 +457,9 @@
   <data name="Notifications.Type.CollaborationInvited" xml:space="preserve">
     <value>Collaboration invites</value>
   </data>
+  <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
+    <value>Hall lease offers</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1090,6 +1093,15 @@
   <data name="Email.collaboration.invited.Body" xml:space="preserve">
     <value>A studio has invited you to teach with them on FlowOS. Open FlowOS to accept or decline.</value>
   </data>
+  <data name="Email.lease.proposed.Subject" xml:space="preserve">
+    <value>A studio is offering you a hall</value>
+  </data>
+  <data name="Email.lease.proposed.Body" xml:space="preserve">
+    <value>A studio is offering you a hall for your own classes on FlowOS. Open FlowOS to accept or decline the offer.</value>
+  </data>
+  <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
+    <value>{Name} is offering you a hall for {Window}. Rent: {Price}. Open FlowOS to accept or decline the offer.</value>
+  </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Your booking is confirmed</value>
   </data>
@@ -1509,6 +1521,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.Fact.SubmittedAt" xml:space="preserve">
     <value>Submitted</value>
+  </data>
+  <data name="Email.Fact.Window" xml:space="preserve">
+    <value>Period</value>
   </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
     <value>Held until</value>

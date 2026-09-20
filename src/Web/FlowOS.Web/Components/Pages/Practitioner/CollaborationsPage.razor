@@ -44,8 +44,10 @@
         @* #4646 — the leases those charges are billed under. Beside the link above, sharing its class and
            its always-visible rule: a grant offered to you is a fact of your own practice, not a Host
            action. A lease is the agreement, a rent charge is what the agreement has billed — see
-           docs/ui/pages/practitioner/host-leases. *@
-        <a class="cl-secondary-link" href="/practitioner/host-leases">
+           docs/ui/pages/practitioner/host-leases.
+           #5953 — it names the FEED CELL «Оренда залів» directly rather than /practitioner/host-leases,
+           which now only redirects there: name the surface, skip the redirect hop (#2907). *@
+        <a class="cl-secondary-link" href="/me/feed?group=leased-halls">
             <FlowIcon Name="location-pin" Size="16" />@Localizer["HostLeases.Title"]
         </a>
         @* #4715 — a practitioner with no studio at all has no path on this page (or any /practitioner/*

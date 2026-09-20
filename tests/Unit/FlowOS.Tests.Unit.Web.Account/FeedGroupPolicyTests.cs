@@ -57,13 +57,17 @@ public sealed class FeedGroupPolicyTests
         // order moved, and only because #4953 gave the trio a real caller.
         // #5655 +1 «Запити» — appended at the TAIL of TeacherRankOrder, so it lands at the tail of
         // «Люди» (its section) and moves nothing: People's best rank is still «Учні» at 2.
-        Assert.Equal(15, groups.Count);
+        // #5953 +1 «Оренда залів» — appended at the tail of TeacherRankOrder too, so it lands at the tail
+        // of «Графік» (SectionClasses, where «Оренда» files: a hall is where classes happen). «Графік»'s
+        // best rank is still «Розклад» at 1, so it stays unit 0 and NOTHING else moves — the same
+        // append-don't-insert discipline «Запити» and «pro-upgrade» follow.
+        Assert.Equal(16, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LeasedHallsId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.CollaborationRequestsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
@@ -190,8 +194,11 @@ public sealed class FeedGroupPolicyTests
         // #4908 dropped «Учні» (no writer then) to 21; #4953 restores it (both writers reachable now —
         // FeedGroupPolicy.cs), back to 22, the pre-#4908 count.
         // #5655 +1 «Запити» (Teacher descriptor), 22 → 23.
-        Assert.Equal(23, ids.Count);
-        Assert.Equal(23, ids.Distinct().Count());
+        // #5953 +1 «Оренда залів» (Teacher descriptor — the grantee's end of «Оренда», which stays
+        // Host-only), 23 → 24. Both ends of one aggregate resolve here only because this test asks for
+        // every facet at once; no real actor wears Teacher and Host together.
+        Assert.Equal(24, ids.Count);
+        Assert.Equal(24, ids.Distinct().Count());
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

@@ -124,6 +124,14 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.CollaborationRequests, FeedGroupPolicy.CollaborationRequestsId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
+        // #5953 — «Оренда залів» is empty for most practitioners most of the time, and the move from there
+        // is NOT "propose a lease": a practitioner may not self-grant (DEC-032), and a studio can only
+        // offer a hall to someone it already collaborates with (GetLeaseCandidatesAsync narrows the picker
+        // to Active collaborations). So the honest first step is a studio, which is the same card «Запити»
+        // and «Простори» carry — the intention is identical, so it is the same card, not a third one.
+        (FeedRole.LeasedHalls, FeedGroupPolicy.LeasedHallsId) => new FeedAssistSet(
+            [PractitionerJoinStudio]),
+
         // Discover used to fall through to the generic «порожньо» message — acceptable when the cell was
         // unfiltered (empty genuinely meant "nobody is teaching anything anywhere"). Under the hard
         // discipline filter it means something entirely different and far more actionable (#2500).

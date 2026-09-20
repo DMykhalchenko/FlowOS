@@ -146,7 +146,8 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         // Counts arrive through their own call, after the active cell loads — so a page that never
         // refreshed them would render no badge at all and this test would fail, which is the point.
         // «Клієнти» is absent from the map rather than present with a 0: a roster size is not a count.
-        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(TenantId? tenantId, IReadOnlyCollection<string> groupIds)
+        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
             => Task.FromResult<IReadOnlyDictionary<string, int?>>(Queued > 0
                 ? new Dictionary<string, int?> { [FeedGroupPolicy.WaitlistId] = Queued }
                 : new Dictionary<string, int?>());

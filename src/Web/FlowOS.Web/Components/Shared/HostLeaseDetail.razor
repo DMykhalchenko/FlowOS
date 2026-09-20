@@ -1,6 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* HostLeaseDetail — the «Оренда» detail sheet for one host lease (#4646, canon
-   docs/ui/components/HostLeaseDetail). A sibling of RentChargeDetail, deliberately not that component:
+@* HostLeaseDetail — the detail sheet for one host lease (#4646, canon docs/ui/components/HostLeaseDetail),
+   read from EITHER end: the landlord's «Оренда» cell (Side=Landlord, the default) and the grantee's
+   «Оренда залів» cell (Side=Grantee, #5953). One sheet rather than two, because §6b's family law gives a
+   detail per item KIND and a lease is one kind — what differs is which party is reading it, and therefore
+   which of the aggregate's own transitions are reachable. Which keys appear is asked of the DOMAIN in both
+   modes (RequireProposed, and the handlers' own GranteeActorId check), never restated here. A sibling of RentChargeDetail, deliberately not that component:
    a lease is a PERMISSION over a hall and a window (Leasing.HostLease, DEC-098), a rent charge is money
    already billed under one — different aggregate, different next-move (withdraw/end vs settle/waive).
 
@@ -12,6 +16,7 @@
    member for its own scoped shell, and Blazor scopes a stylesheet to the component that declares it —
    markup that borrows another component's class name inherits the name and none of the rules. *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Domain.HostLeases
 @using FlowOS.Web.Leasing
@@ -26,15 +31,18 @@
 
 <div class="hld-shell">
     <header class="hld-hero">
-        <div class="hld-hero-ctx">@HostLeaseStateFormatter.Scope(Lease.Lease)</div>
-        <h1 class="hld-hero-title">@GranteeName</h1>
-        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease.Lease)</div>
+        <div class="hld-hero-ctx">@HostLeaseStateFormatter.Scope(Lease)</div>
+        @* The focus is the COUNTERPARTY, never the reader: the landlord is looking at whom it offered the
+           hall to, the grantee at whose venue it is. GetForGranteeAsync populates StudioName and leaves
+           GranteeDisplayName empty (and vice versa), so naming the wrong one renders the fallback label. *@
+        <h1 class="hld-hero-title">@CounterpartyName</h1>
+        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease)</div>
     </header>
 
     <div class="hld-rows">
         <div class="hld-row">
             <span class="hld-row-tx">@AdminLocalizer["HostLease.RateLabel"]</span>
-            <span class="hld-row-rt">@HostLeaseStateFormatter.Rate(Lease.Lease)</span>
+            <span class="hld-row-rt">@HostLeaseStateFormatter.Rate(Lease)</span>
         </div>
         <div class="hld-row">
             <span class="hld-row-tx">@StateLabel</span>
@@ -46,13 +54,13 @@
     {
         <p class="hld-outcome">
             @OutcomeLabel
-            @if (!string.IsNullOrWhiteSpace(Lease.Lease.EndReasonCode))
+            @if (!string.IsNullOrWhiteSpace(Lease.EndReasonCode))
             {
-                <span> · @DomainErrorLocalizer.Localize(Lease.Lease.EndReasonCode!)</span>
+                <span> · @DomainErrorLocalizer.Localize(Lease.EndReasonCode!)</span>
             }
         </p>
     }
-    else if (_ending)
+    else if (_ending && !IsGrantee)
     {
         <div class="hld-field">
             <label class="hld-label" for="host-lease-end-reason">@AdminLocalizer["HostLease.EndReasonLabel"]</label>
@@ -75,9 +83,27 @@
 
 @code {
     private int _dockToken;
-    [Parameter, EditorRequired] public HostLeaseFeedItem Lease { get; set; } = default!;
+    // The DTO, not either cell's feed-item wrapper: the two sides project the same lease through their own
+    // row records (HostLeaseFeedItem / LeasedHallFeedItem), and a sheet that took one of them could only
+    // serve one side. Everything rendered is already on the loaded row — no fetch.
+    [Parameter, EditorRequired] public HostLeaseDto Lease { get; set; } = default!;
 
+    // The instant the CELL captured for this load, shared by every row on screen: expiry is a computed
+    // read (DEC-098), and a sheet re-reading the clock could disagree with the row behind it.
+    [Parameter, EditorRequired] public DateTimeOffset NowUtc { get; set; }
+
+    // The GRANTING studio — the tenant every transition is scoped by. On the grantee's side it comes from
+    // the row itself (HostLeaseDto.StudioTenantId), never from a tenant claim: that reader may have none.
     [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    // Which party is reading (#5953). It selects among the aggregate's existing guards; it does not
+    // restate them.
+    [Parameter] public HostLeaseSide Side { get; set; } = HostLeaseSide.Landlord;
+
+    // Required when Side is Grantee: the acting actor, which Accept/Decline carry so the handler can
+    // refuse a lease offered to anyone else (host_lease.not_the_grantee — DEC-032/DEC-098). Tenant scope
+    // cannot express the other party's consent, which is why this travels rather than being inferred.
+    [Parameter] public Guid? GranteeActorId { get; set; }
 
     // Raised after a successful withdraw or end, carrying the state read BACK from the store — never one
     // inferred here. The cell replaces the row in place: a terminal lease stays in «Оренда».
@@ -91,40 +117,46 @@
     private string? _notice;
     private Guid _loadedId;
 
-    private bool IsProposed => string.Equals(Lease.Lease.Status, "Proposed", StringComparison.Ordinal);
+    private bool IsProposed => string.Equals(Lease.Status, "Proposed", StringComparison.Ordinal);
 
-    private bool IsActive => string.Equals(Lease.Lease.Status, "Active", StringComparison.Ordinal);
+    private bool IsActive => string.Equals(Lease.Status, "Active", StringComparison.Ordinal);
 
     private bool IsTerminal => !IsProposed && !IsActive;
 
-    private string GranteeName => string.IsNullOrEmpty(Lease.Lease.GranteeDisplayName)
-        ? HostLeaseStateFormatter.GranteeFallback()
-        : Lease.Lease.GranteeDisplayName;
+    private bool IsGrantee => Side == HostLeaseSide.Grantee;
 
-    private string StateLabel => HostLeaseStateFormatter.StatusLabel(Lease.Lease, Lease.NowUtc);
+    private string CounterpartyName => IsGrantee
+        ? (string.IsNullOrEmpty(Lease.StudioName)
+            ? HostLeaseStateFormatter.StudioFallback()
+            : Lease.StudioName)
+        : (string.IsNullOrEmpty(Lease.GranteeDisplayName)
+            ? HostLeaseStateFormatter.GranteeFallback()
+            : Lease.GranteeDisplayName);
+
+    private string StateLabel => HostLeaseStateFormatter.StatusLabel(Lease, NowUtc);
 
     // The instant that state was reached — proposed, accepted, or terminated. A lease's own dates are
     // already the hero's sub-line, so this row answers "since when", not "for how long".
-    private string StateDate => (IsProposed ? Lease.Lease.ProposedAt
-        : IsActive ? Lease.Lease.AcceptedAt ?? Lease.Lease.ProposedAt
-        : Lease.Lease.TerminatedAt ?? Lease.Lease.ProposedAt).LocalDateTime.ToString("dd.MM.yyyy");
+    private string StateDate => (IsProposed ? Lease.ProposedAt
+        : IsActive ? Lease.AcceptedAt ?? Lease.ProposedAt
+        : Lease.TerminatedAt ?? Lease.ProposedAt).LocalDateTime.ToString("dd.MM.yyyy");
 
-    private string OutcomeLabel => Lease.Lease.Status switch
+    private string OutcomeLabel => Lease.Status switch
     {
         "Declined" => AdminLocalizer["HostLease.OutcomeDeclined"].Value,
         "Withdrawn" => AdminLocalizer["HostLease.OutcomeWithdrawn"].Value,
         "Ended" => AdminLocalizer["HostLease.OutcomeEnded"].Value,
-        _ => Lease.Lease.Status,
+        _ => Lease.Status,
     };
 
     protected override void OnParametersSet()
     {
         // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an
         // in-progress end prompt — only a real selection change resets the sheet.
-        if (Lease.Lease.Id == _loadedId)
+        if (Lease.Id == _loadedId)
             return;
 
-        _loadedId = Lease.Lease.Id;
+        _loadedId = Lease.Id;
         _ending = false;
         _reason = null;
         _notice = null;
@@ -135,6 +167,30 @@
     private void RefreshDock()
     {
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+
+        // The GRANTEE's two answers (#5953), each behind the same RequireProposed() guard the landlord's
+        // «Відкликати» is behind — so a Proposed lease offers both and every other status offers neither.
+        // «Завершити» is absent on this side although the lease is the same row: EndHostLeaseCommand is
+        // scoped by tenant alone and carries no actor, so ending a live grant is the landlord's act and a
+        // key here would be offered-then-refused.
+        if (IsGrantee)
+        {
+            // GranteeActorId is what the handlers compare against the row's own grantee, so a key offered
+            // without one could only return silently — a tap that reports success by saying nothing, which
+            // is indistinguishable from a dead button. An unreachable action is ABSENT, never offered.
+            if (IsProposed && GranteeActorId is not null)
+            {
+                keys.Add(new DockKey(AdminLocalizer["HostLeases.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync),
+                    DockKeyKind.Default, Enabled: !_busy));
+                keys.Add(new DockKey(AdminLocalizer["HostLeases.Accept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync),
+                    DockKeyKind.Primary, Enabled: !_busy));
+            }
+
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            return;
+        }
 
         // ASK THE DOMAIN, do not invent the key. Withdraw calls RequireProposed(), so it is offered on a
         // Proposed lease only — on an Active one it would be offered-then-refused, and the two acts are
@@ -197,12 +253,30 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
+    private async Task AcceptAsync()
+    {
+        if (_busy || !IsProposed || GranteeActorId is not { } actor)
+            return;
+
+        await RunAsync(token => HostLeases.AcceptAsync(
+            new TenantId(StudioTenantId), HostLeaseId.From(Lease.Id), new PlatformActorId(actor), token));
+    }
+
+    private async Task DeclineAsync()
+    {
+        if (_busy || !IsProposed || GranteeActorId is not { } actor)
+            return;
+
+        await RunAsync(token => HostLeases.DeclineAsync(
+            new TenantId(StudioTenantId), HostLeaseId.From(Lease.Id), new PlatformActorId(actor), token));
+    }
+
     private async Task WithdrawAsync()
     {
         if (_busy || !IsProposed)
             return;
 
-        await RunAsync(token => HostLeases.WithdrawAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Lease.Id), token));
+        await RunAsync(token => HostLeases.WithdrawAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Id), token));
     }
 
     private async Task EndAsync()
@@ -211,7 +285,7 @@
             return;
 
         var reason = _reason!;
-        await RunAsync(token => HostLeases.EndAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Lease.Id), reason, token));
+        await RunAsync(token => HostLeases.EndAsync(new TenantId(StudioTenantId), HostLeaseId.From(Lease.Id), reason, token));
     }
 
     private async Task RunAsync(Func<CancellationToken, Task<HostLeaseDto>> transition)
@@ -234,7 +308,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Resolving host lease {HostLeaseId} failed", Lease.Lease.Id);
+            Logger.LogError(ex, "Resolving host lease {HostLeaseId} failed", Lease.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

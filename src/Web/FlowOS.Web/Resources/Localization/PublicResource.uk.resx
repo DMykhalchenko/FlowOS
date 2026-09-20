@@ -3724,6 +3724,9 @@
   <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
     <value>Запити</value>
   </data>
+  <data name="Feed.GroupLeasedHalls" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
   <data name="Feed.GroupHostLeases" xml:space="preserve">
     <value>Оренда</value>
   </data>

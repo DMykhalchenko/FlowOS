@@ -42,12 +42,14 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // TeacherRankOrder: 18 cells (includes «Учні»/new-students restored by #4953, and «Запити»
-        // appended by #5655 — the requests this practitioner sent to studios).
+        // TeacherRankOrder: 19 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
+        // by #5655 — the requests this practitioner sent to studios — and «Оренда залів» appended by
+        // #5953, the halls studios have offered THEM).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(18, hrefs.Count);
+        Assert.Equal(19, hrefs.Count);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
@@ -158,7 +160,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        cut.WaitForAssertion(() => Assert.Equal(18, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(19, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -167,7 +169,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(18, TileHrefs(cut).Count);
+        Assert.Equal(19, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(

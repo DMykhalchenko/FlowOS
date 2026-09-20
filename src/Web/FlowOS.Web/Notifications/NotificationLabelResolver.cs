@@ -26,6 +26,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["collaboration.invited"] = "Notifications.Type.CollaborationInvited",
+            // #5953 — registered WITH the handler that dispatches it, for the reason every entry here
+            // states: an unmapped key does not fail, it degrades to the generic title.
+            [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",

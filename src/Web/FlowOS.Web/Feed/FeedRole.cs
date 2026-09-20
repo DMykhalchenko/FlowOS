@@ -44,6 +44,14 @@ public enum FeedRole
     // answered on its own instructor roster (DEC-129), not in anybody's feed.
     CollaborationRequests,
 
+    // «Оренда залів» (#5953) — the same HostLease aggregate as HostLeases above, read from the GRANTEE's
+    // end: which halls a studio has offered or granted to THIS practitioner. TEACHER only, and the
+    // asymmetry it removes is the defect it was filed for — #5942 gave the studio's cell a badge counting
+    // offers awaiting the grantee's answer, while the grantee had no cell, no badge and no notification.
+    // ACTOR-scoped with no tenant guard, for «Запити»'s reason: a dependent teacher with no tenant of
+    // their own is exactly who most needs to be told a venue offered them space.
+    LeasedHalls,
+
     // #3183 — NOT a data cell. The single show-but-gate affordance: for a non-Pro studio, one ring cell
     // whose loader is always empty, so its §6a assist card IS the «Розблокувати Pro» upgrade prompt. Its
     // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the

@@ -71,7 +71,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedCollaborationRequest is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -892,6 +892,44 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.LeasedHalls)
+            {
+                @* «Оренда залів» (#5953) — the leases studios have offered or granted to THIS practitioner,
+                   folding the retired /practitioner/host-leases page. The mirror of «Оренда» above: there a
+                   studio reads whom it offered a hall to, here a practitioner reads whose hall they were
+                   offered, and this is the side that can answer.
+                   No clock on the row (a lease carries a window, and neither end of it is the moment it
+                   happens) and ATTENTION orders the cell — unanswered offers first, then live grants, then
+                   the terminal ones. Tap a row → HostLeaseDetail with Side=Grantee: «Прийняти»/«Відхилити»
+                   on a Proposed lease, nothing on an Active one (ending a live grant is the landlord's act,
+                   scoped by tenant alone).
+                   No create trigger, unlike «Оренда»: proposing a lease is the LANDLORD's act, and a
+                   practitioner may not self-grant (DEC-032). So an empty cell falls through to the §6a
+                   assist barrel — the card there is the path to a studio, which is what a lease needs
+                   first, and the ASSIST PROVIDER owns that destination (#1782: this page names none). *@
+                <div class="fd-ct">
+                    @if (Visible.Count == 0)
+                    {
+                        @* The search filtered every row out. This branch sits BEFORE the page's shared
+                           no-results branch, so that one is never reached for this role. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupLeasedHalls"]" @ref="_drum">
+                            @* No day markers: the rows carry no time to separate by (HasTime is false). *@
+                            @foreach (var item in Visible.OfType<LeasedHallFeedItem>())
+                            {
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenLeasedHall(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (_active?.Role == FeedRole.CollaborationRequests)
             {
                 @* «Запити» (#5655, split out of #5609) — the collaboration requests this practitioner SENT
@@ -1031,8 +1069,22 @@
             {
                 @* #4646 — a lease is a PERMISSION, not money, so it is neither RentChargeDetail nor
                    PaymentDetail: its next-move is withdraw/end (§6b's family law). *@
-                <HostLeaseDetail Lease="hostLease" StudioTenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                                 OnResolved="HostLeaseResolved"
+                <HostLeaseDetail Lease="hostLease.Lease" NowUtc="hostLease.NowUtc"
+                                 StudioTenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                 OnResolved="HostLeaseResolvedAsync"
+                                 OnClose="ClearSelection" />
+            }
+            else if (_selectedLeasedHall is { } leasedHall)
+            {
+                @* #5953 — the SAME sheet as «Оренда» above, in its grantee mode: «Прийняти»/«Відхилити»
+                   instead of «Відкликати»/«Завершити», and the studio's name as the focus. The tenant comes
+                   from the ROW, never from _tenantId: this reader may have no tenant of their own, and the
+                   lease's tenant is the granting studio's. *@
+                <HostLeaseDetail Lease="leasedHall.Lease" NowUtc="leasedHall.NowUtc"
+                                 StudioTenantId="leasedHall.Lease.StudioTenantId"
+                                 Side="HostLeaseSide.Grantee"
+                                 GranteeActorId="@(_actorId?.Value)"
+                                 OnResolved="LeasedHallResolvedAsync"
                                  OnClose="ClearSelection" />
             }
             else if (_selectedCollaborationRequest is { } collaborationRequest)
@@ -1204,6 +1256,7 @@
     // debt and a different aggregate state from a rent charge.
     private CreditFeedItem? _selectedCredit;
     private HostLeaseFeedItem? _selectedHostLease;
+    private LeasedHallFeedItem? _selectedLeasedHall;
     private CollaborationRequestFeedItem? _selectedCollaborationRequest;
     private string _query = string.Empty;
 
@@ -1563,6 +1616,14 @@
                         ? [.. items.OrderByDescending(i => i is HostLeaseFeedItem { NeedsAttention: true })
                                    .ThenByDescending(i => i is HostLeaseFeedItem { IsLive: true })
                                    .ThenByDescending(i => i is HostLeaseFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
+                    // Leased halls (#5953): the grantee's end of «Оренда», so the same law — no time (a
+                    // lease has a window, not an instant), ATTENTION first. What the practitioner owes an
+                    // answer to leads, then the grants they hold, then the terminal ones; newest window
+                    // first inside each band.
+                    : _active.Role == FeedRole.LeasedHalls
+                        ? [.. items.OrderByDescending(i => i is LeasedHallFeedItem { NeedsAttention: true })
+                                   .ThenByDescending(i => i is LeasedHallFeedItem { IsLive: true })
+                                   .ThenByDescending(i => i is LeasedHallFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
                     // Collaboration requests (#5655): no time (a request has no start and no end), and no
                     // attention half either — every row in this cell is unanswered by construction, so
                     // the one honest axis is when it went out: newest sent first.
@@ -1645,6 +1706,9 @@
                 FeedRole.MembershipPlans => _items.FirstOrDefault(i => i is not MembershipPlanFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first lease nobody is waiting on — the top of the settled half.
                 FeedRole.HostLeases => _items.FirstOrDefault(i => i is not HostLeaseFeedItem { NeedsAttention: true })?.Id,
+                // The boundary row: the first lease this practitioner owes nothing on — the top of the
+                // settled half (#5953, «Оренда»'s own answer from the other side).
+                FeedRole.LeasedHalls => _items.FirstOrDefault(i => i is not LeasedHallFeedItem { NeedsAttention: true })?.Id,
                 // No boundary row (#5655): the cell holds ONLY unanswered requests, so the settled half it
                 // would mark the top of does not exist. Same answer as «Учні», for the same reason.
                 FeedRole.CollaborationRequests => null,
@@ -1663,8 +1727,9 @@
             };
             _feedState = FeedState.Loaded;
             await ResolveEmptyReasonAsync();
-            // #5942 — re-read the ring's counts on every load of the active cell, which is also the path
-            // every in-cell mutation returns through (ReloadActiveAsync). Resolved once at ring build,
+            // #5942 — re-read the ring's counts on every load of the active cell. That covers every
+            // mutation that reloads the cell; a mutation which instead replaces its row IN PLACE (the two
+            // lease sheets, #5953) returns through its own handler and re-reads them there. Resolved once at ring build,
             // the badge would keep saying «3» after the operator settled all three payments in front of
             // it — a decoration whose only job is «something is outstanding here», still lit over
             // nothing.
@@ -1701,7 +1766,12 @@
         if (_tabs.Count == 0)
             return;
 
-        var counts = await FeedStore.GetRingCountsAsync(_tenantId, [.. _tabs.Select(t => t.Id)]);
+        // #5953 — the actor travels too: «Оренда залів» counts what THIS practitioner owes an answer to,
+        // across every venue, and a reader with no tenant must still get that number.
+        if (_actorId is not { } countActor)
+            return;
+
+        var counts = await FeedStore.GetRingCountsAsync(countActor, _tenantId, [.. _tabs.Select(t => t.Id)]);
         if (counts.Count == 0 && _tabs.All(t => t.Count is null))
             return;
 
@@ -1845,6 +1915,32 @@
     // leaves the money list: «Оренда» carries every status, and a landlord looking for the offer they
     // just retracted must find it. So the row is REPLACED with the state the sheet read back (never a
     // state invented here), and the next ordering pass drops it below «зараз» on its own.
+    // #5953 — a lease offered TO this practitioner opens the same sheet the landlord's row does, in its
+    // grantee mode: one lease is one kind (§6b), and what differs is which party is reading it.
+    private void OpenLeasedHall(LeasedHallFeedItem item) => _selectedLeasedHall = item;
+
+    // Accept/Decline both make the lease non-Proposed, and the row STAYS in the cell — «Оренда залів»
+    // carries every status, and a practitioner who just accepted must see the grant they now hold. So the
+    // row is REPLACED with the state the sheet read back (never a state invented here) and the next
+    // ordering pass moves it below «зараз» on its own, exactly as a withdrawn lease does in «Оренда».
+    private async Task LeasedHallResolvedAsync(HostLeaseDto lease)
+    {
+        // The same instant the open sheet was reading by, not a fresh one (DEC-098's computed expiry).
+        var now = _selectedLeasedHall?.NowUtc ?? DateTimeOffset.UtcNow;
+        var i = _items.FindIndex(x => x.Id == lease.Id);
+        if (i >= 0)
+            _items[i] = new LeasedHallFeedItem(lease, now);
+        ClearSelection();
+
+        // The badge counts what is UNANSWERED, and answering is the only mutation this cell has — so the
+        // count is re-read here rather than left to the next cell load. #5942's comment on
+        // RefreshRingCountsAsync says every in-cell mutation returns through LoadActiveAsync; this one does
+        // not (the row is replaced in place, deliberately, so a practitioner sees the grant they just
+        // accepted), which would leave the badge saying «2» over one remaining offer until they switched
+        // cells. A badge whose only job is «something here needs you» must not outlive the need.
+        await RefreshRingCountsAsync();
+    }
+
     // #5655 — a request row opens CollaborationRequestDetail: nothing has been agreed yet, so neither a
     // money sheet nor HostLeaseDetail fits.
     private void OpenCollaborationRequest(CollaborationRequestFeedItem item) => _selectedCollaborationRequest = item;
@@ -1857,7 +1953,7 @@
         ClearSelection();
     }
 
-    private void HostLeaseResolved(HostLeaseDto lease)
+    private async Task HostLeaseResolvedAsync(HostLeaseDto lease)
     {
         // The same instant the open sheet was reading by, not a fresh one: expiry is a computed read
         // (DEC-098), and re-reading the clock here would let one row of a screen disagree with the rest.
@@ -1866,6 +1962,11 @@
         if (i >= 0)
             _items[i] = new HostLeaseFeedItem(lease, now);
         ClearSelection();
+
+        // Same reason as the grantee's side above, and the same defect it had: «Оренда»'s badge counts
+        // offers still Proposed, and withdrawing one settles exactly that — so the count is re-read here
+        // too rather than waiting for the next load (#5942 shipped this cell's badge without it).
+        await RefreshRingCountsAsync();
     }
 
     // The deep link, honoured once: /admin/crm/{id} redirects here with ?client={id}, and the card opens
@@ -2056,6 +2157,7 @@
         _selectedRentCharge = null;
         _selectedCredit = null;
         _selectedHostLease = null;
+        _selectedLeasedHall = null;
         _selectedCollaborationRequest = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
