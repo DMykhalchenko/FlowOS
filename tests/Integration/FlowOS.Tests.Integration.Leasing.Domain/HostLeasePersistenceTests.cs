@@ -153,6 +153,49 @@ public sealed class HostLeasePersistenceTests(SharedPostgresContainer postgres) 
         }
     }
 
+    // #5942 — the number on the «Оренда» ring cell: offers NOBODY HAS ANSWERED. Every other state has
+    // been answered (or withdrawn), so counting the studio's whole grant list would put its lease history
+    // on the cell as a digit that stands still — the raw group size #3995 declined.
+    [Fact]
+    public async Task ProposedCount_CountsUnansweredOffersOfThisStudioOnly()
+    {
+        var otherStudio = TenantId.New();
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            ctx.HostLeases.Add(Proposed());
+            ctx.HostLeases.Add(Proposed(hall: Guid.NewGuid()));
+
+            // Answered — accepted and declined alike. The offer is settled either way.
+            var accepted = Proposed(hall: Guid.NewGuid());
+            accepted.Accept(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(accepted);
+
+            var declined = Proposed(hall: Guid.NewGuid());
+            declined.Decline(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(declined);
+
+            // The studio's own retraction — nobody is waiting on it either.
+            var withdrawn = Proposed(hall: Guid.NewGuid());
+            withdrawn.Withdraw(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(withdrawn);
+
+            // Another venue's unanswered offer — the control that separates "this studio's" from "any".
+            ctx.HostLeases.Add(Proposed(studio: otherStudio, hall: Guid.NewGuid()));
+
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            var repository = new HostLeaseRepository(ctx);
+
+            Assert.Equal(2, await repository.CountProposedForStudioAsync(_studio, CancellationToken.None));
+            Assert.Equal(1, await repository.CountProposedForStudioAsync(otherStudio, CancellationToken.None));
+            Assert.Equal(0, await repository.CountProposedForStudioAsync(TenantId.New(), CancellationToken.None));
+        }
+    }
+
     // One studio cannot reach another's lease by id, even holding the right id.
     [Fact]
     public async Task AnotherStudio_CannotFindThisStudiosLease()

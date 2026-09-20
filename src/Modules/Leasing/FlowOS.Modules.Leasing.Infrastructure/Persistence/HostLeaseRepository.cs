@@ -29,6 +29,10 @@ public sealed class HostLeaseRepository : IHostLeaseRepository
             .OrderByDescending(l => l.ProposedAt)
             .ToListAsync(cancellationToken);
 
+    public Task<int> CountProposedForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.HostLeases
+            .CountAsync(l => l.TenantId == tenantId && l.Status == HostLeaseStatus.Proposed, cancellationToken);
+
     public Task AddAsync(HostLease lease, CancellationToken cancellationToken)
     {
         _db.HostLeases.Add(lease);

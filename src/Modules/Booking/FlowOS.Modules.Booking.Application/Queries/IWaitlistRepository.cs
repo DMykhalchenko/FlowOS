@@ -24,6 +24,13 @@ public interface IWaitlistRepository
     Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
+
+    // The «Черга» ring cell's count (#5942): how many people are STILL QUEUED across the whole studio —
+    // not how many entries exist. A promoted or removed entry is settled and waits on nobody, so counting
+    // every row would give the cell a digit that only grows, which is the number §6a's badge was ruled
+    // out for. Deliberately not the window GetInWindowAsync takes: a person queued before the window
+    // opened is still waiting, and a count that aged them out would under-report the studio's own queue.
+    Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);
     // Every promotion whose two-hour window has run out, across all tenants (#2602). Cross-tenant on

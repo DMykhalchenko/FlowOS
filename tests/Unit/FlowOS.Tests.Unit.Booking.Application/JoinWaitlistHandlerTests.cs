@@ -87,6 +87,8 @@ public sealed class JoinWaitlistHandlerTests
     // passing against a fake that invented an answer.
     private sealed class FakeJoinWaitlist : IWaitlistRepository
     {
+        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
         private readonly List<WaitlistEntry> _entries = [];
 
         public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken ct)

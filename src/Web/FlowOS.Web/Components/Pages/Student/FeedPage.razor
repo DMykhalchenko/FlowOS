@@ -1348,9 +1348,15 @@
         // The section (§6a-group, #4800) is carried through localized, so the ring adapter needs no
         // access to FeedGroupPolicy — and stays null on a short ring, which is what keeps the student's
         // three-cell ring exactly what it was.
+        // #5942 — §6a's count half. The store resolves it per cell WITHOUT loading the cell, and leaves it
+        // null wherever the number would stand still; a null Count renders no badge, which is what §6a
+        // says a cell with no count does. This line is the whole of what was missing: the badge path
+        // below it (FlowFeedTab.Count → FlowRingItem.Count → .fr-count) has been live and tested since
+        // the ring shipped, and was simply never given a number.
         _tabs = [.. _groups.Select(g => new FlowFeedTab(
             g.Id,
             Localizer[g.LabelKey].Value,
+            g.Count,
             Section: g.SectionId is null
                 ? null
                 : new FlowRingSection(g.SectionId, Localizer[FeedGroupPolicy.SectionLabelKey(g.SectionId)].Value)))];

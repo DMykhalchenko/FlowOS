@@ -51,6 +51,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // from a fresh scope for the same reason: injected circuit-scoped, it read the studio's subscription
     // off the circuit PlatformDbContext while the active «Актуальне» cell queried the same context, and the
     // loser's ObjectDisposedException was swallowed into an empty feed.
+    // #5942 — the ring's count reads. The same clients the cells use, asked a COUNT instead of a load:
+    // each opens its own child scope per call (ADR-0014), so the three run in parallel without touching
+    // the circuit DbContext.
+    private readonly FlowOS.Web.Booking.IWaitlistClient _waitlistCounts;
+    private readonly FlowOS.Web.Leasing.IHostLeaseClient _leaseCounts;
+    private readonly FlowOS.Web.Practitioner.IHostPaymentClient _paymentCounts;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
@@ -86,6 +92,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedPeopleFeedSource followedPeople,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
+        FlowOS.Web.Booking.IWaitlistClient waitlistCounts,
+        FlowOS.Web.Leasing.IHostLeaseClient leaseCounts,
+        FlowOS.Web.Practitioner.IHostPaymentClient paymentCounts,
         IServiceScopeFactory scopeFactory,
         ILogger<DefaultActiveFeedStore> logger)
     {
@@ -120,6 +129,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _followedPeople = followedPeople;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
+        _waitlistCounts = waitlistCounts;
+        _leaseCounts = leaseCounts;
+        _paymentCounts = paymentCounts;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -393,8 +405,71 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // see. Concretely (#4800 review): a dependent teacher with no tenant resolves 17 descriptors and
         // is bound 6 groups, and a 6-cell ring would have come out two-level, putting «Обране» a descent
         // away — through the very threshold that exists to stop that.
+        // §6a's other half — "label + count" (#5942). Resolved here, on the cells that actually exist,
+        // because this is where the tenant and the role are already known: a count is per actor + tenant
+        // + role and must not survive a role switch, and a role switch rebuilds the ring through exactly
+        // this method.
+        var counts = await ResolveRingCountsAsync(tenantId, [.. groups.Select(g => g.Id)]).ConfigureAwait(false);
+
         var placement = FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles);
-        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
+        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with
+        {
+            SectionId = p.SectionId,
+            Count = counts.GetValueOrDefault(p.Id),
+        })];
+    }
+
+    // The counts §6a's badge renders, for the cells the owner ruled carry one (2026-09-20): each is a
+    // number that MOVES and names something outstanding, never a catalogue or roster size. Every other
+    // cell is absent from this map and so shows no badge, which §6a explicitly provides for.
+    //
+    // Three properties this method exists to hold, none of them incidental:
+    //   • no cell is LOADED — each read is a SELECT COUNT(*) behind its own client, so the ring costs
+    //     three counts rather than three cells' rows plus their face joins (the DoD's own constraint);
+    //   • they run in PARALLEL, each in its own DI child scope (ADR-0014), so the ring build is one
+    //     round trip deep rather than three;
+    //   • a failing count degrades to NO badge, never to a zero — the same law SafeLoadAsync applies to
+    //     content. A wrong number is worse than an absent one: nothing on the cell says it is stale.
+    private async Task<IReadOnlyDictionary<string, int?>> ResolveRingCountsAsync(
+        TenantId? tenantId, IReadOnlyCollection<string> presentIds)
+    {
+        // Every counted cell is tenant-scoped today (the studio's queue, its offers, its payments), so a
+        // tenantless facet has nothing to count — not "zero of everything".
+        if (tenantId is not { } tenant) return new Dictionary<string, int?>();
+
+        var reads = new List<(string Id, Func<Task<int>> Read)>();
+
+        if (presentIds.Contains(FeedGroupPolicy.WaitlistId))
+            reads.Add((FeedGroupPolicy.WaitlistId, () => _waitlistCounts.CountQueuedAsync(tenant, CancellationToken.None)));
+
+        if (presentIds.Contains(FeedGroupPolicy.HostLeasesId))
+            reads.Add((FeedGroupPolicy.HostLeasesId, () => _leaseCounts.CountProposedForStudioAsync(tenant, CancellationToken.None)));
+
+        if (presentIds.Contains(FeedGroupPolicy.PaymentsId))
+            reads.Add((FeedGroupPolicy.PaymentsId, () => _paymentCounts.CountPendingAsync(tenant.Value, CancellationToken.None)));
+
+        if (reads.Count == 0) return new Dictionary<string, int?>();
+
+        var results = await Task.WhenAll(reads.Select(r => SafeCountAsync(r.Id, r.Read))).ConfigureAwait(false);
+
+        var counts = new Dictionary<string, int?>(reads.Count);
+        for (var i = 0; i < reads.Count; i++)
+            counts[reads[i].Id] = results[i];
+
+        return counts;
+    }
+
+    private async Task<int?> SafeCountAsync(string source, Func<Task<int>> read)
+    {
+        try
+        {
+            return await read().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ring count {Source} failed; the cell shows no count.", source);
+            return null;
+        }
     }
 
     // «Практики» (#2543) — the studio's own Discover: the practitioners whose practices IT welcomes.
