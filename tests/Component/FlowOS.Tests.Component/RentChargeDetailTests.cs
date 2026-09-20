@@ -135,6 +135,8 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
 
     private sealed class FakeRentChargeClient(Exception? settleException = null) : IRentChargeClient
     {
+        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
+
         public bool SettleCalled { get; private set; }
         public bool WaiveCalled { get; private set; }
         public TenantId? LastLandlordTenantId { get; private set; }

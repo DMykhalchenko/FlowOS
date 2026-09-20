@@ -86,6 +86,8 @@ public sealed class UnattemptedOrderSweepScopeTests
 
 file sealed class RecordingOrderRepository : IOrderRepository
 {
+    public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(default(OrderBalanceCounts));
+
     public IReadOnlyList<string>? LastSubjectPrefixes { get; private set; }
 
     public Task<IReadOnlyList<Order>> GetUnattemptedAsync(

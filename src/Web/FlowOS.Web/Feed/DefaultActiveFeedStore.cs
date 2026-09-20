@@ -57,6 +57,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly FlowOS.Web.Booking.IWaitlistClient _waitlistCounts;
     private readonly FlowOS.Web.Leasing.IHostLeaseClient _leaseCounts;
     private readonly FlowOS.Web.Practitioner.IHostPaymentClient _paymentCounts;
+    private readonly FlowOS.Web.Leasing.IRentChargeClient _rentCounts;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
@@ -95,6 +96,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FlowOS.Web.Booking.IWaitlistClient waitlistCounts,
         FlowOS.Web.Leasing.IHostLeaseClient leaseCounts,
         FlowOS.Web.Practitioner.IHostPaymentClient paymentCounts,
+        FlowOS.Web.Leasing.IRentChargeClient rentCounts,
         IServiceScopeFactory scopeFactory,
         ILogger<DefaultActiveFeedStore> logger)
     {
@@ -132,6 +134,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _waitlistCounts = waitlistCounts;
         _leaseCounts = leaseCounts;
         _paymentCounts = paymentCounts;
+        _rentCounts = rentCounts;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -443,8 +446,19 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         if (presentIds.Contains(FeedGroupPolicy.HostLeasesId))
             reads.Add((FeedGroupPolicy.HostLeasesId, () => _leaseCounts.CountProposedForStudioAsync(tenant, CancellationToken.None)));
 
+        // «Оплати» is the one cell whose number spans two modules, because the cell itself merges four
+        // kinds: payments, debts and over-settled credits come from Payments as one count, and rent the
+        // studio is owed from Leasing (#5952). They are added here rather than joined anywhere lower —
+        // composing across modules is the composition root's job, not a module's.
         if (presentIds.Contains(FeedGroupPolicy.PaymentsId))
-            reads.Add((FeedGroupPolicy.PaymentsId, () => _paymentCounts.CountPendingAsync(tenant.Value, CancellationToken.None)));
+            reads.Add((FeedGroupPolicy.PaymentsId, async () =>
+            {
+                var money = _paymentCounts.CountUnsettledAsync(tenant.Value, CancellationToken.None);
+                var rent = _rentCounts.CountDueForLandlordAsync(tenant, CancellationToken.None);
+                await Task.WhenAll(money, rent).ConfigureAwait(false);
+                return money.Result + rent.Result;
+            }
+            ));
 
         if (reads.Count == 0) return new Dictionary<string, int?>();
 

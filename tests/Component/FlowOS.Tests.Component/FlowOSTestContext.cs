@@ -632,7 +632,7 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullHostPaymentClient : IHostPaymentClient
     {
-        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

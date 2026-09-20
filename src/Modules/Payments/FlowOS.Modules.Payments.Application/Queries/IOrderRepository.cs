@@ -44,6 +44,25 @@ public interface IOrderRepository
         int take,
         CancellationToken cancellationToken);
 
+    // #5952 — the two numbers the «Оплати» ring badge needs from the order ledger: how many orders this
+    // tenant is still OWED on, and how many it has collected TWICE. One read, because they are the same
+    // expression with opposite signs (`Order.OutstandingKopecks`, ADR-0017/DEC-072), and a COUNT rather
+    // than the existing reads because those derive the balance IN MEMORY, one settlement query per
+    // order — an N+1 the ring cannot pay on every render.
+    //
+    // It restates `SettlementLine.SettledKopecks` in SQL, which is a SECOND COPY of a domain rule and
+    // the one real hazard here: the two can drift silently, so a guard test compares this count against
+    // the aggregate's own arithmetic over a matrix of (kind, status) rows rather than trusting either.
+    //
+    // `excludeSettlementInFlight` reproduces what the cell itself does (#3638): an order with a settling
+    // attempt already running is dropped from the debt list, because its Pending payment is the row the
+    // operator acts on — counting both would make ONE obligation two.
+    Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
+
+// Orders this tenant is owed on, and orders it has over-collected — the debt and credit halves of one
+// ledger read (#5952).
+public readonly record struct OrderBalanceCounts(int Outstanding, int OverSettled);

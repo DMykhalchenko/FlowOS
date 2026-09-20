@@ -219,7 +219,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed)
         : IHostPaymentClient
     {
-        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public bool AcceptCalled { get; private set; }
         public Guid LastTenantId { get; private set; }

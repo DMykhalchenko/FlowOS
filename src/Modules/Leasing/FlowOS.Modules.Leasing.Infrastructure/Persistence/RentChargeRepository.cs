@@ -26,6 +26,10 @@ public sealed class RentChargeRepository : IRentChargeRepository
             .OrderByDescending(c => c.RecordedAt)
             .ToListAsync(cancellationToken);
 
+    public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        => _db.RentCharges
+            .CountAsync(c => c.TenantId == landlordTenantId && c.Status == RentChargeStatus.Due, cancellationToken);
+
     // Both halves of Payer are compared, never Id alone — a TenantId and a PlatformActorId are both
     // Guids, and matching on the value while ignoring the Kind would let one subject read the other's
     // obligations.
