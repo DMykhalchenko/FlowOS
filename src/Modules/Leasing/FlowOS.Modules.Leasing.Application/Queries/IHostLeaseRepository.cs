@@ -24,6 +24,15 @@ public interface IHostLeaseRepository
     // must not pay for that on every render to show one number.
     Task<int> CountProposedForStudioAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // The «Оренда залів» ring badge (#5953) — the GRANTEE's mirror of the count above: offers awaiting
+    // THIS practitioner's own answer. Keyed on the actor and NOT on a tenant, like ListForGranteeAsync:
+    // the party that must answer may have no tenant at all, and a tenant filter would count nothing for
+    // exactly the reader who most needs the number.
+    //
+    // A COUNT, never a load, for the same reason as the studio's: ListForGranteeAsync resolves a studio
+    // name and a hall dictionary per tenant, which the ring must not pay for to show one number.
+    Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
+
     Task AddAsync(HostLease lease, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

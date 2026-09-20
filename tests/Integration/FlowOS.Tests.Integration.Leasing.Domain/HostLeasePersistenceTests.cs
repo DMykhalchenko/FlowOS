@@ -196,6 +196,54 @@ public sealed class HostLeasePersistenceTests(SharedPostgresContainer postgres) 
         }
     }
 
+    // #5953 — the GRANTEE's mirror of the count above: the number on the «Оренда залів» ring cell, which
+    // is what THIS practitioner owes an answer to. Two properties no studio-side test can cover, and both
+    // are the point of the cell: it crosses tenants (a practitioner leasing from three studios is the
+    // normal case, DEC-098), and it never filters by one.
+    [Fact]
+    public async Task ProposedCountForGrantee_CountsUnansweredOffersToThisActor_AcrossEveryVenue()
+    {
+        var otherStudio = TenantId.New();
+        var otherTeacher = new PlatformActorId(Guid.NewGuid());
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            ctx.HostLeases.Add(Proposed());
+            // A SECOND VENUE's unanswered offer to the same practitioner — it counts, and this is exactly
+            // what a tenant-scoped count would have dropped.
+            ctx.HostLeases.Add(Proposed(studio: otherStudio, hall: Guid.NewGuid()));
+
+            // Answered — by this practitioner, either way. Nothing is owed on a settled offer.
+            var accepted = Proposed(hall: Guid.NewGuid());
+            accepted.Accept(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(accepted);
+
+            var declined = Proposed(hall: Guid.NewGuid());
+            declined.Decline(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(declined);
+
+            // Retracted by the studio before anyone answered — nobody is waiting on this practitioner.
+            var withdrawn = Proposed(hall: Guid.NewGuid());
+            withdrawn.Withdraw(DateTimeOffset.UtcNow);
+            ctx.HostLeases.Add(withdrawn);
+
+            // Somebody else's unanswered offer — the control that separates "mine" from "any".
+            ctx.HostLeases.Add(HostLease.Propose(
+                _studio, otherTeacher, Guid.NewGuid(), From, To, 50_000, DateTimeOffset.UtcNow));
+
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            var repository = new HostLeaseRepository(ctx);
+
+            Assert.Equal(2, await repository.CountProposedForGranteeAsync(Teacher, CancellationToken.None));
+            Assert.Equal(1, await repository.CountProposedForGranteeAsync(otherTeacher, CancellationToken.None));
+            Assert.Equal(0, await repository.CountProposedForGranteeAsync(new PlatformActorId(Guid.NewGuid()), CancellationToken.None));
+        }
+    }
+
     // One studio cannot reach another's lease by id, even holding the right id.
     [Fact]
     public async Task AnotherStudio_CannotFindThisStudiosLease()

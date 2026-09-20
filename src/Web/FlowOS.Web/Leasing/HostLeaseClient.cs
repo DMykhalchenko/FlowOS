@@ -32,6 +32,11 @@ public interface IHostLeaseClient
     // deliberately NOT on a tenant (a teacher leasing from three studios is the normal case).
     Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
 
+    // The «Оренда залів» ring badge (#5953): offers awaiting this practitioner's own answer. A count, not
+    // GetForGranteeAsync().Count — that read resolves a studio name and a hall dictionary per tenant the
+    // grantee holds a lease in, which the ring must not do to show a number.
+    Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
+
     // Whom a studio can offer a hall to. The DOMAIN accepts any actor (HostLease.Propose requires no
     // collaboration — #4626 was explicit that the two correlate without a foreign key); this narrowing
     // to the studio's own collaborators is the FORM's, because a picker over every actor on the
@@ -127,6 +132,14 @@ public sealed class HostLeaseClient : IHostLeaseClient
                 granteeName: string.Empty,
                 HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
             .ToList();
+    }
+
+    public async Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>()
+            .CountProposedForGranteeAsync(granteeActorId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)

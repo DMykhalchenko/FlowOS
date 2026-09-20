@@ -6,9 +6,17 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/HostLeasesPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
-| **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `RentChargesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's grants **across venues** have no single tenant to fold into. Tenant-Desktop: variable-height record rows, container widens to 900px at desktop, stays single-column (no master-detail — page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970). |
-| **Mockup** | `./mockup.html` |
-| **Status** | spec-first, not yet implemented (#4646, following #4626's domain-only `HostLease`/DEC-098) |
+| **Archetype** | **Retired — this route is a redirect** (#5953). It was a cross-tenant list in the `/practitioner/*` family; the list is now the **«Оренда залів» feed cell** (`docs/ui/pages/me/feed/spec.md`). |
+| **Mockup** | `./mockup.html` (historical — the retired page) |
+| **Status** | folded into a feed cell, #5953 (shipped as a page #4646) |
+
+## FOLDED (#5953) — the list is a feed cell, the route is a redirect
+
+`/practitioner/host-leases` → `/me/feed?group=leased-halls`, `replace: true` (the `ProductListPage` shape). The **propose form** at `/practitioner/host-leases/new` is untouched: a create/edit surface is a form and is not folded (page-canon §6).
+
+**The argument this file used to make against folding was wrong, and it is recorded rather than deleted.** It read: *"the fold rule is per-tenant operational work; a practitioner's grants across venues have no single tenant to fold into."* «Запити» (#5655) then shipped an **actor-scoped, cross-tenant** feed cell with no tenant guard at all, which is the counterexample — the ring binds cells per ACTOR and only some of them narrow to a tenant, so "no single tenant" was never the obstacle it was taken for. What made the fold necessary rather than merely possible is #5953's own defect: the grantee needed a cell and a badge anyway, and leaving this page beside it would have left **two competing places to answer one offer** — the failure «Оплати» was consolidated to prevent (#3478).
+
+Everything below describes the retired page. It is kept because the cell inherits its rules — the answer-first order, the actor-scoped cross-tenant read, expiry-as-a-read, and what the grantee may NOT do — and because the reasoning is what the cell's own spec cites.
 
 ## Purpose
 

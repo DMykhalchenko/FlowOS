@@ -457,6 +457,9 @@
   <data name="Notifications.Type.CollaborationInvited" xml:space="preserve">
     <value>Запрошення до співпраці</value>
   </data>
+  <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
+    <value>Пропозиції залів</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1090,6 +1093,15 @@
   <data name="Email.collaboration.invited.Body" xml:space="preserve">
     <value>Студія запросила вас викладати в неї через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити запрошення.</value>
   </data>
+  <data name="Email.lease.proposed.Subject" xml:space="preserve">
+    <value>Вам пропонують зал</value>
+  </data>
+  <data name="Email.lease.proposed.Body" xml:space="preserve">
+    <value>Студія пропонує вам зал для ваших занять через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+  </data>
+  <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
+    <value>Студія «{Name}» пропонує вам зал на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+  </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Бронювання підтверджено</value>
   </data>
@@ -1484,6 +1496,9 @@ Email: {Email}
   </data>
   <data name="Email.Fact.SubmittedAt" xml:space="preserve">
     <value>Надіслано</value>
+  </data>
+  <data name="Email.Fact.Window" xml:space="preserve">
+    <value>Період</value>
   </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
     <value>Місце за вами до</value>

@@ -61,6 +61,10 @@ internal static class EmailLetterMoodMap
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
         ["collaboration.invited"] = EmailLetterMood.Window,
+        // #5953 — a hall offered for a window you must answer within, and the letter's whole point is the
+        // CTA back to the cell where the answer is given. ВІКНО for the same reason its mirror
+        // «collaboration.invited» directly above is, rather than ЗВЕРШЕНО (which forbids a CTA by rule).
+        [HostLeaseProposedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
         // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
         ["booking.reminder.upcoming"] = EmailLetterMood.Window,
@@ -123,6 +127,16 @@ internal static class EmailLetterMoodMap
         // #4143 — the ВІКНО archetype. The value renders in the accent ink, the one sanctioned exception to
         // "the accent touches only the rule and the eyebrow" (spec § The fact block).
         ["telegram.waitlist.promoted"] = [new("DeadlineAt", Kind: EmailLetterFactKind.Deadline)],
+
+        // #5953 — the offer's terms, re-presented as rows: its `.Body.Templated` reads as a sentence
+        // («Студія «Sakura» пропонує вам зал на період … Оренда: …»), which is exactly what a fact block
+        // is for. The window is the ВІКНО archetype's accent-inked value, the same role DeadlineAt plays
+        // above; the rate is a Numeric row, as every money row is.
+        // `Name` is deliberately NOT a row: the studio is the SUBJECT of the sentence above, and
+        // `Email.Fact.Name` reads «Ім'я» — a label written for a person, which is what it labels
+        // everywhere else in this table.
+        [HostLeaseProposedNotificationHandler.TemplateKey] =
+            [new("Window", Kind: EmailLetterFactKind.Deadline), new("Price", Kind: EmailLetterFactKind.Numeric)],
 
         // `platform.conversion_lead_captured` is DELIBERATELY absent, though the spec names it "the only
         // five-row block" and its five parameters are right there.

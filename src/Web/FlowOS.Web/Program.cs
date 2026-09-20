@@ -498,6 +498,8 @@ builder.Services.AddScoped<HostChannelReachability>();
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHandler>();
+// #5953 — HostLeaseProposed had ZERO consumers: a practitioner offered a hall was told nowhere.
+builder.Services.AddScoped<IOutboxEventHandler, HostLeaseProposedNotificationHandler>();
 // #3250 — audit trail for trial-policy create/change (money-adjacent governance), the first consumer of
 // TrialClassPolicySet.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPolicyAuditHandler>();
@@ -795,6 +797,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipPlansFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostLeasesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.CollaborationRequestsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();

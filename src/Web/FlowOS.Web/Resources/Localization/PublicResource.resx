@@ -3724,6 +3724,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
     <value>Requests</value>
   </data>
+  <data name="Feed.GroupLeasedHalls" xml:space="preserve">
+    <value>Hall leases</value>
+  </data>
   <data name="Feed.GroupHostLeases" xml:space="preserve">
     <value>Leases</value>
   </data>

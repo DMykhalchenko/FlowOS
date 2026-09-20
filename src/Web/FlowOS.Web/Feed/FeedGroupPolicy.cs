@@ -38,6 +38,7 @@ public static class FeedGroupPolicy
     public const string ClientsId = "clients";
     public const string HostLeasesId = "host-leases";
     public const string CollaborationRequestsId = "collaboration-requests";
+    public const string LeasedHallsId = "leased-halls";
     public const string ProUpgradeId = "pro-upgrade";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
@@ -90,6 +91,10 @@ public static class FeedGroupPolicy
         [BookingsId] = SectionClasses,
         [SpacesId] = SectionClasses,
         [HostLeasesId] = SectionClasses,
+        // #5953 — the grantee's end of the same aggregate, so it files where «Оренда» files: a hall is
+        // where classes happen, and unlike «Запити» (where nothing has been agreed and there is no hall
+        // yet) this cell is about a named space and a window in it.
+        [LeasedHallsId] = SectionClasses,
 
         [DiscoverId] = SectionCommunity,
         [FavoritesId] = SectionCommunity,
@@ -149,6 +154,14 @@ public static class FeedGroupPolicy
             // false: sending a request needs a studio you have looked at, which is the find-space SEARCH
             // surface — the cell's own assist card is the path to it, not a create sheet.
             groups.Add(new FeedGroupDescriptor(CollaborationRequestsId, "Feed.GroupCollaborationRequests", AllowsCreate: false, FeedRole.CollaborationRequests));
+
+            // «Оренда залів» (#5953) — the leases a studio has offered or granted to this practitioner,
+            // folding the retired /practitioner/host-leases page. TEACHER ONLY: a Host facet already has
+            // «Оренда» for the leases it granted, and holding both ends of one negotiation in one ring
+            // leaves the reader unable to tell which side of it they are on. AllowsCreate is false and
+            // there is no create trigger at all — proposing a lease is the LANDLORD's act (DEC-032:
+            // a practitioner may not self-grant), so this side has nothing to create.
+            groups.Add(new FeedGroupDescriptor(LeasedHallsId, "Feed.GroupLeasedHalls", AllowsCreate: false, FeedRole.LeasedHalls));
         }
 
         if (roles.Contains(FlowOSRoles.Host))
@@ -350,6 +363,12 @@ public static class FeedGroupPolicy
         // Being worst-ranked inside «Люди» also leaves that section's own best rank — «Учні» at rank 2 —
         // untouched, so the top ring is byte-for-byte what FeedGroupOrderTests already pins.
         CollaborationRequestsId,
+        // #5953 — APPENDED for the same reason «Запити» directly above is: an append leaves every
+        // existing cell at its position relative to «Актуальне». Ranked just behind «Запити» because the
+        // two are read on the same occasion (what is in flight between me and the studios), and a lease
+        // offer arrives less often than a request goes out — while the BADGE, not the rank, is what
+        // brings a reader here on the day it matters.
+        LeasedHallsId,
     ];
 
     // Student is three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each side.

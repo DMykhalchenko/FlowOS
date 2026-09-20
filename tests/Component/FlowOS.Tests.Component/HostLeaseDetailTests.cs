@@ -130,35 +130,144 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         Assert.DoesNotContain("0.00 UAH", cut.Markup);
     }
 
+    // ---- the GRANTEE's side (#5953) ------------------------------------------------------------------
+
+    [Fact]
+    public void Grantee_Proposed_OffersAcceptAndDecline_NeverWithdrawOrEnd()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var keys = dock.Current!.Keys!;
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
+        Assert.Equal("Accept", Assert.Single(keys, k => k.Kind == DockKeyKind.Primary).Label);
+        Assert.Contains(keys, k => k.Label == "Decline");
+        Assert.DoesNotContain(keys, k => k.Label is "Withdraw" or "End");
+        _ = cut;
+    }
+
+    // Asked of the domain, not assumed: Accept/Decline both call RequireProposed(), and ending a live grant
+    // is scoped by tenant alone (EndHostLeaseCommand carries no actor) — so this side offers nothing here.
+    [Theory]
+    [InlineData("Active")]
+    [InlineData("Declined")]
+    [InlineData("Withdrawn")]
+    [InlineData("Ended")]
+    public void Grantee_NonProposed_OffersOnlyTheExitKey(string status)
+    {
+        var cut = RenderDetail(
+            new FakeHostLeaseClient(), Item(status), side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("back-arrow", key.IconName);
+        _ = cut;
+    }
+
+    [Fact]
+    public void Grantee_NamesTheStudio_NotThemselves()
+    {
+        // GetForGranteeAsync populates StudioName and leaves GranteeDisplayName empty — the reader knows
+        // their own name. A sheet that named the grantee here would render the fallback label on every row.
+        var lease = Item("Proposed") with { StudioName = "Sakura Yoga Studio", GranteeDisplayName = string.Empty };
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+
+        Assert.Equal("Sakura Yoga Studio", cut.Find(".hld-hero-title").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Grantee_AcceptKey_SendsTheACTINGActorAndTheLeasesOwnTenant()
+    {
+        var signedIn = Guid.NewGuid();
+        var lease = Item("Proposed") with { GranteeActorId = Guid.NewGuid() };
+        var client = new FakeHostLeaseClient();
+        HostLeaseDto? resolved = null;
+
+        var cut = RenderDetail(client, lease, l => resolved = l, HostLeaseSide.Grantee, signedIn);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.True(client.AcceptCalled);
+        Assert.Equal(signedIn, client.AnsweredBy?.Value);
+        // Never the id printed on the row — any caller could forge that into a DTO.
+        Assert.NotEqual(lease.GranteeActorId, client.AnsweredBy?.Value);
+        // The lease's OWN tenant, not the reader's: a dependent teacher has none.
+        Assert.Equal(lease.StudioTenantId, client.AnsweredTenantId?.Value);
+        // The state READ BACK, never one inferred here.
+        Assert.Equal("Active", resolved?.Status);
+    }
+
+    [Fact]
+    public async Task Grantee_DeclineKey_Declines_AndRaisesOnResolvedWithTheReadBackRow()
+    {
+        var client = new FakeHostLeaseClient();
+        HostLeaseDto? resolved = null;
+
+        var cut = RenderDetail(client, Item("Proposed"), l => resolved = l, HostLeaseSide.Grantee, Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Decline").OnClick.InvokeAsync());
+
+        Assert.True(client.DeclineCalled);
+        Assert.Equal("Declined", resolved?.Status);
+    }
+
+    [Fact]
+    public async Task Grantee_RefusedAnswer_ShowsTheDomainReason_AndReEnablesTheDock()
+    {
+        // host_lease.not_the_grantee is the refusal this side can actually provoke — the handler's own
+        // check, not a comment. A refusal must stay retryable (#2487/#2492).
+        var client = new FakeHostLeaseClient(refusal: "host_lease.not_the_grantee");
+
+        var cut = RenderDetail(client, Item("Proposed"), side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.Single(cut.FindAll(".flow-inline-message-error"));
+        Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
+    }
+
+    // #5953 — the sheet takes the DTO plus the cell's captured clock, not either side's feed-item wrapper:
+    // one lease is read by two cells whose row records differ, and a sheet typed on one could serve one side.
     private IRenderedComponent<HostLeaseDetail> RenderDetail(
-        FakeHostLeaseClient client, HostLeaseFeedItem? item = null, Action<HostLeaseDto>? onResolved = null)
+        FakeHostLeaseClient client,
+        HostLeaseDto? lease = null,
+        Action<HostLeaseDto>? onResolved = null,
+        HostLeaseSide side = HostLeaseSide.Landlord,
+        Guid? granteeActorId = null)
     {
         Services.AddScoped<IHostLeaseClient>(_ => client);
 
         return Render<HostLeaseDetail>(p => p
-            .Add(c => c.Lease, item ?? Item("Proposed"))
+            .Add(c => c.Lease, lease ?? Item("Proposed"))
+            .Add(c => c.NowUtc, DateTimeOffset.UtcNow)
             .Add(c => c.StudioTenantId, TenantGuid)
+            .Add(c => c.Side, side)
+            .Add(c => c.GranteeActorId, granteeActorId)
             .Add(c => c.OnResolved, (HostLeaseDto l) => onResolved?.Invoke(l)));
     }
 
-    private static HostLeaseFeedItem Item(string status = "Proposed", long rateKopecks = 60000)
+    private static HostLeaseDto Item(string status = "Proposed", long rateKopecks = 60000)
     {
         var now = DateTimeOffset.UtcNow;
-        return new HostLeaseFeedItem(
-            new HostLeaseDto(
+        return new HostLeaseDto(
                 Guid.NewGuid(), TenantGuid, StudioName: string.Empty, GranteeActorId: Guid.NewGuid(),
                 GranteeDisplayName: "Марта Дорошенко", HallId: Guid.NewGuid(), HallName: "Great hall",
                 EffectiveFromUtc: now.AddDays(1), EffectiveToUtc: now.AddDays(30),
                 RateKopecks: rateKopecks, Status: status, ProposedAt: now,
                 AcceptedAt: status == "Active" ? now : null,
                 TerminatedAt: status is "Declined" or "Withdrawn" or "Ended" ? now : null,
-                EndReasonCode: null),
-            now);
+                EndReasonCode: null);
     }
 
     private sealed class FakeHostLeaseClient(string? refusal = null) : IHostLeaseClient
     {
         public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
+
+        public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);
 
         public bool WithdrawCalled { get; private set; }
 
@@ -209,12 +318,33 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
             CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        // #5953 — the grantee's two answers. Each records the ACTOR it was handed, because that is the
+        // whole enforcement: the handler compares it against the row's GranteeActorId, so a sheet that
+        // passed the row's own id would make every accept succeed and the consent direction a comment.
+        public PlatformActorId? AnsweredBy { get; private set; }
+
+        public TenantId? AnsweredTenantId { get; private set; }
+
+        public bool AcceptCalled { get; private set; }
+
+        public bool DeclineCalled { get; private set; }
+
         public Task<HostLeaseDto> AcceptAsync(
             TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            AcceptCalled = true;
+            AnsweredBy = granteeActorId;
+            AnsweredTenantId = studioTenantId;
+            return Complete(id, "Active");
+        }
 
         public Task<HostLeaseDto> DeclineAsync(
             TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            DeclineCalled = true;
+            AnsweredBy = granteeActorId;
+            AnsweredTenantId = studioTenantId;
+            return Complete(id, "Declined");
+        }
     }
 }

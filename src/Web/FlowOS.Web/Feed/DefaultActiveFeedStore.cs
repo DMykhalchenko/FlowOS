@@ -38,6 +38,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly ClientsFeedSource _clients;
     private readonly HostLeasesFeedSource _hostLeases;
     private readonly CollaborationRequestsFeedSource _collaborationRequests;
+    private readonly LeasedHallsFeedSource _leasedHalls;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
@@ -86,6 +87,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         ClientsFeedSource clients,
         HostLeasesFeedSource hostLeases,
         CollaborationRequestsFeedSource collaborationRequests,
+        LeasedHallsFeedSource leasedHalls,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
@@ -124,6 +126,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _clients = clients;
         _hostLeases = hostLeases;
         _collaborationRequests = collaborationRequests;
+        _leasedHalls = leasedHalls;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
@@ -377,6 +380,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.CollaborationRequests:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("collaboration-requests", () => _collaborationRequests.GetAsync(actorId, CancellationToken.None))));
                     break;
+                // Window params unused, for «Оренда»'s reason: a lease carries a SPAN, not an instant, so
+                // there is no axis to bound this cell by. ACTOR-scoped with NO tenant guard (#5953), like
+                // «Запити» directly above and unlike the studio's own «Оренда» — the practitioner who must
+                // answer an offer is acting as a person, and a dependent teacher with no tenant is exactly
+                // who most needs to be told the offer exists.
+                case FeedRole.LeasedHalls:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("leased-halls", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));
+                    break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.
                     groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
@@ -430,15 +441,22 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // «how many are inside this cell's window», and it can legitimately exceed the rows on screen — that
     // is the window's limitation, not the count's.
     public async Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
-        TenantId? tenantId, IReadOnlyCollection<string> groupIds)
+        PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
     {
         var presentIds = groupIds;
 
-        // Every counted cell is tenant-scoped today (the studio's queue, its offers, its payments), so a
-        // tenantless facet has nothing to count — not "zero of everything".
-        if (tenantId is not { } tenant) return new Dictionary<string, int?>();
-
         var reads = new List<(string Id, Func<Task<int>> Read)>();
+
+        // #5953 — the one counted cell that belongs to the PERSON, so it is read before the tenant gate
+        // below and survives it. Every other count is a studio's (its queue, its offers, its money), but
+        // «Оренда залів» counts what a practitioner owes an answer to across every venue — and the reader
+        // who most needs that number is a dependent teacher with no tenant at all, for whom the previous
+        // "no tenant, nothing to count" short-circuit returned an empty map before this line existed.
+        if (presentIds.Contains(FeedGroupPolicy.LeasedHallsId))
+            reads.Add((FeedGroupPolicy.LeasedHallsId, () => _leaseCounts.CountProposedForGranteeAsync(actorId, CancellationToken.None)));
+
+        if (tenantId is not { } tenant)
+            return await ResolveAsync(reads).ConfigureAwait(false);
 
         if (presentIds.Contains(FeedGroupPolicy.WaitlistId))
             reads.Add((FeedGroupPolicy.WaitlistId, () => _waitlistCounts.CountQueuedAsync(tenant, CancellationToken.None)));
@@ -460,6 +478,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             }
             ));
 
+        return await ResolveAsync(reads).ConfigureAwait(false);
+    }
+
+    // The parallel-and-degrade half of GetRingCountsAsync, called from both of its exits: the reads run
+    // together (one round trip deep, each in its own DI child scope behind its client — ADR-0014), and a
+    // failing one becomes a NULL rather than a zero, so the cell shows no badge instead of a wrong number.
+    private async Task<IReadOnlyDictionary<string, int?>> ResolveAsync(
+        List<(string Id, Func<Task<int>> Read)> reads)
+    {
         if (reads.Count == 0) return new Dictionary<string, int?>();
 
         var results = await Task.WhenAll(reads.Select(r => SafeCountAsync(r.Id, r.Read))).ConfigureAwait(false);

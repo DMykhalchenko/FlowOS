@@ -48,6 +48,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
         [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 
+        // #5953 — the offer's own terms, resolved at request time by HostLeaseProposedNotificationHandler:
+        // whose venue, for which window, at what rate. Name is absent exactly when the tenant no longer
+        // resolves, and the static Body is what that falls back to.
+        [HostLeaseProposedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],
+
         // #4143 — the ВІКНО mood's one deadline, pre-formatted by WaitlistPromotedNotificationHandler.
         ["telegram.waitlist.promoted"] = ["DeadlineAt"],
 
