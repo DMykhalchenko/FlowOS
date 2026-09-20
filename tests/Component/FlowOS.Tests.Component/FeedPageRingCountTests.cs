@@ -49,9 +49,35 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         Assert.Equal(["3"], counts);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed()
+    // The badge's whole job is «something here is outstanding», so it has to be re-read after the
+    // operator may have settled what it counted — not resolved once when the ring is built and left lit
+    // over nothing for the rest of the circuit. Activating a cell reloads it, which is the same path
+    // every in-cell mutation returns through (ReloadActiveAsync → LoadActiveAsync).
+    [Fact]
+    public void SettlingWhatTheBadgeCounted_ClearsItOnTheNextLoad_WithoutRebuildingTheRing()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new CountedRingFeedStore());
+        var store = new CountedRingFeedStore();
+        var cut = RenderFeed(store);
+
+        cut.WaitForAssertion(() => Assert.Equal(["3"], cut.FindAll(".fr-count").Select(e => e.TextContent)), Wait);
+        var ringBuilds = store.GroupsAsked;
+
+        // What the operator's action would leave behind: nothing queued any more.
+        store.Queued = 0;
+        cut.Find(".fr-next").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fr-count")), Wait);
+
+        // …and the ring itself was never re-resolved. A page that cleared the badge by rebuilding the
+        // whole ring would pass the assertion above while re-reading the facet, the Pro entitlement and
+        // every group on every cell change.
+        Assert.Equal(ringBuilds, store.GroupsAsked);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(CountedRingFeedStore? store = null)
+    {
+        store ??= new CountedRingFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new RoleBasedFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -105,13 +131,31 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
             => GetLoader(actorId);
 
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+        {
+            GroupsAsked++;
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([
                 new(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
                 new(FeedGroupPolicy.WaitlistId, "Feed.GroupWaitlist", AllowsCreate: false, FeedRole.Waitlist,
-                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]), SectionId: null, Count: 3),
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
                 new(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
             ]);
+        }
+
+        // Counts arrive through their own call, after the active cell loads — so a page that never
+        // refreshed them would render no badge at all and this test would fail, which is the point.
+        // «Клієнти» is absent from the map rather than present with a 0: a roster size is not a count.
+        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(TenantId? tenantId, IReadOnlyCollection<string> groupIds)
+            => Task.FromResult<IReadOnlyDictionary<string, int?>>(Queued > 0
+                ? new Dictionary<string, int?> { [FeedGroupPolicy.WaitlistId] = Queued }
+                : new Dictionary<string, int?>());
+
+        // What the studio's queue holds right now — the test moves it the way settling a row would.
+        public int Queued { get; set; } = 3;
+
+        // How many times the RING was resolved, as opposed to the counts: the two must not be the same
+        // number, or every cell change would re-read the facet and the Pro entitlement.
+        public int GroupsAsked { get; private set; }
     }
 }

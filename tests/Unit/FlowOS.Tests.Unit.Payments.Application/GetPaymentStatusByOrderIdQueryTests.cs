@@ -44,6 +44,11 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
     // 0 cannot fail a test asserting the paged total agrees with the rows GetByTenantAsync returns.
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status is null || p.Status == status)));
+    // #5942 — answered from the store for the same reason every count above is: a fake that always
+    // returns 0 cannot fail a filter test, so the predicate it exists to exercise would pass deleted.
+    public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId
+            && (p.Status == PaymentStatus.Pending || p.Status == PaymentStatus.RefundOwed)));
     public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(0);
     // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in

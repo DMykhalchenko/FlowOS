@@ -405,18 +405,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // see. Concretely (#4800 review): a dependent teacher with no tenant resolves 17 descriptors and
         // is bound 6 groups, and a 6-cell ring would have come out two-level, putting «Обране» a descent
         // away — through the very threshold that exists to stop that.
-        // §6a's other half — "label + count" (#5942). Resolved here, on the cells that actually exist,
-        // because this is where the tenant and the role are already known: a count is per actor + tenant
-        // + role and must not survive a role switch, and a role switch rebuilds the ring through exactly
-        // this method.
-        var counts = await ResolveRingCountsAsync(tenantId, [.. groups.Select(g => g.Id)]).ConfigureAwait(false);
-
         var placement = FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles);
-        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with
-        {
-            SectionId = p.SectionId,
-            Count = counts.GetValueOrDefault(p.Id),
-        })];
+        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
     }
 
     // The counts §6a's badge renders, for the cells the owner ruled carry one (2026-09-20): each is a
@@ -430,9 +420,17 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     //     round trip deep rather than three;
     //   • a failing count degrades to NO badge, never to a zero — the same law SafeLoadAsync applies to
     //     content. A wrong number is worse than an absent one: nothing on the cell says it is stale.
-    private async Task<IReadOnlyDictionary<string, int?>> ResolveRingCountsAsync(
-        TenantId? tenantId, IReadOnlyCollection<string> presentIds)
+    //
+    // NOT WINDOWED, deliberately, although every counted cell's CONTENT is (#5942 review). A person who
+    // joined the queue 100 days ago is still waiting on the studio, and a count that aged them out would
+    // under-report the thing the badge exists to name. So the badge answers «how many need you», not
+    // «how many are inside this cell's window», and it can legitimately exceed the rows on screen — that
+    // is the window's limitation, not the count's.
+    public async Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
+        TenantId? tenantId, IReadOnlyCollection<string> groupIds)
     {
+        var presentIds = groupIds;
+
         // Every counted cell is tenant-scoped today (the studio's queue, its offers, its payments), so a
         // tenantless facet has nothing to count — not "zero of everything".
         if (tenantId is not { } tenant) return new Dictionary<string, int?>();

@@ -42,6 +42,7 @@ async function run(send, group, shoot) {
   for (const c of state.cells) console.log(`   ${c.count === '' ? ' — ' : c.count.padStart(3)}  ${c.label}`);
 
   if (shoot && outDir) {
+    fs.mkdirSync(outDir, { recursive: true });
     for (const theme of ['light', 'dark']) {
       await setTheme(send, base, theme);
       for (const [w, h] of [[390, 844], [1440, 900]]) {
