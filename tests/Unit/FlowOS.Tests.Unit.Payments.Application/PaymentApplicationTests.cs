@@ -40,6 +40,8 @@ file sealed class FakePaymentProviderCredentialResolver : IPaymentProviderCreden
 // which is enough here: these tests exercise the settlement rows, and the order is what they hang on.
 file sealed class FakeOrderRepository : IOrderRepository
 {
+    public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(default(OrderBalanceCounts));
+
     private readonly List<Order> _store = [];
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));

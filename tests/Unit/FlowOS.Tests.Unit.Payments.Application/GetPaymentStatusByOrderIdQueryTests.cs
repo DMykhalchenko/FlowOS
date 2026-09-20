@@ -83,8 +83,37 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
 internal sealed class SeedableOrderRepository : IOrderRepository
 {
     private readonly List<Order> _store = [];
+    private readonly List<Payment> _settlements = [];
 
     public void Seed(Order order) => _store.Add(order);
+
+    // #5952 — the settlements an order's balance is derived from. Seeded separately because a Payment is
+    // its own aggregate; the fake joins them the way the database does.
+    public void SeedSettlement(Payment payment) => _settlements.Add(payment);
+
+    // Answered from the store, through the AGGREGATE's own arithmetic rather than a second copy of it:
+    // this fake exists to exercise the handler's composition, so the rule it measures against must be the
+    // real one. (Whether the SQL restatement in OrderRepository agrees with this is a different claim,
+    // and only a database can settle it — OrderBalanceCountsIntegrationTests does.)
+    public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct)
+    {
+        var balances = _store
+            .Where(o => o.TenantId == tenantId && !o.IsVoided)
+            .Select(o => new
+            {
+                Outstanding = o.OutstandingKopecks(
+                    _settlements.Where(p => p.TenantId == tenantId && p.OrderId == o.Id).Select(SettlementLine.From)),
+                InFlight = _settlements.Any(p => p.TenantId == tenantId && p.OrderId == o.Id
+                    && p.Status == PaymentStatus.Pending
+                    && p.Kind is SettlementKind.Charge or SettlementKind.Cash
+                              or SettlementKind.Comp or SettlementKind.WriteOff),
+            })
+            .ToList();
+
+        return Task.FromResult(new OrderBalanceCounts(
+            balances.Count(b => b.Outstanding > 0 && !b.InFlight),
+            balances.Count(b => b.Outstanding < 0)));
+    }
 
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));

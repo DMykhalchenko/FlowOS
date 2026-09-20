@@ -231,6 +231,8 @@ internal sealed class PassThroughSignature : ILiqPaySignatureService
 
 internal sealed class SeededOrders : IOrderRepository
 {
+    public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(default(OrderBalanceCounts));
+
     private readonly List<Order> _store = [];
     public void Seed(Order order) => _store.Add(order);
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)

@@ -2282,7 +2282,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // page must not reach for anything else, and a silent no-op would let it.
     private sealed class RecordingHostPaymentClient : IHostPaymentClient
     {
-        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string? DisplayName)> Comps { get; } = [];
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string Method)> Offline { get; } = [];

@@ -74,6 +74,55 @@ public sealed class OrderRepository : IOrderRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    // #5952 — one grouped read for both halves of the ledger, in SQL, with no order materialised.
+    //
+    // The inner Sum restates SettlementLine.SettledKopecks: CreditOwed contributes nothing whatever its
+    // status; a Refund subtracts; only Completed/Accepted/RefundOwed have landed (Pending, Failed and
+    // Expired settle nothing — an attempt in flight is not a payment). A voided order reads zero by the
+    // aggregate's own rule, so it is excluded here rather than arriving as a phantom debt.
+    public async Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var balances = _db.Orders
+            .Where(o => o.TenantId == tenantId && o.VoidedAt == null)
+            .Select(o => new
+            {
+                Outstanding = o.AmountDueKopecks - _db.Payments
+                    .Where(p => p.TenantId == tenantId && p.OrderId == o.Id)
+                    .Sum(p => p.Kind == SettlementKind.CreditOwed
+                        ? 0L
+                        : p.Status == PaymentStatus.Completed
+                          || p.Status == PaymentStatus.Accepted
+                          || p.Status == PaymentStatus.RefundOwed
+                            ? (p.Kind == SettlementKind.Refund ? -p.AmountKopecks : p.AmountKopecks)
+                            : 0L),
+                // #3638 — is somebody already settling this one? Only the SETTLING kinds count as an
+                // attempt: a Refund or CreditOwed row in flight documents money going the other way.
+                InFlight = _db.Payments.Any(p => p.TenantId == tenantId
+                    && p.OrderId == o.Id
+                    && p.Status == PaymentStatus.Pending
+                    && (p.Kind == SettlementKind.Charge
+                        || p.Kind == SettlementKind.Cash
+                        || p.Kind == SettlementKind.Comp
+                        || p.Kind == SettlementKind.WriteOff)),
+            });
+
+        var counts = await balances
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                // A debt whose settlement is already running is NOT counted: the cell drops that row and
+                // shows the Pending payment instead, which the payment half of the badge already counts.
+                Outstanding = g.Count(x => x.Outstanding > 0 && !x.InFlight),
+                // An over-settlement is money that has already landed twice, so an attempt in flight says
+                // nothing about it — no exclusion here, deliberately.
+                OverSettled = g.Count(x => x.Outstanding < 0),
+            })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return counts is null ? default : new OrderBalanceCounts(counts.Outstanding, counts.OverSettled);
+    }
+
     public Task AddAsync(Order order, CancellationToken cancellationToken)
     {
         _db.Orders.Add(order);
