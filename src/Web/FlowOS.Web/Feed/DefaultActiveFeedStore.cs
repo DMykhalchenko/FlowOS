@@ -216,13 +216,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             if (!IsCalendarEventRole(group.Role))
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
-            // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
-            // Use the OWN-commitments source here so only the student's own bookings reach the calendar.
-            // Teacher/Host resolutions of this same group are already pure own-commitments sources with
-            // nothing tracked to strip, so their bound loader is used as-is.
-            var loader = ShouldStripTrackedContent(group.Id, actualFacet)
-                ? (from2, to2) => _commitments.GetAsync(actorId, from2, to2)
-                : group.Loader;
+            // student hasn't joined, and the calendar shows them (#5943, owner ruling 2026-09-20): a student
+            // follows a teacher to plan around their schedule, and a calendar that hid every unbooked class
+            // could not help decide when to book. A tracked row is told from a booking by FlowCard's
+            // «Заброньовано» label, which only a row carrying a BookingId gets. It is still only a real
+            // slot — the IsCalendarEventRole allowlist above keeps followed PEOPLE off (#2937).
+            var loader = group.Loader;
             // Guard each contributing feed so one failing source doesn't blank the whole calendar.
             // Use the resolved actualFacet (not group.Role) for the "actual" group: group.Role is always
             // FeedRole.Student for that id's descriptor identity, but the bound loader may be Teacher/Host
@@ -239,8 +238,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     {
         var groups = new List<FeedGroup>();
 
-        // Resolve once so ActualLoader and AggregateAsync's ShouldStripTrackedContent gate share the
-        // same derivation — a single source of truth for the facet within this call (#2321 follow-up).
+        // Resolve once so every use in this call shares one derivation of the facet (#2321 follow-up).
         var actualFacet = ResolveActualFacet(roles, tenantId.HasValue);
 
         // #3181 — the studio's Pro entitlement, resolved once per ring build. A Pro-capability cell
@@ -550,8 +548,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     // Picks «Актуальне»'s content for the active facet (#2100). Host → the studio's own events; Teacher
     // → the teacher's own led classes; otherwise the student's own bookings ∪ tracked. The caller
-    // pre-resolves actualFacet via ResolveActualFacet so both this binding and AggregateAsync's
-    // ShouldStripTrackedContent gate use the same derivation (#2321 follow-up). Practitioner-facet
+    // pre-resolves actualFacet via ResolveActualFacet. Practitioner-facet
     // sources are guarded so a failure degrades to empty rather than blanking the surface (SafeLoadAsync).
     private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> ActualLoader(
         PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet)
@@ -573,17 +570,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             return FeedRole.Teacher;
         return FeedRole.Student;
     }
-
-    // AggregateAsync (#2321 fix): the "actual" group's loader is only the tracked-merge ActualAsync
-    // source (which must be stripped to own-bookings-only for the calendar) when the resolved facet is
-    // genuinely Student. For Teacher/Host the same group id resolves to TeacherCommitmentFeedSource /
-    // HostCommitmentFeedSource instead — pure own-commitments already, nothing tracked to strip — so
-    // AggregateAsync must use the bound loader as-is. Checking the group's static descriptor Role instead
-    // (always FeedRole.Student for this id, per FeedGroupPolicy.Resolve) would silently strip the
-    // teacher's/host's own commitments regardless of facet — the bug this fix corrects. Pure — extracted
-    // for direct test.
-    internal static bool ShouldStripTrackedContent(string groupId, FeedRole actualFacet) =>
-        groupId == FeedGroupPolicy.ActualId && actualFacet == FeedRole.Student;
 
     // The calendar/day-panel surfaces ONLY the actor's own time-axis events, which are exactly the three
     // event groups: «Актуальне» commitments (the Student-facet id, resolved to the active facet's own
