@@ -992,13 +992,25 @@
                    ended-class past-mark so a finished row ages out unmarked. The operational teacher/host
                    commitment feeds (the other roles reaching this branch) keep the drum and the mark. *@
                 <div class="fd @(_active?.Role == FeedRole.Student ? "fd--stream" : "")" @ref="_drum">
-                    @foreach (var it in Visible)
+                    @{
+                        var rows = Visible;
+                        var nowAt = NowBoundaryIndex(rows);
+                    }
+                    @for (var i = 0; i < rows.Count; i++)
                     {
-                        var item = it;
+                        var item = rows[i];
+                        @if (i == nowAt)
+                        {
+                            <FeedNowMarker Descending="@NowAxisDescending(rows)" />
+                        }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow"
                                       Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
+                    }
+                    @if (nowAt == rows.Count && nowAt > 0)
+                    {
+                        <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                     }
                 </div>
 
@@ -1814,6 +1826,24 @@
     // «зараз» = the item whose FeedTime is closest to now, on either side. On Актуальне (descending)
     // that is the boundary between the future half above and the past week below — the row the drum
     // lights when it centres. A forward-only lens has only future items, so it resolves to the first.
+    // The list's axis runs down the screen either way; which way is only knowable from the data.
+    private static bool NowAxisDescending(IReadOnlyList<IEventFeedItem> rows)
+        => rows.Count < 2 || rows[0].FeedTime >= rows[^1].FeedTime;
+
+    // Where «зараз» sits in this list — the index of the first row on the far side of it, or Count when
+    // every row is on the near side (the marker then closes the list). null: no marker (search filter,
+    // a cell with no «зараз», an empty list). A property of the CONTENT, so it is computed from the rows
+    // and not from the scroll position.
+    private int? NowBoundaryIndex(IReadOnlyList<IEventFeedItem> rows)
+    {
+        if (_nowItemId is null || rows.Count == 0 || Searching)
+            return null;
+        var now = DateTimeOffset.UtcNow;
+        return NowAxisDescending(rows)
+            ? rows.Select((r, i) => (r, i)).FirstOrDefault(x => x.r.FeedTime <= now, (null!, rows.Count)).i
+            : rows.Select((r, i) => (r, i)).FirstOrDefault(x => x.r.FeedTime > now, (null!, rows.Count)).i;
+    }
+
     private static Guid? NearestNow(IReadOnlyList<IEventFeedItem> items, DateTimeOffset now)
         => items.Count == 0 ? null : items.MinBy(i => Math.Abs((i.FeedTime - now).Ticks))!.Id;
 

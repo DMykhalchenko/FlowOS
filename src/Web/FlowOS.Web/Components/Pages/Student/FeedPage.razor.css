@@ -266,25 +266,10 @@
     width: 86%;
     background: var(--line-1);
     pointer-events: none;
-    animation: fd-line linear both;
-    /* The ROW's timeline, never the line's own — see .fd-item. */
-    animation-timeline: --fd-row;
-    animation-range: cover 0% cover 100%;
-}
-
-/* Widths are DECLARED directly as the on-screen target now (#2382 removed the row's own scale, so no
-   scale-compensation division is needed anymore): 86% at the focus → 75% → 64% → 55% one/two/three
-   rows out, then a plateau — same ±10%-per-row marks as fd-depth. */
-@keyframes fd-line {
-    0%   { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    19%  { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    30%  { width: 64%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    40%  { width: 75%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
-    50%  { width: 86%; height: 2px; background: var(--take);   box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
-    60%  { width: 75%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
-    70%  { width: 64%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    81%  { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    100% { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    /* #5941 — the row's rule no longer rides the view timeline. fd-line lit the row at the scrollport
+       CENTRE (a scroll position, not a property of the content) and converged its width toward the
+       rims; «зараз» is now marked by FeedNowMarker, which is persistent. The rule stays one quiet,
+       even hairline; opacity (fd-depth, §6a-floor) is unchanged. */
 }
 
 /* The list owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
@@ -359,8 +344,6 @@
        hairline, not text, and stays. */
     .fd-item { animation: none; opacity: .68; }
     .fd-item[data-fd-now] { opacity: 1; }
-    .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
-    .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
     /* #5947 — the divider holds the same static mark as the rows. Left at 1 it would reproduce the
        exact inversion this branch's readers cannot scroll away from. */
     .fd-day { animation: none; opacity: .68; }
@@ -447,8 +430,6 @@
     .fd-item[data-fd-now] { opacity: 1; }
     /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
     .fd-day { animation: none; transform: none; opacity: .68; }
-    .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
-    .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
 /* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other

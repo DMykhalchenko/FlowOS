@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FeedNowMarker — the persistent «зараз» boundary (#5941). Static: it is content, not a scroll effect,
+   so it never animates and carries no depth ladder. The lit line is the ONE place --take ink lives on a
+   feed row's rule — the drum's centre-lit fd-line was retired in its favour. */
+.fd-now {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    width: 94%;
+    margin-inline: auto;
+    padding: 12px 0 10px;
+    font: 600 var(--text-xs)/1 var(--sans);
+    letter-spacing: .04em;
+    text-transform: lowercase;
+    color: var(--sumi-3);
+    border-bottom: 2px solid var(--take);
+    box-shadow: 0 6px 9px -7px var(--take-glow);
+}
+
+.fd-now-label { color: var(--take-ink); text-shadow: 0 0 7px var(--take-glow); }
+.fd-now-side:first-child { text-align: left; }
+.fd-now-side:last-child { text-align: right; }
