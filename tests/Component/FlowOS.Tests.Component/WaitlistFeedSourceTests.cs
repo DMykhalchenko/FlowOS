@@ -123,6 +123,8 @@ public sealed class WaitlistFeedSourceTests
 
     private sealed class FakeWaitlistClient : IWaitlistClient
     {
+        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
         private readonly IReadOnlyList<WaitlistRowView> _rows;
         public FakeWaitlistClient(IReadOnlyList<WaitlistRowView> rows) => _rows = rows;
 

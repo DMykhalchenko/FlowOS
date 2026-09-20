@@ -41,6 +41,11 @@ public interface IWaitlistClient
     // clients and all slots — the question the retired lookup screen could not ask.
     Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // The «Черга» ring badge (#5942): how many are still queued. Deliberately NOT derived from
+    // GetInWindowAsync — that composes CRM names and Scheduling titles for every row, and the ring
+    // needs one number, not the cell.
+    Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -81,6 +86,15 @@ public sealed class WaitlistClient : IWaitlistClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<LeaveWaitlistHandler>()
             .HandleAsync(new LeaveWaitlistCommand(tenantId, entryId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider
+            .GetRequiredService<GetQueuedWaitlistCountQueryHandler>()
+            .HandleAsync(new GetQueuedWaitlistCountQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
     }
 

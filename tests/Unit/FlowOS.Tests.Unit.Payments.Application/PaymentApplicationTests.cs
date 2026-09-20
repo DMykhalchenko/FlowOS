@@ -83,6 +83,8 @@ file sealed class FakeProEntitlementQuery(bool isPro = true) : IProEntitlementQu
 
 file sealed class FakePaymentRepository : IPaymentRepository
 {
+    public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
     private readonly List<Payment> _store = [];
 
     // #5064 — a mutation test proved the retry tests below were vacuous: this fake's Find* methods return

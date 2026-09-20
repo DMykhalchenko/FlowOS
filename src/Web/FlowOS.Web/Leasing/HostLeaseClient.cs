@@ -23,6 +23,11 @@ public interface IHostLeaseClient
     // roster has, and the repository carries no window of its own.
     Task<IReadOnlyList<HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken);
 
+    // The «Оренда» ring badge (#5942): offers still unanswered. A count, not GetForStudioAsync().Count —
+    // that read resolves a hall name and a grantee name per row, which the ring must not do to show a
+    // number.
+    Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken);
+
     // The GRANTEE's own view, across every venue that has offered them space — keyed on the actor and
     // deliberately NOT on a tenant (a teacher leasing from three studios is the normal case).
     Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
@@ -82,6 +87,14 @@ public sealed class HostLeaseClient : IHostLeaseClient
         return rows
             .Select(r => ToDto(r, studioName: string.Empty, granteeNames.GetValueOrDefault(r.GranteeActorId.Value), HallName(halls, r.HallId)))
             .ToList();
+    }
+
+    public async Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>()
+            .CountProposedForStudioAsync(studioTenantId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)

@@ -22,4 +22,20 @@ public interface IActiveFeedStore
     // «Товари»/«Замовлення», #3181; Gamification's «Досягнення», #3182) is omitted for a non-Pro tenant,
     // which needs an IProEntitlementQuery read — so the cell (and thus its nav tab) is absent, not empty.
     Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles);
+
+    // §6a's count half (#5942) — the badge on the cells whose number MOVES and names something
+    // outstanding. Keyed by group id; a cell absent from the map carries no badge, which is what §6a
+    // says a cell with no count does.
+    //
+    // It is a SEPARATE call from GetGroupsAsync on purpose, twice over. Group resolution is used as a
+    // cheap membership probe (`FeedPage.SwitchToFacetOwningAsync` asks it up to three times, about
+    // facets the viewer is not wearing, and discards the result) — counts resolved in there would be
+    // three discarded round trips per probe, against the wrong tenant. And a count goes STALE the
+    // moment the operator acts inside the cell: accept the three pending payments and the badge must
+    // stop saying «3», which means it has to be re-read on reload, not once when the ring is built.
+    //
+    // The default returns nothing, so a store that does not count renders no badges rather than
+    // forcing every test double to answer a question it has no opinion about.
+    Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(TenantId? tenantId, IReadOnlyCollection<string> groupIds)
+        => Task.FromResult<IReadOnlyDictionary<string, int?>>(new Dictionary<string, int?>());
 }

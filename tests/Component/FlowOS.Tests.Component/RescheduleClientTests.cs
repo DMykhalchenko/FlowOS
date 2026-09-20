@@ -455,6 +455,8 @@ public sealed class RescheduleClientTests
 
     private sealed class FakePayments : IPaymentRepository
     {
+        public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
         private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
 
         // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.

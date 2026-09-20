@@ -84,6 +84,8 @@ public sealed class WaitlistPromotionExpiryHandlerTests
 
     private sealed class FakeWaitlist : IWaitlistRepository
     {
+        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
         private readonly List<WaitlistEntry> _entries;
 
         public FakeWaitlist(List<WaitlistEntry> entries) => _entries = entries;

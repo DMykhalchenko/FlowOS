@@ -1348,6 +1348,10 @@
         // The section (§6a-group, #4800) is carried through localized, so the ring adapter needs no
         // access to FeedGroupPolicy — and stays null on a short ring, which is what keeps the student's
         // three-cell ring exactly what it was.
+        // #5942 — the tabs are built WITHOUT counts and RefreshRingCountsAsync fills them in from the
+        // store once the active cell has loaded. The badge is the one decoration whose whole job is
+        // «something here is outstanding», so it must be re-read whenever the operator may have settled
+        // one — not resolved once when the ring is built and left to rot for the rest of the circuit.
         _tabs = [.. _groups.Select(g => new FlowFeedTab(
             g.Id,
             Localizer[g.LabelKey].Value,
@@ -1659,6 +1663,12 @@
             };
             _feedState = FeedState.Loaded;
             await ResolveEmptyReasonAsync();
+            // #5942 — re-read the ring's counts on every load of the active cell, which is also the path
+            // every in-cell mutation returns through (ReloadActiveAsync). Resolved once at ring build,
+            // the badge would keep saying «3» after the operator settled all three payments in front of
+            // it — a decoration whose only job is «something is outstanding here», still lit over
+            // nothing.
+            await RefreshRingCountsAsync();
         }
         catch (Exception ex)
         {
@@ -1681,6 +1691,21 @@
             // StateHasChanged() throws the same exception type once the circuit's renderer is torn
             // down, so it belongs under the same guard rather than a second, uncaught call (#5549).
         }
+    }
+
+    // §6a's count half (#5942). The tabs are built without counts and filled in here, so the numbers
+    // come from a read taken AFTER whatever the operator just did, and a cell the store does not count
+    // keeps a null Count — which renders no badge, as §6a says a cell with no count does.
+    private async Task RefreshRingCountsAsync()
+    {
+        if (_tabs.Count == 0)
+            return;
+
+        var counts = await FeedStore.GetRingCountsAsync(_tenantId, [.. _tabs.Select(t => t.Id)]);
+        if (counts.Count == 0 && _tabs.All(t => t.Count is null))
+            return;
+
+        _tabs = [.. _tabs.Select(t => t with { Count = counts.GetValueOrDefault(t.Id) })];
     }
 
     private async Task ShowSkeletonAfterDelayAsync(CancellationToken ct)

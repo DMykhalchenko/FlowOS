@@ -445,6 +445,8 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient
     {
+        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
+
         public Task<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>> GetInWindowAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>>([]);
@@ -630,6 +632,8 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullHostPaymentClient : IHostPaymentClient
     {
+        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
@@ -830,6 +834,8 @@ public abstract class FlowOSTestContext : BunitContext
     // world every existing test already assumes.
     private sealed class NullHostLeaseClient : FlowOS.Web.Leasing.IHostLeaseClient
     {
+        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
+
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>([]);
 

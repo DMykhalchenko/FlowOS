@@ -2282,6 +2282,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // page must not reach for anything else, and a silent no-op would let it.
     private sealed class RecordingHostPaymentClient : IHostPaymentClient
     {
+        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string? DisplayName)> Comps { get; } = [];
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string Method)> Offline { get; } = [];
         public Exception? ThrowOnRecord { get; set; }
@@ -2591,6 +2593,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // nothing, proving the prediction does not default to "practitioner" just because SOME actor is asking.
     private sealed class FixedHostLeaseClient(Guid tenantId, Guid grantedToActorId, Guid? hallId) : FlowOS.Web.Leasing.IHostLeaseClient
     {
+        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
+
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

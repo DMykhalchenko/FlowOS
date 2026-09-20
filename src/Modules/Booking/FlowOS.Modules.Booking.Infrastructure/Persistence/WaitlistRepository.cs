@@ -65,6 +65,12 @@ public sealed class WaitlistRepository : IWaitlistRepository
         => _db.WaitlistEntries
               .CountAsync(e => e.TenantId == tenantId && e.SlotId == slotId && e.Status == WaitlistStatus.Queued, cancellationToken);
 
+    // A COUNT, never a load: the ring reads this on every render, and materialising the studio's queue
+    // to take `.Count` would trade the ring's legibility for the feed's speed (#5942).
+    public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.WaitlistEntries
+              .CountAsync(e => e.TenantId == tenantId && e.Status == WaitlistStatus.Queued, cancellationToken);
+
     public async Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
     {
         var max = await _db.WaitlistEntries

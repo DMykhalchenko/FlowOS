@@ -677,6 +677,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
     {
+        public Task<int> CountPendingAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+
         public bool AcceptCalled { get; private set; }
         public Guid? LastAcceptTenantId { get; private set; }
         public Guid? LastAcceptPaymentId { get; private set; }

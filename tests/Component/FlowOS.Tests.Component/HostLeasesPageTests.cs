@@ -205,6 +205,8 @@ public sealed class HostLeasesPageTests : FlowOSTestContext
     private sealed class FakeHostLeaseClient(IReadOnlyList<HostLeaseDto> forGrantee, string? refusal = null)
         : IHostLeaseClient
     {
+        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
+
         public PlatformActorId? AcceptedBy { get; private set; }
 
         public TenantId? AcceptedTenantId { get; private set; }

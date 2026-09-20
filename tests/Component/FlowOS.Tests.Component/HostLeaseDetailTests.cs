@@ -158,6 +158,8 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
     private sealed class FakeHostLeaseClient(string? refusal = null) : IHostLeaseClient
     {
+        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
+
         public bool WithdrawCalled { get; private set; }
 
         public bool EndCalled { get; private set; }

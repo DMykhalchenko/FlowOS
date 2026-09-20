@@ -74,6 +74,11 @@ public interface IHostPaymentClient
     Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
 
+    // The «Оплати» ring badge (#5942): payments still unsettled — the pending half the cell already
+    // places above «зараз». A COUNT, deliberately not the cell's own read: selecting «Оплати» runs four
+    // merged queries (payments, debts, rent charges, credits), and the ring must trigger none of them.
+    Task<int> CountPendingAsync(Guid tenantId, CancellationToken cancellationToken);
+
     // #3478 — what the studio is OWED in the same window the cell already shows. A separate read from
     // GetInWindowAsync because a debt is an ORDER with an unsettled balance, not a Payment: the two are
     // different kinds, and collapsing them would make a debt indistinguishable from a receipt.
@@ -143,6 +148,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var dtos = await handler.HandleAsync(
             new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
         return dtos.Select(dto => ToView(dto)).ToList();
+    }
+
+    public async Task<int> CountPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetPendingPaymentCountQueryHandler>()
+            .HandleAsync(new GetPendingPaymentCountQuery(new TenantId(tenantId)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(
