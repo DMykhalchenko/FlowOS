@@ -22,14 +22,19 @@
         @* Person-focus (#2097, layout Smith 2026-07-09): left column stacks studio (context) →
            teacher (essence) → practice name (detail). With no named instructor the practice name
            takes the essence line and there is no separate practice row. *@
-        <div class="fc-studio">
-            @Item.StudioName
-            @if (Item.IsGuestInstructor)
-            {
-                @* #4936 / DEC-105 — same eyebrow line, "· <label>" pattern already used for studio · class. *@
-                <span class="fc-studio-guest">&nbsp;· @Localizer["Feed.GuestInstructor"]</span>
-            }
-        </div>
+        @* #5948 — the eyebrow is dropped when the cell says the same thing on every row. Only the render
+           is skipped: the accent letter above still reads Item.StudioName. *@
+        @if (!HideEyebrow)
+        {
+            <div class="fc-studio">
+                @Item.StudioName
+                @if (Item.IsGuestInstructor)
+                {
+                    @* #4936 / DEC-105 — same eyebrow line, "· <label>" pattern already used for studio · class. *@
+                    <span class="fc-studio-guest">&nbsp;· @Localizer["Feed.GuestInstructor"]</span>
+                }
+            </div>
+        }
         <div class="fc-title">@_essence</div>
         @if (_hasPractice || !string.IsNullOrEmpty(Item.Location))
         {
@@ -182,6 +187,9 @@
     /// grayscale + «Відбулося», §6c) has no opacity-ladder to route around and is suppressed — a finished
     /// row reads as ordinary and ages out unmarked. Per-row time is unaffected; a stream still says WHEN.
     [Parameter] public bool Stream { get; set; }
+    /// #5948 — the cell's context eyebrow is identical on every loaded row (FeedEyebrowPolicy), so it is
+    /// not row data and the row drops it. Decided by the host over the whole loaded set, never per row.
+    [Parameter] public bool HideEyebrow { get; set; }
 
     private string _initial = "?";
     private bool _hasTeacher;

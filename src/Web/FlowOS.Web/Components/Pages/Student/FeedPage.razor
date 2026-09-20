@@ -202,7 +202,7 @@
                         {
                             var item = ns;
                             <div class="fd-item" role="listitem">
-                                <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" />
+                                <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                             </div>
                         }
                     </div>
@@ -223,7 +223,7 @@
                             {
                                 var item = ns;
                                 <div class="fd-item" role="listitem">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -251,7 +251,7 @@
                             <div class="fd-day" role="separator" aria-label="@day">@day</div>
                         }
                         <div class="fd-item" role="listitem">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" />
+                            <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                         </div>
                     }
                 </div>
@@ -277,11 +277,11 @@
                         <div class="fd-item" role="listitem">
                             @if (item is PractitionerFeedItemDto person)
                             {
-                                <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" />
+                                <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                             }
                             else
                             {
-                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
+                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                             }
                         </div>
                     }
@@ -308,7 +308,7 @@
                             <div class="fd-day" role="separator" aria-label="@day">@day</div>
                         }
                         <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" />
+                            <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                         </div>
                     }
                 </div>
@@ -376,20 +376,20 @@
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                                     @if (item is DebtFeedItem debt)
                                     {
-                                        <FlowCard Item="@debt" OnOpen="@(() => OpenDebt(debt))" BeltManaged="true" />
+                                        <FlowCard Item="@debt" OnOpen="@(() => OpenDebt(debt))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                     else if (item is RentChargeFeedItem rentCharge)
                                     {
-                                        <FlowCard Item="@rentCharge" OnOpen="@(() => OpenRentCharge(rentCharge))" BeltManaged="true" />
+                                        <FlowCard Item="@rentCharge" OnOpen="@(() => OpenRentCharge(rentCharge))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                     else if (item is CreditFeedItem credit)
                                     {
-                                        <FlowCard Item="@credit" OnOpen="@(() => OpenCredit(credit))" BeltManaged="true" />
+                                        <FlowCard Item="@credit" OnOpen="@(() => OpenCredit(credit))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                     else
                                     {
                                         var payment = (PaymentFeedItem)item;
-                                        <FlowCard Item="@payment" OnOpen="@(() => OpenPayment(payment))" BeltManaged="true" />
+                                        <FlowCard Item="@payment" OnOpen="@(() => OpenPayment(payment))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                 </div>
                             }
@@ -429,7 +429,7 @@
                                 <div class="fd-day" role="separator" aria-label="@day">@day</div>
                             }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
-                                <FlowCard Item="@item" BeltManaged="true" />
+                                <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                             </div>
                         }
                     </div>
@@ -478,7 +478,7 @@
                                        own mechanism, and it is the only thing that could still suppress the mark
                                        on a row whose subject IS an event. The status pill (StudioName) carries
                                        the real state either way. *@
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" Stream="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" Stream="true" />
                                 </div>
                             }
                         </div>
@@ -516,7 +516,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Product.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -557,7 +557,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Notification.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" BeltManaged="true" />
+                                    <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -597,7 +597,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -635,7 +635,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -673,7 +673,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -711,7 +711,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Plan.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembershipPlan(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembershipPlan(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -758,7 +758,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -796,7 +796,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -845,7 +845,7 @@
                                        occurrence), which makes Stream here REDUNDANT rather than load-bearing;
                                        kept for the reason given on the Content cell above. Depth, dates and day
                                        markers are unaffected either way (component-canon §6c). *@
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" Stream="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" Stream="true" />
                                 </div>
                             }
                         </div>
@@ -885,7 +885,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -966,7 +966,7 @@
                             @foreach (var item in Visible.OfType<CollaborationRequestFeedItem>())
                             {
                                 <div class="fd-item" role="listitem">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenCollaborationRequest(item))" BeltManaged="true" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenCollaborationRequest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
                         </div>
@@ -996,7 +996,7 @@
                     {
                         var item = it;
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true"
+                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow"
                                       Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
                     }
@@ -1342,6 +1342,25 @@
             set.InlineLink?.NavigateTo,
             [.. set.Cards.Select(c => new FeedAssistCardView(
                 c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, Localizer[c.DetailKey].Value, c.NavigateTo))]);
+    }
+
+    // #5948 — memoised on the list instance: it is read once per row, and _items is replaced (never
+    // mutated) on every load, so the reference is a sound cache key.
+    private IReadOnlyList<IEventFeedItem>? _eyebrowSet;
+    private bool _hideEyebrow;
+
+    private bool HideEyebrow
+    {
+        get
+        {
+            if (!ReferenceEquals(_eyebrowSet, _items))
+            {
+                _eyebrowSet = _items;
+                _hideEyebrow = FeedEyebrowPolicy.IsConstant(_items);
+            }
+
+            return _hideEyebrow;
+        }
     }
 
     private bool Searching => !string.IsNullOrWhiteSpace(_query);
