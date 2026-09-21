@@ -78,8 +78,8 @@ child scope (ADR-0014), and a failure of one **degrades only its row** — the p
 because one module did not answer. The header line counts known queues only and says so when any row is
 unknown («… · не пораховано черг: 1»).
 
-A queue that **does not exist yet is absent, not zero**. This page shows no row for feedback, duplicate
-identities or stuck outbox events until the feature that owns each one is built (#5981, #5879, #5987):
+A queue that **does not exist yet is absent, not zero**. This page shows no row for duplicate
+identities or stuck outbox events until the feature that owns each one is built (#5879, #5987):
 a «0» there would assert that the operator has looked and found nothing, when nobody has looked. Each of
 those features adds its own row in its own PR, with its own count query — this spec fixes the row shape,
 not the queue list.
@@ -90,6 +90,7 @@ not the queue list.
 |---|---|---|---|---|
 | Запити на приватність | `/platform/privacy-requests` | open requests | how many are overdue | ≥1 overdue |
 | Ліди | `/platform/conversion-leads` | unanswered leads | — | never (no deadline) |
+| Відгуки | `/platform/feedback` | open messages (New + In progress) | — | never (no deadline) — [`../feedback/spec.md`](../feedback/spec.md) |
 
 «Overdue» is **not redefined here**: it reads `PrivacyResponseDeadlines.FulfilmentPromise`, the same
 constant the privacy queue page and the sweep that escalates before the deadline read (#4621), so the home
@@ -102,7 +103,7 @@ and the queue cannot mean different things by «прострочений».
   «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
   that is when it becomes a row under «Черги».
 - **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,
-  `subscriptions`, `conversion-leads` and `users`, top-left ghost per the back-nav
+  `subscriptions`, `conversion-leads`, `feedback` and `users`, top-left ghost per the back-nav
   convention. It is defined once, here, and rendered by one shared component (`PlatformBackLink`); the
   pages' own specs do not repeat it.
 - **`FlowAccountMenu`** — the platform group is reduced to **one** entry, «Платформа» → `/platform`; the four
