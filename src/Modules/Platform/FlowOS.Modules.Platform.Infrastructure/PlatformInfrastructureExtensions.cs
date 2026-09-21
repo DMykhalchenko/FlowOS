@@ -13,6 +13,7 @@ using FlowOS.Modules.Platform.Infrastructure.Conversion;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Places;
 using FlowOS.Modules.Platform.Infrastructure.Privacy;
+using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -310,10 +311,7 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.FileKeyVerifier>();
         services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISignatureVerificationService,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.SignatureVerificationService>();
-        services.Configure<FlowOS.Modules.Platform.Infrastructure.Subscriptions.FilesystemSignedArtifactStoreOptions>(
-            configuration.GetSection("Signing:Artifacts:Filesystem"));
-        services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISignedArtifactStore,
-            FlowOS.Modules.Platform.Infrastructure.Subscriptions.FilesystemSignedArtifactStore>();
+        services.AddSignedArtifactStore(configuration);
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.IDocumentSigningRequestRepository,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.DocumentSigningRequestRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.StartSigningSessionHandler>();
