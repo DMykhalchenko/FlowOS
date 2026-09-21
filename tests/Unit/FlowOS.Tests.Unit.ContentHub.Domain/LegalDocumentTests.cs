@@ -47,6 +47,20 @@ public sealed class LegalDocumentTests
     }
 
     [Fact]
+    public void Publish_CarriesTheOperatorOnTheEvent_AndNoneWhenNobodyPublished()
+    {
+        var byOperator = DraftWithText();
+        var bySystem = DraftWithText();
+        var operatorId = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+
+        byOperator.Publish(Now, Now, operatorId);
+        bySystem.Publish(Now, Now);
+
+        Assert.Equal(operatorId, Assert.Single(byOperator.DomainEvents.OfType<LegalDocumentPublished>()).OperatorId);
+        Assert.Null(Assert.Single(bySystem.DomainEvents.OfType<LegalDocumentPublished>()).OperatorId);
+    }
+
+    [Fact]
     public void Publish_RefusesWithoutAnyTranslation()
     {
         var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);

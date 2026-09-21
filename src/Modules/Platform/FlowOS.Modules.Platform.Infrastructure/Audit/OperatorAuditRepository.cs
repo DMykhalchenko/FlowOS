@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.Audit;
 // Resolves the same scoped PlatformDbContext as every other Platform repository, on purpose: a change
 // handler stages its entry through Add and the aggregate repository's SaveChangesAsync commits both in ONE
 // transaction (ADR-0022 §1 — "written in the same transaction as the change it records").
-internal sealed class OperatorAuditRepository : IOperatorAuditRepository
+public sealed class OperatorAuditRepository : IOperatorAuditRepository
 {
     private readonly PlatformDbContext _db;
 

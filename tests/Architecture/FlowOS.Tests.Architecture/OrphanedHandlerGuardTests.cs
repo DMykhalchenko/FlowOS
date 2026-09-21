@@ -221,6 +221,10 @@ public sealed class OrphanedHandlerGuardTests
         // the outbox-consumer wiring off SubscriptionInvoiceSettlementConfirmed. #5363 tracks wiring both.
         ["StartSigningSessionHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
         ["SubmitSignedArtifactHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
+        // #5971 — ListOperatorAuditEntries is the trail's read side, built with it because the trail is
+        // append-only and unread until this exists; its one caller is the /platform/audit page, which needs its
+        // own canon spec and mockup first (AGENTS.md canon-check gate) and is #5973.
+        ["ListOperatorAuditEntriesHandler"] = "#5973 — the /platform/audit page is its caller",
     };
 
     [Fact]
