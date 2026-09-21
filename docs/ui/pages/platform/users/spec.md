@@ -253,8 +253,9 @@ carrying the operator, time, action, account id and the reason; **no raw phone, 
 Not on this page, but part of the same decision (DEC-141), so it is recorded here:
 
 - **The message on lock and unlock** goes to the account's email or, failing that, Telegram. A `Compromise`
-  lock sends the neutral text and no detail. Which channel wins when both exist, and the support contact it
-  quotes, are **open** (DEC-141 §9).
+  lock sends the neutral text and no detail. The support contact quoted is the email `/contacts` publishes
+  (DEC-141 §9), or, where none is configured, a pointer to `/contacts`. Which channel wins when both email
+  and Telegram exist is **open** (DEC-141 §10).
 - **Sign-in.** The locked message is shown **only after the correct password**; a wrong password gets the
   ordinary invalid-credentials error, so nothing can be learned about an account by typing its identifier.
   Two new authored codes join the existing brute-force `locked` (whose «спробуйте через 15 хвилин» stays true

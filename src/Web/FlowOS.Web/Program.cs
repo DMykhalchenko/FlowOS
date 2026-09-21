@@ -433,6 +433,11 @@ builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Platform.IUsersAdminClient, FlowOS.Web.Platform.UsersAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();
+// #5976 / DEC-141 — the operator account controls. The notifier lives in Web because it owns the channels
+// (SMTP, the platform Telegram bot); the handler that needs it is registered beside it so a host that never
+// wires one cannot resolve the handler at all.
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
 // #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair

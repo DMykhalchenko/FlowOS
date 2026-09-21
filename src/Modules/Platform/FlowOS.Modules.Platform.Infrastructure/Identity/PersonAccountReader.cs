@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -82,6 +83,9 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         PhoneNumber = u.PhoneNumber,
         PhoneConfirmed = u.PhoneNumberConfirmed,
         HasPassword = u.PasswordHash != null,
+        OperatorLockKind = u.OperatorLockKind,
+        OperatorLockReason = u.OperatorLockReason,
+        InternalReason = u.InternalAccountReason,
     });
 
     private static string Canonical(string phone)
@@ -100,7 +104,10 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             string.IsNullOrEmpty(r.Email) ? null : r.Email,
             string.IsNullOrEmpty(r.PhoneNumber) ? null : PhoneMask.Phone(Canonical(r.PhoneNumber)),
             r.PhoneConfirmed,
-            r.HasPassword);
+            r.HasPassword,
+            r.OperatorLockKind,
+            r.OperatorLockReason,
+            r.InternalReason);
     }
 
     private sealed class Row
@@ -113,5 +120,8 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         public string? PhoneNumber { get; init; }
         public bool PhoneConfirmed { get; init; }
         public bool HasPassword { get; init; }
+        public AccountLockKind? OperatorLockKind { get; init; }
+        public string? OperatorLockReason { get; init; }
+        public string? InternalReason { get; init; }
     }
 }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -64,6 +66,24 @@ public interface IUsersAdminClient
     Task<UsersResult<UserLookupView>> FindAsync(string term, string operatorId, CancellationToken cancellationToken);
 
     Task<UsersResult<UserDuplicatesView>> GetDuplicatesAsync(string operatorId, CancellationToken cancellationToken);
+
+    // #5976 / DEC-141 — the account controls. Each answers with the change ALREADY committed plus what became
+    // of the message to the person, or with a typed refusal key (`identity_control.*`, `user.*`) the page
+    // words; nothing here throws for a domain refusal, because a refusal is an answer the sheet shows.
+    Task<UsersResult<AccountControlResult>> LockAsync(
+        OperatorContext @operator, Guid accountId, AccountLockKind? kind, string reason, CancellationToken cancellationToken);
+
+    Task<UsersResult<AccountControlResult>> UnlockAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
+
+    Task<UsersResult<AccountControlResult>> RevokeAllSessionsAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
+
+    Task<UsersResult<AccountControlResult>> MarkInternalAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
+
+    Task<UsersResult<AccountControlResult>> ClearInternalAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
 }
 
 // Every step resolves what it needs from its OWN fresh DI child scope (#2453, ADR-0014): the identity
@@ -73,6 +93,7 @@ public sealed class UsersAdminClient : IUsersAdminClient
 {
     public const string ErrorAuditFailed = "users.audit_failed";
     public const string ErrorLookupFailed = "users.lookup_failed";
+    public const string ErrorControlFailed = "users.control_failed";
 
     // A capped list that reads as complete is a false completeness; the page says «показано N з M».
     internal const int LookupCap = 50;
@@ -155,6 +176,53 @@ public sealed class UsersAdminClient : IUsersAdminClient
 
         return UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(phones, telegram, DateTimeOffset.UtcNow));
     }
+
+    public Task<UsersResult<AccountControlResult>> LockAsync(
+        OperatorContext @operator, Guid accountId, AccountLockKind? kind, string reason, CancellationToken cancellationToken) =>
+        ControlAsync(h => h.LockAsync(new LockAccountCommand(@operator, accountId, kind, reason), cancellationToken), cancellationToken);
+
+    public Task<UsersResult<AccountControlResult>> UnlockAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+        ControlAsync(h => h.UnlockAsync(new UnlockAccountCommand(@operator, accountId, reason), cancellationToken), cancellationToken);
+
+    public Task<UsersResult<AccountControlResult>> RevokeAllSessionsAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+        ControlAsync(h => h.RevokeAllSessionsAsync(new RevokeAllSessionsCommand(@operator, accountId, reason), cancellationToken), cancellationToken);
+
+    public Task<UsersResult<AccountControlResult>> MarkInternalAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+        ControlAsync(h => h.MarkInternalAsync(new MarkAccountInternalCommand(@operator, accountId, reason), cancellationToken), cancellationToken);
+
+    public Task<UsersResult<AccountControlResult>> ClearInternalAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+        ControlAsync(h => h.ClearInternalAsync(new ClearAccountInternalCommand(@operator, accountId, reason), cancellationToken), cancellationToken);
+
+    // The handler, the account store and the audit trail share ONE scope here on purpose — the change and its
+    // audit entry commit in one transaction — so this is the single place an action resolves them.
+    private async Task<UsersResult<AccountControlResult>> ControlAsync(
+        Func<AccountControlHandler, Task<AccountControlResult>> act, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await WithScope(
+                (sp, _) => act(sp.GetRequiredService<AccountControlHandler>()), cancellationToken);
+            return UsersResult<AccountControlResult>.Success(result);
+        }
+        catch (InvalidOperationException ex) when (IsTypedRefusal(ex.Message))
+        {
+            return UsersResult<AccountControlResult>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return UsersResult<AccountControlResult>.Fail(ErrorControlFailed);
+        }
+    }
+
+    // Only the two families a control can be refused with; anything else InvalidOperationException is a bug
+    // and reads as a failure rather than as a message the page would try to word.
+    private static bool IsTypedRefusal(string message) =>
+        message.StartsWith("identity_control.", StringComparison.Ordinal) ||
+        message.StartsWith("user.", StringComparison.Ordinal);
 
     private static UserAccountView ToView(PersonAccount account, IReadOnlyList<ActiveTelegramBindingView> bindings)
     {

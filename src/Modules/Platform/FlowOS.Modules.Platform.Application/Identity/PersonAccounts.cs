@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
 
@@ -21,7 +22,17 @@ public sealed record PersonAccount(
     string? Email,
     string? PhoneMasked,
     bool PhoneConfirmed,
-    bool HasPassword);
+    bool HasPassword,
+    AccountLockKind? OperatorLockKind = null,
+    string? OperatorLockReason = null,
+    string? InternalReason = null)
+{
+    // #5976 — state, not fact: the row shows these as pills (users/spec.md → Account controls), never in the
+    // fact line. The reason is operator-only on this surface, including for a Compromise lock.
+    public bool IsOperatorLocked => OperatorLockKind is not null;
+
+    public bool IsInternal => InternalReason is not null;
+}
 
 public sealed record PersonLookupResult(
     PlatformAdminLookupKind Kind,

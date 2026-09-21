@@ -7063,7 +7063,7 @@ broken one (#4788).
 ## DEC-141
 - Title: Operator account controls — lock is a sign-in denial with a stored reason and kind, sessions end by
   stamp rotation that is actually observed, and a locked person is told once and never leaked to a stranger
-- Status: Decided — items 4, 5, 6 and 8 are the owner's rulings (issue comment on #5976, 2026-09-21, and the
+- Status: Decided — items 4, 5, 6, 8 and 9 are the owner's rulings (issue comment on #5976, 2026-09-21, and the
   answers given in the implementing session the same day); items 1–3, 7 and 9 are *proposals* drafted for review
 - Priority: P2
 - Owner: Danylo (rulings marked [owner]); the rest drafted for review
@@ -7115,10 +7115,12 @@ broken one (#4788).
   8. **[owner] The person-visible reason is free text.** The confirmation sheet shows the operator the exact
      message the person will receive before they confirm. **Unlock notifies** the person, on the same channel,
      with a short «доступ відновлено».
-  9. **Open — not decided here:** the **support contact** value and where it lives (canon names none); which
-     channel wins when an account has **both** email and Telegram (proposal: email, Telegram only as fallback);
-     and whether a compromise lock should also hide the account from public surfaces — that is DEC-139's hiding
-     layer, deliberately not part of this slice.
+  9. **[owner] The support contact** is the email the public `/contacts` page already publishes
+     (`PricingMerchantOptions.Email`) — one source, no address in code. Where none is configured the message
+     names no address and points at `/contacts`, which is anonymous and so reachable by a locked person.
+  10. **Still open — not decided here:** which channel wins when an account has **both** email and Telegram
+     (proposal: email, Telegram only as fallback); and whether a compromise lock should also hide the account
+     from public surfaces — that is DEC-139's hiding layer, deliberately not part of this slice.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` and `mockup.html` (the account controls, row states and
   the lock sheet); `docs/ui/pages/account/sign-in/spec.md` (two new authored error codes; the existing
   `locked` copy stays brute-force only); `docs/domain/decision-log.md`.
