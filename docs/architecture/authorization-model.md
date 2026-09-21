@@ -116,7 +116,8 @@ Examples:
 
 ## Audit for Privileged Actions
 
-Required for:
+Required for (mechanism: ADR-0022 / DEC-135 — one central append-only operator trail, audited reads, a single
+cross-tenant read path):
 - cross-tenant access
 - role/permission changes
 - payment/refund operations
