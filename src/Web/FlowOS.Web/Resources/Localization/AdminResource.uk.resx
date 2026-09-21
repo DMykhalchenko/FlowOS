@@ -4609,6 +4609,72 @@
   <data name="Debt.OutstandingOf" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
+  <data name="PlatformHome.Heading" xml:space="preserve">
+    <value>Платформа</value>
+  </data>
+  <data name="PlatformHome.GroupQueues" xml:space="preserve">
+    <value>Черги</value>
+  </data>
+  <data name="PlatformHome.GroupSections" xml:space="preserve">
+    <value>Розділи</value>
+  </data>
+  <data name="PlatformHome.SubAttention" xml:space="preserve">
+    <value>черг, що потребують уваги: {0}</value>
+  </data>
+  <data name="PlatformHome.SubWork" xml:space="preserve">
+    <value>є що робити</value>
+  </data>
+  <data name="PlatformHome.SubNone" xml:space="preserve">
+    <value>нічого не чекає</value>
+  </data>
+  <data name="PlatformHome.SubUnknown" xml:space="preserve">
+    <value>не пораховано черг: {0}</value>
+  </data>
+  <data name="PlatformHome.CountOpen" xml:space="preserve">
+    <value>відкритих: {0}</value>
+  </data>
+  <data name="PlatformHome.CountUnanswered" xml:space="preserve">
+    <value>неопрацьованих: {0}</value>
+  </data>
+  <data name="PlatformHome.CountOverdue" xml:space="preserve">
+    <value>прострочених: {0}</value>
+  </data>
+  <data name="PlatformHome.NoneOpen" xml:space="preserve">
+    <value>немає відкритих</value>
+  </data>
+  <data name="PlatformHome.NoneUnanswered" xml:space="preserve">
+    <value>немає неопрацьованих</value>
+  </data>
+  <data name="PlatformHome.CountFailed" xml:space="preserve">
+    <value>Не вдалося порахувати</value>
+  </data>
+  <data name="PlatformHome.StatusAttention" xml:space="preserve">
+    <value>Потребує уваги</value>
+  </data>
+  <data name="PlatformHome.StatusWork" xml:space="preserve">
+    <value>Є що робити</value>
+  </data>
+  <data name="PlatformHome.StatusZero" xml:space="preserve">
+    <value>Порожньо</value>
+  </data>
+  <data name="PlatformHome.StatusUnknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="PlatformHome.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="PlatformHome.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PlatformHome.DeniedBody" xml:space="preserve">
+    <value>Цією сторінкою керує платформа, а не студія.</value>
+  </data>
+  <data name="PlatformHome.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PlatformHome.Back" xml:space="preserve">
+    <value>Платформа</value>
+  </data>
   <data name="Users.Heading" xml:space="preserve">
     <value>Користувачі</value>
   </data>

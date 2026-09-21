@@ -1,0 +1,212 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Platform home (spec: docs/ui/pages/platform/home).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Status = coloured dot + text, never colour alone. Washi tokens only.
+   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary. */
+
+.ph {
+    display: block;
+    max-width: 640px;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+.ph-head {
+    padding: 2px 20px 12px;
+}
+
+.ph-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+/* The state line is the state of the queues, not a decorative hint — --sumi-2 (AA). */
+.ph-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+.ph-group {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    margin: 22px 0 2px;
+    padding: 0 20px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.ph-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ph-row-item {
+    margin: 0;
+}
+
+.ph-row {
+    display: block;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ph-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.ph-row-item:last-child .ph-row::after {
+    display: none;
+}
+
+/* component-canon §1a — a :hover rule sits inside @media (hover: hover); on touch it would latch. */
+@media (hover: hover) {
+    a.ph-row:hover {
+        background: var(--paper-2);
+    }
+}
+
+a.ph-row:active {
+    background: var(--paper-2);
+}
+
+a.ph-row:focus-visible {
+    outline: 2px solid var(--take-dark);
+    outline-offset: -2px;
+}
+
+.ph-name {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+}
+
+.ph-fact {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+/* ── status — dot + text (component-canon §Status) ─────────────────────── */
+/* The DOT carries the state's colour and the text is always --sumi-2: a tinted status WORD fails AA
+   (measured at /platform/legal), and "never colour alone" is not satisfied by text nobody can read. */
+.ph-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.ph-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--sumi-3);
+}
+
+.ph-dot.attention {
+    background: var(--rose);
+}
+
+.ph-dot.work {
+    background: var(--take-dark);
+}
+
+.ph-dot.zero {
+    background: var(--sumi-3);
+}
+
+/* «Невідомо» has its own hollow dot so it never reads as any of the other three. */
+.ph-dot.unknown {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--sumi-4);
+}
+
+.ph-retry {
+    display: block;
+    margin-top: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+}
+
+/* ── skeleton — the final row height, so a settling row shifts nothing ─── */
+.ph-sk {
+    min-height: 78px;
+}
+
+.ph-sk i {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--paper-2);
+}
+
+.ph-sk-a {
+    width: 46%;
+    margin-bottom: 9px;
+}
+
+.ph-sk-b {
+    width: 30%;
+}
+
+/* ── states ─────────────────────────────────────────────────────────────── */
+.ph-state {
+    padding: 22px 20px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--sumi-2);
+}
+
+.ph-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.ph-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    margin-top: 10px;
+    font: 600 14px var(--sans);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    text-decoration: none;
+}

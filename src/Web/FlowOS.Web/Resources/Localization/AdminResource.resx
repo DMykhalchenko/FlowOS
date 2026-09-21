@@ -4609,6 +4609,72 @@
   <data name="Debt.OutstandingOf" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
+  <data name="PlatformHome.Heading" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="PlatformHome.GroupQueues" xml:space="preserve">
+    <value>Queues</value>
+  </data>
+  <data name="PlatformHome.GroupSections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="PlatformHome.SubAttention" xml:space="preserve">
+    <value>queues needing attention: {0}</value>
+  </data>
+  <data name="PlatformHome.SubWork" xml:space="preserve">
+    <value>work is waiting</value>
+  </data>
+  <data name="PlatformHome.SubNone" xml:space="preserve">
+    <value>nothing is waiting</value>
+  </data>
+  <data name="PlatformHome.SubUnknown" xml:space="preserve">
+    <value>queues not counted: {0}</value>
+  </data>
+  <data name="PlatformHome.CountOpen" xml:space="preserve">
+    <value>open: {0}</value>
+  </data>
+  <data name="PlatformHome.CountUnanswered" xml:space="preserve">
+    <value>unanswered: {0}</value>
+  </data>
+  <data name="PlatformHome.CountOverdue" xml:space="preserve">
+    <value>overdue: {0}</value>
+  </data>
+  <data name="PlatformHome.NoneOpen" xml:space="preserve">
+    <value>no open requests</value>
+  </data>
+  <data name="PlatformHome.NoneUnanswered" xml:space="preserve">
+    <value>no unanswered leads</value>
+  </data>
+  <data name="PlatformHome.CountFailed" xml:space="preserve">
+    <value>Could not be counted</value>
+  </data>
+  <data name="PlatformHome.StatusAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="PlatformHome.StatusWork" xml:space="preserve">
+    <value>Work to do</value>
+  </data>
+  <data name="PlatformHome.StatusZero" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="PlatformHome.StatusUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PlatformHome.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PlatformHome.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PlatformHome.DeniedBody" xml:space="preserve">
+    <value>The platform, not the studio, runs this page.</value>
+  </data>
+  <data name="PlatformHome.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="PlatformHome.Back" xml:space="preserve">
+    <value>Platform</value>
+  </data>
   <data name="Users.Heading" xml:space="preserve">
     <value>Users</value>
   </data>
