@@ -37,5 +37,20 @@ internal sealed class SubjectHidingStore : ISubjectHidingStore
         return hidden.Select(id => id.Value).ToHashSet();
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        // A lost version race, or a first row another request inserted between this one's read and write. Both
+        // mean «someone else changed this person», which the page can say; any other failure stays itself.
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException || IsUniqueViolation(ex))
+        {
+            throw new InvalidOperationException(HidingErrors.ConcurrentChange, ex);
+        }
+    }
+
+    private static bool IsUniqueViolation(Exception ex) =>
+        ex is DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } };
 }

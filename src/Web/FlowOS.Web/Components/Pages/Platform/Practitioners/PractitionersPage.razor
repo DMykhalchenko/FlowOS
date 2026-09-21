@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.Modules.Platform.Domain.Hiding
 @using FlowOS.Modules.Practitioner.Application.PlatformAdmin
 @using FlowOS.Modules.Practitioner.Domain.Aggregates
 @using FlowOS.Web.Components.Pages.Platform.Home
@@ -108,7 +109,7 @@
 
 @if (_target is { } target)
 {
-    <CatalogueHideSheet Hide="@(!_hidden.Contains(target.ActorId))" Practitioner="target" Busy="_isChanging" Error="@_changeError"
+    <CatalogueHideSheet Hide="_targetHides" Practitioner="target" Busy="_isChanging" Error="@_changeError"
                         OnConfirm="ConfirmChangeAsync" OnCancel="CancelChange" />
 }
 
@@ -128,6 +129,8 @@
     private PractitionerPage? _page;
     private HashSet<Guid> _hidden = [];
     private PractitionerListItem? _target;
+    // Fixed when the sheet opens: a refusal that moves _hidden must not flip an open sheet between hide and restore.
+    private bool _targetHides;
     private bool _isChanging;
     private string? _changeError;
     private string? _done;
@@ -219,6 +222,7 @@
     {
         _changeError = null;
         _done = null;
+        _targetHides = !_hidden.Contains(practitioner.ActorId);
         _target = practitioner;
     }
 
@@ -233,7 +237,7 @@
         if (_target is not { } target)
             return;
 
-        var hide = !_hidden.Contains(target.ActorId);
+        var hide = _targetHides;
         _changeError = null;
         _isChanging = true;
         try
@@ -252,12 +256,23 @@
             }
             else
             {
-                // Someone else acted first: the row on screen is stale, so it is brought in line with what is true.
-                if (result.Error == "hiding.catalogue_already_hidden")
-                    _hidden.Add(target.ActorId);
-                else if (result.Error == "hiding.catalogue_not_hidden")
-                    _hidden.Remove(target.ActorId);
-                _changeError = ChangeFailure(result.Error);
+                // Someone else acted first: the row on screen is stale. It is brought in line with what is true and
+                // the sheet CLOSES with the reason — leaving it open would offer the opposite action under a
+                // reason typed for this one.
+                if (result.Error is HidingErrors.CatalogueAlreadyHidden or HidingErrors.CatalogueNotHidden)
+                {
+                    if (result.Error == HidingErrors.CatalogueAlreadyHidden)
+                        _hidden.Add(target.ActorId);
+                    else
+                        _hidden.Remove(target.ActorId);
+                    _done = ChangeFailure(result.Error);
+                    _target = null;
+                }
+                else
+                {
+                    _changeError = ChangeFailure(result.Error);
+                }
+
                 Logger.LogWarning("A catalogue hide change failed: {Error}", result.Error);
             }
         }
@@ -269,9 +284,10 @@
 
     private string ChangeFailure(string? error) => error switch
     {
-        "hiding.reason_required" => Localizer["PractDir.Hide.ReasonRequired"],
-        "hiding.catalogue_already_hidden" => Localizer["PractDir.Hide.AlreadyHidden"],
-        "hiding.catalogue_not_hidden" => Localizer["PractDir.Hide.NotHidden"],
+        HidingErrors.ReasonRequired => Localizer["PractDir.Hide.ReasonRequired"],
+        HidingErrors.CatalogueAlreadyHidden => Localizer["PractDir.Hide.AlreadyHidden"],
+        HidingErrors.CatalogueNotHidden => Localizer["PractDir.Hide.NotHidden"],
+        HidingErrors.ConcurrentChange => Localizer["PractDir.Hide.Concurrent"],
         _ => Localizer["PractDir.Hide.Failed"],
     };
 

@@ -44,8 +44,8 @@
 </div>
 
 @code {
-    // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces.
-    private static int MinReasonLength => FlowOS.Modules.Platform.Application.Identity.AccountControlRules.MinReasonLength;
+    // Kept in step with HidingRules.MinReasonLength, which is what the server actually enforces.
+    private static int MinReasonLength => FlowOS.Modules.Platform.Domain.Hiding.HidingRules.MinReasonLength;
 
     [Parameter, EditorRequired] public bool Hide { get; set; }
     [Parameter, EditorRequired] public PractitionerListItem Practitioner { get; set; } = default!;

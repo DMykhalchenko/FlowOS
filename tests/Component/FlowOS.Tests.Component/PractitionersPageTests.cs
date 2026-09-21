@@ -136,6 +136,25 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("p.pd-done"));
     }
 
+    // Someone else hid the person first: the row is brought in line and the sheet CLOSES. Leaving it open would
+    // flip it to «restore» under a reason typed for «hide».
+    [Fact]
+    public void AHideRefusedAsAlreadyHidden_ClosesTheSheet_AndShowsTheRowAsHidden()
+    {
+        _client.Page = Page(Item("Ірина", PractitionerStatus.Active));
+        _client.Change = PractitionersResult<bool>.Fail("hiding.catalogue_already_hidden");
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
+        cut.Find("button.pd-act").Click();
+        cut.Find("input.chs-fld-in").Input("wrongly public profile");
+
+        cut.Find("button.chs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("div.chs")));
+        Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
+        Assert.Contains("already hidden", cut.Find("p.pd-done").TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheHideSheet_SaysBeforeConfirming_ThatTheHideIsOnlyRecorded()
     {

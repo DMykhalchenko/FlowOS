@@ -372,7 +372,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
 
         // DEC-139 §1 (#6043): one row per person, keyed by the actor itself — a second row for one person
         // cannot exist. Platform-owned (DEC-011): no tenant column. Version is an ordinary column the aggregate
-        // increments, NOT a concurrency token: SubjectHidingChanged carries it, and it must count changes.
+        // increments AND the concurrency token: SubjectHidingChanged carries it and consumers order by it, so two
+        // writers reading the same version must not both save — the loser's UPDATE matches no row and fails.
         builder.Entity<SubjectHiding>(b =>
         {
             b.ToTable("subject_hidings", "platform");
@@ -388,7 +389,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(h => h.AccountLockedBy)
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
              .HasColumnName("account_locked_by");
-            b.Property(h => h.Version).HasColumnName("version");
+            b.Property(h => h.Version).HasColumnName("version").IsConcurrencyToken();
             b.Ignore(h => h.IsCatalogueHidden);
             b.Ignore(h => h.IsAccountLocked);
             b.Ignore(h => h.EffectiveLevel);

@@ -5668,6 +5668,9 @@
   <data name="PractDir.Hide.NotHidden" xml:space="preserve">
     <value>This practitioner was already restored — the list is refreshed.</value>
   </data>
+  <data name="PractDir.Hide.Concurrent" xml:space="preserve">
+    <value>Someone changed this practitioner at the same moment — nothing was applied. Reload the page and look again.</value>
+  </data>
   <data name="PractDir.Hide.Failed" xml:space="preserve">
     <value>Failed. Nothing was changed.</value>
   </data>

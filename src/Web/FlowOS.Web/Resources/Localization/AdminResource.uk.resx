@@ -5668,6 +5668,9 @@
   <data name="PractDir.Hide.NotHidden" xml:space="preserve">
     <value>Цього практика вже повернули в каталог — список оновлено.</value>
   </data>
+  <data name="PractDir.Hide.Concurrent" xml:space="preserve">
+    <value>Хтось одночасно змінив цього практика — нічого не застосовано. Оновіть сторінку й перевірте ще раз.</value>
+  </data>
   <data name="PractDir.Hide.Failed" xml:space="preserve">
     <value>Не вдалося. Нічого не змінено.</value>
   </data>

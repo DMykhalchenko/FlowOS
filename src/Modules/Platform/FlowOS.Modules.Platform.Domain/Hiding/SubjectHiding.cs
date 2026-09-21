@@ -44,7 +44,7 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
     public void HideFromCatalogue(PlatformActorId by, DateTimeOffset now)
     {
         if (IsCatalogueHidden)
-            throw new InvalidOperationException("hiding.catalogue_already_hidden");
+            throw new InvalidOperationException(HidingErrors.CatalogueAlreadyHidden);
 
         CatalogueHiddenAtUtc = now;
         CatalogueHiddenBy = by;
@@ -54,7 +54,7 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
     public void ClearCatalogueHide(DateTimeOffset now)
     {
         if (!IsCatalogueHidden)
-            throw new InvalidOperationException("hiding.catalogue_not_hidden");
+            throw new InvalidOperationException(HidingErrors.CatalogueNotHidden);
 
         CatalogueHiddenAtUtc = null;
         CatalogueHiddenBy = null;
@@ -64,7 +64,7 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
     public void LockAccount(PlatformActorId by, DateTimeOffset now)
     {
         if (IsAccountLocked)
-            throw new InvalidOperationException("hiding.account_already_locked");
+            throw new InvalidOperationException(HidingErrors.AccountAlreadyLocked);
 
         AccountLockedAtUtc = now;
         AccountLockedBy = by;
@@ -74,7 +74,7 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
     public void ClearAccountLock(DateTimeOffset now)
     {
         if (!IsAccountLocked)
-            throw new InvalidOperationException("hiding.account_not_locked");
+            throw new InvalidOperationException(HidingErrors.AccountNotLocked);
 
         AccountLockedAtUtc = null;
         AccountLockedBy = null;

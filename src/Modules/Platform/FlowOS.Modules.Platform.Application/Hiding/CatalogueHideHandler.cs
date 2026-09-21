@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
-using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Hiding;
 
@@ -45,7 +44,7 @@ public sealed class CatalogueHideHandler
         var reason = RequireReason(command.Reason);
 
         var hiding = await _store.FindAsync(PlatformActorId.From(command.ActorId), cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("hiding.catalogue_not_hidden");
+            ?? throw new InvalidOperationException(HidingErrors.CatalogueNotHidden);
 
         hiding.ClearCatalogueHide(DateTimeOffset.UtcNow);
         _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueClear, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason);
@@ -55,8 +54,8 @@ public sealed class CatalogueHideHandler
     private static string RequireReason(string? reason)
     {
         var trimmed = reason?.Trim();
-        if (trimmed is null || trimmed.Length < AccountControlRules.MinReasonLength)
-            throw new InvalidOperationException("hiding.reason_required");
+        if (trimmed is null || trimmed.Length < HidingRules.MinReasonLength)
+            throw new InvalidOperationException(HidingErrors.ReasonRequired);
         return trimmed;
     }
 }

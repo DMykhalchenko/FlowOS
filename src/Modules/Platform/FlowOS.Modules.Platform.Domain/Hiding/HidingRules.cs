@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Platform.Domain.Hiding;
+
+public static class HidingRules
+{
+    // The reason lands in the audit entry. Ten characters is the floor the spec sets (practitioners/spec.md →
+    // Catalogue hide); it is its own constant so a change to the account-control floor is not a change to this one.
+    public const int MinReasonLength = 10;
+}
