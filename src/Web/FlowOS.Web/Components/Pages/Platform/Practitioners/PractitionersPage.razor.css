@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Practitioners — directory (spec: docs/ui/pages/platform/practitioners). Lines, not boxes (component-canon §1/§3):
+   one §4a line-field, hairline-divided rows, grouped by status. Status = dot + text, never colour alone.
+   Washi tokens only. Sibling: ../Studios/StudiosPage.razor.css. */
+
+.pd { display: block; padding-bottom: 24px; }
+
+.pd-head { padding: 2px 20px 12px; }
+.pd-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.pd-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
+
+.pd-group {
+    font-family: var(--sans); font-weight: 600; font-size: 12px; color: var(--sumi-2);
+    letter-spacing: .02em; margin: 22px 20px 2px;
+}
+
+.pd-fld {
+    display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 8px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+.pd-fld-in {
+    flex: 1; min-width: 0; border: 0; background: transparent; color: var(--sumi);
+    font: 400 16px var(--sans); padding: 6px 0; min-height: 44px;
+    appearance: none; -webkit-appearance: none;
+}
+.pd-fld-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.pd-hint { font-size: 12px; color: var(--sumi-2); margin: 6px 20px 0; }
+.pd-cap { font-size: 12px; color: var(--sumi-2); margin: 14px 20px 0; font-family: var(--num); }
+
+.pd-key {
+    flex: none; display: inline-flex; align-items: center; text-decoration: none;
+    font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
+    border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
+}
+@media (hover: hover) {
+    .pd-key:hover:not(:disabled) { border-color: var(--sumi-3); }
+}
+.pd-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.pd-key:disabled { opacity: .6; cursor: default; }
+.pd-more { margin: 10px 20px 0; }
+
+.pd-rows { list-style: none; margin: 0; padding: 0; }
+.pd-row-item { border-top: 1px solid var(--line); }
+.pd-row-item:first-child { border-top: none; }
+.pd-row { display: block; padding: 14px 20px; min-height: 44px; color: inherit; text-decoration: none; }
+.pd-row:focus-visible { outline: 2px solid var(--take-dark); outline-offset: -2px; }
+.pd-name { display: block; font: 600 14px var(--sans); color: var(--sumi); }
+/* Wraps rather than truncating. */
+.pd-meta { display: block; font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 3px 0 6px; overflow-wrap: anywhere; }
+
+.pd-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sumi-2); }
+.pd-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sumi-3); flex: none; }
+.pd-dot.ok { background: var(--take); }
+.pd-dot.hold { background: var(--rose); }
+.pd-dot.off { background: var(--sumi-4); }
+
+.pd-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
+.pd-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.pd-state p { margin: 0 0 12px; }
+
+.pd-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.pd-sk-a, .pd-sk-b { display: block; height: 12px; border-radius: 4px; background: var(--paper-2); }
+.pd-sk-a { width: 55%; }
+.pd-sk-b { width: 85%; }
+.pd-tag { color: var(--sumi-2); }

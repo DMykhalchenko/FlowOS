@@ -1587,4 +1587,7 @@ Email: {Email}
   <data name="Nav.Platform.Roles" xml:space="preserve">
     <value>Ролі платформи</value>
   </data>
+  <data name="Nav.Platform.Practitioners" xml:space="preserve">
+    <value>Практики</value>
+  </data>
 </root>

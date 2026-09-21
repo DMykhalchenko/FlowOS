@@ -1612,4 +1612,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.Platform.Roles" xml:space="preserve">
     <value>Roles</value>
   </data>
+  <data name="Nav.Platform.Practitioners" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
 </root>

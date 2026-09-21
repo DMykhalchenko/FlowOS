@@ -5422,4 +5422,97 @@
   <data name="Roles.Done.Revoke" xml:space="preserve">
     <value>Role revoked.</value>
   </data>
+  <data name="PractDir.Heading" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="PractDir.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PractDir.DeniedBody" xml:space="preserve">
+    <value>Practitioners are managed by the platform, not by a studio.</value>
+  </data>
+  <data name="PractDir.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="PractDir.SearchLabel" xml:space="preserve">
+    <value>Practitioner name or address</value>
+  </data>
+  <data name="PractDir.SearchPlaceholder" xml:space="preserve">
+    <value>Name or address</value>
+  </data>
+  <data name="PractDir.SearchKey" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="PractDir.SearchHint" xml:space="preserve">
+    <value>Every search with a term is recorded in the audit log.</value>
+  </data>
+  <data name="PractDir.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PractDir.AuditFailed" xml:space="preserve">
+    <value>The search was not run: it could not be recorded in the audit log, so no data is shown.</value>
+  </data>
+  <data name="PractDir.ReadFailed" xml:space="preserve">
+    <value>Could not load practitioners.</value>
+  </data>
+  <data name="PractDir.EmptyHeading" xml:space="preserve">
+    <value>No practitioners yet</value>
+  </data>
+  <data name="PractDir.NoMatchHeading" xml:space="preserve">
+    <value>No practitioners match this search</value>
+  </data>
+  <data name="PractDir.NoMatchBody" xml:space="preserve">
+    <value>Searched by name and by public address.</value>
+  </data>
+  <data name="PractDir.NoPractitionersLine" xml:space="preserve">
+    <value>no practitioners</value>
+  </data>
+  <data name="PractDir.GroupSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="PractDir.GroupActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PractDir.GroupDraft" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="PractDir.GroupDeleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="PractDir.CountSuspended" xml:space="preserve">
+    <value>{0} suspended</value>
+  </data>
+  <data name="PractDir.CountActive" xml:space="preserve">
+    <value>{0} active</value>
+  </data>
+  <data name="PractDir.CountDraft" xml:space="preserve">
+    <value>{0} drafts</value>
+  </data>
+  <data name="PractDir.CountDeleted" xml:space="preserve">
+    <value>{0} deleted</value>
+  </data>
+  <data name="PractDir.StatusSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="PractDir.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PractDir.StatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="PractDir.StatusDeleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="PractDir.Internal" xml:space="preserve">
+    <value>internal account</value>
+  </data>
+  <data name="PractDir.Shown" xml:space="preserve">
+    <value>showing {0} of {1}</value>
+  </data>
+  <data name="PractDir.More" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.search" xml:space="preserve">
+    <value>Searched for a practitioner</value>
+  </data>
 </root>
