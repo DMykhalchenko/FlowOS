@@ -33,10 +33,10 @@
   .fb-sep { color:var(--sumi-4); padding:0 4px; }
   .fb-status-new { font-weight:700; color:var(--sumi); }
   .fb-status-wip { font-weight:500; color:var(--sumi-2); }
+  /* The cut is made on the TEXT by the page (first four lines, at most 240 characters, ending «…»), not by a
+     CSS line clamp — see spec → Row anatomy. */
   .fb-msg { margin:8px 0 0; font-size:14px; line-height:1.5; color:var(--sumi);
-            white-space:pre-wrap; overflow-wrap:anywhere;
-            display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
-  .fb-msg.open { display:block; -webkit-line-clamp:unset; }
+            white-space:pre-wrap; overflow-wrap:anywhere; }
   .fb-more { display:inline-flex; align-items:center; min-height:44px; padding:0 2px; margin-top:2px;
              font:600 13px var(--sans); color:var(--sumi-2); background:none; border:none; cursor:pointer;
              text-decoration:underline; text-underline-offset:3px; }
@@ -60,7 +60,7 @@
 
 <div class="stage">
 
-  <!-- Queue — light, mobile. One New row with a clamped long message, one In progress row. -->
+  <!-- Queue — light, mobile. One New row with a long message shown cut, one In progress row. -->
   <div>
     <p class="frame-note">Черга відгуків · light · 390px</p>
     <div class="frame" data-theme="light">
@@ -75,7 +75,7 @@
         </span></div>
         <p class="fb-msg">Кнопка запису не працює на iPhone: після тапу нічого не відбувається, і сторінка не
 показує помилку. Пробувала у Safari і в Chrome, однаково. Востаннє це було сьогодні зранку, коли я хотіла
-записатися на вечірню групу, а потім ще раз о шостій. Скріншот додати не можу, бо кнопка просто мовчить.</p>
+записатися на вечірню групу, а потім ще раз о шостій. Скріншот додати не можу, бо кнопка просто…</p>
         <button class="fb-more" type="button">Показати повністю</button>
         <div class="fb-acts">
           <button class="act primary">Взяти в роботу</button>

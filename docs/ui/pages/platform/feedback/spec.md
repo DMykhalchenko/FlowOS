@@ -57,9 +57,13 @@ filter pills, no Inspector, no table.
 - **Sender line** — name and email when given, «Анонімно» when neither is. Both are optional on the form,
   so an absent one is omitted, never shown as an empty field. The email is load-bearing (it is who to write
   back to), never truncated, wraps under 640px.
-- **Message** — the reason the row exists, so it is the row's body, not a tooltip. Clamped to four lines with
-  a «Показати повністю» key (≥44px hit area) that expands it in place; a message that cannot reach the clamp
-  (≤180 characters and <4 line breaks — a proxy, since Blazor Server cannot measure rendered lines) shows no key. Line breaks in the message are kept.
+- **Message** — the reason the row exists, so it is the row's body, not a tooltip. A long message is shown
+  **cut** — its first four lines, at most 240 characters, ending «…» — with a «Показати повністю» key
+  (≥44px hit area) that restores the whole text in place («Згорнути» cuts it again). The cut is made on the
+  text by the page, **not by a CSS line clamp**: Blazor Server cannot measure rendered lines, so a
+  clamp-based key would be offered for a message that still fits and would toggle nothing (found on the
+  first live run at 1440px). The key therefore exists exactly when the text differs; a short message shows no
+  key. Line breaks in the message are kept.
 - **Status** — a text label (`Нове` / `В роботі`) beside the age, never colour alone. `New` carries the
   stronger weight, `In progress` the muted one.
 - **Actions act immediately, no confirmation and no note field**, same reasoning as the lead queue — there

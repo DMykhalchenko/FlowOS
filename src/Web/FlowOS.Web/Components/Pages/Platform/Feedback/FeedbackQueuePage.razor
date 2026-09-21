@@ -80,8 +80,8 @@
                                     @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
                                 </span>
                             </div>
-                            <p class="fb-msg@(expanded ? " open" : string.Empty)">@row.Message</p>
-                            @if (IsLong(row.Message))
+                            <p class="fb-msg@(expanded ? " open" : string.Empty)">@(expanded ? row.Message : Collapse(row.Message).Text)</p>
+                            @if (Collapse(row.Message).Cut)
                             {
                                 <button type="button" class="fb-more" aria-expanded="@(expanded ? "true" : "false")"
                                         @onclick="@(() => ToggleExpanded(row.Id))">
@@ -120,11 +120,12 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // Below this a message fits the four-line clamp, so the «show all» key would toggle nothing. Length and
-    // line breaks are a proxy: Blazor Server cannot measure rendered lines, and a message the proxy calls
-    // short is never cut by the clamp.
-    private const int ClampLengthProxy = 180;
-    private const int ClampLineBreaks = 4;
+    // A long message is shown cut, and «show all» restores it. The cut is made here, on the text, not by a CSS
+    // line clamp: Blazor Server cannot measure rendered lines, so a clamp-based key would be offered for a
+    // message that still fits and would toggle nothing (measured on the first verification run at 1440px).
+    // With the cut decided by the text, the key exists exactly when the text differs.
+    private const int CollapsedMaxChars = 240;
+    private const int CollapsedMaxLines = 4;
 
     private readonly List<FeedbackQueueItem> _items = [];
     private readonly HashSet<Guid> _expanded = [];
@@ -229,8 +230,21 @@
         _ => Shared["Common.UnexpectedError"],
     };
 
-    private static bool IsLong(string message) =>
-        message.Length > ClampLengthProxy || message.Count(c => c == '\n') >= ClampLineBreaks;
+    private static (string Text, bool Cut) Collapse(string message)
+    {
+        var lines = message.Split('\n');
+        var text = string.Join('\n', lines.Take(CollapsedMaxLines));
+        var cut = lines.Length > CollapsedMaxLines;
+
+        if (text.Length > CollapsedMaxChars)
+        {
+            var end = text.LastIndexOf(' ', CollapsedMaxChars);
+            text = text[..(end > 0 ? end : CollapsedMaxChars)];
+            cut = true;
+        }
+
+        return cut ? (text.TrimEnd() + "…", true) : (message, false);
+    }
 
     // Name and email when given, «Анонімно» when neither is — both are optional on the form, so an absent one
     // is omitted rather than shown as an empty field.

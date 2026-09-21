@@ -130,31 +130,61 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void LongMessage_GetsAShowAllKey_AndAShortOneDoesNot()
+    public void LongMessage_IsShownCut_WithAShowAllKey_AndAShortOneIsShownWholeWithNoKey()
     {
-        _client.Items.Add(Item(new string('x', 400), FeedbackSubmissionStatus.New));
+        var longMessage = string.Join(' ', Enumerable.Repeat("слово", 120));
+        _client.Items.Add(Item(longMessage, FeedbackSubmissionStatus.New));
         _client.Items.Add(Item("short", FeedbackSubmissionStatus.New));
 
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
         var rows = cut.FindAll(".fb-row-item");
+        var shown = rows[0].QuerySelector(".fb-msg")!.TextContent;
+        Assert.EndsWith("…", shown);
+        Assert.True(shown.Length <= 241, $"cut text is {shown.Length} characters");
         Assert.Single(rows[0].QuerySelectorAll(".fb-more"));
+        Assert.Equal("short", rows[1].QuerySelector(".fb-msg")!.TextContent);
+        Assert.Empty(rows[1].QuerySelectorAll(".fb-more"));
+    }
+
+    /// <summary>
+    /// The key exists exactly when the text differs. A message of five short lines is cut by line count even
+    /// though it is short in characters — and a message that fits in four lines is shown whole.
+    /// </summary>
+    [Fact]
+    public void Cut_IsDecidedByTheText_NotByTheRenderedWidth()
+    {
+        _client.Items.Add(Item("a\nb\nc\nd\ne", FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("a\nb\nc\nd", FeedbackSubmissionStatus.New));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        var rows = cut.FindAll(".fb-row-item");
+        Assert.Single(rows[0].QuerySelectorAll(".fb-more"));
+        Assert.Equal("a\nb\nc\nd…", rows[0].QuerySelector(".fb-msg")!.TextContent);
         Assert.Empty(rows[1].QuerySelectorAll(".fb-more"));
     }
 
     [Fact]
-    public void ShowAll_ExpandsTheMessageInPlace()
+    public void ShowAll_RestoresTheWholeMessageInPlace_AndCollapseCutsItAgain()
     {
-        _client.Items.Add(Item(new string('x', 400), FeedbackSubmissionStatus.New));
+        var longMessage = string.Join(' ', Enumerable.Repeat("слово", 120));
+        _client.Items.Add(Item(longMessage, FeedbackSubmissionStatus.New));
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-more")));
-        Assert.DoesNotContain("open", cut.Find(".fb-msg").ClassName.Split(' '));
+        Assert.NotEqual(longMessage, cut.Find(".fb-msg").TextContent);
 
         cut.Find(".fb-more").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("open", cut.Find(".fb-msg").ClassName.Split(' ')));
+        cut.WaitForAssertion(() => Assert.Equal(longMessage, cut.Find(".fb-msg").TextContent));
         Assert.Equal("true", cut.Find(".fb-more").GetAttribute("aria-expanded"));
+
+        cut.Find(".fb-more").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEqual(longMessage, cut.Find(".fb-msg").TextContent));
+        Assert.Equal("false", cut.Find(".fb-more").GetAttribute("aria-expanded"));
     }
 
     private static FeedbackQueueItem Item(
