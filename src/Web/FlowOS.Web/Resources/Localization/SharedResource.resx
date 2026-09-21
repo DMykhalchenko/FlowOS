@@ -1609,4 +1609,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.Platform.Audit" xml:space="preserve">
     <value>Audit log</value>
   </data>
+  <data name="Nav.Platform.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
 </root>
