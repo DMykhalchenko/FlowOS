@@ -4736,6 +4736,9 @@
     <value>Невідомо</value>
   </data>
   <data name="Users.BoundAt" xml:space="preserve">
-    <value>привʼязано {0}</value>
+    <value>Telegram з {0}</value>
+  </data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve">
+    <value>Телефон, email або ключ</value>
   </data>
 </root>

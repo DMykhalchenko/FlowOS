@@ -79,7 +79,7 @@ card-fills, no filter pills, no Inspector, no table, no action dock (there is no
   date**: `FlowOSUser` has none (`IdentityUser` stores no such column, and none of the identity tables
   do), so showing one would mean a migration with an invented backfill for existing accounts. An earlier
   draft of this spec promised «створено …»; it was dropped when implementation found the data absent
-  (#5879). A Telegram binding row still shows its activation date — that one is stored.
+  (#5879). A row with an active Telegram binding shows its activation date, labelled «Telegram з …» so it cannot read as the account's own age — that one is stored.
 - **Facts, not flags**: password yes/no, email yes/no, number confirmed/unconfirmed, count of ACTIVE
   Telegram bindings. Words, never colour alone.
 - **A phone and a Telegram id are masked** to the last four digits. The operator typed the number in the

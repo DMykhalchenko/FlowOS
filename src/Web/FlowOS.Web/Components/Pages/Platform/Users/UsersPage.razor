@@ -54,7 +54,7 @@
         <form class="us-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
             <input class="us-fld-in" type="search" @bind="_term" @bind:event="oninput"
                    maxlength="256" autocomplete="off" disabled="@_isBusy"
-                   aria-label="@Localizer["Users.SearchLabel"]" placeholder="@Localizer["Users.SearchLabel"]" />
+                   aria-label="@Localizer["Users.SearchLabel"]" placeholder="@Localizer["Users.SearchPlaceholder"]" />
             <button type="submit" class="us-key" disabled="@_isBusy">@Localizer["Users.SearchKey"]</button>
         </form>
         <p class="us-hint">@Localizer["Users.SearchHint"]</p>
@@ -140,13 +140,26 @@
         }
 
         _operator = await ResolveOperatorAsync();
+    }
+
+    // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice
+    // (server prerender, then the interactive circuit) and every read is AUDITED — measured live on #5879,
+    // two DuplicatesReport rows per page load where the spec says one. OnAfterRenderAsync does not run
+    // during prerender, so a load is audited once, and a ?q= lookup is too.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
         await LoadDuplicatesAsync();
         _state = PageState.Ready;
+        StateHasChanged();
 
         if (!string.IsNullOrWhiteSpace(Query))
         {
             _term = Query;
             await SearchAsync();
+            StateHasChanged();
         }
     }
 

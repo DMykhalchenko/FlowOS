@@ -4736,6 +4736,9 @@
     <value>Unknown</value>
   </data>
   <data name="Users.BoundAt" xml:space="preserve">
-    <value>bound {0}</value>
+    <value>Telegram since {0}</value>
+  </data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve">
+    <value>Phone, email or key</value>
   </data>
 </root>
