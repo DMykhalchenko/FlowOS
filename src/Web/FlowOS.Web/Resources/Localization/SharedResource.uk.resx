@@ -1578,4 +1578,7 @@ Email: {Email}
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>
   </data>
+  <data name="Nav.Platform.Studios" xml:space="preserve">
+    <value>Студії</value>
+  </data>
 </root>
