@@ -13,7 +13,7 @@
 @using FlowOS.Web.Components.Shared.Nebula
 @inject FlowAvatarNebulaCache NebulaCache
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
-     width="@_svgDim" height="@_svgDim" preserveAspectRatio="@(Ambient ? "xMidYMid slice" : "xMidYMid meet")"
+     width="@_svgDim" height="@_svgDim" preserveAspectRatio="@(Ambient ? (AmbientStretch ? "none" : "xMidYMid slice") : "xMidYMid meet")"
      class="@(Ambient ? "fa-ambient" : null)"
      role="@(Ambient ? "presentation" : "img")" aria-label="@(Ambient ? null : FirstLetter)" pointer-events="none">
     <defs>
@@ -101,6 +101,10 @@
     /// container. The disciplines give a base colour from selection alone — so the cloud shows even at
     /// zero practice (novice faint → master strong, canon §132), not gated on Practice like the avatar core.
     [Parameter] public bool Ambient { get; set; }
+    /// Ambient only (#5939): stretch the cloud to the container's own aspect instead of cropping a square
+    /// to it (`slice`). The profile hero is near-square so `slice` fits; a feed row is ~5:1, where `slice`
+    /// leaves a small patch near the middle instead of a field along the row.
+    [Parameter] public bool AmbientStretch { get; set; }
     /// Довіра (0..1) → nebula saturation/brightness. Never rendered as a number.
     [Parameter] public double Trust { get; set; } = 0.75;
     /// #5481 — core (photo/initial) size as a fraction of the avatar radius. `null` (the ordinary case)

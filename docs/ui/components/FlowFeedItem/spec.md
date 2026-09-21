@@ -81,6 +81,28 @@ Perspective applies to **every object in the row together** — line, text, avat
 
 `AccentElement` on the item picks the variant; absent → `fc-card--default`. The element itself is **never labelled** — colour (aura) is the only signal (canon §2 disciplines rule).
 
+### The row's ambient field (#5939, TRC-FEED-VOCAB-001)
+
+**Supersedes** the per-element «gradient −20%, 0→56%» accent this section used to imply: `fc-card--<element>` is
+emitted on every row but has never carried a paint rule (measured 6/6 rows carrying the class, 0/6 painted), so
+nothing was lost by retiring the recipe. **No left colour bar** (§0.2) still holds — the field is not a stroke.
+
+- **What it is.** The row's element cloud — the same `FlowAvatar Ambient` source as the profile's `.pf-nebula`
+  (canon §7: hue ← discipline, richness ← events) — lying along the row's horizontal midline. **Origin at the avatar**
+  (~11% of the row), spent by the right edge. Nothing is authored here: no gradient, no new token.
+- **Shape law (`.pf-nebula`'s).** Two INTERSECTED falloffs — vertical away from the midline, horizontal from the avatar
+  outwards. Never a border, a bar, a clip or a straight edge. Rejected on sight: a left-anchored patch with
+  `overflow:hidden`; a blob centred on the avatar; a tapered vertical left edge; a static left border.
+- **Aspect.** `FlowAvatar` gets `AmbientStretch` (`preserveAspectRatio="none"`): the default `slice` was authored for
+  the near-square hero and at a ~5:1 row leaves a small patch instead of a field.
+- **The avatar's own aura is not clipped.** `.fc-avatar svg { overflow: visible }` — the svg's own viewport clip read
+  as a square patch behind the person.
+- **Themes.** Not theme-aware, by decision: on paper (light) the cloud reads as a soft coloured shadow, on dark ground as
+  a glow — the same sign the profile hero already has. Measured with field-on/field-off captures of one session:
+  light −2…−8, dark +2…+11 (mean channel delta, per column), decaying to ≈0 at the right edge.
+- **One element per row.** The item carries a single `AccentElement`, so the blend is one discipline per row; a
+  multi-discipline blend needs the projection to carry the person's disciplines (open question, not done here).
+
 ## Capacity
 
 The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
