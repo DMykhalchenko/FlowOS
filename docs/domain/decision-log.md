@@ -6770,7 +6770,9 @@ broken one (#4788).
 - Impacted Docs: `docs/adr/0022-...md`, `docs/adr/README.md`, `docs/architecture/authorization-model.md`,
   `docs/architecture/data-retention.md`, `docs/architecture/data-access.md`; `tenant-context.md`,
   `tenant-strategy.md` and `saas-readiness.md` are the requirements this satisfies.
-- Next Action: implement under #5971.
+- Next Action: implemented in #5971 (2026-09-21). Where the implementation could not follow the text to the letter
+  — the legacy actor is a sentinel rather than a null; cross-module changes reach the trail through the outbox;
+  `SourceEventId`; the guard's marker and folder — see ADR-0022 → *Implementation notes*.
 
 ## DEC-136
 - Title: Repairing an identity split — the phone-keyed account survives, and the operator sees both
