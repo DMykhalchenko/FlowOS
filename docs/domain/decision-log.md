@@ -7125,5 +7125,6 @@ broken one (#4788).
   the lock sheet); `docs/ui/pages/account/sign-in/spec.md` (two new authored error codes; the existing
   `locked` copy stays brute-force only); `docs/domain/decision-log.md`.
 - Next Action: #5976 — canon first (spec + mockup), then the domain verbs and tests, the commands, the sign-in
-  path, the notification, and the session-invalidation mechanism. File a follow-up for DEC-139's `AccountLock`
-  aggregate and its three consumers, referencing this entry.
+  path, the notification, and the session-invalidation mechanism. DEC-139's `AccountLock` source is NOT built
+  here: the aggregate and `SubjectHidingChanged` belong to #6043, whose body already asks who creates it, and
+  the wiring of this lock onto that source lands with it (or in a task blocked by it).
