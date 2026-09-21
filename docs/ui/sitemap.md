@@ -236,6 +236,7 @@ visibility section, still not written for the general case).
 | `/platform/privacy-requests` | `Platform/Privacy/PrivacyRequestsPage.razor` | `admin-op` | as above — the operator queue for GDPR export/deletion requests (#3860). A request concerns a whole account, which spans studios, so a studio `Host` must never see it |
 | `/platform/subscriptions` | `Platform/Billing/SubscriptionsPage.razor` | `admin-op` | as above — the subscription ledger and the only caller of `GrantSubscriptionDiscountHandler` (#4571). A `Host` who could comp their own studio's subscription is the authorization twin of a missing `TenantId` |
 | `/platform/conversion-leads` | `Platform/Conversion/ConversionLeadsPage.razor` | `admin-op` | as above — the operator queue for public-visitor conversion leads (`pages/platform/conversion-leads/spec.md`); missing from this table until #5612 |
+| `/platform/users` | `Platform/Users/UsersPage.razor` | `admin-op` | as above — read-only person lookup and duplicate-identity report (`pages/platform/users/spec.md`, #5879). No repair action: merge vs retire awaits a DEC (#5878). A lookup spans studios, so a studio `Host` must never reach it |
 
 **Why the gate is in-page here.** A route-level `[Authorize(Policy = …)]` falls through
 `Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which sends an authenticated-but-unauthorized
