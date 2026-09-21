@@ -98,7 +98,8 @@ and the queue cannot mean different things by «прострочений».
 
 ## Navigation
 
-- **«Розділи»**: «Користувачі» → `/platform/users`, «Юридичні документи» → `/platform/legal`, «Підписки» →
+- **«Розділи»**: «Користувачі» → `/platform/users`, «Студії» → `/platform/studios` (added with #5978's
+  implementation, not before), «Юридичні документи» → `/platform/legal`, «Підписки» →
   `/platform/subscriptions`. They have no count, and a count that is not a queue would only be decoration.
   «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
   that is when it becomes a row under «Черги».
