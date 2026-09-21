@@ -6772,6 +6772,108 @@ broken one (#4788).
   `tenant-strategy.md` and `saas-readiness.md` are the requirements this satisfies.
 - Next Action: implement under #5971.
 
+## DEC-136
+- Title: Repairing an identity split — the phone-keyed account survives, and the operator sees both
+  accounts' emptiness before acting
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, recorded on #5974: «Record this as the DEC»)
+- Supersedes: nothing. Closes the gate DEC-135 and `docs/ui/pages/platform/users/spec.md` left open
+  («merge vs retire is a product decision that needs a DEC first»).
+- Related: #5974 (this decision), #5964 (parent Feature), #5878 (the epic), #5879 (the duplicate report and
+  the emptiness indicator this decision relies on), #5975 (the repair actions this decision gates), #5991
+  (the unique indexes), flowos-ops#1984 (the prod incident, two hand-written SQL repairs), DEC-116/DEC-117/
+  DEC-122 (the phone is the account key; SMS and Telegram are the proof channels of the phone door),
+  DEC-132 (a Telegram account already active for one actor refuses activation for another), DEC-137 (what a
+  repair moves — a merge)
+- Context: one person held an email-keyed and a phone-keyed account, and on one `telegram_user_id` two active
+  platform bindings. Sign-in by phone resolved to the empty account. Both splits were repaired by hand-written
+  prod SQL. #5879 makes such splits visible; nothing said what a repair means.
+- Decision:
+  1. **The phone-keyed account survives** (DEC-116: the phone is the account key). The other account is the
+     one that is repaired away.
+  2. **What a repair moves, and whether an account that holds data may be repaired, is decided in DEC-137**
+     — the owner ruled the same day that a repair is a merge. This entry first proposed retire-only; that was
+     withdrawn before it landed and is not part of the log.
+  3. *(withdrawn — see 2; the number is kept so DEC-137's references to §4, §6 and §7 stay valid)*
+  4. **What an operator sees before acting:** the emptiness indicator of both accounts of the pair, including
+     its «Невідомо» state, which blocks the action and says why. The action is never offered on a guess.
+  5. **DEC-116/117/122 (sign-in doors).** Moving the email and external logins onto the phone-keyed account
+     changes which account the reserve doors reach; it does not change the phone key, and a reserve login
+     still cannot change the number (DEC-116). The phone door's SMS and Telegram proof (DEC-117/122) keeps
+     resolving to the survivor.
+  6. **DEC-132 (Telegram refusal).** The refusal stays: activation of a Telegram account already active for
+     another actor is still refused. The repair is the human decision DEC-132 named — it revokes the retired
+     account's binding first, then the survivor takes it, so the guard is satisfied rather than bypassed.
+  7. **Unique indexes** on a confirmed phone and on an active platform Telegram binding land **after**
+     production is cleaned up, in this order: the duplicate report (#5879) lists every pair; each pair is
+     repaired through #5975; a migration adds the indexes. The migration first checks that no duplicates are
+     left and fails with a clear error if any are. Tracked as its own task under #5964 (#5991), not as part of
+     the repair action.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Still open* now points here);
+  `docs/domain/decision-log.md` (this entry).
+- Next Action: #5975 — repair actions on `/platform/users` per this entry and DEC-137, canon spec first.
+
+## DEC-137
+- Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
+  operator choice, moves the person's records, and cannot be undone
+- Status: Decided — the three rulings marked **[owner]** were given on #6005 (2026-09-21); items 4–7
+  (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
+- Priority: P2
+- Owner: Danylo (rulings marked [owner]); the rest drafted for review
+- Supersedes: nothing that landed. DEC-136 first proposed retire-only (§2–§3); the owner ruled a merge the
+  same day and §2–§3 were withdrawn from DEC-136 before it merged, so this entry is where the has-data rule
+  lives. DEC-136 §1 (phone-keyed survives), §4 (the operator sees both emptiness indicators), §6 (DEC-132
+  guard) and §7 (unique indexes) stand and are completed here. DEC-136 merges first.
+- Related: #6005 (this decision), #5964 (parent Feature, slice C), #5975 (the repair actions this unblocks),
+  #5974 / DEC-136, #5879 (duplicate report, emptiness indicator), #5971 (operator audit trail),
+  DEC-116/117/122 (phone is the account key), DEC-132 (one phone key, one active Telegram binding per
+  Telegram user), flowos-ops#1984 (the incident: the phone-keyed account was the EMPTY one, so DEC-136 could
+  retire nothing)
+- Context: DEC-136 ratified retire-only and deferred the has-data case to "a separate DEC if a real case
+  turns up". It turned up: flowos-ops#1984 is exactly that shape (email-keyed account holds the data,
+  phone-keyed account is empty). The owner ruled on 2026-09-21 that a repair is a merge.
+- Decision:
+  1. **[owner] The phone-keyed account survives; the operator does not choose.** DEC-116 makes the phone
+     the account key, so a merge whose survivor was email-keyed would break the very invariant it exists to
+     restore. If neither account is phone-keyed there is nothing to merge into and the action is refused.
+  2. **[owner] A merge cannot be undone.** No merge journal and no reverse path. The audit entry records the
+     ids of every moved row so a human can repair by hand; a `pg_dump` taken first is mandatory on
+     production (AGENTS.md → *Production*). The action's confirmation states this in words.
+  3. **[owner] Retire-only (the withdrawn DEC-136 §2–§3) is not the rule.** An empty account is the simple
+     case of a merge (there is nothing to move), still asserted only when «Порожній»; emptiness «Невідомо»
+     refuses the action.
+  4. **Scope table** *(proposal)* — per record type, in the retired account's tenant-neutral platform scope:
+
+     | Record | Rule |
+     |---|---|
+     | external logins, email, platform Telegram binding | **move** (DEC-136 §3, unchanged; Telegram: revoke the retired binding first, then the survivor takes it — DEC-132 satisfied, not bypassed) |
+     | practitioner profile | **move** if the survivor has none; **conflict** if both have one |
+     | client links (`crm.clients.linked_actor_id`), bookings, attendance, memberships, payments, gamification, learning paths, shop | **move** by re-pointing the person reference; never copy |
+     | consents and accepted legal documents | **move**, keeping each record's original timestamp and version; a duplicate of the same document+version keeps the earlier acceptance |
+     | notification preferences | survivor's win; the retired account's are **dropped** |
+     | roles and tenant-owner membership | **conflict** — never moved automatically |
+     | password / security stamp / recovery codes of the retired account | **dropped** |
+     | the retired account row itself | **kept, disabled**, keys freed, so audit ids keep resolving |
+  5. **Conflicts refuse, they are not auto-resolved** *(proposal)*: both accounts holding a practitioner
+     profile, a tenant-owner membership, or any role conflict → the merge is refused with a typed reason and
+     the operator resolves it out of band. A silent winner would decide someone's rights for them.
+  6. **One transaction per module boundary is impossible, so the merge is orchestrated, idempotent and
+     re-runnable** *(proposal)*: each module's re-pointing is its own step behind the outbox; a merge that
+     stops half-way is marked in-progress and can only be completed, never abandoned, since (2) forbids undo.
+     The retired account stays disabled from the first step.
+  7. **Audit and events** *(proposal)*: one operator audit entry per merge (operator, time, reason, both
+     account ids, per-module moved-row counts and ids; no raw phone, email or Telegram id). Domain events:
+     `PlatformAccountsMerged` (survivor id, retired id) and `PlatformTelegramBindingRevoked` (already an
+     existing concept; raised by the operator path with reason). Consumers register as `IOutboxEventHandler`.
+  8. **The DEC-132 invariant is unchanged and now enforced at the end**: after a merge, no phone key has two
+     accounts and no Telegram user has two active platform bindings; #5991's unique indexes are the
+     backstop.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
+  states irreversibility; #6011 is the current spec PR); `docs/domain/decision-log.md`.
+- Next Action: #5975 is re-specced from «retire» to «merge» and the
+  per-module re-pointing steps are decomposed as tasks under #5964.
+
 ## DEC-138
 - Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
 - Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
