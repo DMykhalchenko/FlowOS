@@ -6694,7 +6694,7 @@ broken one (#4788).
 
 ## DEC-134
 - Title: The platform operator role model — two roles, permissions underneath, Owner-only grant and revoke
-- Status: Decided
+- Status: Decided — §1–§3 superseded by DEC-138 (2026-09-21); §4 and §5 stand, refined by DEC-138 item 4
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, recorded on #5962: «Record this as the DEC; do not reopen it»)
 - Supersedes: the four-role table in `docs/architecture/authorization-model.md` → *Dimension 2*
@@ -6775,7 +6775,7 @@ broken one (#4788).
 ## DEC-138
 - Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
 - Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
-  items marked *proposal* are drafted for confirmation
+  items 4 and 6 were drafted for review and confirmed by the owner in the same session
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, on #6009: «to be written up as the DEC»)
 - Supersedes: **DEC-134 §1–§3** (two roles; the permission-name scheme; removal of `SupportAdmin`). DEC-134 §4
@@ -6801,12 +6801,12 @@ broken one (#4788).
      | **Admin** | merge (DEC-137) and Telegram-binding revoke; role grant / revoke; payment data (card, invoices); outbox requeue; payment funnel and metrics; legal-document editing |
      | **Owner** | everything above, plus granting or revoking **Admin** and **Owner** |
 
-  4. **Granting** *(proposal, refining DEC-134 §4)*: Admin and Owner may grant and revoke Support and Operator
+  4. **Granting** *(refining DEC-134 §4)*: Admin and Owner may grant and revoke Support and Operator
      (role management is an Admin action above); only Owner grants or revokes Admin or Owner. Reason required,
      audited; the last Owner cannot be revoked.
   5. **Migration.** Existing `PlatformAdmin` holders are Admin as they are; no data change. The seeder keeps
      granting Admin from config. Phone-keyed accounts get roles through #5977, not the email seeder.
-  6. **The five existing `/platform` pages** *(proposal — the ruling asked for this to be confirmed)*:
+  6. **The five existing `/platform` pages**:
 
      | Page | Read | Change |
      |---|---|---|
@@ -6824,5 +6824,6 @@ broken one (#4788).
   personal-data read and every cross-tenant action stays audited.
 - Impacted Docs: `docs/architecture/authorization-model.md` (Dimension 2, policy example — the DEC-134 rewrite
   is superseded in the same edit); `docs/ui/pages/platform/*/spec.md` (Auth line per page); `docs/domain/decision-log.md`.
-- Next Action: implement under #5961/#5977 — `PlatformOperator` role, level policies, seeder unchanged; confirm
-  items 4 and 6.
+- Next Action: implement under #5961/#5977 — `PlatformOperator` role, level policies, seeder unchanged. **The
+  Support role is granted to no one until the operator audit trail (#5971) is live**, because Support reads
+  personal data and every such read must be audited (#5963).
