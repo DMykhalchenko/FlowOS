@@ -32,7 +32,9 @@ public sealed class OperatorAuditAdminClientTests
             _audit.Entries.Add(Entry(at: DateTimeOffset.UtcNow.AddMinutes(-i)));
 
         var first = await Client().ListAsync(Operator, new OperatorAuditFilter(), skip: 0, null, CancellationToken.None);
+        await Task.Delay(TimeSpan.FromMilliseconds(5)); // a page turn is a person clicking, not back-to-back calls
         var second = await Client().ListAsync(Operator, new OperatorAuditFilter(), skip: OperatorAuditAdminClient.PageSize, asOfUtc: first.Value!.AsOfUtc, CancellationToken.None);
+        await Task.Delay(TimeSpan.FromMilliseconds(5));
         var last = await Client().ListAsync(Operator, new OperatorAuditFilter(), skip: 2 * OperatorAuditAdminClient.PageSize, asOfUtc: first.Value!.AsOfUtc, CancellationToken.None);
 
         var page1 = first.Value!;

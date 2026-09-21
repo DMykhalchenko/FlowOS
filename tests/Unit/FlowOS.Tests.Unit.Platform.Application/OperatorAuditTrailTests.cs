@@ -112,6 +112,7 @@ public sealed class OperatorAuditTrailTests
 
         var first = await handler.HandleAsync(
             new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 0, Take: 50), CancellationToken.None);
+        await Task.Delay(Interaction);
 
         // CONTROL: read the next page WITHOUT the snapshot. Loading it wrote a new view entry at the top of the
         // newest-first log, so the first page's last row is pushed onto the second page — the defect. If this
@@ -119,9 +120,11 @@ public sealed class OperatorAuditTrailTests
         var unanchored = await handler.HandleAsync(
             new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 50, Take: 50), CancellationToken.None);
         Assert.Equal(first.Items[^1].Id, unanchored.Items[0].Id);
+        await Task.Delay(Interaction);
 
         var second = await handler.HandleAsync(
             new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 50, Take: 50, AsOfUtc: first.AsOfUtc), CancellationToken.None);
+        await Task.Delay(Interaction);
         var third = await handler.HandleAsync(
             new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 100, Take: 50, AsOfUtc: first.AsOfUtc), CancellationToken.None);
 
@@ -174,6 +177,9 @@ public sealed class OperatorAuditTrailTests
 
         Assert.Empty(repository.Entries);
     }
+
+    // A page turn is a person clicking: loads are milliseconds apart at the very least, never back to back.
+    private static readonly TimeSpan Interaction = TimeSpan.FromMilliseconds(5);
 
     private static OperatorAuditEntry Seed() => OperatorAuditEntry.RecordChange(
         Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio,

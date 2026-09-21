@@ -44,9 +44,12 @@ public sealed class ListOperatorAuditEntriesHandler
 {
     public const string ViewNotRecorded = "platform.audit.view_not_recorded";
 
-    // The repository's upper bound is exclusive (`<`) and the store keeps microseconds, so the snapshot's own row
-    // needs a margin to stay inside it; a later load is a human interaction away, far beyond a millisecond.
-    private static readonly TimeSpan SnapshotMargin = TimeSpan.FromMilliseconds(1);
+    // The repository's upper bound is exclusive (`<`) and the store keeps MICROseconds while the entry's own instant
+    // has 100 ns ticks, so the snapshot's own row needs a microsecond of room to stay inside it. It must stay that
+    // small: any wider and a load that follows within the margin has its own view entry counted into the previous
+    // snapshot, which is the very shift the snapshot exists to prevent (measured: a 1 ms margin let two in-memory
+    // loads collide on CI, one duplicated row). Real loads are a human interaction apart.
+    private static readonly TimeSpan SnapshotMargin = TimeSpan.FromTicks(10);
 
     private readonly IOperatorAuditRepository _repository;
 
