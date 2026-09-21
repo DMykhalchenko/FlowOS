@@ -24,8 +24,8 @@ public sealed class PlatformAdminLookupAuditTests
 
         await new PurgeExpiredPlatformAdminLookupsHandler(repository).HandleAsync(now, CancellationToken.None);
 
-        Assert.Equal(now.AddDays(-365), repository.Cutoff);
-        Assert.Equal(TimeSpan.FromDays(365), PlatformAdminLookupRetention.Period);
+        Assert.Equal(now.AddDays(-730), repository.Cutoff);
+        Assert.Equal(TimeSpan.FromDays(730), PlatformAdminLookupRetention.Period);
     }
 
     [Theory]

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Audit;
 
-// #5879 — the 12-month retention (PlatformAdminLookupRetention) is enforced by this sweep, not remembered.
-// A record of who looked at whom is itself personal data; without a sweep "12 months" would be a sentence.
+// #5879 — the 24-month retention (PlatformAdminLookupRetention) is enforced by this sweep, not remembered.
+// A record of who looked at whom is itself personal data; without a sweep "24 months" would be a sentence.
 // Daily is finer than a one-year window needs. The delete is idempotent, so a failed tick is simply retried.
 internal sealed class PlatformAdminLookupRetentionWorker : PeriodicWorker
 {

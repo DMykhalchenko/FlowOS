@@ -194,17 +194,17 @@ What is recorded, and what deliberately is not:
   writing it into an administrative log duplicates it into a place with no retention rule. (The privacy
   domain already holds this line: the subject is deliberately kept out of administrative records.)
 - The duplicates report is audited as **one event per load**, not per row.
-- **Retention: 12 months, rolling** (owner ruling, 2026-09-21), then the row is deleted by a sweep worker of the existing kind; the period is one constant, not a migration. A row whose matched account was later deleted keeps the id — the operator and the fact of access survive, and the id no longer resolves to a person. 12 months is a default the owner chose, not a legal norm; a different requirement changes the constant.
+- **Retention: 24 months, rolling** (owner ruling, 2026-09-21), then the row is deleted by a sweep worker of the existing kind; the period is one constant, not a migration. A row whose matched account was later deleted keeps the id — the operator and the fact of access survive, and the id no longer resolves to a person. 12 months is a default the owner chose, not a legal norm; a different requirement changes the constant.
 - The audit write happens **with the read, in the same request**, and a lookup whose audit write failed
   returns no result: an unaudited read of a person is exactly what this record exists to prevent.
 
 ## Decisions and open items
 
 **Decided (owner, 2026-09-21):** masking floor is the last four digits; the audit record is its own
-platform-scoped table; retention is 12 months rolling.
+platform-scoped table; retention is 24 months rolling.
 
 **Recorded as DEC-134** (`docs/domain/decision-log.md`): the audit table, its `IPlatformGlobal` scope, what
-it holds and does not, and the 12-month retention.
+it holds and does not, and the 24-month retention.
 
 **Slicing (#5879).** The page ships in two slices, and the first is correct rather than partial: lookup,
 duplicates, audit, retention and the PlatformAdmin gate land first, with **every** account showing

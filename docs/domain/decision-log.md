@@ -6694,10 +6694,10 @@ broken one (#4788).
 
 ## DEC-134
 - Title: Platform-operator lookups of a person are audited in their own platform-scoped table,
-  `platform.platform_admin_lookup_audits`, kept 12 months
+  `platform.platform_admin_lookup_audits`, kept 24 months
 - Status: Decided
 - Priority: P2
-- Owner: Danylo (owner rulings, 2026-09-21, in session on #5879: separate table, 12 months, masking to the
+- Owner: Danylo (owner rulings, 2026-09-21, in session on #5879: separate table, 12 months (raised to 24 by the #5963 ruling), masking to the
   last four digits)
 - Supersedes: nothing.
 - Related: #5879 (the Users page), #5878 (the epic), DEC-075 (Host is not a platform role), DEC-109
@@ -6722,10 +6722,9 @@ broken one (#4788).
     A phone or an email typed into a lookup is personal data in its own right, and copying it into an
     administrative log gives it a home with no reason to keep it.
   - **The audit is written before the result is returned, and a failed write fails the lookup.**
-  - **Retention: 12 months, rolling**, enforced by `PlatformAdminLookupRetentionWorker` (daily sweep),
-    not remembered. One constant, `PlatformAdminLookupRetention.Period`. 12 months is an owner default,
-    not a legal norm. A row whose matched account was later deleted keeps the id: the operator and the
+  - **Retention: 24 months, rolling**, enforced by `PlatformAdminLookupRetentionWorker` (daily sweep),
+    not remembered. One constant, `PlatformAdminLookupRetention.Period`. 24 months follows the #5963 owner ruling and data-retention.md (audit logs);
+    an internal policy, not a legal norm. A row whose matched account was later deleted keeps the id: the operator and the
     fact of access survive, and the id no longer resolves to a person.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Audit*, *Decisions and open items*).
-- Next Action: none for the decision. The repair-semantics DEC (merge vs retire) is deliberately not this
-  one and gates every repair action in #5878.
+- Next Action: partly superseded by the #5963 owner ruling — retention is now 24 months (done here). STILL OPEN, to be settled in the ADR (#5963) and #5971: the ruling stores the search term MASKED and folds this trail into one central operator audit trail (AdminAuditLog migrates into it), whereas this DEC records no term and keeps its own table; until then this table is interim. The repair-semantics DEC (merge vs retire) is deliberately not this one and gates every repair action in #5878.
