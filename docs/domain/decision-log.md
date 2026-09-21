@@ -6693,6 +6693,53 @@ broken one (#4788).
   through the booking clients; whether the reminder should also go to Telegram.
 
 ## DEC-134
+- Title: The platform operator role model — two roles, permissions underneath, Owner-only grant and revoke
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, recorded on #5962: «Record this as the DEC; do not reopen it»)
+- Supersedes: the four-role table in `docs/architecture/authorization-model.md` → *Dimension 2*
+  (`PlatformOwner`, `PlatformAdmin`, `BillingAdmin`, `SupportAdmin`). Does not touch Dimension 1 (facets).
+- Related: #5962 (this decision), #5961 (platform backoffice foundation), DEC-116 (a phone is an account
+  key, email optional), DEC-011 (a platform actor has no tenant)
+- Context: `FlowOSRoles` declares four platform roles, but only `PlatformAdmin`/`PlatformOwner` are ever
+  checked (policy `platform.admin`). Nothing grants `PlatformOwner`; `SupportAdmin`/`BillingAdmin` are unused
+  constants; `PlatformAdminSeeder` grants by email from config and never revokes, so a phone-keyed account
+  (DEC-116) cannot be made an admin at all. The authorization model promises «PlatformAdmin: tenant support
+  tools with mandatory audit trail» without saying what that covers.
+- Decision:
+  1. **Two roles.** `PlatformOwner` may do everything, including managing roles. `PlatformAdmin` may do
+     everything except managing roles.
+  2. **Permissions underneath.** Each role is a set of permissions named `platform.<area>.<verb>`, so a
+     narrower role can later be assembled from them without rework. Areas: `users`, `studios`, `billing`,
+     `privacy`, `legal`, `operations`, `roles`. Verbs: `read`, `change`; `roles` uses `read`, `manage`.
+
+     | Role | Permissions |
+     |---|---|
+     | `PlatformOwner` | every `platform.<area>.read` and `platform.<area>.change`, plus `platform.roles.read` and `platform.roles.manage` |
+     | `PlatformAdmin` | every `platform.<area>.read` and `platform.<area>.change` for `users`, `studios`, `billing`, `privacy`, `legal`, `operations`; `platform.roles.read` |
+
+     The only permission `PlatformAdmin` lacks is `platform.roles.manage`.
+  3. **The unused constants go.** `SupportAdmin` and `BillingAdmin` are granted and checked nowhere, so they
+     are removed (from `FlowOSRoles` and `PlatformRoles`) until a second human operator actually needs a
+     narrower role. Adding one back is a new DEC, built from the permissions in 2.
+  4. **Granting and revoking.** Only a `PlatformOwner` grants or revokes a platform role, from `/platform`.
+     A reason is required and the action is audited. The config seeder is kept only to bootstrap the first
+     `PlatformOwner`: it identifies that person by phone key or email, and does nothing once an Owner
+     exists. The last `PlatformOwner` cannot be revoked.
+  5. **No separate two-person rule.** Granting `PlatformOwner` or `PlatformAdmin` is Owner-only with a
+     mandatory reason and audit entry (4); a second approver is not required. This is read from the owner's
+     ruling, which fixes who may grant and does not mention a second approver — reopen only if the owner says
+     otherwise.
+- Constitutional alignment: platform roles are infrastructure rights and carry no trust implications
+  (Dimension 2); every cross-tenant action stays audited.
+- Coupling: `FlowOSRoles`, policy `platform.admin` (`AuthorizationPolicies`), `PlatformAdminSeeder`
+  (`Program.cs`), `AdminAuditLog`. Implementation is not part of this decision.
+- Impacted Docs: `docs/architecture/authorization-model.md` (Dimension 2 table, policy example);
+  `docs/domain/decision-log.md` (this entry).
+- Next Action: implement under #5961 — role grant/revoke on `/platform` (canon spec first), seeder narrowed to
+  bootstrap, dead constants removed.
+
+## DEC-135
 - Title: Platform-operator lookups of a person are audited in their own platform-scoped table,
   `platform.platform_admin_lookup_audits`, kept 24 months
 - Status: Decided
