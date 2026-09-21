@@ -449,7 +449,7 @@
         _activatable = activatable;
 
         // #5612 — the /platform/* routes: legal documents, privacy requests, subscriptions, conversion
-        // leads. PlatformAdmin is authorization, not a facet (DEC-075), so this is a straight boolean
+        // leads, users (#5879). PlatformAdmin is authorization, not a facet (DEC-075), so this is a straight boolean
         // gate rather than a held/activatable split like the facets above — there is no "not yet, but
         // could activate" state for it.
         _platformLinks = isPlatformAdmin
@@ -458,6 +458,7 @@
                 new("/platform/privacy-requests", Localizer["Nav.Platform.PrivacyRequests"], "lock"),
                 new("/platform/subscriptions", Localizer["Nav.Platform.Subscriptions"], "membership"),
                 new("/platform/conversion-leads", Localizer["Nav.Platform.ConversionLeads"], "person_add"),
+                new("/platform/users", Localizer["Nav.Platform.Users"], "profile"),
               ]
             : [];
 

@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -436,6 +437,21 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.HasIndex(nameof(DataExportPackage.PrivacyRequestId))
              .IsUnique()
              .HasDatabaseName("uq_data_export_packages_privacy_request");
+        });
+
+        builder.Entity<PlatformAdminLookupAudit>(b =>
+        {
+            b.ToTable("platform_admin_lookup_audits", "platform");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Id).HasColumnName("id");
+            b.Property(a => a.Operator).HasColumnName("operator").HasMaxLength(PlatformAdminLookupAudit.MaxOperatorLength);
+            // A STRING, not the ordinal: the enum's numbering is then not a storage contract.
+            b.Property(a => a.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(a => a.MatchCount).HasColumnName("match_count");
+            b.Property(a => a.MatchedAccountIds).HasColumnName("matched_account_ids").HasColumnType("uuid[]");
+            b.Property(a => a.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            // The retention sweep deletes by age; without this it scans the whole table each tick.
+            b.HasIndex(a => a.OccurredAtUtc).HasDatabaseName("ix_platform_admin_lookup_audits_occurred_at");
         });
 
         builder.Entity<ConversionLead>(b =>
