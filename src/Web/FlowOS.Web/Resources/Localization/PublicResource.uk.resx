@@ -4075,4 +4075,10 @@
   <data name="Notify.Contact.Bare" xml:space="preserve">
     <value>Щоб вирішити це, зверніться до підтримки через сторінку «Контакти» на сайті FlowOS.</value>
   </data>
+  <data name="SignIn.Error.LockedOperator" xml:space="preserve">
+    <value>Ваш акаунт заблоковано. Причина: {0} {1}</value>
+  </data>
+  <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
+    <value>Ваш акаунт тимчасово заблоковано. {0}</value>
+  </data>
 </root>

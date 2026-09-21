@@ -4075,4 +4075,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Notify.Contact.Bare" xml:space="preserve">
     <value>To resolve this, contact support through the Contacts page on the FlowOS site.</value>
   </data>
+  <data name="SignIn.Error.LockedOperator" xml:space="preserve">
+    <value>Your account has been locked. Reason: {0} {1}</value>
+  </data>
+  <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
+    <value>Your account is temporarily locked. {0}</value>
+  </data>
 </root>

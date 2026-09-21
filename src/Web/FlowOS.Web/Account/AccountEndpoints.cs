@@ -298,6 +298,20 @@ public static class AccountEndpoints
         if (user is null && AccountPhoneKey.TryCreate(identifier, out var phoneKey))
             user = await userManager.FindByNameAsync(phoneKey.Value);
 
+        // #5976 / DEC-141 §5 — an operator's lock is disclosed only to someone who proved the password.
+        // Identity checks lockout BEFORE it looks at the password, so leaving this to PasswordSignInAsync
+        // would answer «this account is locked» (and, for a violation, why) to anyone who types an
+        // identifier. A wrong password is the ordinary refusal; the right one is refused by the sign-in
+        // manager's choke point and worded by OperatorLockedSignInMiddleware. No failed-attempt is counted
+        // either way: the account is already locked.
+        if (user is { IsOperatorLocked: true })
+        {
+            if (!await userManager.CheckPasswordAsync(user, request.Password))
+                return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "invalid"));
+
+            throw new OperatorLockedSignInException(user.OperatorLockKind!.Value, user.OperatorLockReason ?? string.Empty);
+        }
+
         var result = user is null
             ? SignInResult.Failed
             : await signInManager.PasswordSignInAsync(
@@ -1859,7 +1873,14 @@ public static class AccountEndpoints
         }
 
         if (signInResult.IsLockedOut)
+        {
+            // The provider's assertion is the proof here, so an operator's lock may be worded (#5976).
+            var lockedUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            if (lockedUser is { IsOperatorLocked: true })
+                throw new OperatorLockedSignInException(lockedUser.OperatorLockKind!.Value, lockedUser.OperatorLockReason ?? string.Empty);
+
             return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
+        }
 
         // No linked account — look up by email or create new. A malformed claim (whitespace, a typo'd
         // shape the provider itself normally wouldn't send) is treated the same as no email at all: never
@@ -2031,7 +2052,14 @@ public static class AccountEndpoints
         }
 
         if (signInResult.IsLockedOut)
+        {
+            // The provider's assertion is the proof here, so an operator's lock may be worded (#5976).
+            var lockedUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            if (lockedUser is { IsOperatorLocked: true })
+                throw new OperatorLockedSignInException(lockedUser.OperatorLockKind!.Value, lockedUser.OperatorLockReason ?? string.Empty);
+
             return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
+        }
 
         // Facebook may withhold the user's email — redirect to the completion page. A malformed claim
         // is routed the same way rather than trusted as-is: never create an account nobody can be

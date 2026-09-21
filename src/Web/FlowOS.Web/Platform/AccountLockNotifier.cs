@@ -6,10 +6,8 @@ using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Localization;
-using FlowOS.Web.Pricing;
 using FlowOS.Web.Telegram;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Platform;
 
@@ -32,8 +30,7 @@ internal sealed class AccountLockNotifier(
     IPlatformTelegramBindingRepository bindings,
     IPlatformTelegramBotSender telegram,
     IStringLocalizer<PublicResource> localizer,
-    IOptions<PricingCatalogueOptions> catalogue,
-    IConfiguration configuration,
+    SupportContactResolver supportContact,
     ILogger<AccountLockNotifier> logger) : IAccountLockNotifier
 {
     private static readonly CultureInfo Ukrainian = CultureInfo.GetCultureInfo("uk");
@@ -65,7 +62,7 @@ internal sealed class AccountLockNotifier(
             if (user is null)
                 return AccountNotificationOutcome.Failed;
 
-            var (subject, body) = compose(SupportContact());
+            var (subject, body) = compose(supportContact.Sentence(localizer));
 
             if (user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email) && email.IsConfigured)
             {
@@ -98,19 +95,5 @@ internal sealed class AccountLockNotifier(
         {
             CultureInfo.CurrentUICulture = previous;
         }
-    }
-
-    // DEC-141 §9: the email /contacts publishes; where none is configured, a pointer to that page — which is
-    // anonymous, so a locked person can open it — and, with no origin configured either, the page by name.
-    private string SupportContact()
-    {
-        var address = catalogue.Value.Merchant.Email;
-        if (!string.IsNullOrWhiteSpace(address))
-            return localizer["Notify.Contact", address].Value;
-
-        var origin = configuration["Account:BaseUrl"] ?? configuration["Seo:BaseUrl"];
-        return string.IsNullOrWhiteSpace(origin)
-            ? localizer["Notify.Contact.Bare"].Value
-            : localizer["Notify.Contact", $"{origin.TrimEnd('/')}/contacts"].Value;
     }
 }

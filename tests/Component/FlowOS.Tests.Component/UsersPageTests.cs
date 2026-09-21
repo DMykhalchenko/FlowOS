@@ -1,3 +1,5 @@
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -173,6 +175,37 @@ public sealed class UsersPageTests : FlowOSTestContext
         {
             DuplicateCalls++;
             return Task.FromResult(Duplicates);
+        }
+
+        // #5976 — the account controls: recorded, so a page test can assert WHICH control ran with WHAT.
+        public UsersResult<AccountControlResult> ControlResult { get; set; } =
+            UsersResult<AccountControlResult>.Success(new AccountControlResult(AccountNotificationOutcome.Sent));
+        public List<(string Action, Guid AccountId, AccountLockKind? Kind, string Reason)> Controls { get; } = [];
+
+        public Task<UsersResult<AccountControlResult>> LockAsync(
+            OperatorContext @operator, Guid accountId, AccountLockKind? kind, string reason, CancellationToken cancellationToken) =>
+            Record("lock", accountId, kind, reason);
+
+        public Task<UsersResult<AccountControlResult>> UnlockAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("unlock", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> RevokeAllSessionsAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("sessions_end", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> MarkInternalAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("internal_mark", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> ClearInternalAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("internal_clear", accountId, null, reason);
+
+        private Task<UsersResult<AccountControlResult>> Record(string action, Guid accountId, AccountLockKind? kind, string reason)
+        {
+            Controls.Add((action, accountId, kind, reason));
+            return Task.FromResult(ControlResult);
         }
     }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Identity;
@@ -208,7 +209,7 @@ public sealed class UsersAdminClient : IUsersAdminClient
                 (sp, _) => act(sp.GetRequiredService<AccountControlHandler>()), cancellationToken);
             return UsersResult<AccountControlResult>.Success(result);
         }
-        catch (InvalidOperationException ex) when (IsTypedRefusal(ex.Message))
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return UsersResult<AccountControlResult>.Fail(ex.Message);
         }
@@ -217,12 +218,6 @@ public sealed class UsersAdminClient : IUsersAdminClient
             return UsersResult<AccountControlResult>.Fail(ErrorControlFailed);
         }
     }
-
-    // Only the two families a control can be refused with; anything else InvalidOperationException is a bug
-    // and reads as a failure rather than as a message the page would try to word.
-    private static bool IsTypedRefusal(string message) =>
-        message.StartsWith("identity_control.", StringComparison.Ordinal) ||
-        message.StartsWith("user.", StringComparison.Ordinal);
 
     private static UserAccountView ToView(PersonAccount account, IReadOnlyList<ActiveTelegramBindingView> bindings)
     {
