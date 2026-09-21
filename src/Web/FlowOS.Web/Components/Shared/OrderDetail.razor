@@ -21,26 +21,26 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="spd-shell">
-    <header class="spd-hero">
-        <div class="spd-hero-ctx">@ClientName</div>
-        <h1 class="spd-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
-        <div class="spd-hero-sub">@StatusLabel</div>
+<div class="ord-shell">
+    <header class="ord-hero">
+        <div class="ord-hero-ctx">@ClientName</div>
+        <h1 class="ord-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
+        <div class="ord-hero-sub">@StatusLabel</div>
     </header>
 
-    <div class="spd-rows">
-        <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-            <span class="spd-row-tx">@StudioTime.ToDisplay(Order.PlacedAt).ToString("dddd, d MMMM")</span>
-            <span class="spd-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("HH:mm")</span>
+    <div class="ord-rows">
+        <div class="ord-row">
+            <span class="ord-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="ord-row-tx">@StudioTime.ToDisplay(Order.PlacedAt).ToString("dddd, d MMMM")</span>
+            <span class="ord-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("HH:mm")</span>
         </div>
 
         @foreach (var item in Order.LineItems)
         {
-            <div class="spd-row">
-                <span class="spd-row-ic"><FlowIcon Name="cart" Size="18" /></span>
-                <span class="spd-row-tx">@item.ProductName ×@item.Quantity</span>
-                <span class="spd-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
+            <div class="ord-row">
+                <span class="ord-row-ic"><FlowIcon Name="cart" Size="18" /></span>
+                <span class="ord-row-tx">@item.ProductName ×@item.Quantity</span>
+                <span class="ord-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
             </div>
         }
     </div>

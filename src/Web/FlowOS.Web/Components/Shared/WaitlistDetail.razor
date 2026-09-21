@@ -19,28 +19,28 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="spd-shell">
-    <header class="spd-hero">
-        <div class="spd-hero-ctx">@(Entry.ClientName ?? Localizer["Achievement.UnknownClient"])</div>
-        <h1 class="spd-hero-title">@(Entry.ClassTitle ?? Localizer["Waitlist.UnknownClass"])</h1>
-        <div class="spd-hero-sub">
+<div class="wld-shell">
+    <header class="wld-hero">
+        <div class="wld-hero-ctx">@(Entry.ClientName ?? Localizer["Achievement.UnknownClient"])</div>
+        <h1 class="wld-hero-title">@(Entry.ClassTitle ?? Localizer["Waitlist.UnknownClass"])</h1>
+        <div class="wld-hero-sub">
             @(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])
         </div>
     </header>
 
-    <div class="spd-rows">
+    <div class="wld-rows">
         @if (Entry.ClassStartUtc is { } start)
         {
-            <div class="spd-row">
-                <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-                <span class="spd-row-tx">@StudioTime.ToDisplay(start).ToString("dddd, d MMMM")</span>
-                <span class="spd-row-rt">@StudioTime.ToDisplay(start).ToString("HH:mm")</span>
+            <div class="wld-row">
+                <span class="wld-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                <span class="wld-row-tx">@StudioTime.ToDisplay(start).ToString("dddd, d MMMM")</span>
+                <span class="wld-row-rt">@StudioTime.ToDisplay(start).ToString("HH:mm")</span>
             </div>
         }
-        <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-            <span class="spd-row-tx">@Localizer["Waitlist.JoinedAt"]</span>
-            <span class="spd-row-rt">@StudioTime.ToDisplay(Entry.JoinedAtUtc).ToString("d MMM, HH:mm")</span>
+        <div class="wld-row">
+            <span class="wld-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="wld-row-tx">@Localizer["Waitlist.JoinedAt"]</span>
+            <span class="wld-row-rt">@StudioTime.ToDisplay(Entry.JoinedAtUtc).ToString("d MMM, HH:mm")</span>
         </div>
     </div>
 
