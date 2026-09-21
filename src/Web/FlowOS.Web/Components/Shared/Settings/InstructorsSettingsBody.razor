@@ -1,0 +1,17 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Instructors category body (page-canon §5a; #4764). The same shape as SpacesSettingsBody: a single AssistRow
+   linking to a dedicated management route (/practitioner/instructors), not an inline list — the roster carries
+   per-row delete / end-collaboration / Порука dialogs that do not fit the ring's flat line-row law
+   (component-canon §6a). It exists so instructors have their own entry point instead of being reached through
+   the venue flow (docs/ui/pages/admin/settings/spec.md). *@
+
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="instructors-settings-body">
+    <AssistRow Icon="profile"
+               Title="@Localizer["Settings.InstructorsLabel"]"
+               Detail="@Localizer["Settings.InstructorsLinkDetail"]"
+               Href="/practitioner/instructors" />
+
+    <p class="in-note">@Localizer["Settings.InstructorsEntryNote"]</p>
+</div>

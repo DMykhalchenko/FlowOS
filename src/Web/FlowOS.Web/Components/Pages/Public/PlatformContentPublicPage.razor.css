@@ -164,3 +164,57 @@
         font-size: var(--text-xl, 1.25rem);
     }
 }
+
+/* #5181 — the image and gallery blocks used these classes, but they were defined only in
+   PublicContentPage.razor.css. Blazor scopes CSS per component, so here they had no rules and the images
+   rendered at their natural size with bare captions. Own copy, same values as the sibling route's. */
+.pub-content-img-wrap {
+    margin: 1.5rem 0;
+}
+
+.pub-content-img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--r-md, 6px);
+}
+
+.pub-content-img-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}
+
+.pub-content-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3, 0.75rem);
+    margin: 1.5rem 0;
+}
+
+@media (min-width: 540px) {
+    .pub-content-gallery {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.pub-content-gallery-item {
+    margin: 0;
+}
+
+.pub-content-gallery-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--r-md, 6px);
+    background: var(--paper-2);
+}
+
+.pub-content-gallery-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}

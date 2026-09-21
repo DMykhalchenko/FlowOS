@@ -132,32 +132,6 @@
 .ven-skel { height: 88px; background: var(--paper-2); border-radius: 12px; animation: ven-pulse 1.4s ease-in-out infinite; }
 @keyframes ven-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
-/* ── Next step (#5509) ──────────────────────────────────────────
-   Navigation to a sibling surface, not a page action — deliberately NOT styled
-   like .ven-add (pill, bordered, header-weight). A plain inline row keeps it
-   subordinate to the spaces list it follows. */
-.ven-next {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    align-self: flex-start;
-    appearance: none;
-    border: none;
-    background: none;
-    cursor: pointer;
-    padding: var(--space-2) 2px;
-    color: var(--sumi-2);
-    font: 600 13px/1 var(--sans);
-}
-
-.ven-next span { flex: 1; text-align: left; }
-.ven-next svg:last-child { color: var(--sumi-3); }
-
-@media (hover: hover) {
-    .ven-next:hover { color: var(--take-ink); }
-    .ven-next:hover svg:last-child { color: var(--take-ink); }
-}
-
 /* ── Sheet ───────────────────────────────────────────────────── */
 
 .ven-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(42, 38, 32, .28); cursor: pointer; }

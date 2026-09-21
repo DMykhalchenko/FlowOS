@@ -2056,6 +2056,15 @@
   <data name="Settings.SpacesEntryNote" xml:space="preserve">
     <value>Наявні зали, їхня місткість і обладнання — на сторінці керування просторами. Натисніть рядок вище, щоб її відкрити.</value>
   </data>
+  <data name="Settings.InstructorsLabel" xml:space="preserve">
+    <value>Інструктори</value>
+  </data>
+  <data name="Settings.InstructorsLinkDetail" xml:space="preserve">
+    <value>Додавайте та прибирайте інструкторів студії — їх обирають, коли створюють заняття</value>
+  </data>
+  <data name="Settings.InstructorsEntryNote" xml:space="preserve">
+    <value>Наявні інструктори — на сторінці керування інструкторами. Натисніть рядок вище, щоб її відкрити.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>
@@ -3339,9 +3348,6 @@
   </data>
   <data name="Venues.AddInstructor" xml:space="preserve">
     <value>Додати інструктора</value>
-  </data>
-  <data name="Venues.Instructors" xml:space="preserve">
-    <value>Інструктори</value>
   </data>
   <data name="Instructors.Title" xml:space="preserve">
     <value>Інструктори</value>

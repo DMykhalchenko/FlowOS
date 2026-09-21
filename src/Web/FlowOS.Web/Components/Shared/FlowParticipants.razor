@@ -12,7 +12,8 @@
    never a C# width branch (§9). *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="fp">
+@* No root class on purpose (#5181): `.fp` is FlowPlate's own scoped rule, so it never applied here. *@
+<div>
     @* #5844 — CreateSlotPage now hosts this section inside a FlowAccordion, whose own header already
        carries "Учасники · N" (Count, ../FlowAccordion/spec.md). ShowSectionLabel defaults true so any
        OTHER (currently hypothetical — this page is the only consumer today) standalone usage renders
