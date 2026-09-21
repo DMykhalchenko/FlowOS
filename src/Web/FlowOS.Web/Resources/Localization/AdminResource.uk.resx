@@ -5014,6 +5014,36 @@
   <data name="Studios.Subscription.Cancelled" xml:space="preserve">
     <value>скасована</value>
   </data>
+  <data name="Studios.SectionPayments" xml:space="preserve">
+    <value>Оплата клієнтів</value>
+  </data>
+  <data name="Studios.NoPaymentConnection" xml:space="preserve">
+    <value>Підключення немає.</value>
+  </data>
+  <data name="Studios.PaymentsFailed" xml:space="preserve">
+    <value>Не вдалося отримати стан підключення оплати. Це не означає, що підключення немає.</value>
+  </data>
+  <data name="Studios.PaymentConnected" xml:space="preserve">
+    <value>Підключено</value>
+  </data>
+  <data name="Studios.PaymentConnectedVerified" xml:space="preserve">
+    <value>Підключено · перевірено {0}</value>
+  </data>
+  <data name="Studios.PaymentDisconnected" xml:space="preserve">
+    <value>Відключено з {0}</value>
+  </data>
+  <data name="Studios.NoFailuresRecorded" xml:space="preserve">
+    <value>збоїв не записано</value>
+  </data>
+  <data name="Studios.Provider.Monobank" xml:space="preserve">
+    <value>Monobank</value>
+  </data>
+  <data name="Studios.Provider.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
+    <value>ПриватБанк Термінал</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Журнал аудиту</value>
   </data>

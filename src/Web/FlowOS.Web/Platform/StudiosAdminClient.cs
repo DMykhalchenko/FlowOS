@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,13 @@ public interface IStudiosAdminClient
 
     /// <returns>Success with a null value when no such studio exists — and no audit entry, nothing was opened.</returns>
     Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The «Оплата клієнтів» section (Payments). Its own call and its own failure, so one failing section does not
+    /// blank the page; the page calls it only after <see cref="GetAsync"/> opened (and audited) the studio.
+    /// </summary>
+    Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014): the circuit-scoped
@@ -58,6 +66,14 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             operatorId,
             (sp, op, ct) => sp.GetRequiredService<GetStudioForOperatorHandler>()
                 .HandleAsync(new GetStudioForOperatorQuery(op, studioId), ct),
+            cancellationToken);
+
+    public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<GetStudioPaymentConnectionsForOperatorHandler>()
+                .HandleAsync(new GetStudioPaymentConnectionsForOperatorQuery(op, studioId), ct),
             cancellationToken);
 
     // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:
