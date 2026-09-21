@@ -5530,4 +5530,175 @@
   <data name="Audit.Action.platform.practitioners.search" xml:space="preserve">
     <value>Пошук практика</value>
   </data>
+  <data name="Users.Ctl.Lock" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
+  <data name="Users.Ctl.Unlock" xml:space="preserve">
+    <value>Розблокувати</value>
+  </data>
+  <data name="Users.Ctl.SessionsEnd" xml:space="preserve">
+    <value>Вийти всюди</value>
+  </data>
+  <data name="Users.Ctl.MarkInternal" xml:space="preserve">
+    <value>Позначити внутрішнім</value>
+  </data>
+  <data name="Users.Ctl.ClearInternal" xml:space="preserve">
+    <value>Зняти позначку</value>
+  </data>
+  <data name="Users.Ctl.StateLocked" xml:space="preserve">
+    <value>Заблоковано</value>
+  </data>
+  <data name="Users.Ctl.StateInternal" xml:space="preserve">
+    <value>Внутрішній</value>
+  </data>
+  <data name="Users.Ctl.ReasonPrefix" xml:space="preserve">
+    <value>Причина: {0}</value>
+  </data>
+  <data name="Users.Ctl.CompromiseShort" xml:space="preserve">
+    <value>підозра на компрометацію</value>
+  </data>
+  <data name="Users.Ctl.Title.Lock" xml:space="preserve">
+    <value>Заблокувати акаунт</value>
+  </data>
+  <data name="Users.Ctl.Title.Unlock" xml:space="preserve">
+    <value>Розблокувати акаунт</value>
+  </data>
+  <data name="Users.Ctl.Title.SessionsEnd" xml:space="preserve">
+    <value>Вийти всюди</value>
+  </data>
+  <data name="Users.Ctl.Title.MarkInternal" xml:space="preserve">
+    <value>Позначити внутрішнім</value>
+  </data>
+  <data name="Users.Ctl.Title.ClearInternal" xml:space="preserve">
+    <value>Зняти внутрішню позначку</value>
+  </data>
+  <data name="Users.Ctl.Lead.Lock" xml:space="preserve">
+    <value>Вхід буде заборонено, активні сеанси завершено.</value>
+  </data>
+  <data name="Users.Ctl.Lead.Unlock" xml:space="preserve">
+    <value>Вхід знову буде дозволено.</value>
+  </data>
+  <data name="Users.Ctl.Lead.SessionsEnd" xml:space="preserve">
+    <value>Усі сеанси буде завершено; людина зможе увійти знову.</value>
+  </data>
+  <data name="Users.Ctl.Lead.MarkInternal" xml:space="preserve">
+    <value>Акаунт буде позначено як такий, що його обслуговує платформа, а не людина.</value>
+  </data>
+  <data name="Users.Ctl.Lead.ClearInternal" xml:space="preserve">
+    <value>Позначку буде знято — акаунт знову вважатиметься акаунтом людини.</value>
+  </data>
+  <data name="Users.Ctl.OwnSession" xml:space="preserve">
+    <value>Це ваш власний акаунт. Це завершить і ваш поточний сеанс — доведеться увійти знову.</value>
+  </data>
+  <data name="Users.Ctl.WhyLegend" xml:space="preserve">
+    <value>Чому блокуємо</value>
+  </data>
+  <data name="Users.Ctl.WhyViolation" xml:space="preserve">
+    <value>Порушення / інша причина</value>
+  </data>
+  <data name="Users.Ctl.WhyViolationHint" xml:space="preserve">
+    <value>Людина отримає повідомлення з цією причиною й контактом підтримки</value>
+  </data>
+  <data name="Users.Ctl.WhyCompromise" xml:space="preserve">
+    <value>Підозра на компрометацію</value>
+  </data>
+  <data name="Users.Ctl.WhyCompromiseHint" xml:space="preserve">
+    <value>Людина отримає нейтральне повідомлення без подробиць. Причина лишається лише в журналі</value>
+  </data>
+  <data name="Users.Ctl.Reason" xml:space="preserve">
+    <value>Причина (обовʼязково)</value>
+  </data>
+  <data name="Users.Ctl.ReasonVisible" xml:space="preserve">
+    <value>Причина (її побачить людина)</value>
+  </data>
+  <data name="Users.Ctl.ReasonHidden" xml:space="preserve">
+    <value>Причина (лише в журналі, людина її не побачить)</value>
+  </data>
+  <data name="Users.Ctl.ReasonMin" xml:space="preserve">
+    <value>Щонайменше {0} символів.</value>
+  </data>
+  <data name="Users.Ctl.PreviewHeading" xml:space="preserve">
+    <value>Людина отримає:</value>
+  </data>
+  <data name="Users.Ctl.ChannelEmail" xml:space="preserve">
+    <value>Повідомлення піде на email.</value>
+  </data>
+  <data name="Users.Ctl.ChannelTelegram" xml:space="preserve">
+    <value>Повідомлення піде в Telegram.</value>
+  </data>
+  <data name="Users.Ctl.ChannelNone" xml:space="preserve">
+    <value>У акаунта немає email і Telegram — повідомлення не буде.</value>
+  </data>
+  <data name="Users.Ctl.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Users.Ctl.Confirm.Lock" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
+  <data name="Users.Ctl.Confirm.Unlock" xml:space="preserve">
+    <value>Розблокувати</value>
+  </data>
+  <data name="Users.Ctl.Confirm.SessionsEnd" xml:space="preserve">
+    <value>Завершити сеанси</value>
+  </data>
+  <data name="Users.Ctl.Confirm.MarkInternal" xml:space="preserve">
+    <value>Позначити</value>
+  </data>
+  <data name="Users.Ctl.Confirm.ClearInternal" xml:space="preserve">
+    <value>Зняти позначку</value>
+  </data>
+  <data name="Users.Ctl.Refuse.Self" xml:space="preserve">
+    <value>Свій акаунт заблокувати не можна.</value>
+  </data>
+  <data name="Users.Ctl.Refuse.LastOwner" xml:space="preserve">
+    <value>Це єдиний власник платформи — заблокувати не можна.</value>
+  </data>
+  <data name="Users.Ctl.Done.Lock" xml:space="preserve">
+    <value>Акаунт заблоковано.</value>
+  </data>
+  <data name="Users.Ctl.Done.Unlock" xml:space="preserve">
+    <value>Акаунт розблоковано.</value>
+  </data>
+  <data name="Users.Ctl.Done.SessionsEnd" xml:space="preserve">
+    <value>Сеанси завершено.</value>
+  </data>
+  <data name="Users.Ctl.Done.MarkInternal" xml:space="preserve">
+    <value>Акаунт позначено внутрішнім.</value>
+  </data>
+  <data name="Users.Ctl.Done.ClearInternal" xml:space="preserve">
+    <value>Позначку знято.</value>
+  </data>
+  <data name="Users.Ctl.Note.Sent" xml:space="preserve">
+    <value>Людину повідомлено.</value>
+  </data>
+  <data name="Users.Ctl.Note.NoChannel" xml:space="preserve">
+    <value>Повідомлення не надіслано: у акаунта немає каналу.</value>
+  </data>
+  <data name="Users.Ctl.Note.Failed" xml:space="preserve">
+    <value>Повідомлення не вдалося надіслати — звʼяжіться з людиною іншим способом.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.reason_required" xml:space="preserve">
+    <value>Вкажіть причину (щонайменше 10 символів).</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.compromise_choice_required" xml:space="preserve">
+    <value>Оберіть, чому блокуємо.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.cannot_lock_self" xml:space="preserve">
+    <value>Свій акаунт заблокувати не можна.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.cannot_lock_last_platform_owner" xml:space="preserve">
+    <value>Це єдиний власник платформи — заблокувати не можна.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.account_not_found" xml:space="preserve">
+    <value>Акаунт не знайдено.</value>
+  </data>
+  <data name="Users.Ctl.Err.user.already_locked" xml:space="preserve">
+    <value>Акаунт уже заблоковано.</value>
+  </data>
+  <data name="Users.Ctl.Err.user.not_locked" xml:space="preserve">
+    <value>Акаунт не заблоковано.</value>
+  </data>
+  <data name="Users.Ctl.Err.Generic" xml:space="preserve">
+    <value>Не вдалося виконати дію. Нічого не змінено.</value>
+  </data>
 </root>

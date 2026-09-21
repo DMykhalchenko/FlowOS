@@ -27,7 +27,8 @@ public sealed record UserAccountView(
     PersonAccount Account,
     int ActiveTelegramBindings,
     DateTimeOffset? TelegramBoundAtUtc,
-    EmptinessState Emptiness);
+    EmptinessState Emptiness,
+    bool IsLastUsablePlatformOwner = false);
 
 public sealed record UserLookupView(
     PlatformAdminLookupKind Kind,
@@ -127,9 +128,29 @@ public sealed class UsersAdminClient : IUsersAdminClient
         if (!await TryAuditAsync(operatorId, found.Kind, [.. found.Accounts.Select(a => a.AccountId)], cancellationToken))
             return UsersResult<UserLookupView>.Fail(ErrorAuditFailed);
 
+        // One question per account, asked once here so the row can say WHY «Заблокувати» is unavailable
+        // instead of offering it and refusing after the click (the spec's disabled-with-reason rule). It is a
+        // HINT: the server re-proves it in the request that acts, so a hint that could not be computed leaves
+        // the key enabled and lets that check refuse — it must not fail a lookup that otherwise succeeded.
+        var lastOwners = new HashSet<Guid>();
+        foreach (var account in found.Accounts)
+        {
+            try
+            {
+                if (await WithScope(
+                        (sp, ct) => sp.GetRequiredService<IAccountControlStore>().IsLastUsablePlatformOwnerAsync(account.AccountId, ct),
+                        cancellationToken))
+                    lastOwners.Add(account.AccountId);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Deliberately silent: see above. The authoritative check runs when the control does.
+            }
+        }
+
         return UsersResult<UserLookupView>.Success(new UserLookupView(
             found.Kind,
-            [.. found.Accounts.Select(a => ToView(a, bindings))],
+            [.. found.Accounts.Select(a => ToView(a, bindings) with { IsLastUsablePlatformOwner = lastOwners.Contains(a.AccountId) })],
             found.TotalMatches));
     }
 

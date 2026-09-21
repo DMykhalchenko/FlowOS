@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application.Ports;
-using FlowOS.Web.Localization;
 using FlowOS.Web.Telegram;
-using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Platform;
 
@@ -18,9 +15,7 @@ namespace FlowOS.Web.Platform;
 // UNCONFIRMED address is not a channel: it is a claim, and a Violation message carries the operator's words,
 // so sending it to an address nobody proved would hand those words to a stranger.
 //
-// The letter is Ukrainian whatever the operator's own culture is: the person's language is not known here,
-// and the operator's is the wrong guess in a way that matters — a lock message in a language the person
-// cannot read is a lock nobody understood.
+// The words come from AccountLockMessageComposer, which the confirmation sheet also uses for its preview.
 //
 // Contract (IAccountLockNotifier): never throws. A failed delivery is an outcome, because the change it
 // reports is already committed.
@@ -29,40 +24,25 @@ internal sealed class AccountLockNotifier(
     IEmailSender email,
     IPlatformTelegramBindingRepository bindings,
     IPlatformTelegramBotSender telegram,
-    IStringLocalizer<PublicResource> localizer,
-    SupportContactResolver supportContact,
+    AccountLockMessageComposer messages,
     ILogger<AccountLockNotifier> logger) : IAccountLockNotifier
 {
-    private static readonly CultureInfo Ukrainian = CultureInfo.GetCultureInfo("uk");
-
     public Task<AccountNotificationOutcome> NotifyLockedAsync(
         Guid accountId, AccountLockKind kind, string? reason, CancellationToken cancellationToken) =>
-        SendAsync(accountId, cancellationToken, contact =>
-        {
-            // A null reason is the Compromise contract, not a gap: the neutral text carries no detail.
-            var body = reason is null
-                ? localizer["Notify.Lock.Neutral.Body", contact].Value
-                : localizer["Notify.Lock.Violation.Body", reason, contact].Value;
-            return (localizer["Notify.Lock.Subject"].Value, body);
-        });
+        SendAsync(accountId, messages.Locked(kind, reason), cancellationToken);
 
     public Task<AccountNotificationOutcome> NotifyUnlockedAsync(Guid accountId, CancellationToken cancellationToken) =>
-        SendAsync(accountId, cancellationToken, _ =>
-            (localizer["Notify.Unlock.Subject"].Value, localizer["Notify.Unlock.Body"].Value));
+        SendAsync(accountId, messages.Unlocked(), cancellationToken);
 
     private async Task<AccountNotificationOutcome> SendAsync(
-        Guid accountId, CancellationToken cancellationToken, Func<string, (string Subject, string Body)> compose)
+        Guid accountId, (string Subject, string Body) message, CancellationToken cancellationToken)
     {
-        var previous = CultureInfo.CurrentUICulture;
+        var (subject, body) = message;
         try
         {
-            CultureInfo.CurrentUICulture = Ukrainian;
-
             var user = await accounts.FindAsync(accountId, cancellationToken).ConfigureAwait(false);
             if (user is null)
                 return AccountNotificationOutcome.Failed;
-
-            var (subject, body) = compose(supportContact.Sentence(localizer));
 
             if (user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email) && email.IsConfigured)
             {
@@ -90,10 +70,6 @@ internal sealed class AccountLockNotifier(
         {
             logger.LogError(ex, "Account-lock notice for {AccountId} failed.", accountId);
             return AccountNotificationOutcome.Failed;
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
         }
     }
 }

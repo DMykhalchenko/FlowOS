@@ -25,7 +25,8 @@ public sealed record PersonAccount(
     bool HasPassword,
     AccountLockKind? OperatorLockKind = null,
     string? OperatorLockReason = null,
-    string? InternalReason = null)
+    string? InternalReason = null,
+    bool EmailConfirmed = false)
 {
     // #5976 — state, not fact: the row shows these as pills (users/spec.md → Account controls), never in the
     // fact line. The reason is operator-only on this surface, including for a Compromise lock.

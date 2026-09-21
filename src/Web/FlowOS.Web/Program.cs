@@ -439,6 +439,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
+builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();
 // #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:
 // a cookie is re-checked against the account at most this often (Identity's default is 30 MINUTES, which
 // would leave a locked person signed in for half an hour), and an open Blazor circuit re-checks on the same

@@ -143,6 +143,13 @@ public abstract class FlowOSTestContext : BunitContext
         // own IConfiguration with the key set (last registration wins).
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
+        // #5976 — SignInPage words an operator's lock with the support contact /contacts publishes, through
+        // this resolver. Default: no merchant data and no origin configured, i.e. the «Contacts page» fallback
+        // sentence; a test about the contact itself registers its own options (last registration wins).
+        Services.AddOptions();
+        Services.Configure<FlowOS.Web.Pricing.PricingCatalogueOptions>(_ => { });
+        Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
+
         // #4518 — StudioClassesPage also injects the probe that catches a configured-but-refused key.
         // Default: always usable, so every existing map test (which is about the key+address presence
         // guard, not the probe) keeps rendering the iframe unchanged; a test about the probe itself

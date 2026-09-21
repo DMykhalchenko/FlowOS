@@ -86,6 +86,7 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         OperatorLockKind = u.OperatorLockKind,
         OperatorLockReason = u.OperatorLockReason,
         InternalReason = u.InternalAccountReason,
+        EmailConfirmed = u.EmailConfirmed,
     });
 
     private static string Canonical(string phone)
@@ -107,7 +108,8 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             r.HasPassword,
             r.OperatorLockKind,
             r.OperatorLockReason,
-            r.InternalReason);
+            r.InternalReason,
+            r.EmailConfirmed);
     }
 
     private sealed class Row
@@ -123,5 +125,6 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         public AccountLockKind? OperatorLockKind { get; init; }
         public string? OperatorLockReason { get; init; }
         public string? InternalReason { get; init; }
+        public bool EmailConfirmed { get; init; }
     }
 }
