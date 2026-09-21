@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -52,6 +53,13 @@ public interface IStudiosAdminClient
     /// blank the page; the page calls it only after <see cref="GetAsync"/> opened (and audited) the studio.
     /// </summary>
     Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The «Інтеграції» section (Integrations). Same contract as <see cref="GetPaymentConnectionsAsync"/>: its own
+    /// call, its own failure, and called only after the studio's opening was audited.
+    /// </summary>
+    Task<StudiosResult<IReadOnlyList<StudioIntegration>>> GetIntegrationsAsync(
         Guid studioId, string operatorId, CancellationToken cancellationToken);
 }
 
@@ -146,6 +154,14 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             operatorId,
             (sp, op, ct) => sp.GetRequiredService<GetStudioPaymentConnectionsForOperatorHandler>()
                 .HandleAsync(new GetStudioPaymentConnectionsForOperatorQuery(op, studioId), ct),
+            cancellationToken);
+
+    public Task<StudiosResult<IReadOnlyList<StudioIntegration>>> GetIntegrationsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<ListStudioIntegrationsForOperatorHandler>()
+                .HandleAsync(new ListStudioIntegrationsForOperatorQuery(op, studioId), ct),
             cancellationToken);
 
     // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:

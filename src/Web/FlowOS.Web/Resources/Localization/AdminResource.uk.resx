@@ -5044,6 +5044,54 @@
   <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
     <value>ПриватБанк Термінал</value>
   </data>
+  <data name="Studios.SectionIntegrations" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="Studios.NoIntegrations" xml:space="preserve">
+    <value>Інтеграцій немає.</value>
+  </data>
+  <data name="Studios.IntegrationsFailed" xml:space="preserve">
+    <value>Не вдалося отримати інтеграції. Це не означає, що їх немає.</value>
+  </data>
+  <data name="Studios.IntegrationConnected" xml:space="preserve">
+    <value>Підключено</value>
+  </data>
+  <data name="Studios.IntegrationNotConnected" xml:space="preserve">
+    <value>Не підключено</value>
+  </data>
+  <data name="Studios.IntegrationLastFailure" xml:space="preserve">
+    <value>останній збій {0}</value>
+  </data>
+  <data name="Studios.Integration.Provider.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="Studios.Integration.Provider.Meta" xml:space="preserve">
+    <value>Meta</value>
+  </data>
+  <data name="Studios.Integration.Capability.SocialLogin" xml:space="preserve">
+    <value>Вхід через соцмережу</value>
+  </data>
+  <data name="Studios.Integration.Capability.CalendarSync" xml:space="preserve">
+    <value>Синхронізація календаря</value>
+  </data>
+  <data name="Studios.Integration.Capability.Messaging" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Studios.Integration.Capability.Analytics" xml:space="preserve">
+    <value>Аналітика</value>
+  </data>
+  <data name="Studios.Integration.Capability.AdsConversion" xml:space="preserve">
+    <value>Конверсії реклами</value>
+  </data>
+  <data name="Studios.Integration.Capability.BusinessProfile" xml:space="preserve">
+    <value>Бізнес-профіль</value>
+  </data>
+  <data name="Studios.Integration.Capability.LeadImport" xml:space="preserve">
+    <value>Імпорт лідів</value>
+  </data>
+  <data name="Studios.Integration.Capability.WebhookEvents" xml:space="preserve">
+    <value>Події вебхуків</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Журнал аудиту</value>
   </data>
