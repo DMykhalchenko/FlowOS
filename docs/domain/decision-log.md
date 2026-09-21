@@ -6780,10 +6780,10 @@ broken one (#4788).
   (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
 - Priority: P2
 - Owner: Danylo (rulings marked [owner]); the rest drafted for review
-- Supersedes: **DEC-136 §2 and §3** (retire-never-merge; only sign-in methods move) — for an account that
-  HAS data. DEC-136 lands via #5974; if it has not merged when this does, the two are reconciled in the
-  merge order, not by editing either. DEC-136 §1 (phone-keyed survives), §4 (the operator sees both
-  emptiness indicators), §6 (DEC-132 guard) and §7 (unique indexes) stand unchanged.
+- Supersedes: nothing that landed. DEC-136 first proposed retire-only (§2–§3); the owner ruled a merge the
+  same day and §2–§3 were withdrawn from DEC-136 before it merged, so this entry is where the has-data rule
+  lives. DEC-136 §1 (phone-keyed survives), §4 (the operator sees both emptiness indicators), §6 (DEC-132
+  guard) and §7 (unique indexes) stand and are completed here. DEC-136 merges first.
 - Related: #6005 (this decision), #5964 (parent Feature, slice C), #5975 (the repair actions this unblocks),
   #5974 / DEC-136, #5879 (duplicate report, emptiness indicator), #5971 (operator audit trail),
   DEC-116/117/122 (phone is the account key), DEC-132 (one phone key, one active Telegram binding per
@@ -6799,8 +6799,9 @@ broken one (#4788).
   2. **[owner] A merge cannot be undone.** No merge journal and no reverse path. The audit entry records the
      ids of every moved row so a human can repair by hand; a `pg_dump` taken first is mandatory on
      production (AGENTS.md → *Production*). The action's confirmation states this in words.
-  3. **[owner] DEC-136 §2–§3 are superseded** as above; an empty account is the simple case of a merge (there
-     is nothing to move), still asserted only when «Порожній».
+  3. **[owner] Retire-only (the withdrawn DEC-136 §2–§3) is not the rule.** An empty account is the simple
+     case of a merge (there is nothing to move), still asserted only when «Порожній»; emptiness «Невідомо»
+     refuses the action.
   4. **Scope table** *(proposal)* — per record type, in the retired account's tenant-neutral platform scope:
 
      | Record | Rule |
