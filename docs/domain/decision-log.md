@@ -6740,38 +6740,34 @@ broken one (#4788).
   bootstrap, dead constants removed.
 
 ## DEC-135
-- Title: Platform-operator lookups of a person are audited in their own platform-scoped table,
-  `platform.platform_admin_lookup_audits`, kept 24 months
+- Title: Operator audit trail — one central append-only trail, audited reads, and a single cross-tenant read path
 - Status: Decided
 - Priority: P2
-- Owner: Danylo (owner rulings, 2026-09-21, in session on #5879: separate table, 12 months (raised to 24 by the #5963 ruling), masking to the
-  last four digits)
-- Supersedes: nothing.
-- Related: #5879 (the Users page), #5878 (the epic), DEC-075 (Host is not a platform role), DEC-109
-  (`INullableTenantOwned` — the narrow exception this decision declines to widen), DEC-115 (the
-  marker-less register — not needed here, see below), #3554 (`IPlatformGlobal`)
-- Context: `/platform/users` lets an operator find every account that answers to a person, across studios.
-  There was no record of a platform-scoped READ: `admin_audit_logs` is keyed by a required `TenantId` and
-  written only on tenant lifecycle and settings changes. An unaudited read of a person is exactly what an
-  audit exists to prevent, so the page needed a record before it could exist.
+- Owner: Danylo (owner ruling, 2026-09-21, recorded on #5963: «Write this into the ADR as decided»)
+- Related: #5963 (this decision), #5961 (platform backoffice foundation), #5971 (implementation), DEC-134
+  (operator role model), DEC-011 (a platform actor has no tenant), ADR-0022
+- Context: the backoffice reads across tenants and audits none of it; the only audit table
+  (`AdminAuditLog`) is tenant-keyed, fed by four Tenant events and never read. FlowOS also has no EF global
+  tenant query filters (`HasQueryFilter`/`IgnoreQueryFilters`: 0 files, measured 2026-09-21), so a
+  cross-tenant read is a query that omits its `TenantId` predicate.
 - Decision:
-  - **A new table, not a widened `AdminAuditLog`.** `PlatformAdminLookupAudit` lives in
-    `PlatformDbContext` beside its neighbours. Making `AdminAuditLog` platform-capable would have meant a
-    nullable `TenantId`, which is DEC-109's narrow exception for an aggregate that is *sometimes* a
-    studio's — not a licence for a log that is never one.
-  - **Scope marker: `IPlatformGlobal`.** The record belongs to the platform itself. It carries no
-    `TenantId` (a lookup spans studios) and no `PlatformActorId` (`PlatformGlobalScopeTests` holds this
-    scope to carrying none), so the operator is named by a string — the `ConversionLead.ResolvedBy`
-    precedent — and the matched accounts by plain `Guid`s. It is a plain entity, not an aggregate root, so
-    the marker-less register (DEC-115) does not apply.
-  - **What is recorded:** the operator, the time, the kind of lookup (phone / email / account key /
-    duplicates report), the match count, and the ids of the matched accounts. **What is not: the raw term.**
-    A phone or an email typed into a lookup is personal data in its own right, and copying it into an
-    administrative log gives it a home with no reason to keep it.
-  - **The audit is written before the result is returned, and a failed write fails the lookup.**
-  - **Retention: 24 months, rolling**, enforced by `PlatformAdminLookupRetentionWorker` (daily sweep),
-    not remembered. One constant, `PlatformAdminLookupRetention.Period`. 24 months follows the #5963 owner ruling and data-retention.md (audit logs);
-    an internal policy, not a legal norm. A row whose matched account was later deleted keeps the id: the operator and the
-    fact of access survive, and the id no longer resolves to a person.
-- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Audit*, *Decisions and open items*).
-- Next Action: partly superseded by the #5963 owner ruling — retention is now 24 months (done here). STILL OPEN, to be settled in the ADR (#5963) and #5971: the ruling stores the search term MASKED and folds this trail into one central operator audit trail (AdminAuditLog migrates into it), whereas this DEC records no term and keeps its own table; until then this table is interim. The repair-semantics DEC (merge vs retire) is deliberately not this one and gates every repair action in #5878.
+  1. **Central trail.** One append-only, platform-scoped operator audit trail (`IPlatformOwned`: actor,
+     action key, subject kind+id, nullable `SubjectStudioId` (a `Guid` reference, not a `TenantId` — the scope guard
+     forbids that type), reason, masked search term, correlation id, UTC time). Reads fail closed if the audit
+     insert fails.
+     It is in addition to per-aggregate fields (`ResolvedBy` etc.), not instead of them.
+  2. **Audited reads.** Every search for a person or a studio (term stored masked, e.g. `+38067***12`) and
+     every opening of a detail view showing personal data (with the subject id). Queue lists carrying no
+     personal data are not audited.
+  3. **Read path.** Each module's `Application/PlatformAdmin/` folder holds the only queries allowed to span
+     tenants; each requires an operator context and writes its own read-audit entry. An architecture test
+     confines the bypass to those folders. Web composes detail views from several modules; no Backoffice
+     module reads other modules' schemas; no event-sourced read model.
+  4. **`AdminAuditLog`** is migrated into the central trail, then dropped.
+  5. **Retention: 24 months**, per `data-retention.md`.
+- Constitutional alignment: every cross-tenant action stays audited (DEC-134).
+- Coupling: `AdminAuditLog`, `TenantRepository`, `PlatformDbContext`, `tests/Architecture/`.
+- Impacted Docs: `docs/adr/0022-...md`, `docs/adr/README.md`, `docs/architecture/authorization-model.md`,
+  `docs/architecture/data-retention.md`, `docs/architecture/data-access.md`; `tenant-context.md`,
+  `tenant-strategy.md` and `saas-readiness.md` are the requirements this satisfies.
+- Next Action: implement under #5971.
