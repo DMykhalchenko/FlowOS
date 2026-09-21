@@ -68,6 +68,14 @@
   .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sumi-2); }
   .dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-3); flex:none; }
   .dot.ok { background:var(--take); } .dot.hold { background:var(--rose); } .dot.off { background:var(--sumi-4); }
+  /* Catalogue hide (#6043, DEC-139): the row is a link + a sibling key, never a key inside a link. The hidden state is a
+     SECOND pill, in words, beside the status pill — it never replaces it (the status is the person's own). */
+  .pr-item { border-top:1px solid var(--line); padding-bottom:10px; }
+  .pr-item:first-of-type { border-top:none; }
+  .pr-item .pr-row { border-top:none; padding-bottom:6px; }
+  .pills { display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .pr-fact { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin:6px 0 0; }
+  .pr-act { margin-top:8px; }
   .cap { font-size:12px; color:var(--sumi-2); margin:14px 0 0; font-family:var(--num); }
 </style>
 </head>
@@ -97,6 +105,51 @@
     <div class="rl-group">Призупинені · 1</div>
     <a class="pr-row" href="#"><span class="pr-name">Олена Коваль</span><span class="pr-meta">/p/olena-koval</span><span class="pill"><i class="dot hold"></i>Призупинений</span></a>
     <p class="cap">показано 1 з 1</p>
+  </div>
+  <div class="frame" data-theme="light">
+    <p class="frame-note">Catalogue hide · row states · 390px</p>
+    <h1 class="rl-title">Практики</h1>
+    <p class="rl-sub">1 схований з каталогу · 38 активних</p>
+    <div class="rl-group">Активні · 2</div>
+    <div class="pr-item">
+      <a class="pr-row" href="#"><span class="pr-name">Ірина Мельник</span><span class="pr-meta">/p/ira-melnyk</span>
+        <span class="pills"><span class="pill"><i class="dot ok"></i>Активна</span><span class="pill"><i class="dot hold"></i>Схована з каталогу</span></span></a>
+      <span class="pr-fact" style="padding:0">Записано — ще не діє: пошук платформи цього поки не читає. Пряме посилання працює.</span>
+      <button class="key pr-act">Повернути в каталог</button>
+    </div>
+    <div class="pr-item">
+      <a class="pr-row" href="#"><span class="pr-name">Олена Коваль</span><span class="pr-meta">/p/olena-koval</span>
+        <span class="pills"><span class="pill"><i class="dot ok"></i>Активна</span></span></a>
+      <button class="key pr-act">Сховати з каталогу</button>
+    </div>
+  </div>
+  <div class="frame" data-theme="light">
+    <p class="frame-note">Hide sheet · confirm disabled until a reason · 390px</p>
+    <h1 class="rl-title">Практики</h1>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <h2>Сховати з каталогу</h2>
+      <p>Практик зникне з пошуку й каталогу, щойно пошук платформи це прочитає. Пряме посилання на профіль працює, записи й публікації тривають. Налаштування й статус самого практика не змінюються, тож повернення відновлює все як було.</p>
+      <div class="ac"><span class="pr-name">Ірина Мельник</span><span class="pr-meta">/p/ira-melnyk</span></div>
+      <label class="fld-hint" style="display:block;margin:0 0 4px">Причина (потрапляє в журнал)</label>
+      <textarea placeholder=""></textarea>
+      <p class="fld-hint">Щонайменше 10 символів.</p>
+      <p class="pr-fact">Поки пошук платформи цього не читає, приховування лише записується.</p>
+      <div class="sheet-keys"><button class="key">Скасувати</button><button class="key primary" disabled>Сховати з каталогу</button></div>
+    </div>
+  </div>
+  <div class="frame wide" data-theme="dark">
+    <p class="frame-note">Restore sheet · dark · 720px</p>
+    <h1 class="rl-title">Практики</h1>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-modal="true" style="left:50%;right:auto;bottom:auto;top:90px;transform:translateX(-50%);width:560px;border:1px solid var(--line-1);border-radius:var(--r-lg)">
+      <h2>Повернути в каталог</h2>
+      <p>Практик знову з’явиться в пошуку й каталозі — рівно так, як було до приховування. Якщо акаунт заблокований окремо, це блокування лишається.</p>
+      <div class="ac"><span class="pr-name">Ірина Мельник</span><span class="pr-meta">/p/ira-melnyk</span></div>
+      <label class="fld-hint" style="display:block;margin:0 0 4px">Причина (потрапляє в журнал)</label>
+      <textarea>Помилково сховано, профіль у порядку</textarea>
+      <div class="sheet-keys"><button class="key">Скасувати</button><button class="key primary">Повернути в каталог</button></div>
+    </div>
   </div>
   <div class="frame" data-theme="light">
     <p class="frame-note">No match · read failed · audit refused</p>
