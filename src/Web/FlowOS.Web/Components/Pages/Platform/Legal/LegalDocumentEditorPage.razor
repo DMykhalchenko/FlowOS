@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Modules.ContentHub.Domain.Aggregates
 @using FlowOS.Web.ContentHub
@@ -259,7 +260,10 @@ else
 
         try
         {
-            _version = await LegalClient.PublishAsync(Id, CancellationToken.None);
+            // The operator is read from the signed-in principal at the moment of the action, not cached at
+            // load: the audit entry names whoever is at the keyboard when the document goes live.
+            var state = await AuthenticationStateTask!;
+            _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), CancellationToken.None);
             Rebind();
             _message = Localizer["Legal.PublishedNotice"];
             _isSuccess = true;

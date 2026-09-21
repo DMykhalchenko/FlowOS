@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Security
+@using FlowOS.BuildingBlocks.Application.Platform
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ISubscriptionAdminClient Subscriptions
@@ -185,6 +186,7 @@
     // authorization boundary for ConfirmedBy lives at the caller (#5163's own comment), same source
     // PrivacyRequestsPage resolves its own operator name from.
     private string _operator = string.Empty;
+    private OperatorContext _operatorContext = null!;
 
     // The comp is the case this surface exists for; a partner rate is the rarer one (spec).
     private const string DefaultPercent = "100";
@@ -202,8 +204,17 @@
         }
 
         _operator = await ResolveOperatorNameAsync();
+        _operatorContext = await ResolveOperatorContextAsync();
 
         await LoadAsync();
+    }
+
+    // The audit trail names the operator by account id, not by the display name below (ADR-0022): a name is
+    // free text and can collide or change, an id cannot.
+    private async Task<OperatorContext> ResolveOperatorContextAsync()
+    {
+        var state = await AuthenticationStateTask!;
+        return OperatorContextFactory.From(state.User);
     }
 
     // Mirrors PrivacyRequestsPage.ResolveOperatorNameAsync — the operator's own signed-in identity, read
@@ -481,7 +492,7 @@
         try
         {
             var result = await Subscriptions.GrantDiscountAsync(
-                row.SubjectKind, row.SubjectId, percentOff, _reason, validForPeriods, CancellationToken.None);
+                row.SubjectKind, row.SubjectId, percentOff, _reason, validForPeriods, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelGrant();
@@ -545,7 +556,7 @@
         try
         {
             var result = await Subscriptions.ConfirmInvoiceSettlementAsync(
-                row.SubjectKind, row.SubjectId, invoiceId, _operator, CancellationToken.None);
+                row.SubjectKind, row.SubjectId, invoiceId, _operator, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelConfirm();
@@ -611,7 +622,7 @@
         try
         {
             var result = await Subscriptions.IssueInvoiceAsync(
-                _issueSubjectKind, subjectId, _issuePeriod, _issueReference, CancellationToken.None);
+                _issueSubjectKind, subjectId, _issuePeriod, _issueReference, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelIssue();
@@ -643,7 +654,7 @@
 
         try
         {
-            var result = await Subscriptions.RemoveDiscountAsync(row.SubjectKind, row.SubjectId, CancellationToken.None);
+            var result = await Subscriptions.RemoveDiscountAsync(row.SubjectKind, row.SubjectId, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelRemove();

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Domain.Privacy;
 
 namespace FlowOS.Modules.Platform.Application.Privacy;
@@ -18,13 +21,19 @@ public sealed record ResolvePrivacyRequestCommand(
     bool Completed,
     string ResolvedBy,
     string? Note,
-    string? ArtifactReference = null);
+    string? ArtifactReference,
+    OperatorContext? Operator);
 
 public sealed class ResolvePrivacyRequestHandler
 {
     private readonly IPrivacyRequestRepository _repository;
+    private readonly OperatorAuditTrail _audit;
 
-    public ResolvePrivacyRequestHandler(IPrivacyRequestRepository repository) => _repository = repository;
+    public ResolvePrivacyRequestHandler(IPrivacyRequestRepository repository, OperatorAuditTrail audit)
+    {
+        _repository = repository;
+        _audit = audit;
+    }
 
     public async Task HandleAsync(ResolvePrivacyRequestCommand command, CancellationToken cancellationToken)
     {
@@ -35,6 +44,20 @@ public sealed class ResolvePrivacyRequestHandler
             request.Complete(command.ResolvedBy, command.Note, DateTimeOffset.UtcNow, command.ArtifactReference);
         else
             request.Reject(command.ResolvedBy, command.Note ?? string.Empty, DateTimeOffset.UtcNow);
+
+        // Operator has NO default: a caller must write `Operator: null` to resolve without one, so leaving it
+        // out by accident does not compile (ADR-0022). Null is the system resolver (a delivered data-export closes its own request) — there is
+        // no operator to attribute it to, and inventing one would be a false entry. Every human path passes one.
+        if (command.Operator is { } @operator)
+        {
+            _audit.StageChange(
+                @operator,
+                command.Completed ? OperatorAuditActions.PrivacyComplete : OperatorAuditActions.PrivacyReject,
+                OperatorAuditSubjectKind.PrivacyRequest,
+                command.RequestId.Value,
+                subjectStudioId: null,
+                command.Note);
+        }
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

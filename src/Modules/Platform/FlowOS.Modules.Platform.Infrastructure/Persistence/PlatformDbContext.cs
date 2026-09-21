@@ -86,7 +86,6 @@ public sealed class PlatformDbContext : IdentityDbContext<
 
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
-    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
     public DbSet<DataExportPackage> DataExportPackages => Set<DataExportPackage>();
@@ -273,21 +272,6 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });
 
-        builder.Entity<AdminAuditLog>(b =>
-        {
-            b.ToTable("admin_audit_logs", "platform");
-            b.HasKey(a => a.Id);
-            b.Property(a => a.Id).HasColumnName("id");
-            b.Property(a => a.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
-             .HasColumnName("tenant_id");
-            b.Property(a => a.Actor).HasColumnName("actor").HasMaxLength(256);
-            b.Property(a => a.Action).HasColumnName("action").HasMaxLength(50);
-            b.Property(a => a.Reason).HasColumnName("reason").HasMaxLength(500);
-            b.Property(a => a.OccurredAt).HasColumnName("occurred_at");
-            b.HasIndex(nameof(AdminAuditLog.TenantId)).HasDatabaseName("ix_admin_audit_logs_tenant_id");
-        });
-
         builder.Entity<PlaceCharacteristics>(b =>
         {
             b.ToTable("place_characteristics", "platform");
@@ -452,6 +436,36 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(a => a.OccurredAtUtc).HasColumnName("occurred_at_utc");
             // The retention sweep deletes by age; without this it scans the whole table each tick.
             b.HasIndex(a => a.OccurredAtUtc).HasDatabaseName("ix_platform_admin_lookup_audits_occurred_at");
+        });
+
+        // ADR-0022 (#5971) — the central operator audit trail. Platform-scoped: an ActorId, no TenantId;
+        // SubjectStudioId is a plain uuid REFERENCE (see OperatorAuditEntry for why it is not a TenantId).
+        builder.Entity<OperatorAuditEntry>(b =>
+        {
+            b.ToTable("operator_audit_entries", "platform");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id");
+            b.Property(e => e.ActorId).HasColumnName("actor_id")
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw));
+            b.Property(e => e.LegacyActor).HasColumnName("legacy_actor").HasMaxLength(OperatorAuditEntry.MaxLegacyActorLength);
+            b.Property(e => e.Action).HasColumnName("action").HasMaxLength(OperatorAuditEntry.MaxActionLength);
+            // A STRING, not the ordinal: the enum's numbering is then not a storage contract.
+            b.Property(e => e.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(e => e.SubjectId).HasColumnName("subject_id");
+            b.Property(e => e.SubjectStudioId).HasColumnName("subject_studio_id");
+            b.Property(e => e.Reason).HasColumnName("reason").HasMaxLength(OperatorAuditEntry.MaxReasonLength);
+            b.Property(e => e.SearchTerm).HasColumnName("search_term").HasMaxLength(OperatorAuditEntry.MaxSearchTermLength);
+            b.Property(e => e.CorrelationId).HasColumnName("correlation_id").HasMaxLength(OperatorAuditEntry.MaxCorrelationIdLength);
+            b.Property(e => e.SourceEventId).HasColumnName("source_event_id");
+            b.Property(e => e.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            // The retention sweep deletes by age and the audit log lists newest first.
+            b.HasIndex(e => e.OccurredAtUtc).HasDatabaseName("ix_operator_audit_entries_occurred_at");
+            b.HasIndex(e => new { e.ActorId, e.OccurredAtUtc }).HasDatabaseName("ix_operator_audit_entries_actor");
+            b.HasIndex(e => new { e.SubjectStudioId, e.OccurredAtUtc }).HasDatabaseName("ix_operator_audit_entries_studio");
+            // At-least-once outbox delivery (the cross-module bridge) must not become two entries: a redelivery
+            // of the same source event hits this index instead of writing a second row.
+            b.HasIndex(e => e.SourceEventId).IsUnique().HasFilter("source_event_id IS NOT NULL")
+             .HasDatabaseName("uq_operator_audit_entries_source_event");
         });
 
         builder.Entity<ConversionLead>(b =>

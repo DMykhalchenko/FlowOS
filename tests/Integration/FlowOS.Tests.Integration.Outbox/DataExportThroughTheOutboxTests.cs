@@ -12,8 +12,10 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Modules.Platform.Infrastructure.Audit;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Privacy;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -182,7 +184,9 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         NullLogger<DataExportPackageUndeliverableHandler>.Instance);
 
     private CompletePrivacyRequestOnPackageDeliveryHandler Completion() => new(
-        new ResolvePrivacyRequestHandler(new PrivacyRequestRepository(Platform())),
+        new ResolvePrivacyRequestHandler(
+            new PrivacyRequestRepository(Platform()),
+            new OperatorAuditTrail(new OperatorAuditRepository(Platform()))),
         NullLogger<CompletePrivacyRequestOnPackageDeliveryHandler>.Instance);
 
     // ---- the scenario ----------------------------------------------------------------------------

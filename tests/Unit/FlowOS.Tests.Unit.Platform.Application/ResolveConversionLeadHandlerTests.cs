@@ -1,3 +1,4 @@
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using Xunit;
@@ -12,10 +13,10 @@ public class ResolveConversionLeadHandlerTests
         var repository = new FakeConversionLeadRepository();
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, DateTimeOffset.UtcNow);
         await repository.AddAsync(lead, CancellationToken.None);
-        var handler = new ResolveConversionLeadHandler(repository);
+        var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ResolveConversionLeadCommand(lead.Id, Answered: true, "danylo@example.com"), CancellationToken.None);
+            new ResolveConversionLeadCommand(lead.Id, Answered: true, "danylo@example.com", TestOperator.Context), CancellationToken.None);
 
         Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
         Assert.Equal("danylo@example.com", lead.ResolvedBy);
@@ -28,10 +29,10 @@ public class ResolveConversionLeadHandlerTests
         var repository = new FakeConversionLeadRepository();
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, DateTimeOffset.UtcNow);
         await repository.AddAsync(lead, CancellationToken.None);
-        var handler = new ResolveConversionLeadHandler(repository);
+        var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ResolveConversionLeadCommand(lead.Id, Answered: false, "danylo@example.com"), CancellationToken.None);
+            new ResolveConversionLeadCommand(lead.Id, Answered: false, "danylo@example.com", TestOperator.Context), CancellationToken.None);
 
         Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
     }
@@ -40,10 +41,10 @@ public class ResolveConversionLeadHandlerTests
     public async Task Handle_Throws_WhenLeadNotFound()
     {
         var repository = new FakeConversionLeadRepository();
-        var handler = new ResolveConversionLeadHandler(repository);
+        var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ResolveConversionLeadCommand(ConversionLeadId.New(), Answered: true, "danylo@example.com"),
+            new ResolveConversionLeadCommand(ConversionLeadId.New(), Answered: true, "danylo@example.com", TestOperator.Context),
             CancellationToken.None));
 
         Assert.Equal("conversion.lead_not_found", ex.Message);

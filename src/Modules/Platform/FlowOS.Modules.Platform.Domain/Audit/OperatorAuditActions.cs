@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Platform.Domain.Audit;
+
+// The dot-namespaced action keys of the operator audit trail (ADR-0022 §1). One place, so the key an
+// action WRITES and the key the audit-log page FILTERS BY cannot drift apart. `platform.<area>.<verb>`.
+public static class OperatorAuditActions
+{
+    public const string UsersLookup = "platform.users.lookup";
+    public const string UsersOpen = "platform.users.open";
+    public const string StudiosSearch = "platform.studios.search";
+    public const string StudiosOpen = "platform.studios.open";
+
+    public const string TenantsSuspend = "platform.tenants.suspend";
+    public const string TenantsActivate = "platform.tenants.activate";
+    public const string TenantsDeactivate = "platform.tenants.deactivate";
+    public const string TenantsSettingsUpdate = "platform.tenants.settings_update";
+
+    public const string PractitionersSuspend = "platform.practitioners.suspend";
+
+    public const string PrivacyComplete = "platform.privacy.complete";
+    public const string PrivacyReject = "platform.privacy.reject";
+
+    public const string ConversionLeadsAnswer = "platform.conversion_leads.answer";
+    public const string ConversionLeadsDismiss = "platform.conversion_leads.dismiss";
+
+    public const string SubscriptionsDiscountGrant = "platform.subscriptions.discount_grant";
+    public const string SubscriptionsDiscountRemove = "platform.subscriptions.discount_remove";
+    public const string SubscriptionsInvoiceIssue = "platform.subscriptions.invoice_issue";
+    public const string SubscriptionsInvoiceConfirm = "platform.subscriptions.invoice_confirm";
+
+    public const string LegalPublish = "platform.legal.publish";
+
+    public const string RolesGrant = "platform.roles.grant";
+    public const string RolesRevoke = "platform.roles.revoke";
+
+    public const string AuditView = "platform.audit.view";
+    public const string RetentionSweep = "platform.audit.retention_sweep";
+}

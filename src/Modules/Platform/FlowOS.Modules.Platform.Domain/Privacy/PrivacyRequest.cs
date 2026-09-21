@@ -19,7 +19,7 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
 
     // Who fulfilled or refused the request, and when — the audit trail for a GDPR obligation that is
     // discharged by a HUMAN (#3860). A string, not a PlatformActorId, matching this module's other
-    // administrative records (TenantSuspended, StudioSettingsUpdated, AdminAuditLog.Actor): the subject
+    // administrative records (TenantSuspended, StudioSettingsUpdated): the subject
     // of the request is already a PlatformActorId, and a second one on the same aggregate would make
     // "whose data" and "who acted" indistinguishable at every call site.
     public string? ResolvedBy { get; private set; }

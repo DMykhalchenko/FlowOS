@@ -158,6 +158,58 @@ non-personal rows from a personal-data detail view, and would either over-log or
 - Revisit the 24-month figure only together with `data-retention.md`, never on its own.
 - Reopen the read granularity (§2) only on an owner instruction.
 
+## Implementation notes (#5971, 2026-09-21)
+
+The decision above stands. Implementing it turned up places where the text could not be followed to the letter, or
+was silent. Each is recorded here rather than left in the code as an unexplained difference. The two marked
+*(decided)* were put to the person running the session as options and chosen; the rest are consequences of the
+code's own constraints.
+
+1. **A sentinel actor, not a null *(decided)*.** §1 says `Actor` is null on a migrated legacy row, but the scope
+   marker it also mandates, `IPlatformOwned`, declares `PlatformActorId ActorId` — not nullable. The entry keeps
+   one type and one marker: `ActorId` is never null, and a row whose actor cannot be resolved carries the
+   well-known `OperatorAuditEntry.LegacyOperator` (the all-zero id) with the original string in `LegacyActor`.
+   Nothing can mint the sentinel by accident; a real operator id is a random Guid. The property is named `ActorId`
+   for the marker's sake, not `Actor`.
+2. **Actors known only as a string.** `StudioSettingsUpdated` is written by a studio Host or by the provisioning
+   and seeding jobs (`"seed"`, `"provisioning"`), none of which is an operator with a `PlatformActorId`. It is
+   recorded under the same sentinel with the string in `LegacyActor` — so `LegacyActor` means "an actor recorded
+   only as a string", not strictly "a migrated row". Unlike migrated rows it is written by new code.
+3. **The retention sweep has an actor too.** §1 makes the sweep the sole delete path and requires it to be
+   recorded, and every entry has an actor. A second sentinel, `OperatorAuditEntry.SystemActor`, names it, distinct
+   from `LegacyOperator` so "an unknown person" and "the system" never mix. A sweep that deleted nothing records
+   nothing: one daily "deleted 0" row would bury the entries the trail exists for.
+4. **Cross-module changes go through the outbox *(decided)*.** §1 asks for an entry "in the same transaction as the
+   change it records". Legal publish (ContentHub) and practitioner suspend (Practitioner) live in modules with their
+   own `DbContext`, and a module may not reference another, so neither can stage a row in the Platform trail inside
+   its own transaction. Their events carry the acting operator's id (`OperatorId`, null for the startup legal seeder
+   and other system actors — a null is skipped, not attributed); a Web outbox handler writes the entry. What is
+   atomic is the event; the entry appears when the outbox drains, seconds later, and is written idempotently:
+   delivery is at-least-once, so the entry carries a nullable `SourceEventId` (the outbox message id) under a
+   unique index. This is the one field beyond §1's table. **Changes made inside the Platform module** (tenant
+   suspend/activate/deactivate, privacy resolve, conversion-lead resolve, discount grant/remove, invoice
+   issue/confirm) do not go through the outbox: their handler stages the entry on the module's own scoped
+   `DbContext`, so the aggregate's `SaveChangesAsync` commits both together — strictly stronger than the outbox
+   path, and what §1 literally says. The four Tenant events therefore no longer feed the trail through the outbox as
+   §4 planned: the three operator events are staged by their handlers (which hold the operator's id, which the event's
+   string actor does not), and `StudioSettingsUpdated` is written by `TenantRepository` in the same transaction.
+5. **`Reason` is optional on the entry.** §1 says required for a change. The entry cannot know which changes demand
+   one; each action enforces its own rule (studio suspend and role grant, both mandatory-reason, when built). The
+   entry stores what it is given.
+6. **The guard's marker and folder.** §3 allows an `IPlatformAdmin*Repository` name *or* a `[CrossTenantRead]`
+   marker. The name pattern would also catch `IPlatformAdminLookupAuditRepository` (#5879), an audit **writer**, so
+   the guard uses only the explicit attribute, in `FlowOS.BuildingBlocks.Application.Platform`. The folder is
+   `<Project>.Application/PlatformAdmin/` (`FlowOS.Modules.Platform.Application/PlatformAdmin/`), not a bare
+   `Application/PlatformAdmin/`. §3's "operator-audit writer contract" restriction is read as applying to
+   cross-tenant **reads**: change handlers stage entries from their own module's Application (item 4), which is
+   what §1 requires, and confining `OperatorAuditTrail` to `PlatformAdmin/` would forbid every audited change.
+   Neither assertion has a real subject until #5978 / #5879 add the first `PlatformAdmin/` folder; each first
+   asserts its scan found something and is shown to fail against a violation built for the purpose.
+7. **Not done here.** `PlatformAdminLookupAudit` (#5879, `IPlatformGlobal`, string operator, 24-month sweep of its
+   own) is a second audit shape that already shipped; folding it into this trail is a follow-up, not part of
+   #5971. The audit-log **page** is #5973; `ListOperatorAuditEntries` is built here because the trail is unread
+   without it, and it audits its own view before reading a row.
+
 ## Related Documents
 
 - `docs/domain/decision-log.md` → DEC-135, DEC-134, DEC-011

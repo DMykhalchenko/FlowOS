@@ -644,6 +644,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportReq
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
+// #5971 / ADR-0022 — legal publish and practitioner suspend live in modules whose DbContext is not the
+// Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileSuspendedAuditHandler>();
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
 // link over, record delivery only when the transport accepted the message, and complete the privacy
 // request off that. Each hop is its own consumer because each is triggered by a different fact.

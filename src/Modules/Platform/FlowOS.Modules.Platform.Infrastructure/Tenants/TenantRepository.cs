@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -80,7 +81,10 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        // Write an audit entry for every domain event before persisting.
+        // The operator actions (suspend / activate / deactivate) are audited by their handlers, which hold the
+        // acting operator's PlatformActorId. What is left here is a studio's own settings change, whose actor
+        // is only a string ("seed", "provisioning", a Host) — recorded in the same transaction under the
+        // legacy sentinel, with the string kept, rather than inventing an operator identity for it.
         var tenant = _db.ChangeTracker
             .Entries<Tenant>()
             .Select(e => e.Entity)
@@ -88,18 +92,10 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
 
         if (tenant is not null)
         {
-            foreach (var evt in tenant.DomainEvents)
+            foreach (var evt in tenant.DomainEvents.OfType<StudioSettingsUpdated>())
             {
-                var entry = evt switch
-                {
-                    TenantSuspended s => AdminAuditLog.Record(s.TenantId, s.Actor, "Suspended", s.Reason, s.OccurredAtUtc),
-                    TenantActivated a => AdminAuditLog.Record(a.TenantId, a.Actor, "Activated", null, a.OccurredAtUtc),
-                    TenantDeactivated d => AdminAuditLog.Record(d.TenantId, d.Actor, "Deactivated", d.Reason, d.OccurredAtUtc),
-                    StudioSettingsUpdated u => AdminAuditLog.Record(u.TenantId, u.Actor, "StudioSettingsUpdated", null, u.OccurredAtUtc),
-                    _ => null
-                };
-                if (entry is not null)
-                    _db.AdminAuditLogs.Add(entry);
+                _db.Set<OperatorAuditEntry>().Add(OperatorAuditEntry.RecordStudioSettingsUpdate(
+                    evt.Actor, evt.TenantId.Value, evt.OccurredAtUtc));
             }
         }
 

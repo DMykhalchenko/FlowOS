@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -17,9 +18,9 @@ public sealed class GrantSubscriptionDiscountHandlerTests
     {
         var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
         var subs = new FakeSubscriptionRepository(sub);
-        var handler = new GrantSubscriptionDiscountHandler(subs);
+        var handler = new GrantSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
-        await handler.HandleAsync(new GrantSubscriptionDiscountCommand(Subject, 100, "related party", null), CancellationToken.None);
+        await handler.HandleAsync(new GrantSubscriptionDiscountCommand(Subject, 100, "related party", null, TestOperator.Context), CancellationToken.None);
 
         Assert.NotNull(sub.Discount);
         Assert.True(sub.Discount!.Value.IsFullComp);
@@ -30,10 +31,10 @@ public sealed class GrantSubscriptionDiscountHandlerTests
     public async Task ASubjectWithNoSubscription_Throws()
     {
         var subs = new FakeSubscriptionRepository();
-        var handler = new GrantSubscriptionDiscountHandler(subs);
+        var handler = new GrantSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new GrantSubscriptionDiscountCommand(Subject, 50, "promo", 3), CancellationToken.None));
+            () => handler.HandleAsync(new GrantSubscriptionDiscountCommand(Subject, 50, "promo", 3, TestOperator.Context), CancellationToken.None));
         Assert.Equal("platform.subscription.not_found", ex.Message);
     }
 }

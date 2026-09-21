@@ -1,3 +1,5 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
@@ -80,7 +82,7 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
             await repo.SaveChangesAsync(CancellationToken.None);
 
             await new PublishLegalDocumentHandler(repo)
-                .HandleAsync(new PublishLegalDocumentCommand(v2.Id), CancellationToken.None);
+                .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New())), CancellationToken.None);
         }
 
         await using (var ctx = new ContentHubPlatformDbContext(Options()))

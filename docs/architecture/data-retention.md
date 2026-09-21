@@ -61,7 +61,7 @@ product provides is the record that the work was done:
   aggregate refuses a second resolution so the record of *who* discharged the obligation, and *when*,
   cannot be overwritten. A refusal requires a reason; a completion does not.
 - **The audit trail lives on the aggregate** (`ResolvedBy`, `ResolvedAtUtc`, `ResolutionNote`), not in
-  `AdminAuditLog` (to be migrated into the central operator trail and dropped, ADR-0022): that table is keyed by `TenantId`, and a platform-scoped action has no honest tenant
+  the retired `AdminAuditLog` (migrated into the central operator trail and dropped in #5971, ADR-0022): that table was keyed by `TenantId`, and a platform-scoped action has no honest tenant
   to write there.
 - **`PrivacyRequestCompleted` / `PrivacyRequestRejected`** reach the outbox and, since #3883, reach the
   **subject** through an outbox consumer — addressed as an actor, because a privacy request spans

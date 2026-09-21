@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
@@ -126,6 +127,27 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Equal(100, granted.PercentOff);
         Assert.Equal("related party", granted.Reason);
         Assert.Null(granted.ValidForPeriods);
+    }
+
+    /// <summary>
+    /// #5971 — the audit entry names the operator by ACCOUNT ID, and the page is where that id is read: from
+    /// the signed-in principal, at the moment of the action. Not the display name (free text, can collide) and
+    /// not anything typed into the form.
+    /// </summary>
+    [Fact]
+    public void GrantingCarriesTheSignedInOperatorsAccountId_NotTheirName()
+    {
+        _client.Rows = [Row("Сінтез", SubscriptionViewState.Active)];
+
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
+        cut.Find("button.sb-act").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sb-form", cut.Markup));
+        Type(cut, "Reason", "related party");
+        cut.FindAll("button.sb-key-primary")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Granted));
+        Assert.Equal(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de"), _client.LastOperator!.Actor.Value);
     }
 
     /// <summary>
@@ -675,7 +697,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
 
     private static SubscriptionLedgerRow Row(
         string? label, SubscriptionViewState state, int? percentOff = null, string? reason = null,
@@ -706,6 +728,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         public bool Truncated { get; set; }
         public bool ListThrows { get; set; }
         public int ListCalls { get; private set; }
+        public OperatorContext? LastOperator { get; private set; }
         public List<(SubscriptionSubjectKind Kind, Guid SubjectId, int PercentOff, string Reason, int? ValidForPeriods)> Granted { get; } = [];
         public SubscriptionDiscountResult GrantResult { get; set; } = SubscriptionDiscountResult.Ok();
         public List<(SubscriptionSubjectKind Kind, Guid SubjectId)> Removed { get; } = [];
@@ -728,14 +751,15 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
         public Task<SubscriptionDiscountResult> GrantDiscountAsync(
             SubscriptionSubjectKind subjectKind, Guid subjectId, int percentOff, string reason,
-            int? validForPeriods, CancellationToken cancellationToken)
+            int? validForPeriods, OperatorContext @operator, CancellationToken cancellationToken)
         {
+            LastOperator = @operator;
             Granted.Add((subjectKind, subjectId, percentOff, reason, validForPeriods));
             return Task.FromResult(GrantResult);
         }
 
         public Task<SubscriptionDiscountResult> RemoveDiscountAsync(
-            SubscriptionSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken)
+            SubscriptionSubjectKind subjectKind, Guid subjectId, OperatorContext @operator, CancellationToken cancellationToken)
         {
             Removed.Add((subjectKind, subjectId));
             OnRemove?.Invoke();
@@ -751,7 +775,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
         public Task<SubscriptionInvoiceResult> IssueInvoiceAsync(
             SubscriptionSubjectKind subjectKind, Guid subjectId, BillingPeriod period, string reference,
-            CancellationToken cancellationToken)
+            OperatorContext @operator, CancellationToken cancellationToken)
         {
             Issued.Add((subjectKind, subjectId, period, reference));
             return Task.FromResult(IssueResult);
@@ -759,7 +783,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
         public Task<SubscriptionInvoiceResult> ConfirmInvoiceSettlementAsync(
             SubscriptionSubjectKind subjectKind, Guid subjectId, SubscriptionInvoiceId invoiceId,
-            string confirmedBy, CancellationToken cancellationToken)
+            string confirmedBy, OperatorContext @operator, CancellationToken cancellationToken)
         {
             Confirmed.Add((subjectKind, subjectId, invoiceId, confirmedBy));
             // The fake must actually CLEAR the pending invoice on success, for the same reason RemoveDiscount

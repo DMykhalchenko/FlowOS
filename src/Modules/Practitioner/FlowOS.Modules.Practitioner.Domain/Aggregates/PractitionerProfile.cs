@@ -153,7 +153,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new PractitionerProfileActivated(ActorId, Id, DateTimeOffset.UtcNow));
     }
 
-    public void Suspend(string reasonCode)
+    public void Suspend(string reasonCode, PlatformActorId? operatorId = null)
     {
         if (string.IsNullOrWhiteSpace(reasonCode))
             throw new InvalidOperationException("practitioner.reason_code_required");
@@ -162,7 +162,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner.profile_cannot_be_suspended");
 
         Status = PractitionerStatus.Suspended;
-        AddDomainEvent(new PractitionerProfileSuspended(ActorId, Id, reasonCode, DateTimeOffset.UtcNow));
+        AddDomainEvent(new PractitionerProfileSuspended(ActorId, Id, reasonCode, DateTimeOffset.UtcNow, operatorId));
     }
 
     public void Delete()

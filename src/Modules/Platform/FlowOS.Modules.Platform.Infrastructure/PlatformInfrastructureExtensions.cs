@@ -205,6 +205,15 @@ public static class PlatformInfrastructureExtensions
             "platform-admin-lookup-audit-retention",
             FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupRetentionWorker.SweepInterval);
 
+        // ADR-0022 (#5971) — the central operator audit trail, its list query and its 24-month sweep.
+        services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
+        services.AddScoped<OperatorAuditTrail>();
+        services.AddScoped<ListOperatorAuditEntriesHandler>();
+        services.AddScoped<PurgeExpiredOperatorAuditEntriesHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRetentionWorker>(
+            "operator-audit-retention",
+            FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRetentionWorker.SweepInterval);
+
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
         // #4076 — the operator queue and the terminal state it records.

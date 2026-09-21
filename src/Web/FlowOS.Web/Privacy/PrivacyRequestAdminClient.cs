@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,7 @@ public interface IPrivacyRequestAdminClient
 
     Task<PrivacyRequestResult> ResolveAsync(
         Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
-        CancellationToken cancellationToken);
+        OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting it,
@@ -43,7 +44,7 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
 
     public async Task<PrivacyRequestResult> ResolveAsync(
         Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
-        CancellationToken cancellationToken)
+        OperatorContext @operator, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolvePrivacyRequestHandler>();
@@ -52,7 +53,7 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
             await handler
                 .HandleAsync(
                     new ResolvePrivacyRequestCommand(
-                        new PrivacyRequestId(requestId), completed, resolvedBy, note, artifactReference),
+                        new PrivacyRequestId(requestId), completed, resolvedBy, note, artifactReference, @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return PrivacyRequestResult.Ok();

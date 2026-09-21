@@ -31,13 +31,15 @@ internal static class PractitionerModerationEndpoints
         group.MapPost("/{id:guid}/suspend", async (
             Guid id,
             SuspendPractitionerRequest request,
+            HttpContext http,
             SuspendPractitionerProfileHandler handler,
             CancellationToken ct) =>
         {
             try
             {
                 var result = await handler.HandleAsync(
-                    new SuspendPractitionerProfileCommand(PractitionerProfileId.From(id), request.ReasonCode),
+                    new SuspendPractitionerProfileCommand(
+                        PractitionerProfileId.From(id), request.ReasonCode, OperatorContextFactory.From(http)),
                     ct);
                 return Results.Ok(result);
             }
@@ -52,6 +54,7 @@ internal static class PractitionerModerationEndpoints
         group.MapPost("/by-slug/{slug}/suspend", async (
             string slug,
             SuspendPractitionerRequest request,
+            HttpContext http,
             IPractitionerProfileRepository repository,
             SuspendPractitionerProfileHandler handler,
             CancellationToken ct) =>
@@ -65,7 +68,7 @@ internal static class PractitionerModerationEndpoints
             try
             {
                 var result = await handler.HandleAsync(
-                    new SuspendPractitionerProfileCommand(profile.Id, request.ReasonCode), ct);
+                    new SuspendPractitionerProfileCommand(profile.Id, request.ReasonCode, OperatorContextFactory.From(http)), ct);
                 return Results.Ok(result);
             }
             catch (InvalidOperationException ex)

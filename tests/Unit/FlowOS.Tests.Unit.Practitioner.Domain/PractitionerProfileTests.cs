@@ -142,6 +142,20 @@ public sealed class PractitionerProfileTests
     }
 
     [Fact]
+    public void Suspend_CarriesTheOperatorOnTheEvent_DistinctFromThePractitioner()
+    {
+        var profile = CreateActiveProfile();
+        var operatorId = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+
+        profile.Suspend("platform.policy_violation", operatorId);
+
+        var suspended = Assert.Single(profile.DomainEvents.OfType<PractitionerProfileSuspended>());
+        Assert.Equal(operatorId, suspended.OperatorId);
+        Assert.NotEqual(operatorId, suspended.ActorId);
+        Assert.Equal(profile.ActorId, suspended.ActorId);
+    }
+
+    [Fact]
     public void Suspend_DeletedProfile_Throws()
     {
         var profile = CreateActiveProfile();

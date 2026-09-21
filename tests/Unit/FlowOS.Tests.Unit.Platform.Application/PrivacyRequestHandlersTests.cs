@@ -1,3 +1,4 @@
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -102,8 +103,8 @@ public class PrivacyRequestHandlersTests
         await new RequestAccountDeletionHandler(repository).HandleAsync(new RequestAccountDeletionCommand(actorId), CancellationToken.None);
         var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
 
-        await new ResolvePrivacyRequestHandler(repository).HandleAsync(
-            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "erased"),
+        await new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
+            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "erased", ArtifactReference: null, Operator: null),
             CancellationToken.None);
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
@@ -119,8 +120,8 @@ public class PrivacyRequestHandlersTests
         var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ResolvePrivacyRequestHandler(repository).HandleAsync(
-                new ResolvePrivacyRequestCommand(request.Id, Completed: false, "danylo@example.com", null),
+            () => new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
+                new ResolvePrivacyRequestCommand(request.Id, Completed: false, "danylo@example.com", null, ArtifactReference: null, Operator: null),
                 CancellationToken.None));
 
         Assert.Equal("privacy.rejection_reason_required", ex.Message);
@@ -133,8 +134,8 @@ public class PrivacyRequestHandlersTests
         var repository = new FakePrivacyRequestRepository();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ResolvePrivacyRequestHandler(repository).HandleAsync(
-                new ResolvePrivacyRequestCommand(PrivacyRequestId.New(), Completed: true, "danylo@example.com", null),
+            () => new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
+                new ResolvePrivacyRequestCommand(PrivacyRequestId.New(), Completed: true, "danylo@example.com", null, ArtifactReference: null, Operator: null),
                 CancellationToken.None));
 
         Assert.Equal("privacy.request_not_found", ex.Message);

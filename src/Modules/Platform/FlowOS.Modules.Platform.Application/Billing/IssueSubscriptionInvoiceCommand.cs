@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -18,7 +21,8 @@ public sealed record IssueSubscriptionInvoiceCommand(
     SubscriptionSubject Subject,
     BillingPeriod Period,
     string Reference,
-    IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown);
+    IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown,
+    OperatorContext Operator);
 
 public sealed class IssueSubscriptionInvoiceHandler
 {
@@ -30,11 +34,14 @@ public sealed class IssueSubscriptionInvoiceHandler
 
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IAcceptedTermsResolver _acceptedTerms;
+    private readonly OperatorAuditTrail _audit;
 
-    public IssueSubscriptionInvoiceHandler(ISubscriptionRepository subscriptions, IAcceptedTermsResolver acceptedTerms)
+    public IssueSubscriptionInvoiceHandler(
+        ISubscriptionRepository subscriptions, IAcceptedTermsResolver acceptedTerms, OperatorAuditTrail audit)
     {
         _subscriptions = subscriptions;
         _acceptedTerms = acceptedTerms;
+        _audit = audit;
     }
 
     public async Task<SubscriptionInvoiceId> HandleAsync(
@@ -63,6 +70,7 @@ public sealed class IssueSubscriptionInvoiceHandler
         }
 
         var invoiceId = subscription.IssueInvoice(command.Reference, amount.Kopecks, now);
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceIssue, command.Subject, command.Reference);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return invoiceId;
     }

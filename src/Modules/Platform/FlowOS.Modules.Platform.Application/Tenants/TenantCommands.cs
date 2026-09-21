@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;
@@ -6,9 +7,9 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
-public sealed record SuspendTenantCommand(TenantId TenantId, string Actor, string Reason);
-public sealed record ActivateTenantCommand(TenantId TenantId, string Actor);
-public sealed record DeactivateTenantCommand(TenantId TenantId, string Actor, string Reason);
+public sealed record SuspendTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
+public sealed record ActivateTenantCommand(TenantId TenantId, OperatorContext Operator);
+public sealed record DeactivateTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
 public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetFacebookSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetTenantBookingGateCommand(TenantId TenantId, DateTimeOffset? BookingOpensAtUtc);

@@ -1,3 +1,5 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
@@ -11,6 +13,8 @@ namespace FlowOS.Tests.Unit.ContentHub.Application;
 /// </summary>
 public class LegalDocumentAuthoringHandlersTests
 {
+    private static readonly OperatorContext Operator = new OperatorContext(PlatformActorId.From(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de")));
+
     private static readonly DateTimeOffset Now = new(2026, 8, 4, 12, 0, 0, TimeSpan.Zero);
 
     private static LegalDocument Published(int version = 1)
@@ -145,7 +149,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(current, next);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(next.Id), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
         Assert.Equal(LegalDocumentStatus.Superseded, current.Status);
@@ -172,7 +176,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(first);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(first.Id), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(first.Id, Operator), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
         Assert.Equal(1, repository.SaveCount);
@@ -189,7 +193,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(terms, privacy);
 
         await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(privacy.Id), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(privacy.Id, Operator), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, terms.Status);
     }
@@ -203,7 +207,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new PublishLegalDocumentCommand(empty.Id), CancellationToken.None));
+            handler.HandleAsync(new PublishLegalDocumentCommand(empty.Id, Operator), CancellationToken.None));
 
         Assert.Equal("legal.translation_required", error.Message);
         // The supersede WAS saved before the publish threw — that is the ordering the index forces. What
@@ -221,7 +225,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new PublishLegalDocumentCommand(current.Id), CancellationToken.None));
+            handler.HandleAsync(new PublishLegalDocumentCommand(current.Id, Operator), CancellationToken.None));
 
         Assert.Equal("legal.invalid_status_transition", error.Message);
         Assert.Equal(LegalDocumentStatus.Published, current.Status);
@@ -235,7 +239,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new PublishLegalDocumentCommand(draft.Id, DateTimeOffset.UtcNow.AddDays(30)), CancellationToken.None));
+            new PublishLegalDocumentCommand(draft.Id, Operator, DateTimeOffset.UtcNow.AddDays(30)), CancellationToken.None));
 
         Assert.Equal("legal.effective_date_in_future", error.Message);
     }
@@ -248,7 +252,7 @@ public class LegalDocumentAuthoringHandlersTests
         var backdated = DateTimeOffset.UtcNow.AddDays(-10);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, backdated), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, backdated), CancellationToken.None);
 
         Assert.Equal(backdated, result.EffectiveFrom);
     }

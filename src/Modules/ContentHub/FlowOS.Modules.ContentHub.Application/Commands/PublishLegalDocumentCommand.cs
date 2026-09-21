@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
@@ -9,7 +10,8 @@ namespace FlowOS.Modules.ContentHub.Application.Commands;
 /// here — the rule has one owner (<c>legal.effective_date_in_future</c>), and a backdated one is
 /// legitimate: a document may have taken effect before anyone got round to entering it.
 /// </param>
-public sealed record PublishLegalDocumentCommand(LegalDocumentId Id, DateTimeOffset? EffectiveFrom = null);
+public sealed record PublishLegalDocumentCommand(
+    LegalDocumentId Id, OperatorContext Operator, DateTimeOffset? EffectiveFrom = null);
 
 public sealed class PublishLegalDocumentHandler
 {
@@ -58,7 +60,7 @@ public sealed class PublishLegalDocumentHandler
                 await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
             }
 
-            document.Publish(command.EffectiveFrom ?? now, now);
+            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor);
             await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
 

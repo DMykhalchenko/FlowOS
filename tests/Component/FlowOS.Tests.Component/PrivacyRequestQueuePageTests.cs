@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Web.Components.Pages.Platform.Privacy;
@@ -255,7 +256,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
 
     private static PrivacyRequestQueueItem Pending(string kind, int ageDays, string email) =>
         new(Guid.NewGuid(), Guid.NewGuid(), email, kind, "Requested",
@@ -293,7 +294,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
         public Task<PrivacyRequestResult> ResolveAsync(
             Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
-            CancellationToken cancellationToken)
+            OperatorContext @operator, CancellationToken cancellationToken)
         {
             Resolved.Add((requestId, completed, resolvedBy, note, artifactReference));
             return Task.FromResult(ResolveResult);
