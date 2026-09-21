@@ -36,6 +36,10 @@ public static class PractitionerInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
+        // #5980 — the operator's practitioner directory: platform-owned profiles, read for someone who is not the practitioner.
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.PlatformAdmin.IPlatformAdminPractitionerRepository,
+            FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin.PlatformAdminPractitionerRepository>();
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.PlatformAdmin.ListPractitionersForOperatorHandler>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();

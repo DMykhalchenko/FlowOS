@@ -432,6 +432,7 @@ builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS.Web.Privacy.PrivacyRequestAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IUsersAdminClient, FlowOS.Web.Platform.UsersAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
 // #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair

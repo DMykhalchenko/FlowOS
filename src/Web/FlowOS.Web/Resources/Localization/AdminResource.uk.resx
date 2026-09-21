@@ -5422,4 +5422,97 @@
   <data name="Roles.Done.Revoke" xml:space="preserve">
     <value>Роль знято.</value>
   </data>
+  <data name="PractDir.Heading" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="PractDir.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PractDir.DeniedBody" xml:space="preserve">
+    <value>Практиками керує платформа, а не студія.</value>
+  </data>
+  <data name="PractDir.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PractDir.SearchLabel" xml:space="preserve">
+    <value>Імʼя або адреса практика</value>
+  </data>
+  <data name="PractDir.SearchPlaceholder" xml:space="preserve">
+    <value>Імʼя або адреса</value>
+  </data>
+  <data name="PractDir.SearchKey" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="PractDir.SearchHint" xml:space="preserve">
+    <value>Кожен пошук із запитом записується в журнал.</value>
+  </data>
+  <data name="PractDir.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="PractDir.AuditFailed" xml:space="preserve">
+    <value>Пошук не виконано: не вдалося записати його в журнал, тож дані не показано.</value>
+  </data>
+  <data name="PractDir.ReadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити практиків.</value>
+  </data>
+  <data name="PractDir.EmptyHeading" xml:space="preserve">
+    <value>Практиків ще немає</value>
+  </data>
+  <data name="PractDir.NoMatchHeading" xml:space="preserve">
+    <value>Практиків за цим запитом не знайдено</value>
+  </data>
+  <data name="PractDir.NoMatchBody" xml:space="preserve">
+    <value>Шукали за імʼям та за публічною адресою.</value>
+  </data>
+  <data name="PractDir.NoPractitionersLine" xml:space="preserve">
+    <value>практиків немає</value>
+  </data>
+  <data name="PractDir.GroupSuspended" xml:space="preserve">
+    <value>Призупинені</value>
+  </data>
+  <data name="PractDir.GroupActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="PractDir.GroupDraft" xml:space="preserve">
+    <value>Чернетки</value>
+  </data>
+  <data name="PractDir.GroupDeleted" xml:space="preserve">
+    <value>Видалені</value>
+  </data>
+  <data name="PractDir.CountSuspended" xml:space="preserve">
+    <value>{0} призупинених</value>
+  </data>
+  <data name="PractDir.CountActive" xml:space="preserve">
+    <value>{0} активних</value>
+  </data>
+  <data name="PractDir.CountDraft" xml:space="preserve">
+    <value>{0} чернеток</value>
+  </data>
+  <data name="PractDir.CountDeleted" xml:space="preserve">
+    <value>{0} видалених</value>
+  </data>
+  <data name="PractDir.StatusSuspended" xml:space="preserve">
+    <value>Призупинений</value>
+  </data>
+  <data name="PractDir.StatusActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="PractDir.StatusDraft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="PractDir.StatusDeleted" xml:space="preserve">
+    <value>Видалений</value>
+  </data>
+  <data name="PractDir.Internal" xml:space="preserve">
+    <value>службовий</value>
+  </data>
+  <data name="PractDir.Shown" xml:space="preserve">
+    <value>показано {0} з {1}</value>
+  </data>
+  <data name="PractDir.More" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.search" xml:space="preserve">
+    <value>Пошук практика</value>
+  </data>
 </root>

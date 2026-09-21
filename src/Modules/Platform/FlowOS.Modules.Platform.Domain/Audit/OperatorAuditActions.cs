@@ -15,6 +15,7 @@ public static class OperatorAuditActions
     public const string TenantsDeactivate = "platform.tenants.deactivate";
     public const string TenantsSettingsUpdate = "platform.tenants.settings_update";
 
+    public const string PractitionersSearch = "platform.practitioners.search";
     public const string PractitionersSuspend = "platform.practitioners.suspend";
 
     public const string PrivacyComplete = "platform.privacy.complete";
