@@ -119,6 +119,18 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     [Fact]
+    public void FlowCard_RendersAmbientNebulaBehindTheAvatar()
+    {
+        var item = MakeItem(element: "wood");
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-nebula svg.fa-ambient"));
+        Assert.Single(cut.FindAll(".fc-avatar svg"));
+    }
+
+    [Fact]
     public void FlowCard_BookedItem_RendersBookedClass()
     {
         var item = MakeItem(bookingId: Guid.NewGuid());
