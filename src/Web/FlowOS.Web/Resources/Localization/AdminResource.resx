@@ -5014,6 +5014,36 @@
   <data name="Studios.Subscription.Cancelled" xml:space="preserve">
     <value>cancelled</value>
   </data>
+  <data name="Studios.SectionPayments" xml:space="preserve">
+    <value>Client payments</value>
+  </data>
+  <data name="Studios.NoPaymentConnection" xml:space="preserve">
+    <value>No connection.</value>
+  </data>
+  <data name="Studios.PaymentsFailed" xml:space="preserve">
+    <value>Could not fetch the payment connection state. This does not mean there is no connection.</value>
+  </data>
+  <data name="Studios.PaymentConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Studios.PaymentConnectedVerified" xml:space="preserve">
+    <value>Connected · verified {0}</value>
+  </data>
+  <data name="Studios.PaymentDisconnected" xml:space="preserve">
+    <value>Disconnected since {0}</value>
+  </data>
+  <data name="Studios.NoFailuresRecorded" xml:space="preserve">
+    <value>no failures recorded</value>
+  </data>
+  <data name="Studios.Provider.Monobank" xml:space="preserve">
+    <value>Monobank</value>
+  </data>
+  <data name="Studios.Provider.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
+    <value>PrivatBank Terminal</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Audit log</value>
   </data>
