@@ -101,6 +101,25 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // the platform, not because of its address, its roles, or its profile status.
     public bool IsInternal => InternalAccountReason is not null;
 
+    // #5976 / DEC-141 — an OPERATOR locked this account. Distinct from Identity's own brute-force lockout
+    // (5 failed attempts, 15 minutes), which sets no kind and no reason: the sign-in door tells the two
+    // apart by these fields, never by the lockout end alone, because «try again in 15 minutes» is true
+    // for one and false for the other.
+    //
+    // Kind and reason are set together and cleared together; presence of the kind IS the lock, so there
+    // is no third field to disagree with them. The reason is OPERATOR-ONLY for a Compromise lock — the
+    // person is never shown it — and is shown to the person for a Violation lock.
+    public AccountLockKind? OperatorLockKind { get; private set; }
+
+    public string? OperatorLockReason { get; private set; }
+
+    public bool IsOperatorLocked => OperatorLockKind is not null;
+
+    // Identity's lockout is an END instant, and «indefinite» has no representation of its own. A fixed
+    // far-future date rather than DateTimeOffset.MaxValue: MaxValue rounds up past the year 9999 when the
+    // provider truncates to its own precision, which is a write that fails only against a real database.
+    private static readonly DateTimeOffset LockedIndefinitely = new(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
     private FlowOSUser() { }
 
     // #5135 — THE PHONE IS THE ACCOUNT KEY, and the email is not (DEC-116/DEC-117). `UserName` carries
@@ -212,6 +231,45 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // An account can stop being the platform's — a mailbox handed to a real person, say. Clearing is its
     // own verb so the intent is in the call.
     public void ClearInternal() => InternalAccountReason = null;
+
+    // #5976 / DEC-141 — the operator's lock: Identity lockout with no end, the reason and kind on the
+    // account, and a rotated security stamp so a cookie or circuit minted before the lock stops validating.
+    // Who may lock whom (never yourself, never the last PlatformOwner) needs the operator and a count of
+    // owners, neither of which an account can see, so that is the application's check, re-proved where the
+    // change is made. What the aggregate refuses is what it alone can know.
+    public void LockByOperator(AccountLockKind kind, string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("user.operator_lock_reason_required");
+        if (IsOperatorLocked)
+            throw new InvalidOperationException("user.already_locked");
+
+        OperatorLockKind = kind;
+        OperatorLockReason = reason.Trim();
+        LockoutEnabled = true;
+        LockoutEnd = LockedIndefinitely;
+        RotateSecurityStamp();
+    }
+
+    // Also clears the failed-attempt count: an account unlocked with four strikes already on it would be
+    // one wrong password from a lockout the operator just lifted.
+    public void UnlockByOperator()
+    {
+        if (!IsOperatorLocked)
+            throw new InvalidOperationException("user.not_locked");
+
+        OperatorLockKind = null;
+        OperatorLockReason = null;
+        LockoutEnd = null;
+        AccessFailedCount = 0;
+    }
+
+    // «Sign out everywhere». The stamp is what every cookie and every circuit is validated against, so
+    // changing it is the whole mechanism — whether a live session NOTICES is the host's validation
+    // interval, not this method's (DEC-141 §6).
+    public void EndAllSessions() => RotateSecurityStamp();
+
+    private void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid().ToString();
 
     // #4789 — additive-only: no presence requirement, well-formedness is the VO's own job.
     public void SetSocialMediaLink(SocialMediaLink link) => SocialMediaLink = link;

@@ -503,6 +503,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("OperatorLockKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("operator_lock_kind");
+
+                    b.Property<string>("OperatorLockReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("operator_lock_reason");
+
                     b.Property<DateTimeOffset?>("PasskeyOfferDismissedUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("passkey_offer_dismissed_until");

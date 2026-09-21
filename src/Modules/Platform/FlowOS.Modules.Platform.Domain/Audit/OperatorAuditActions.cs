@@ -7,6 +7,11 @@ public static class OperatorAuditActions
 {
     public const string UsersLookup = "platform.users.lookup";
     public const string UsersOpen = "platform.users.open";
+    public const string UsersLock = "platform.users.lock";
+    public const string UsersUnlock = "platform.users.unlock";
+    public const string UsersSessionsEnd = "platform.users.sessions_end";
+    public const string UsersInternalMark = "platform.users.internal_mark";
+    public const string UsersInternalClear = "platform.users.internal_clear";
     public const string StudiosSearch = "platform.studios.search";
     public const string StudiosOpen = "platform.studios.open";
 

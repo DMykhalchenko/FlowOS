@@ -5170,6 +5170,21 @@
   <data name="Audit.Action.platform.users.open" xml:space="preserve">
     <value>Opened a user</value>
   </data>
+  <data name="Audit.Action.platform.users.lock" xml:space="preserve">
+    <value>Locked an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
+    <value>Unlocked an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
+    <value>Ended all sessions of an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_mark" xml:space="preserve">
+    <value>Marked an account as internal</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_clear" xml:space="preserve">
+    <value>Cleared the internal mark on an account</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>

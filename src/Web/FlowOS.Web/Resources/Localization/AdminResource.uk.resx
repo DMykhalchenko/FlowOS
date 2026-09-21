@@ -5170,6 +5170,21 @@
   <data name="Audit.Action.platform.users.open" xml:space="preserve">
     <value>Відкрито користувача</value>
   </data>
+  <data name="Audit.Action.platform.users.lock" xml:space="preserve">
+    <value>Заблоковано акаунт</value>
+  </data>
+  <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
+    <value>Розблоковано акаунт</value>
+  </data>
+  <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
+    <value>Завершено всі сеанси акаунта</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_mark" xml:space="preserve">
+    <value>Позначено акаунт внутрішнім</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_clear" xml:space="preserve">
+    <value>Знято внутрішню позначку з акаунта</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Пошук студії</value>
   </data>
