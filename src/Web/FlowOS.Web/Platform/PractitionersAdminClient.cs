@@ -2,9 +2,11 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Hiding;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Practitioner.Application.PlatformAdmin;
+using FlowOS.BuildingBlocks.Application.Errors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -19,13 +21,21 @@ public sealed record PractitionersResult<T>(T? Value, string? Error)
     public static PractitionersResult<T> Fail(string error) => new(default, error);
 }
 
+/// <summary>A page of the directory with the catalogue-hidden actors among its rows (#6043) — read together, so a page is never shown with a guess about who is hidden.</summary>
+public sealed record OperatorPractitionerList(PractitionerPage Page, IReadOnlySet<Guid> CatalogueHidden);
+
 /// <summary>
-/// The platform operator's practitioner directory (#5980). Read-only: DEC-139 §5 keeps operator hiding out of
-/// <c>PractitionerProfile.Suspend()</c>, so no action lives here.
+/// The platform operator's practitioner directory (#5980) and its one action, the catalogue hide (#6043).
+/// DEC-139 §5 keeps operator hiding out of <c>PractitionerProfile.Suspend()</c>: the hide goes through the
+/// hiding layer and never touches the practitioner's own profile.
 /// </summary>
 public interface IPractitionersAdminClient
 {
-    Task<PractitionersResult<PractitionerPage>> ListAsync(string? term, int skip, string operatorId, CancellationToken cancellationToken);
+    Task<PractitionersResult<OperatorPractitionerList>> ListAsync(string? term, int skip, string operatorId, CancellationToken cancellationToken);
+
+    Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
+
+    Task<PractitionersResult<bool>> RestoreToCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014).
@@ -34,6 +44,7 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
     public const string ErrorAuditFailed = "practitioners.audit_failed";
     public const string ErrorReadFailed = "practitioners.read_failed";
     public const string ErrorNoOperator = "practitioners.no_operator";
+    public const string ErrorChangeFailed = "practitioners.change_failed";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PractitionersAdminClient> _logger;
@@ -44,11 +55,11 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
         _logger = logger;
     }
 
-    public async Task<PractitionersResult<PractitionerPage>> ListAsync(
+    public async Task<PractitionersResult<OperatorPractitionerList>> ListAsync(
         string? term, int skip, string operatorId, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(operatorId, out var actor))
-            return PractitionersResult<PractitionerPage>.Fail(ErrorNoOperator);
+            return PractitionersResult<OperatorPractitionerList>.Fail(ErrorNoOperator);
 
         var searched = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
 
@@ -76,17 +87,55 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
                 }
             }
 
-            return PractitionersResult<PractitionerPage>.Success(page);
+            // Read after the audit gate, so a search that was refused shows no rows AND no hidden state. A failed
+            // read here is a failed read of the page: «not hidden» is never the answer to «could not tell».
+            var hidden = await scope.ServiceProvider.GetRequiredService<ISubjectHidingStore>()
+                .CatalogueHiddenAmongAsync([.. page.Items.Select(i => i.ActorId)], cancellationToken).ConfigureAwait(false);
+
+            return PractitionersResult<OperatorPractitionerList>.Success(new OperatorPractitionerList(page, hidden));
         }
         catch (OperatorAuditFailedException ex)
         {
             _logger.LogError(ex, "The operator audit entry for a platform practitioner search could not be written");
-            return PractitionersResult<PractitionerPage>.Fail(ErrorAuditFailed);
+            return PractitionersResult<OperatorPractitionerList>.Fail(ErrorAuditFailed);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "A platform practitioner read failed");
-            return PractitionersResult<PractitionerPage>.Fail(ErrorReadFailed);
+            return PractitionersResult<OperatorPractitionerList>.Fail(ErrorReadFailed);
+        }
+    }
+    public Task<PractitionersResult<bool>> HideFromCatalogueAsync(
+        Guid actorId, string reason, string operatorId, CancellationToken cancellationToken) =>
+        ChangeAsync(operatorId, (handler, context) => handler.HideAsync(new HideFromCatalogueCommand(context, actorId, reason), cancellationToken));
+
+    public Task<PractitionersResult<bool>> RestoreToCatalogueAsync(
+        Guid actorId, string reason, string operatorId, CancellationToken cancellationToken) =>
+        ChangeAsync(operatorId, (handler, context) => handler.ClearAsync(new ClearCatalogueHideCommand(context, actorId, reason), cancellationToken));
+
+    // A refusal the domain or handler names (a dot-namespaced key) reaches the page as that key, so it can say
+    // WHICH refusal it was; anything else is the generic failure and is logged, never shown as done.
+    private async Task<PractitionersResult<bool>> ChangeAsync(
+        string operatorId, Func<CatalogueHideHandler, OperatorContext, Task> act)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return PractitionersResult<bool>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+            await act(scope.ServiceProvider.GetRequiredService<CatalogueHideHandler>(), context).ConfigureAwait(false);
+            return PractitionersResult<bool>.Success(true);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return PractitionersResult<bool>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A platform catalogue hide change failed");
+            return PractitionersResult<bool>.Fail(ErrorChangeFailed);
         }
     }
 }

@@ -438,6 +438,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS
 // wires one cannot resolve the handler at all.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.CatalogueHideHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
 builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();
 // #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:

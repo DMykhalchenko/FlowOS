@@ -15,9 +15,10 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<PractitionersPage> Logger
 
-@* Read-only practitioner directory (spec: docs/ui/pages/platform/practitioners/spec.md, #5980). Grouped by status, not
-   filtered: a suspended practitioner reaches the top without a control. No action, no dock — DEC-139 §5 retires
-   Suspend() from the operator flow and its replacement is separate work. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
+@* Practitioner directory (spec: docs/ui/pages/platform/practitioners/spec.md, #5980) with one action, the catalogue hide
+   (#6043, DEC-139). Grouped by status, not filtered. DEC-139 §5 retires Suspend() from the operator flow: the hide goes
+   through the hiding layer and never touches the profile. No dock. Not a feed cell — PlatformAdmin is authorization,
+   not a facet (DEC-075). *@
 
 <PageTitle>@Localizer["PractDir.Heading"] — FlowOS</PageTitle>
 
@@ -97,8 +98,19 @@
                 }
             }
         }
+
+        @if (!string.IsNullOrWhiteSpace(_done))
+        {
+            <p class="pd-fact pd-done" role="status">@_done</p>
+        }
     }
 </section>
+
+@if (_target is { } target)
+{
+    <CatalogueHideSheet Hide="@(!_hidden.Contains(target.ActorId))" Practitioner="target" Busy="_isChanging" Error="@_changeError"
+                        OnConfirm="ConfirmChangeAsync" OnCancel="CancelChange" />
+}
 
 @code {
     [CascadingParameter]
@@ -114,6 +126,11 @@
     private string? _message;
     private bool _isBusy;
     private PractitionerPage? _page;
+    private HashSet<Guid> _hidden = [];
+    private PractitionerListItem? _target;
+    private bool _isChanging;
+    private string? _changeError;
+    private string? _done;
 
     protected override async Task OnInitializedAsync()
     {
@@ -152,7 +169,8 @@
             var result = await PractitionersAdmin.ListAsync(term, 0, _operator, CancellationToken.None);
             if (result.Ok)
             {
-                _page = result.Value;
+                _page = result.Value!.Page;
+                _hidden = [.. result.Value.CatalogueHidden];
                 _searched = term;
             }
             else
@@ -184,7 +202,10 @@
             // Paging is the same search again for the next window, so it is audited like the first.
             var result = await PractitionersAdmin.ListAsync(_searched, _page.Items.Count, _operator, CancellationToken.None);
             if (result.Ok && result.Value is { } next)
-                _page = new PractitionerPage([.. _page.Items, .. next.Items], next.TotalMatches, next.CountsByStatus);
+            {
+                _page = new PractitionerPage([.. _page.Items, .. next.Page.Items], next.Page.TotalMatches, next.Page.CountsByStatus);
+                _hidden.UnionWith(next.CatalogueHidden);
+            }
             else
                 _message = Failure(result.Error);
         }
@@ -193,6 +214,66 @@
             _isBusy = false;
         }
     }
+
+    private void OpenChange(PractitionerListItem practitioner)
+    {
+        _changeError = null;
+        _done = null;
+        _target = practitioner;
+    }
+
+    private void CancelChange()
+    {
+        _target = null;
+        _changeError = null;
+    }
+
+    private async Task ConfirmChangeAsync(string reason)
+    {
+        if (_target is not { } target)
+            return;
+
+        var hide = !_hidden.Contains(target.ActorId);
+        _changeError = null;
+        _isChanging = true;
+        try
+        {
+            var result = hide
+                ? await PractitionersAdmin.HideFromCatalogueAsync(target.ActorId, reason, _operator, CancellationToken.None)
+                : await PractitionersAdmin.RestoreToCatalogueAsync(target.ActorId, reason, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                if (hide)
+                    _hidden.Add(target.ActorId);
+                else
+                    _hidden.Remove(target.ActorId);
+                _done = string.Format(CultureInfo.CurrentCulture, Localizer[hide ? "PractDir.Hide.Done" : "PractDir.Restore.Done"].Value, target.DisplayName);
+                _target = null;
+            }
+            else
+            {
+                // Someone else acted first: the row on screen is stale, so it is brought in line with what is true.
+                if (result.Error == "hiding.catalogue_already_hidden")
+                    _hidden.Add(target.ActorId);
+                else if (result.Error == "hiding.catalogue_not_hidden")
+                    _hidden.Remove(target.ActorId);
+                _changeError = ChangeFailure(result.Error);
+                Logger.LogWarning("A catalogue hide change failed: {Error}", result.Error);
+            }
+        }
+        finally
+        {
+            _isChanging = false;
+        }
+    }
+
+    private string ChangeFailure(string? error) => error switch
+    {
+        "hiding.reason_required" => Localizer["PractDir.Hide.ReasonRequired"],
+        "hiding.catalogue_already_hidden" => Localizer["PractDir.Hide.AlreadyHidden"],
+        "hiding.catalogue_not_hidden" => Localizer["PractDir.Hide.NotHidden"],
+        _ => Localizer["PractDir.Hide.Failed"],
+    };
 
     private string Failure(string? error) => error == PractitionersAdminClient.ErrorAuditFailed
         ? Localizer["PractDir.AuditFailed"]
@@ -205,6 +286,8 @@
             return Localizer["PractDir.NoPractitionersLine"];
 
         var parts = new List<string>();
+        if (_hidden.Count > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.CountHidden"].Value, _hidden.Count));
         AddCount(parts, counts, PractitionerStatus.Suspended, "PractDir.CountSuspended");
         AddCount(parts, counts, PractitionerStatus.Active, "PractDir.CountActive");
         AddCount(parts, counts, PractitionerStatus.Draft, "PractDir.CountDraft");
@@ -232,8 +315,22 @@
                         <a class="pd-row" href="/p/@practitioner.Slug">
                             <span class="pd-name">@practitioner.DisplayName</span>
                             <span class="pd-meta">/p/@practitioner.Slug@if (practitioner.IsInternal){<text> · <span class="pd-tag">@Localizer["PractDir.Internal"]</span></text>}</span>
-                            <span class="pd-pill"><i class="pd-dot @dot" aria-hidden="true"></i>@StatusText(practitioner)</span>
+                            <span class="pd-pills">
+                                <span class="pd-pill"><i class="pd-dot @dot" aria-hidden="true"></i>@StatusText(practitioner)</span>
+                                @if (_hidden.Contains(practitioner.ActorId))
+                                {
+                                    <span class="pd-pill"><i class="pd-dot hold" aria-hidden="true"></i>@Localizer["PractDir.StatusHidden"]</span>
+                                }
+                            </span>
                         </a>
+                        @if (_hidden.Contains(practitioner.ActorId))
+                        {
+                            @* Recorded is not in force — until discover reads SubjectHidingChanged the hide changes no surface. *@
+                            <p class="pd-fact">@Localizer["PractDir.NotInForce"]</p>
+                        }
+                        <button type="button" class="pd-key pd-act" disabled="@_isBusy" @onclick="() => OpenChange(practitioner)">
+                            @Localizer[_hidden.Contains(practitioner.ActorId) ? "PractDir.RestoreKey" : "PractDir.HideKey"]
+                        </button>
                     </li>
                 }
             </ul>

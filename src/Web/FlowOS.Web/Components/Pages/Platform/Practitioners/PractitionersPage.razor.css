@@ -63,3 +63,11 @@
 .pd-sk-a { width: 55%; }
 .pd-sk-b { width: 85%; }
 .pd-tag { color: var(--sumi-2); }
+
+/* Catalogue hide (#6043): the row link and the key are siblings — a key inside a link is invalid. The hidden state is
+   a SECOND pill in words beside the status pill, never replacing it. */
+.pd-pills { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pd-row-item .pd-row { padding-bottom: 6px; }
+.pd-fact { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 0; padding: 0 20px; }
+.pd-act { margin: 8px 20px 12px; }
+.pd-done { margin-top: 12px; }

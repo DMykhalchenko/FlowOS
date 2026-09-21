@@ -1,0 +1,66 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation sheet for the operator's catalogue hide (spec: docs/ui/pages/platform/practitioners/spec.md →
+   Catalogue hide, #6043, DEC-139). The same sheet as users → Account controls: the action's name · what will and
+   will not happen · the ONE practitioner as the row shows it · Reason · a primary that is disabled until the
+   reason is long enough and is NEVER pre-focused or the Enter default of the field. Bottom sheet on a phone, a
+   centred dialog ≤ 640px from tablet up. Hide and restore are one surface with two texts. *@
+@using FlowOS.Modules.Practitioner.Application.PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="chs-scrim" @onclick="CancelAsync"></div>
+<div class="chs" role="dialog" aria-modal="true" aria-labelledby="chs-title" tabindex="-1" @onkeydown="OnKeyDown">
+    <h2 id="chs-title" class="chs-title">@Localizer[Hide ? "PractDir.Hide.Title" : "PractDir.Restore.Title"]</h2>
+    <p class="chs-lead">@Localizer[Hide ? "PractDir.Hide.Lead" : "PractDir.Restore.Lead"]</p>
+
+    <div class="chs-row">
+        <span class="chs-name">@Practitioner.DisplayName</span>
+        <span class="chs-meta">/p/@Practitioner.Slug</span>
+    </div>
+
+    <label class="chs-fld">
+        <span class="chs-fld-label">@Localizer["PractDir.Hide.Reason"]</span>
+        <input class="chs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="chs-reason-hint" />
+    </label>
+    <p id="chs-reason-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, MinReasonLength)</p>
+
+    @* Recorded is not in force: said before the operator confirms, not discovered afterwards. *@
+    @if (Hide)
+    {
+        <p class="chs-hint" role="note">@Localizer["PractDir.NotInForce"]</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="chs-keys">
+        <button type="button" class="chs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["PractDir.Hide.Cancel"]</button>
+        @* Never autofocus, never a submit: an Enter in the reason field must not fire it. *@
+        <button type="button" class="chs-key chs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[Hide ? "PractDir.Hide.Confirm" : "PractDir.Restore.Confirm"]</button>
+    </div>
+</div>
+
+@code {
+    // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces.
+    private static int MinReasonLength => FlowOS.Modules.Platform.Application.Identity.AccountControlRules.MinReasonLength;
+
+    [Parameter, EditorRequired] public bool Hide { get; set; }
+    [Parameter, EditorRequired] public PractitionerListItem Practitioner { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
+
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}
