@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Platform;
 
@@ -36,8 +37,13 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
     public const string ErrorNoOperator = "studios.no_operator";
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<StudiosAdminClient> _logger;
 
-    public StudiosAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public StudiosAdminClient(IServiceScopeFactory scopeFactory, ILogger<StudiosAdminClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
 
     public Task<StudiosResult<StudioPage>> ListAsync(
         string? term, int skip, string operatorId, CancellationToken cancellationToken)
@@ -76,6 +82,7 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogError(ex, "A platform studio read failed (audited step: {Audited})", hasAuditedStep);
             return StudiosResult<T>.Fail(hasAuditedStep ? ErrorAuditFailed : ErrorReadFailed);
         }
     }

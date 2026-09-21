@@ -81,7 +81,8 @@ internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposi
 
     public async Task<StudioOwners> ListOwnersAsync(Guid studioId, int cap, CancellationToken cancellationToken)
     {
-        var query = OwnerRows().Where(o => o.TenantId == new TenantId(studioId));
+        TenantId? studio = new TenantId(studioId);
+        var query = OwnerRows().Where(o => o.TenantId == studio);
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var rows = await query.OrderBy(o => o.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new StudioOwners([.. rows.Select(ToOwner)], total);
@@ -123,7 +124,7 @@ internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposi
            select new OwnerRow
            {
                Id = u.Id,
-               TenantId = u.TenantId!.Value,
+               TenantId = u.TenantId,
                Key = u.UserName,
                NormalizedKey = u.NormalizedUserName,
                Email = u.Email,
@@ -137,10 +138,17 @@ internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposi
         if (studioIds.Count == 0)
             return [];
 
-        var rows = await OwnerRows().Where(o => studioIds.Contains(o.TenantId))
-            .Select(o => new { o.Id, o.TenantId }).Distinct()
+        // Grouped in the database over every Host owner, then narrowed to the page here: an IN over a
+        // nullable value-converted column is not translatable (Npgsql/EF10), and the group is bounded by the
+        // number of studios, not the number of people.
+        var rows = await OwnerRows().Where(o => o.TenantId != null)
+            .GroupBy(o => o.TenantId)
+            .Select(g => new { StudioId = g.Key, Owners = g.Select(o => o.Id).Distinct().Count() })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return rows.GroupBy(r => r.TenantId.Value).ToDictionary(g => g.Key, g => g.Count());
+
+        var wanted = studioIds.Select(id => id.Value).ToHashSet();
+        return rows.Where(r => r.StudioId is not null && wanted.Contains(r.StudioId.Value.Value))
+            .ToDictionary(r => r.StudioId!.Value.Value, r => r.Owners);
     }
 
     // The same term rules as the users lookup (email / phone in every stored form / account key), so an
@@ -159,7 +167,8 @@ internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposi
         else
             query = OwnerRows().Where(o => o.NormalizedKey == upper);
 
-        return await query.Select(o => o.TenantId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var owned = await query.Select(o => o.TenantId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. owned.OfType<TenantId>()];
     }
 
     private static StudioOwner ToOwner(OwnerRow r)
@@ -176,7 +185,7 @@ internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposi
     private sealed class OwnerRow
     {
         public Guid Id { get; init; }
-        public TenantId TenantId { get; init; }
+        public TenantId? TenantId { get; init; }
         public string? Key { get; init; }
         public string? NormalizedKey { get; init; }
         public string? Email { get; init; }
