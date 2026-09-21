@@ -54,6 +54,16 @@ State transitions are server-authoritative and reconciled from provider webhooks
 - Auto-renewal is the default for paid plans; the renewal date and amount are always visible before it occurs.
 - Cancellation is self-service (StudioOwner), confirmed with a summary of what changes and when (end of period); no data is deleted on cancellation — capabilities lapse to core-only (ties to #332 downgrade/expired).
 
+## Document Signing
+
+Each confirmed subscription carries qualified-signature documents — a one-time licence contract and a recurring Акт per confirmed invoice (DEC-125, #4507). The UX rules:
+
+- **The signature follows payment, it never gates it** (owner ruling 2026-09-05). A request that is merely waiting for a signature is shown calmly — no banner, no warning tone, and it never implies access is at risk. Only a signature that was submitted and rejected is warn-toned.
+- The section appears **only when the subject has at least one signing request**; absence is not an error or an empty state.
+- The signer signs with their own КЕП outside the product (file-key today; Дія.Підпис when its integration is approved) and uploads the resulting `.p7s`; the surface never sees the private key.
+- The state shown is server-authoritative, exactly like the subscription: after an upload the row re-reads from the server, it does not flip locally.
+- Surface, states and open questions: `docs/ui/components/SubscriptionSettingsBody/spec.md` → *Documents to sign*.
+
 ## Failed Payment Handling (Dunning)
 
 - A failed charge moves the subscription to **past due** (full access during a defined grace window) with an in-app banner + email; the provider retries on its schedule.

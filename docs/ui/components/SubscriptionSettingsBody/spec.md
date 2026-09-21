@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. |
+| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — specced, NOT built; mockup awaiting owner approval.** |
 
 ## Purpose
 
@@ -72,7 +72,7 @@ Invoice/receipt history has **no persistence today** — there is no `Invoice` e
 
 ## Layout (canon §1.3 / §4a)
 
-- **No `.flow-panel` cards.** One flat column; sections separated by a quiet tonal step + a single faded hairline (`--line`) with a small serif eyebrow label (§1.3 — "if you reach for a box, stop"). Sections: **Plan & state** · **Спосіб оплати** · **Історія рахунків**.
+- **No `.flow-panel` cards.** One flat column; sections separated by a quiet tonal step + a single faded hairline (`--line`) with a small serif eyebrow label (§1.3 — "if you reach for a box, stop"). Sections: **Plan & state** · **Спосіб оплати** · **Документи до підпису** *(only when the subject has at least one signing request, #5363)* · **Історія рахунків**.
 - **State = a status line** (§4): `--take` dot for Active/Trialing-healthy, `--ouchre` for PastDue/expiring, `--sumi` muted for Suspended/Cancelled/free — always dot **and** text, plus a lucide glyph at the correct optical tier; no filled pill, no colour-only signal.
 - **Dates are localized and human** — relative for a countdown («ще 9 днів»), absolute date (no ISO, no time-of-day) for a renewal/active-until. Never a raw `DateTimeOffset` or GUID.
 - **A forward CTA is an `AssistRow`** (§6a) — icon avatar · title in `--take` · detail line · trailing chevron — not a full-width button (§4 forbids full-width single-action buttons in this surface). In 3184a the only live assist row is the free-plan → plans forward-nav.
@@ -115,6 +115,42 @@ The body must **not** constructor-inject a repository, an application handler, o
 
 - **Composes:** status line (§4), `AssistRow` (§6a, free→plans forward-nav), line-rows (§1.3, plan/date/card), the loading line-skeleton.
 - **Composed by:** the §4a settings shell — the practitioner «Підписка» drum cell (this slice), and later the Host `/admin/settings` «Підписка» cell (slice b).
+
+## Documents to sign — «Документи до підпису» (#5363, specced, not built)
+
+The qualified-signature counterpart to the subscription (DEC-125, #4507): the one-time licence contract and a recurring Акт per confirmed invoice, each a `DocumentSigningRequest` (`Pending → AwaitingSignature → Signed | VerificationFailed | Expired | Cancelled`). This section is the **only place in the product a signer reaches** `StartSigningSessionCommand` and `SubmitSignedArtifactCommand`.
+
+**Governing rule — the signature FOLLOWS payment, it never gates it** (owner ruling 2026-09-05, `DocumentSigningRequest.cs`). So the section is calm: a `Pending` request, however old, gets **no banner and no `--ouchre`** and never suggests access is at risk. The one warn-toned state is a signature that was *submitted and rejected*.
+
+**Archetype: Settings** (§4a) — no dock, each row self-contained, inline actions. No new primitive: status line (§4) · line-rows (§1.3) · `FlowUpload` (its own spec) for the artefact · a plain secondary key for Start. **No component-canon § change is needed.**
+
+**Visibility.** The section renders **only when the subject has ≥1 signing request** — it is not an empty state. A subject with none (everyone, until the request-opening slice lands) sees the body exactly as before. Same rule as the free plan: absence is not an error.
+
+One line-row per request, newest first. Title: «Ліцензійний договір» / «Акт за <місяць рік>» (never a GUID, never `PeriodAct`).
+
+| Request status | Status line (dot + text) | Action |
+|---|---|---|
+| `Pending` | `--sumi` neutral «Очікує підпису» · meta «Доступ до Pro не залежить від підпису» | secondary key **«Підписати»** → `StartSigningSessionCommand` (provider `FileKey` — the only enabled provider) |
+| `AwaitingSignature` | `--ai` info «Завантажте підписаний файл» · meta: sign the document with your КЕП in your CSK's app, then upload the `.p7s` | `FlowUpload` trigger **«Завантажити .p7s»** → `SubmitSignedArtifactCommand`; a quiet line-link «Завантажити документ» for the file to sign (see open question 1) |
+| *(submitting — client-only, not a persisted state)* | `--ai` «Перевіряємо підпис…» | trigger disabled + loading label; the handler verifies **inline**, so this is one awaited call, and the row then **re-reads from the server** — it never flips locally |
+| `Signed` | `--take` «Підписано» · meta «<certificate subject> · <date>» | none |
+| `VerificationFailed` | `--ouchre` «Підпис не пройшов перевірку» · meta = the **localized** reason | none — see open question 2 |
+| `Expired` / `Cancelled` | `--sumi` «Термін підписання минув» / «Скасовано» | none |
+
+**Required states:** loading (line-skeleton rows, same 150ms show-delay, zero layout shift) · error (`FlowErrorState` + retry, distinct from "no requests") · submit failure (inline `role="alert"` line under the row, the row stays exactly as it was and the upload trigger is available again) · a **wrong file type / oversize** artefact is refused **client-side** before the call (`.p7s`/`.p7m`, bounded size), so a bad pick never reaches the verifier.
+
+**Mobile-first (390px).** The row is a single column: title, status line, meta, then the action **below** — never a trailing button that squeezes the title. Both actions have a ≥44px hit area; **no hover-only affordance**. The upload trigger opens the OS file picker (a touch device hands the `.p7s` off to the user's own KEP app — the expected flow, nothing to build).
+
+**Provider.** Дія.Підпис is not wired (third-party approval pending), so there is **no provider picker**: one action, `FileKey`. When `DiiaSignatureVerifier` lands, `Pending` gains a two-way choice — that is a new design question, not a reason to build the picker now.
+
+**Data access.** Through a **new Web-layer client** (`ISigningClient`, scope-isolated per ADR-0014, the `SubscriptionBillingClient` pattern) — the body never injects a handler, repository or `DbContext`. Two reads/writes: list the subject's requests (flat DTO: id, kind, period label, status, certificate subject, signed-at, localized failure key) and the two commands above. A **subject check is mandatory in the client**: the commands take only a `RequestId`, so without it any authenticated user could sign or probe another subject's request.
+
+### Open design questions — flagged, not decided
+
+1. **How does the signer obtain the document to sign?** No licence contract or Акт is rendered or stored today — the aggregate carries only `Kind` + `DocumentVersion`. «Завантажити документ» has nothing to serve until a rendering/storage slice exists. **Blocks the `AwaitingSignature` row being usable.**
+2. **`VerificationFailed` is terminal in the domain** (`Start` requires `Pending`; `Submit` requires `AwaitingSignature`), so a signer whose upload is rejected — a wrong key, an expired certificate — has **no way to try again**. Either the aggregate allows a retry (`VerificationFailed → AwaitingSignature`) or a new request is opened. This spec draws no retry key until that is decided.
+3. **Who supplies `SigningIdentity`** (full name, role, tax id)? It is captured *at request time*, not taken from the account, so whichever slice opens requests must collect it — possibly a small form that belongs to that slice, not this body.
+4. **Failure reasons are keys/strings, not copy** — they need a mapping to localized text before the UI can show them; a raw key must never render.
 
 ## Discrepancies / backlog — flag for owner review
 
