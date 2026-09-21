@@ -154,6 +154,14 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .IsUnique()
              .HasFilter("\"NormalizedEmail\" IS NOT NULL")
              .HasDatabaseName("ix_aspnetusers_normalized_email_unique");
+            // #5991 — at most one account may hold a CONFIRMED number. Filtered to confirmed on purpose: a
+            // merely claimed number is not proven and stays out of the constraint (AccountPhoneConflictLookup
+            // is deliberately not narrowed either). Compared on the stored spelling, which is the canonical
+            // one — every writer stores AccountPhoneKey.Value and #5405 normalized what history left.
+            b.HasIndex(u => u.PhoneNumber)
+             .IsUnique()
+             .HasFilter("\"PhoneNumberConfirmed\" AND \"PhoneNumber\" IS NOT NULL")
+             .HasDatabaseName("ux_aspnetusers_confirmed_phone");
             // #5423 — presence marks an account the platform itself operates. Indexed FILTERED, because
             // the only question ever asked of it is "which accounts are internal": every people-listing
             // read calls IInternalActorDirectory, and without this the answer is a sequential scan of
