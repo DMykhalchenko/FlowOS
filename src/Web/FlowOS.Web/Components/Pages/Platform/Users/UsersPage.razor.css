@@ -61,6 +61,9 @@
 /* #5976 — account-control state pills. Dot + text, never colour alone (the text is always --sumi-2). */
 .us-dot.lock { background: var(--rose); }
 .us-dot.int { background: var(--sumi-3); }
+/* Two pills on one line (the emptiness pill, then a state pill) need air between them: dot + text reads as one
+   label when they touch. */
+.us-pill + .us-pill { margin-left: 14px; }
 .us-ac-sub { display: block; font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 2px 0 4px; overflow-wrap: anywhere; }
 
 /* The per-row control keys: a wrapping row of the same keys the page already uses, ≥44px each. */
