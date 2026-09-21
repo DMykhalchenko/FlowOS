@@ -96,16 +96,10 @@ public sealed class OrphanedHandlerGuardTests
         // AddEventParticipantToClientBaseHandler from an IOutboxEventHandler on BookingConfirmed,
         // filtered to the venue-less (TenantId-null) case #5158/#5159 made reachable. Entry removed —
         // the handler has a caller.
-        // #4902: #2559 CLOSED. Successor #4900 (open Epic, M5) was filed specifically for this gap — its
-        // own body names 5 of these 6 handlers (missing GetPublishedLearningPathQueryHandler), but its
-        // planned-children scope is "remove LearningPaths from KnownOrphans" wholesale, so all six point
-        // here; #4900 should still be corrected to list the sixth explicitly.
-        ["EnrolStudentHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["WithdrawEnrollmentHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["MarkStepCompleteHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["GetEnrollmentProgressQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["GetPublishedLearningPathQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
-        ["GetStudentEnrollmentsQueryHandler"] = "#4900 — LearningPaths is unreachable entirely",
+        // #5242: the six LearningPaths handlers (#4900) came off this list when ILearningPathClient /
+        // IEnrollmentClient began naming them — this guard counts any non-wiring file that names a
+        // handler as its caller, so the clients ARE the caller it measures. The pages that surface them
+        // are still #4900's C3/C5/C6.
         // #4953 wired EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler/GetStudentsForTeacherHandler
         // (TeacherStudentEdgeClient — StudentDetail's «Прибрати» for Sever, PractitionerDetail's «Зробити
         // учнем» for Establish, GetStudentsForTeacherHandler as the idempotency gate behind it) and
