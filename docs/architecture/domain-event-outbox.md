@@ -68,6 +68,23 @@ practice. Two consequences follow from the message-level row:
   all — even though it never itself failed. Its own successful work already happened (idempotently) on
   an earlier attempt, so nothing is lost, but it will not be told about this message again.
 
+## A message that reaches MaxAttempts is reported, once (#6006)
+
+`OutboxDrainer.MaxAttempts` used to end in silence: the row stayed unhandled with `Attempts`/`LastError`
+and nobody was told the event would never reach its consumers. The attempt that **crosses** the ceiling now
+emits two signals, and only that attempt — a row at `MaxAttempts` is never selected again, so it is one
+alert per message, not one per drain tick:
+
+- a **`LogCritical`** naming the event type, sequence, consuming handlers, **tenant** (`platform` when the
+  message has none) and the last error — the Loki-visible half, and the one a chat alert routes from;
+- the counter **`flowos.outbox.poisoned`** on meter `FlowOS.Outbox`, tagged by `event_type` only (a tenant
+  tag would be unbounded cardinality) — the Grafana-visible half, exported through the existing OTLP metrics
+  pipeline.
+
+The application itself does not post to the team chat; routing the log line or the counter to the
+incidents/attention topic is an alert rule on the observability side. Requeueing a poisoned message is
+out of scope here (#5987).
+
 ## Measure, do not read
 
 **Do not trust a count written anywhere, including here.** Run the census. The figure has been
