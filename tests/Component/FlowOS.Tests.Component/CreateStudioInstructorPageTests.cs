@@ -94,6 +94,20 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         });
     }
 
+    // #4764 — the parent link named «Простори» → /practitioner/venues, which told the user that adding a
+    // teacher was a step of editing a room.
+    [Fact]
+    public void Cancel_LeavesForTheRoster_NotForVenues()
+    {
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        RenderPage(_tenantId);
+
+        dock.Current!.OnClose();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith("/practitioner/instructors", nav.Uri);
+    }
+
     [Fact]
     public void Navigates_To_Instructor_Roster_After_Successful_Create()
     {

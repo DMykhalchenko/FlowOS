@@ -1606,4 +1606,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.Platform.Studios" xml:space="preserve">
     <value>Studios</value>
   </data>
+  <data name="Nav.Platform.Audit" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
 </root>

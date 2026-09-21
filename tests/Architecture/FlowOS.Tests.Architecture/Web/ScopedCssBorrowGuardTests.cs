@@ -26,24 +26,16 @@ namespace FlowOS.Tests.Architecture.Web;
 // So it is a test. A rule that depends on someone remembering it is the rule this repo keeps re-learning.
 public sealed class ScopedCssBorrowGuardTests
 {
-    // THE DEFECT IS WIDER THAN THE COMPONENT THAT SURFACED IT — these seven, measured by this guard on
-    // the commit that introduced it. They are frozen here rather than fixed in the same
-    // change for the reason `WebClientScopeIsolationGuardTests` freezes its own: a guard that cannot be
-    // turned on until every violation is gone is a guard that does not get turned on, and each of these
-    // is a real visual change to a real surface that deserves its own eyes. #5181 drains the list.
+    // EMPTY ON PURPOSE. The defect was wider than the component that surfaced it (#5176 measured 57 borrowed
+    // classes in nine components); they were frozen here rather than fixed in the same change, for the
+    // reason `WebClientScopeIsolationGuardTests` freezes its own — a guard that cannot be turned on until
+    // every violation is gone is a guard that does not get turned on — and drained one component at a
+    // time (BookingDetail/MembershipDetail #5390, the rest #5181). A new entry needs a tracking issue.
     //
     // The allowlist CANNOT ROT: a name here whose borrows are all gone fails the second test below, so
     // fixing a component and forgetting to delete its entry is itself a failure. An allowlist that only
     // ever suppresses is how a guard quietly stops guarding.
-    private static readonly Dictionary<string, string> KnownBorrowers = new(StringComparer.Ordinal)
-    {
-        // BookingDetail and MembershipDetail drained in #5390: own "bkd-"/"mbd-" prefixes, own
-        // .razor.css, mirroring SpaceDetail.razor.css's shell/hero/rows.
-        ["FlowParticipants"] = "borrows from FlowPlate",
-        ["OrderDetail"] = "borrows .spd-* from SpaceDetail",
-        ["PlatformContentPublicPage"] = "borrows from PublicContentPage",
-        ["WaitlistDetail"] = "borrows .spd-* from SpaceDetail",
-    };
+    private static readonly Dictionary<string, string> KnownBorrowers = new(StringComparer.Ordinal);
 
     // A class attribute, captured to the end of the line rather than to the next quote — because the
     // next quote is usually not the end of the attribute. Tesseract measured this on the very markup

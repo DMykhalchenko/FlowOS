@@ -40,7 +40,7 @@ table, no action dock — there is no action on this page.
 - **«Черги»** — one row per work queue that **exists in the product today**. Each row: queue name, the count
   in words, an optional second fact, and the whole row is one link to the queue's page.
 - **«Розділи»** — plain navigation rows to platform pages that are not queues (users, legal documents,
-  subscriptions). Same row shape, no count.
+  subscriptions, audit log). Same row shape, no count.
 
 ### Queue row anatomy
 
@@ -98,9 +98,8 @@ and the queue cannot mean different things by «прострочений».
 
 ## Navigation
 
-- **«Розділи»**: «Користувачі» → `/platform/users`, «Студії» → `/platform/studios` (added with #5978's
-  implementation, not before), «Юридичні документи» → `/platform/legal`, «Підписки» →
-  `/platform/subscriptions`. They have no count, and a count that is not a queue would only be decoration.
+- **«Розділи»**: «Користувачі» → `/platform/users`, «Студії» → `/platform/studios` (#5978), «Юридичні документи» → `/platform/legal`, «Підписки» →
+  `/platform/subscriptions`, «Журнал аудиту» → `/platform/audit` (#5973). They have no count, and a count that is not a queue would only be decoration.
   «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
   that is when it becomes a row under «Черги».
 - **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,
@@ -152,4 +151,5 @@ and the queue cannot mean different things by «прострочений».
 
 - **Rows for duplicate identities, stuck outbox events and feedback** arrive with #5879, #5987 and #5981.
   Each adds its own row and updates the table above; none of them is a reason to widen this page.
-- The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row that lands with that page.
+- The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
+  (`pages/platform/audit/spec.md`).

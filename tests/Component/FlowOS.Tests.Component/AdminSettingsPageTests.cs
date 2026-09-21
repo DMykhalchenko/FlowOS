@@ -102,6 +102,16 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             Liveness);
     }
 
+    // #4764 — instructors get their own category, a documented link to the roster.
+    [Fact]
+    public void DeepLink_ActiveInstructors_RendersLinkToTheRoster()
+    {
+        var cut = RenderPage(activeQuery: "instructors");
+        cut.WaitForAssertion(
+            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/instructors"),
+            Liveness);
+    }
+
     [Fact]
     public void DeepLink_ActiveDisciplines_RendersOnlyOneCategoryStrip_NotTheStandaloneDisciplineGateDrum()
     {

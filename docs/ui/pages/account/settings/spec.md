@@ -31,6 +31,7 @@ Ratified 2026-07-07 (#2132), corrected/amended since as noted. Order is the ring
 | Роль і студії | ✓ (unconditional, #2377) | ✓ | ✓ |
 | Студія | — | — | ✓ |
 | Простори | — | — | ✓ (#2564 — link-out to `/practitioner/venues`, not inline rows) |
+| Інструктори | — | — | ✓ (#4764 — link-out to `/practitioner/instructors`, not inline rows) |
 | Дисципліни | ✓ | ✓ | ✓ |
 | Практика | — | ✓ | — |
 | Довіра | — | ✓ (#2323) | — |

@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #5181 — this file's markup used the "spd-" prefix, which SpaceDetail.razor.css owns. Blazor scopes a
+   .razor.css to the component that owns the file, so OrderDetail's "spd-*" classes matched none of
+   SpaceDetail's scoped rules and rendered as raw browser defaults — the build is clean and grepping the
+   class name finds it in the WRONG component's file. Renamed to "ord-" and given its own copy of the
+   shell/hero/rows values, mirroring SpaceDetail.razor.css (same pattern as BookingDetail, #5390). */
+.ord-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.ord-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.ord-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.ord-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* No instructor is assigned yet — the class itself is the focus (EventDetail's own fallback). */
+.ord-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.ord-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ord-rows { display: flex; flex-direction: column; }
+
+.ord-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+}
+
+.ord-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.ord-row:last-child::after { display: none; }
+
+.ord-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+.ord-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
+.ord-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }

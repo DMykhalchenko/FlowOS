@@ -237,6 +237,7 @@ visibility section, still not written for the general case).
 | `/platform/subscriptions` | `Platform/Billing/SubscriptionsPage.razor` | `admin-op` | as above — the subscription ledger and the only caller of `GrantSubscriptionDiscountHandler` (#4571). A `Host` who could comp their own studio's subscription is the authorization twin of a missing `TenantId` |
 | `/platform/conversion-leads` | `Platform/Conversion/ConversionLeadsPage.razor` | `admin-op` | as above — the operator queue for public-visitor conversion leads (`pages/platform/conversion-leads/spec.md`); missing from this table until #5612 |
 | `/platform/users` | `Platform/Users/UsersPage.razor` | `admin-op` | as above — read-only person lookup and duplicate-identity report (`pages/platform/users/spec.md`, #5879). No repair action: merge vs retire awaits a DEC (#5878). A lookup spans studios, so a studio `Host` must never reach it |
+| `/platform/audit` | `Platform/Audit/AuditLogPage.razor` | `admin-op` | as above — the read side of the operator audit trail (`pages/platform/audit/spec.md`, #5973, ADR-0022): who did what to which subject, filterable by actor, action, subject, studio and period, paged, and **itself audited** (a `platform.audit.view` entry is written before any row is read). Append-only: no edit, delete or export. Reached from the platform home's «Розділи» list |
 
 **Why the gate is in-page here.** A route-level `[Authorize(Policy = …)]` falls through
 `Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which sends an authenticated-but-unauthorized

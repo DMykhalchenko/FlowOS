@@ -66,6 +66,9 @@ else
         case "spaces":
             <SpacesSettingsBody />
             break;
+        case "instructors":
+            <InstructorsSettingsBody />
+            break;
         case "disciplines":
             <AdminDisciplinesSettingsBody />
             break;
@@ -211,6 +214,7 @@ else
             ("privacy", Common["Settings.Section.Privacy"], account),
             ("studio", Localizer["Settings.StudioLabel"], studio),
             ("spaces", Localizer["Settings.SpacesLabel"], studio),
+            ("instructors", Localizer["Settings.InstructorsLabel"], studio),
             ("disciplines", Common["Disciplines.SectionDisciplines"], studio),
             ("telegram", Localizer["Settings.TelegramLabel"], studio),
             ("messenger", Localizer["Settings.MessengerLabel"], studio),

@@ -1,0 +1,587 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/audit"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Application.Audit
+@using FlowOS.Modules.Platform.Domain.Audit
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IOperatorAuditAdminClient AuditAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject NavigationManager Nav
+@inject ILogger<AuditLogPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* The operator audit trail, read (spec: docs/ui/pages/platform/audit/spec.md, #5973, ADR-0022).
+   Read-only and append-only: nothing here edits, deletes or exports a row. Not a feed cell — PlatformAdmin is
+   authorization, not a facet (DEC-075). VIEWING THIS PAGE IS ITSELF AUDITED: the handler writes a view entry
+   before it reads a row, and a failed write returns no data. *@
+
+<PageTitle>@Localizer["Audit.Heading"] — FlowOS</PageTitle>
+
+<section class="au" aria-labelledby="au-title">
+    <header class="au-head">
+        <PlatformBackLink />
+        <h1 id="au-title" class="au-title">@Localizer["Audit.Heading"]</h1>
+        @if (SubLine() is { } sub)
+        {
+            <p class="au-sub">@sub</p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
+        <div class="au-state" role="status">
+            <b>@Localizer["Audit.DeniedHeading"]</b>
+            <p>@Localizer["Audit.DeniedBody"]</p>
+            <a class="au-key" href="/me/feed">@Localizer["Audit.DeniedBack"]</a>
+        </div>
+    }
+    else
+    {
+        @* Applied by ONE key, never per change: every load is an audited read, so a re-query on each selection
+           or keystroke would write a row per fiddle. *@
+        <form class="au-filters" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+            <div class="au-fld">
+                <label for="au-action">@Localizer["Audit.FilterAction"]</label>
+                <select id="au-action" class="au-in" @bind="_action" disabled="@_busy">
+                    <option value="">@Localizer["Audit.FilterActionAll"]</option>
+                    @foreach (var key in AuditActionCatalog.Keys)
+                    {
+                        <option value="@key">@ActionText(key)</option>
+                    }
+                    @if (!string.IsNullOrEmpty(_action) && !AuditActionCatalog.Keys.Contains(_action))
+                    {
+                        <option value="@_action">@_action</option>
+                    }
+                </select>
+            </div>
+            <div class="au-fld">
+                <label for="au-kind">@Localizer["Audit.FilterKind"]</label>
+                <select id="au-kind" class="au-in" @bind="_kind" disabled="@_busy">
+                    <option value="">@Localizer["Audit.FilterKindAll"]</option>
+                    @foreach (var kind in Enum.GetValues<OperatorAuditSubjectKind>())
+                    {
+                        <option value="@kind">@KindText(kind)</option>
+                    }
+                </select>
+            </div>
+            <div class="au-fld">
+                <label for="au-from">@Localizer["Audit.FilterFrom"]</label>
+                <input id="au-from" class="au-in" type="date" value="@_from" @onchange="e => _from = e.Value?.ToString() ?? string.Empty" disabled="@_busy" />
+            </div>
+            <div class="au-fld">
+                <label for="au-to">@Localizer["Audit.FilterTo"]</label>
+                <input id="au-to" class="au-in" type="date" value="@_to" @onchange="e => _to = e.Value?.ToString() ?? string.Empty" disabled="@_busy" />
+            </div>
+            <div class="au-go">
+                <button type="submit" class="au-key" disabled="@_busy">@Localizer["Audit.Apply"]</button>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(_filterError))
+        {
+            <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@_filterError</p>
+        }
+
+        @if (_applied is { IsFiltered: true } applied)
+        {
+            <p class="au-applied">
+                <span>@Localizer["Audit.AppliedLabel"]</span>
+                @AppliedText(applied)
+                <a class="au-key" href="@Nav.GetUriWithQueryParameters(ClearedFilter)">@Localizer["Audit.Reset"]</a>
+            </p>
+        }
+
+        <p class="au-note">@Localizer["Audit.StandingNote"]</p>
+
+        @if (_loadError is not null)
+        {
+            @* A failed read — or a refused audit write — is NOT «записів немає». *@
+            <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@(_loadError == OperatorAuditAdminClient.ErrorAuditFailed ? Localizer["Audit.AuditFailed"] : Localizer["Audit.ErrorBody"])</p>
+            <button type="button" class="au-key" disabled="@_busy" @onclick="RetryAsync">@Localizer["Audit.Retry"]</button>
+        }
+        else if (_page is null)
+        {
+            @* Skeleton only while something is in flight: an invalid filter on a first load has nothing to wait for. *@
+            @if (_state == PageState.Loading || _busy)
+            {
+                <div class="au-rows" aria-busy="true">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        <div class="au-sk"><i></i><i></i></div>
+                    }
+                </div>
+            }
+        }
+        else if (_page.Items.Count == 0)
+        {
+            <div class="au-state" role="status">
+                @if (_applied is { IsFiltered: true })
+                {
+                    <b>@Localizer["Audit.EmptyFilteredHeading"]</b>
+                    <p>@Localizer["Audit.EmptyFilteredBody"]</p>
+                }
+                else
+                {
+                    <b>@Localizer["Audit.EmptyHeading"]</b>
+                }
+            </div>
+            @Pager()
+        }
+        else
+        {
+            <ul class="au-rows" role="list">
+                @foreach (var entry in _page.Items)
+                {
+                    <li class="au-en">@EntryRow(entry)</li>
+                }
+            </ul>
+            @Pager()
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "action")] private string? QueryAction { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] private string? QueryKind { get; set; }
+    [SupplyParameterFromQuery(Name = "subject")] private string? QuerySubject { get; set; }
+    [SupplyParameterFromQuery(Name = "studio")] private string? QueryStudio { get; set; }
+    [SupplyParameterFromQuery(Name = "actor")] private string? QueryActor { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] private string? QueryFrom { get; set; }
+    [SupplyParameterFromQuery(Name = "to")] private string? QueryTo { get; set; }
+    [SupplyParameterFromQuery(Name = "skip")] private string? QuerySkip { get; set; }
+    [SupplyParameterFromQuery(Name = "asof")] private string? QueryAsOf { get; set; }
+
+    private const string DateFormat = "yyyy-MM-dd";
+
+    private static readonly IReadOnlyDictionary<string, object?> ClearedFilter = new Dictionary<string, object?>
+    {
+        ["action"] = null, ["kind"] = null, ["subject"] = null, ["studio"] = null,
+        ["actor"] = null, ["from"] = null, ["to"] = null, ["skip"] = null, ["asof"] = null,
+    };
+
+    private PageState _state = PageState.Loading;
+    private OperatorContext? _operator;
+    private AuditPageView? _page;
+    private AppliedFilter? _applied;
+    private string? _loadError;
+    private string? _filterError;
+    private string? _loadedKey;
+    private bool _busy;
+    private bool _rendered;
+
+    // A URL change that lands while a load is in flight is not dropped and not run alongside it (each load is an
+    // AUDITED read): it is remembered and run once the current one finishes, against whatever Nav.Uri is then.
+    private bool _pending;
+    private bool _pendingForce;
+
+    // What the filter form shows. Kept apart from _applied so a half-edited form never changes the list.
+    private string _action = string.Empty;
+    private string _kind = string.Empty;
+    private string _from = string.Empty;
+    private string _to = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // In-page, not a route attribute: a failing [Authorize(Policy = …)] would send a signed-in Host to
+        // /error/403, which reads as a failure they can fix. Evaluated before any data call, so a refused
+        // caller costs no query and writes no audit entry.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        try
+        {
+            var user = (await AuthenticationStateTask!).User;
+            _operator = OperatorContextFactory.From(user);
+        }
+        catch (InvalidOperationException)
+        {
+            // Passed the policy without an account id: an entry attributed to nobody is no entry at all.
+            _state = PageState.Denied;
+        }
+    }
+
+    // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice and
+    // every read is AUDITED — measured on #5879, two rows per load where the spec says one.
+    // OnAfterRenderAsync does not run during prerender.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        _rendered = true;
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    // A filter or page change navigates to the same route: the component is reused, so the new query string
+    // arrives here. Before the first render there is nothing to reload (and nothing may be read yet).
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!_rendered || _state == PageState.Denied)
+            return;
+
+        await LoadAsync();
+    }
+
+    private Task RetryAsync() => LoadAsync(force: true);
+
+    private async Task ApplyAsync()
+    {
+        _filterError = null;
+        if (!string.IsNullOrEmpty(_from) && !string.IsNullOrEmpty(_to) && string.CompareOrdinal(_from, _to) > 0)
+        {
+            _filterError = Localizer["Audit.InvalidRange"];
+            return;
+        }
+
+        var target = Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["action"] = Blank(_action), ["kind"] = Blank(_kind), ["from"] = Blank(_from), ["to"] = Blank(_to),
+            ["skip"] = null, ["asof"] = null,
+        });
+
+        // Pressing «Показати» with nothing changed is a request to read again, not a no-op.
+        if (string.Equals(target, Nav.Uri, StringComparison.Ordinal))
+            await LoadAsync(force: true);
+        else
+            Nav.NavigateTo(target);
+    }
+
+    private async Task LoadAsync(bool force = false)
+    {
+        if (_busy)
+        {
+            _pending = true;
+            _pendingForce |= force;
+            return;
+        }
+
+        do
+        {
+            _pending = false;
+            var forceThis = force || _pendingForce;
+            _pendingForce = false;
+            force = false;
+            await LoadOnceAsync(forceThis);
+        }
+        while (_pending);
+    }
+
+    private async Task LoadOnceAsync(bool force)
+    {
+        var key = Nav.Uri;
+        if (!force && key == _loadedKey)
+            return;
+
+        if (!TryReadFilter(out var applied, out var invalid))
+        {
+            // The list is left as it was: dropping a bad condition would show a WIDER list than was asked for.
+            _filterError = invalid;
+            _state = PageState.Ready;
+            return;
+        }
+
+        _filterError = null;
+        _applied = applied;
+        SyncForm(applied);
+
+        _busy = true;
+        try
+        {
+            var result = await AuditAdmin.ListAsync(_operator!, applied.ToQueryFilter(StudioTime), applied.Skip, applied.AsOf, CancellationToken.None);
+            _loadedKey = key;
+            if (result.Ok)
+            {
+                _page = result.Value;
+                _loadError = null;
+            }
+            else
+            {
+                _page = null;
+                _loadError = result.Error;
+                Logger.LogWarning("The operator audit log could not be shown: {Error}", result.Error);
+            }
+        }
+        finally
+        {
+            _busy = false;
+            _state = PageState.Ready;
+        }
+    }
+
+    private bool TryReadFilter(out AppliedFilter applied, out string? invalid)
+    {
+        applied = AppliedFilter.None;
+        invalid = null;
+
+        OperatorAuditSubjectKind? kind = null;
+        if (!string.IsNullOrEmpty(QueryKind))
+        {
+            if (!Enum.TryParse<OperatorAuditSubjectKind>(QueryKind, out var parsedKind) || !Enum.IsDefined(parsedKind))
+                return Invalid(out invalid, Localizer["Audit.InvalidId"]);
+            kind = parsedKind;
+        }
+
+        if (!TryGuid(QuerySubject, out var subject) || !TryGuid(QueryStudio, out var studio) || !TryGuid(QueryActor, out var actor))
+            return Invalid(out invalid, Localizer["Audit.InvalidId"]);
+
+        if (!TryDate(QueryFrom, out var from) || !TryDate(QueryTo, out var to))
+            return Invalid(out invalid, Localizer["Audit.InvalidId"]);
+
+        if (from is { } f && to is { } t && f > t)
+            return Invalid(out invalid, Localizer["Audit.InvalidRange"]);
+
+        var skip = 0;
+        if (!string.IsNullOrEmpty(QuerySkip) && (!int.TryParse(QuerySkip, NumberStyles.None, CultureInfo.InvariantCulture, out skip) || skip < 0))
+            return Invalid(out invalid, Localizer["Audit.InvalidId"]);
+
+        DateTimeOffset? asOf = null;
+        if (!string.IsNullOrEmpty(QueryAsOf))
+        {
+            if (!long.TryParse(QueryAsOf, NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
+                || ticks < 1 || ticks > DateTimeOffset.MaxValue.Ticks)
+                return Invalid(out invalid, Localizer["Audit.InvalidId"]);
+            asOf = new DateTimeOffset(ticks, TimeSpan.Zero);
+        }
+
+        applied = new AppliedFilter(Blank(QueryAction), kind, subject, studio, actor, from, to, skip, asOf);
+        return true;
+    }
+
+    private static bool Invalid(out string? invalid, string message)
+    {
+        invalid = message;
+        return false;
+    }
+
+    private static bool TryGuid(string? text, out Guid? value)
+    {
+        value = null;
+        if (string.IsNullOrEmpty(text))
+            return true;
+        if (!Guid.TryParse(text, out var parsed) || parsed == Guid.Empty)
+            return false;
+        value = parsed;
+        return true;
+    }
+
+    private static bool TryDate(string? text, out DateOnly? value)
+    {
+        value = null;
+        if (string.IsNullOrEmpty(text))
+            return true;
+        if (!DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            return false;
+        value = parsed;
+        return true;
+    }
+
+    private void SyncForm(AppliedFilter applied)
+    {
+        _action = applied.Action ?? string.Empty;
+        _kind = applied.Kind?.ToString() ?? string.Empty;
+        _from = applied.From?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? string.Empty;
+        _to = applied.To?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private string? SubLine()
+    {
+        if (_state == PageState.Denied || _filterError is not null && _page is null)
+            return null;
+
+        if (_loadError is not null)
+            return _loadError == OperatorAuditAdminClient.ErrorAuditFailed ? Localizer["Audit.AuditFailedSub"] : Localizer["Audit.ErrorSub"];
+
+        if (_page is null)
+            return null;
+
+        if (_page.Items.Count == 0)
+            return _applied is { IsFiltered: true } ? Localizer["Audit.EmptyFilteredSub"].Value : null;
+
+        var first = _page.Skip + 1;
+        var last = _page.Skip + _page.Items.Count;
+        return string.Format(CultureInfo.CurrentCulture,
+            (_page.HasMore ? Localizer["Audit.RangeMore"] : Localizer["Audit.RangeComplete"]).Value, first, last);
+    }
+
+    private string ActionText(string key)
+    {
+        // A key with no phrase renders as itself — never blank: an action added to OperatorAuditActions and not
+        // yet phrased must still be readable in the trail.
+        var phrase = Localizer["Audit.Action." + key];
+        return phrase.ResourceNotFound ? key : phrase.Value;
+    }
+
+    private string KindText(OperatorAuditSubjectKind kind) => Localizer["Audit.Kind." + kind];
+
+    private string TimeText(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM, HH:mm", CultureInfo.CurrentCulture);
+
+    private static string Short(Guid id) => id.ToString("N")[..8];
+
+    private string ActorText(AuditActorView actor) => actor.Kind switch
+    {
+        AuditActorKind.System => Localizer["Audit.ActorSystem"],
+        AuditActorKind.Recorded => string.IsNullOrWhiteSpace(actor.Display)
+            ? Localizer["Audit.ActorRecordedUnknown"]
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Audit.ActorRecorded"].Value, actor.Display),
+        _ => actor.Display ?? string.Format(CultureInfo.CurrentCulture, Localizer["Audit.ActorUnresolved"].Value, Short(actor.Id)),
+    };
+
+    private string StudioText(Guid id, string? name) => name ?? Short(id);
+
+    private string LinkTo(params (string Key, object? Value)[] set)
+    {
+        // Narrowing or clearing is a NEW list, so it drops the snapshot and takes a fresh one; only PageLink keeps it.
+        var values = new Dictionary<string, object?> { ["skip"] = null, ["asof"] = null };
+        foreach (var (key, value) in set)
+            values[key] = value;
+        return Nav.GetUriWithQueryParameters(values);
+    }
+
+    // A page turn stays inside the snapshot the first page was read against: every load writes its own view entry
+    // at the top of a newest-first log, and without the anchor the previous page's last row reappears on the next.
+    private string PageLink(int skip) => LinkTo(("skip", skip <= 0 ? null : skip), ("asof", _page?.AsOfUtc.UtcTicks));
+
+    private RenderFragment AppliedText(AppliedFilter applied) => @<text>
+        @foreach (var part in AppliedParts(applied))
+        {
+            <span class="au-applied-part">@part</span>
+        }
+    </text>;
+
+    private IEnumerable<string> AppliedParts(AppliedFilter a)
+    {
+        if (a.Action is not null)
+            yield return $"{Localizer["Audit.FilterAction"]} — {ActionText(a.Action)}";
+        if (a.Kind is { } kind || a.SubjectId is not null)
+        {
+            var kindText = a.Kind is { } k ? KindText(k) : null;
+            var idText = a.SubjectId is { } sid ? Short(sid) : null;
+            yield return $"{Localizer["Audit.FilterKind"]} — {string.Join(" · ", new[] { kindText, idText }.OfType<string>())}";
+        }
+        if (a.StudioId is { } studio)
+            yield return $"{Localizer["Audit.FactStudio"]} — {StudioText(studio, _page?.Items.FirstOrDefault(i => i.StudioId == studio)?.StudioName)}";
+        if (a.ActorId is { } actor)
+        {
+            var seen = _page?.Items.FirstOrDefault(i => i.Actor.Id == actor)?.Actor;
+            yield return $"{Localizer["Audit.FactActor"]} — {(seen is null ? Short(actor) : ActorText(seen))}";
+        }
+        if (a.From is { } from)
+            yield return $"{Localizer["Audit.FilterFrom"]} — {from.ToString("d", CultureInfo.CurrentCulture)}";
+        if (a.To is { } to)
+            yield return $"{Localizer["Audit.FilterTo"]} — {to.ToString("d", CultureInfo.CurrentCulture)}";
+    }
+
+    private RenderFragment EntryRow(AuditEntryView e) => @<div class="au-en-body">
+        <div class="au-en-head">
+            <span class="au-en-act">@ActionText(e.Action)</span>
+            <span class="au-en-at" title="@e.OccurredAtUtc.ToString("u", CultureInfo.InvariantCulture)">@TimeText(e.OccurredAtUtc)</span>
+        </div>
+        <div class="au-en-facts">
+            @if (e.Actor.Kind == AuditActorKind.Operator)
+            {
+                <a class="au-fact" href="@LinkTo(("actor", e.Actor.Id))"><b>@Localizer["Audit.FactActor"]:</b>@ActorText(e.Actor)</a>
+            }
+            else
+            {
+                <span class="au-fact"><b>@Localizer["Audit.FactActor"]:</b>@ActorText(e.Actor)</span>
+            }
+            @if (e.SubjectKind is { } kind)
+            {
+                @if (e.SubjectId is { } subject)
+                {
+                    <a class="au-fact" href="@LinkTo(("subject", subject), ("kind", kind.ToString()))" title="@subject"><b>@Localizer["Audit.FilterKind"]:</b>@KindText(kind)<span class="au-id">@Short(subject)</span></a>
+                }
+                else
+                {
+                    <a class="au-fact" href="@LinkTo(("kind", kind.ToString()))"><b>@Localizer["Audit.FilterKind"]:</b>@KindText(kind)</a>
+                }
+            }
+            else
+            {
+                <span class="au-fact"><b>@Localizer["Audit.FilterKind"]:</b>@Localizer["Audit.None"]</span>
+            }
+            @if (e.StudioId is { } studio)
+            {
+                <a class="au-fact" href="@LinkTo(("studio", studio))" title="@studio"><b>@Localizer["Audit.FactStudio"]:</b>@StudioText(studio, e.StudioName)</a>
+            }
+            else
+            {
+                <span class="au-fact"><b>@Localizer["Audit.FactStudio"]:</b>@Localizer["Audit.None"]</span>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(e.Reason))
+        {
+            <span class="au-en-line"><b>@Localizer["Audit.FactReason"]:</b> @e.Reason</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(e.SearchTerm))
+        {
+            @* Exactly as stored — already masked. This page cannot show more than the trail holds. *@
+            <span class="au-en-line"><b>@Localizer["Audit.FactSearch"]:</b> @e.SearchTerm</span>
+        }
+    </div>;
+
+    private RenderFragment Pager() => @<text>
+        @if (_page is { } page && (page.Skip > 0 || page.HasMore))
+        {
+            <nav class="au-pager" aria-label="@Localizer["Audit.Heading"]">
+                @if (page.Skip > 0)
+                {
+                    <a class="au-key" href="@PageLink(page.Skip - OperatorAuditAdminClient.PageSize)">@Localizer["Audit.Prev"]</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                <p class="au-more">@(page.HasMore ? Localizer["Audit.MoreHint"] : Localizer["Audit.CompleteHint"])</p>
+                @if (page.HasMore)
+                {
+                    <a class="au-key" href="@PageLink(page.Skip + OperatorAuditAdminClient.PageSize)">@Localizer["Audit.Next"]</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+            </nav>
+        }
+    </text>;
+
+    private enum PageState { Loading, Ready, Denied }
+
+    private sealed record AppliedFilter(
+        string? Action, OperatorAuditSubjectKind? Kind, Guid? SubjectId, Guid? StudioId, Guid? ActorId,
+        DateOnly? From, DateOnly? To, int Skip, DateTimeOffset? AsOf)
+    {
+        public static readonly AppliedFilter None = new(null, null, null, null, null, null, null, 0, null);
+
+        public bool IsFiltered => Action is not null || Kind is not null || SubjectId is not null || StudioId is not null
+            || ActorId is not null || From is not null || To is not null;
+
+        // «По» is inclusive for the operator and exclusive in the repository (`<`): the start of the NEXT day.
+        public OperatorAuditFilter ToQueryFilter(FlowOS.Web.Scheduling.StudioTime time) => new(
+            ActorId is { } actor ? PlatformActorId.From(actor) : null,
+            Action,
+            Kind,
+            SubjectId,
+            StudioId,
+            From is { } from ? time.StartOfDay(from.ToDateTime(TimeOnly.MinValue)) : null,
+            To is { } to ? time.EndOfDayExclusive(to.ToDateTime(TimeOnly.MinValue)) : null);
+    }
+}

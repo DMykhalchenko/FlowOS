@@ -1581,4 +1581,7 @@ Email: {Email}
   <data name="Nav.Platform.Studios" xml:space="preserve">
     <value>Студії</value>
   </data>
+  <data name="Nav.Platform.Audit" xml:space="preserve">
+    <value>Журнал аудиту</value>
+  </data>
 </root>

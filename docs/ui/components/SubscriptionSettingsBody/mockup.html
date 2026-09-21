@@ -82,6 +82,18 @@
 
   /* loading skeleton line */
   .sk{ height:12px; border-radius:4px; background:linear-gradient(90deg,var(--line) 25%,var(--line-1) 37%,var(--line) 63%); background-size:400% 100%; }
+
+  /* documents-to-sign rows (#5363) — line-rows, no cards; action sits BELOW the text on a phone */
+  .doc{ padding:12px 0; border-bottom:1px solid var(--line); }
+  .doc:last-child{ border-bottom:0; }
+  .doc .title{ font-size:14px; font-weight:500; margin-bottom:6px; }
+  .dot.info{ background:#3b6f8f; }
+  .status .meta.calm{ color:var(--sumi-3); }
+  .key{ display:inline-flex; align-items:center; min-height:44px; padding:0 16px; margin-top:10px; font:inherit; font-size:14px;
+    color:var(--take); background:transparent; border:1px solid var(--line-1); border-radius:10px; cursor:pointer; }
+  .key[disabled]{ color:var(--sumi-3); cursor:default; }
+  .doclink{ display:inline-block; margin:8px 0 0 14px; font-size:13px; color:var(--sumi-2); text-decoration:underline; text-underline-offset:3px; }
+  .err{ font-size:13px; color:var(--ouchre); margin-top:8px; }
 </style>
 </head>
 <body>
@@ -248,6 +260,134 @@
         <div class="sec">
           <div class="eyebrow">Спосіб оплати</div>
           <div class="sk" style="width:40%; margin:6px 0"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <h1 style="margin-top:44px">«Документи до підпису» — signing section (#5363, specced)</h1>
+  <p class="lead">A new section between «Спосіб оплати» and «Історія рахунків», rendered <b>only when the subject has at least one signing request</b>. The signature follows payment and never gates it: <b>no banner, no warning tone</b> on a request that is merely waiting — the one warn state is a signature that was submitted and rejected. Rows are line-rows; the action sits below the text at 390px (≥44px hit area). One action per row, no provider picker (only file-key is enabled). Owner-approved 2026-09-21; delivery (fixed PDF, download + readable preview) and retry (capped at 5) are drawn below. <b>Still open</b> (signer identity · failure-reason copy · what follows exhausted attempts) are in the spec and not drawn.</p>
+
+  <div class="grid">
+
+    <div class="frame">
+      <div class="cap">pending · not started</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Ліцензійний договір</div>
+            <div class="status"><span class="dot"></span><div class="txt">
+              <div class="head">Очікує підпису</div>
+              <div class="meta calm">Доступ до Pro не залежить від підпису</div>
+            </div></div>
+            <button class="key" type="button">Підписати</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">awaiting signature · upload the .p7s</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Ліцензійний договір</div>
+            <div class="status"><span class="dot info"></span><div class="txt">
+              <div class="head">Завантажте підписаний файл</div>
+              <div class="meta">Підпишіть документ вашим КЕП у застосунку вашого ЦСК, потім завантажте файл .p7s.</div>
+            </div></div>
+            <button class="key" type="button">Завантажити підписаний файл</button><a class="doclink" href="#">Завантажити документ</a><a class="doclink" href="#">Переглянути</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">submitting · one awaited call, then re-read</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Акт за серпень 2026</div>
+            <div class="status"><span class="dot info"></span><div class="txt">
+              <div class="head">Перевіряємо підпис…</div>
+            </div></div>
+            <button class="key" type="button" disabled>Завантаження…</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">signed</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Ліцензійний договір</div>
+            <div class="status"><span class="dot ok"></span><div class="txt">
+              <div class="head">Підписано</div>
+              <div class="meta"><span class="num">Іваненко Іван Іванович · 21 вересня 2026</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">verification failed · attempt 1 of 5 · retry</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Акт за серпень 2026</div>
+            <div class="status"><span class="dot warn"></span><div class="txt">
+              <div class="head">Підпис не пройшов перевірку</div>
+              <div class="meta warn">Сертифікат не відповідає підписанту документа. Спроба 1 з 5.</div>
+            </div></div>
+            <button class="key" type="button">Спробувати ще раз</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">submit error · inline, row unchanged</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Акт за серпень 2026</div>
+            <div class="status"><span class="dot info"></span><div class="txt">
+              <div class="head">Завантажте підписаний файл</div>
+            </div></div>
+            <button class="key" type="button">Завантажити підписаний файл</button>
+            <div class="err" role="alert">Не вдалося завантажити файл. Спробуйте ще раз.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">expired / cancelled · incl. attempts exhausted</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Документи до підпису</div>
+          <div class="doc">
+            <div class="title">Акт за липень 2026</div>
+            <div class="status"><span class="dot"></span><div class="txt"><div class="head">Термін підписання минув</div></div></div>
+          </div>
+          <div class="doc">
+            <div class="title">Акт за червень 2026</div>
+            <div class="status"><span class="dot"></span><div class="txt"><div class="head">Скасовано</div></div></div>
+          </div>
+          <div class="doc">
+            <div class="title">Акт за травень 2026</div>
+            <div class="status"><span class="dot"></span><div class="txt"><div class="head">Скасовано</div><div class="meta calm">Вичерпано спроби підпису</div></div></div>
+          </div>
         </div>
       </div>
     </div>
