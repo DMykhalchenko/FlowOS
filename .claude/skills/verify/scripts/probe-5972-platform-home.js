@@ -79,7 +79,7 @@ async function openMenuLinks(send, w, h) {
       })`));
       console.log(`[${tag}] page state:`, JSON.stringify(state));
       if (state.h1 !== 'Платформа') fail(`[${tag}] h1 is ${state.h1}`);
-      if (state.queues.length !== 2) fail(`[${tag}] expected 2 queue rows, got ${state.queues.length}`);
+      if (state.queues.length !== 3) fail(`[${tag}] expected 3 queue rows, got ${state.queues.length}`);
       if (state.queues.some(q => q.skeleton)) fail(`[${tag}] a row is still a skeleton`);
       if (state.overflowX) fail(`[${tag}] horizontal page scroll`);
       const shot = await send('Page.captureScreenshot', { format: 'png' });

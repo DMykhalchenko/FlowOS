@@ -1,0 +1,117 @@
+# Feedback queue (`/platform/feedback`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/platform/feedback` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Feedback/FeedbackQueuePage.razor` |
+| **Layout** | `MainLayout` |
+| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states*. DEC-138 grades this (read: Support, change status: Operator); the graded roles are not in code yet (#5977), so this page enforces `PlatformAdmin` until they are |
+| **Archetype** | Tenant-Desktop — a work queue, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
+| **Status** | spec-done |
+
+## Purpose
+
+A `FeedbackSubmission` is a public, unauthenticated message left through the `/feedback` form (#4153) — a
+bug report, a suggestion, a reaction. Until #5981 it was captured, announced to the admins once, and then
+lost: no queue, no state, no way to say «we looked at this». A message nobody replied to was
+indistinguishable from one nobody read.
+
+This page is the other half — a place an operator takes a message into work and closes it, so the list
+says which messages still need someone.
+
+**Statuses are `New → In progress → Resolved`** (owner ruling on #5966, 2026-09-21). The original wording of
+the issue said «answered / dismissed»; that was superseded, and a message that needs no reply is simply
+resolved. There is no reopen: a resolved message that turns out to matter is a new message.
+
+**No re-alert sweep**, same ruling as the conversion-lead queue: a message has no legal deadline, and
+pushing an unread one onto the privacy queue's cadence would invent urgency the product has no evidence
+for.
+
+## Why this is not a feed cell
+
+Same reasoning as its sibling [`/platform/conversion-leads`](../conversion-leads/spec.md): `PlatformAdmin`
+is authorization, not a facet, so there is no shell in the Стрічка ring to put this cell in (DEC-075).
+
+## Component inventory
+
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · flat divided
+rows · plain action keys per row. No **Form** (no action takes free text), no **Plate**, no card-fills, no
+filter pills, no Inspector, no table.
+
+- **Header** — «Відгуки» + a muted count line: «N відкритих» (New + In progress).
+- **One section.** Resolved messages drop off this screen, as they do on the lead queue. Showing resolved
+  history is a separate decision (the lead queue's own follow-up is #5982) and is not made here.
+- **Flat divided rows**, hairline `--line` divider, no card border, no `flow-panel`.
+- **Age line** — «3 дні» since submission. No overdue treatment.
+
+### Row anatomy
+
+```
+[ Оксана · oksana@example.com                         3 дні    Нове        Взяти в роботу  Вирішено ]
+[ «Кнопка запису не працює на iPhone, після тапу нічого не відбувається…»  Показати повністю        ]
+[ Анонімно                                            9 днів   В роботі    Вирішено                 ]
+```
+
+- **Sender line** — name and email when given, «Анонімно» when neither is. Both are optional on the form,
+  so an absent one is omitted, never shown as an empty field. The email is load-bearing (it is who to write
+  back to), never truncated, wraps under 640px.
+- **Message** — the reason the row exists, so it is the row's body, not a tooltip. A long message is shown
+  **cut** — its first four lines, at most 240 characters, ending «…» — with a «Показати повністю» key
+  (≥44px hit area) that restores the whole text in place («Згорнути» cuts it again). The cut is made on the
+  text by the page, **not by a CSS line clamp**: Blazor Server cannot measure rendered lines, so a
+  clamp-based key would be offered for a message that still fits and would toggle nothing (found on the
+  first live run at 1440px). The key therefore exists exactly when the text differs; a short message shows no
+  key. Line breaks in the message are kept.
+- **Status** — a text label (`Нове` / `В роботі`) beside the age, never colour alone. `New` carries the
+  stronger weight, `In progress` the muted one.
+- **Actions act immediately, no confirmation and no note field**, same reasoning as the lead queue — there
+  is nothing to type and nothing owed to the sender:
+  - `New` → «Взяти в роботу» (primary) and «Вирішено» (secondary — a message that needs no work can be closed
+    straight away).
+  - `In progress` → «Вирішено» (primary).
+
+## Required states
+
+`loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
+
+- **empty** — nothing open. The *good* state: «Немає відкритих відгуків», no call to action.
+- **permission-denied** — a signed-in Host reaching the route. Same reasoning and back-link as
+  `/platform/conversion-leads`: the platform, not the studio, owns these messages (a submission names no
+  tenant — `FeedbackSubmission` is deliberately actor-less and tenant-less).
+
+  `[Authorize]` + an in-page `IPlatformAdminGate` check in `OnInitializedAsync`, not a route-level policy —
+  a failing `[Authorize(Policy = …)]` would fall through to `/error/403` before this state could render.
+
+## Behaviour
+
+- **Data** — `GetOpenFeedbackSubmissionsQuery`, oldest first. One page, bounded at 200 — the form is public
+  but low-volume, the same bound as the lead queue.
+- **Commands** — `StartFeedbackSubmissionCommand` (`New → In progress`) and
+  `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`). Only `Resolve` records the acting
+  operator's name and the time (`ResolvedBy` / `ResolvedAtUtc`, required); `Start` records the status alone —
+  see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error
+  (`feedback.invalid_transition`); a second operator acting on a row the first already changed sees that
+  message, not a silent overwrite.
+- **Responsive** — one column at every width; actions drop below the message under 640px. Actions are ≥44px
+  hit areas.
+- **After acting**, `Start` re-renders the row in place with its new label and actions; `Resolve` removes the
+  row. No toast: the change *is* the feedback, and it is where the operator is already looking.
+
+## Home page
+
+`/platform` gains one row under «Черги»: **«Відгуки» → `/platform/feedback`**, count = open messages
+(New + In progress), never «needs attention» (no deadline). The row is added here, in the PR that builds
+the queue, exactly as [`../home/spec.md`](../home/spec.md) requires — an absent queue is absent, not zero.
+The page renders the shared `PlatformBackLink` in its header (also defined in the home spec).
+
+## Discrepancies / backlog
+
+- **Graded roles** — until `PlatformOperator`/`SupportAdmin` are wired (#5977), reading and changing status
+  are both `PlatformAdmin`. The DEC-138 split is a follow-up, not a gap here.
+- **Operator audit trail** — `ResolvedBy` / `ResolvedAtUtc` live on the aggregate, like the lead queue's.
+  Writing each change to the operator audit log waits on #5971.
+- **Who took it** — «В роботі» records the status, not which operator took it. If two operators need to see
+  who holds a message, that is a new field and a new decision.
+- **Resolved history** — not shown; see *Component inventory*.

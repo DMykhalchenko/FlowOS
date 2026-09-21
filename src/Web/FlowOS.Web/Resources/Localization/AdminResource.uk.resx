@@ -3844,6 +3844,60 @@
   <data name="ConversionLeadQueue.ErrNotFound" xml:space="preserve">
     <value>Такого ліда більше не існує.</value>
   </data>
+  <data name="FeedbackQueue.Heading" xml:space="preserve">
+    <value>Відгуки</value>
+  </data>
+  <data name="FeedbackQueue.CountOpen" xml:space="preserve">
+    <value>Відкритих: {0}</value>
+  </data>
+  <data name="FeedbackQueue.Days" xml:space="preserve">
+    <value>{0} дн.</value>
+  </data>
+  <data name="FeedbackQueue.StatusNew" xml:space="preserve">
+    <value>Нове</value>
+  </data>
+  <data name="FeedbackQueue.StatusInProgress" xml:space="preserve">
+    <value>В роботі</value>
+  </data>
+  <data name="FeedbackQueue.Start" xml:space="preserve">
+    <value>Взяти в роботу</value>
+  </data>
+  <data name="FeedbackQueue.Resolve" xml:space="preserve">
+    <value>Вирішено</value>
+  </data>
+  <data name="FeedbackQueue.Anonymous" xml:space="preserve">
+    <value>Анонімно</value>
+  </data>
+  <data name="FeedbackQueue.ShowMore" xml:space="preserve">
+    <value>Показати повністю</value>
+  </data>
+  <data name="FeedbackQueue.ShowLess" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="FeedbackQueue.EmptyHeading" xml:space="preserve">
+    <value>Немає відкритих відгуків</value>
+  </data>
+  <data name="FeedbackQueue.EmptyBody" xml:space="preserve">
+    <value>Коли хтось залишить повідомлення через форму, воно з’явиться тут.</value>
+  </data>
+  <data name="FeedbackQueue.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="FeedbackQueue.DeniedBody" xml:space="preserve">
+    <value>Відгуками керує платформа, а не студія.</value>
+  </data>
+  <data name="FeedbackQueue.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
+    <value>Стан цього відгуку вже змінили. Оновіть сторінку, щоб побачити актуальний.</value>
+  </data>
+  <data name="FeedbackQueue.ErrResolverRequired" xml:space="preserve">
+    <value>Не вдалося визначити, хто виконує дію. Увійдіть знову.</value>
+  </data>
+  <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
+    <value>Такого відгуку більше не існує.</value>
+  </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Логотип</value>
   </data>

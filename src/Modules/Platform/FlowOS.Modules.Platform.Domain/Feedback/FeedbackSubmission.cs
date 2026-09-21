@@ -31,6 +31,13 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public AttributionInfo? Attribution { get; private set; }
     public DateTimeOffset SubmittedAtUtc { get; private set; }
 
+    // #5981 — the operator's end of the message. Resolved is terminal: there is no reopen, so a message that
+    // turns out to matter again is a new message. Only Resolve records who acted and when; taking a message
+    // into work records the status alone. Mirrors ConversionLead's ResolvedBy/ResolvedAtUtc.
+    public FeedbackSubmissionStatus Status { get; private set; }
+    public string? ResolvedBy { get; private set; }
+    public DateTimeOffset? ResolvedAtUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private FeedbackSubmission() { }
@@ -49,6 +56,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Message = message;
         Attribution = attribution;
         SubmittedAtUtc = now;
+        Status = FeedbackSubmissionStatus.New;
     }
 
     public static FeedbackSubmission Capture(
@@ -86,6 +94,28 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
             submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
         return submission;
+    }
+
+    public void Start()
+    {
+        if (Status is not FeedbackSubmissionStatus.New)
+            throw new InvalidOperationException("feedback.invalid_transition");
+
+        Status = FeedbackSubmissionStatus.InProgress;
+    }
+
+    public void Resolve(string resolvedBy, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(resolvedBy))
+            throw new InvalidOperationException("feedback.resolver_required");
+        // A second Resolve would overwrite ResolvedBy/ResolvedAtUtc, destroying the record of who closed
+        // the message and when.
+        if (Status is FeedbackSubmissionStatus.Resolved)
+            throw new InvalidOperationException("feedback.invalid_transition");
+
+        Status = FeedbackSubmissionStatus.Resolved;
+        ResolvedBy = resolvedBy;
+        ResolvedAtUtc = now;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

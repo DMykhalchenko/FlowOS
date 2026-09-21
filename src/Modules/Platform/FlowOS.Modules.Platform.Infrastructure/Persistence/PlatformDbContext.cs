@@ -515,6 +515,19 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(f => f.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            // #5981 — the operator's state. Default 'New' matches every pre-existing row: nobody had taken a
+            // message into work before this column existed, which is exactly what an untouched old row means.
+            b.Property(f => f.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)
+             .HasDefaultValue(FeedbackSubmissionStatus.New);
+            b.Property(f => f.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            b.Property(f => f.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            // Start and Resolve are read-modify-write on Status: without a row version, an operator who loaded
+            // a message as New could Start it AFTER another operator resolved it, silently putting a resolved
+            // message back into the open queue with ResolvedBy still set. A shadow uint row-version is Npgsql's
+            // convention for PostgreSQL's own `xmin` (no real column): the UPDATE becomes conditional on the row
+            // being unchanged since it was read, and the loser gets a DbUpdateConcurrencyException. Same
+            // contract as TelegramLinkCode (#2591); the repository turns it into feedback.invalid_transition.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(f => f.DomainEvents);
 
             // No dedupe index: unlike ConversionLead, there is no natural key (email is optional and not

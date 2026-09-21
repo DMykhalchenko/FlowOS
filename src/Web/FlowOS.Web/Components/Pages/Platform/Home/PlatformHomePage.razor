@@ -86,7 +86,7 @@
 @code {
     private enum HomeState { Loading, Ready, Denied }
 
-    private enum QueueKind { PrivacyRequests, ConversionLeads }
+    private enum QueueKind { PrivacyRequests, ConversionLeads, Feedback }
 
     private sealed record QueueRow(QueueKind Kind, string Name, string Href, PlatformQueueCount? Count);
 
@@ -100,6 +100,7 @@
     {
         [QueueKind.PrivacyRequests] = null,
         [QueueKind.ConversionLeads] = null,
+        [QueueKind.Feedback] = null,
     };
 
     protected override async Task OnInitializedAsync()
@@ -114,7 +115,7 @@
         }
 
         _state = HomeState.Ready;
-        await Task.WhenAll(LoadAsync(QueueKind.PrivacyRequests), LoadAsync(QueueKind.ConversionLeads));
+        await Task.WhenAll(LoadAsync(QueueKind.PrivacyRequests), LoadAsync(QueueKind.ConversionLeads), LoadAsync(QueueKind.Feedback));
     }
 
     private async Task LoadAsync(QueueKind kind)
@@ -123,6 +124,7 @@
         var count = kind switch
         {
             QueueKind.PrivacyRequests => await WorkQueues.CountPrivacyRequestsAsync(CancellationToken.None),
+            QueueKind.Feedback => await WorkQueues.CountFeedbackAsync(CancellationToken.None),
             _ => await WorkQueues.CountConversionLeadsAsync(CancellationToken.None),
         };
         _counts[kind] = count;
@@ -137,6 +139,7 @@
         {
             new QueueRow(QueueKind.PrivacyRequests, Localizer["PrivacyQueue.Heading"], "/platform/privacy-requests", _counts[QueueKind.PrivacyRequests]),
             new QueueRow(QueueKind.ConversionLeads, Localizer["ConversionLeadQueue.Heading"], "/platform/conversion-leads", _counts[QueueKind.ConversionLeads]),
+            new QueueRow(QueueKind.Feedback, Localizer["FeedbackQueue.Heading"], "/platform/feedback", _counts[QueueKind.Feedback]),
         };
 
         // Attention first, then work, then a known zero, then unknown; within a group the order is fixed
@@ -180,12 +183,12 @@
         var culture = CultureInfo.CurrentCulture;
         if (count.Open is 0)
         {
-            return Localizer[row.Kind == QueueKind.PrivacyRequests ? "PlatformHome.NoneOpen" : "PlatformHome.NoneUnanswered"];
+            return Localizer[row.Kind == QueueKind.ConversionLeads ? "PlatformHome.NoneUnanswered" : "PlatformHome.NoneOpen"];
         }
 
         var open = string.Format(
             culture,
-            Localizer[row.Kind == QueueKind.PrivacyRequests ? "PlatformHome.CountOpen" : "PlatformHome.CountUnanswered"],
+            Localizer[row.Kind == QueueKind.ConversionLeads ? "PlatformHome.CountUnanswered" : "PlatformHome.CountOpen"],
             $"{count.Open}{suffix}");
 
         return count.Overdue is > 0
