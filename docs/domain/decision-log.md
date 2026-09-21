@@ -6775,8 +6775,8 @@ broken one (#4788).
 ## DEC-139
 - Title: One visibility-hiding layer over a person — account lock and catalogue hide are two sources of one
   effective level, delivered by an outbox event, never by rewriting the person's own settings
-- Status: Decided — the model is the owner's ruling on #6010 (2026-09-21); items marked *proposal* are
-  drafted for confirmation
+- Status: Decided — the model is the owner's ruling on #6010 (2026-09-21); items 7–9 were drafted for review
+  and confirmed by the owner in the same session
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, on #6010: «to be written up as the DEC»)
 - Supersedes: nothing. Retires `PractitionerProfile.Suspend()` / `PractitionerStatus.Suspended` **from the
@@ -6812,16 +6812,18 @@ broken one (#4788).
      their modules directly. So each consumer is **new work**: a handler plus a local projection, and the
      direct reads that must consult it. The nearest existing handlers (`ScheduleCreated` ×5,
      `SlotInstructorAssigned` ×2) show the registration shape and nothing more.
-  7. **Ordering and replay** *(proposal)*: `SubjectHidingChanged` carries a per-actor monotonically increasing
+  7. **Ordering and replay**: `SubjectHidingChanged` carries a per-actor monotonically increasing
      version, and a consumer ignores a version at or below the one it holds, so at-least-once redelivery and
      out-of-order arrival cannot resurrect a hidden person. A consumer built after the fact is seeded by
      replaying the log in `Sequence` order (ADR-0015), which needs no synchronous query either.
-  8. **Fail direction** *(proposal)*: a projection that cannot answer treats the actor as **hidden**, not
-     visible — the opposite failure shows a locked person on a public surface.
-  9. **Audit** *(proposal)*: each source change writes one operator audit entry with its reason (DEC-138 puts
+  8. **Fail direction**: an actor with **no row** in a consumer's projection is **visible** (nothing hides
+     them); a projection that is **not ready** — not yet seeded by replay, or unable to answer — treats
+     **every** actor as **hidden**, not visible, because the opposite failure shows a locked person on a
+     public surface. A consumer therefore reports "not ready" until its replay has completed.
+  9. **Audit**: each source change writes one operator audit entry with its reason (DEC-138 puts
      both actions at Operator). The layer records who set which source and when; the event carries no reason.
 - Impacted Docs: `docs/domain/read-models.md` (a hidden-actors projection per consumer);
   `docs/architecture/domain-event-outbox.md` (census figure); `docs/domain/decision-log.md`.
 - Next Action: decompose under #5966/#5964 — the Platform aggregate and event, then one task per consumer
   (feed, schedule, discover) each with a test that a locked actor disappears and a cleared one returns
-  unchanged; confirm items 7–9.
+  unchanged.
