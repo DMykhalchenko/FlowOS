@@ -254,6 +254,10 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     b.HasIndex("TelegramUserId")
                         .HasDatabaseName("IX_platform_telegram_bindings_telegram_user");
 
+                    b.HasIndex(new[] { "TelegramUserId" }, "ux_platform_telegram_bindings_active_user")
+                        .IsUnique()
+                        .HasFilter("activated_at_utc IS NOT NULL AND \"RevokedAtUtc\" IS NULL");
+
                     b.ToTable("platform_telegram_bindings", "telegram");
                 });
 

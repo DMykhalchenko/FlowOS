@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Telegram.Infrastructure.Persistence;
 
@@ -44,6 +45,19 @@ internal sealed class PlatformTelegramBindingRepository : IPlatformTelegramBindi
         => _db.PlatformTelegramBindings
             .AnyAsync(b => b.ActorId == actorId && b.ActivatedAtUtc != null && b.RevokedAtUtc == null, cancellationToken);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // #5991 — the handlers ask FindActiveByTelegramUserIdAsync first, but that check-then-write is not
+    // atomic; ux_platform_telegram_bindings_active_user is what refuses the second of two racing
+    // activations. Surfaced as the typed domain error, never the raw 23505.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_platform_telegram_bindings_active_user" })
+        {
+            throw new InvalidOperationException(PlatformTelegramBinding.TelegramAccountAlreadyBoundKey, ex);
+        }
+    }
 }

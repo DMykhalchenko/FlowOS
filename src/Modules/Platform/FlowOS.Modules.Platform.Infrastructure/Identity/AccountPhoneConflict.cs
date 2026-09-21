@@ -24,8 +24,10 @@ public sealed record AccountPhoneConflict(Guid AccountId, bool Confirmed);
 /// email-shaped UserName while still holding the number in <c>PhoneNumber</c>, so it is invisible
 /// there while holding the very number the door has just proved. Creating a second account for it is
 /// worse than refusing: the person lands in an empty account while their real one still answers to the
-/// same number, and NOTHING reports it — there is no unique constraint on PhoneNumber (#5135 relies on
-/// Identity's NormalizedUserName index instead), and from the browser the door simply succeeds.
+/// same number, and NOTHING reports it — there was no unique constraint on PhoneNumber (#5135 relies on
+/// Identity's NormalizedUserName index instead), and from the browser the door simply succeeds. Since
+/// #5991 a CONFIRMED number has one — <c>ux_aspnetusers_confirmed_phone</c> — so a race past this lookup
+/// is refused by the database, and a merely claimed one still is not, which is why this lookup stays.
 ///
 /// Compared CANONICALLY, not by the stored spelling, which is the correction #5405 forced. Asking
 /// <c>PhoneNumber == key.Value</c> answers a narrower question than it appears to — it finds accounts
