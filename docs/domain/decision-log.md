@@ -6775,3 +6775,62 @@ broken one (#4788).
     fact of access survive, and the id no longer resolves to a person.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Audit*, *Decisions and open items*).
 - Next Action: partly superseded by the #5963 owner ruling — retention is now 24 months (done here). STILL OPEN, to be settled in the ADR (#5963) and #5971: the ruling stores the search term MASKED and folds this trail into one central operator audit trail (AdminAuditLog migrates into it), whereas this DEC records no term and keeps its own table; until then this table is interim. The repair-semantics DEC (merge vs retire) is deliberately not this one and gates every repair action in #5878.
+
+## DEC-137
+- Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
+  operator choice, moves the person's records, and cannot be undone
+- Status: Proposed — the three rulings marked **[owner]** were given by the owner on #6005 (2026-09-21);
+  the scope table, conflict rules and event names are a **proposal awaiting the owner's confirmation**
+- Priority: P2
+- Owner: Danylo (rulings marked [owner]); the rest drafted for review
+- Supersedes: **DEC-136 §2 and §3** (retire-never-merge; only sign-in methods move) — for an account that
+  HAS data. DEC-136 lands via #5974; if it has not merged when this does, the two are reconciled in the
+  merge order, not by editing either. DEC-136 §1 (phone-keyed survives), §4 (the operator sees both
+  emptiness indicators), §6 (DEC-132 guard) and §7 (unique indexes) stand unchanged.
+- Related: #6005 (this decision), #5964 (parent Feature, slice C), #5975 (the repair actions this unblocks),
+  #5974 / DEC-136, #5879 (duplicate report, emptiness indicator), #5971 (operator audit trail),
+  DEC-116/117/122 (phone is the account key), DEC-132 (one phone key, one active Telegram binding per
+  Telegram user), flowos-ops#1984 (the incident: the phone-keyed account was the EMPTY one, so DEC-136 could
+  retire nothing)
+- Context: DEC-136 ratified retire-only and deferred the has-data case to "a separate DEC if a real case
+  turns up". It turned up: flowos-ops#1984 is exactly that shape (email-keyed account holds the data,
+  phone-keyed account is empty). The owner ruled on 2026-09-21 that a repair is a merge.
+- Decision:
+  1. **[owner] The phone-keyed account survives; the operator does not choose.** DEC-116 makes the phone
+     the account key, so a merge whose survivor was email-keyed would break the very invariant it exists to
+     restore. If neither account is phone-keyed there is nothing to merge into and the action is refused.
+  2. **[owner] A merge cannot be undone.** No merge journal and no reverse path. The audit entry records the
+     ids of every moved row so a human can repair by hand; a `pg_dump` taken first is mandatory on
+     production (AGENTS.md → *Production*). The action's confirmation states this in words.
+  3. **[owner] DEC-136 §2–§3 are superseded** as above; an empty account is the simple case of a merge (there
+     is nothing to move), still asserted only when «Порожній».
+  4. **Scope table** *(proposal)* — per record type, in the retired account's tenant-neutral platform scope:
+
+     | Record | Rule |
+     |---|---|
+     | external logins, email, platform Telegram binding | **move** (DEC-136 §3, unchanged; Telegram: revoke the retired binding first, then the survivor takes it — DEC-132 satisfied, not bypassed) |
+     | practitioner profile | **move** if the survivor has none; **conflict** if both have one |
+     | client links (`crm.clients.linked_actor_id`), bookings, attendance, memberships, payments, gamification, learning paths, shop | **move** by re-pointing the person reference; never copy |
+     | consents and accepted legal documents | **move**, keeping each record's original timestamp and version; a duplicate of the same document+version keeps the earlier acceptance |
+     | notification preferences | survivor's win; the retired account's are **dropped** |
+     | roles and tenant-owner membership | **conflict** — never moved automatically |
+     | password / security stamp / recovery codes of the retired account | **dropped** |
+     | the retired account row itself | **kept, disabled**, keys freed, so audit ids keep resolving |
+  5. **Conflicts refuse, they are not auto-resolved** *(proposal)*: both accounts holding a practitioner
+     profile, a tenant-owner membership, or any role conflict → the merge is refused with a typed reason and
+     the operator resolves it out of band. A silent winner would decide someone's rights for them.
+  6. **One transaction per module boundary is impossible, so the merge is orchestrated, idempotent and
+     re-runnable** *(proposal)*: each module's re-pointing is its own step behind the outbox; a merge that
+     stops half-way is marked in-progress and can only be completed, never abandoned, since (2) forbids undo.
+     The retired account stays disabled from the first step.
+  7. **Audit and events** *(proposal)*: one operator audit entry per merge (operator, time, reason, both
+     account ids, per-module moved-row counts and ids; no raw phone, email or Telegram id). Domain events:
+     `PlatformAccountsMerged` (survivor id, retired id) and `PlatformTelegramBindingRevoked` (already an
+     existing concept; raised by the operator path with reason). Consumers register as `IOutboxEventHandler`.
+  8. **The DEC-132 invariant is unchanged and now enforced at the end**: after a merge, no phone key has two
+     accounts and no Telegram user has two active platform bindings; #5991's unique indexes are the
+     backstop.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
+  states irreversibility; #6011 is the current spec PR); `docs/domain/decision-log.md`.
+- Next Action: owner confirms or edits items 4–7; then #5975 is re-specced from «retire» to «merge» and the
+  per-module re-pointing steps are decomposed as tasks under #5964.
