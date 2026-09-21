@@ -39,7 +39,7 @@ table, no action dock — there is no action on this page.
   «нічого не чекає»). The line counts only queues whose count is known; see *Unknown is not zero*.
 - **«Черги»** — one row per work queue that **exists in the product today**. Each row: queue name, the count
   in words, an optional second fact, and the whole row is one link to the queue's page.
-- **«Розділи»** — plain navigation rows to platform pages that are not queues (legal documents,
+- **«Розділи»** — plain navigation rows to platform pages that are not queues (users, legal documents,
   subscriptions). Same row shape, no count.
 
 ### Queue row anatomy
@@ -97,10 +97,12 @@ and the queue cannot mean different things by «прострочений».
 
 ## Navigation
 
-- **«Розділи»**: «Юридичні документи» → `/platform/legal`, «Підписки» → `/platform/subscriptions`. They have
-  no count, and a count that is not a queue would only be decoration.
+- **«Розділи»**: «Користувачі» → `/platform/users`, «Юридичні документи» → `/platform/legal`, «Підписки» →
+  `/platform/subscriptions`. They have no count, and a count that is not a queue would only be decoration.
+  «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
+  that is when it becomes a row under «Черги».
 - **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,
-  `subscriptions`, `conversion-leads` (and `users` once #5879 lands), top-left ghost per the back-nav
+  `subscriptions`, `conversion-leads` and `users`, top-left ghost per the back-nav
   convention. It is defined once, here, and rendered by one shared component (`PlatformBackLink`); the
   pages' own specs do not repeat it.
 - **`FlowAccountMenu`** — the platform group is reduced to **one** entry, «Платформа» → `/platform`; the four

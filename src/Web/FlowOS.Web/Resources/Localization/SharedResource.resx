@@ -220,6 +220,9 @@
   <data name="Nav.Platform.ConversionLeads" xml:space="preserve">
     <value>Leads</value>
   </data>
+  <data name="Nav.Platform.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
     <value>Studio settings</value>
   </data>

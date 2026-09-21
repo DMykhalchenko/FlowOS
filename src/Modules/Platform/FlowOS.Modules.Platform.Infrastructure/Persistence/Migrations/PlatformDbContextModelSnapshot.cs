@@ -188,6 +188,46 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("personal_data_records", "flowos");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Audit.PlatformAdminLookupAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("MatchCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_count");
+
+                    b.PrimitiveCollection<Guid[]>("MatchedAccountIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("matched_account_ids");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("operator");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("ix_platform_admin_lookup_audits_occurred_at");
+
+                    b.ToTable("platform_admin_lookup_audits", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", b =>
                 {
                     b.Property<Guid>("Id")

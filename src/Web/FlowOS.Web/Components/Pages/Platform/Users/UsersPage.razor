@@ -1,0 +1,298 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/users"
+@attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.Modules.Platform.Application.Identity
+@using FlowOS.Modules.Platform.Domain.Audit
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IUsersAdminClient UsersAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<UsersPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* Read-only person lookup and duplicate identities (spec: docs/ui/pages/platform/users/spec.md, #5879).
+   No action on any row: merge vs retire is an undecided product question (#5878), and an empty account is
+   information, not permission. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
+
+<PageTitle>@Localizer["Users.Heading"] — FlowOS</PageTitle>
+
+<section class="us" aria-labelledby="us-title">
+    <header class="us-head">
+        <PlatformBackLink />
+        <h1 id="us-title" class="us-title">@Localizer["Users.Heading"]</h1>
+        @if (_state == PageState.Ready)
+        {
+            <p class="us-sub">@CountLine()</p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
+        <div class="us-state" role="status">
+            <b>@Localizer["Users.DeniedHeading"]</b>
+            <p>@Localizer["Users.DeniedBody"]</p>
+            <a class="us-key" href="/me/feed">@Localizer["Users.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="us-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="us-sk"><i class="us-sk-a"></i><i class="us-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @* Submitted, never per keystroke: every lookup is audited, and a row per keystroke would bury the real ones. *@
+        <form class="us-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+            <input class="us-fld-in" type="search" @bind="_term" @bind:event="oninput"
+                   maxlength="256" autocomplete="off" disabled="@_isBusy"
+                   aria-label="@Localizer["Users.SearchLabel"]" placeholder="@Localizer["Users.SearchPlaceholder"]" />
+            <button type="submit" class="us-key" disabled="@_isBusy">@Localizer["Users.SearchKey"]</button>
+        </form>
+        <p class="us-hint">@Localizer["Users.SearchHint"]</p>
+
+        <p class="us-note" role="note">@Localizer["Users.UnknownNote"]</p>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        @if (_lookup is not null)
+        {
+            <h2 class="us-group">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.GroupFound"].Value, _lookup.Accounts.Count)</h2>
+            @if (_lookup.Truncated)
+            {
+                <p class="us-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.Truncated"].Value, _lookup.Accounts.Count, _lookup.TotalMatches)</p>
+            }
+            @if (_lookup.Accounts.Count == 0)
+            {
+                <div class="us-state" role="status">
+                    <b>@Localizer["Users.NoMatchHeading"]</b>
+                    <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoMatchBody"].Value, KindName(_lookup.Kind))</p>
+                </div>
+            }
+            else
+            {
+                <ul class="us-rows" role="list">
+                    @foreach (var view in _lookup.Accounts)
+                    {
+                        <li class="us-ac">@AccountRow(view)</li>
+                    }
+                </ul>
+            }
+        }
+
+        <h2 class="us-group">@Localizer["Users.GroupDuplicates"]</h2>
+        @if (_duplicates is null)
+        {
+            @* A failed check is NOT «дублікатів немає». *@
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Users.DuplicatesErrorBody"]</p>
+            <button type="button" class="us-key" disabled="@_isBusy" @onclick="ReloadDuplicatesAsync">@Localizer["Users.Retry"]</button>
+        }
+        else if (_duplicates.Total == 0)
+        {
+            <div class="us-state" role="status">
+                <b>@Localizer["Users.NoDuplicatesHeading"]</b>
+                <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoDuplicatesBody"].Value, StudioTime.ToDisplay(_duplicates.ComputedAtUtc).ToString("t", CultureInfo.CurrentCulture))</p>
+            </div>
+        }
+        else
+        {
+            @DuplicateGroups(Localizer["Users.GroupDuplicatePhones"], _duplicates.Phones)
+            @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram)
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private string _term = string.Empty;
+    private string _operator = string.Empty;
+    private string? _message;
+    private bool _isBusy;
+    private UserLookupView? _lookup;
+    private UserDuplicatesView? _duplicates;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // In-page, not a route attribute: a failing [Authorize(Policy = …)] would send a signed-in Host to
+        // /error/403, which reads as a failure they can fix. Same evaluator as every route attribute,
+        // applied before any data call.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        _operator = await ResolveOperatorAsync();
+    }
+
+    // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice
+    // (server prerender, then the interactive circuit) and every read is AUDITED — measured live on #5879,
+    // two DuplicatesReport rows per page load where the spec says one. OnAfterRenderAsync does not run
+    // during prerender, so a load is audited once, and a ?q= lookup is too.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        await LoadDuplicatesAsync();
+        _state = PageState.Ready;
+        StateHasChanged();
+
+        if (!string.IsNullOrWhiteSpace(Query))
+        {
+            _term = Query;
+            await SearchAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task<string> ResolveOperatorAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return string.Empty;
+
+        var state = await AuthenticationStateTask;
+        return state.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+    }
+
+    private async Task LoadDuplicatesAsync()
+    {
+        var result = await UsersAdmin.GetDuplicatesAsync(_operator, CancellationToken.None);
+        _duplicates = result.Ok ? result.Value : null;
+        if (!result.Ok)
+            Logger.LogWarning("The duplicate-identities report failed: {Error}", result.Error);
+    }
+
+    private async Task ReloadDuplicatesAsync()
+    {
+        _isBusy = true;
+        try { await LoadDuplicatesAsync(); }
+        finally { _isBusy = false; }
+    }
+
+    private async Task SearchAsync()
+    {
+        _message = null;
+        if (string.IsNullOrWhiteSpace(_term))
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var result = await UsersAdmin.FindAsync(_term, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                _lookup = result.Value;
+            }
+            else
+            {
+                _lookup = null;
+                _message = result.Error == UsersAdminClient.ErrorAuditFailed
+                    ? Localizer["Users.AuditFailed"]
+                    : Localizer["Users.LookupFailed"];
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string CountLine() => _duplicates is null
+        ? Localizer["Users.DuplicatesUnavailable"]
+        : _duplicates.Total == 0
+            ? Localizer["Users.NoDuplicatesLine"]
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Users.DuplicatesLine"].Value, _duplicates.Phones.Count, _duplicates.Telegram.Count);
+
+    private string KindName(PlatformAdminLookupKind kind) => kind switch
+    {
+        PlatformAdminLookupKind.Phone => Localizer["Users.Kind.Phone"],
+        PlatformAdminLookupKind.Email => Localizer["Users.Kind.Email"],
+        _ => Localizer["Users.Kind.Key"],
+    };
+
+    private string ShapeName(AccountKeyShape shape) => shape switch
+    {
+        AccountKeyShape.Email => Localizer["Users.KeyEmail"],
+        AccountKeyShape.Phone => Localizer["Users.KeyPhone"],
+        _ => Localizer["Users.KeyOther"],
+    };
+
+    private string PhoneFact(PersonAccount a) => a.PhoneMasked is null
+        ? Localizer["Users.No"]
+        : $"{a.PhoneMasked} {(a.PhoneConfirmed ? Localizer["Users.PhoneConfirmed"] : Localizer["Users.PhoneUnconfirmed"])}";
+
+    private string YesNo(bool value) => value ? Localizer["Users.Yes"] : Localizer["Users.No"];
+
+    private string EmptinessText(EmptinessState s) => s switch
+    {
+        EmptinessState.Empty => Localizer["Users.Empty"],
+        EmptinessState.HasData => Localizer["Users.HasData"],
+        _ => Localizer["Users.Unknown"],
+    };
+
+    private static string EmptinessDot(EmptinessState s) => s switch
+    {
+        EmptinessState.Empty => "empty",
+        EmptinessState.HasData => "has",
+        _ => "unk",
+    };
+
+    private RenderFragment AccountRow(UserAccountView view) => @<div class="us-ac-body">
+        <div class="us-ac-head">
+            <span class="us-ac-key">@ShapeName(view.Account.KeyShape)</span>
+            <span class="us-ac-id">@(view.Account.Email ?? view.Account.PhoneMasked ?? string.Empty)</span>
+            @if (view.TelegramBoundAtUtc is { } bound)
+            {
+                <span class="us-ac-date">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.BoundAt"].Value, StudioTime.ToDisplay(bound).ToString("d MMM", CultureInfo.CurrentCulture))</span>
+            }
+        </div>
+        <span class="us-ac-facts">
+            <b>@Localizer["Users.FactPassword"]:</b> @YesNo(view.Account.HasPassword) ·
+            <b>@Localizer["Users.FactEmail"]:</b> @YesNo(view.Account.Email is not null) ·
+            <b>@Localizer["Users.FactPhone"]:</b> @PhoneFact(view.Account) ·
+            <b>@Localizer["Users.FactTelegram"]:</b> @(view.ActiveTelegramBindings == 0 ? Localizer["Users.No"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Users.TelegramActive"].Value, view.ActiveTelegramBindings))
+        </span>
+        <span class="us-pill"><i class="us-dot @EmptinessDot(view.Emptiness)" aria-hidden="true"></i>@EmptinessText(view.Emptiness)</span>
+    </div>;
+
+    private RenderFragment DuplicateGroups(string heading, IReadOnlyList<UserDuplicateGroup> groups) => @<text>
+        @if (groups.Count > 0)
+        {
+            <h3 class="us-subgroup">@heading</h3>
+            @foreach (var group in groups)
+            {
+                <div class="us-dv">
+                    <span class="us-dv-val">@group.Value</span>
+                    <ul class="us-rows" role="list">
+                        @foreach (var view in group.Accounts)
+                        {
+                            <li class="us-ac us-ac-nested">@AccountRow(view)</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+    </text>;
+
+    private enum PageState { Loading, Ready, Denied }
+}

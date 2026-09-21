@@ -448,8 +448,8 @@
             activatable.Add(new(AppFacet.Host, Localizer["Facet.Activate.Host"], IsPost: false, "/onboarding/host"));
         _activatable = activatable;
 
-        // #5612 — the /platform/* routes: legal documents, privacy requests, subscriptions, conversion
-        // leads. PlatformAdmin is authorization, not a facet (DEC-075), so this is a straight boolean
+        // #5612/#5972 — the one door into the /platform/* pages: /platform, whose home carries a row for each
+        // of them. PlatformAdmin is authorization, not a facet (DEC-075), so this is a straight boolean
         // gate rather than a held/activatable split like the facets above — there is no "not yet, but
         // could activate" state for it.
         _platformLinks = isPlatformAdmin
