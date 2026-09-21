@@ -4861,4 +4861,220 @@
   <data name="Users.SearchPlaceholder" xml:space="preserve">
     <value>Phone, email or key</value>
   </data>
+  <data name="Audit.Heading" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="Audit.DeniedHeading" xml:space="preserve">
+    <value>This section belongs to the platform</value>
+  </data>
+  <data name="Audit.DeniedBody" xml:space="preserve">
+    <value>The platform operators' log is not part of your studio.</value>
+  </data>
+  <data name="Audit.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="Audit.FilterAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Audit.FilterActionAll" xml:space="preserve">
+    <value>All actions</value>
+  </data>
+  <data name="Audit.FilterKind" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Audit.FilterKindAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Audit.FilterFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Audit.FilterTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Audit.Apply" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Audit.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Audit.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Audit.StandingNote" xml:space="preserve">
+    <value>Viewing this log is recorded in it too. Entries are kept for 24 months.</value>
+  </data>
+  <data name="Audit.AppliedLabel" xml:space="preserve">
+    <value>Filter:</value>
+  </data>
+  <data name="Audit.FactActor" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="Audit.FactStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Audit.FactReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Audit.FactSearch" xml:space="preserve">
+    <value>Search term</value>
+  </data>
+  <data name="Audit.None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Audit.ActorSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Audit.ActorRecorded" xml:space="preserve">
+    <value>{0} (before the log)</value>
+  </data>
+  <data name="Audit.ActorRecordedUnknown" xml:space="preserve">
+    <value>Unknown (before the log)</value>
+  </data>
+  <data name="Audit.ActorUnresolved" xml:space="preserve">
+    <value>Account {0}</value>
+  </data>
+  <data name="Audit.RangeMore" xml:space="preserve">
+    <value>Entries {0}–{1} · there is more</value>
+  </data>
+  <data name="Audit.RangeComplete" xml:space="preserve">
+    <value>Entries {0}–{1} · that is all for these conditions</value>
+  </data>
+  <data name="Audit.MoreHint" xml:space="preserve">
+    <value>there is more</value>
+  </data>
+  <data name="Audit.CompleteHint" xml:space="preserve">
+    <value>that is all for these conditions</value>
+  </data>
+  <data name="Audit.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Audit.Prev" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Audit.EmptyFilteredSub" xml:space="preserve">
+    <value>No entries for these conditions</value>
+  </data>
+  <data name="Audit.EmptyFilteredHeading" xml:space="preserve">
+    <value>No entries for these conditions</value>
+  </data>
+  <data name="Audit.EmptyFilteredBody" xml:space="preserve">
+    <value>Change the action or the period, or reset the filter.</value>
+  </data>
+  <data name="Audit.EmptyHeading" xml:space="preserve">
+    <value>No entries yet</value>
+  </data>
+  <data name="Audit.ErrorSub" xml:space="preserve">
+    <value>The log is unavailable</value>
+  </data>
+  <data name="Audit.ErrorBody" xml:space="preserve">
+    <value>Could not read the log. That does not mean there are no entries.</value>
+  </data>
+  <data name="Audit.AuditFailedSub" xml:space="preserve">
+    <value>The log is not shown</value>
+  </data>
+  <data name="Audit.AuditFailed" xml:space="preserve">
+    <value>Could not record the view — the log is not shown.</value>
+  </data>
+  <data name="Audit.InvalidRange" xml:space="preserve">
+    <value>The “From” date is later than “To”. The filter was not applied.</value>
+  </data>
+  <data name="Audit.InvalidId" xml:space="preserve">
+    <value>A filter value in the address is not valid. The filter was not applied.</value>
+  </data>
+  <data name="Audit.Action.platform.users.lookup" xml:space="preserve">
+    <value>Searched for a user</value>
+  </data>
+  <data name="Audit.Action.platform.users.open" xml:space="preserve">
+    <value>Opened a user</value>
+  </data>
+  <data name="Audit.Action.platform.studios.search" xml:space="preserve">
+    <value>Searched for a studio</value>
+  </data>
+  <data name="Audit.Action.platform.studios.open" xml:space="preserve">
+    <value>Opened a studio</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.suspend" xml:space="preserve">
+    <value>Suspended a studio</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.activate" xml:space="preserve">
+    <value>Activated a studio</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.deactivate" xml:space="preserve">
+    <value>Deactivated a studio</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.settings_update" xml:space="preserve">
+    <value>Updated studio settings</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.suspend" xml:space="preserve">
+    <value>Suspended a practitioner</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.complete" xml:space="preserve">
+    <value>Completed a privacy request</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.reject" xml:space="preserve">
+    <value>Rejected a privacy request</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.answer" xml:space="preserve">
+    <value>Answered a conversion lead</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
+    <value>Dismissed a conversion lead</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.discount_grant" xml:space="preserve">
+    <value>Granted a subscription discount</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.discount_remove" xml:space="preserve">
+    <value>Removed a subscription discount</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.invoice_issue" xml:space="preserve">
+    <value>Issued a subscription invoice</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.invoice_confirm" xml:space="preserve">
+    <value>Confirmed invoice settlement</value>
+  </data>
+  <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
+    <value>Published a legal document</value>
+  </data>
+  <data name="Audit.Action.platform.roles.grant" xml:space="preserve">
+    <value>Granted a platform role</value>
+  </data>
+  <data name="Audit.Action.platform.roles.revoke" xml:space="preserve">
+    <value>Revoked a platform role</value>
+  </data>
+  <data name="Audit.Action.platform.audit.view" xml:space="preserve">
+    <value>Opened the audit log</value>
+  </data>
+  <data name="Audit.Action.platform.audit.retention_sweep" xml:space="preserve">
+    <value>Automatic: log retention sweep</value>
+  </data>
+  <data name="Audit.Kind.User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Audit.Kind.Studio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Audit.Kind.Practitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Audit.Kind.PrivacyRequest" xml:space="preserve">
+    <value>Privacy request</value>
+  </data>
+  <data name="Audit.Kind.ConversionLead" xml:space="preserve">
+    <value>Conversion lead</value>
+  </data>
+  <data name="Audit.Kind.Subscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="Audit.Kind.SubscriptionInvoice" xml:space="preserve">
+    <value>Subscription invoice</value>
+  </data>
+  <data name="Audit.Kind.LegalDocument" xml:space="preserve">
+    <value>Legal document</value>
+  </data>
+  <data name="Audit.Kind.Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Audit.Kind.AuditLog" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
 </root>

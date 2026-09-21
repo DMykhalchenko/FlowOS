@@ -4,8 +4,13 @@ using FlowOS.Modules.Platform.Domain.Audit;
 
 namespace FlowOS.Modules.Platform.Application.Audit;
 
+/// <param name="AsOfUtc">The snapshot a later page is read against, taken from the first page's result. Without
+/// it, paging a newest-first log by offset drifts: every load writes its own view entry at the top, so each page
+/// turn pushes the previous page's last row onto the next page. Null on a first page — the view entry the read
+/// itself writes becomes the snapshot.</param>
 public sealed record ListOperatorAuditEntriesQuery(
-    OperatorContext Operator, OperatorAuditFilter Filter, int Skip = 0, int Take = ListOperatorAuditEntriesQuery.DefaultPageSize)
+    OperatorContext Operator, OperatorAuditFilter Filter, int Skip = 0, int Take = ListOperatorAuditEntriesQuery.DefaultPageSize,
+    DateTimeOffset? AsOfUtc = null)
 {
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 200;
@@ -26,7 +31,9 @@ public sealed record OperatorAuditEntryDto(
 
 /// <param name="HasMore">True when rows exist past this page. A truncated list SAYS it is truncated
 /// (#5973 DoD): a page that silently ends reads as "that is all of it".</param>
-public sealed record OperatorAuditPage(IReadOnlyList<OperatorAuditEntryDto> Items, bool HasMore);
+/// <param name="AsOfUtc">Pass this back as <see cref="ListOperatorAuditEntriesQuery.AsOfUtc"/> to read the next page of
+/// the SAME list.</param>
+public sealed record OperatorAuditPage(IReadOnlyList<OperatorAuditEntryDto> Items, bool HasMore, DateTimeOffset AsOfUtc);
 
 /// <summary>
 /// Reads the trail. Viewing it is itself audited (ADR-0022; #5973 DoD) — an operator's interest in another
@@ -35,6 +42,12 @@ public sealed record OperatorAuditPage(IReadOnlyList<OperatorAuditEntryDto> Item
 /// </summary>
 public sealed class ListOperatorAuditEntriesHandler
 {
+    public const string ViewNotRecorded = "platform.audit.view_not_recorded";
+
+    // The repository's upper bound is exclusive (`<`) and the store keeps microseconds, so the snapshot's own row
+    // needs a margin to stay inside it; a later load is a human interaction away, far beyond a millisecond.
+    private static readonly TimeSpan SnapshotMargin = TimeSpan.FromMilliseconds(1);
+
     private readonly IOperatorAuditRepository _repository;
 
     public ListOperatorAuditEntriesHandler(IOperatorAuditRepository repository) => _repository = repository;
@@ -44,15 +57,29 @@ public sealed class ListOperatorAuditEntriesHandler
         var take = Math.Clamp(query.Take, 1, ListOperatorAuditEntriesQuery.MaxPageSize);
         var skip = Math.Max(query.Skip, 0);
 
-        _repository.Add(OperatorAuditEntry.RecordOpen(
+        var view = OperatorAuditEntry.RecordOpen(
             query.Operator.Actor, OperatorAuditActions.AuditView, OperatorAuditSubjectKind.AuditLog,
-            subjectId: null, subjectStudioId: null, query.Operator.CorrelationId, DateTimeOffset.UtcNow));
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            subjectId: null, subjectStudioId: null, query.Operator.CorrelationId, DateTimeOffset.UtcNow);
+        _repository.Add(view);
+        try
+        {
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Its own key, so the page can say "refused to be read unaudited" rather than "the read failed" —
+            // an operator must be able to tell those two apart from an empty log.
+            throw new InvalidOperationException(ViewNotRecorded, ex);
+        }
+
+        var asOf = query.AsOfUtc ?? view.OccurredAtUtc;
+        var bound = asOf + SnapshotMargin;
+        var filter = query.Filter with { ToUtc = query.Filter.ToUtc is { } to && to < bound ? to : bound };
 
         // One row more than asked for: its presence, not a second COUNT query, is what says "there is more".
-        var rows = await _repository.ListAsync(query.Filter, skip, take + 1, cancellationToken).ConfigureAwait(false);
+        var rows = await _repository.ListAsync(filter, skip, take + 1, cancellationToken).ConfigureAwait(false);
         var items = rows.Take(take).Select(ToDto).ToList();
-        return new OperatorAuditPage(items, HasMore: rows.Count > take);
+        return new OperatorAuditPage(items, HasMore: rows.Count > take, asOf);
     }
 
     private static OperatorAuditEntryDto ToDto(OperatorAuditEntry e) => new(

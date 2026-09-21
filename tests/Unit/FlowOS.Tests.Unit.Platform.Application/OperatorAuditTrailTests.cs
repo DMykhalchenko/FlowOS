@@ -74,9 +74,11 @@ public sealed class OperatorAuditTrailTests
         var repository = new FakeRepository { FailOnSave = true };
         repository.Entries.Add(Seed());
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ListOperatorAuditEntriesHandler(repository)
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => new ListOperatorAuditEntriesHandler(repository)
             .HandleAsync(new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter()), CancellationToken.None));
 
+        // The page tells "the log refused to be read unaudited" from "the read failed" by this key alone.
+        Assert.Equal(ListOperatorAuditEntriesHandler.ViewNotRecorded, refused.Message);
         Assert.DoesNotContain("list", repository.CallOrder);
     }
 
@@ -96,6 +98,56 @@ public sealed class OperatorAuditTrailTests
         Assert.Equal(2, first.Items.Count);
         Assert.True(first.HasMore);
         Assert.False(last.HasMore);
+    }
+
+    [Fact]
+    public async Task ListEntries_APageReadAgainstTheFirstsSnapshot_NeverRepeatsARow()
+    {
+        var repository = new FakeRepository();
+        for (var i = 0; i < 120; i++)
+            repository.Entries.Add(OperatorAuditEntry.RecordChange(
+                Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio,
+                Guid.NewGuid(), null, null, null, DateTimeOffset.UtcNow.AddMinutes(-(i + 1))));
+        var handler = new ListOperatorAuditEntriesHandler(repository);
+
+        var first = await handler.HandleAsync(
+            new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 0, Take: 50), CancellationToken.None);
+
+        // CONTROL: read the next page WITHOUT the snapshot. Loading it wrote a new view entry at the top of the
+        // newest-first log, so the first page's last row is pushed onto the second page — the defect. If this
+        // stopped repeating, the assertions below would prove nothing.
+        var unanchored = await handler.HandleAsync(
+            new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 50, Take: 50), CancellationToken.None);
+        Assert.Equal(first.Items[^1].Id, unanchored.Items[0].Id);
+
+        var second = await handler.HandleAsync(
+            new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 50, Take: 50, AsOfUtc: first.AsOfUtc), CancellationToken.None);
+        var third = await handler.HandleAsync(
+            new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(), Skip: 100, Take: 50, AsOfUtc: first.AsOfUtc), CancellationToken.None);
+
+        var ids = first.Items.Concat(second.Items).Concat(third.Items).Select(i => i.Id).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        // 120 entries plus the first page's own view entry: the snapshot holds those and nothing later.
+        Assert.Equal(121, ids.Count);
+        Assert.False(third.HasMore);
+        Assert.Equal(first.AsOfUtc, second.AsOfUtc);
+    }
+
+    [Fact]
+    public async Task ListEntries_ASnapshotNeverWidensAUsersUpperBound()
+    {
+        var repository = new FakeRepository();
+        var early = DateTimeOffset.UtcNow.AddDays(-2);
+        repository.Entries.Add(OperatorAuditEntry.RecordChange(
+            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, early.AddHours(-1)));
+        repository.Entries.Add(OperatorAuditEntry.RecordChange(
+            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, early.AddDays(1)));
+
+        var page = await new ListOperatorAuditEntriesHandler(repository).HandleAsync(
+            new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(ToUtc: early)), CancellationToken.None);
+
+        var only = Assert.Single(page.Items);
+        Assert.True(only.OccurredAtUtc < early);
     }
 
     [Fact]
@@ -154,7 +206,11 @@ public sealed class OperatorAuditTrailTests
             OperatorAuditFilter filter, int skip, int take, CancellationToken cancellationToken)
         {
             CallOrder.Add("list");
-            return Task.FromResult<IReadOnlyList<OperatorAuditEntry>>([.. Entries.Skip(skip).Take(take)]);
+            // Honours what the real repository honours — the exclusive upper bound and newest-first order — so a
+            // test of snapshot paging is about the handler's bound, not about this fake ignoring it.
+            var rows = Entries.Where(e => filter.ToUtc is not { } to || e.OccurredAtUtc < to)
+                .OrderByDescending(e => e.OccurredAtUtc).ThenByDescending(e => e.Id);
+            return Task.FromResult<IReadOnlyList<OperatorAuditEntry>>([.. rows.Skip(skip).Take(take)]);
         }
 
         public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)

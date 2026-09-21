@@ -4861,4 +4861,220 @@
   <data name="Users.SearchPlaceholder" xml:space="preserve">
     <value>Телефон, email або ключ</value>
   </data>
+  <data name="Audit.Heading" xml:space="preserve">
+    <value>Журнал аудиту</value>
+  </data>
+  <data name="Audit.DeniedHeading" xml:space="preserve">
+    <value>Цей розділ належить платформі</value>
+  </data>
+  <data name="Audit.DeniedBody" xml:space="preserve">
+    <value>Журнал операторів платформи не входить до вашої студії.</value>
+  </data>
+  <data name="Audit.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="Audit.FilterAction" xml:space="preserve">
+    <value>Дія</value>
+  </data>
+  <data name="Audit.FilterActionAll" xml:space="preserve">
+    <value>Усі дії</value>
+  </data>
+  <data name="Audit.FilterKind" xml:space="preserve">
+    <value>Обʼєкт</value>
+  </data>
+  <data name="Audit.FilterKindAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Audit.FilterFrom" xml:space="preserve">
+    <value>З</value>
+  </data>
+  <data name="Audit.FilterTo" xml:space="preserve">
+    <value>По</value>
+  </data>
+  <data name="Audit.Apply" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="Audit.Reset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="Audit.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="Audit.StandingNote" xml:space="preserve">
+    <value>Перегляд цього журналу теж записується в нього. Записи зберігаються 24 місяці.</value>
+  </data>
+  <data name="Audit.AppliedLabel" xml:space="preserve">
+    <value>Фільтр:</value>
+  </data>
+  <data name="Audit.FactActor" xml:space="preserve">
+    <value>Оператор</value>
+  </data>
+  <data name="Audit.FactStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Audit.FactReason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Audit.FactSearch" xml:space="preserve">
+    <value>Пошуковий запит</value>
+  </data>
+  <data name="Audit.None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Audit.ActorSystem" xml:space="preserve">
+    <value>Система</value>
+  </data>
+  <data name="Audit.ActorRecorded" xml:space="preserve">
+    <value>{0} (до журналу)</value>
+  </data>
+  <data name="Audit.ActorRecordedUnknown" xml:space="preserve">
+    <value>Невідомий (до журналу)</value>
+  </data>
+  <data name="Audit.ActorUnresolved" xml:space="preserve">
+    <value>Обліковий запис {0}</value>
+  </data>
+  <data name="Audit.RangeMore" xml:space="preserve">
+    <value>Записи {0}–{1} · далі є ще</value>
+  </data>
+  <data name="Audit.RangeComplete" xml:space="preserve">
+    <value>Записи {0}–{1} · це всі за цими умовами</value>
+  </data>
+  <data name="Audit.MoreHint" xml:space="preserve">
+    <value>далі є ще</value>
+  </data>
+  <data name="Audit.CompleteHint" xml:space="preserve">
+    <value>це всі за цими умовами</value>
+  </data>
+  <data name="Audit.Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Audit.Prev" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Audit.EmptyFilteredSub" xml:space="preserve">
+    <value>Записів за цими умовами немає</value>
+  </data>
+  <data name="Audit.EmptyFilteredHeading" xml:space="preserve">
+    <value>За цими умовами записів немає</value>
+  </data>
+  <data name="Audit.EmptyFilteredBody" xml:space="preserve">
+    <value>Змініть дію чи період або скиньте фільтр.</value>
+  </data>
+  <data name="Audit.EmptyHeading" xml:space="preserve">
+    <value>Записів ще немає</value>
+  </data>
+  <data name="Audit.ErrorSub" xml:space="preserve">
+    <value>Журнал недоступний</value>
+  </data>
+  <data name="Audit.ErrorBody" xml:space="preserve">
+    <value>Не вдалося прочитати журнал. Це не означає, що записів немає.</value>
+  </data>
+  <data name="Audit.AuditFailedSub" xml:space="preserve">
+    <value>Журнал не показано</value>
+  </data>
+  <data name="Audit.AuditFailed" xml:space="preserve">
+    <value>Не вдалося записати перегляд — журнал не показано.</value>
+  </data>
+  <data name="Audit.InvalidRange" xml:space="preserve">
+    <value>Дата «З» пізніша за «По». Фільтр не застосовано.</value>
+  </data>
+  <data name="Audit.InvalidId" xml:space="preserve">
+    <value>Значення фільтра в адресі недійсне. Фільтр не застосовано.</value>
+  </data>
+  <data name="Audit.Action.platform.users.lookup" xml:space="preserve">
+    <value>Пошук користувача</value>
+  </data>
+  <data name="Audit.Action.platform.users.open" xml:space="preserve">
+    <value>Відкрито користувача</value>
+  </data>
+  <data name="Audit.Action.platform.studios.search" xml:space="preserve">
+    <value>Пошук студії</value>
+  </data>
+  <data name="Audit.Action.platform.studios.open" xml:space="preserve">
+    <value>Відкрито студію</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.suspend" xml:space="preserve">
+    <value>Призупинено студію</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.activate" xml:space="preserve">
+    <value>Активовано студію</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.deactivate" xml:space="preserve">
+    <value>Деактивовано студію</value>
+  </data>
+  <data name="Audit.Action.platform.tenants.settings_update" xml:space="preserve">
+    <value>Оновлено налаштування студії</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.suspend" xml:space="preserve">
+    <value>Призупинено практика</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.complete" xml:space="preserve">
+    <value>Виконано запит щодо приватності</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.reject" xml:space="preserve">
+    <value>Відхилено запит щодо приватності</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.answer" xml:space="preserve">
+    <value>Відповідь на заявку</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
+    <value>Відхилено заявку</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.discount_grant" xml:space="preserve">
+    <value>Надано знижку на підписку</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.discount_remove" xml:space="preserve">
+    <value>Прибрано знижку на підписку</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.invoice_issue" xml:space="preserve">
+    <value>Виставлено рахунок за підписку</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.invoice_confirm" xml:space="preserve">
+    <value>Підтверджено оплату рахунку</value>
+  </data>
+  <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
+    <value>Опубліковано юридичний документ</value>
+  </data>
+  <data name="Audit.Action.platform.roles.grant" xml:space="preserve">
+    <value>Надано роль платформи</value>
+  </data>
+  <data name="Audit.Action.platform.roles.revoke" xml:space="preserve">
+    <value>Скасовано роль платформи</value>
+  </data>
+  <data name="Audit.Action.platform.audit.view" xml:space="preserve">
+    <value>Відкрито журнал аудиту</value>
+  </data>
+  <data name="Audit.Action.platform.audit.retention_sweep" xml:space="preserve">
+    <value>Автоматично: очищення журналу</value>
+  </data>
+  <data name="Audit.Kind.User" xml:space="preserve">
+    <value>Користувач</value>
+  </data>
+  <data name="Audit.Kind.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Audit.Kind.Practitioner" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="Audit.Kind.PrivacyRequest" xml:space="preserve">
+    <value>Запит щодо приватності</value>
+  </data>
+  <data name="Audit.Kind.ConversionLead" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="Audit.Kind.Subscription" xml:space="preserve">
+    <value>Підписка</value>
+  </data>
+  <data name="Audit.Kind.SubscriptionInvoice" xml:space="preserve">
+    <value>Рахунок за підписку</value>
+  </data>
+  <data name="Audit.Kind.LegalDocument" xml:space="preserve">
+    <value>Юридичний документ</value>
+  </data>
+  <data name="Audit.Kind.Role" xml:space="preserve">
+    <value>Роль</value>
+  </data>
+  <data name="Audit.Kind.AuditLog" xml:space="preserve">
+    <value>Журнал аудиту</value>
+  </data>
 </root>
