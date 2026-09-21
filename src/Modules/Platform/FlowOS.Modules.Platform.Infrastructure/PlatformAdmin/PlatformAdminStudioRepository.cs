@@ -14,7 +14,7 @@ namespace FlowOS.Modules.Platform.Infrastructure.PlatformAdmin;
 // The one place in Platform that reads tenants WITHOUT a TenantId predicate — every studio, whatever its
 // status. That is exactly what [CrossTenantRead] on the interface marks (ADR-0022 §3), and why nothing
 // outside Application/PlatformAdmin may take a dependency on it.
-internal sealed class PlatformAdminStudioRepository : IPlatformAdminStudioRepository
+public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioRepository
 {
     private static readonly string[] StatusActions =
     [

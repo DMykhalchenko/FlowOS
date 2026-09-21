@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a directory and a record, flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — **read-only** slice (#5978, parent #5965). Suspend / reactivate / deactivate is #5979 and adds to this page; it is not here |
+| **Status** | spec-done — **read-only** slice (#5978, parent #5965). Suspend / reactivate / deactivate is #5979 and adds to this page; it is not here. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections.** «Оплата клієнтів», «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Payments, Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
 
 ## Purpose
 
