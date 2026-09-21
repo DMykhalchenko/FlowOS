@@ -6694,7 +6694,7 @@ broken one (#4788).
 
 ## DEC-134
 - Title: The platform operator role model — two roles, permissions underneath, Owner-only grant and revoke
-- Status: Decided
+- Status: Decided — §1–§3 superseded by DEC-138 (2026-09-21); §4 and §5 stand, refined by DEC-138 item 4
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, recorded on #5962: «Record this as the DEC; do not reopen it»)
 - Supersedes: the four-role table in `docs/architecture/authorization-model.md` → *Dimension 2*
@@ -6813,3 +6813,175 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Still open* now points here);
   `docs/domain/decision-log.md` (this entry).
 - Next Action: #5975 — repair actions on `/platform/users` per this entry and DEC-137, canon spec first.
+
+## DEC-137
+- Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
+  operator choice, moves the person's records, and cannot be undone
+- Status: Decided — the three rulings marked **[owner]** were given on #6005 (2026-09-21); items 4–7
+  (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
+- Priority: P2
+- Owner: Danylo (rulings marked [owner]); the rest drafted for review
+- Supersedes: nothing that landed. DEC-136 first proposed retire-only (§2–§3); the owner ruled a merge the
+  same day and §2–§3 were withdrawn from DEC-136 before it merged, so this entry is where the has-data rule
+  lives. DEC-136 §1 (phone-keyed survives), §4 (the operator sees both emptiness indicators), §6 (DEC-132
+  guard) and §7 (unique indexes) stand and are completed here. DEC-136 merges first.
+- Related: #6005 (this decision), #5964 (parent Feature, slice C), #5975 (the repair actions this unblocks),
+  #5974 / DEC-136, #5879 (duplicate report, emptiness indicator), #5971 (operator audit trail),
+  DEC-116/117/122 (phone is the account key), DEC-132 (one phone key, one active Telegram binding per
+  Telegram user), flowos-ops#1984 (the incident: the phone-keyed account was the EMPTY one, so DEC-136 could
+  retire nothing)
+- Context: DEC-136 ratified retire-only and deferred the has-data case to "a separate DEC if a real case
+  turns up". It turned up: flowos-ops#1984 is exactly that shape (email-keyed account holds the data,
+  phone-keyed account is empty). The owner ruled on 2026-09-21 that a repair is a merge.
+- Decision:
+  1. **[owner] The phone-keyed account survives; the operator does not choose.** DEC-116 makes the phone
+     the account key, so a merge whose survivor was email-keyed would break the very invariant it exists to
+     restore. If neither account is phone-keyed there is nothing to merge into and the action is refused.
+  2. **[owner] A merge cannot be undone.** No merge journal and no reverse path. The audit entry records the
+     ids of every moved row so a human can repair by hand; a `pg_dump` taken first is mandatory on
+     production (AGENTS.md → *Production*). The action's confirmation states this in words.
+  3. **[owner] Retire-only (the withdrawn DEC-136 §2–§3) is not the rule.** An empty account is the simple
+     case of a merge (there is nothing to move), still asserted only when «Порожній»; emptiness «Невідомо»
+     refuses the action.
+  4. **Scope table** *(proposal)* — per record type, in the retired account's tenant-neutral platform scope:
+
+     | Record | Rule |
+     |---|---|
+     | external logins, email, platform Telegram binding | **move** (DEC-136 §3, unchanged; Telegram: revoke the retired binding first, then the survivor takes it — DEC-132 satisfied, not bypassed) |
+     | practitioner profile | **move** if the survivor has none; **conflict** if both have one |
+     | client links (`crm.clients.linked_actor_id`), bookings, attendance, memberships, payments, gamification, learning paths, shop | **move** by re-pointing the person reference; never copy |
+     | consents and accepted legal documents | **move**, keeping each record's original timestamp and version; a duplicate of the same document+version keeps the earlier acceptance |
+     | notification preferences | survivor's win; the retired account's are **dropped** |
+     | roles and tenant-owner membership | **conflict** — never moved automatically |
+     | password / security stamp / recovery codes of the retired account | **dropped** |
+     | the retired account row itself | **kept, disabled**, keys freed, so audit ids keep resolving |
+  5. **Conflicts refuse, they are not auto-resolved** *(proposal)*: both accounts holding a practitioner
+     profile, a tenant-owner membership, or any role conflict → the merge is refused with a typed reason and
+     the operator resolves it out of band. A silent winner would decide someone's rights for them.
+  6. **One transaction per module boundary is impossible, so the merge is orchestrated, idempotent and
+     re-runnable** *(proposal)*: each module's re-pointing is its own step behind the outbox; a merge that
+     stops half-way is marked in-progress and can only be completed, never abandoned, since (2) forbids undo.
+     The retired account stays disabled from the first step.
+  7. **Audit and events** *(proposal)*: one operator audit entry per merge (operator, time, reason, both
+     account ids, per-module moved-row counts and ids; no raw phone, email or Telegram id). Domain events:
+     `PlatformAccountsMerged` (survivor id, retired id) and `PlatformTelegramBindingRevoked` (already an
+     existing concept; raised by the operator path with reason). Consumers register as `IOutboxEventHandler`.
+  8. **The DEC-132 invariant is unchanged and now enforced at the end**: after a merge, no phone key has two
+     accounts and no Telegram user has two active platform bindings; #5991's unique indexes are the
+     backstop.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
+  states irreversibility; #6011 is the current spec PR); `docs/domain/decision-log.md`.
+- Next Action: #5975 is re-specced from «retire» to «merge» and the
+  per-module re-pointing steps are decomposed as tasks under #5964.
+
+## DEC-138
+- Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
+- Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
+  items 4 and 6 were drafted for review and confirmed by the owner in the same session
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, on #6009: «to be written up as the DEC»)
+- Supersedes: **DEC-134 §1–§3** (two roles; the permission-name scheme; removal of `SupportAdmin`). DEC-134 §4
+  (Owner-only grant, reason required, audited, last Owner cannot be revoked) and §5 (no two-person rule)
+  stand, refined by item 4 below.
+- Related: #6009 (this decision), #5964 (parent Feature), #5965–#5970 (the actions the matrix covers), #5963
+  (operator audit trail), #5977 (role grants for phone-keyed accounts), DEC-116, DEC-134, DEC-137
+- Context: DEC-134 gave two roles (Owner, Admin). The owner then ruled that operator roles are graded, because
+  a support person who can only look must not hold the power to lock an account, and neither should hold merge.
+- Decision:
+  1. **Hierarchical.** `Owner ⊇ Admin ⊇ Operator ⊇ Support`. A policy names the lowest role that may act and
+     admits every role at or above it. A person holds exactly **one** role.
+  2. **Mapping to code.** Support = `SupportAdmin` (exists, ungranted and unchecked today — wired into the
+     policies by the implementation). Operator = new `PlatformOperator`. Admin = `PlatformAdmin`, unchanged.
+     Owner = `PlatformOwner`: Admin plus the only role that may grant Admin. `BillingAdmin` stays **unused**;
+     billing sits with Admin and nothing migrates.
+  3. **The matrix** — lowest role that may act:
+
+     | Lowest role | Actions |
+     |---|---|
+     | **Support** (read) | people lookup and duplicate report; studio directory and detail; practitioner directory; subscription detail; data-export state; outbox, delivery and integration views; audit log. Support sees personal data (phone, email, bindings) in lookup, and **every such read is audited** (#5963) |
+     | **Operator** | lock / unlock account; end sessions; internal-account flag; studio suspend / reactivate / deactivate; practitioner suspend / unsuspend; feedback-queue status; stop dunning; extend trial; create invoice |
+     | **Admin** | merge (DEC-137) and Telegram-binding revoke; role grant / revoke; payment data (card, invoices); outbox requeue; payment funnel and metrics; legal-document editing |
+     | **Owner** | everything above, plus granting or revoking **Admin** and **Owner** |
+
+  4. **Granting** *(refining DEC-134 §4)*: Admin and Owner may grant and revoke Support and Operator
+     (role management is an Admin action above); only Owner grants or revokes Admin or Owner. Reason required,
+     audited; the last Owner cannot be revoked.
+  5. **Migration.** Existing `PlatformAdmin` holders are Admin as they are; no data change. The seeder keeps
+     granting Admin from config. Phone-keyed accounts get roles through #5977, not the email seeder.
+  6. **The five existing `/platform` pages**:
+
+     | Page | Read | Change |
+     |---|---|---|
+     | `/platform/users` | Support | merge and binding revoke: Admin |
+     | `/platform/subscriptions` | Support (detail) | card and invoices: Admin; stop dunning, extend trial, create invoice: Operator |
+     | `/platform/privacy-requests` | Support | resolving a request: Operator |
+     | `/platform/conversion-leads` | Support | status changes: Operator |
+     | `/platform/legal` | Support | editing: Admin |
+
+     Today every one of them is gated by `platform.admin` (Admin+), so this widens read access to Support and
+     narrows nothing.
+  7. **DEC-134 §2's `platform.<area>.<verb>` permission names are not adopted.** The ruling enumerates roles
+     per policy; permissions underneath can return by a new DEC if a role that cuts across levels is ever needed.
+- Constitutional alignment: platform roles are infrastructure rights and carry no trust implications; every
+  personal-data read and every cross-tenant action stays audited.
+- Impacted Docs: `docs/architecture/authorization-model.md` (Dimension 2, policy example — the DEC-134 rewrite
+  is superseded in the same edit); `docs/ui/pages/platform/*/spec.md` (Auth line per page); `docs/domain/decision-log.md`.
+- Next Action: implement under #5961/#5977 — `PlatformOperator` role, level policies, seeder unchanged. **The
+  Support role is granted to no one until the operator audit trail (#5971) is live**, because Support reads
+  personal data and every such read must be audited (#5963).
+
+## DEC-139
+- Title: One visibility-hiding layer over a person — account lock and catalogue hide are two sources of one
+  effective level, delivered by an outbox event, never by rewriting the person's own settings
+- Status: Decided — the model is the owner's ruling on #6010 (2026-09-21); items 7–9 were drafted for review
+  and confirmed by the owner in the same session
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, on #6010: «to be written up as the DEC»)
+- Supersedes: nothing. Retires `PractitionerProfile.Suspend()` / `PractitionerStatus.Suspended` **from the
+  operator flow** (item 5); the removal of the old status is a separate task.
+- Related: #6010 (this decision), #5964 (account lock), #5966 (practitioner hide), DEC-138 (who may lock / hide:
+  Operator), DEC-011 (a platform actor has no tenant), ADR-0015 (the outbox), #5963 (operator audit trail)
+- Context: two operator actions need the same mechanism. An account lock hides a person from feeds and
+  schedules; a practitioner hide removes them from discover only; and clearing either must restore exactly what
+  was there before. `PractitionerProfile.Suspend()` cannot do this — it overwrites `Status`, so a prior
+  Draft/Active is lost; it has no unsuspend; and `PractitionerProfileSuspended` has no consumer.
+- Decision:
+  1. **State.** A separate aggregate in Platform, keyed by `PlatformActorId` (`IPlatformOwned`), holding two
+     independent sources: `AccountLock` and `CatalogueHide`. It sits **over** the person's own visibility
+     settings and `PractitionerProfile.Status` and **never modifies them**, so clearing a source restores
+     exactly the prior visibility — there is nothing to restore from, because nothing was overwritten.
+  2. **Combining.** Effective hiding is the **maximum** of the sources. `CatalogueHide` hides from discover
+     only; `AccountLock` hides from feed, schedule and discover. Clearing one source leaves the other in force.
+  3. **Delivery.** The aggregate raises outbox event `SubjectHidingChanged` carrying the **effective level**
+     (recomputed from both sources on every change). Each consuming module — feed, schedule, discover — keeps
+     its **own local projection** of hidden actors and reads it locally. **No synchronous contract query into
+     Platform.** Consumers register as `IOutboxEventHandler` (ADR-0015).
+  4. **Public profile under CatalogueHide.** The direct link keeps working — booking and publishing continue.
+     The practitioner is removed from discover, search and the sitemap. The UI label stays «hide from catalogue».
+  5. **Retiring `Suspend()`.** Operator hiding goes **only** through this layer. `PractitionerStatus.Suspended`
+     is left in place but is no longer an operator action; removing it (and `PractitionerProfileSuspended`) is a
+     separate task.
+  6. **Consumer census** (2026-09-21, the command in `docs/architecture/domain-event-outbox.md`, controls
+     passed: 77 registered handlers = 77 rows, no `UNRESOLVED`). **Feed, schedule and discover have no outbox
+     consumer for hiding today.** Discover reads `PractitionerProfile.Status` directly
+     (`PractitionerDiscoveryFeedSource`, `DiscoveryFeedSource`, `DiscoverClient`,
+     `PractitionerDiscoveryEndpoints`); the public schedule and event surfaces (`PublicScheduleClient`,
+     `EventDetailClient`, `StudioPublicHomeClient`) and `PublicContentClient` are Web-layer clients that query
+     their modules directly. So each consumer is **new work**: a handler plus a local projection, and the
+     direct reads that must consult it. The nearest existing handlers (`ScheduleCreated` ×5,
+     `SlotInstructorAssigned` ×2) show the registration shape and nothing more.
+  7. **Ordering and replay**: `SubjectHidingChanged` carries a per-actor monotonically increasing
+     version, and a consumer ignores a version at or below the one it holds, so at-least-once redelivery and
+     out-of-order arrival cannot resurrect a hidden person. A consumer built after the fact is seeded by
+     replaying the log in `Sequence` order (ADR-0015), which needs no synchronous query either.
+  8. **Fail direction**: an actor with **no row** in a consumer's projection is **visible** (nothing hides
+     them); a projection that is **not ready** — not yet seeded by replay, or unable to answer — treats
+     **every** actor as **hidden**, not visible, because the opposite failure shows a locked person on a
+     public surface. A consumer therefore reports "not ready" until its replay has completed.
+  9. **Audit**: each source change writes one operator audit entry with its reason (DEC-138 puts
+     both actions at Operator). The layer records who set which source and when; the event carries no reason.
+- Impacted Docs: `docs/domain/read-models.md` (a hidden-actors projection per consumer);
+  `docs/architecture/domain-event-outbox.md` (census figure); `docs/domain/decision-log.md`.
+- Next Action: decompose under #5966/#5964 — the Platform aggregate and event, then one task per consumer
+  (feed, schedule, discover) each with a test that a locked actor disappears and a cleared one returns
+  unchanged.
