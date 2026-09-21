@@ -6771,3 +6771,57 @@ broken one (#4788).
   `docs/architecture/data-retention.md`, `docs/architecture/data-access.md`; `tenant-context.md`,
   `tenant-strategy.md` and `saas-readiness.md` are the requirements this satisfies.
 - Next Action: implement under #5971.
+
+## DEC-139
+- Title: One visibility-hiding layer over a person — account lock and catalogue hide are two sources of one
+  effective level, delivered by an outbox event, never by rewriting the person's own settings
+- Status: Decided — the model is the owner's ruling on #6010 (2026-09-21); items marked *proposal* are
+  drafted for confirmation
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, on #6010: «to be written up as the DEC»)
+- Supersedes: nothing. Retires `PractitionerProfile.Suspend()` / `PractitionerStatus.Suspended` **from the
+  operator flow** (item 5); the removal of the old status is a separate task.
+- Related: #6010 (this decision), #5964 (account lock), #5966 (practitioner hide), DEC-138 (who may lock / hide:
+  Operator), DEC-011 (a platform actor has no tenant), ADR-0015 (the outbox), #5963 (operator audit trail)
+- Context: two operator actions need the same mechanism. An account lock hides a person from feeds and
+  schedules; a practitioner hide removes them from discover only; and clearing either must restore exactly what
+  was there before. `PractitionerProfile.Suspend()` cannot do this — it overwrites `Status`, so a prior
+  Draft/Active is lost; it has no unsuspend; and `PractitionerProfileSuspended` has no consumer.
+- Decision:
+  1. **State.** A separate aggregate in Platform, keyed by `PlatformActorId` (`IPlatformOwned`), holding two
+     independent sources: `AccountLock` and `CatalogueHide`. It sits **over** the person's own visibility
+     settings and `PractitionerProfile.Status` and **never modifies them**, so clearing a source restores
+     exactly the prior visibility — there is nothing to restore from, because nothing was overwritten.
+  2. **Combining.** Effective hiding is the **maximum** of the sources. `CatalogueHide` hides from discover
+     only; `AccountLock` hides from feed, schedule and discover. Clearing one source leaves the other in force.
+  3. **Delivery.** The aggregate raises outbox event `SubjectHidingChanged` carrying the **effective level**
+     (recomputed from both sources on every change). Each consuming module — feed, schedule, discover — keeps
+     its **own local projection** of hidden actors and reads it locally. **No synchronous contract query into
+     Platform.** Consumers register as `IOutboxEventHandler` (ADR-0015).
+  4. **Public profile under CatalogueHide.** The direct link keeps working — booking and publishing continue.
+     The practitioner is removed from discover, search and the sitemap. The UI label stays «hide from catalogue».
+  5. **Retiring `Suspend()`.** Operator hiding goes **only** through this layer. `PractitionerStatus.Suspended`
+     is left in place but is no longer an operator action; removing it (and `PractitionerProfileSuspended`) is a
+     separate task.
+  6. **Consumer census** (2026-09-21, the command in `docs/architecture/domain-event-outbox.md`, controls
+     passed: 77 registered handlers = 77 rows, no `UNRESOLVED`). **Feed, schedule and discover have no outbox
+     consumer for hiding today.** Discover reads `PractitionerProfile.Status` directly
+     (`PractitionerDiscoveryFeedSource`, `DiscoveryFeedSource`, `DiscoverClient`,
+     `PractitionerDiscoveryEndpoints`); the public schedule and event surfaces (`PublicScheduleClient`,
+     `EventDetailClient`, `StudioPublicHomeClient`) and `PublicContentClient` are Web-layer clients that query
+     their modules directly. So each consumer is **new work**: a handler plus a local projection, and the
+     direct reads that must consult it. The nearest existing handlers (`ScheduleCreated` ×5,
+     `SlotInstructorAssigned` ×2) show the registration shape and nothing more.
+  7. **Ordering and replay** *(proposal)*: `SubjectHidingChanged` carries a per-actor monotonically increasing
+     version, and a consumer ignores a version at or below the one it holds, so at-least-once redelivery and
+     out-of-order arrival cannot resurrect a hidden person. A consumer built after the fact is seeded by
+     replaying the log in `Sequence` order (ADR-0015), which needs no synchronous query either.
+  8. **Fail direction** *(proposal)*: a projection that cannot answer treats the actor as **hidden**, not
+     visible — the opposite failure shows a locked person on a public surface.
+  9. **Audit** *(proposal)*: each source change writes one operator audit entry with its reason (DEC-138 puts
+     both actions at Operator). The layer records who set which source and when; the event carries no reason.
+- Impacted Docs: `docs/domain/read-models.md` (a hidden-actors projection per consumer);
+  `docs/architecture/domain-event-outbox.md` (census figure); `docs/domain/decision-log.md`.
+- Next Action: decompose under #5966/#5964 — the Platform aggregate and event, then one task per consumer
+  (feed, schedule, discover) each with a test that a locked actor disappears and a cleared one returns
+  unchanged; confirm items 7–9.
