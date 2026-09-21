@@ -5270,10 +5270,10 @@
     <value>Деактивувати студію «{0}»</value>
   </data>
   <data name="Studios.Sheet.What.Suspend" xml:space="preserve">
-    <value>Користувачі студії не зможуть увійти, а клієнти — записатися, доки студію не відновлять.</value>
+    <value>Публічна сторінка студії стане недоступною, її користувачі не зможуть працювати в ній, а клієнти — записатися, доки студію не відновлять.</value>
   </data>
   <data name="Studios.Sheet.What.Activate" xml:space="preserve">
-    <value>Вхід і запис знову працюватимуть.</value>
+    <value>Публічна сторінка, робота студії та запис знову доступні.</value>
   </data>
   <data name="Studios.Sheet.What.Deactivate" xml:space="preserve">
     <value>Студію буде вимкнено назавжди: її не можна ні відновити, ні призупинити.</value>

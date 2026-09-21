@@ -144,13 +144,14 @@ Contents, in order:
 1. **The action's name and the studio's** — «Призупинити студію «Дзеркало»». Confirmation copy names the
    resource and the consequence (§4).
 2. **What changes, in words, and what does not.**
-   - *Призупинити* — «Користувачі студії не зможуть увійти, а клієнти — записатися, доки студію не
-     відновлять. Дані студії, підписка та платіжне підключення не змінюються.»
-   - *Відновити* — «Вхід і запис знову працюватимуть.»
+   - *Призупинити* — «Публічна сторінка студії стане недоступною, її користувачі не зможуть працювати в ній,
+     а клієнти — записатися, доки студію не відновлять. Дані студії, підписка та платіжне підключення не
+     змінюються.»
+   - *Відновити* — «Публічна сторінка, робота студії та запис знову доступні.»
    - *Деактивувати* — «Студію буде вимкнено **назавжди**: її не можна ні відновити, ні призупинити. Дані не
      видаляються.» This is the one irreversible action, which is why it is the one that asks for more than a reason.
 
-   The sentences state only what was **measured** (below, *Verified before this copy ships*); a consequence
+   The sentences state only what was **measured** (below, *Verified*); a consequence
    the code does not produce is not written down because it sounds proportionate.
 3. **Reason** — a §4a line-field, **required, ≥ 10 characters after trimming**, for *Призупинити* and
    *Деактивувати*; **absent for *Відновити*** (`ActivateTenantCommand` carries no reason, and inventing a
@@ -243,13 +244,14 @@ entry are one `SaveChanges`.
   audit; this page is a second caller, not a fork.
 - **Opening a studio does not touch its `Tenant`**; only the three actions do, and each only when the status
   actually changes.
-- **Verified before this copy ships** — the *what changes* sentences claim only what was measured on a live
-  database with a real suspension, on a studio with a public page and a schedule: (a) a suspended studio's
-  users are redirected by `TenantSuspensionMiddleware` (measured in code); (b) `Booking` refuses with
-  `tenant.suspended` (measured in code); (c) **whether the studio's public page `/s/{slug}` is blocked is NOT
-  established by reading the code** — the middleware acts on *authenticated* tenant users, and a public page
-  is anonymous. The issue's DoD requires it blocked and reactivation to restore it; if measurement shows it is
-  not, that is a **defect to raise**, and the copy says only what is true until it is fixed.
+- **Verified — what the *what changes* sentences rest on.** (a) **Measured live** (#5979, local dev database,
+  a real click on «Призупинити» then «Відновити», `demo-s7`): an anonymous `GET /s/{slug}` returned **404
+  while the studio was suspended and 200 after reactivation** — the public page IS blocked, which reading
+  `TenantSuspensionMiddleware` alone had not established (it acts on *authenticated* tenant users; a public
+  page is anonymous). (b) A suspended studio's signed-in users are redirected to `/account/tenant-unavailable`
+  by that middleware — so the copy says they «cannot work in it», not «cannot sign in»: they can still sign
+  in, and are turned away on the next request. (c) `Booking` refuses with `tenant.suspended` — **read in
+  code and covered by the existing booking tests, not driven through a live booking in this slice**.
 
 ## Audit — what is recorded (ADR-0022 §2)
 

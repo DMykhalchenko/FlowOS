@@ -5270,10 +5270,10 @@
     <value>Deactivate studio «{0}»</value>
   </data>
   <data name="Studios.Sheet.What.Suspend" xml:space="preserve">
-    <value>The studio's users cannot sign in and clients cannot book until the studio is reactivated.</value>
+    <value>The studio's public page becomes unavailable, its users cannot work in it and clients cannot book until the studio is reactivated.</value>
   </data>
   <data name="Studios.Sheet.What.Activate" xml:space="preserve">
-    <value>Sign-in and booking work again.</value>
+    <value>The public page, the studio's work and booking are available again.</value>
   </data>
   <data name="Studios.Sheet.What.Deactivate" xml:space="preserve">
     <value>The studio will be switched off permanently: it can be neither reactivated nor suspended.</value>
