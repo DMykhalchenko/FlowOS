@@ -62,15 +62,18 @@ is how a suspended studio reaches the top without a control.
 
 ```
 [ Студія «Дзеркало»                                                     ]
-[ /s/dzerkalo · власник: Олена К.                                       ]
+[ /s/dzerkalo · власників: 1                                            ]
 [ ● Призупинена · з 3 верес.                                            ]
 ```
 
-  Name; the public address (`/s/{slug}`); the owner's display name (first owner, «+1» when more); the status
-  pill in words with, for a non-active studio, **since when** — taken from the latest audit entry for that
-  studio, and **omitted when no entry exists** rather than invented (below, *Status history*). A row never
-  shows a raw GUID, an email or a phone: a row is a list of studios, and the personal data of an owner
-  stays behind the detail (which is audited).
+  Name; the public address (`/s/{slug}`); the **number** of owners; the status pill in words with, for a
+  non-active studio, **since when** — taken from the latest audit entry for that studio, and **omitted when
+  no entry exists** rather than invented (below, *Status history*). A row never shows an owner's name, a raw
+  GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays behind the
+  detail (which is audited). **No owner display name, by construction:** `FlowOSUser` carries none — a
+  display name lives on `PractitionerProfile` in the Practitioner module, and a Platform query cannot read
+  it without crossing the module boundary. An earlier draft of this spec showed «власник: Олена К.»; it was
+  dropped when implementation found the name absent from the module that owns the query (#5978).
 - **Bounded** — a page of at most 50 rows, then «Показати ще». Says «показано N з M» whenever it is not
   the whole set; a capped list that reads as complete is the defect named in AGENTS.md → *Evidence*.
 
@@ -82,7 +85,7 @@ plain rows, each **fetched from its own module** (below) so one failing does not
 | Section | Facts, in words | Comes from |
 |---|---|---|
 | **Статус** | current status; **history** — every change with when, who (operator's display name) and the reason | Platform — the operator audit trail, filtered to this studio |
-| **Власники** | display name, email, masked phone, whether the account is locked | Platform — identity |
+| **Власники** | email, masked phone, account key shape; whether the account is locked once #5976 exists | Platform — identity |
 | **Підписка** | plan, state (active / trial / past due / cancelled), since when; a link «Деталі підписки» → `/platform/subscriptions` (the invoice detail is #5983, not here) | Platform — subscriptions |
 | **Оплата клієнтів** | is a payment-provider connection present; which provider; **connected / disconnected / failing** and the last failure's date | Payments |
 | **Інтеграції** | per integration: name, connected or not, last failure's date | Integrations |
@@ -156,9 +159,8 @@ operator's role floor for reading studios (DEC-138); one central trail rather th
 **Assumptions this spec makes and asks to have confirmed** (each changes the page, none changes the
 architecture):
 
-1. **The directory list is not audited when there is no search term** — it shows studio name, address, owner
-   display name and status only. If the owner's display name is judged personal data, the unfiltered list is
-   audited per load like the users page's duplicate report.
+1. **The directory list is not audited when there is no search term** — it shows studio name, address, the
+   number of owners and status only, none of which is personal data.
 2. **Owners appear on the detail with full email and masked phone** — the same floor as
    [`/platform/users`](../users/spec.md) (last four digits) and the same email visibility as
    [`/platform/privacy-requests`](../privacy-requests/spec.md).
