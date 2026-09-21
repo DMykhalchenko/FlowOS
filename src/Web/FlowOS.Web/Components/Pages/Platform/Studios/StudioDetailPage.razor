@@ -1,0 +1,219 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/studios/{StudioId:guid}"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.Modules.Platform.Application.Identity
+@using FlowOS.Modules.Platform.Application.PlatformAdmin
+@using FlowOS.Modules.Platform.Domain.Audit
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStudiosAdminClient StudiosAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<StudioDetailPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* One studio, read-only (spec: docs/ui/pages/platform/studios/spec.md, #5978). Opening it is AUDITED once, by
+   the read, before any data is returned — a failed audit write shows no data. No action here: suspend /
+   reactivate / deactivate is #5979. *@
+
+<PageTitle>@(_detail?.Studio.Name ?? Localizer["Studios.Heading"].Value) — FlowOS</PageTitle>
+
+<section class="sd" aria-labelledby="sd-title">
+    <header class="sd-head">
+        <a class="sd-back" href="/platform/studios">@Localizer["Studios.BackToList"]</a>
+        <h1 id="sd-title" class="sd-title">@(_detail?.Studio.Name ?? Localizer["Studios.Heading"].Value)</h1>
+        @if (_state == PageState.Ready && _detail is not null)
+        {
+            <p class="sd-sub"><span class="sd-pill"><i class="sd-dot @Dot(_detail.Studio.Status)" aria-hidden="true"></i>@StatusName(_detail.Studio.Status)</span></p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="sd-state" role="status">
+            <b>@Localizer["Studios.DeniedHeading"]</b>
+            <p>@Localizer["Studios.DeniedBody"]</p>
+            <a class="sd-key" href="/me/feed">@Localizer["Studios.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="sd-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div>
+            }
+        </div>
+    }
+    else if (_state == PageState.NotFound)
+    {
+        @* Nothing was opened, so nothing was audited. *@
+        <div class="sd-state" role="status">
+            <b>@Localizer["Studios.NotFoundHeading"]</b>
+            <a class="sd-key" href="/platform/studios">@Localizer["Studios.BackToList"]</a>
+        </div>
+    }
+    else if (_state == PageState.Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        <button type="button" class="sd-key" @onclick="LoadAsync">@Localizer["Studios.Retry"]</button>
+    }
+    else if (_detail is { } detail)
+    {
+        <h2 class="sd-group">@Localizer["Studios.SectionStatus"]</h2>
+        @if (detail.StatusHistory.Count == 0)
+        {
+            @* An absence of a record is not a record of absence. *@
+            <p class="sd-line">@Localizer["Studios.NoStatusChanges"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var change in detail.StatusHistory)
+                {
+                    <li class="sd-hist">
+                        <b>@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.ChangeLine"].Value, StudioTime.ToDisplay(change.OccurredAtUtc).ToString("d MMM, HH:mm", CultureInfo.CurrentCulture), ActionName(change.Action))</b>
+                        @if (!string.IsNullOrWhiteSpace(change.Reason))
+                        {
+                            <span class="sd-why">@change.Reason</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <h2 class="sd-group">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.SectionOwners"].Value, detail.Owners.Total)</h2>
+        @if (detail.Owners.Items.Count == 0)
+        {
+            <p class="sd-line">@Localizer["Studios.NoOwners"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var owner in detail.Owners.Items)
+                {
+                    <li class="sd-kv">
+                        <b>@(owner.Email ?? owner.PhoneMasked ?? string.Empty)</b>
+                        <span>@ShapeName(owner.KeyShape)@(owner.Email is not null && owner.PhoneMasked is not null ? " · " + owner.PhoneMasked : string.Empty)</span>
+                    </li>
+                }
+            </ul>
+            @if (detail.Owners.Truncated)
+            {
+                <p class="sd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Shown"].Value, detail.Owners.Items.Count, detail.Owners.Total)</p>
+            }
+        }
+
+        <h2 class="sd-group">@Localizer["Studios.SectionSubscription"]</h2>
+        @if (detail.Subscription is null)
+        {
+            <p class="sd-line">@Localizer["Studios.NoSubscription"]</p>
+        }
+        else
+        {
+            <div class="sd-kv">
+                <b>@detail.Subscription.Plan · @SubscriptionStatusName(detail.Subscription.Status)</b>
+                <span>@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.SubscriptionSince"].Value, StudioTime.ToDisplay(detail.Subscription.StartedAtUtc).ToString("d MMM yyyy", CultureInfo.CurrentCulture))
+                    @if (detail.Subscription.CancelRequested)
+                    {
+                        <text> · @Localizer["Studios.CancelRequested"]</text>
+                    }
+                    · <a class="sd-link" href="/platform/subscriptions">@Localizer["Studios.SubscriptionLink"]</a></span>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter]
+    public Guid StudioId { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private string _operator = string.Empty;
+    private string? _message;
+    private StudioDetail? _detail;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        if (AuthenticationStateTask is not null)
+            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+    }
+
+    // Read in OnAfterRenderAsync, NOT OnInitializedAsync: the page is prerendered, so that method runs twice
+    // and opening a studio is AUDITED — one opening must be one entry (#5879 measured the double write).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await StudiosAdmin.GetAsync(StudioId, _operator, CancellationToken.None);
+        if (!result.Ok)
+        {
+            _detail = null;
+            _message = result.Error == StudiosAdminClient.ErrorAuditFailed
+                ? Localizer["Studios.OpenAuditFailed"]
+                : Localizer["Studios.ReadFailed"];
+            _state = PageState.Failed;
+            Logger.LogWarning("Opening studio {StudioId} failed: {Error}", StudioId, result.Error);
+            return;
+        }
+
+        _detail = result.Value;
+        _state = _detail is null ? PageState.NotFound : PageState.Ready;
+        StateHasChanged();
+    }
+
+    private string StatusName(TenantStatus status) => status switch
+    {
+        TenantStatus.Suspended => Localizer["Studios.StatusSuspended"],
+        TenantStatus.Deactivated => Localizer["Studios.StatusDeactivated"],
+        _ => Localizer["Studios.StatusActive"],
+    };
+
+    private static string Dot(TenantStatus status) => status switch
+    {
+        TenantStatus.Suspended => "hold",
+        TenantStatus.Deactivated => "off",
+        _ => "ok",
+    };
+
+    private string ActionName(string action) => action switch
+    {
+        OperatorAuditActions.TenantsSuspend => Localizer["Studios.ActionSuspend"],
+        OperatorAuditActions.TenantsActivate => Localizer["Studios.ActionActivate"],
+        OperatorAuditActions.TenantsDeactivate => Localizer["Studios.ActionDeactivate"],
+        _ => action,
+    };
+
+    private string ShapeName(AccountKeyShape shape) => shape switch
+    {
+        AccountKeyShape.Email => Localizer["Users.KeyEmail"],
+        AccountKeyShape.Phone => Localizer["Users.KeyPhone"],
+        _ => Localizer["Users.KeyOther"],
+    };
+
+    private string SubscriptionStatusName(SubscriptionStatus status) => Localizer["Studios.Subscription." + status].Value;
+
+    private enum PageState { Loading, Ready, Denied, NotFound, Failed }
+}

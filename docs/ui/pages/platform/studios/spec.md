@@ -1,0 +1,181 @@
+# Studios — directory and studio detail (`/platform/studios`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/platform/studios` (optional `?q=` — the search term, so a result can be linked to and reloaded) · `/platform/studios/{StudioId:guid}` — one studio |
+| **Page files** | `src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudiosPage.razor` · `StudioDetailPage.razor` |
+| **Layout** | `MainLayout` |
+| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — never `Host`. Not a route attribute; same mechanism as [`../users/spec.md`](../users/spec.md) → *Required states*. DEC-138 lowers the floor for **reading** studios to Support; that role is granted to no one until #5971 is live and the level policies are wired (#5977), so this page ships on `platform.admin` and moves with the policy, not with a rewrite |
+| **Archetype** | Tenant-Desktop — a directory and a record, flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
+| **Status** | spec-done — **read-only** slice (#5978, parent #5965). Suspend / reactivate / deactivate is #5979 and adds to this page; it is not here. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections.** «Оплата клієнтів», «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Payments, Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
+
+## Purpose
+
+An operator has no way to answer «що з цією студією?» without SQL: `ITenantRepository` has no list-all query,
+and the only per-studio facts anywhere are on the studio's own settings page, which a platform actor cannot
+open. Three questions:
+
+1. **Which studios exist, and in what state?** — the directory, all statuses.
+2. **Which studio is this?** — search by name, slug or **owner**.
+3. **What is going on with this one?** — status and how it got there, who owns it, whether it pays, whether
+   its payment connection, integrations and Telegram bot work. One page, so support does not open five.
+
+## Why this is not a feed cell
+
+The same reason as [`/platform/users`](../users/spec.md): the ring is built from facets and `PlatformAdmin`
+is authorization, not a facet (DEC-075). This page is *specifically* about studios the operator does not
+belong to. A Host must never see it, and a platform admin must never see other studios' rows in their own
+Host ring.
+
+## What is NOT here — and why it is a decision, not an omission
+
+- **No action.** No suspend, reactivate, deactivate, no edit of name, slug or settings, no "open as the
+  studio", no owner change. #5979 adds the three status actions, with a mandatory reason, on the detail of
+  this page; nothing else is planned. The detail therefore has **no action dock and no primary key** in this
+  slice.
+- **No studio-private data.** No client list, no bookings, no prices, no revenue, no messages, no schedule.
+  An operator who needs those is asking a different question with a different audit (a tenant support
+  session), which does not exist.
+- **No credentials.** The payment connection and the Telegram bot are shown as *state*, never as a key,
+  token or secret.
+
+## Component inventory
+
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · one
+**line-field** (§4a) · flat divided rows · status **pill** (dot + text). No **Plate**, no card-fills, no
+filter pills, no Inspector, no table. Status is not a filter: the directory is **grouped** by status, which
+is how a suspended studio reaches the top without a control.
+
+### Directory (`/platform/studios`)
+
+- **Header** — «Студії» + a muted line that states the state first («2 призупинені · 41 активна · 3
+  деактивовані» / «студій немає»). Back link to `/platform` (`PlatformBackLink`, defined in
+  [`../home/spec.md`](../home/spec.md) → *Navigation*).
+- **Search line-field** — «Назва, адреса студії або власник». Submitted with Enter or the trailing key,
+  **never per keystroke** (every search is audited; a row per keystroke would bury the real ones).
+- **Groups** — «Призупинені», «Активні», «Деактивовані», in that order, each a heading over rows. An empty
+  group is **omitted**, not shown with a zero: the header line carries the counts. Suspended goes first
+  because it is the state that means somebody decided something and may be waiting.
+- **Studio row** — the whole row is one link to the detail:
+
+```
+[ Студія «Дзеркало»                                                     ]
+[ /s/dzerkalo · власників: 1                                            ]
+[ ● Призупинена · з 3 верес.                                            ]
+```
+
+  Name; the public address (`/s/{slug}`); the **number** of owners; the status pill in words with, for a
+  non-active studio, **since when** — taken from the latest audit entry for that studio, and **omitted when
+  no entry exists** rather than invented (below, *Status history*). A row never shows an owner's name, a raw
+  GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays behind the
+  detail (which is audited). **No owner display name, by construction:** `FlowOSUser` carries none — a
+  display name lives on `PractitionerProfile` in the Practitioner module, and a Platform query cannot read
+  it without crossing the module boundary. An earlier draft of this spec showed «власник: Олена К.»; it was
+  dropped when implementation found the name absent from the module that owns the query (#5978).
+- **Bounded** — a page of at most 50 rows, then «Показати ще». Says «показано N з M» whenever it is not
+  the whole set; a capped list that reads as complete is the defect named in AGENTS.md → *Evidence*.
+
+### Detail (`/platform/studios/{StudioId}`)
+
+Header: back link to the directory, the studio's name, the status pill. Then sections, each a heading over
+plain rows, each **fetched from its own module** (below) so one failing does not blank the page:
+
+| Section | Facts, in words | Comes from |
+|---|---|---|
+| **Статус** | current status; **history** — every change with when, who (operator's display name) and the reason | Platform — the operator audit trail, filtered to this studio |
+| **Власники** | email, masked phone, account key shape; whether the account is locked once #5976 exists | Platform — identity |
+| **Підписка** | plan, state (active / trial / past due / cancelled), since when; a link «Деталі підписки» → `/platform/subscriptions` (the invoice detail is #5983, not here) | Platform — subscriptions |
+| **Оплата клієнтів** | is a payment-provider connection present; which provider; **connected / disconnected / failing** and the last failure's date | Payments |
+| **Інтеграції** | per integration: name, connected or not, last failure's date | Integrations |
+| **Telegram-бот** | is a bot configured for this studio; alive / not | Integrations (Telegram) |
+
+- **Status history is the operator audit trail, not a new store.** `Tenant` keeps only its *current*
+  `Status`; the reason and actor of a change live only in the domain events and in `admin_audit_logs`, which
+  #5971 migrates into the central trail (ADR-0022 §4). The history section reads that trail. Until that
+  migration has run there may be no entry for a studio that changed status long ago — the section says
+  «Змін статусу не записано» and **never** «змін не було»: an absence of a record is not a record of absence.
+- **Owners are people, not a column.** `Tenant` has no owner field; a studio's owners are the accounts with
+  the Host role on that tenant. The list is **capped** and says «показано N з M».
+- **Unknown is not a claim, per section.** A section whose query failed says «Не вдалося отримати» with a
+  retry. It never renders as an empty or healthy state — the same rule as the users page's emptiness
+  indicator, and for the same reason: a failed check is not a clean result. A missing *connection* is a fact
+  («Підключення немає»); a failed *lookup of* the connection is not.
+- **Payment and bot health are only what those modules already know.** «Не працює» requires a recorded
+  failure with a date. With none recorded the row says «Збоїв не записано», not «працює» — this page does
+  not probe a provider or a bot; it reports what was recorded.
+
+## Required states
+
+`loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8 — and, specific to this page:
+
+- **directory: no studios** — «Студій ще немає». A fresh installation; not an error.
+- **no match** — «Студій за цим запитом не знайдено», and it says what was searched («назва або адреса» /
+  «власник»), so a mistyped owner does not read as "no such studio".
+- **detail: unknown studio** — a GUID that resolves to nothing: «Студію не знайдено», a link to the
+  directory. **It writes no "open" audit entry** — nothing was opened.
+- **detail: section failed** — per section, as above. The page renders with the sections that answered.
+- **permission-denied** — a signed-in Host reaching either route: says the platform, not the studio, owns
+  this surface; links back to `/me/feed`. Evaluated in-page through `IPlatformAdminGate` →
+  `IClientPermissionCheck`, and it gates **every data call**, not only the render.
+- **audit failed** — the audit write for a search or an opening failed: **no data is shown**, the page says
+  «Не вдалося записати в журнал — дані не показано» with a retry. This is the ADR-0022 fail-closed rule made
+  visible; it must not degrade to showing the data "just this once".
+
+## Behaviour
+
+- **Data** — queries only: `ListStudiosForOperatorQuery(term, cursor)` and `GetStudioForOperatorQuery(id)`.
+  Each composed fact is its **own module's** platform-admin query under that module's
+  `Application/PlatformAdmin/` (ADR-0022 §3 — the only code allowed to span tenants), each taking a
+  mandatory `OperatorContext`. The Web layer composes; no module reads another's schema.
+- **Client** — `IStudiosAdminClient`, a Web-layer client resolving its handlers **per call** from a fresh
+  `IServiceScopeFactory` child scope (ADR-0014, `WebClientScopeIsolationGuardTests`) — the section queries
+  run concurrently, which is exactly the circuit-scoped `DbContext` race that rule exists for. Separate from
+  any studio-facing client.
+- **Term** — matched as studio name or slug; a term that looks like a phone or an email is matched against
+  owners. Ambiguous input is tried as each in turn, not guessed; the no-match state says which were tried.
+- **Responsive** — one column at every width. Under 640px a row's second line wraps rather than truncating.
+  Every control ≥44px hit area, 16px body text.
+- **A studio's own settings and status are unaffected** by any of this: nothing here writes, and opening a
+  studio does not touch its `Tenant`.
+
+## Audit — what is recorded (ADR-0022 §2)
+
+- **A search** with a term → one entry, `platform.studios.search`, the term **stored masked** (an owner's
+  phone typed here is personal data). A search with **no term** (opening or paging the directory) is a
+  queue list carrying no personal data and is **not** audited (§2, last bullet).
+- **Opening a detail** → one entry, `platform.studios.open`, `SubjectKind = Studio`, `SubjectId` and
+  `SubjectStudioId` both the studio's id. The detail shows owners' contact data, so it is a detail view that
+  shows personal data: audited **once per opening**, not once per section.
+- **Both are written by the read, before the data is returned**, from the query's own scope, and a failed
+  write returns no data (*audit failed*, above).
+
+## Decisions and open items
+
+**Decided elsewhere and applied here:** the read-audit rule and its granularity (ADR-0022, DEC-135); the
+operator's role floor for reading studios (DEC-138); one central trail rather than a tenant-keyed one.
+
+**Assumptions this spec makes and asks to have confirmed** (each changes the page, none changes the
+architecture):
+
+1. **The directory list is not audited when there is no search term** — it shows studio name, address, the
+   number of owners and status only, none of which is personal data.
+2. **Owners appear on the detail with full email and masked phone** — the same floor as
+   [`/platform/users`](../users/spec.md) (last four digits) and the same email visibility as
+   [`/platform/privacy-requests`](../privacy-requests/spec.md).
+3. **Detail as its own route**, not an in-page Inspector, so an opening is one navigation and one audit entry
+   and a studio can be linked to from the audit log page (#5973).
+
+## Discrepancies / backlog
+
+- **`data-access.md` promises tenant-aware query filtering by default; none exists** (measured in ADR-0022).
+  The directory query therefore *is* a query without a `TenantId` predicate, and it lives in
+  `Application/PlatformAdmin/` for that reason and no other.
+- **No status timestamp on `Tenant`.** «З 3 верес.» is derived from the trail; a studio whose change predates
+  the trail's migration shows no date. A column with an invented backfill would be worse (the same call the
+  users page made about account creation dates, #5879).
+- **The subscription and payment sections link onward but do not duplicate** #5983's invoice detail.
+- **`PlatformBackLink` and the home «Розділи» row** — «Студії» → `/platform/studios` joins the home
+  ([`../home/spec.md`](../home/spec.md) → *Navigation*) with the implementation, not before; an entry to a
+  route that does not exist is a dead link. It gets no account-menu entry of its own (#5972).

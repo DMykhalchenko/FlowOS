@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Studios — one studio (spec: docs/ui/pages/platform/studios). A heading over plain divided rows per
+   section; no card, no Plate. Sibling: StudiosPage.razor.css. */
+
+.sd { display: block; padding-bottom: 24px; }
+
+.sd-head { padding: 2px 20px 12px; }
+.sd-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--sumi-2); text-decoration: none; }
+.sd-back:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sd-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.sd-sub { margin: 6px 0 0; }
+
+.sd-group {
+    font-family: var(--sans); font-weight: 600; font-size: 12px; color: var(--sumi-2);
+    letter-spacing: .02em; margin: 22px 20px 2px;
+}
+
+.sd-key {
+    display: inline-flex; align-items: center; text-decoration: none; margin: 8px 20px 0;
+    font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
+    border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
+}
+.sd-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sd-link { color: var(--sumi); font-weight: 600; }
+
+.sd-rows { list-style: none; margin: 0; padding: 0; }
+.sd-line { font-size: 14px; line-height: 1.55; color: var(--sumi-2); margin: 8px 20px 0; }
+.sd-cap { font-size: 12px; color: var(--sumi-2); margin: 10px 20px 0; font-family: var(--num); }
+
+.sd-hist { padding: 10px 20px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.55; color: var(--sumi-2); }
+.sd-hist:first-child { border-top: none; }
+.sd-hist b { font-weight: 600; color: var(--sumi); }
+.sd-why { display: block; color: var(--sumi); }
+
+/* Facts wrap rather than truncating. */
+.sd-kv { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.sd-kv:first-child { border-top: none; }
+.sd-kv b { font-weight: 600; color: var(--sumi); overflow-wrap: anywhere; }
+.sd-kv span { color: var(--sumi-2); flex: 1 1 180px; overflow-wrap: anywhere; }
+
+.sd-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sumi-2); }
+.sd-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sumi-3); flex: none; }
+.sd-dot.ok { background: var(--take); }
+.sd-dot.hold { background: var(--rose); }
+.sd-dot.off { background: var(--sumi-4); }
+
+.sd-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
+.sd-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.sd-state p { margin: 0 0 12px; }
+
+.sd-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.sd-sk-a, .sd-sk-b { display: block; height: 12px; border-radius: 4px; background: var(--paper-2); }
+.sd-sk-a { width: 55%; }
+.sd-sk-b { width: 85%; }

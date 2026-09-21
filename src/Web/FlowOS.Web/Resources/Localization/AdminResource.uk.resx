@@ -4867,6 +4867,153 @@
   <data name="Users.SearchPlaceholder" xml:space="preserve">
     <value>Телефон, email або ключ</value>
   </data>
+  <data name="Studios.Heading" xml:space="preserve">
+    <value>Студії</value>
+  </data>
+  <data name="Studios.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="Studios.DeniedBody" xml:space="preserve">
+    <value>Студіями керує платформа, а не студія.</value>
+  </data>
+  <data name="Studios.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="Studios.SearchLabel" xml:space="preserve">
+    <value>Назва, адреса студії або власник</value>
+  </data>
+  <data name="Studios.SearchPlaceholder" xml:space="preserve">
+    <value>Назва, адреса або власник</value>
+  </data>
+  <data name="Studios.SearchKey" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Studios.SearchHint" xml:space="preserve">
+    <value>Кожен пошук із запитом записується в журнал.</value>
+  </data>
+  <data name="Studios.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Studios.AuditFailed" xml:space="preserve">
+    <value>Пошук не виконано: не вдалося записати його в журнал, тож дані не показано.</value>
+  </data>
+  <data name="Studios.OpenAuditFailed" xml:space="preserve">
+    <value>Не вдалося записати в журнал — дані не показано.</value>
+  </data>
+  <data name="Studios.ReadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити студії.</value>
+  </data>
+  <data name="Studios.EmptyHeading" xml:space="preserve">
+    <value>Студій ще немає</value>
+  </data>
+  <data name="Studios.NoMatchHeading" xml:space="preserve">
+    <value>Студій за цим запитом не знайдено</value>
+  </data>
+  <data name="Studios.NoMatchBody" xml:space="preserve">
+    <value>Шукали як назву або адресу студії та як власника.</value>
+  </data>
+  <data name="Studios.NoStudiosLine" xml:space="preserve">
+    <value>студій немає</value>
+  </data>
+  <data name="Studios.GroupSuspended" xml:space="preserve">
+    <value>Призупинені</value>
+  </data>
+  <data name="Studios.GroupActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="Studios.GroupDeactivated" xml:space="preserve">
+    <value>Деактивовані</value>
+  </data>
+  <data name="Studios.CountSuspended" xml:space="preserve">
+    <value>{0} призупинених</value>
+  </data>
+  <data name="Studios.CountActive" xml:space="preserve">
+    <value>{0} активних</value>
+  </data>
+  <data name="Studios.CountDeactivated" xml:space="preserve">
+    <value>{0} деактивованих</value>
+  </data>
+  <data name="Studios.StatusSuspended" xml:space="preserve">
+    <value>Призупинена</value>
+  </data>
+  <data name="Studios.StatusActive" xml:space="preserve">
+    <value>Активна</value>
+  </data>
+  <data name="Studios.StatusDeactivated" xml:space="preserve">
+    <value>Деактивована</value>
+  </data>
+  <data name="Studios.Since" xml:space="preserve">
+    <value>{0} · з {1}</value>
+  </data>
+  <data name="Studios.Owners" xml:space="preserve">
+    <value>власників: {0}</value>
+  </data>
+  <data name="Studios.Shown" xml:space="preserve">
+    <value>показано {0} з {1}</value>
+  </data>
+  <data name="Studios.More" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
+  <data name="Studios.BackToList" xml:space="preserve">
+    <value>← Студії</value>
+  </data>
+  <data name="Studios.NotFoundHeading" xml:space="preserve">
+    <value>Студію не знайдено</value>
+  </data>
+  <data name="Studios.SectionStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Studios.NoStatusChanges" xml:space="preserve">
+    <value>Змін статусу не записано.</value>
+  </data>
+  <data name="Studios.ChangeLine" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Studios.ActionSuspend" xml:space="preserve">
+    <value>призупинено</value>
+  </data>
+  <data name="Studios.ActionActivate" xml:space="preserve">
+    <value>активовано</value>
+  </data>
+  <data name="Studios.ActionDeactivate" xml:space="preserve">
+    <value>деактивовано</value>
+  </data>
+  <data name="Studios.SectionOwners" xml:space="preserve">
+    <value>Власники · {0}</value>
+  </data>
+  <data name="Studios.NoOwners" xml:space="preserve">
+    <value>Акаунтів власників не знайдено.</value>
+  </data>
+  <data name="Studios.SectionSubscription" xml:space="preserve">
+    <value>Підписка</value>
+  </data>
+  <data name="Studios.NoSubscription" xml:space="preserve">
+    <value>Підписки немає — студія на безкоштовному продукті.</value>
+  </data>
+  <data name="Studios.SubscriptionSince" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="Studios.CancelRequested" xml:space="preserve">
+    <value>скасування заплановано</value>
+  </data>
+  <data name="Studios.SubscriptionLink" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="Studios.Subscription.Trialing" xml:space="preserve">
+    <value>пробний період</value>
+  </data>
+  <data name="Studios.Subscription.Active" xml:space="preserve">
+    <value>активна</value>
+  </data>
+  <data name="Studios.Subscription.PastDue" xml:space="preserve">
+    <value>є заборгованість</value>
+  </data>
+  <data name="Studios.Subscription.Suspended" xml:space="preserve">
+    <value>призупинена</value>
+  </data>
+  <data name="Studios.Subscription.Cancelled" xml:space="preserve">
+    <value>скасована</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Журнал аудиту</value>
   </data>

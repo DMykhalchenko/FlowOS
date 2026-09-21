@@ -1,0 +1,259 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/studios"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.Modules.Platform.Application.PlatformAdmin
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStudiosAdminClient StudiosAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<StudiosPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* Read-only studio directory (spec: docs/ui/pages/platform/studios/spec.md, #5978). Grouped by status, not
+   filtered: a suspended studio reaches the top without a control. No action, no dock — suspend / reactivate /
+   deactivate is #5979. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
+
+<PageTitle>@Localizer["Studios.Heading"] — FlowOS</PageTitle>
+
+<section class="sd" aria-labelledby="sd-title">
+    <header class="sd-head">
+        <PlatformBackLink />
+        <h1 id="sd-title" class="sd-title">@Localizer["Studios.Heading"]</h1>
+        @if (_state == PageState.Ready && _page is not null)
+        {
+            <p class="sd-sub">@CountLine()</p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="sd-state" role="status">
+            <b>@Localizer["Studios.DeniedHeading"]</b>
+            <p>@Localizer["Studios.DeniedBody"]</p>
+            <a class="sd-key" href="/me/feed">@Localizer["Studios.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="sd-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @* Submitted, never per keystroke: every search with a term is audited. *@
+        <form class="sd-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+            <input class="sd-fld-in" type="search" @bind="_term" @bind:event="oninput"
+                   maxlength="64" autocomplete="off" disabled="@_isBusy"
+                   aria-label="@Localizer["Studios.SearchLabel"]" placeholder="@Localizer["Studios.SearchPlaceholder"]" />
+            <button type="submit" class="sd-key" disabled="@_isBusy">@Localizer["Studios.SearchKey"]</button>
+        </form>
+        <p class="sd-hint">@Localizer["Studios.SearchHint"]</p>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            @* Also the fail-closed state: an unaudited search shows no rows at all. *@
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            <button type="button" class="sd-key" disabled="@_isBusy" @onclick="RetryAsync">@Localizer["Studios.Retry"]</button>
+        }
+
+        @* Not an else-branch: a failed «show more» must keep the rows already loaded on screen. *@
+        @if (_page is not null)
+        {
+            @if (_page.Items.Count == 0)
+            {
+                <div class="sd-state" role="status">
+                    @if (_searched is null)
+                    {
+                        <b>@Localizer["Studios.EmptyHeading"]</b>
+                    }
+                    else
+                    {
+                        <b>@Localizer["Studios.NoMatchHeading"]</b>
+                        <p>@Localizer["Studios.NoMatchBody"]</p>
+                    }
+                </div>
+            }
+            else
+            {
+                @Group(TenantStatus.Suspended, Localizer["Studios.GroupSuspended"], "hold")
+                @Group(TenantStatus.Active, Localizer["Studios.GroupActive"], "ok")
+                @Group(TenantStatus.Deactivated, Localizer["Studios.GroupDeactivated"], "off")
+
+                <p class="sd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Shown"].Value, _page.Items.Count, _page.TotalMatches)</p>
+                @if (_page.Items.Count < _page.TotalMatches)
+                {
+                    <button type="button" class="sd-key sd-more" disabled="@_isBusy" @onclick="MoreAsync">@Localizer["Studios.More"]</button>
+                }
+            }
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private string _term = string.Empty;
+    private string? _searched;
+    private string _operator = string.Empty;
+    private string? _message;
+    private bool _isBusy;
+    private StudioPage? _page;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // In-page, not a route attribute: a failing [Authorize(Policy = …)] would send a signed-in Host to
+        // /error/403, which reads as a failure they can fix. Applied before any data call.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        if (AuthenticationStateTask is not null)
+            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+    }
+
+    // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice
+    // and a ?q= search is AUDITED — the same double-write measured live on /platform/users (#5879).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        _state = PageState.Ready;
+        _term = Query ?? string.Empty;
+        await SearchAsync();
+        StateHasChanged();
+    }
+
+    private async Task SearchAsync()
+    {
+        _message = null;
+        _isBusy = true;
+        try
+        {
+            var term = string.IsNullOrWhiteSpace(_term) ? null : _term.Trim();
+            var result = await StudiosAdmin.ListAsync(term, 0, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                _page = result.Value;
+                _searched = term;
+            }
+            else
+            {
+                _page = null;
+                _message = Failure(result.Error);
+                Logger.LogWarning("The studio directory failed: {Error}", result.Error);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // A failed first read has no rows to keep, so it searches again; a failed «show more» retries only ITS
+    // window and leaves the loaded rows where they are.
+    private Task RetryAsync() => _page is null ? SearchAsync() : MoreAsync();
+
+    private async Task MoreAsync()
+    {
+        _message = null;
+        if (_page is null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            // Paging is the same search again for the next window, so it is audited like the first.
+            var result = await StudiosAdmin.ListAsync(_searched, _page.Items.Count, _operator, CancellationToken.None);
+            if (result.Ok && result.Value is { } next)
+                _page = new StudioPage([.. _page.Items, .. next.Items], next.TotalMatches, next.CountsByStatus);
+            else
+                _message = Failure(result.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string Failure(string? error) => error == StudiosAdminClient.ErrorAuditFailed
+        ? Localizer["Studios.AuditFailed"]
+        : Localizer["Studios.ReadFailed"];
+
+    private string CountLine()
+    {
+        var counts = _page!.CountsByStatus;
+        if (counts.Values.Sum() == 0)
+            return Localizer["Studios.NoStudiosLine"];
+
+        var parts = new List<string>();
+        AddCount(parts, counts, TenantStatus.Suspended, "Studios.CountSuspended");
+        AddCount(parts, counts, TenantStatus.Active, "Studios.CountActive");
+        AddCount(parts, counts, TenantStatus.Deactivated, "Studios.CountDeactivated");
+        return string.Join(" · ", parts);
+    }
+
+    private void AddCount(List<string> parts, IReadOnlyDictionary<TenantStatus, int> counts, TenantStatus status, string key)
+    {
+        if (counts.TryGetValue(status, out var n) && n > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer[key].Value, n));
+    }
+
+    private RenderFragment Group(TenantStatus status, string heading, string dot) => @<text>
+        @{
+            var rows = _page!.Items.Where(i => i.Status == status).ToList();
+        }
+        @if (rows.Count > 0)
+        {
+            <h2 class="sd-group">@heading · @rows.Count</h2>
+            <ul class="sd-rows" role="list">
+                @foreach (var studio in rows)
+                {
+                    <li class="sd-row-item">
+                        <a class="sd-row" href="/platform/studios/@studio.Id">
+                            <span class="sd-name">@studio.Name</span>
+                            <span class="sd-meta">/s/@studio.Slug · @string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Owners"].Value, studio.OwnerCount)</span>
+                            <span class="sd-pill"><i class="sd-dot @dot" aria-hidden="true"></i>@StatusText(studio)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </text>;
+
+    private string StatusText(StudioListItem studio)
+    {
+        var name = studio.Status switch
+        {
+            TenantStatus.Suspended => Localizer["Studios.StatusSuspended"].Value,
+            TenantStatus.Deactivated => Localizer["Studios.StatusDeactivated"].Value,
+            _ => Localizer["Studios.StatusActive"].Value,
+        };
+
+        // «Since» is derived from the audit trail; a studio whose change predates it has none and says nothing
+        // rather than inventing a date.
+        return studio.StatusSinceUtc is { } since
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Since"].Value, name, StudioTime.ToDisplay(since).ToString("d MMM", CultureInfo.CurrentCulture))
+            : name;
+    }
+
+    private enum PageState { Loading, Ready, Denied }
+}
