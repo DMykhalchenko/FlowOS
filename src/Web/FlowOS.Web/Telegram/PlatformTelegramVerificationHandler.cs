@@ -257,22 +257,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
                 previous.Revoke(_clock.GetUtcNow());
         }
 
-        try
-        {
-            await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (InvalidOperationException ex) when (ex.Message == PlatformTelegramBinding.TelegramAccountAlreadyBoundKey)
-        {
-            // Lost the race the pre-check above cannot see: another person's activation for this Telegram
-            // account committed between the check and this write (#5991).
-            _logger.LogWarning(
-                "Platform Telegram deep link activation refused at commit: telegram user {TelegramUserId} "
-                + "was bound to a different actor concurrently (attempted actor {AttemptedActorId}, #5991)",
-                update.FromUserId!.Value, binding.ActorId);
-            await _sender.SendAsync(chatId, PlatformTelegramReplies.TelegramAccountAlreadyBound, cancellationToken)
-                .ConfigureAwait(false);
-            return;
-        }
+        await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // Asking for the contact is the whole point of this reply: without the keyboard button, a person
         // has no obvious way to share it, and Telegram will not hand the number over any other way.

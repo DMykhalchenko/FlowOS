@@ -3,7 +3,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Identity;
 
@@ -38,14 +37,7 @@ public sealed class AccountPhoneConfirmationService : IAccountPhoneConfirmation
         user.PhoneNumber = phone.Value;
         user.PhoneNumberConfirmed = true;
 
-        try
-        {
-            var result = await _userManager.UpdateAsync(user).ConfigureAwait(false);
-            return result.Succeeded;
-        }
-        catch (DbUpdateException ex) when (ConfirmedPhoneUniqueViolation.Is(ex))
-        {
-            return false;
-        }
+        var result = await _userManager.UpdateAsync(user).ConfigureAwait(false);
+        return result.Succeeded;
     }
 }

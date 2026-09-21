@@ -64,11 +64,6 @@ public sealed class PlatformTelegramBinding : IPlatformOwned
     /// </remarks>
     public const int CodeMaxLength = 16;
 
-    /// <summary>The domain error for a second person's ACTIVE binding on one Telegram account (#5991). Raised
-    /// by the store when its unique index refuses a racing activation, so callers meet the same typed key
-    /// whether the pre-check or the index caught it.</summary>
-    public const string TelegramAccountAlreadyBoundKey = "telegram.platform_binding.telegram_account_already_bound";
-
     /// <summary>A fresh binding code, sized to fit <see cref="CodeMaxLength"/> by construction.</summary>
     /// <remarks>
     /// 12 random bytes are 16 base64 characters after the padding is trimmed — exactly the column width,

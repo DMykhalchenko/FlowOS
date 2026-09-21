@@ -451,11 +451,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.HasIndex("PhoneNumber")
-                        .IsUnique()
-                        .HasDatabaseName("ux_aspnetusers_confirmed_phone")
-                        .HasFilter("\"PhoneNumberConfirmed\" AND \"PhoneNumber\" IS NOT NULL");
-
                     b.ToTable("AspNetUsers", "public");
                 });
 
