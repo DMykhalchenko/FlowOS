@@ -12,11 +12,41 @@ namespace FlowOS.Web.Account;
 // It is only ever thrown AFTER the door's own proof (password, code, provider), by construction: minting a
 // session is what a proof buys. That is what keeps the locked message from being an oracle for «is this
 // account locked» to anyone who merely types an identifier.
-internal sealed class OperatorLockedSignInException(AccountLockKind kind, string reason)
-    : InvalidOperationException("account.operator_locked")
+internal sealed class OperatorLockedSignInException : InvalidOperationException
 {
-    public AccountLockKind Kind { get; } = kind;
+    private const string Code = "account.operator_locked";
+
+    public OperatorLockedSignInException(AccountLockKind kind, string reason)
+        : base(Code)
+    {
+        Kind = kind;
+        Reason = reason;
+    }
+
+    // The three standard constructors exist because the BCL exception convention (RCS1194) requires them, as
+    // it does of GoogleCalendarApiException. They default to Compromise with NO reason: the only construction
+    // that could reach them is an accident, and the neutral message is the one that leaks nothing.
+    public OperatorLockedSignInException()
+        : this(AccountLockKind.Compromise, string.Empty)
+    {
+    }
+
+    public OperatorLockedSignInException(string? message)
+        : base(message)
+    {
+        Kind = AccountLockKind.Compromise;
+        Reason = string.Empty;
+    }
+
+    public OperatorLockedSignInException(string? message, Exception? innerException)
+        : base(message, innerException)
+    {
+        Kind = AccountLockKind.Compromise;
+        Reason = string.Empty;
+    }
+
+    public AccountLockKind Kind { get; }
 
     // Operator-only for a Compromise lock: the middleware never puts it anywhere a person can read.
-    public string Reason { get; } = reason;
+    public string Reason { get; }
 }
