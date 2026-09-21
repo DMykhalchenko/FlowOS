@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a lookup and a report, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — **read-only slice** (#5879, parent #5878); no repair action, see *What is NOT here* |
+| **Status** | spec-done — read-only slice (#5879) plus **repair actions** (#5975, parent #5878) per DEC-136; see *Repair actions* |
 
 ## Purpose
 
@@ -37,19 +37,21 @@ the Стрічка ring, the ring is built from **facets**, and `PlatformAdmin` 
 
 ## What is NOT here — and why it is a decision, not an omission
 
-**No repair action of any kind**: no merge, no retire, no delete, no edit of a key/number/binding, no
-"sign in as". Merge vs retire is a product decision that needs a DEC first (flowos-ops#1984, item 1),
-and the epic (#5878) gates every repair on one. Two rules follow from that and are part of this spec:
+The read-only slice (#5879) shipped with no action. **DEC-136** has since ratified exactly two, and they are
+the whole set (*Repair actions* below). Everything else stays absent: **no full merge, no delete, no edit
+of a key / number / email, no move of bookings, memberships, payments, consents or a practitioner profile,
+no "sign in as"**. Two rules still hold and bound the actions:
 
-- **An empty account is not a deletable account.** The emptiness indicator (below) is information about
-  what the product can see, not permission to act. The page never offers a next move on a row.
-- **Nothing on this page changes state**, so the only writes a lookup causes are its own audit record.
+- **An empty account is not a deletable account by itself.** «Порожній» is information; the action is
+  offered only where DEC-136 allows it, and is re-proved server-side when it runs.
+- **An account with data is left alone** in this slice («Має дані»). A separate DEC is written if a real
+  case of that kind turns up (DEC-136 §2).
 
 ## Component inventory
 
 Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · one
 **line-field** (§4a) for the search · flat divided rows · status **pill** (dot + text). No **Plate**, no
-card-fills, no filter pills, no Inspector, no table, no action dock (there is no action).
+card-fills, no filter pills, no Inspector, no table, no action dock — the two repair actions are a per-row key opening a confirmation sheet (*Repair actions*).
 
 - **Header** — «Користувачі» + a muted count line that states the report's state first
   («2 номери й 1 Telegram у кількох акаунтах» / «дублікатів немає»).
@@ -88,6 +90,79 @@ card-fills, no filter pills, no Inspector, no table, no action dock (there is no
 - **Nothing that the operator role is not already allowed to see** is added: an email is already shown on
   [`/platform/privacy-requests`](../privacy-requests/spec.md); no password hash, no token, no OAuth
   subject, no message content, no tenant-private data.
+
+## Repair actions (#5975, DEC-136)
+
+Two actions, both reached from a **duplicate group row** (never from a lookup result alone, never from a
+single account that is not part of a reported pair). Both need a **reason** and write **one operator audit
+entry**.
+
+### A. «Прибрати порожній акаунт» — retire the empty account of a phone pair
+
+Offered under a «Номери в кількох акаунтах» value that has **exactly two accounts**.
+
+- **Survivor** = the phone-keyed account (DEC-116). **Retired** = the other one. The operator does not pick.
+- **Moves to the survivor: only the ways of signing in** — external logins, the email, the platform
+  Telegram binding (DEC-136 §3). Nothing else moves, because a provably empty account has nothing else.
+- **Eligibility — the action is enabled only when all hold**, and otherwise the row states which one fails
+  instead of hiding the action:
+
+| Condition | Not met → row says |
+|---|---|
+| the survivor is phone-keyed | «Жоден з акаунтів не має ключа-телефону — прибрати нічого» |
+| the other account is **«Порожній»** | «Має дані» → «В акаунті є дані — у цьому кроці його не чіпаємо»; «Невідомо» → «Порожність не підтверджено: {причина}» |
+| the two are different accounts | (cannot occur from the report; refused server-side anyway) |
+
+  **The action is never offered on a guess** (DEC-136 §4): «Невідомо» makes it disabled with the reason,
+  not merely a warning on an enabled key. There is no "retire anyway".
+- **Server-side re-proof.** The confirm re-runs the whole emptiness check (registry, zero counts, control)
+  in the request that acts. The indicator the operator saw is a hint; it is never the authority. If the
+  state moved since the page rendered, the action is refused and the page re-reads.
+- **Order inside one transaction**: re-prove empty → revoke the retired account's Telegram binding (so
+  DEC-132's guard is satisfied, not bypassed) → move email and external logins → the survivor takes the
+  binding → retire the account → write the audit entry. Any step failing rolls back all of it; **an
+  unaudited repair does not happen**, the rule *Audit* already sets for reads.
+- **Retire** disables the account's sign-in and frees its keys; it does **not** delete the row (the audit
+  entry's account ids must keep resolving to something).
+
+### B. «Відкликати Telegram-привʼязку» — revoke one platform binding of a Telegram pair
+
+Offered on each **account** row under a «Telegram у кількох акаунтах» value (the FlowOS#5876 shape) — the
+`RevokePlatformTelegramBindingByOperator` command. Independent of emptiness: it removes one door, not an
+account. Not offered for a binding that is the **only** active one for its Telegram user — that is a
+working sign-in, not a defect, and a lone-binding revoke is out of this slice.
+
+### Confirmation — one surface, both actions
+
+Phone: a **bottom sheet** (canon: sheets, not dialogs, on a phone); ≥ tablet: a centred dialog ≤ 640px.
+Contents, in order: the action's name · **both accounts** as the same account row with their emptiness
+indicators · a plain statement of what will move / be revoked and what will not · **Reason** (a §4a
+line-field, required, ≥ 10 characters, stored in the audit entry) · one primary key, «Прибрати» /
+«Відкликати», disabled until a reason is typed · «Скасувати». The primary is destructive: it is never
+pre-focused and never the Enter default of the reason field.
+
+### After the action
+
+The sheet closes onto the page with a one-line result («Акаунт прибрано. Вхід через email тепер веде на
+акаунт з телефоном.»); the duplicates report **re-runs** and the pair is gone (DoD of #5975). If it is not
+gone, the page says so rather than showing success. The audit entry records the operator, time, action,
+both account ids, the reason, and — for A — which sign-in methods moved; **no raw phone, email or Telegram
+id** (the *Audit* rule for terms applies to anything typed or shown).
+
+### Refusals (typed, each has a domain test)
+
+| Key | Meaning |
+|---|---|
+| `identity_repair.not_platform_admin` | caller is not `PlatformOwner`/`PlatformAdmin` (a Host is refused, every call) |
+| `identity_repair.reason_required` | empty or too-short reason |
+| `identity_repair.no_phone_keyed_survivor` | neither account is phone-keyed |
+| `identity_repair.account_has_data` | the retired candidate is «Має дані» |
+| `identity_repair.emptiness_unknown` | «Невідомо» — a probe failed, or the control failed |
+| `identity_repair.not_a_pair` | the value no longer has exactly two accounts |
+| `identity_repair.binding_not_active` | B: the binding was already revoked |
+| `identity_repair.binding_is_only_active` | B: it is the sole active binding for that Telegram user |
+
+The keys are a proposal for the implementation to confirm; the **set** is what DEC-136 requires.
 
 ## The emptiness indicator
 
@@ -166,8 +241,8 @@ column). Until then the indicator cannot honestly say «Порожній» for a
 
 ## Behaviour
 
-- **Data** — two queries, no commands: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`.
-  Neither writes person data. The duplicates query runs on page load; the lookup runs on submit.
+- **Data** — two queries and, from #5975, two commands (`RetireEmptyDuplicateAccountCommand`, `RevokePlatformTelegramBindingByOperatorCommand`; names for the implementation to confirm). The queries: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`.
+  Neither query writes person data. The duplicates query runs on page load; the lookup runs on submit.
 - **Client** — `IUsersAdminClient`, a Web-layer client resolving its handlers per call from a fresh
   `IServiceScopeFactory` child scope (ADR-0014, `WebClientScopeIsolationGuardTests`), separate from any
   person-facing client because the split is what keeps a platform-admin-only query off the person's own
@@ -212,11 +287,24 @@ duplicates, audit, retention and the PlatformAdmin gate land first, with **every
 asserted only when every registered probe answered. The registry, its per-module probes and the two tests
 that keep it honest are the second slice, and the page carries a one-line note saying so until then.
 
+**Recorded as DEC-136:** the repair semantics — phone-keyed survives, retire never merge, only sign-in
+methods move, retire only when provably empty.
+
 **Still open:**
 
+<<<<<<< HEAD
 1. **The repair semantics** — decided in DEC-136 (#5974): the phone-keyed account survives, only sign-in
    methods move, only a provably empty account is retired. Still out of this slice by design (#5878); the
    repair actions are #5975.
+=======
+1. **The probe registry (slice 2 of #5879) gates action A in practice.** Until it exists every account is
+   «Невідомо», so A is refused everywhere by design. Action B does not depend on it.
+2. **The flowos-ops#1984 shape is refused by DEC-136 as written.** There the phone-keyed account is the
+   *empty* one and the email-keyed one has data; §1 makes the phone-keyed account the survivor and only the
+   other may be retired, so nothing is retirable. Whether a data-bearing email-keyed account should ever be
+   retired in favour of moving *its data* is exactly the "separate DEC" §2 defers. Flagged for the owner.
+3. **The audit write target.** Each action's entry (with its reason) goes to the operator audit trail; #5971 (the central trail) is unbuilt, so the implementation needs it — or DEC-135's interim table — before it can ship.
+>>>>>>> origin/main
 
 ## Discrepancies / backlog
 

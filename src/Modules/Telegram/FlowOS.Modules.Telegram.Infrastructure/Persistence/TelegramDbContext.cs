@@ -300,6 +300,14 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(x => x.ActorId)
              .HasDatabaseName("IX_platform_telegram_bindings_actor");
 
+            // #5991 — one Telegram account is the active binding of at most one person. Partial: revoked and
+            // never-activated rows legitimately repeat a user id, and PlatformTelegramBinding.Revoke keeps them.
+            // Named so it sits BESIDE the non-unique lookup index above rather than replacing it: that one
+            // still serves every read that includes revoked history.
+            b.HasIndex(x => x.TelegramUserId, "ux_platform_telegram_bindings_active_user")
+             .IsUnique()
+             .HasFilter("activated_at_utc IS NOT NULL AND \"RevokedAtUtc\" IS NULL");
+
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
 
