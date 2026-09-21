@@ -42,9 +42,9 @@ public sealed class TenantListActiveIntegrationTests(SharedPostgresContainer pos
 
         var active = Tenant.Create(new TenantId(Guid.NewGuid()), "Active Studio", "active-studio");
         var suspended = Tenant.Create(new TenantId(Guid.NewGuid()), "Suspended Studio", "suspended-studio");
-        suspended.Suspend("owner", "test", DateTimeOffset.UtcNow);
+        suspended.Suspend("owner", "suspended for test", DateTimeOffset.UtcNow);
         var deactivated = Tenant.Create(new TenantId(Guid.NewGuid()), "Deactivated Studio", "deactivated-studio");
-        deactivated.Deactivate("owner", "test", DateTimeOffset.UtcNow);
+        deactivated.Deactivate("owner", "deactivated for test", DateTimeOffset.UtcNow);
 
         await using (var ctx = new PlatformDbContext(Options()))
         {
@@ -146,7 +146,7 @@ public sealed class TenantListActiveIntegrationTests(SharedPostgresContainer pos
         suspendedWithCoordinates.UpdateStudioSettings(
             "owner", "1 Test St", "Kyiv", null, null, "UTC",
             GeoCoordinates.Create(50.46, 30.53), DateTimeOffset.UtcNow);
-        suspendedWithCoordinates.Suspend("owner", "test", DateTimeOffset.UtcNow);
+        suspendedWithCoordinates.Suspend("owner", "suspended for test", DateTimeOffset.UtcNow);
 
         await using (var ctx = new PlatformDbContext(Options()))
         {

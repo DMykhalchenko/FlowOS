@@ -3,6 +3,7 @@ using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Components.Pages.Platform.Studios;
@@ -26,11 +27,14 @@ namespace FlowOS.Tests.Component;
 public sealed class StudiosPagesTests : FlowOSTestContext
 {
     private readonly FakeStudiosAdminClient _client = new();
+    private readonly SwitchableGate _gate = new();
 
     public StudiosPagesTests()
     {
         Services.AddSingleton<IStudiosAdminClient>(_client);
-        Services.AddSingleton<IPlatformAdminGate>(new Gate(allowed: true));
+        Services.AddSingleton<IPlatformAdminGate>(_gate);
+        // ElementReference.FocusAsync — the status sheet focuses its first field on open.
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
     }
 
     [Fact]
@@ -205,7 +209,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheDetail_ShowsTheStatusHistory_WithTheReason_AndNoAction()
+    public void TheDetail_ShowsTheStatusHistory_WithTheReason()
     {
         var id = Guid.NewGuid();
         var change = new StudioStatusChange(
@@ -216,8 +220,244 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Repeated charge complaint", cut.Markup, StringComparison.Ordinal));
         Assert.Contains("suspended", cut.Find(".sd-hist b").TextContent, StringComparison.Ordinal);
-        // Suspend / reactivate / deactivate is #5979; this slice is read-only.
-        Assert.Empty(cut.FindAll("button"));
+    }
+
+    [Fact]
+    public void AnActiveStudio_OffersSuspendAndDeactivate_NeverReactivate()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+
+        Assert.Equal(["Suspend", "Deactivate"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ASuspendedStudio_OffersReactivateAndDeactivate_NeverSuspend()
+    {
+        var cut = OpenDetail(TenantStatus.Suspended);
+
+        Assert.Equal(["Reactivate", "Deactivate"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ADeactivatedStudio_OffersNoAction_AndSaysWhy()
+    {
+        var cut = OpenDetail(TenantStatus.Deactivated);
+
+        Assert.Empty(cut.FindAll("button.sd-act"));
+        Assert.Contains("Deactivation is final", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Suspend_NeedsAReasonOfTheMinimumLength_BeforeItCanBeConfirmed()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        cut.Find("button.sd-act").Click();
+
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+
+        cut.Find("#ss-reason").Input("too short");
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.Contains("at least 10 characters", cut.Markup, StringComparison.Ordinal);
+
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Suspend_SendsTheTrimmedReason_UpdatesTheStatus_AndAddsTheHistoryLine()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Suspended, Changed: true));
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("  Repeated charge complaint  ");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio suspended.", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(StudioStatusAction.Suspend, _client.LastAction);
+        Assert.Equal("Repeated charge complaint", _client.LastReason);
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+        Assert.Contains("Reactivate", cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
+        Assert.Contains("Repeated charge complaint", cut.Find(".sd-hist .sd-why").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Reactivate_AsksForNoReason_AndCanBeConfirmedAtOnce()
+    {
+        var cut = OpenDetail(TenantStatus.Suspended);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Active, Changed: true));
+
+        cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Reactivate").Click();
+
+        Assert.Empty(cut.FindAll("#ss-reason"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio reactivated.", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(StudioStatusAction.Activate, _client.LastAction);
+        Assert.Null(_client.LastReason);
+    }
+
+    [Fact]
+    public void Deactivate_AlsoNeedsTheStudiosNameTyped_CaseInsensitively()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Deactivate").Click();
+        cut.Find("#ss-reason").Input("Owner closed the studio, confirmed by email");
+
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+
+        cut.Find("#ss-name").Input("wrong name");
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+
+        cut.Find("#ss-name").Input("  дзеркало ");
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ARepeatByASecondOperator_SaysNoChange_AndAddsNoHistoryLine()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Suspended, Changed: false));
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("already suspended — no change", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Studio suspended.", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".sd-hist"));
+    }
+
+    [Fact]
+    public void ALostPlatformAdminRole_WritesNothing_AtTheMomentOfTheClick()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+
+        _gate.Allowed = false;
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-state", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(0, _client.ChangeCalls);
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+    }
+
+    [Fact]
+    public void AWriteThatFails_WithTheStatusUnchanged_KeepsTheSheetOpen_AndSaysNothingChanged()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Fail(StudiosAdminClient.ErrorWriteFailed);
+        _client.Status = StudiosResult<TenantStatus?>.Success(TenantStatus.Active);
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was changed", cut.Markup, StringComparison.Ordinal));
+        Assert.NotEmpty(cut.FindAll("[role=dialog]"));
+        Assert.Equal("Repeated charge complaint", cut.Find("#ss-reason").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void AWriteThatFails_WhenTheStatusCannotBeReadBack_DoesNotClaimNothingChanged()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Fail(StudiosAdminClient.ErrorWriteFailed);
+        _client.Status = StudiosResult<TenantStatus?>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("could not be checked", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Nothing was changed", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AWriteThatFails_ButLanded_ReportsTheStatusItReadBack()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Fail(StudiosAdminClient.ErrorWriteFailed);
+        _client.Status = StudiosResult<TenantStatus?>.Success(TenantStatus.Suspended);
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio suspended.", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+    }
+
+    [Fact]
+    public void ADeactivatedStudioSeenLate_ShowsTheTerminalState_NotAnError()
+    {
+        var cut = OpenDetail(TenantStatus.Suspended);
+        _client.Change = StudiosResult<TenantStatusChangeResult>.Fail("tenant.already_deactivated");
+
+        cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Reactivate").Click();
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.sd-act")));
+        Assert.Contains("Deactivation is final", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhileAWriteIsInFlight_TheSheetCannotBeDismissed_AndNothingIsEditable()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        var gate = new TaskCompletionSource<StudiosResult<TenantStatusChangeResult>>();
+        _client.PendingChange = gate.Task;
+
+        cut.Find("button.sd-act").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
+        cut.Find("button.ss-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find("button.ss-key:not(.ss-primary)").HasAttribute("disabled")));
+        Assert.True(cut.Find("#ss-reason").HasAttribute("disabled"));
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+
+        gate.SetResult(StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Suspended, Changed: true)));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role=dialog]")));
+    }
+
+    [Fact]
+    public void WhileTheSheetIsOpen_ThePageBehindItIsInert_AndClickingTheScrimDismissesIt()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        Assert.False(cut.Find("section.sd").HasAttribute("inert"));
+
+        cut.Find("button.sd-act").Click();
+        Assert.True(cut.Find("section.sd").HasAttribute("inert"));
+
+        cut.Find(".ss-scrim").Click();
+
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+        Assert.False(cut.Find("section.sd").HasAttribute("inert"));
+        Assert.Equal(0, _client.ChangeCalls);
+    }
+
+    [Fact]
+    public void Cancelling_ClosesTheSheet_AndWritesNothing()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        cut.Find("button.sd-act").Click();
+
+        cut.Find("button.ss-key:not(.ss-primary)").Click();
+
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+        Assert.Equal(0, _client.ChangeCalls);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenDetail(TenantStatus status)
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, status, history: []));
+        var cut = RenderDetail(id);
+        cut.WaitForAssertion(() => Assert.Contains("h2", cut.Markup, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h2.sd-group")));
+        return cut;
     }
 
     [Fact]
@@ -307,6 +547,13 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     private static StudioDetail Detail(Guid id, TenantStatus status, IReadOnlyList<StudioStatusChange> history)
         => new(new StudioCore(id, "Дзеркало", "dzerkalo", status), history, new StudioOwners([], 0), null);
 
+    private sealed class SwitchableGate : IPlatformAdminGate
+    {
+        public bool Allowed { get; set; } = true;
+
+        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(Allowed);
+    }
+
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
@@ -339,6 +586,31 @@ public sealed class StudiosPagesTests : FlowOSTestContext
             LastSkip = skip;
             return Task.FromResult(NextList ?? List ?? StudiosResult<StudioPage>.Success(Page));
         }
+
+        public StudiosResult<TenantStatusChangeResult> Change { get; set; } =
+            StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Active, Changed: true));
+
+        public Task<StudiosResult<TenantStatusChangeResult>>? PendingChange { get; set; }
+
+        public StudiosResult<TenantStatus?> Status { get; set; } = StudiosResult<TenantStatus?>.Success(null);
+
+        public int ChangeCalls { get; private set; }
+
+        public StudioStatusAction? LastAction { get; private set; }
+
+        public string? LastReason { get; private set; }
+
+        public Task<StudiosResult<TenantStatusChangeResult>> ChangeStatusAsync(
+            Guid studioId, StudioStatusAction action, string? reason, string operatorId, CancellationToken cancellationToken)
+        {
+            ChangeCalls++;
+            LastAction = action;
+            LastReason = reason;
+            return PendingChange ?? Task.FromResult(Change);
+        }
+
+        public Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken)
+            => Task.FromResult(Status);
 
         public StudiosResult<IReadOnlyList<StudioPaymentConnection>> Payments { get; set; }
             = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Success([]);

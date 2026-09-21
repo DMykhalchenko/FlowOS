@@ -118,7 +118,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
             platform.Tenants.Add(Tenant.Create(TenantId.New(), "Синтез", "syntez"));
 
             var suspended = Tenant.Create(TenantId.New(), "Suspended Studio", "suspended-studio");
-            suspended.Suspend("test", "unpaid", now);
+            suspended.Suspend("test", "unpaid subscription", now);
             platform.Tenants.Add(suspended);
 
             await platform.SaveChangesAsync();

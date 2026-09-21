@@ -5263,6 +5263,96 @@
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Audit log</value>
   </data>
+  <data name="Studios.Key.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="Studios.Key.Activate" xml:space="preserve">
+    <value>Reactivate</value>
+  </data>
+  <data name="Studios.Key.Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Studios.Final" xml:space="preserve">
+    <value>Deactivation is final: the studio can be neither reactivated nor suspended.</value>
+  </data>
+  <data name="Studios.Done.Suspended" xml:space="preserve">
+    <value>Studio suspended.</value>
+  </data>
+  <data name="Studios.Done.Active" xml:space="preserve">
+    <value>Studio reactivated.</value>
+  </data>
+  <data name="Studios.Done.Deactivated" xml:space="preserve">
+    <value>Studio deactivated.</value>
+  </data>
+  <data name="Studios.NoChange.Suspended" xml:space="preserve">
+    <value>The studio was already suspended — no change.</value>
+  </data>
+  <data name="Studios.NoChange.Active" xml:space="preserve">
+    <value>The studio was already active — no change.</value>
+  </data>
+  <data name="Studios.NoChange.Deactivated" xml:space="preserve">
+    <value>The studio was already deactivated — no change.</value>
+  </data>
+  <data name="Studios.Sheet.Title.Suspend" xml:space="preserve">
+    <value>Suspend studio «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Title.Activate" xml:space="preserve">
+    <value>Reactivate studio «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Title.Deactivate" xml:space="preserve">
+    <value>Deactivate studio «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.What.Suspend" xml:space="preserve">
+    <value>The studio's public page becomes unavailable, its users cannot work in it and clients cannot book until the studio is reactivated.</value>
+  </data>
+  <data name="Studios.Sheet.What.Activate" xml:space="preserve">
+    <value>The public page, the studio's work and booking are available again.</value>
+  </data>
+  <data name="Studios.Sheet.What.Deactivate" xml:space="preserve">
+    <value>The studio will be switched off permanently: it can be neither reactivated nor suspended.</value>
+  </data>
+  <data name="Studios.Sheet.Kept.Suspend" xml:space="preserve">
+    <value>The studio's data, subscription and payment connection are not changed.</value>
+  </data>
+  <data name="Studios.Sheet.Kept.Deactivate" xml:space="preserve">
+    <value>Data is not deleted.</value>
+  </data>
+  <data name="Studios.Sheet.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Studios.Sheet.ReasonHint" xml:space="preserve">
+    <value>Recorded in the audit log and shown in the studio's history.</value>
+  </data>
+  <data name="Studios.Sheet.ReasonTooShort" xml:space="preserve">
+    <value>The reason needs at least {0} characters.</value>
+  </data>
+  <data name="Studios.Sheet.ReasonRequired" xml:space="preserve">
+    <value>A reason is required.</value>
+  </data>
+  <data name="Studios.Sheet.TypeName" xml:space="preserve">
+    <value>To confirm, type the studio's name: «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Activate" xml:space="preserve">
+    <value>Reactivate</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Studios.Sheet.Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="Studios.Sheet.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Studios.Sheet.NothingChanged" xml:space="preserve">
+    <value>Could not change the status. Nothing was changed.</value>
+  </data>
+  <data name="Studios.Sheet.Unknown" xml:space="preserve">
+    <value>Could not change the status, and the studio's current status could not be checked. Reload the page.</value>
+  </data>
   <data name="Roles.Heading" xml:space="preserve">
     <value>Platform roles</value>
   </data>

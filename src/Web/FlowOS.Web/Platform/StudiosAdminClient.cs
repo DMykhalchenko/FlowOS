@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,8 +22,9 @@ public sealed record StudiosResult<T>(T? Value, string? Error)
 }
 
 /// <summary>
-/// The platform operator's studio directory (#5978). Read-only, and separate from any studio-facing client:
-/// every read here spans tenants, so the only callers are surfaces behind <c>AuthorizationPolicies.PlatformAdmin</c>.
+/// The platform operator's studio directory (#5978) and its three status actions (#5979). Separate from any
+/// studio-facing client: every call here spans tenants, so the only callers are surfaces behind
+/// <c>AuthorizationPolicies.PlatformAdmin</c>.
 /// </summary>
 public interface IStudiosAdminClient
 {
@@ -27,6 +32,20 @@ public interface IStudiosAdminClient
 
     /// <returns>Success with a null value when no such studio exists — and no audit entry, nothing was opened.</returns>
     Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Suspend, reactivate or deactivate one studio. The operator is the signed-in one, and the change and its audit
+    /// entry are one transaction. Domain refusals (<c>tenant.reason_required</c>, <c>tenant.already_deactivated</c>,
+    /// <c>tenant.not_found</c>) come back as the error, verbatim.
+    /// </summary>
+    Task<StudiosResult<TenantStatusChangeResult>> ChangeStatusAsync(
+        Guid studioId, StudioStatusAction action, string? reason, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The studio's status as it is now, and nothing else. Not audited, because it discloses no personal data — it
+    /// is how the page learns what became of a write whose outcome it could not read.
+    /// </summary>
+    Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken);
 
     /// <summary>
     /// The «Оплата клієнтів» section (Payments). Its own call and its own failure, so one failing section does not
@@ -43,6 +62,7 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
     public const string ErrorAuditFailed = "studios.audit_failed";
     public const string ErrorReadFailed = "studios.read_failed";
     public const string ErrorNoOperator = "studios.no_operator";
+    public const string ErrorWriteFailed = "studios.write_failed";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<StudiosAdminClient> _logger;
@@ -67,6 +87,58 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             (sp, op, ct) => sp.GetRequiredService<GetStudioForOperatorHandler>()
                 .HandleAsync(new GetStudioForOperatorQuery(op, studioId), ct),
             cancellationToken);
+
+    public async Task<StudiosResult<TenantStatusChangeResult>> ChangeStatusAsync(
+        Guid studioId, StudioStatusAction action, string? reason, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return StudiosResult<TenantStatusChangeResult>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var sp = scope.ServiceProvider;
+            var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+            var id = new TenantId(studioId);
+
+            var result = action switch
+            {
+                StudioStatusAction.Suspend => await sp.GetRequiredService<SuspendTenantHandler>()
+                    .HandleAsync(new SuspendTenantCommand(id, context, reason ?? string.Empty), cancellationToken).ConfigureAwait(false),
+                StudioStatusAction.Deactivate => await sp.GetRequiredService<DeactivateTenantHandler>()
+                    .HandleAsync(new DeactivateTenantCommand(id, context, reason ?? string.Empty), cancellationToken).ConfigureAwait(false),
+                _ => await sp.GetRequiredService<ActivateTenantHandler>()
+                    .HandleAsync(new ActivateTenantCommand(id, context), cancellationToken).ConfigureAwait(false),
+            };
+            return StudiosResult<TenantStatusChangeResult>.Success(result);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // A domain refusal is an answer, not a failure: the key reaches the page as a code it localizes.
+            return StudiosResult<TenantStatusChangeResult>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A platform studio status change failed");
+            return StudiosResult<TenantStatusChangeResult>.Fail(ErrorWriteFailed);
+        }
+    }
+
+    public async Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var status = await scope.ServiceProvider.GetRequiredService<ITenantStatusQuery>()
+                .GetStatusAsync(new TenantId(studioId), cancellationToken).ConfigureAwait(false);
+            return StudiosResult<TenantStatus?>.Success(status);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A platform studio status read failed");
+            return StudiosResult<TenantStatus?>.Fail(ErrorReadFailed);
+        }
+    }
 
     public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
         Guid studioId, string operatorId, CancellationToken cancellationToken)

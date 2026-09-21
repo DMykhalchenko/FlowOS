@@ -18,7 +18,7 @@ public sealed class SuspendTenantHandler
         _audit = audit;
     }
 
-    public async Task HandleAsync(SuspendTenantCommand command, CancellationToken cancellationToken)
+    public async Task<TenantStatusChangeResult> HandleAsync(SuspendTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
@@ -26,9 +26,11 @@ public sealed class SuspendTenantHandler
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
         tenant.Suspend(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
-        if (tenant.DomainEvents.Count > raised)
+        var changed = tenant.DomainEvents.Count > raised;
+        if (changed)
             _audit.StageChange(command.Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new TenantStatusChangeResult(tenant.Status, changed);
     }
 }
 
@@ -43,7 +45,7 @@ public sealed class ActivateTenantHandler
         _audit = audit;
     }
 
-    public async Task HandleAsync(ActivateTenantCommand command, CancellationToken cancellationToken)
+    public async Task<TenantStatusChangeResult> HandleAsync(ActivateTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
@@ -51,9 +53,11 @@ public sealed class ActivateTenantHandler
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
         tenant.Activate(command.Operator.Actor.ToString(), DateTimeOffset.UtcNow);
-        if (tenant.DomainEvents.Count > raised)
+        var changed = tenant.DomainEvents.Count > raised;
+        if (changed)
             _audit.StageChange(command.Operator, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, reason: null);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new TenantStatusChangeResult(tenant.Status, changed);
     }
 }
 
@@ -68,7 +72,7 @@ public sealed class DeactivateTenantHandler
         _audit = audit;
     }
 
-    public async Task HandleAsync(DeactivateTenantCommand command, CancellationToken cancellationToken)
+    public async Task<TenantStatusChangeResult> HandleAsync(DeactivateTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
@@ -76,9 +80,11 @@ public sealed class DeactivateTenantHandler
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
         tenant.Deactivate(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
-        if (tenant.DomainEvents.Count > raised)
+        var changed = tenant.DomainEvents.Count > raised;
+        if (changed)
             _audit.StageChange(command.Operator, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new TenantStatusChangeResult(tenant.Status, changed);
     }
 }
 

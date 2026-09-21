@@ -59,7 +59,7 @@ public sealed class OperatorAuditedActionsTests
     {
         var audit = new RecordingOperatorAuditRepository();
         var (repository, tenant) = ATenant();
-        tenant.Suspend("someone", "x", Now);
+        tenant.Suspend("someone", "suspended in setup", Now);
 
         await new ActivateTenantHandler(repository, audit.Trail())
             .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
@@ -74,10 +74,10 @@ public sealed class OperatorAuditedActionsTests
         var (repository, tenant) = ATenant();
 
         await new DeactivateTenantHandler(repository, audit.Trail())
-            .HandleAsync(new DeactivateTenantCommand(tenant.Id, TestOperator.Context, "closed"), CancellationToken.None);
+            .HandleAsync(new DeactivateTenantCommand(tenant.Id, TestOperator.Context, "closed for good"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
-        Assert.Equal("closed", audit.Entries[0].Reason);
+        Assert.Equal("closed for good", audit.Entries[0].Reason);
     }
 
     [Fact]
@@ -102,10 +102,28 @@ public sealed class OperatorAuditedActionsTests
         var handler = new SuspendTenantHandler(repository, audit.Trail());
         var command = new SuspendTenantCommand(tenant.Id, TestOperator.Context, "non-payment");
 
-        await handler.HandleAsync(command, CancellationToken.None);
-        await handler.HandleAsync(command, CancellationToken.None);
+        var first = await handler.HandleAsync(command, CancellationToken.None);
+        var second = await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.Single(audit.Entries);
+        // The caller says «already suspended», never a change that was not made (#5979).
+        Assert.True(first.Changed);
+        Assert.False(second.Changed);
+        Assert.Equal(TenantStatus.Suspended, second.Status);
+    }
+
+    [Fact]
+    public async Task SuspendWithoutARealReason_IsRefused_AndWritesNoEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new SuspendTenantHandler(repository, audit.Trail())
+            .HandleAsync(new SuspendTenantCommand(tenant.Id, TestOperator.Context, "x"), CancellationToken.None));
+
+        Assert.Equal("tenant.reason_required", ex.Message);
+        Assert.Empty(audit.Entries);
+        Assert.Equal(TenantStatus.Active, tenant.Status);
     }
 
     [Fact]
@@ -126,7 +144,7 @@ public sealed class OperatorAuditedActionsTests
         var audit = new RecordingOperatorAuditRepository();
         var (repository, tenant) = ATenant();
         var handler = new DeactivateTenantHandler(repository, audit.Trail());
-        var command = new DeactivateTenantCommand(tenant.Id, TestOperator.Context, "closed");
+        var command = new DeactivateTenantCommand(tenant.Id, TestOperator.Context, "closed for good");
 
         await handler.HandleAsync(command, CancellationToken.None);
         await handler.HandleAsync(command, CancellationToken.None);

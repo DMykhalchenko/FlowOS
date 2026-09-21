@@ -93,7 +93,7 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
     {
         var active = await SeedStudioAsync("Потік", $"potik-{Guid.NewGuid():N}"[..16]);
         var suspended = await SeedStudioAsync("Дзеркало", $"dzerkalo-{Guid.NewGuid():N}"[..16]);
-        await SuspendAsync(suspended, "complaint");
+        await SuspendAsync(suspended, "customer complaint");
 
         await using var db = Db();
         var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, default);
@@ -110,7 +110,7 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
     {
         var active = await SeedStudioAsync("Потік", $"potik-{Guid.NewGuid():N}"[..16]);
         var suspended = await SeedStudioAsync("Дзеркало", $"dzerkalo-{Guid.NewGuid():N}"[..16]);
-        await SuspendAsync(suspended, "complaint");
+        await SuspendAsync(suspended, "customer complaint");
 
         await using var db = Db();
         var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, default);

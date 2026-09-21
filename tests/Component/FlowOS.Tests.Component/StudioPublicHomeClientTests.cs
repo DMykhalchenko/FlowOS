@@ -61,9 +61,9 @@ public sealed class StudioPublicHomeClientTests
 
         var now = DateTimeOffset.UtcNow;
         if (status == TenantStatus.Suspended)
-            tenant.Suspend("test", "unpaid", now);
+            tenant.Suspend("test", "unpaid subscription", now);
         else
-            tenant.Deactivate("test", "closed", now);
+            tenant.Deactivate("test", "studio closed down", now);
 
         Assert.Null(await harness.Client.GetAsync(Slug, CancellationToken.None));
     }

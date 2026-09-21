@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Application.PlatformAdmin
+@using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Audit
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Modules.Platform.Domain.Tenants
@@ -20,13 +21,14 @@
 @inject ILogger<StudioDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
-@* One studio, read-only (spec: docs/ui/pages/platform/studios/spec.md, #5978). Opening it is AUDITED once, by
-   the read, before any data is returned — a failed audit write shows no data. No action here: suspend /
-   reactivate / deactivate is #5979. *@
+@* One studio (spec: docs/ui/pages/platform/studios/spec.md). Opening it is AUDITED once, by the read, before any
+   data is returned — a failed audit write shows no data. The three status actions (#5979) live in the Статус
+   section and open ONE confirmation sheet; the change and its audit entry are one transaction. *@
 
 <PageTitle>@(_detail?.Studio.Name ?? Localizer["Studios.Heading"].Value) — FlowOS</PageTitle>
 
-<section class="sd" aria-labelledby="sd-title">
+@* inert while the sheet is open: it is aria-modal, and without this Tab walks out of it onto the keys behind. *@
+<section class="sd" aria-labelledby="sd-title" inert="@(_pending is not null)">
     <header class="sd-head">
         <a class="sd-back" href="/platform/studios">@Localizer["Studios.BackToList"]</a>
         <h1 id="sd-title" class="sd-title">@(_detail?.Studio.Name ?? Localizer["Studios.Heading"].Value)</h1>
@@ -68,7 +70,31 @@
     }
     else if (_detail is { } detail)
     {
+        @if (_result is not null)
+        {
+            <p class="sd-done" role="status">@_result</p>
+        }
+
         <h2 class="sd-group">@Localizer["Studios.SectionStatus"]</h2>
+        @if (detail.Studio.Status == TenantStatus.Deactivated)
+        {
+            @* Not hidden silently: Tenant refuses to suspend or reactivate a deactivated studio, so the row says why. *@
+            <p class="sd-line">@Localizer["Studios.Final"]</p>
+        }
+        else
+        {
+            <div class="sd-acts">
+                @if (detail.Studio.Status == TenantStatus.Suspended)
+                {
+                    <button type="button" class="sd-act" @onclick="() => OpenSheet(StudioStatusAction.Activate)">@Localizer["Studios.Key.Activate"]</button>
+                }
+                else
+                {
+                    <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Suspend)">@Localizer["Studios.Key.Suspend"]</button>
+                }
+                <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Deactivate)">@Localizer["Studios.Key.Deactivate"]</button>
+            </div>
+        }
         @if (detail.StatusHistory.Count == 0)
         {
             @* An absence of a record is not a record of absence. *@
@@ -161,6 +187,12 @@
     }
 </section>
 
+@if (_pending is { } pending && _detail is not null)
+{
+    <StudioStatusSheet Action="pending" StudioName="@_detail.Studio.Name" Busy="_busy" Error="@_sheetError"
+                       OnConfirm="ConfirmAsync" OnCancel="CloseSheet" />
+}
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -172,6 +204,10 @@
     private string _operator = string.Empty;
     private string? _message;
     private StudioDetail? _detail;
+    private StudioStatusAction? _pending;
+    private bool _busy;
+    private string? _sheetError;
+    private string? _result;
     private IReadOnlyList<StudioPaymentConnection>? _payments;
     private bool _paymentsFailed;
 
@@ -220,6 +256,118 @@
         if (_detail is not null)
             await LoadPaymentsAsync();
     }
+
+    private void OpenSheet(StudioStatusAction action)
+    {
+        _pending = action;
+        _sheetError = null;
+        _result = null;
+    }
+
+    private void CloseSheet()
+    {
+        if (!_busy)
+            _pending = null;
+    }
+
+    private async Task ConfirmAsync(string? reason)
+    {
+        if (_pending is not { } action || _detail is null || _busy)
+            return;
+
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            // Every write re-asks the gate, exactly as every read does: a session that lost the role between
+            // render and click writes nothing.
+            if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+            {
+                _pending = null;
+                _detail = null;
+                _state = PageState.Denied;
+                return;
+            }
+
+            var before = _detail.Studio.Status;
+            var result = await StudiosAdmin.ChangeStatusAsync(StudioId, action, reason, _operator, CancellationToken.None);
+            if (result.Ok)
+                Apply(action, result.Value!, reason);
+            else
+                await HandleWriteFailureAsync(result.Error, action, before);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The page says what the studio's status IS now, read back from the write, not what the click intended: a
+    // repeat (a second operator got there first) raises no event and writes no audit entry, so it is reported as
+    // «no change», never as a change that was not made.
+    private void Apply(StudioStatusAction action, TenantStatusChangeResult result, string? reason)
+    {
+        var detail = _detail!;
+        var history = detail.StatusHistory;
+        if (result.Changed)
+        {
+            var entry = new StudioStatusChange(ActionKey(action), Guid.Parse(_operator), null, reason, DateTimeOffset.UtcNow);
+            history = [entry, .. history];
+        }
+
+        _detail = detail with { Studio = detail.Studio with { Status = result.Status }, StatusHistory = history };
+        _result = result.Changed
+            ? Localizer["Studios.Done." + result.Status].Value
+            : Localizer["Studios.NoChange." + result.Status].Value;
+        _pending = null;
+    }
+
+    private async Task HandleWriteFailureAsync(string? error, StudioStatusAction action, TenantStatus before)
+    {
+        switch (error)
+        {
+            case "tenant.reason_required":
+                _sheetError = Localizer["Studios.Sheet.ReasonRequired"];
+                return;
+            case "tenant.not_found":
+                _pending = null;
+                _detail = null;
+                _state = PageState.NotFound;
+                return;
+            case "tenant.already_deactivated":
+                _pending = null;
+                _detail = _detail! with { Studio = _detail.Studio with { Status = TenantStatus.Deactivated } };
+                _result = Localizer["Studios.Final"];
+                return;
+        }
+
+        Logger.LogWarning("Changing the status of studio {StudioId} failed: {Error}", StudioId, error);
+
+        // An unexpected failure does not license "nothing changed": read the status back first, and say only
+        // what that read shows. Unknown is not a claim.
+        var now = await StudiosAdmin.GetStatusAsync(StudioId, CancellationToken.None);
+        if (!now.Ok || now.Value is null)
+        {
+            _sheetError = Localizer["Studios.Sheet.Unknown"];
+        }
+        else if (now.Value == before)
+        {
+            _sheetError = Localizer["Studios.Sheet.NothingChanged"];
+        }
+        else
+        {
+            _detail = _detail! with { Studio = _detail.Studio with { Status = now.Value.Value } };
+            _result = Localizer["Studios.Done." + now.Value.Value].Value;
+            _pending = null;
+        }
+    }
+
+    private static string ActionKey(StudioStatusAction action) => action switch
+    {
+        StudioStatusAction.Suspend => OperatorAuditActions.TenantsSuspend,
+        StudioStatusAction.Deactivate => OperatorAuditActions.TenantsDeactivate,
+        _ => OperatorAuditActions.TenantsActivate,
+    };
 
     private async Task LoadPaymentsAsync()
     {

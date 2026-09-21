@@ -30,7 +30,7 @@ public sealed class GetNearbyTenantsHandlerTests
             now: DateTimeOffset.UtcNow);
 
         if (status == TenantStatus.Suspended)
-            tenant.Suspend("test", "test", DateTimeOffset.UtcNow);
+            tenant.Suspend("test", "suspended for test", DateTimeOffset.UtcNow);
 
         return tenant;
     }
