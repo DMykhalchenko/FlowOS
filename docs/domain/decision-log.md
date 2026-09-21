@@ -6775,3 +6775,58 @@ broken one (#4788).
     fact of access survive, and the id no longer resolves to a person.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Audit*, *Decisions and open items*).
 - Next Action: partly superseded by the #5963 owner ruling — retention is now 24 months (done here). STILL OPEN, to be settled in the ADR (#5963) and #5971: the ruling stores the search term MASKED and folds this trail into one central operator audit trail (AdminAuditLog migrates into it), whereas this DEC records no term and keeps its own table; until then this table is interim. The repair-semantics DEC (merge vs retire) is deliberately not this one and gates every repair action in #5878.
+
+## DEC-138
+- Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
+- Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
+  items marked *proposal* are drafted for confirmation
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, on #6009: «to be written up as the DEC»)
+- Supersedes: **DEC-134 §1–§3** (two roles; the permission-name scheme; removal of `SupportAdmin`). DEC-134 §4
+  (Owner-only grant, reason required, audited, last Owner cannot be revoked) and §5 (no two-person rule)
+  stand, refined by item 4 below.
+- Related: #6009 (this decision), #5964 (parent Feature), #5965–#5970 (the actions the matrix covers), #5963
+  (operator audit trail), #5977 (role grants for phone-keyed accounts), DEC-116, DEC-134, DEC-137
+- Context: DEC-134 gave two roles (Owner, Admin). The owner then ruled that operator roles are graded, because
+  a support person who can only look must not hold the power to lock an account, and neither should hold merge.
+- Decision:
+  1. **Hierarchical.** `Owner ⊇ Admin ⊇ Operator ⊇ Support`. A policy names the lowest role that may act and
+     admits every role at or above it. A person holds exactly **one** role.
+  2. **Mapping to code.** Support = `SupportAdmin` (exists, ungranted and unchecked today — wired into the
+     policies by the implementation). Operator = new `PlatformOperator`. Admin = `PlatformAdmin`, unchanged.
+     Owner = `PlatformOwner`: Admin plus the only role that may grant Admin. `BillingAdmin` stays **unused**;
+     billing sits with Admin and nothing migrates.
+  3. **The matrix** — lowest role that may act:
+
+     | Lowest role | Actions |
+     |---|---|
+     | **Support** (read) | people lookup and duplicate report; studio directory and detail; practitioner directory; subscription detail; data-export state; outbox, delivery and integration views; audit log. Support sees personal data (phone, email, bindings) in lookup, and **every such read is audited** (#5963) |
+     | **Operator** | lock / unlock account; end sessions; internal-account flag; studio suspend / reactivate / deactivate; practitioner suspend / unsuspend; feedback-queue status; stop dunning; extend trial; create invoice |
+     | **Admin** | merge (DEC-137) and Telegram-binding revoke; role grant / revoke; payment data (card, invoices); outbox requeue; payment funnel and metrics; legal-document editing |
+     | **Owner** | everything above, plus granting or revoking **Admin** and **Owner** |
+
+  4. **Granting** *(proposal, refining DEC-134 §4)*: Admin and Owner may grant and revoke Support and Operator
+     (role management is an Admin action above); only Owner grants or revokes Admin or Owner. Reason required,
+     audited; the last Owner cannot be revoked.
+  5. **Migration.** Existing `PlatformAdmin` holders are Admin as they are; no data change. The seeder keeps
+     granting Admin from config. Phone-keyed accounts get roles through #5977, not the email seeder.
+  6. **The five existing `/platform` pages** *(proposal — the ruling asked for this to be confirmed)*:
+
+     | Page | Read | Change |
+     |---|---|---|
+     | `/platform/users` | Support | merge and binding revoke: Admin |
+     | `/platform/subscriptions` | Support (detail) | card and invoices: Admin; stop dunning, extend trial, create invoice: Operator |
+     | `/platform/privacy-requests` | Support | resolving a request: Operator |
+     | `/platform/conversion-leads` | Support | status changes: Operator |
+     | `/platform/legal` | Support | editing: Admin |
+
+     Today every one of them is gated by `platform.admin` (Admin+), so this widens read access to Support and
+     narrows nothing.
+  7. **DEC-134 §2's `platform.<area>.<verb>` permission names are not adopted.** The ruling enumerates roles
+     per policy; permissions underneath can return by a new DEC if a role that cuts across levels is ever needed.
+- Constitutional alignment: platform roles are infrastructure rights and carry no trust implications; every
+  personal-data read and every cross-tenant action stays audited.
+- Impacted Docs: `docs/architecture/authorization-model.md` (Dimension 2, policy example — the DEC-134 rewrite
+  is superseded in the same edit); `docs/ui/pages/platform/*/spec.md` (Auth line per page); `docs/domain/decision-log.md`.
+- Next Action: implement under #5961/#5977 — `PlatformOperator` role, level policies, seeder unchanged; confirm
+  items 4 and 6.
