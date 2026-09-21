@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users — mockup</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+  /* Shared tokens, not a local :root — docs/ui/pages/README.md. Each frame carries its own
+     [data-theme], which the sheet scopes on, so light and dark render side by side. */
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--sumi);
+         -webkit-font-smoothing:antialiased; }
+  .stage { display:flex; flex-wrap:wrap; gap:28px; padding:28px; align-items:flex-start; }
+  .frame { position:relative; width:390px; min-height:520px; border-radius:var(--r-lg);
+           background:var(--paper); color:var(--sumi); border:1px solid var(--line-1);
+           overflow:hidden; padding:20px 16px; }
+  .frame.wide { width:720px; }
+  .frame-note { font:600 12px var(--sans); color:var(--sumi-3); margin:0 0 8px; letter-spacing:.02em; }
+
+  .us-title { font:600 20px var(--serif); margin:0 0 2px; }
+  .us-sub { font-size:13px; color:var(--sumi-2); margin:0 0 18px; font-family:var(--num); }
+  .us-group { font:600 13px var(--sans); color:var(--sumi-2); margin:22px 0 2px; letter-spacing:.02em; }
+
+  /* Search: one §4a line-field, submitted with Enter or the trailing key — never per keystroke,
+     because every lookup is audited. */
+  .fld { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line-1); }
+  .fld-in { flex:1; min-width:0; border:0; background:transparent; color:var(--sumi);
+            font:400 16px var(--sans); padding:6px 0; min-height:44px; }
+  .fld-key { flex:none; font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2);
+             border:1px solid var(--line-1); border-radius:var(--r-sm); padding:0 14px; min-height:44px; cursor:pointer; }
+  .fld-hint { font-size:12px; color:var(--sumi-2); margin:6px 0 0; }
+
+  /* Account row — flat, divided. The facts line is the row's whole point, so it wraps rather than
+     truncating. */
+  .ac { padding:14px 0; border-top:1px solid var(--line); }
+  .ac:first-of-type { border-top:none; }
+  .ac-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+  .ac-key { font:600 14px var(--sans); color:var(--sumi); }
+  .ac-id { font-size:13px; color:var(--sumi-2); font-family:var(--num); overflow-wrap:anywhere; }
+  .ac-date { font-size:12px; color:var(--sumi-2); margin-left:auto; font-family:var(--num); }
+  .ac-facts { display:block; font-size:13px; line-height:1.55; color:var(--sumi-2); margin:5px 0 7px; }
+  .ac-facts b { font-weight:600; color:var(--sumi); }
+
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sumi-2); }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-3); flex:none; }
+  .dot.has  { background:var(--take); }
+  .dot.empty{ background:var(--sumi-4); }
+  /* Unknown is its own shape (hollow), so it can never be read as either of the other two. */
+  .dot.unk  { background:transparent; border:1.5px solid var(--sumi-3); }
+
+  /* Duplicate value row: the value, then its accounts nested under it. */
+  .dv { padding:14px 0 4px; border-top:1px solid var(--line-1); }
+  .dv:first-of-type { border-top:none; }
+  .dv-val { font:600 14px var(--num); color:var(--sumi); }
+  .dv-meta { font-size:12px; color:var(--sumi-2); margin-left:8px; font-family:var(--sans); font-weight:400; }
+  .dv .ac { padding-left:12px; border-left:2px solid var(--line-1); border-top:none; margin-top:8px; }
+
+  .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
+  .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
+
+  .note { border:1px solid var(--line-1); background:var(--paper-2); border-radius:8px;
+          padding:10px 12px; font-size:13px; line-height:1.5; color:var(--sumi); margin:0 0 12px; }
+  .note.err { border-color:var(--rose); background:var(--rose-lo); }
+  .retry { font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2); border:1px solid var(--line-1);
+           border-radius:var(--r-sm); padding:0 14px; min-height:44px; cursor:pointer; margin-top:8px; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- Lookup result — light, mobile. The flowos-ops#1984 shape: one number, two accounts. -->
+  <div>
+    <p class="frame-note">Пошук · знайдено два акаунти · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах · Telegram — без дублікатів</p>
+
+      <label class="fld">
+        <input class="fld-in" value="+380671234521" aria-label="Телефон, email або ключ акаунта">
+        <button class="fld-key">Знайти</button>
+      </label>
+      <p class="fld-hint">Телефон, email або ключ акаунта. Кожен пошук записується в журнал.</p>
+
+      <p class="us-group">Знайдені акаунти · 2</p>
+
+      <div class="ac">
+        <div class="ac-head">
+          <span class="ac-key">Ключ: email</span>
+          <span class="ac-id">olena@example.com</span>
+        </div>
+        <span class="ac-facts"><b>Пароль:</b> є · <b>Email:</b> є · <b>Номер</b> +380 •• ••• 45 21: підтверджено · <b>Telegram:</b> 1 активний</span>
+        <span class="pill"><i class="dot has"></i>Має дані</span>
+      </div>
+
+      <div class="ac">
+        <div class="ac-head">
+          <span class="ac-key">Ключ: телефон</span>
+          <span class="ac-id">+380 •• ••• 45 21</span>
+        </div>
+        <span class="ac-facts"><b>Пароль:</b> немає · <b>Email:</b> немає · <b>Номер:</b> підтверджено · <b>Telegram:</b> 1 активний</span>
+        <span class="pill"><i class="dot empty"></i>Порожній</span>
+      </div>
+      <!-- No action on either row: merge vs retire is an undecided product question (#5878). An empty
+           account is information, not permission. -->
+    </div>
+  </div>
+
+  <!-- Duplicates report — dark, wide -->
+  <div>
+    <p class="frame-note">Дублікати · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер і 1 Telegram у кількох акаунтах · перевірено щойно</p>
+
+      <label class="fld">
+        <input class="fld-in" placeholder="Телефон, email або ключ акаунта" aria-label="Телефон, email або ключ акаунта">
+        <button class="fld-key">Знайти</button>
+      </label>
+
+      <p class="us-group">Дублікати · Номери в кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">+380 •• ••• 45 21<span class="dv-meta">2 акаунти · обидва номери підтверджені</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+          <span class="pill"><i class="dot empty"></i>Порожній</span>
+        </div>
+      </div>
+
+      <p class="us-group">Дублікати · Telegram у кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">tg …4821<span class="dv-meta">2 активні привʼязки · різні акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span><span class="ac-date">привʼязано 12 лип.</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span><span class="ac-date">привʼязано 9 вер.</span></div>
+          <span class="pill"><i class="dot unk"></i>Невідомо</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unknown — the control failed. Every indicator degrades; the page says why in one line. -->
+  <div>
+    <p class="frame-note">Індикатор · контроль не пройдено · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає · перевірено щойно</p>
+      <p class="note">Не вдалося перевірити, чи є дані в акаунтах: контрольний запит не повернув очікуваного.
+        Стан акаунтів показано як «Невідомо».</p>
+      <div class="ac">
+        <div class="ac-head">
+          <span class="ac-key">Ключ: телефон</span>
+          <span class="ac-id">+380 •• ••• 07 88</span>
+        </div>
+        <span class="ac-facts"><b>Пароль:</b> немає · <b>Email:</b> немає · <b>Номер:</b> не підтверджено · <b>Telegram:</b> немає</span>
+        <span class="pill"><i class="dot unk"></i>Невідомо</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicates: none — the GOOD state, no call to action; says when it was computed. -->
+  <div>
+    <p class="frame-note">Дублікатів немає · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає</p>
+      <label class="fld">
+        <input class="fld-in" placeholder="Телефон, email або ключ акаунта" aria-label="Телефон, email або ключ акаунта">
+        <button class="fld-key">Знайти</button>
+      </label>
+      <p class="us-group">Дублікати</p>
+      <p class="state"><b>Дублікатів не знайдено</b>
+        Жоден номер і жоден Telegram не привʼязані до кількох акаунтів. Перевірено щойно.</p>
+    </div>
+  </div>
+
+  <!-- No match — says what the term was searched AS; a phone the parser rejected must not read as
+       "no such person". -->
+  <div>
+    <p class="frame-note">Нічого не знайдено · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає</p>
+      <label class="fld">
+        <input class="fld-in" value="0501112233" aria-label="Телефон, email або ключ акаунта">
+        <button class="fld-key">Знайти</button>
+      </label>
+      <p class="us-group">Знайдені акаунти · 0</p>
+      <p class="state"><b>Акаунтів за цим запитом не знайдено</b>
+        Шукали як телефон. Якщо це email або ключ акаунта, введіть його повністю.</p>
+    </div>
+  </div>
+
+  <!-- Duplicates report failed — a failed check is NOT «дублікатів немає». -->
+  <div>
+    <p class="frame-note">Помилка звіту · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">звіт про дублікати недоступний</p>
+      <p class="note err">Не вдалося обчислити дублікати. Це не означає, що їх немає.</p>
+      <button class="retry">Спробувати ще раз</button>
+    </div>
+  </div>
+
+  <!-- Permission denied — a signed-in Host. Not an error the user can fix. -->
+  <div>
+    <p class="frame-note">Немає доступу · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="state" style="padding-top:26px;"><b>Доступ лише для платформи</b>
+        Користувачами платформи керує платформа, а не студія.</p>
+      <p style="margin-top:18px;"><a class="fld-key" href="#" style="display:inline-flex;align-items:center;text-decoration:none;">До стрічки</a></p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
