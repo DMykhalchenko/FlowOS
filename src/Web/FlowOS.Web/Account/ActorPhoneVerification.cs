@@ -2,7 +2,6 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using FlowOS.BuildingBlocks.Domain.Platform;
 
@@ -125,20 +124,7 @@ public sealed class ActorPhoneVerification : IActorPhoneVerification
         user.PhoneNumber = verifiedPhone;
         user.PhoneNumberConfirmed = true;
 
-        IdentityResult result;
-        try
-        {
-            result = await _userManager.UpdateAsync(user).ConfigureAwait(false);
-        }
-        catch (DbUpdateException ex) when (ConfirmedPhoneUniqueViolation.Is(ex))
-        {
-            _logger.LogWarning(
-                "Phone verification for actor {ActorId} lost the race for a number another account confirmed "
-                + "first; refused by ux_aspnetusers_confirmed_phone (#5991)",
-                actorId);
-            return false;
-        }
-
+        var result = await _userManager.UpdateAsync(user).ConfigureAwait(false);
         if (!result.Succeeded)
         {
             _logger.LogWarning(
