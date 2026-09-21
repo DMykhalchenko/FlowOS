@@ -61,7 +61,9 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
             var open = queue.Where(r => r.Status == nameof(PrivacyRequestStatus.Requested)).ToList();
             var now = DateTimeOffset.UtcNow;
             var overdue = open.Count(r => now - r.RequestedAtUtc >= PrivacyResponseDeadlines.FulfilmentPromise);
-            return new PlatformQueueCount(open.Count, overdue, IsLowerBound: queue.Count >= GetPrivacyRequestQueueQueryHandler.Limit);
+            // The repository returns open rows FIRST, then a resolved tail, all under one cap — so the open count
+            // is cut short only when open rows alone fill the cap, not when the whole page does.
+            return new PlatformQueueCount(open.Count, overdue, IsLowerBound: open.Count >= GetPrivacyRequestQueueQueryHandler.Limit);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
