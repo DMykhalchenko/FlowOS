@@ -64,18 +64,22 @@ card-fills, no filter pills, no Inspector, no table, no action dock (there is no
 ### Account row anatomy
 
 ```
-[ Ключ: email        ·  olena@example.com            створено 3 лип. 2026 ]
+[ Ключ: email        ·  olena@example.com                                 ]
 [ Пароль: є · Email: є · Номер: підтверджено · Telegram: 1 активний      ]
 [ ● Має дані                                                             ]
 
-[ Ключ: телефон      ·  +380 •• ••• 34 21            створено 9 вер. 2026 ]
+[ Ключ: телефон      ·  +380 •• ••• 34 21                                 ]
 [ Пароль: немає · Email: немає · Номер: підтверджено · Telegram: 1 активний ]
 [ ● Порожній                                                             ]
 ```
 
 - **What identifies a row** — the key **shape** («email» / «телефон» / «інший»), the email when there is
-  one, the masked phone, and the creation date. page-canon forbids a raw GUID, and the GUID would not
-  help an operator anyway; the shape plus the date is what tells two accounts of one person apart.
+  one, and the masked phone. page-canon forbids a raw GUID, and the GUID would not help an operator
+  anyway; the shape plus the email/phone is what tells two accounts of one person apart. **No creation
+  date**: `FlowOSUser` has none (`IdentityUser` stores no such column, and none of the identity tables
+  do), so showing one would mean a migration with an invented backfill for existing accounts. An earlier
+  draft of this spec promised «створено …»; it was dropped when implementation found the data absent
+  (#5879). A Telegram binding row still shows its activation date — that one is stored.
 - **Facts, not flags**: password yes/no, email yes/no, number confirmed/unconfirmed, count of ACTIVE
   Telegram bindings. Words, never colour alone.
 - **A phone and a Telegram id are masked** to the last four digits. The operator typed the number in the
