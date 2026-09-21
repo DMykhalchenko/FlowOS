@@ -406,6 +406,9 @@ builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
+// #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
+builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
+builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
