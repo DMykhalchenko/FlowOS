@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
-   Discipline element accent: gradient −20% (rgba fixed-stop, 0→56%) per TRC-FEED-VOCAB-001.
-   No left colour bar. The gradient is set per element variant by .fc-card--{element} (#3056: the
-   --el-rgb this line used to name has not existed for some time).
+   Discipline element accent: the row's ambient field (.fc-nebula, #5939 — docs/ui/components/FlowFeedItem/spec.md
+   → "The row's ambient field"), TRC-FEED-VOCAB-001. No left colour bar. There is no per-element paint rule:
+   .fc-card--{element} is emitted on every row and styles nothing.
    Avatar slot: FlowOuroborosAvatar 48×48 (ring coloured by element).
    Capacity dots: 6 lantern dots, filled = proportion booked.
 */
@@ -20,6 +20,37 @@
     align-items: center;
     min-height: calc(var(--accent) + 2 * var(--space-3));
     position: relative;
+}
+
+/* #5939 — the row's ambient field: the teacher's discipline cloud (the same FlowAvatar Ambient source as the
+   profile's .pf-nebula), lying along the row's horizontal midline from the avatar (~11% of the row) and
+   spent by the right edge. The law is .pf-nebula's: the moment you can see where the field stops it has
+   become a box — so no clip, no border, no bar; only two INTERSECTED falloffs (vertical away from the
+   midline, horizontal from the avatar out). The svg is stretched (preserveAspectRatio none) and sized so
+   its cloud radius (38% of its width) reaches the right edge from the avatar centre. */
+.fc-nebula {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    filter: blur(8px);
+    opacity: var(--fc-nebula-opacity, .6);
+    -webkit-mask-image:
+        linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
+    mask-composite: intersect;
+}
+
+.fc-nebula ::deep .fa-ambient {
+    position: absolute;
+    top: 0;
+    left: 11%;
+    width: 234%;
+    height: 100%;
+    transform: translateX(-50%);
 }
 
 /* Alive line between rows — quiet hairline fading at the ends (canon §0 line law). */
@@ -43,6 +74,14 @@
     display: flex;
     align-items: center;
     padding: var(--space-3);
+}
+
+/* #5939 — the avatar's own aura is not clipped at its box. An <svg> clips to its viewport by default, and the
+   nebula's blurred filaments reach the viewBox edge, so at the row's 48px the cloud read as a square patch
+   behind the person. Letting it overflow lets the blur fade out on its own — the .pf-nebula law again: the
+   moment you can see where it stops, it is a box. */
+.fc-avatar ::deep svg {
+    overflow: visible;
 }
 
 /* Full discipline ring (a complete circle, not the ouroboros) with a soft element-coloured glow
