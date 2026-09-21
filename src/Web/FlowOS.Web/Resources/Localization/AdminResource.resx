@@ -2056,6 +2056,15 @@
   <data name="Settings.SpacesEntryNote" xml:space="preserve">
     <value>Existing halls, their capacity and equipment live on the spaces management page. Open the row above to see them.</value>
   </data>
+  <data name="Settings.InstructorsLabel" xml:space="preserve">
+    <value>Instructors</value>
+  </data>
+  <data name="Settings.InstructorsLinkDetail" xml:space="preserve">
+    <value>Add and remove your studio's instructors — they are picked when a class is created</value>
+  </data>
+  <data name="Settings.InstructorsEntryNote" xml:space="preserve">
+    <value>Your instructors live on the instructors management page. Open the row above to see them.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>
@@ -3339,9 +3348,6 @@
   </data>
   <data name="Venues.AddInstructor" xml:space="preserve">
     <value>Add instructor</value>
-  </data>
-  <data name="Venues.Instructors" xml:space="preserve">
-    <value>Instructors</value>
   </data>
   <data name="Instructors.Title" xml:space="preserve">
     <value>Instructors</value>
