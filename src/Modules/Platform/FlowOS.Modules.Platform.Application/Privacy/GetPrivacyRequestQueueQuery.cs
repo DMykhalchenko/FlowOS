@@ -32,7 +32,7 @@ public sealed record PrivacyRequestQueueItem(
 public sealed class GetPrivacyRequestQueueQueryHandler
 {
     // A privacy request is rare and the resolved tail is only context, so one page is the whole surface.
-    private const int Limit = 200;
+    public const int Limit = 200;
     private static readonly TimeSpan ResolvedWindow = TimeSpan.FromDays(30);
 
     private readonly IPrivacyRequestRepository _repository;

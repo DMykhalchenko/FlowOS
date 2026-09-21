@@ -205,6 +205,9 @@
   <data name="Nav.Feedback" xml:space="preserve">
     <value>Зворотний зв’язок</value>
   </data>
+  <data name="Nav.Platform.Home" xml:space="preserve">
+    <value>Платформа</value>
+  </data>
   <data name="Nav.Platform.Legal" xml:space="preserve">
     <value>Юридичні документи</value>
   </data>

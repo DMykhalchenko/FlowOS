@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/platform/conversion-leads"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Conversion
 @using FlowOS.Web.Platform
@@ -25,6 +26,7 @@
 
 <section class="cl" aria-labelledby="cl-region-title">
     <header class="cl-head">
+        <PlatformBackLink />
         <h1 id="cl-region-title" class="cl-title">@Localizer["ConversionLeadQueue.Heading"]</h1>
         @if (_state == ListState.Ready)
         {

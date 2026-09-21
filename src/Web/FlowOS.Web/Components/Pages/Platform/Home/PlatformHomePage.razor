@@ -1,0 +1,221 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformWorkQueueClient WorkQueues
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* The one door into the operator surface (spec: docs/ui/pages/platform/home/spec.md). An overview, not a
+   workspace: each row is a queue that EXISTS today, with a count in words and a link to the page that
+   works it. Nothing is done here. Not a feed cell: PlatformAdmin is authorization, not a facet, so there
+   is no ring to put a cell in (spec → «Why this is not a feed cell»).
+
+   Unknown is not zero, and absent is not zero: a count that could not be computed says so on its own row,
+   and a queue whose feature is not built has no row at all. *@
+
+<PageTitle>@Localizer["PlatformHome.Heading"] — FlowOS</PageTitle>
+
+<section class="ph" aria-labelledby="ph-region-title">
+    <header class="ph-head">
+        <h1 id="ph-region-title" class="ph-title">@Localizer["PlatformHome.Heading"]</h1>
+        @if (_state == HomeState.Ready && SubLine() is { } sub)
+        {
+            <p class="ph-sub">@sub</p>
+        }
+    </header>
+
+    @if (_state == HomeState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
+        <div class="ph-state" role="status">
+            <b>@Localizer["PlatformHome.DeniedHeading"]</b>
+            <p>@Localizer["PlatformHome.DeniedBody"]</p>
+            <a class="ph-back" href="/me/feed">@Localizer["PlatformHome.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == HomeState.Ready)
+    {
+        <h2 class="ph-group">@Localizer["PlatformHome.GroupQueues"]</h2>
+        <ul class="ph-rows" role="list">
+            @foreach (var row in OrderedRows())
+            {
+                var queue = row;
+                <li class="ph-row-item">
+                    @if (queue.Count is null)
+                    {
+                        <div class="ph-row ph-sk" aria-busy="true"><i class="ph-sk-a"></i><i class="ph-sk-b"></i></div>
+                    }
+                    else if (!queue.Count.IsKnown)
+                    {
+                        @* A failed count is its own state and keeps its own retry: the row is not a link,
+                           because there is nothing known to link a count to. *@
+                        <div class="ph-row">
+                            <span class="ph-name">@queue.Name</span>
+                            <span class="ph-fact">@Localizer["PlatformHome.CountFailed"]</span>
+                            <span class="ph-status"><i class="ph-dot unknown"></i>@Localizer["PlatformHome.StatusUnknown"]</span>
+                            <button type="button" class="ph-retry" @onclick="() => RetryAsync(queue.Kind)">@Localizer["PlatformHome.Retry"]</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="ph-row" href="@queue.Href">
+                            <span class="ph-name">@queue.Name</span>
+                            <span class="ph-fact">@FactLine(queue)</span>
+                            <span class="ph-status"><i class="ph-dot @DotClass(queue)"></i>@StatusText(queue)</span>
+                        </a>
+                    }
+                </li>
+            }
+        </ul>
+
+        <h2 class="ph-group">@Localizer["PlatformHome.GroupSections"]</h2>
+        <ul class="ph-rows" role="list">
+            <li class="ph-row-item"><a class="ph-row" href="/platform/legal"><span class="ph-name">@Shared["Nav.Platform.Legal"]</span></a></li>
+            <li class="ph-row-item"><a class="ph-row" href="/platform/subscriptions"><span class="ph-name">@Shared["Nav.Platform.Subscriptions"]</span></a></li>
+        </ul>
+    }
+</section>
+
+@code {
+    private enum HomeState { Loading, Ready, Denied }
+
+    private enum QueueKind { PrivacyRequests, ConversionLeads }
+
+    private sealed record QueueRow(QueueKind Kind, string Name, string Href, PlatformQueueCount? Count);
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private HomeState _state = HomeState.Loading;
+
+    // Null Count = still loading; each row settles on its own, so a slow queue never holds the others back.
+    private readonly Dictionary<QueueKind, PlatformQueueCount?> _counts = new()
+    {
+        [QueueKind.PrivacyRequests] = null,
+        [QueueKind.ConversionLeads] = null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Evaluated in-page rather than as a route attribute, for the same reason as the sibling platform
+        // pages: a route-level policy would send a signed-in Host to /error/403, which reads as a failure
+        // the user can fix. The gate runs before any count is fetched — a refused caller costs no query.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = HomeState.Denied;
+            return;
+        }
+
+        _state = HomeState.Ready;
+        await Task.WhenAll(LoadAsync(QueueKind.PrivacyRequests), LoadAsync(QueueKind.ConversionLeads));
+    }
+
+    private async Task LoadAsync(QueueKind kind)
+    {
+        _counts[kind] = null;
+        var count = kind switch
+        {
+            QueueKind.PrivacyRequests => await WorkQueues.CountPrivacyRequestsAsync(CancellationToken.None),
+            _ => await WorkQueues.CountConversionLeadsAsync(CancellationToken.None),
+        };
+        _counts[kind] = count;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task RetryAsync(QueueKind kind) => LoadAsync(kind);
+
+    private IEnumerable<QueueRow> OrderedRows()
+    {
+        var rows = new[]
+        {
+            new QueueRow(QueueKind.PrivacyRequests, Localizer["PrivacyQueue.Heading"], "/platform/privacy-requests", _counts[QueueKind.PrivacyRequests]),
+            new QueueRow(QueueKind.ConversionLeads, Localizer["ConversionLeadQueue.Heading"], "/platform/conversion-leads", _counts[QueueKind.ConversionLeads]),
+        };
+
+        // Attention first, then work, then a known zero, then unknown; within a group the order is fixed
+        // (OrderBy is stable), so a row never jumps between loads.
+        return rows.OrderBy(r => Rank(r.Count));
+    }
+
+    private static int Rank(PlatformQueueCount? count) => count switch
+    {
+        null => 3,
+        { IsKnown: false } => 4,
+        { Overdue: > 0 } => 0,
+        { Open: > 0 } => 1,
+        _ => 2,
+    };
+
+    private static bool NeedsAttention(PlatformQueueCount count) => count.Overdue is > 0;
+
+    private static bool HasWork(PlatformQueueCount count) => count.Open is > 0;
+
+    private string DotClass(QueueRow row) => row.Count switch
+    {
+        { } c when NeedsAttention(c) => "attention",
+        { } c when HasWork(c) => "work",
+        _ => "zero",
+    };
+
+    private string StatusText(QueueRow row) => row.Count switch
+    {
+        { } c when NeedsAttention(c) => Localizer["PlatformHome.StatusAttention"],
+        { } c when HasWork(c) => Localizer["PlatformHome.StatusWork"],
+        _ => Localizer["PlatformHome.StatusZero"],
+    };
+
+    // Counts in words, never a bare badge number. A capped read that hit its cap prints «N+»: a list that
+    // reads as complete when it was cut is the defect this line exists to avoid.
+    private string FactLine(QueueRow row)
+    {
+        var count = row.Count!;
+        var suffix = count.IsLowerBound ? "+" : string.Empty;
+        var culture = CultureInfo.CurrentCulture;
+        if (count.Open is 0)
+        {
+            return Localizer[row.Kind == QueueKind.PrivacyRequests ? "PlatformHome.NoneOpen" : "PlatformHome.NoneUnanswered"];
+        }
+
+        var open = string.Format(
+            culture,
+            Localizer[row.Kind == QueueKind.PrivacyRequests ? "PlatformHome.CountOpen" : "PlatformHome.CountUnanswered"],
+            $"{count.Open}{suffix}");
+
+        return count.Overdue is > 0
+            ? $"{open} · {string.Format(culture, Localizer["PlatformHome.CountOverdue"], count.Overdue)}"
+            : open;
+    }
+
+    // The header states the state first, and counts only queues whose count is known — a queue that could
+    // not be counted is reported as such, never folded into «nothing waiting».
+    private string? SubLine()
+    {
+        var counts = _counts.Values.ToList();
+        if (counts.Any(c => c is null))
+            return null;
+
+        var unknown = counts.Count(c => c is { IsKnown: false });
+        var attention = counts.Count(c => c is { IsKnown: true } known && NeedsAttention(known));
+        var culture = CultureInfo.CurrentCulture;
+
+        string lead;
+        if (attention > 0)
+            lead = string.Format(culture, Localizer["PlatformHome.SubAttention"], attention);
+        else if (counts.Any(c => c is { IsKnown: true } known && HasWork(known)))
+            lead = Localizer["PlatformHome.SubWork"];
+        else if (unknown < counts.Count)
+            lead = Localizer["PlatformHome.SubNone"];
+        else
+            return string.Format(culture, Localizer["PlatformHome.SubUnknown"], unknown);
+
+        return unknown > 0
+            ? $"{lead} · {string.Format(culture, Localizer["PlatformHome.SubUnknown"], unknown)}"
+            : lead;
+    }
+}

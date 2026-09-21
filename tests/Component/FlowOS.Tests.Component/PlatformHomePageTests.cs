@@ -1,0 +1,182 @@
+using System.Security.Claims;
+using FlowOS.Web.Components.Pages.Platform.Home;
+using FlowOS.Web.Platform;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// The platform home (#5972), against its canon spec (<c>docs/ui/pages/platform/home/spec.md</c>).
+/// </summary>
+/// <remarks>
+/// The assertions here are the ones a screenshot cannot make: that a Host is refused before any count is
+/// read, that a count which could not be computed is NOT drawn as an empty queue, and that a capped read
+/// which hit its cap is not drawn as complete.
+/// </remarks>
+public sealed class PlatformHomePageTests : FlowOSTestContext
+{
+    private readonly FakeWorkQueueClient _client = new();
+
+    public PlatformHomePageTests()
+    {
+        Services.AddSingleton<IPlatformWorkQueueClient>(_client);
+        Services.AddSingleton<IPlatformAdminGate>(new StubGate(true));
+    }
+
+    [Fact]
+    public void Host_IsRefused_AndNoCountIsEverFetched()
+    {
+        Services.AddSingleton<IPlatformAdminGate>(new StubGate(false));
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Contains("ph-state", cut.Markup));
+        Assert.Empty(cut.FindAll(".ph-row-item"));
+        // The gate runs before the data calls, not merely before the render — so nothing was read.
+        Assert.Equal(0, _client.PrivacyCalls);
+        Assert.Equal(0, _client.LeadCalls);
+    }
+
+    [Fact]
+    public void QueueWithAnOverdueItem_ComesBeforeOneThatMerelyHasWork()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 3, Overdue: 1);
+        _client.Leads = new PlatformQueueCount(Open: 5, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        var dots = cut.FindAll(".ph-dot");
+        Assert.Contains("attention", dots[0].ClassName);
+        Assert.Contains("work", dots[1].ClassName);
+        Assert.Equal("/platform/privacy-requests", cut.FindAll("a.ph-row")[0].GetAttribute("href"));
+    }
+
+    /// <summary>
+    /// Unknown is not zero. A count that threw must not read as «Порожньо»: an operator who sees an empty
+    /// queue stops looking, and the queue may be full.
+    /// </summary>
+    [Fact]
+    public void CountThatCouldNotBeComputed_IsUnknown_NotAnEmptyQueue_AndDoesNotHideItsNeighbour()
+    {
+        _client.Privacy = PlatformQueueCount.Unknown;
+        _client.Leads = new PlatformQueueCount(Open: 2, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        var dots = cut.FindAll(".ph-dot");
+        // Both halves in one assertion on purpose: "the unknown row is not drawn as zero" passes for every
+        // reason it could be absent, including a page that rendered nothing at all.
+        Assert.Contains("work", dots[0].ClassName);
+        Assert.Contains("unknown", dots[1].ClassName);
+        Assert.Empty(cut.FindAll(".ph-dot.zero"));
+        Assert.Single(cut.FindAll("button.ph-retry"));
+        // An unknown row links nowhere: there is no known count to link a page to.
+        Assert.Single(cut.FindAll(".ph-rows")[0].QuerySelectorAll("a.ph-row"));
+    }
+
+    [Fact]
+    public void RetryOnAnUnknownRow_ReadsThatQueueAgain_AndSettlesIt()
+    {
+        _client.Privacy = PlatformQueueCount.Unknown;
+        _client.Leads = new PlatformQueueCount(Open: 0, Overdue: null);
+
+        var cut = RenderHome();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.ph-retry")));
+
+        _client.Privacy = new PlatformQueueCount(Open: 0, Overdue: 0);
+        cut.Find("button.ph-retry").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ph-retry")));
+        Assert.Equal(2, _client.PrivacyCalls);
+        Assert.Equal(1, _client.LeadCalls);
+    }
+
+    [Fact]
+    public void KnownEmptyQueues_ReadAsTheGoodState_WithNoRetryAndNoUnknown()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 0, Overdue: 0);
+        _client.Leads = new PlatformQueueCount(Open: 0, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot.zero").Count));
+        Assert.Empty(cut.FindAll(".ph-dot.unknown"));
+        Assert.Empty(cut.FindAll("button.ph-retry"));
+    }
+
+    /// <summary>
+    /// A read capped at its limit that hit the limit is a lower bound; printing it bare would say the
+    /// queue is exactly that long.
+    /// </summary>
+    [Fact]
+    public void CappedCount_IsPrintedAsALowerBound()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 200, Overdue: 0, IsLowerBound: true);
+        _client.Leads = new PlatformQueueCount(Open: 7, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        var facts = cut.FindAll(".ph-fact");
+        Assert.Contains("200+", facts[0].TextContent);
+        Assert.DoesNotContain("+", facts[1].TextContent);
+    }
+
+    /// <summary>
+    /// Absent is not zero: a queue whose feature is not built has no row. Two queues exist today, so two
+    /// rows — a third, «0» row would claim someone looked.
+    /// </summary>
+    [Fact]
+    public void OnlyQueuesThatExistTodayAreListed()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 1, Overdue: 0);
+        _client.Leads = new PlatformQueueCount(Open: 1, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        var queueRows = cut.FindAll(".ph-rows")[0].QuerySelectorAll(".ph-row-item");
+        Assert.Equal(2, queueRows.Length);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHome() =>
+        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, AuthState())
+            .AddChildContent<PlatformHomePage>());
+
+    private static Task<AuthenticationState> AuthState() =>
+        Task.FromResult(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+
+    private sealed class StubGate(bool allow) : IPlatformAdminGate
+    {
+        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
+            => Task.FromResult(allow);
+    }
+
+    private sealed class FakeWorkQueueClient : IPlatformWorkQueueClient
+    {
+        public PlatformQueueCount Privacy { get; set; } = new(0, 0);
+        public PlatformQueueCount Leads { get; set; } = new(0, null);
+        public int PrivacyCalls { get; private set; }
+        public int LeadCalls { get; private set; }
+
+        public Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken)
+        {
+            PrivacyCalls++;
+            return Task.FromResult(Privacy);
+        }
+
+        public Task<PlatformQueueCount> CountConversionLeadsAsync(CancellationToken cancellationToken)
+        {
+            LeadCalls++;
+            return Task.FromResult(Leads);
+        }
+    }
+}

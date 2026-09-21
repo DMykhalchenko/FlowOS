@@ -454,10 +454,7 @@
         // could activate" state for it.
         _platformLinks = isPlatformAdmin
             ? [
-                new("/platform/legal", Localizer["Nav.Platform.Legal"], "content"),
-                new("/platform/privacy-requests", Localizer["Nav.Platform.PrivacyRequests"], "lock"),
-                new("/platform/subscriptions", Localizer["Nav.Platform.Subscriptions"], "membership"),
-                new("/platform/conversion-leads", Localizer["Nav.Platform.ConversionLeads"], "person_add"),
+                new("/platform", Localizer["Nav.Platform.Home"], "dashboard"),
               ]
             : [];
 

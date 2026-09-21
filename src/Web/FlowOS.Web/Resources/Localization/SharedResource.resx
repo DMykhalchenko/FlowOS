@@ -205,6 +205,9 @@
   <data name="Nav.Feedback" xml:space="preserve">
     <value>Feedback</value>
   </data>
+  <data name="Nav.Platform.Home" xml:space="preserve">
+    <value>Platform</value>
+  </data>
   <data name="Nav.Platform.Legal" xml:space="preserve">
     <value>Legal documents</value>
   </data>
