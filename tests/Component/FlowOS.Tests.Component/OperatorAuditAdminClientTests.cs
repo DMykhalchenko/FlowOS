@@ -35,17 +35,22 @@ public sealed class OperatorAuditAdminClientTests
         var second = await Client().ListAsync(Operator, new OperatorAuditFilter(), skip: OperatorAuditAdminClient.PageSize, asOfUtc: first.Value!.AsOfUtc, CancellationToken.None);
         var last = await Client().ListAsync(Operator, new OperatorAuditFilter(), skip: 2 * OperatorAuditAdminClient.PageSize, asOfUtc: first.Value!.AsOfUtc, CancellationToken.None);
 
-        Assert.Equal(OperatorAuditAdminClient.PageSize, first.Value!.Items.Count);
-        Assert.True(first.Value.HasMore);
-        Assert.Equal(OperatorAuditAdminClient.PageSize, second.Value!.Items.Count);
-        Assert.True(second.Value.HasMore);
+        var page1 = first.Value!;
+        var page2 = second.Value!;
+        var page3 = last.Value!;
+        Assert.Equal(OperatorAuditAdminClient.PageSize, page1.Items.Count);
+        Assert.True(page1.HasMore);
+        Assert.Equal(OperatorAuditAdminClient.PageSize, page2.Items.Count);
+        Assert.True(page2.HasMore);
+        // The last page must say it is the end rather than end silently.
+        Assert.False(page3.HasMore);
         // Read against the first page's snapshot: 120 entries plus the first page's OWN view entry, and none of the
         // view entries the later page loads wrote — those would shift every row and repeat one per page turn.
-        Assert.Equal(121 - 2 * OperatorAuditAdminClient.PageSize, last.Value.Items.Count);
-        Assert.Equal(first.Value.AsOfUtc, last.Value.AsOfUtc);
-        var ids = first.Value.Items.Concat(second.Value.Items).Concat(last.Value.Items).Select(i => i.Id).ToList();
+        Assert.Equal(121 - 2 * OperatorAuditAdminClient.PageSize, page3.Items.Count);
+        Assert.Equal(page1.AsOfUtc, page3.AsOfUtc);
+        var ids = page1.Items.Concat(page2.Items).Concat(page3.Items).Select(i => i.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.Equal(2 * OperatorAuditAdminClient.PageSize, last.Value.Skip);
+        Assert.Equal(2 * OperatorAuditAdminClient.PageSize, page3.Skip);
     }
 
     [Fact]
