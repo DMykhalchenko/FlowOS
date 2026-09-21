@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a lookup and a report, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — read-only slice (#5879) plus **repair actions** (#5975, parent #5878) per DEC-136; see *Repair actions* |
+| **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls* |
 
 ## Purpose
 
@@ -37,10 +37,12 @@ the Стрічка ring, the ring is built from **facets**, and `PlatformAdmin` 
 
 ## What is NOT here — and why it is a decision, not an omission
 
-The read-only slice (#5879) shipped with no action. **DEC-136** has since ratified exactly two, and they are
-the whole set (*Repair actions* below). Everything else stays absent: **no full merge, no delete, no edit
+The read-only slice (#5879) shipped with no action. **DEC-136** has since ratified two *repair* actions, and
+they are the whole set of repair actions (*Repair actions* below); **DEC-141** adds five *account controls*,
+which are a different thing — they change whether and how an account can be used, not which account a
+person is (*Account controls* below). Everything else stays absent: **no full merge, no delete, no edit
 of a key / number / email, no move of bookings, memberships, payments, consents or a practitioner profile,
-no "sign in as"**. Two rules still hold and bound the actions:
+no "sign in as"**. Two rules still hold and bound the repair actions:
 
 - **An empty account is not a deletable account by itself.** «Порожній» is information; the action is
   offered only where DEC-136 allows it, and is re-proved server-side when it runs.
@@ -51,7 +53,7 @@ no "sign in as"**. Two rules still hold and bound the actions:
 
 Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · one
 **line-field** (§4a) for the search · flat divided rows · status **pill** (dot + text). No **Plate**, no
-card-fills, no filter pills, no Inspector, no table, no action dock — the two repair actions are a per-row key opening a confirmation sheet (*Repair actions*).
+card-fills, no filter pills, no Inspector, no table, no action dock — the repair actions and the account controls are per-row keys opening one confirmation sheet (*Repair actions*, *Account controls*).
 
 - **Header** — «Користувачі» + a muted count line that states the report's state first
   («2 номери й 1 Telegram у кількох акаунтах» / «дублікатів немає»).
@@ -163,6 +165,109 @@ id** (the *Audit* rule for terms applies to anything typed or shown).
 | `identity_repair.binding_is_only_active` | B: it is the sole active binding for that Telegram user |
 
 The keys are a proposal for the implementation to confirm; the **set** is what DEC-136 requires.
+
+## Account controls (#5976, DEC-141)
+
+Five actions on **one account**, reached from the **account row in «Знайдені акаунти»** — the lookup
+result, the one place the operator has chosen an account on purpose and which is already audited as a read.
+The repair actions above stay reachable **only** from a duplicate-group row; the two sets never share a row
+context, so each decision has one home. Duplicate-group rows show the new state words but no control keys;
+an operator who wants to lock one of a pair searches for it.
+
+| Key | Shown when | Effect |
+|---|---|---|
+| «Заблокувати» | not locked | sign-in denied, sessions ended, the person told (below) |
+| «Розблокувати» | locked (by an operator) | sign-in allowed again, the person told |
+| «Вийти всюди» | always | every session of the account ends; the person can sign in again |
+| «Позначити внутрішнім» | not internal | the account is marked as operated by the platform (#5423) |
+| «Зняти позначку» | internal | the mark is cleared |
+
+Never more than three keys on a row. **Authorization**: the page's existing in-page `PlatformAdmin` gate,
+on every call. DEC-138 places these five at Operator; they drop to that role when its policy lands, with no
+change to this spec. **A control the operator may not use is disabled with its reason on the row, not hidden**
+(the rule of *Repair actions* → *Eligibility*).
+
+### Row states
+
+Two new pills in the existing dot + text form, text always `--sumi-2`:
+
+- **«● Заблоковано»** with a sub-line «Причина: …». For a compromise lock the sub-line reads «підозра на
+  компрометацію» — this page is operator-only; the person never sees that word.
+- **«● Внутрішній»** with the reason as a sub-line.
+
+An account that is neither shows **nothing** — no «Активний», no «Звичайний»: absence is the default. These
+are state, not fact, so they are **not** added to the fact line. The emptiness pill stays beside them.
+
+### Confirmation sheet
+
+The repair sheet, unchanged in shape: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet up;
+the action's name · **the one account** as the same account row · a plain statement of what will and will
+not happen · **Reason** (§4a line-field, required, ≥ 10 characters) · one primary key · «Скасувати». The
+primary is never pre-focused and never the Enter default of the reason field, and stays disabled until the
+form is complete.
+
+**Lock adds exactly one control above the reason** — a required two-option choice, «Чому блокуємо», as the
+canon `OptionPicker` (two options render inline; no bespoke radio). **Nothing is preselected**, and the
+primary stays disabled until one is chosen:
+
+| Option | Statement under it | The reason field's label |
+|---|---|---|
+| «Порушення / інша причина» | «Людина отримає повідомлення з цією причиною й контактом підтримки» | «Причина (її побачить людина)» |
+| «Підозра на компрометацію» | «Людина отримає нейтральне повідомлення без подробиць. Причина лишається лише в журналі» | «Причина (лише в журналі, людина її не побачить)» |
+
+One reason field, whose label follows the choice. Under it the sheet **quotes the exact message the person
+will receive** — for the first option it includes the typed text, which also shows the operator that text is
+not private; for the second it is the neutral text. The sheet then states the **channel** — «Повідомлення
+піде на email» / «… у Telegram» — or, when the account has neither, «У акаунта немає email і Telegram —
+повідомлення не буде». Silent non-delivery is the failure this line prevents.
+
+The other four use the same sheet with no variant. **«Вийти всюди»** says «Усі сеанси буде завершено; людина
+зможе увійти знову»; on the **operator's own row** it adds «Це завершить і ваш поточний сеанс». **«Розблокувати»**
+says that the person will be told «доступ відновлено». Lock says «Активні сеанси буде завершено».
+
+### Refusals
+
+The row states the failing condition instead of hiding the key (compare *Repair actions*):
+
+| Key | Row says |
+|---|---|
+| `identity_control.cannot_lock_self` | «Свій акаунт заблокувати не можна» |
+| `identity_control.cannot_lock_last_platform_owner` | «Це єдиний власник платформи — заблокувати не можна» |
+
+Both are **re-proved server-side in the request that acts**; the indicator the operator saw is a hint, never
+the authority. If the state moved since the page rendered the action is refused and the page re-reads. The
+other keys: `identity_control.not_platform_admin`, `.reason_required`, `.compromise_choice_required`
+(a lock with no kind chosen). The set is what DEC-141 requires; the spelling is for the implementation to
+confirm.
+
+### After the action
+
+The sheet closes onto the page with a one-line result («Акаунт заблоковано.», «Сеанси завершено.» …) and the
+lookup **re-reads**, so the row shows its new state. If the state is not the expected one the page says so
+instead of showing success. **One operator audit entry per action, written in the same unit of work as the
+change** (`platform.users.lock` · `.unlock` · `.sessions_end` · `.internal_mark` · `.internal_clear`),
+carrying the operator, time, action, account id and the reason; **no raw phone, email or Telegram id**.
+
+### What the person sees
+
+Not on this page, but part of the same decision (DEC-141), so it is recorded here:
+
+- **The message on lock and unlock** goes to the account's email or, failing that, Telegram. A `Compromise`
+  lock sends the neutral text and no detail. The support contact quoted is the email `/contacts` publishes
+  (DEC-141 §9), or, where none is configured, a pointer to `/contacts`. Which channel wins when both email
+  and Telegram exist is **open** (DEC-141 §10).
+- **Sign-in.** The locked message is shown **only after the correct password**; a wrong password gets the
+  ordinary invalid-credentials error, so nothing can be learned about an account by typing its identifier.
+  Two new authored codes join the existing brute-force `locked` (whose «спробуйте через 15 хвилин» stays true
+  only for that case): one for a `Violation` lock (reason + support contact), one for `Compromise` (neutral).
+  The reason is read server-side and never travels in a query string (#5201). Specified in
+  [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md).
+
+### Not part of this slice
+
+DEC-139's **hiding layer** — the `AccountLock` aggregate that also removes a person from feed, schedule and
+discover — is a follow-up. This lock denies sign-in and ends sessions; a locked person is **not** yet hidden
+from other people's surfaces, and this page must not imply that they are.
 
 ## The emptiness indicator
 

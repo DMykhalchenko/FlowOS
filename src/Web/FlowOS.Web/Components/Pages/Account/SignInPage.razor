@@ -21,6 +21,7 @@
 @inject IPublicScheduleClient PublicSchedule
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
+@inject FlowOS.Web.Platform.SupportContactResolver SupportContact
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
@@ -274,6 +275,14 @@
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
 
+    // #5976 — the request, for the one thing the page must read that is not a query value: the operator's
+    // reason, which travels in a spent-once cookie and never in `?error=` (#5201). Null in an interactive
+    // circuit, which reads as «no reason», i.e. the neutral text — the safe side of the two.
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
+
+    private string? _lockReason;
+
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
@@ -404,6 +413,9 @@
     {
         _email = PrefilledEmail;
         _phoneNumber = PrefilledPhoneNumber;
+
+        if (Error == "locked_operator" && Http is not null)
+            _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(Http);
 
         // #5523 — the way OUT of this refusal is "sign in with email and password, then adopt the
         // number from Settings", and the person is standing on this exact door when they hit it. The
@@ -538,6 +550,13 @@
     {
         "invalid"                  => Localizer["SignIn.Error.Invalid"].Value,
         "locked"                   => Localizer["SignIn.Error.Locked"].Value,
+        // #5976 / DEC-141 §5 — an operator's lock, shown only after the door's own proof. `locked` above is the
+        // 15-minute brute-force brake and stays true only for that. With no reason to show (a compromise lock,
+        // or the notice cookie already spent) the neutral text is used, never a blank «Reason:».
+        "locked_operator"          => _lockReason is null
+                                        ? Localizer["SignIn.Error.LockedNeutral", SupportContact.Sentence(Localizer)].Value
+                                        : Localizer["SignIn.Error.LockedOperator", _lockReason, SupportContact.Sentence(Localizer)].Value,
+        "locked_neutral"           => Localizer["SignIn.Error.LockedNeutral", SupportContact.Sentence(Localizer)].Value,
         "missing"                  => Localizer["SignIn.Error.Missing"].Value,
         "google_failed"            => Localizer["SignIn.Error.GoogleFailed"].Value,
         "google_disabled"          => Localizer["SignIn.Error.GoogleDisabled"].Value,

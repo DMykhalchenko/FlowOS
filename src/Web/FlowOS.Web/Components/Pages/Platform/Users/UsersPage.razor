@@ -4,8 +4,10 @@
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Domain.Audit
+@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
@@ -16,9 +18,10 @@
 @inject ILogger<UsersPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
-@* Read-only person lookup and duplicate identities (spec: docs/ui/pages/platform/users/spec.md, #5879).
-   No action on any row: merge vs retire is an undecided product question (#5878), and an empty account is
-   information, not permission. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
+@* Person lookup and duplicate identities (spec: docs/ui/pages/platform/users/spec.md, #5879).
+   The duplicate report carries no action. The five operator ACCOUNT CONTROLS (#5976, DEC-141) live on the
+   LOOKUP row only, one confirmation sheet for all five; an empty account is still information, not
+   permission. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
 
 <PageTitle>@Localizer["Users.Heading"] — FlowOS</PageTitle>
 
@@ -68,6 +71,11 @@
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
         }
 
+        @if (!string.IsNullOrWhiteSpace(_controlNotice))
+        {
+            <p class="flow-inline-message" role="status">@_controlNotice</p>
+        }
+
         @if (_lookup is not null)
         {
             <h2 class="us-group">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.GroupFound"].Value, _lookup.Accounts.Count)</h2>
@@ -87,7 +95,7 @@
                 <ul class="us-rows" role="list">
                     @foreach (var view in _lookup.Accounts)
                     {
-                        <li class="us-ac">@AccountRow(view)</li>
+                        <li class="us-ac">@AccountRow(view, withControls: true)</li>
                     }
                 </ul>
             }
@@ -113,6 +121,13 @@
             @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram)
         }
     }
+
+    @if (_controlAction is { } controlAction && _controlTarget is { } controlTarget)
+    {
+        <AccountControlSheet Action="controlAction" Account="controlTarget" IsOwnAccount="@IsOwnAccount(controlTarget)"
+                             Busy="_controlBusy" Error="@_controlError" RowContent="@AccountRow(controlTarget, withControls: false)"
+                             OnConfirm="ConfirmControlAsync" OnCancel="CancelControl" />
+    }
 </section>
 
 @code {
@@ -129,6 +144,13 @@
     private bool _isBusy;
     private UserLookupView? _lookup;
     private UserDuplicatesView? _duplicates;
+
+    // #5976 — the account-control sheet: which control, on which row, and what became of the last one.
+    private AccountControlAction? _controlAction;
+    private UserAccountView? _controlTarget;
+    private bool _controlBusy;
+    private string? _controlError;
+    private string? _controlNotice;
 
     protected override async Task OnInitializedAsync()
     {
@@ -217,6 +239,102 @@
         }
     }
 
+    private bool IsOwnAccount(UserAccountView view) =>
+        Guid.TryParse(_operator, out var own) && own == view.Account.AccountId;
+
+    private void OpenControl(AccountControlAction action, UserAccountView view)
+    {
+        _controlAction = action;
+        _controlTarget = view;
+        _controlError = null;
+        _controlNotice = null;
+    }
+
+    private void CancelControl()
+    {
+        _controlAction = null;
+        _controlTarget = null;
+        _controlError = null;
+    }
+
+    private async Task ConfirmControlAsync(AccountControlRequest request)
+    {
+        if (_controlTarget is not { } target || _controlBusy)
+            return;
+
+        _controlBusy = true;
+        _controlError = null;
+        try
+        {
+            // Every data call re-asks the gate, not only the first render: a platform role revoked while the
+            // sheet was open must not be honoured by a click that was already on screen.
+            if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+            {
+                _state = PageState.Denied;
+                return;
+            }
+
+            var state = await AuthenticationStateTask!;
+            var operatorContext = OperatorContextFactory.From(state.User);
+            var id = target.Account.AccountId;
+            var result = request.Action switch
+            {
+                AccountControlAction.Lock => await UsersAdmin.LockAsync(operatorContext, id, request.Kind, request.Reason, CancellationToken.None),
+                AccountControlAction.Unlock => await UsersAdmin.UnlockAsync(operatorContext, id, request.Reason, CancellationToken.None),
+                AccountControlAction.SessionsEnd => await UsersAdmin.RevokeAllSessionsAsync(operatorContext, id, request.Reason, CancellationToken.None),
+                AccountControlAction.MarkInternal => await UsersAdmin.MarkInternalAsync(operatorContext, id, request.Reason, CancellationToken.None),
+                _ => await UsersAdmin.ClearInternalAsync(operatorContext, id, request.Reason, CancellationToken.None)
+            };
+
+            if (!result.Ok)
+            {
+                _controlError = ControlErrorText(result.Error);
+                return;
+            }
+
+            _controlAction = null;
+            _controlTarget = null;
+            var done = Localizer[$"Users.Ctl.Done.{request.Action}"].Value;
+            var note = NotificationNote(request.Action, result.Value!.Notification);
+            // The lookup RE-READS, so the row shows its new state; it is audited like any read. The notice is
+            // set AFTER, because SearchAsync clears the page message.
+            await SearchAsync();
+            _controlNotice = note is null ? done : $"{done} {note}";
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // The client answers a refusal as a value, so this is the net for one that ever escapes it: a circuit
+            // has no middleware behind it, and a throw here would take the page with it (#2715).
+            _controlError = ControlErrorText(ex.Message);
+        }
+        finally
+        {
+            _controlBusy = false;
+        }
+    }
+
+    // A code the page has no words for reads as the generic failure, never as the raw key.
+    private string ControlErrorText(string? code)
+    {
+        var localized = code is null ? default : Localizer[$"Users.Ctl.Err.{code}"];
+        return localized is { ResourceNotFound: false } ? localized.Value : Localizer["Users.Ctl.Err.Generic"].Value;
+    }
+
+    // Only lock and unlock message the person; what became of that message is the one part of the result the
+    // operator was promised to hear about.
+    private string? NotificationNote(AccountControlAction action, AccountNotificationOutcome outcome) =>
+        action is not (AccountControlAction.Lock or AccountControlAction.Unlock) ? null : outcome switch
+        {
+            AccountNotificationOutcome.Sent => Localizer["Users.Ctl.Note.Sent"].Value,
+            AccountNotificationOutcome.NoChannel => Localizer["Users.Ctl.Note.NoChannel"].Value,
+            AccountNotificationOutcome.Failed => Localizer["Users.Ctl.Note.Failed"].Value,
+            _ => null
+        };
+
+    private string LockSubLine(PersonAccount account) => account.OperatorLockKind == AccountLockKind.Compromise
+        ? Localizer["Users.Ctl.CompromiseShort"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonPrefix"].Value, account.OperatorLockReason);
+
     private string CountLine() => _duplicates is null
         ? Localizer["Users.DuplicatesUnavailable"]
         : _duplicates.Total == 0
@@ -257,7 +375,7 @@
         _ => "unk",
     };
 
-    private RenderFragment AccountRow(UserAccountView view) => @<div class="us-ac-body">
+    private RenderFragment AccountRow(UserAccountView view, bool withControls = false) => @<div class="us-ac-body">
         <div class="us-ac-head">
             <span class="us-ac-key">@ShapeName(view.Account.KeyShape)</span>
             <span class="us-ac-id">@(view.Account.Email ?? view.Account.PhoneMasked ?? string.Empty)</span>
@@ -273,6 +391,47 @@
             <b>@Localizer["Users.FactTelegram"]:</b> @(view.ActiveTelegramBindings == 0 ? Localizer["Users.No"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Users.TelegramActive"].Value, view.ActiveTelegramBindings))
         </span>
         <span class="us-pill"><i class="us-dot @EmptinessDot(view.Emptiness)" aria-hidden="true"></i>@EmptinessText(view.Emptiness)</span>
+        @* State, not fact: never in the fact line. An account that is neither shows nothing — absence is the default. *@
+        @if (view.Account.IsOperatorLocked)
+        {
+            <span class="us-pill"><i class="us-dot lock" aria-hidden="true"></i>@Localizer["Users.Ctl.StateLocked"]</span>
+            <span class="us-ac-sub">@LockSubLine(view.Account)</span>
+        }
+        @if (view.Account.IsInternal)
+        {
+            <span class="us-pill"><i class="us-dot int" aria-hidden="true"></i>@Localizer["Users.Ctl.StateInternal"]</span>
+            <span class="us-ac-sub">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonPrefix"].Value, view.Account.InternalReason)</span>
+        }
+        @if (withControls)
+        {
+            <div class="us-act">
+                @if (view.Account.IsOperatorLocked)
+                {
+                    <button type="button" class="us-key" disabled="@_controlBusy" @onclick="() => OpenControl(AccountControlAction.Unlock, view)">@Localizer["Users.Ctl.Unlock"]</button>
+                }
+                else
+                {
+                    @* Disabled WITH its reason in words, not hidden (the rule the repair actions follow). The server
+                       re-proves both in the request that acts; this is a hint, never the authority. *@
+                    var lockRefusal = IsOwnAccount(view) ? "Users.Ctl.Refuse.Self"
+                        : view.IsLastUsablePlatformOwner ? "Users.Ctl.Refuse.LastOwner" : null;
+                    <button type="button" class="us-key" disabled="@(_controlBusy || lockRefusal is not null)" @onclick="() => OpenControl(AccountControlAction.Lock, view)">@Localizer["Users.Ctl.Lock"]</button>
+                    @if (lockRefusal is not null)
+                    {
+                        <span class="us-act-why">@Localizer[lockRefusal]</span>
+                    }
+                }
+                <button type="button" class="us-key" disabled="@_controlBusy" @onclick="() => OpenControl(AccountControlAction.SessionsEnd, view)">@Localizer["Users.Ctl.SessionsEnd"]</button>
+                @if (view.Account.IsInternal)
+                {
+                    <button type="button" class="us-key" disabled="@_controlBusy" @onclick="() => OpenControl(AccountControlAction.ClearInternal, view)">@Localizer["Users.Ctl.ClearInternal"]</button>
+                }
+                else
+                {
+                    <button type="button" class="us-key" disabled="@_controlBusy" @onclick="() => OpenControl(AccountControlAction.MarkInternal, view)">@Localizer["Users.Ctl.MarkInternal"]</button>
+                }
+            </div>
+        }
     </div>;
 
     private RenderFragment DuplicateGroups(string heading, IReadOnlyList<UserDuplicateGroup> groups) => @<text>

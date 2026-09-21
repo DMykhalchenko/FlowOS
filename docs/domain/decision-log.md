@@ -7059,3 +7059,72 @@ broken one (#4788).
   confirmations); `docs/domain/decision-log.md`.
 - Next Action: #5985 — the operator actions on `/platform/subscriptions`, canon spec first, with the once-only
   trial rule and the export/deletion invariant tested.
+
+## DEC-141
+- Title: Operator account controls — lock is a sign-in denial with a stored reason and kind, sessions end by
+  stamp rotation that is actually observed, and a locked person is told once and never leaked to a stranger
+- Status: Decided — items 4, 5, 6, 8 and 9 are the owner's rulings (issue comment on #5976, 2026-09-21, and the
+  answers given in the implementing session the same day); items 1–3, 7 and 9 are *proposals* drafted for review
+- Priority: P2
+- Owner: Danylo (rulings marked [owner]); the rest drafted for review
+- Supersedes: nothing. **Narrows DEC-139's «account lock» for this slice**: #5976 delivers the sign-in-denial half
+  only; DEC-139's hiding layer (the `AccountLock` aggregate, `SubjectHidingChanged`, and the feed / schedule /
+  discover consumers) is a separate follow-up and is not built here.
+- Related: #5976 (this decision's implementation), #5964 (parent Feature), #5878 (the epic), DEC-138 (who may
+  act), DEC-139 (the hiding layer this is the first half of), DEC-011 (a platform actor has no tenant),
+  DEC-116 (the phone is the account key), #5963 / ADR-0022 (the operator audit trail), #5423
+  (`InternalAccountReason`)
+- Context: an operator can neither lock an account, end its sessions, nor mark it internal from the product.
+  `FlowOSUser.MarkInternal`/`ClearInternal` exist on the aggregate but only a migration ever called them.
+  Identity's own lockout (5 failed attempts, 15 minutes) is a brute-force brake, not an operator action, and
+  the sign-in page's «спробуйте через 15 хвилин» would be false for an indefinite lock.
+- Decision:
+  1. **Five actions**, all on `/platform/users`: lock, unlock, end all sessions, mark internal, clear internal.
+     Each needs a **reason** (≥ 10 characters) and writes **one** operator audit entry
+     (`platform.users.lock`, `.unlock`, `.sessions_end`, `.internal_mark`, `.internal_clear`) in the **same unit
+     of work** as the change, so an unaudited control does not happen. *(proposal)*
+  2. **Who may act.** DEC-138 puts all five at **Operator**. `PlatformOperator` does not exist in code yet, so
+     until it does the page's existing in-page `PlatformAdmin` gate applies and no role is widened; when
+     DEC-138's level policies land, these five drop to Operator without a spec change. *(proposal)*
+  3. **What lock is.** An indefinite Identity lockout (`LockoutEnabled`, a far-future `LockoutEnd`) **plus** a
+     security-stamp rotation, plus two facts stored on the account: the reason and the **kind**
+     (`Violation` | `Compromise`). Kind is required and never defaulted, because a default would make the
+     neutral message an accident in one direction or the other. Unlock clears the lockout end and the two facts
+     and resets the failed-attempt count. Lock is refused for the operator's own account and for the last
+     `PlatformOwner`; both are **re-proved in the acting request**. *(proposal; the two limits are [owner])*
+  4. **[owner] The person is told.** On lock the person receives a message with the reason and the support
+     contact, on their email or, failing that, Telegram. For kind `Compromise` the message is neutral: it says
+     the account is locked and to contact support, and carries **no** reason or detail (the reason stays in the
+     audit entry and on the account, operator-only). A lock on an account with neither channel still succeeds
+     and the sheet says beforehand that no message will be sent.
+  5. **[owner] Disclosure at sign-in.** The locked message on the sign-in page is shown **only after the
+     correct password**. A wrong password gets the ordinary invalid-credentials error, so nobody can probe
+     whether an account is locked or read its reason by typing an identifier. Identity checks lockout before
+     the password, so sign-in must verify the password itself first. Copy for a `Violation` carries the reason
+     and the support contact; for a `Compromise` it is the same neutral text as the notification. The reason
+     never travels in a query string (#5201): the page reads it server-side.
+  6. **[owner] End all sessions** rotates the security stamp. It is allowed on the operator's **own** account,
+     with a warning in the sheet that their own session ends too. It must actually end live sessions: a stamp
+     rotation alone is observed by a cookie only at Identity's default 30-minute check and **not at all by an
+     open Blazor circuit** (no revalidating authentication-state provider exists), so this decision **also
+     requires** a short cookie validation interval and a revalidating circuit provider, verified with a second
+     live session. The extra per-check read is accepted as the price. *(the requirement is [owner]'s DoD; the
+     mechanism is a proposal)*
+  7. **Unlock and internal.** Marking internal needs a reason; `IsInternal` already means «operated by the
+     platform, not a person» (#5423) and this decision adds no consumer. Clearing needs a reason too. *(proposal)*
+  8. **[owner] The person-visible reason is free text.** The confirmation sheet shows the operator the exact
+     message the person will receive before they confirm. **Unlock notifies** the person, on the same channel,
+     with a short «доступ відновлено».
+  9. **[owner] The support contact** is the email the public `/contacts` page already publishes
+     (`PricingMerchantOptions.Email`) — one source, no address in code. Where none is configured the message
+     names no address and points at `/contacts`, which is anonymous and so reachable by a locked person.
+  10. **Still open — not decided here:** which channel wins when an account has **both** email and Telegram
+     (proposal: email, Telegram only as fallback); and whether a compromise lock should also hide the account
+     from public surfaces — that is DEC-139's hiding layer, deliberately not part of this slice.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` and `mockup.html` (the account controls, row states and
+  the lock sheet); `docs/ui/pages/account/sign-in/spec.md` (two new authored error codes; the existing
+  `locked` copy stays brute-force only); `docs/domain/decision-log.md`.
+- Next Action: #5976 — canon first (spec + mockup), then the domain verbs and tests, the commands, the sign-in
+  path, the notification, and the session-invalidation mechanism. DEC-139's `AccountLock` source is NOT built
+  here: the aggregate and `SubjectHidingChanged` belong to #6043, whose body already asks who creates it, and
+  the wiring of this lock onto that source lands with it (or in a task blocked by it).

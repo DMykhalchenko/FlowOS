@@ -4054,4 +4054,31 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.B3Role3Point8" xml:space="preserve">
     <value>No paid placement and no inflated ratings</value>
   </data>
+  <data name="Notify.Lock.Subject" xml:space="preserve">
+    <value>Your FlowOS account has been locked</value>
+  </data>
+  <data name="Notify.Lock.Violation.Body" xml:space="preserve">
+    <value>Your FlowOS account has been locked.&#10;&#10;Reason: {0}&#10;&#10;{1}</value>
+  </data>
+  <data name="Notify.Lock.Neutral.Body" xml:space="preserve">
+    <value>Your FlowOS account has been temporarily locked.&#10;&#10;{0}</value>
+  </data>
+  <data name="Notify.Unlock.Subject" xml:space="preserve">
+    <value>Access to your FlowOS account has been restored</value>
+  </data>
+  <data name="Notify.Unlock.Body" xml:space="preserve">
+    <value>Access to your FlowOS account has been restored. You can sign in again.</value>
+  </data>
+  <data name="Notify.Contact" xml:space="preserve">
+    <value>To resolve this, contact support: {0}</value>
+  </data>
+  <data name="Notify.Contact.Bare" xml:space="preserve">
+    <value>To resolve this, contact support through the Contacts page on the FlowOS site.</value>
+  </data>
+  <data name="SignIn.Error.LockedOperator" xml:space="preserve">
+    <value>Your account has been locked. Reason: {0} {1}</value>
+  </data>
+  <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
+    <value>Your account is temporarily locked. {0}</value>
+  </data>
 </root>

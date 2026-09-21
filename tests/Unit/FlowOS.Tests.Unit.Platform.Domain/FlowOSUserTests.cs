@@ -283,6 +283,129 @@ public sealed class FlowOSUserTests
         Assert.False(user.IsInternal);
     }
 
+    // #5976 / DEC-141 — the operator's lock, the unlock, and «sign out everywhere».
+
+    [Fact]
+    public void NewUser_IsNotOperatorLocked()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        Assert.False(user.IsOperatorLocked);
+        Assert.Null(user.OperatorLockKind);
+        Assert.Null(user.OperatorLockReason);
+    }
+
+    [Theory]
+    [InlineData(AccountLockKind.Violation)]
+    [InlineData(AccountLockKind.Compromise)]
+    public void LockByOperator_RecordsKindAndReasonAndDeniesSignInWithNoEnd(AccountLockKind kind)
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        user.LockByOperator(kind, "  spam sent in the studio's name  ");
+
+        Assert.True(user.IsOperatorLocked);
+        Assert.Equal(kind, user.OperatorLockKind);
+        Assert.Equal("spam sent in the studio's name", user.OperatorLockReason);
+        Assert.True(user.LockoutEnabled);
+        Assert.True(user.LockoutEnd > DateTimeOffset.UtcNow.AddYears(1000));
+    }
+
+    [Fact]
+    public void LockByOperator_RotatesTheSecurityStampSoLiveSessionsStopValidating()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+        user.EndAllSessions();
+        var before = user.SecurityStamp;
+
+        user.LockByOperator(AccountLockKind.Violation, "spam sent in the studio's name");
+
+        Assert.NotNull(user.SecurityStamp);
+        Assert.NotEqual(before, user.SecurityStamp);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void LockByOperator_WithoutAReason_ThrowsAndLocksNothing(string blank)
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => user.LockByOperator(AccountLockKind.Violation, blank));
+
+        Assert.Equal("user.operator_lock_reason_required", ex.Message);
+        Assert.False(user.IsOperatorLocked);
+        Assert.Null(user.LockoutEnd);
+        Assert.Null(user.SecurityStamp);
+    }
+
+    [Fact]
+    public void LockByOperator_OnAnAlreadyLockedAccount_ThrowsAndKeepsTheFirstLock()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+        user.LockByOperator(AccountLockKind.Compromise, "logins from two countries");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => user.LockByOperator(AccountLockKind.Violation, "a different reason entirely"));
+
+        Assert.Equal("user.already_locked", ex.Message);
+        Assert.Equal(AccountLockKind.Compromise, user.OperatorLockKind);
+        Assert.Equal("logins from two countries", user.OperatorLockReason);
+    }
+
+    [Fact]
+    public void UnlockByOperator_LiftsTheLockAndResetsTheFailedAttempts()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+        user.LockByOperator(AccountLockKind.Violation, "spam sent in the studio's name");
+        user.AccessFailedCount = 4;
+
+        user.UnlockByOperator();
+
+        Assert.False(user.IsOperatorLocked);
+        Assert.Null(user.OperatorLockKind);
+        Assert.Null(user.OperatorLockReason);
+        Assert.Null(user.LockoutEnd);
+        Assert.Equal(0, user.AccessFailedCount);
+    }
+
+    [Fact]
+    public void UnlockByOperator_OnAnAccountThatIsNotLocked_Throws()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.UnlockByOperator());
+
+        Assert.Equal("user.not_locked", ex.Message);
+    }
+
+    // Identity's own brute-force lockout sets an END and nothing else. It must not read as an operator's
+    // lock, because the sign-in door tells them apart by these fields and the two messages differ.
+    [Fact]
+    public void AnIdentityLockout_IsNotAnOperatorLock()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        user.LockoutEnabled = true;
+        user.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(15);
+
+        Assert.False(user.IsOperatorLocked);
+    }
+
+    [Fact]
+    public void EndAllSessions_ChangesTheSecurityStampEveryTime()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "someone@example.com");
+
+        user.EndAllSessions();
+        var first = user.SecurityStamp;
+        user.EndAllSessions();
+
+        Assert.NotNull(first);
+        Assert.NotEqual(first, user.SecurityStamp);
+    }
+
     // The account this whole design exists to NOT catch: a real person whose address sits on the same
     // domain as the service accounts. Nothing about the address may mark them.
     [Fact]

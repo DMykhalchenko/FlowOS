@@ -164,6 +164,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.HasIndex(u => u.InternalAccountReason)
              .HasFilter("internal_account_reason IS NOT NULL")
              .HasDatabaseName("ix_aspnetusers_internal_account_reason");
+            // #5976 / DEC-141 — an OPERATOR's lock. Kind is stored as its NAME, not its ordinal: nothing
+            // reads it by number, and a name survives a reorder that an ordinal would silently relabel.
+            // Both columns are NULL for every unlocked account, which is almost every row.
+            b.Property(u => u.OperatorLockKind)
+             .HasColumnName("operator_lock_kind")
+             .HasConversion<string>()
+             .HasMaxLength(32);
+            b.Property(u => u.OperatorLockReason)
+             .HasColumnName("operator_lock_reason")
+             .HasMaxLength(512);
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,

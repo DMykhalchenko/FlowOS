@@ -58,6 +58,17 @@
 .us-dot.has { background: var(--take); }
 .us-dot.empty { background: var(--sumi-4); }
 .us-dot.unk { background: transparent; border: 1.5px solid var(--sumi-3); }
+/* #5976 — account-control state pills. Dot + text, never colour alone (the text is always --sumi-2). */
+.us-dot.lock { background: var(--rose); }
+.us-dot.int { background: var(--sumi-3); }
+/* Two pills on one line (the emptiness pill, then a state pill) need air between them: dot + text reads as one
+   label when they touch. */
+.us-pill + .us-pill { margin-left: 14px; }
+.us-ac-sub { display: block; font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 2px 0 4px; overflow-wrap: anywhere; }
+
+/* The per-row control keys: a wrapping row of the same keys the page already uses, ≥44px each. */
+.us-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.us-act-why { font-size: 12px; line-height: 1.5; color: var(--sumi-2); flex: 1 1 200px; }
 
 .us-dv { padding: 14px 0 4px; border-top: 1px solid var(--line-1); margin: 0 0; }
 .us-dv-val { display: block; font: 600 14px var(--num); color: var(--sumi); padding: 0 20px; }

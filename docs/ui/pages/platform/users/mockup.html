@@ -82,6 +82,28 @@
   .sheet-keys { display:flex; gap:10px; margin-top:14px; }
   .sheet-keys .act-key.primary { flex:1; min-height:48px; background:var(--sumi); color:var(--paper); border-color:var(--sumi); }
   .sheet-keys .act-key.primary[disabled] { background:var(--paper-2); color:var(--sumi-3); border-color:var(--line-1); }
+
+  /* Account controls (#5976, DEC-141). Keys sit on the LOOKUP row only; never more than three. The lock
+     sheet adds one required two-option choice above the reason — nothing preselected. State pills are
+     dot + text, text always --sumi-2; a hollow/filled dot is never the only carrier. */
+  .dot.lock { background:var(--rose); }
+  .dot.int { background:var(--sumi-3); }
+  .ac-sub { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin:2px 0 0; }
+  .opts { display:flex; flex-direction:column; gap:8px; margin:10px 0; border:0; padding:0; }
+  .opts legend { font:600 13px var(--sans); color:var(--sumi); padding:0; margin-bottom:6px; }
+  .opt { display:flex; gap:10px; align-items:flex-start; min-height:44px; padding:10px 12px; cursor:pointer;
+         border:1px solid var(--line-1); border-radius:var(--r-sm); background:var(--paper); }
+  .opt[aria-checked="true"] { border-color:var(--sumi); background:var(--paper-2); }
+  .opt .rd { flex:none; width:16px; height:16px; margin-top:2px; border-radius:50%; border:1.5px solid var(--sumi-2); }
+  .opt[aria-checked="true"] .rd { border-color:var(--sumi); box-shadow:inset 0 0 0 3px var(--paper), inset 0 0 0 8px var(--sumi); }
+  .opt b { display:block; font:600 14px var(--sans); color:var(--sumi); }
+  .opt span.st { display:block; font-size:12px; line-height:1.5; color:var(--sumi-2); margin-top:2px; }
+  .preview { border:1px dashed var(--line-1); border-radius:8px; padding:10px 12px; margin:10px 0;
+             font-size:13px; line-height:1.55; color:var(--sumi); background:var(--paper-2); }
+  .preview .pv-h { display:block; font:600 12px var(--sans); color:var(--sumi-2); margin-bottom:4px; letter-spacing:.02em; }
+  .chan { font-size:12px; line-height:1.5; color:var(--sumi-2); margin:0 0 10px; }
+  .warn { border:1px solid var(--line-1); border-left:3px solid var(--rose); background:var(--paper-2);
+          border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5; margin:10px 0; }
 </style>
 </head>
 <body>
@@ -384,6 +406,178 @@
       <h1 class="us-title">Користувачі</h1>
       <p class="us-sub">1 номер у кількох акаунтах</p>
       <p class="note err">Не виконано: під час перевірки в акаунті знайшлися дані. Нічого не змінено. Сторінку оновлено.</p>
+    </div>
+  </div>
+
+  <!-- ===== Account controls (#5976, DEC-141) — keys live on the LOOKUP row, never on a duplicate row. ===== -->
+
+  <!-- Lookup result with controls: row one is a normal account (lock, sessions, internal); row two is
+       locked (unlock, sessions, internal) and says WHY in words. No key for a state that is absent. -->
+  <div>
+    <p class="frame-note">Керування акаунтом · рядки · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає</p>
+      <label class="fld">
+        <input class="fld-in" value="olena@example.com" aria-label="Телефон, email або ключ акаунта">
+        <button class="fld-key">Знайти</button>
+      </label>
+      <p class="fld-hint">Телефон, email або ключ акаунта. Кожен пошук записується в журнал.</p>
+      <p class="us-group">Знайдені акаунти · 2</p>
+
+      <div class="ac">
+        <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+        <span class="ac-facts"><b>Пароль:</b> є · <b>Email:</b> є · <b>Номер:</b> підтверджено · <b>Telegram:</b> 1 активний</span>
+        <span class="pill"><i class="dot has"></i>Має дані</span>
+        <div class="act">
+          <button class="act-key">Заблокувати</button>
+          <button class="act-key">Вийти всюди</button>
+          <button class="act-key">Позначити внутрішнім</button>
+        </div>
+      </div>
+
+      <div class="ac">
+        <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 34 21</span></div>
+        <span class="ac-facts"><b>Пароль:</b> немає · <b>Email:</b> немає · <b>Номер:</b> підтверджено · <b>Telegram:</b> 1 активний</span>
+        <span class="pill"><i class="dot has"></i>Має дані</span>
+        <span class="pill"><i class="dot lock"></i>Заблоковано</span>
+        <span class="ac-sub">Причина: підозра на компрометацію</span>
+        <span class="pill"><i class="dot int"></i>Внутрішній</span>
+        <span class="ac-sub">Причина: поштова скринька публічної адреси</span>
+        <div class="act">
+          <button class="act-key">Розблокувати</button>
+          <button class="act-key">Вийти всюди</button>
+          <button class="act-key">Зняти позначку</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock sheet, nothing chosen yet: the primary is disabled and no option is preselected. -->
+  <div>
+    <p class="frame-note">Заблокувати · нічого не обрано · dark · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">знайдено один акаунт</p>
+      <div class="sheet">
+        <h2>Заблокувати акаунт</h2>
+        <p class="lead">Вхід буде заборонено, активні сеанси завершено.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <fieldset class="opts" role="radiogroup" aria-label="Чому блокуємо">
+          <legend>Чому блокуємо</legend>
+          <div class="opt" role="radio" aria-checked="false" tabindex="0"><i class="rd"></i><div><b>Порушення / інша причина</b><span class="st">Людина отримає повідомлення з цією причиною й контактом підтримки</span></div></div>
+          <div class="opt" role="radio" aria-checked="false" tabindex="0"><i class="rd"></i><div><b>Підозра на компрометацію</b><span class="st">Людина отримає нейтральне повідомлення без подробиць. Причина лишається лише в журналі</span></div></div>
+        </fieldset>
+        <label class="fld"><input class="fld-in" placeholder="Причина (обовʼязково)" aria-label="Причина" disabled></label>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary" disabled>Заблокувати</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock sheet, violation chosen: the sheet quotes the EXACT message, including the typed text, and names
+       the channel. The label of the one reason field follows the choice. -->
+  <div>
+    <p class="frame-note">Заблокувати · порушення · light · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="light" style="min-height:900px">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">знайдено один акаунт</p>
+      <div class="sheet">
+        <h2>Заблокувати акаунт</h2>
+        <p class="lead">Вхід буде заборонено, активні сеанси завершено.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <fieldset class="opts" role="radiogroup" aria-label="Чому блокуємо">
+          <legend>Чому блокуємо</legend>
+          <div class="opt" role="radio" aria-checked="true" tabindex="0"><i class="rd"></i><div><b>Порушення / інша причина</b><span class="st">Людина отримає повідомлення з цією причиною й контактом підтримки</span></div></div>
+          <div class="opt" role="radio" aria-checked="false" tabindex="0"><i class="rd"></i><div><b>Підозра на компрометацію</b><span class="st">Людина отримає нейтральне повідомлення без подробиць. Причина лишається лише в журналі</span></div></div>
+        </fieldset>
+        <label class="fld"><input class="fld-in" value="Розсилка спаму від імені студії" aria-label="Причина (її побачить людина)"></label>
+        <div class="preview"><span class="pv-h">Людина отримає:</span>Ваш акаунт заблоковано. Причина: розсилка спаму від імені студії. Зверніться до підтримки: {контакт підтримки}.</div>
+        <p class="chan">Повідомлення піде на email. Активні сеанси буде завершено.</p>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary">Заблокувати</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock sheet, compromise chosen, account with NO channel: the neutral text, and the honest
+       statement that nothing will be sent. -->
+  <div>
+    <p class="frame-note">Заблокувати · компрометація, без каналу · dark · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="dark" style="min-height:900px">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">знайдено один акаунт</p>
+      <div class="sheet">
+        <h2>Заблокувати акаунт</h2>
+        <p class="lead">Вхід буде заборонено, активні сеанси завершено.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 34 21</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <fieldset class="opts" role="radiogroup" aria-label="Чому блокуємо">
+          <legend>Чому блокуємо</legend>
+          <div class="opt" role="radio" aria-checked="false" tabindex="0"><i class="rd"></i><div><b>Порушення / інша причина</b><span class="st">Людина отримає повідомлення з цією причиною й контактом підтримки</span></div></div>
+          <div class="opt" role="radio" aria-checked="true" tabindex="0"><i class="rd"></i><div><b>Підозра на компрометацію</b><span class="st">Людина отримає нейтральне повідомлення без подробиць. Причина лишається лише в журналі</span></div></div>
+        </fieldset>
+        <label class="fld"><input class="fld-in" value="Одночасні входи з двох країн" aria-label="Причина (лише в журналі, людина її не побачить)"></label>
+        <div class="preview"><span class="pv-h">Людина отримає:</span>Ваш акаунт тимчасово заблоковано. Зверніться до підтримки: {контакт підтримки}.</div>
+        <p class="chan">У акаунта немає email і Telegram — повідомлення не буде. Активні сеанси буде завершено.</p>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary">Заблокувати</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign out everywhere on the OPERATOR'S OWN row: allowed, with the warning. -->
+  <div>
+    <p class="frame-note">Вийти всюди · власний акаунт · light · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">знайдено один акаунт</p>
+      <div class="sheet">
+        <h2>Вийти всюди</h2>
+        <p class="lead">Усі сеанси буде завершено; людина зможе увійти знову.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">operator@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <p class="warn">Це ваш власний акаунт. Це завершить і ваш поточний сеанс — доведеться увійти знову.</p>
+        <label class="fld"><input class="fld-in" placeholder="Причина (обовʼязково)" aria-label="Причина"></label>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary" disabled>Завершити сеанси</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Refusals: the key stays visible and DISABLED, with the failing condition in words beside it. -->
+  <div>
+    <p class="frame-note">Відмови · власний акаунт і останній власник · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає</p>
+      <p class="us-group">Знайдені акаунти · 2</p>
+      <div class="ac">
+        <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">operator@example.com</span></div>
+        <span class="ac-facts"><b>Пароль:</b> є · <b>Email:</b> є · <b>Номер:</b> підтверджено · <b>Telegram:</b> немає</span>
+        <span class="pill"><i class="dot has"></i>Має дані</span>
+        <div class="act">
+          <button class="act-key" disabled>Заблокувати</button><span class="act-why">Свій акаунт заблокувати не можна.</span>
+          <button class="act-key">Вийти всюди</button>
+          <button class="act-key">Позначити внутрішнім</button>
+        </div>
+      </div>
+      <div class="ac">
+        <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 11 90</span></div>
+        <span class="ac-facts"><b>Пароль:</b> є · <b>Email:</b> є · <b>Номер:</b> підтверджено · <b>Telegram:</b> 1 активний</span>
+        <span class="pill"><i class="dot has"></i>Має дані</span>
+        <div class="act">
+          <button class="act-key" disabled>Заблокувати</button><span class="act-why">Це єдиний власник платформи — заблокувати не можна.</span>
+          <button class="act-key">Вийти всюди</button>
+          <button class="act-key">Позначити внутрішнім</button>
+        </div>
+      </div>
     </div>
   </div>
 

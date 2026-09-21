@@ -1,3 +1,5 @@
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -23,11 +25,14 @@ namespace FlowOS.Tests.Component;
 public sealed class UsersPageTests : FlowOSTestContext
 {
     private readonly FakeUsersAdminClient _client = new();
+    private readonly Gate _gate = new(allowed: true);
 
     public UsersPageTests()
     {
         Services.AddSingleton<IUsersAdminClient>(_client);
-        Services.AddSingleton<IPlatformAdminGate>(new Gate(allowed: true));
+        Services.AddSingleton<IPlatformAdminGate>(_gate);
+        // #5976 — the lock sheet previews the person's message with the same composer the notifier sends from.
+        Services.AddScoped<AccountLockMessageComposer>();
     }
 
     [Fact]
@@ -133,14 +138,281 @@ public sealed class UsersPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".us-ac"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
+    // ===== #5976 / DEC-141 — the operator account controls =====
+
+    private const string Reason = "spam sent in the studio's name";
+
+    private static UserAccountView ControlView(
+        string email, Guid? id = null, AccountLockKind? lockKind = null, string? lockReason = null,
+        string? internalReason = null, bool emailConfirmed = true, int telegram = 0, bool lastOwner = false) =>
+        new(new PersonAccount(id ?? Guid.NewGuid(), AccountKeyShape.Email, email, "+380 •• ••• 45 21", true, true,
+                lockKind, lockReason, internalReason, emailConfirmed),
+            telegram, null, EmptinessState.Unknown, lastOwner);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWithLookup(params UserAccountView[] found)
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView([], [], DateTimeOffset.UtcNow));
+        _client.Lookup = UsersResult<UserLookupView>.Success(
+            new UserLookupView(PlatformAdminLookupKind.Email, [.. found], found.Length));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.us-fld-in")));
+        cut.Find("input.us-fld-in").Input("olena@example.com");
+        cut.Find("form.us-fld").Submit();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".us-ac")));
+        return cut;
+    }
+
+    private static void OpenControl(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label) =>
+        cut.FindAll(".us-act button").First(b => b.TextContent.Trim() == label).Click();
+
+    [Fact]
+    public void ALookupRow_OffersLockSignOutAndMarkInternal_AndNoMoreThanThree()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+
+        var keys = cut.FindAll(".us-act button").Select(b => b.TextContent.Trim()).ToList();
+
+        Assert.Equal(["Lock", "Sign out everywhere", "Mark as internal"], keys);
+    }
+
+    [Fact]
+    public void ALockedInternalAccount_ShowsItsStateInWords_AndOffersTheReverseKeys()
+    {
+        var cut = RenderWithLookup(ControlView(
+            "olena@example.com", lockKind: AccountLockKind.Violation, lockReason: Reason, internalReason: "E2E harness account"));
+
+        var keys = cut.FindAll(".us-act button").Select(b => b.TextContent.Trim()).ToList();
+        Assert.Equal(["Unlock", "Sign out everywhere", "Clear the mark"], keys);
+        Assert.Contains("Locked", cut.Markup);
+        Assert.Contains($"Reason: {Reason}", cut.Markup);
+        Assert.Contains("Internal", cut.Markup);
+        Assert.Contains("Reason: E2E harness account", cut.Markup);
+    }
+
+    // The words a person is never shown must not be the words the operator page leads with either way:
+    // a compromise lock names the KIND, not the operator's free text.
+    [Fact]
+    public void ACompromiseLock_ShowsTheKind_NotTheOperatorsWords()
+    {
+        var cut = RenderWithLookup(ControlView(
+            "olena@example.com", lockKind: AccountLockKind.Compromise, lockReason: Reason));
+
+        Assert.Contains("suspected compromise", cut.Markup);
+        Assert.DoesNotContain(Reason, cut.Markup);
+    }
+
+    [Fact]
+    public void AnUnlockedUnmarkedAccount_ShowsNoStatePill()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+
+        Assert.Empty(cut.FindAll(".us-dot.lock"));
+        Assert.Empty(cut.FindAll(".us-dot.int"));
+    }
+
+    [Fact]
+    public void LockOnTheOperatorsOwnAccount_IsDisabled_WithItsReasonInWords()
+    {
+        var own = Guid.NewGuid();
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView([], [], DateTimeOffset.UtcNow));
+        _client.Lookup = UsersResult<UserLookupView>.Success(
+            new UserLookupView(PlatformAdminLookupKind.Email, [ControlView("me@example.com", id: own)], 1));
+
+        var cut = RenderPage(own);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.us-fld-in")));
+        cut.Find("input.us-fld-in").Input("me@example.com");
+        cut.Find("form.us-fld").Submit();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".us-act")));
+
+        Assert.True(cut.FindAll(".us-act button").First(b => b.TextContent.Trim() == "Lock").HasAttribute("disabled"));
+        Assert.Contains("You cannot lock your own account.", cut.Find(".us-act-why").TextContent);
+        // Ending your own sessions is NOT refused (DEC-141 §6).
+        Assert.False(cut.FindAll(".us-act button").First(b => b.TextContent.Trim() == "Sign out everywhere").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void LockOnTheLastUsablePlatformOwner_IsDisabled_WithItsReasonInWords()
+    {
+        var cut = RenderWithLookup(ControlView("owner@example.com", lastOwner: true));
+
+        Assert.True(cut.FindAll(".us-act button").First(b => b.TextContent.Trim() == "Lock").HasAttribute("disabled"));
+        Assert.Contains("only platform owner", cut.Find(".us-act-why").TextContent);
+    }
+
+    [Fact]
+    public void TheLockSheet_HasNothingPreselected_AndItsPrimaryIsDisabledUntilKindAndReasonAreGiven()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+
+        OpenControl(cut, "Lock");
+
+        Assert.Empty(cut.FindAll(".acs button.opt-chip--sel"));
+        var primary = cut.Find(".acs button.acs-primary");
+        Assert.True(primary.HasAttribute("disabled"));
+
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+        Assert.True(cut.Find(".acs button.acs-primary").HasAttribute("disabled")); // reason alone is not enough
+
+        cut.FindAll(".acs button.opt-chip")[0].Click();
+        Assert.False(cut.Find(".acs button.acs-primary").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ThePrimaryStaysDisabled_ForAReasonBelowTheMinimum()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Lock");
+        cut.FindAll(".acs button.opt-chip")[0].Click();
+
+        cut.Find(".acs input.acs-fld-in").Input("too short");
+
+        Assert.True(cut.Find(".acs button.acs-primary").HasAttribute("disabled"));
+    }
+
+    // The preview is the message, not a description of it: a violation quotes the operator's words, a
+    // compromise carries none of them.
+    [Fact]
+    public void TheLockSheetPreview_QuotesAViolationsReason_ButNeverACompromises()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Lock");
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+
+        cut.FindAll(".acs button.opt-chip")[0].Click();
+        Assert.Contains(Reason, cut.Find(".acs-preview").TextContent);
+
+        cut.FindAll(".acs button.opt-chip")[1].Click();
+        Assert.DoesNotContain(Reason, cut.Find(".acs-preview").TextContent);
+    }
+
+    [Fact]
+    public void TheLockSheet_SaysWhereTheMessageGoes_AndThatNoneWillWhenThereIsNoChannel()
+    {
+        var withEmail = RenderWithLookup(ControlView("olena@example.com", emailConfirmed: true));
+        OpenControl(withEmail, "Lock");
+        Assert.Contains("goes to their email", withEmail.Find(".acs").TextContent);
+
+        var noChannel = RenderWithLookup(ControlView("olena@example.com", emailConfirmed: false, telegram: 0));
+        OpenControl(noChannel, "Lock");
+        Assert.Contains("no message will be sent", noChannel.FindAll(".acs").Last().TextContent);
+    }
+
+    [Fact]
+    public void ConfirmingALock_CallsTheClientWithTheChosenKindAndTheTrimmedReason_ThenClosesAndSaysWhatHappened()
+    {
+        var target = ControlView("olena@example.com");
+        var cut = RenderWithLookup(target);
+        OpenControl(cut, "Lock");
+        cut.FindAll(".acs button.opt-chip")[1].Click();
+        cut.Find(".acs input.acs-fld-in").Input($"  {Reason}  ");
+
+        cut.Find(".acs button.acs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".acs")));
+        var call = Assert.Single(_client.Controls);
+        Assert.Equal("lock", call.Action);
+        Assert.Equal(target.Account.AccountId, call.AccountId);
+        Assert.Equal(AccountLockKind.Compromise, call.Kind);
+        Assert.Equal(Reason, call.Reason);
+        Assert.Contains("Account locked.", cut.Markup);
+        Assert.Contains("The person was told.", cut.Markup);
+    }
+
+    [Fact]
+    public void WhenNobodyCouldBeTold_TheResultSaysSoInsteadOfReadingAsSuccess()
+    {
+        _client.ControlResult = UsersResult<AccountControlResult>.Success(new AccountControlResult(AccountNotificationOutcome.NoChannel));
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Lock");
+        cut.FindAll(".acs button.opt-chip")[0].Click();
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+
+        cut.Find(".acs button.acs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("No message sent: the account has no channel.", cut.Markup));
+    }
+
+    [Fact]
+    public void ARefusedControl_KeepsTheSheetOpen_AndSaysWhy()
+    {
+        _client.ControlResult = UsersResult<AccountControlResult>.Fail("identity_control.cannot_lock_last_platform_owner");
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Lock");
+        cut.FindAll(".acs button.opt-chip")[0].Click();
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+
+        cut.Find(".acs button.acs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("only platform owner", cut.Find(".acs .flow-inline-message-error").TextContent));
+        Assert.NotEmpty(cut.FindAll(".acs"));
+    }
+
+    [Fact]
+    public void ACodeThePageHasNoWordsFor_ReadsAsTheGenericFailure_NeverTheRawKey()
+    {
+        _client.ControlResult = UsersResult<AccountControlResult>.Fail("identity_control.some_future_code");
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Sign out everywhere");
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+
+        cut.Find(".acs button.acs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was changed.", cut.Find(".acs .flow-inline-message-error").TextContent));
+        Assert.DoesNotContain("some_future_code", cut.Markup);
+    }
+
+    [Fact]
+    public void SigningOutEverywhere_OnTheOperatorsOwnRow_WarnsThatItEndsTheirOwnSession()
+    {
+        var own = Guid.NewGuid();
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView([], [], DateTimeOffset.UtcNow));
+        _client.Lookup = UsersResult<UserLookupView>.Success(
+            new UserLookupView(PlatformAdminLookupKind.Email, [ControlView("me@example.com", id: own)], 1));
+        var cut = RenderPage(own);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.us-fld-in")));
+        cut.Find("input.us-fld-in").Input("me@example.com");
+        cut.Find("form.us-fld").Submit();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".us-act")));
+
+        OpenControl(cut, "Sign out everywhere");
+
+        Assert.Contains("end your current session too", cut.Find(".acs-warn").TextContent);
+    }
+
+    [Fact]
+    public void TheSheet_DoesNotFireTheControl_OnCancel()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Sign out everywhere");
+
+        cut.FindAll(".acs button").First(b => b.TextContent.Trim() == "Cancel").Click();
+
+        Assert.Empty(cut.FindAll(".acs"));
+        Assert.Empty(_client.Controls);
+    }
+
+    [Fact]
+    public void AControlIsRefused_WhenThePlatformRoleWasRevokedWhileTheSheetWasOpen()
+    {
+        var cut = RenderWithLookup(ControlView("olena@example.com"));
+        OpenControl(cut, "Sign out everywhere");
+        cut.Find(".acs input.acs-fld-in").Input(Reason);
+        _gate.Allowed = false;
+
+        cut.Find(".acs button.acs-primary").Click();
+
+        Assert.Empty(_client.Controls);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? operatorId = null) =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, AuthState())
+            .Add(p => p.Value, AuthState(operatorId))
             .AddChildContent<UsersPage>());
 
-    private static Task<AuthenticationState> AuthState() =>
+    private static Task<AuthenticationState> AuthState(Guid? operatorId = null) =>
         Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
+            [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, (operatorId ?? Guid.NewGuid()).ToString())],
             "test"))));
 
     private static UserAccountView View(string email) =>
@@ -149,7 +421,11 @@ public sealed class UsersPageTests : FlowOSTestContext
 
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
-        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
+        // Settable so a test can revoke the role AFTER the page rendered (bUnit locks its service collection
+        // on first render, so re-registering a gate then is not possible).
+        public bool Allowed { get; set; } = allowed;
+
+        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(Allowed);
     }
 
     private sealed class FakeUsersAdminClient : IUsersAdminClient
@@ -173,6 +449,37 @@ public sealed class UsersPageTests : FlowOSTestContext
         {
             DuplicateCalls++;
             return Task.FromResult(Duplicates);
+        }
+
+        // #5976 — the account controls: recorded, so a page test can assert WHICH control ran with WHAT.
+        public UsersResult<AccountControlResult> ControlResult { get; set; } =
+            UsersResult<AccountControlResult>.Success(new AccountControlResult(AccountNotificationOutcome.Sent));
+        public List<(string Action, Guid AccountId, AccountLockKind? Kind, string Reason)> Controls { get; } = [];
+
+        public Task<UsersResult<AccountControlResult>> LockAsync(
+            OperatorContext @operator, Guid accountId, AccountLockKind? kind, string reason, CancellationToken cancellationToken) =>
+            Record("lock", accountId, kind, reason);
+
+        public Task<UsersResult<AccountControlResult>> UnlockAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("unlock", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> RevokeAllSessionsAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("sessions_end", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> MarkInternalAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("internal_mark", accountId, null, reason);
+
+        public Task<UsersResult<AccountControlResult>> ClearInternalAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("internal_clear", accountId, null, reason);
+
+        private Task<UsersResult<AccountControlResult>> Record(string action, Guid accountId, AccountLockKind? kind, string reason)
+        {
+            Controls.Add((action, accountId, kind, reason));
+            return Task.FromResult(ControlResult);
         }
     }
 }

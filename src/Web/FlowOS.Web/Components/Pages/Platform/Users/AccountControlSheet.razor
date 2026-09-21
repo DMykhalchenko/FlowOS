@@ -1,0 +1,139 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation sheet for an operator account control (spec: docs/ui/pages/platform/users/spec.md →
+   Account controls, #5976, DEC-141). One surface for all five: the action's name · the ONE account as the
+   same row the page shows · what will and will not happen · Reason · a primary key that is disabled until the
+   form is complete and is NEVER pre-focused or the Enter default of the reason field. Bottom sheet on a
+   phone, a centred dialog ≤ 640px from tablet up (component-canon: sheets, not dialogs, on a phone).
+
+   Lock adds exactly one control above the reason — a required two-option choice, nothing preselected — and
+   the sheet then shows the EXACT message the person will receive, built by the same composer the notifier
+   sends from, so the preview is the message and not a description of it. *@
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Platform
+@inject IStringLocalizer<AdminResource> Localizer
+@inject AccountLockMessageComposer Messages
+
+<div class="acs-scrim" @onclick="CancelAsync"></div>
+<div class="acs" role="dialog" aria-modal="true" aria-labelledby="acs-title" tabindex="-1" @onkeydown="OnKeyDown">
+    <h2 id="acs-title" class="acs-title">@Localizer[$"Users.Ctl.Title.{Action}"]</h2>
+    <p class="acs-lead">@Localizer[$"Users.Ctl.Lead.{Action}"]</p>
+
+    <div class="acs-row">@RowContent</div>
+
+    @if (Action == AccountControlAction.SessionsEnd && IsOwnAccount)
+    {
+        <p class="acs-warn" role="note">@Localizer["Users.Ctl.OwnSession"]</p>
+    }
+
+    @if (Action == AccountControlAction.Lock)
+    {
+        <div class="acs-opts">
+            <span class="acs-legend" id="acs-why">@Localizer["Users.Ctl.WhyLegend"]</span>
+            @* Nothing preselected: a default would make the neutral message an accident in one direction. *@
+            @* A string key, not the enum: with a non-nullable enum TValue the picker's «no value» IS the first
+               member, which would preselect «Violation» — exactly what nothing-preselected forbids. *@
+            <OptionPicker TValue="string" Name="acs-lock-kind" Value="@_kindKey" Required="true" Disabled="@Busy"
+                          ValueChanged="@((string? k) => _kindKey = k)" Options="KindOptions" />
+            @if (_kind is { } chosen)
+            {
+                <p class="acs-hint">@Localizer[chosen == AccountLockKind.Violation ? "Users.Ctl.WhyViolationHint" : "Users.Ctl.WhyCompromiseHint"]</p>
+            }
+        </div>
+    }
+
+    <label class="acs-fld">
+        <span class="acs-fld-label">@ReasonLabel</span>
+        <input class="acs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="acs-reason-hint" />
+    </label>
+    <p id="acs-reason-hint" class="acs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
+
+    @if (Preview is { } preview)
+    {
+        <div class="acs-preview">
+            <span class="acs-preview-h">@Localizer["Users.Ctl.PreviewHeading"]</span>
+            @preview
+        </div>
+    }
+
+    @if (ChannelLine is { } channel)
+    {
+        <p class="acs-hint">@channel</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="acs-keys">
+        <button type="button" class="acs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
+        @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
+        <button type="button" class="acs-key acs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[$"Users.Ctl.Confirm.{Action}"]</button>
+    </div>
+</div>
+
+@code {
+    // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces.
+    private static int MinReasonLength => FlowOS.Modules.Platform.Application.Identity.AccountControlRules.MinReasonLength;
+
+    [Parameter, EditorRequired] public AccountControlAction Action { get; set; }
+    [Parameter, EditorRequired] public UserAccountView Account { get; set; } = default!;
+    [Parameter] public bool IsOwnAccount { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public RenderFragment? RowContent { get; set; }
+    [Parameter] public EventCallback<AccountControlRequest> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string? _kindKey;
+    private string _reason = string.Empty;
+
+    private AccountLockKind? _kind => Enum.TryParse<AccountLockKind>(_kindKey, out var k) ? k : null;
+
+    private IReadOnlyList<PickerOption<string>> KindOptions =>
+    [
+        new(nameof(AccountLockKind.Violation), Localizer["Users.Ctl.WhyViolation"].Value),
+        new(nameof(AccountLockKind.Compromise), Localizer["Users.Ctl.WhyCompromise"].Value)
+    ];
+
+    private bool CanConfirm =>
+        !Busy
+        && _reason.Trim().Length >= MinReasonLength
+        && (Action != AccountControlAction.Lock || _kind is not null);
+
+    private string ReasonLabel => Action == AccountControlAction.Lock && _kind is { } k
+        ? Localizer[k == AccountLockKind.Violation ? "Users.Ctl.ReasonVisible" : "Users.Ctl.ReasonHidden"].Value
+        : Localizer["Users.Ctl.Reason"].Value;
+
+    // The exact words, or nothing: a Violation preview with no reason typed yet would read as the neutral text
+    // (the composer's rule for a blank reason) and mislead, so it waits for the reason.
+    private string? Preview => Action switch
+    {
+        AccountControlAction.Lock when _kind == AccountLockKind.Compromise => Messages.Locked(AccountLockKind.Compromise, null).Body,
+        AccountControlAction.Lock when _kind == AccountLockKind.Violation && _reason.Trim().Length > 0
+            => Messages.Locked(AccountLockKind.Violation, _reason.Trim()).Body,
+        AccountControlAction.Unlock => Messages.Unlocked().Body,
+        _ => null
+    };
+
+    // Mirrors AccountLockNotifier's rule (a CONFIRMED email, else an active Telegram binding) so the promise
+    // made here is the one the send keeps. Silent non-delivery is the failure this line exists to prevent.
+    private string? ChannelLine => Action is AccountControlAction.Lock or AccountControlAction.Unlock
+        ? Account.Account.EmailConfirmed && !string.IsNullOrWhiteSpace(Account.Account.Email)
+            ? Localizer["Users.Ctl.ChannelEmail"].Value
+            : Account.ActiveTelegramBindings > 0
+                ? Localizer["Users.Ctl.ChannelTelegram"].Value
+                : Localizer["Users.Ctl.ChannelNone"].Value
+        : null;
+
+    private Task ConfirmAsync() => CanConfirm
+        ? OnConfirm.InvokeAsync(new AccountControlRequest(Action, _kind, _reason.Trim()))
+        : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}

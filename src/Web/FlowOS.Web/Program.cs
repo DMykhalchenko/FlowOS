@@ -433,6 +433,23 @@ builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Platform.IUsersAdminClient, FlowOS.Web.Platform.UsersAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();
+// #5976 / DEC-141 — the operator account controls. The notifier lives in Web because it owns the channels
+// (SMTP, the platform Telegram bot); the handler that needs it is registered beside it so a host that never
+// wires one cannot resolve the handler at all.
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
+builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
+builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();
+// #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:
+// a cookie is re-checked against the account at most this often (Identity's default is 30 MINUTES, which
+// would leave a locked person signed in for half an hour), and an open Blazor circuit re-checks on the same
+// beat. The price is one account read per session per interval, accepted in the decision.
+builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions>(
+    o => o.ValidationInterval = FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider.Interval);
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider,
+    FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider>();
+// #5976 — the choke point every sign-in door funnels through; registered AFTER Identity's own so it wins.
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>, FlowOS.Web.Account.FlowOSSignInManager>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
 // #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair
@@ -1189,6 +1206,7 @@ app.UseDefaultFiles(new DefaultFilesOptions
 app.UseStaticFiles();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
+app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
 app.UseOutputCache();

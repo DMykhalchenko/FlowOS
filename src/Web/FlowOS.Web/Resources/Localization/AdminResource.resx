@@ -5170,6 +5170,21 @@
   <data name="Audit.Action.platform.users.open" xml:space="preserve">
     <value>Opened a user</value>
   </data>
+  <data name="Audit.Action.platform.users.lock" xml:space="preserve">
+    <value>Locked an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
+    <value>Unlocked an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
+    <value>Ended all sessions of an account</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_mark" xml:space="preserve">
+    <value>Marked an account as internal</value>
+  </data>
+  <data name="Audit.Action.platform.users.internal_clear" xml:space="preserve">
+    <value>Cleared the internal mark on an account</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>
@@ -5604,5 +5619,176 @@
   </data>
   <data name="Audit.Action.platform.practitioners.search" xml:space="preserve">
     <value>Searched for a practitioner</value>
+  </data>
+  <data name="Users.Ctl.Lock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="Users.Ctl.Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Users.Ctl.SessionsEnd" xml:space="preserve">
+    <value>Sign out everywhere</value>
+  </data>
+  <data name="Users.Ctl.MarkInternal" xml:space="preserve">
+    <value>Mark as internal</value>
+  </data>
+  <data name="Users.Ctl.ClearInternal" xml:space="preserve">
+    <value>Clear the mark</value>
+  </data>
+  <data name="Users.Ctl.StateLocked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Users.Ctl.StateInternal" xml:space="preserve">
+    <value>Internal</value>
+  </data>
+  <data name="Users.Ctl.ReasonPrefix" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="Users.Ctl.CompromiseShort" xml:space="preserve">
+    <value>suspected compromise</value>
+  </data>
+  <data name="Users.Ctl.Title.Lock" xml:space="preserve">
+    <value>Lock the account</value>
+  </data>
+  <data name="Users.Ctl.Title.Unlock" xml:space="preserve">
+    <value>Unlock the account</value>
+  </data>
+  <data name="Users.Ctl.Title.SessionsEnd" xml:space="preserve">
+    <value>Sign out everywhere</value>
+  </data>
+  <data name="Users.Ctl.Title.MarkInternal" xml:space="preserve">
+    <value>Mark as internal</value>
+  </data>
+  <data name="Users.Ctl.Title.ClearInternal" xml:space="preserve">
+    <value>Clear the internal mark</value>
+  </data>
+  <data name="Users.Ctl.Lead.Lock" xml:space="preserve">
+    <value>Sign-in will be refused and active sessions ended.</value>
+  </data>
+  <data name="Users.Ctl.Lead.Unlock" xml:space="preserve">
+    <value>Sign-in will be allowed again.</value>
+  </data>
+  <data name="Users.Ctl.Lead.SessionsEnd" xml:space="preserve">
+    <value>Every session will end; the person can sign in again.</value>
+  </data>
+  <data name="Users.Ctl.Lead.MarkInternal" xml:space="preserve">
+    <value>The account will be marked as operated by the platform, not a person.</value>
+  </data>
+  <data name="Users.Ctl.Lead.ClearInternal" xml:space="preserve">
+    <value>The mark will be cleared — the account counts as a person's again.</value>
+  </data>
+  <data name="Users.Ctl.OwnSession" xml:space="preserve">
+    <value>This is your own account. It will end your current session too — you will need to sign in again.</value>
+  </data>
+  <data name="Users.Ctl.WhyLegend" xml:space="preserve">
+    <value>Why are we locking it</value>
+  </data>
+  <data name="Users.Ctl.WhyViolation" xml:space="preserve">
+    <value>Violation / other reason</value>
+  </data>
+  <data name="Users.Ctl.WhyViolationHint" xml:space="preserve">
+    <value>The person gets a message with this reason and the support contact</value>
+  </data>
+  <data name="Users.Ctl.WhyCompromise" xml:space="preserve">
+    <value>Suspected compromise</value>
+  </data>
+  <data name="Users.Ctl.WhyCompromiseHint" xml:space="preserve">
+    <value>The person gets a neutral message with no details. The reason stays in the audit log only</value>
+  </data>
+  <data name="Users.Ctl.Reason" xml:space="preserve">
+    <value>Reason (required)</value>
+  </data>
+  <data name="Users.Ctl.ReasonVisible" xml:space="preserve">
+    <value>Reason (the person will see it)</value>
+  </data>
+  <data name="Users.Ctl.ReasonHidden" xml:space="preserve">
+    <value>Reason (audit log only — the person will not see it)</value>
+  </data>
+  <data name="Users.Ctl.ReasonMin" xml:space="preserve">
+    <value>At least {0} characters.</value>
+  </data>
+  <data name="Users.Ctl.PreviewHeading" xml:space="preserve">
+    <value>The person will receive:</value>
+  </data>
+  <data name="Users.Ctl.ChannelEmail" xml:space="preserve">
+    <value>The message goes to their email.</value>
+  </data>
+  <data name="Users.Ctl.ChannelTelegram" xml:space="preserve">
+    <value>The message goes to their Telegram.</value>
+  </data>
+  <data name="Users.Ctl.ChannelNone" xml:space="preserve">
+    <value>This account has no email or Telegram — no message will be sent.</value>
+  </data>
+  <data name="Users.Ctl.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Users.Ctl.Confirm.Lock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="Users.Ctl.Confirm.Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Users.Ctl.Confirm.SessionsEnd" xml:space="preserve">
+    <value>End sessions</value>
+  </data>
+  <data name="Users.Ctl.Confirm.MarkInternal" xml:space="preserve">
+    <value>Mark</value>
+  </data>
+  <data name="Users.Ctl.Confirm.ClearInternal" xml:space="preserve">
+    <value>Clear the mark</value>
+  </data>
+  <data name="Users.Ctl.Refuse.Self" xml:space="preserve">
+    <value>You cannot lock your own account.</value>
+  </data>
+  <data name="Users.Ctl.Refuse.LastOwner" xml:space="preserve">
+    <value>This is the only platform owner — it cannot be locked.</value>
+  </data>
+  <data name="Users.Ctl.Done.Lock" xml:space="preserve">
+    <value>Account locked.</value>
+  </data>
+  <data name="Users.Ctl.Done.Unlock" xml:space="preserve">
+    <value>Account unlocked.</value>
+  </data>
+  <data name="Users.Ctl.Done.SessionsEnd" xml:space="preserve">
+    <value>Sessions ended.</value>
+  </data>
+  <data name="Users.Ctl.Done.MarkInternal" xml:space="preserve">
+    <value>Account marked as internal.</value>
+  </data>
+  <data name="Users.Ctl.Done.ClearInternal" xml:space="preserve">
+    <value>Mark cleared.</value>
+  </data>
+  <data name="Users.Ctl.Note.Sent" xml:space="preserve">
+    <value>The person was told.</value>
+  </data>
+  <data name="Users.Ctl.Note.NoChannel" xml:space="preserve">
+    <value>No message sent: the account has no channel.</value>
+  </data>
+  <data name="Users.Ctl.Note.Failed" xml:space="preserve">
+    <value>The message could not be sent — reach the person another way.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.reason_required" xml:space="preserve">
+    <value>Give a reason (at least 10 characters).</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.compromise_choice_required" xml:space="preserve">
+    <value>Choose why we are locking it.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.cannot_lock_self" xml:space="preserve">
+    <value>You cannot lock your own account.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.cannot_lock_last_platform_owner" xml:space="preserve">
+    <value>This is the only platform owner — it cannot be locked.</value>
+  </data>
+  <data name="Users.Ctl.Err.identity_control.account_not_found" xml:space="preserve">
+    <value>Account not found.</value>
+  </data>
+  <data name="Users.Ctl.Err.user.already_locked" xml:space="preserve">
+    <value>The account is already locked.</value>
+  </data>
+  <data name="Users.Ctl.Err.user.not_locked" xml:space="preserve">
+    <value>The account is not locked.</value>
+  </data>
+  <data name="Users.Ctl.Err.Generic" xml:space="preserve">
+    <value>The action could not be completed. Nothing was changed.</value>
   </data>
 </root>
