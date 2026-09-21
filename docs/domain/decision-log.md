@@ -6988,6 +6988,11 @@ broken one (#4788).
 - Next Action: decompose under #5966/#5964 — the Platform aggregate and event, then one task per consumer
   (feed, schedule, discover) each with a test that a locked actor disappears and a cleared one returns
   unchanged.
+- Delivered (#6043): the aggregate `Platform.Domain.Hiding.SubjectHiding` (keyed by the actor, `IPlatformOwned`, both
+  sources), `SubjectHidingChanged` (effective `HidingLevel` + per-actor `Version`) through the outbox, and the
+  operator's catalogue hide / restore on `/platform/practitioners` with one audit entry per change. **Not yet
+  delivered:** every consumer (discover, feed, schedule — each a handler + local projection, §6–§8), so a hide is
+  recorded and not in force; and the wiring of `FlowOSUser.LockByOperator` (#5976) onto the `AccountLock` source.
 
 
 ## DEC-140
