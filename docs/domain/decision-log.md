@@ -6779,8 +6779,8 @@ broken one (#4788).
 ## DEC-137
 - Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
   operator choice, moves the person's records, and cannot be undone
-- Status: Proposed — the three rulings marked **[owner]** were given by the owner on #6005 (2026-09-21);
-  the scope table, conflict rules and event names are a **proposal awaiting the owner's confirmation**
+- Status: Decided — the three rulings marked **[owner]** were given on #6005 (2026-09-21); items 4–7
+  (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
 - Priority: P2
 - Owner: Danylo (rulings marked [owner]); the rest drafted for review
 - Supersedes: **DEC-136 §2 and §3** (retire-never-merge; only sign-in methods move) — for an account that
@@ -6832,5 +6832,5 @@ broken one (#4788).
      backstop.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
   states irreversibility; #6011 is the current spec PR); `docs/domain/decision-log.md`.
-- Next Action: owner confirms or edits items 4–7; then #5975 is re-specced from «retire» to «merge» and the
+- Next Action: #5975 is re-specced from «retire» to «merge» and the
   per-module re-pointing steps are decomposed as tasks under #5964.
