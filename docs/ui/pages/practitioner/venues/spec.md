@@ -25,7 +25,7 @@ The welcomed-discipline list **conditions** the space; it does not police it. A 
 
 **Instructors key repointed (#3335).** The hero's second action was «Додати інструктора» → `/practitioner/instructors/new` (the create form). It became **«Інструктори» → `/practitioner/instructors`** — the instructor roster (`docs/ui/pages/practitioner/instructors/spec.md`), which carries its own «Додати». This is symmetric with how halls are managed here (a management surface, then create from it), and it closed the #3335 loop where a created instructor was previously invisible because nothing listed instructors.
 
-**Instructors moved out of the header (#5509).** The hero carries exactly one action now: **«Додати»** (create a space) — a page action on this page's own resource. «Інструктори» was sitting beside it at the same visual weight despite being a **navigation to a sibling surface**, not a thing this page does; that is the concrete form of the owner's "overloaded with controls" complaint (Telegram, 2026-09-09). It now renders as a plain text-and-chevron row (`ven-next`, deliberately unstyled as a button — no pill, no border, matching neither `.ven-add` nor the per-card icon buttons) below the spaces list, in the "what next" position rather than the header. Its role: **next step, not page action.**
+**Instructors moved out of the header (#5509).** The hero carries exactly one action now: **«Додати»** (create a space) — a page action on this page's own resource. «Інструктори» was sitting beside it at the same visual weight despite being a **navigation to a sibling surface**, not a thing this page does; that is the concrete form of the owner's "overloaded with controls" complaint (Telegram, 2026-09-09). It now renders as a plain text-and-chevron row (`ven-next`, deliberately unstyled as a button — no pill, no border, matching neither `.ven-add` nor the per-card icon buttons) below the spaces list, in the "what next" position rather than the header. Its role: **next step, not page action.** *(Superseded by #4764 below — the row is removed.)*
 
 **Way back (#5596).** This route carried no way back at all — not even the generic public-page
 header this facet's other authenticated surfaces lack too, since `PractitionerGateLayout` renders no
@@ -82,6 +82,8 @@ for the same reason. Same visible copy, same leading-arrow shape, in all three c
 | «Інструктори» (below list) | navigation — leaves this page for a sibling surface |
 
 So each space card carries exactly **two** per-row controls (edit, delete) — the density complaint is not about row clutter; the header was the overloaded element, mixing one page action with one navigation link at equal weight. Nothing is removed: «Інструктори» keeps its exact destination and label, only its position and visual weight change.
+
+**Instructors row removed (#4764).** The «Інструктори» text-and-chevron row (#5509) is gone. It was the only in-app way to reach the roster, which is exactly why creating an instructor read as part of setting up a room (owner, 2026-09-06: «інструктор створюється там де створюється зал»). The roster's entry point is now the Settings ring's own **«Інструктори»** category (`docs/ui/pages/admin/settings/spec.md`), sibling to «Простори». This page carries spaces only and has no link to a sibling surface.
 
 ## Component inventory
 

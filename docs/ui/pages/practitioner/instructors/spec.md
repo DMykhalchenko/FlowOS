@@ -151,6 +151,11 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   missing affordance the studio never saw.
 - «Додати» → `/practitioner/instructors/new`. On successful create, the create page navigates **back here** (not to
   `/practitioner/venues`), so the new instructor is the first thing seen — closing the #3335 loop.
+- **Entry point (#4764).** The roster is reached from the Settings ring's **«Інструктори»** category
+  (`docs/ui/pages/admin/settings/spec.md`), not from the spaces page. The create form's parent link
+  (`FlowCreatePanel` `ParentLabel`/`ParentHref`) is «Інструктори» → `/practitioner/instructors`; it named
+  «Простори» → `/practitioner/venues` before, which told the user that adding a teacher was a step of
+  editing a room.
 
 ## Required states (page-canon §8)
 
