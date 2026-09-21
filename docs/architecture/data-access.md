@@ -14,7 +14,8 @@ Trace ID: TRC-DATA-ACCESS-001
 
 ## Query Filters
 
-- Tenant-aware query filtering by default for tenant-owned entities.
+- Tenant-aware query filtering by default for tenant-owned entities. **Not built:** there are no EF global query
+  filters; isolation is an explicit `TenantId` predicate per query (ADR-0022, measured 2026-09-21).
 - Explicit bypass allowed only in controlled platform/admin paths.
 
 ## Tenant Filters

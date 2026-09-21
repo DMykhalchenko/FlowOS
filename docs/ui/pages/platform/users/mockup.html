@@ -64,6 +64,24 @@
   .note.err { border-color:var(--rose); background:var(--rose-lo); }
   .retry { font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2); border:1px solid var(--line-1);
            border-radius:var(--r-sm); padding:0 14px; min-height:44px; cursor:pointer; margin-top:8px; }
+
+  /* Repair actions (#5975, DEC-136). A per-row key, never a page-level primary. Disabled states
+     carry their reason in words beside the key, not in a tooltip. */
+  .act { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:8px; }
+  .act-key { font:600 13px var(--sans); color:var(--sumi); background:var(--paper-2); border:1px solid var(--line-1);
+             border-radius:var(--r-sm); padding:0 14px; min-height:44px; cursor:pointer; }
+  .act-key[disabled] { color:var(--sumi-3); cursor:not-allowed; }
+  .act-why { font-size:12px; line-height:1.5; color:var(--sumi-2); flex:1 1 200px; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--paper); border-top:1px solid var(--line-1);
+           border-radius:var(--r-lg) var(--r-lg) 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .frame.sheeted { min-height:760px; }
+  .sheet h2 { font:600 17px var(--serif); margin:0 0 4px; }
+  .sheet .lead { font-size:13px; line-height:1.55; color:var(--sumi-2); margin:0 0 10px; }
+  .sheet .moves { font-size:13px; line-height:1.55; color:var(--sumi); margin:10px 0; }
+  .sheet .moves i { font-style:normal; color:var(--sumi-2); }
+  .sheet-keys { display:flex; gap:10px; margin-top:14px; }
+  .sheet-keys .act-key.primary { flex:1; min-height:48px; background:var(--sumi); color:var(--paper); border-color:var(--sumi); }
+  .sheet-keys .act-key.primary[disabled] { background:var(--paper-2); color:var(--sumi-3); border-color:var(--line-1); }
 </style>
 </head>
 <body>
@@ -218,6 +236,154 @@
       <p class="state" style="padding-top:26px;"><b>Доступ лише для платформи</b>
         Користувачами платформи керує платформа, а не студія.</p>
       <p style="margin-top:18px;"><a class="fld-key" href="#" style="display:inline-flex;align-items:center;text-decoration:none;">До стрічки</a></p>
+    </div>
+  </div>
+
+  <!-- Action A offered — both conditions met: phone-keyed survivor, the other «Порожній». -->
+  <div>
+    <p class="frame-note">Прибрати порожній · дія доступна · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <p class="us-group">Дублікати · Номери в кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">+380 •• ••• 45 21<span class="dv-meta">2 акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+          <span class="ac-facts" style="margin:4px 0 0">Залишиться</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+
+          <span class="pill"><i class="dot empty"></i>Порожній</span>
+          <div class="act"><button class="act-key">Прибрати порожній акаунт</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action A blocked — unknown emptiness: disabled WITH the reason; never an enabled key + warning. -->
+  <div>
+    <p class="frame-note">Прибрати порожній · невідомо · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <p class="us-group">Дублікати · Номери в кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">+380 •• ••• 45 21<span class="dv-meta">2 акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+
+          <span class="pill"><i class="dot unk"></i>Невідомо</span>
+          <div class="act"><button class="act-key" disabled>Прибрати порожній акаунт</button><span class="act-why">Порожність не підтверджено: перевірку не завершено. Дію не пропонуємо навмання.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action A blocked — data present: left alone in this slice (DEC-136 §2). -->
+  <div>
+    <p class="frame-note">Прибрати порожній · є дані · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <p class="us-group">Дублікати · Номери в кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">+380 •• ••• 07 88<span class="dv-meta">2 акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 07 88</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">ivan@example.com</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+          <p class="act-why" style="margin:8px 0 0">В акаунті є дані — у цьому кроці його не чіпаємо.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation sheet, action A. Reason required; primary disabled until typed; never the Enter default. -->
+  <div>
+    <p class="frame-note">Підтвердження · прибрати · light · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <div class="sheet">
+        <h2>Прибрати порожній акаунт</h2>
+        <p class="lead">Акаунт з ключем-email порожній. Залишиться акаунт з телефоном.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Залишиться · ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Буде прибрано · ключ: email</span><span class="ac-id">olena@example.com</span></div>
+
+          <span class="pill"><i class="dot empty"></i>Порожній</span>
+        </div>
+        <p class="moves"><b>Перейде до залишеного акаунта:</b> email, входи через зовнішні сервіси, привʼязка Telegram.<br>
+          <i>Більше нічого не переноситься — у порожньому акаунті нічого й немає.</i></p>
+        <label class="fld"><input class="fld-in" placeholder="Причина (обовʼязково)" aria-label="Причина"></label>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary" disabled>Прибрати</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action B: revoke one binding of a Telegram pair, ≥ tablet dialog width. -->
+  <div>
+    <p class="frame-note">Відкликати привʼязку · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 Telegram у кількох акаунтах</p>
+      <p class="us-group">Дублікати · Telegram у кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">tg …4821<span class="dv-meta">2 активні привʼязки · різні акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+          <div class="act"><button class="act-key">Відкликати Telegram-привʼязку</button></div>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+          <div class="act"><button class="act-key">Відкликати Telegram-привʼязку</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- After: the pair is gone from the re-run report; the result is one line, and states it if the pair remained. -->
+  <div>
+    <p class="frame-note">Після дії · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">дублікатів немає · перевірено щойно</p>
+      <p class="note">Акаунт прибрано. Вхід через email тепер веде на акаунт з телефоном.</p>
+      <p class="us-group">Дублікати</p>
+      <p class="state"><b>Дублікатів не знайдено</b>
+        Жоден номер і жоден Telegram не привʼязані до кількох акаунтів. Перевірено щойно.</p>
+    </div>
+  </div>
+
+  <!-- Refused server-side: the state moved since the page rendered. Never shown as success. -->
+  <div>
+    <p class="frame-note">Відмова · стан змінився · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <p class="note err">Не виконано: під час перевірки в акаунті знайшлися дані. Нічого не змінено. Сторінку оновлено.</p>
     </div>
   </div>
 
