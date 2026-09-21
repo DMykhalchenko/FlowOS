@@ -3892,6 +3892,9 @@
   <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
     <value>This message's state was already changed. Refresh the page to see the current one.</value>
   </data>
+  <data name="FeedbackQueue.ErrResolverRequired" xml:space="preserve">
+    <value>Could not tell who is acting. Sign in again.</value>
+  </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>This message no longer exists.</value>
   </data>

@@ -6,6 +6,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 {
+    // #5981 — the row version on feedback_submissions is PostgreSQL's own `xmin` SYSTEM column, which already
+    // exists on every table. The scaffolded Up/Down also did `AddColumn<uint>(name: "xmin", ...)`, which is wrong
+    // (it targets a reserved system-column name and fails against the real database); it is removed here and
+    // the token lives only in the model snapshot. Same handling as AddTelegramLinkCodeConcurrencyToken (#2591).
     /// <inheritdoc />
     public partial class AddFeedbackSubmissionStatus : Migration
     {

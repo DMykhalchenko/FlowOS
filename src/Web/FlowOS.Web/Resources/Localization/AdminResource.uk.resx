@@ -3892,6 +3892,9 @@
   <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
     <value>Стан цього відгуку вже змінили. Оновіть сторінку, щоб побачити актуальний.</value>
   </data>
+  <data name="FeedbackQueue.ErrResolverRequired" xml:space="preserve">
+    <value>Не вдалося визначити, хто виконує дію. Увійдіть знову.</value>
+  </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>Такого відгуку більше не існує.</value>
   </data>

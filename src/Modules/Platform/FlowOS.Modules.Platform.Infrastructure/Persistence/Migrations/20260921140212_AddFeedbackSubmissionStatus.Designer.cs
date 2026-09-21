@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20260921134557_AddFeedbackSubmissionStatus")]
+    [Migration("20260921140212_AddFeedbackSubmissionStatus")]
     partial class AddFeedbackSubmissionStatus
     {
         /// <inheritdoc />
@@ -336,6 +336,12 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("SubmittedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at_utc");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

@@ -216,6 +216,7 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Feedback.FeedbackSubmissionRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.SubmitFeedbackHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.GetOpenFeedbackSubmissionsQueryHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.CountOpenFeedbackSubmissionsQueryHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.StartFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
 

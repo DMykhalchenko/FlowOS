@@ -134,4 +134,32 @@ public class FeedbackQueueHandlerTests
         Assert.Null(item.Name);
         Assert.Null(item.Email);
     }
+    [Fact]
+    public async Task Count_CountsNewAndInProgress_AndNotResolved()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        await AddAsync(repository, "new", Now);
+        var working = await AddAsync(repository, "working", Now);
+        working.Start();
+        var done = await AddAsync(repository, "done", Now);
+        done.Resolve("danylo@example.com", Now);
+        var handler = new CountOpenFeedbackSubmissionsQueryHandler(repository);
+
+        var open = await handler.HandleAsync(new CountOpenFeedbackSubmissionsQuery(), CancellationToken.None);
+
+        Assert.Equal(2, open);
+    }
+
+    [Fact]
+    public async Task Count_IsCappedAtTheQueueBound_SoItReadsAsALowerBound()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        for (var i = 0; i < GetOpenFeedbackSubmissionsQueryHandler.Limit + 5; i++)
+            await AddAsync(repository, $"message {i}", Now);
+        var handler = new CountOpenFeedbackSubmissionsQueryHandler(repository);
+
+        var open = await handler.HandleAsync(new CountOpenFeedbackSubmissionsQuery(), CancellationToken.None);
+
+        Assert.Equal(GetOpenFeedbackSubmissionsQueryHandler.Limit, open);
+    }
 }

@@ -521,6 +521,13 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDefaultValue(FeedbackSubmissionStatus.New);
             b.Property(f => f.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
             b.Property(f => f.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            // Start and Resolve are read-modify-write on Status: without a row version, an operator who loaded
+            // a message as New could Start it AFTER another operator resolved it, silently putting a resolved
+            // message back into the open queue with ResolvedBy still set. A shadow uint row-version is Npgsql's
+            // convention for PostgreSQL's own `xmin` (no real column): the UPDATE becomes conditional on the row
+            // being unchanged since it was read, and the loser gets a DbUpdateConcurrencyException. Same
+            // contract as TelegramLinkCode (#2591); the repository turns it into feedback.invalid_transition.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(f => f.DomainEvents);
 
             // No dedupe index: unlike ConversionLead, there is no natural key (email is optional and not

@@ -16,6 +16,19 @@ public sealed record FeedbackQueueItem(
     FeedbackSubmissionStatus Status,
     DateTimeOffset SubmittedAtUtc);
 
+public sealed record CountOpenFeedbackSubmissionsQuery;
+
+public sealed class CountOpenFeedbackSubmissionsQueryHandler
+{
+    private readonly IFeedbackSubmissionRepository _repository;
+
+    public CountOpenFeedbackSubmissionsQueryHandler(IFeedbackSubmissionRepository repository) => _repository = repository;
+
+    // Capped at the queue's own bound, so a count that hits it reads as «N+» exactly as the queue would.
+    public Task<int> HandleAsync(CountOpenFeedbackSubmissionsQuery query, CancellationToken cancellationToken)
+        => _repository.CountOpenAsync(GetOpenFeedbackSubmissionsQueryHandler.Limit, cancellationToken);
+}
+
 public sealed class GetOpenFeedbackSubmissionsQueryHandler
 {
     // The form is public but low-volume, so one page is the whole surface — same bound as the lead queue.

@@ -25,6 +25,9 @@ internal sealed class FakeFeedbackSubmissionRepository : IFeedbackSubmissionRepo
             .OrderBy(s => s.SubmittedAtUtc)
             .Take(limit)]);
 
+    public Task<int> CountOpenAsync(int limit, CancellationToken cancellationToken)
+        => Task.FromResult(Math.Min(limit, _stored.Count(s => s.Status != FeedbackSubmissionStatus.Resolved)));
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;

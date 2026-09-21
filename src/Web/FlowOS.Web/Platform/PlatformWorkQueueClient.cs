@@ -99,12 +99,12 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var handler = scope.ServiceProvider.GetRequiredService<GetOpenFeedbackSubmissionsQueryHandler>();
-            var messages = await handler
-                .HandleAsync(new GetOpenFeedbackSubmissionsQuery(), cancellationToken)
+            var handler = scope.ServiceProvider.GetRequiredService<CountOpenFeedbackSubmissionsQueryHandler>();
+            var open = await handler
+                .HandleAsync(new CountOpenFeedbackSubmissionsQuery(), cancellationToken)
                 .ConfigureAwait(false);
             return new PlatformQueueCount(
-                messages.Count, Overdue: null, IsLowerBound: messages.Count >= GetOpenFeedbackSubmissionsQueryHandler.Limit);
+                open, Overdue: null, IsLowerBound: open >= GetOpenFeedbackSubmissionsQueryHandler.Limit);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

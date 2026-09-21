@@ -29,6 +29,24 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    public Task<int> CountOpenAsync(int limit, CancellationToken cancellationToken)
+        => _db.FeedbackSubmissions
+            .Where(f => f.Status != FeedbackSubmissionStatus.Resolved)
+            .OrderBy(f => f.SubmittedAtUtc)
+            .Take(limit)
+            .CountAsync(cancellationToken);
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The xmin token didn't match: another operator changed this message between our read and our
+            // write. It is the same refusal as acting on a state that no longer allows the move.
+            throw new InvalidOperationException("feedback.invalid_transition");
+        }
+    }
 }
