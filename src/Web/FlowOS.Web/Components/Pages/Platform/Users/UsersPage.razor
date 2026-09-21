@@ -4,6 +4,7 @@
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Domain.Audit
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -299,6 +300,12 @@
             // set AFTER, because SearchAsync clears the page message.
             await SearchAsync();
             _controlNotice = note is null ? done : $"{done} {note}";
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // The client answers a refusal as a value, so this is the net for one that ever escapes it: a circuit
+            // has no middleware behind it, and a throw here would take the page with it (#2715).
+            _controlError = ControlErrorText(ex.Message);
         }
         finally
         {

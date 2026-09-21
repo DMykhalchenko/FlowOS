@@ -6,7 +6,7 @@
 .acs-scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .4); z-index: 60; }
 
 .acs {
-    position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; max-height: 92dvh; overflow-y: auto;
+    position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; max-height: 92dvh; overflow-y: auto; overflow-x: hidden;
     background: var(--paper); color: var(--sumi); border-top: 1px solid var(--line-1);
     border-radius: var(--r-lg) var(--r-lg) 0 0;
     padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
