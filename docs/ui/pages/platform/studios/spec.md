@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a directory and a record, flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — **read-only** slice (#5978, parent #5965). Suspend / reactivate / deactivate is #5979 and adds to this page; it is not here. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections.** «Оплата клієнтів», «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Payments, Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
+| **Status** | spec-done — read-only slice (#5978, parent #5965) **plus status actions** (#5979): suspend / reactivate / deactivate on the detail, see *Status actions*. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections.** «Оплата клієнтів», «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Payments, Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
 
 ## Purpose
 
@@ -31,10 +31,12 @@ Host ring.
 
 ## What is NOT here — and why it is a decision, not an omission
 
-- **No action.** No suspend, reactivate, deactivate, no edit of name, slug or settings, no "open as the
-  studio", no owner change. #5979 adds the three status actions, with a mandatory reason, on the detail of
-  this page; nothing else is planned. The detail therefore has **no action dock and no primary key** in this
-  slice.
+- **No action beyond the three status changes.** No edit of name, slug or settings, no "open as the
+  studio", no owner change, no delete. The only writes are suspend, reactivate and deactivate (*Status
+  actions*, #5979); nothing else is planned. They are inline keys in the **Статус** section that open one
+  confirmation sheet — the detail still has **no action dock** (a dock is a form's, and nothing here is
+  submitted as a batch). The **directory has no action at all**: a status change is made from one studio's
+  own page, where its name, owners and history are in front of the operator, never from a list row.
 - **No studio-private data.** No client list, no bookings, no prices, no revenue, no messages, no schedule.
   An operator who needs those is asking a different question with a different audit (a tenant support
   session), which does not exist.
@@ -106,9 +108,102 @@ plain rows, each **fetched from its own module** (below) so one failing does not
   failure with a date. With none recorded the row says «Збоїв не записано», not «працює» — this page does
   not probe a provider or a bot; it reports what was recorded.
 
+## Status actions (#5979)
+
+The three lifecycle commands that already exist on `Tenant` — `SuspendTenantCommand`, `ActivateTenantCommand`,
+`DeactivateTenantCommand` — each carry the operator's `PlatformActorId` (`OperatorContext`) and stage one
+operator audit entry **in the same transaction as the status change**, so an unaudited change does not
+happen (ADR-0022; the reason the read side already fails closed). This slice gives them a surface; it adds no
+new state and no new command.
+
+### Which keys, in which state
+
+The keys sit in the **Статус** section, under the current-status row and above the history — beside the fact
+they change. They are plain text keys (§3: take-coloured for the constructive one, `--ouchre-ink` for the
+destructive ones; no fill, no full-width bar, no dock — a lone key here is not a form's submit).
+
+| Studio is | Keys offered | Why |
+|---|---|---|
+| **Активна** | «Призупинити» · «Деактивувати» | both are reachable from active |
+| **Призупинена** | «Відновити» · «Деактивувати» | reactivation is the constructive move and comes first |
+| **Деактивована** | none — the row says «Деактивація остаточна: студію не можна ні відновити, ні призупинити» | `Tenant.Activate` and `Tenant.Suspend` both refuse a deactivated studio (`tenant.already_deactivated`); offering a key the domain will refuse would be a lie. Not hidden silently either: the reason is stated |
+
+A key is never shown disabled-with-no-reason. If the operator's role does not allow it (below) the keys are
+**absent**, and the page says nothing about them — a permission the operator does not hold is not a state of
+the studio.
+
+### One confirmation surface, three actions
+
+A phone opens a **bottom sheet**; ≥ tablet a **centred dialog ≤ 640px** (§4: a dialog is allowed here
+because the action is destructive; the sheet is the phone form of the same surface — the pattern
+[`../users/spec.md`](../users/spec.md) → *Confirmation* set for #5975, reused rather than re-invented). It
+does **not** open from inside another sheet (page-canon §6a #2494) — the detail is a route, not a pane.
+
+Contents, in order:
+
+1. **The action's name and the studio's** — «Призупинити студію «Дзеркало»». Confirmation copy names the
+   resource and the consequence (§4).
+2. **What changes, in words, and what does not.**
+   - *Призупинити* — «Користувачі студії не зможуть увійти, а клієнти — записатися, доки студію не
+     відновлять. Дані студії, підписка та платіжне підключення не змінюються.»
+   - *Відновити* — «Вхід і запис знову працюватимуть.»
+   - *Деактивувати* — «Студію буде вимкнено **назавжди**: її не можна ні відновити, ні призупинити. Дані не
+     видаляються.» This is the one irreversible action, which is why it is the one that asks for more than a reason.
+
+   The sentences state only what was **measured** (below, *Verified before this copy ships*); a consequence
+   the code does not produce is not written down because it sounds proportionate.
+3. **Reason** — a §4a line-field, **required, ≥ 10 characters after trimming**, for *Призупинити* and
+   *Деактивувати*; **absent for *Відновити*** (`ActivateTenantCommand` carries no reason, and inventing a
+   field the command cannot store would be a control that does nothing). The reason is stored in the audit
+   entry and shown on this page's history, so the hint says so: «Запишеться в журнал і буде видна в історії
+   студії.»
+4. **Typed confirmation — *Деактивувати* only**: «Щоб підтвердити, введіть назву студії: «Дзеркало»», a
+   second line-field. The primary stays disabled until the trimmed text equals the studio's name
+   (case-insensitive, ordinal). Suspend is reversible and does not ask for this; making it ask would teach
+   the operator that the typing is a formality, which is what weakens it for the one action where it matters.
+5. **One primary key** — «Призупинити» / «Відновити» / «Деактивувати» — and «Скасувати». The primary for the
+   two destructive actions is `--ouchre-ink`, **never pre-focused and never the Enter default** of the reason
+   field; «Відновити» is take-coloured. Enter in a field never submits.
+
+The primary is **disabled until every requirement above is met**, and the disabled key does not explain
+itself — the unmet field does, inline under its own line (§4a *Validation*: per-field, never toast-only).
+
+### After the action
+
+The sheet closes onto the page with a one-line result — «Студію призупинено.» / «Студію відновлено.» /
+«Студію деактивовано.» — the status pill and the key set update, and the history gains the new entry. The
+result states **what the studio's status is now**, read back, not what the click intended:
+
+- if a **second operator changed it first**, the aggregate treats the repeat as a no-op (no event, hence no
+  audit entry) and the page says «Студія вже була призупинена — змін немає» with the actual status, not
+  «призупинено»; success is claimed only for a change that was made;
+- if the change is refused as **deactivated**, the page re-reads and shows the terminal state (above).
+
+### Refusals — typed, each has a test
+
+| Key | Meaning | Shown as |
+|---|---|---|
+| `tenant.reason_required` | empty or shorter-than-minimum reason on suspend / deactivate — **new domain invariant**: today `Tenant.Suspend/Deactivate` accept any string, including an empty one | inline under the reason field |
+| `tenant.already_deactivated` | suspend / reactivate on a deactivated studio (exists) | the terminal-state row; page re-reads |
+| `tenant.not_found` | the id resolves to nothing (exists) | «Студію не знайдено» |
+| `platform.not_platform_admin` | the caller is not a platform actor — evaluated **on every call**, not once at render | permission-denied state; nothing written |
+| `platform.operator_identity_missing` | no resolvable operator id on the request (exists on the legacy endpoint) | the generic failure line; nothing written |
+
+A refusal writes **no audit entry** (nothing changed) and **no partial state**: the status change and its audit
+entry are one `SaveChanges`.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8 — and, specific to this page:
+
+- **action: submitting** — the sheet's primary shows a loading state and every field and key in it is
+  disabled; **the sheet cannot be dismissed mid-write** (a dismissed sheet over an in-flight change reads as
+  "cancelled" while the change lands anyway).
+- **action: failed** — the sheet **stays open** with the reason and typed name intact and says «Не вдалося
+  змінити статус. Нічого не змінено.» **only when that is known**: after an unexpected failure the page
+  re-reads the status before the sentence is chosen, and if the change did land it says so instead. Unknown is
+  not a claim (AGENTS.md → *Evidence*).
+- **action: done / no change** — the two result lines under *After the action*.
 
 - **directory: no studios** — «Студій ще немає». A fresh installation; not an error.
 - **no match** — «Студій за цим запитом не знайдено», and it says what was searched («назва або адреса» /
@@ -137,8 +232,22 @@ plain rows, each **fetched from its own module** (below) so one failing does not
   owners. Ambiguous input is tried as each in turn, not guessed; the no-match state says which were tried.
 - **Responsive** — one column at every width. Under 640px a row's second line wraps rather than truncating.
   Every control ≥44px hit area, 16px body text.
-- **A studio's own settings and status are unaffected** by any of this: nothing here writes, and opening a
-  studio does not touch its `Tenant`.
+- **Writes** (#5979) — `SuspendTenantHandler` / `ActivateTenantHandler` / `DeactivateTenantHandler`, reached
+  through `IStudiosAdminClient` (three methods added: same per-call `IServiceScopeFactory` child scope, same
+  `OperatorContext` built from the signed-in operator's id, never taken from a parameter the page could
+  forge). The client **re-checks `PlatformAdmin` before every write**, exactly as the reads are gated (the
+  gate covers every data call, not the render): a session that lost the role between render and click writes
+  nothing. The legacy `/admin/tenants/{id}/*` endpoints (#5960) stay as they are — same handlers, same
+  audit; this page is a second caller, not a fork.
+- **Opening a studio does not touch its `Tenant`**; only the three actions do, and each only when the status
+  actually changes.
+- **Verified before this copy ships** — the *what changes* sentences claim only what was measured on a live
+  database with a real suspension, on a studio with a public page and a schedule: (a) a suspended studio's
+  users are redirected by `TenantSuspensionMiddleware` (measured in code); (b) `Booking` refuses with
+  `tenant.suspended` (measured in code); (c) **whether the studio's public page `/s/{slug}` is blocked is NOT
+  established by reading the code** — the middleware acts on *authenticated* tenant users, and a public page
+  is anonymous. The issue's DoD requires it blocked and reactivation to restore it; if measurement shows it is
+  not, that is a **defect to raise**, and the copy says only what is true until it is fixed.
 
 ## Audit — what is recorded (ADR-0022 §2)
 
@@ -150,6 +259,13 @@ plain rows, each **fetched from its own module** (below) so one failing does not
   shows personal data: audited **once per opening**, not once per section.
 - **Both are written by the read, before the data is returned**, from the query's own scope, and a failed
   write returns no data (*audit failed*, above).
+- **A status change** (#5979) → one entry, `platform.tenants.suspend` / `.activate` / `.deactivate`
+  (`OperatorAuditActions.Tenants*`), `SubjectKind = Studio`, `SubjectId` and `SubjectStudioId` both the
+  studio's id, the **reason** for suspend and deactivate (none for activate), staged in the same
+  `SaveChanges` as the status. **A repeat is not recorded** — the aggregate raises no event, so the trail
+  holds what *changed* (existing handler behaviour, kept). A refusal writes nothing. The reason is
+  operator-typed free text and is stored as typed; the sheet says so («Запишеться в журнал…»), and nothing
+  else typed into the sheet — the confirmation name — is stored.
 
 ## Decisions and open items
 
@@ -166,6 +282,26 @@ architecture):
    [`/platform/privacy-requests`](../privacy-requests/spec.md).
 3. **Detail as its own route**, not an in-page Inspector, so an opening is one navigation and one audit entry
    and a studio can be linked to from the audit log page (#5973).
+
+**Assumptions #5979 makes and asks to have confirmed** (each changes the page, none changes the architecture):
+
+4. **Minimum reason length is 10 characters** — the same floor #5975 set for repair actions, so the operator
+   surface has one number, not one per page. It is a domain invariant (`tenant.reason_required`), not a
+   client check, so the legacy `/admin/tenants/*` endpoints inherit it: an empty reason there is refused too.
+   Existing callers that pass a shorter reason will now be refused; **which callers and tests do so is not yet
+   measured** — it is a grep of `Suspend(` / `Deactivate(` to run before the invariant lands, not a claim here.
+5. **Reactivation asks for no reason.** `ActivateTenantCommand` has none, and the issue's DoD requires one for
+   suspend and deactivate only. Recording *why* a studio was restored is arguably as useful as why it was
+   suspended; that would be a command change, so it is raised here rather than added quietly.
+6. **After an action the page re-reads without writing a second `platform.studios.open` entry.** The refresh
+   is a consequence of the operator's own action, not a new opening; recording it would double the trail for
+   every status change and bury the real openings. This needs the read to distinguish a *reload* from an
+   *opening* (a flag on the query), which is a small change to the #5978 handler. If that is judged too much
+   for this slice, the fallback is to update the pill and key set from the result and append the new history
+   line locally, re-reading only on the next real navigation.
+7. **Typed-name confirmation is case-insensitive and trimmed.** Its job is to prove the operator read which
+   studio this is, not to be a typing test; an exact-case rule would fail on a studio named «yoga Room»
+   without protecting anything.
 
 ## Discrepancies / backlog
 
