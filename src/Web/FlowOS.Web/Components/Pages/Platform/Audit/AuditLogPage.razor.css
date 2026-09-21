@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Audit log — the operator trail, read (spec: docs/ui/pages/platform/audit).
+   Lines, not boxes (component-canon §1/§3): §4a line-fields, hairline-divided rows, no card frame.
+   Washi tokens only. Sibling: ../Users/UsersPage.razor.css. */
+
+.au { display: block; padding-bottom: 24px; }
+
+.au-head { padding: 2px 20px 12px; }
+.au-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.au-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
+
+/* Filters: applied by ONE key — every load is an audited read, so nothing re-queries on change. */
+.au-filters { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0 20px; }
+.au-fld { display: flex; flex-direction: column; padding: 6px 0 0; border-bottom: 1px solid var(--line-1); }
+.au-fld label { font-size: 12px; color: var(--sumi-2); }
+.au-in {
+    min-height: 44px; border: 0; background: transparent; color: var(--sumi); font: 400 16px var(--sans);
+    padding: 0; appearance: none; -webkit-appearance: none; width: 100%; min-width: 0;
+}
+.au-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.au-go { display: flex; gap: 8px; margin: 10px 0 0; }
+
+.au-key {
+    flex: none; display: inline-flex; align-items: center; text-decoration: none;
+    font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
+    border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
+}
+@media (hover: hover) {
+    .au-key:hover:not(:disabled) { border-color: var(--sumi-3); }
+}
+.au-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.au-key:disabled { opacity: .6; cursor: default; }
+
+.au-note { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 12px 20px 0; }
+.au-msg { margin: 12px 20px 0; }
+.au-applied {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 12px 20px 0;
+    font-size: 13px; line-height: 1.5; color: var(--sumi);
+}
+.au-applied > span:first-child { color: var(--sumi-2); }
+
+/* Entry row — flat, divided. The facts line is the row's whole point, so it wraps rather than truncating. */
+.au-rows { list-style: none; margin: 14px 0 0; padding: 0; }
+.au-en { padding: 14px 20px 10px; border-top: 1px solid var(--line); }
+.au-en:first-child { border-top: none; }
+.au-en-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.au-en-act { font: 600 14px var(--sans); color: var(--sumi); }
+.au-en-at { font-size: 12px; color: var(--sumi-2); margin-left: auto; font-family: var(--num); }
+.au-en-facts { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 2px 0 0; font-size: 13px; color: var(--sumi-2); }
+/* A fact that narrows the list is a link with a 44px hit area, hairline-underlined; the rest are plain text
+   at the same height so a row's facts align. */
+.au-fact { display: inline-flex; align-items: center; min-height: 44px; color: var(--sumi); overflow-wrap: anywhere; }
+a.au-fact { text-decoration: underline; text-decoration-color: var(--line-1); text-underline-offset: 3px; }
+a.au-fact:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+span.au-fact { color: var(--sumi-2); }
+.au-fact b { font-weight: 600; color: var(--sumi-2); margin-right: 4px; }
+.au-id { font-family: var(--num); font-size: 12px; margin-left: 6px; color: var(--sumi-2); }
+.au-en-line { display: block; font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 0 0 4px; overflow-wrap: anywhere; }
+.au-en-line b { font-weight: 600; color: var(--sumi); }
+
+.au-pager {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin: 6px 20px 0; padding-top: 12px; border-top: 1px solid var(--line-1);
+}
+.au-more { font-size: 12px; color: var(--sumi-2); margin: 0; }
+
+.au-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
+.au-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.au-state p { margin: 0 0 12px; }
+
+.au-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.au-sk i { display: block; height: 12px; border-radius: 4px; background: var(--paper-2); }
+.au-sk i:first-child { width: 55%; }
+.au-sk i:last-child { width: 85%; }
+
+/* ≥ tablet the four filters share one line; under 640px they stack. */
+@media (min-width: 720px) {
+    .au-filters { grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 0 16px; align-items: end; }
+    .au-go { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .au-en-at { margin-left: 0; flex-basis: 100%; }
+}

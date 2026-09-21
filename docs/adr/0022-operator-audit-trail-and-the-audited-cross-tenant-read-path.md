@@ -207,8 +207,14 @@ code's own constraints.
    asserts its scan found something and is shown to fail against a violation built for the purpose.
 7. **Not done here.** `PlatformAdminLookupAudit` (#5879, `IPlatformGlobal`, string operator, 24-month sweep of its
    own) is a second audit shape that already shipped; folding it into this trail is a follow-up, not part of
-   #5971. The audit-log **page** is #5973; `ListOperatorAuditEntries` is built here because the trail is unread
-   without it, and it audits its own view before reading a row.
+   #5971. The audit-log **page** is #5973 (`/platform/audit`, `docs/ui/pages/platform/audit/spec.md`);
+   `ListOperatorAuditEntries` is built here because the trail is unread without it, and it audits its own view
+   before reading a row. #5973 added one thing to it: a refused view-audit write is rethrown under its own key,
+   `platform.audit.view_not_recorded` (`ListOperatorAuditEntriesHandler.ViewNotRecorded`), so the page can say
+   «the log refused to be read unaudited» instead of «the read failed» — two states an operator must not
+   confuse with an empty log. The fail-closed behaviour itself is unchanged. Every load and every page or
+   filter change is one view entry: a paging click is an operator reading a different slice of other operators'
+   activity, and the page says so in a standing line rather than batching them.
 
 ## Related Documents
 
