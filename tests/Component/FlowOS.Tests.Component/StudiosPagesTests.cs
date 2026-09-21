@@ -146,6 +146,27 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AFailedShowMore_KeepsTheRowsAlreadyLoaded_AndRetriesOnlyThatWindow()
+    {
+        _client.Page = new StudioPage([Item("Потік", TenantStatus.Active)], 120, new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 120 });
+        var cut = RenderDirectory();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.sd-more")));
+
+        _client.NextList = StudiosResult<StudioPage>.Fail(StudiosAdminClient.ErrorReadFailed);
+        cut.Find("button.sd-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Single(cut.FindAll("a.sd-row"));
+        var listCallsBeforeRetry = _client.ListCalls;
+
+        _client.NextList = null;
+        cut.Find("button.sd-key:not(.sd-more):not([type=submit])").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(listCallsBeforeRetry + 1, _client.ListCalls));
+        Assert.Equal(1, _client.LastSkip);
+    }
+
+    [Fact]
     public void AnUnknownStudio_IsNotFound_NotAnEmptyRecord()
     {
         _client.Detail = StudiosResult<StudioDetail?>.Success(null);
@@ -229,6 +250,10 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         public StudiosResult<StudioPage>? List { get; set; }
 
+        public StudiosResult<StudioPage>? NextList { get; set; }
+
+        public int LastSkip { get; private set; }
+
         public StudioPage Page { get; set; } = new([], 0, new Dictionary<TenantStatus, int>());
 
         public StudiosResult<StudioDetail?> Detail { get; set; } = StudiosResult<StudioDetail?>.Success(null);
@@ -245,7 +270,8 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         {
             ListCalls++;
             LastTerm = term;
-            return Task.FromResult(List ?? StudiosResult<StudioPage>.Success(Page));
+            LastSkip = skip;
+            return Task.FromResult(NextList ?? List ?? StudiosResult<StudioPage>.Success(Page));
         }
 
         public Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)

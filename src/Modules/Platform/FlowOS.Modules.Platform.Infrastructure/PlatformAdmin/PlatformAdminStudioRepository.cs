@@ -138,17 +138,17 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
         if (studioIds.Count == 0)
             return [];
 
-        // Grouped in the database over every Host owner, then narrowed to the page here: an IN over a
-        // nullable value-converted column is not translatable (Npgsql/EF10), and the group is bounded by the
-        // number of studios, not the number of people.
-        var rows = await OwnerRows().Where(o => o.TenantId != null)
-            .GroupBy(o => o.TenantId)
-            .Select(g => new { StudioId = g.Key, Owners = g.Select(o => o.Id).Distinct().Count() })
+        // Scoped to the page from the Tenants side: an IN over the nullable value-converted owner column is not
+        // translatable (Npgsql/EF10), but the same IN over Tenants.Id is, and the join carries it to the owners.
+        var ids = studioIds.ToList();
+        var rows = await (from t in _db.Tenants.AsNoTracking()
+                          where ids.Contains(t.Id)
+                          join o in OwnerRows() on (TenantId?)t.Id equals o.TenantId
+                          select new { StudioId = t.Id, OwnerId = o.Id })
+            .Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        var wanted = studioIds.Select(id => id.Value).ToHashSet();
-        return rows.Where(r => r.StudioId is not null && wanted.Contains(r.StudioId.Value.Value))
-            .ToDictionary(r => r.StudioId!.Value.Value, r => r.Owners);
+        return rows.GroupBy(r => r.StudioId.Value).ToDictionary(g => g.Key, g => g.Count());
     }
 
     // The same term rules as the users lookup (email / phone in every stored form / account key), so an

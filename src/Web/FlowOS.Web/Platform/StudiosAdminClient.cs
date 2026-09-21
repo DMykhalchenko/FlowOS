@@ -49,7 +49,6 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
         string? term, int skip, string operatorId, CancellationToken cancellationToken)
         => RunAsync(
             operatorId,
-            hasAuditedStep: !string.IsNullOrWhiteSpace(term),
             (sp, op, ct) => sp.GetRequiredService<ListStudiosForOperatorHandler>()
                 .HandleAsync(new ListStudiosForOperatorQuery(op, term, skip), ct),
             cancellationToken);
@@ -57,17 +56,15 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
     public Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
         => RunAsync(
             operatorId,
-            hasAuditedStep: true,
             (sp, op, ct) => sp.GetRequiredService<GetStudioForOperatorHandler>()
                 .HandleAsync(new GetStudioForOperatorQuery(op, studioId), ct),
             cancellationToken);
 
-    // One try/catch for both reads. The audit write and the read share the handler, so this cannot tell which
-    // of the two threw; for a call that owes an audit entry a failure is reported as an AUDIT failure — the
-    // conservative reading, and the one the page turns into «дані не показано» rather than an empty state.
+    // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:
+    // an audit failure is the fail-closed rule (no data shown, and the operator is told the entry was not
+    // written); anything else is an ordinary read failure.
     private async Task<StudiosResult<T>> RunAsync<T>(
         string operatorId,
-        bool hasAuditedStep,
         Func<IServiceProvider, OperatorContext, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken)
     {
@@ -80,10 +77,15 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
             return StudiosResult<T>.Success(await work(scope.ServiceProvider, context, cancellationToken).ConfigureAwait(false));
         }
+        catch (OperatorAuditFailedException ex)
+        {
+            _logger.LogError(ex, "The operator audit entry for a platform studio read could not be written");
+            return StudiosResult<T>.Fail(ErrorAuditFailed);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "A platform studio read failed (audited step: {Audited})", hasAuditedStep);
-            return StudiosResult<T>.Fail(hasAuditedStep ? ErrorAuditFailed : ErrorReadFailed);
+            _logger.LogError(ex, "A platform studio read failed");
+            return StudiosResult<T>.Fail(ErrorReadFailed);
         }
     }
 }

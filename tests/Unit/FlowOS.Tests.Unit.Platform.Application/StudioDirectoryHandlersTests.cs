@@ -16,7 +16,7 @@ public sealed class StudioDirectoryHandlersTests
     private static readonly OperatorContext Operator = new(PlatformActorId.New(), "corr-5978");
 
     [Fact]
-    public async Task List_WithATerm_WritesTheSearchEntryBeforeReadingAnyStudio()
+    public async Task List_WithATerm_WritesTheSearchEntry_AfterTheRead_AndBeforeReturningAnyStudio()
     {
         var log = new List<string>();
         var (trail, audit) = Trail(log);
@@ -24,7 +24,7 @@ public sealed class StudioDirectoryHandlersTests
 
         await handler.HandleAsync(new ListStudiosForOperatorQuery(Operator, "+380671234512"), CancellationToken.None);
 
-        Assert.Equal(["save", "list"], log.ToArray());
+        Assert.Equal(["list", "save"], log.ToArray());
         var entry = Assert.Single(audit.Entries);
         Assert.Equal(OperatorAuditActions.StudiosSearch, entry.Action);
         Assert.Equal(Operator.Actor, entry.ActorId);
@@ -43,16 +43,27 @@ public sealed class StudioDirectoryHandlersTests
     }
 
     [Fact]
-    public async Task List_WhenTheAuditWriteFails_ReturnsNoData()
+    public async Task List_WhenTheAuditWriteFails_ThrowsAnAuditFailure_SoNoDataIsReturned()
     {
         var log = new List<string>();
         var (trail, _) = Trail(log, failOnSave: true);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<OperatorAuditFailedException>(() =>
             new ListStudiosForOperatorHandler(new FakeStudios(log), trail)
                 .HandleAsync(new ListStudiosForOperatorQuery(Operator, "olena"), CancellationToken.None));
+    }
 
-        Assert.DoesNotContain("list", log);
+    [Fact]
+    public async Task List_WhenTheReadFails_WritesNoEntry_AndIsNotReportedAsAnAuditFailure()
+    {
+        var (trail, audit) = Trail([]);
+        var studios = new FakeStudios([]) { FailList = true };
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            new ListStudiosForOperatorHandler(studios, trail)
+                .HandleAsync(new ListStudiosForOperatorQuery(Operator, "olena"), CancellationToken.None));
+
+        Assert.Empty(audit.Entries);
     }
 
     [Fact]
@@ -103,8 +114,22 @@ public sealed class StudioDirectoryHandlersTests
         var (trail, _) = Trail([], failOnSave: true);
         var handler = new GetStudioForOperatorHandler(new FakeStudios([]) { Studio = studio }, NoSubscription(), trail);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<OperatorAuditFailedException>(() =>
             handler.HandleAsync(new GetStudioForOperatorQuery(Operator, studio.Id), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Get_WhenASectionReadFails_WritesNoOpenEntry_BecauseNothingWasShown()
+    {
+        var studio = new StudioCore(Guid.NewGuid(), "Потік", "potik", TenantStatus.Active);
+        var (trail, audit) = Trail([]);
+        var handler = new GetStudioForOperatorHandler(
+            new FakeStudios([]) { Studio = studio, FailOwners = true }, NoSubscription(), trail);
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            handler.HandleAsync(new GetStudioForOperatorQuery(Operator, studio.Id), CancellationToken.None));
+
+        Assert.Empty(audit.Entries);
     }
 
     [Fact]
@@ -143,12 +168,18 @@ public sealed class StudioDirectoryHandlersTests
 
         public StudioCore? Studio { get; init; }
 
+        public bool FailList { get; init; }
+
+        public bool FailOwners { get; init; }
+
         public (int Skip, int Take) LastPage { get; private set; }
 
         public Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken)
         {
             _log.Add("list");
             LastPage = (skip, take);
+            if (FailList)
+                throw new TimeoutException("db timeout");
             return Task.FromResult(new StudioPage([], 0, new Dictionary<TenantStatus, int>()));
         }
 
@@ -159,7 +190,7 @@ public sealed class StudioDirectoryHandlersTests
         }
 
         public Task<StudioOwners> ListOwnersAsync(Guid studioId, int cap, CancellationToken cancellationToken)
-            => Task.FromResult(new StudioOwners([], 0));
+            => FailOwners ? throw new TimeoutException("db timeout") : Task.FromResult(new StudioOwners([], 0));
 
         public Task<IReadOnlyList<StudioStatusChange>> ListStatusChangesAsync(Guid studioId, int cap, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioStatusChange>>([]);

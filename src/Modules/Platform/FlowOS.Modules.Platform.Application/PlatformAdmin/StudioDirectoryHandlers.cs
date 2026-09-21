@@ -16,8 +16,9 @@ public sealed record ListStudiosForOperatorQuery(
 }
 
 /// <summary>
-/// The studio directory. A search WITH a term is audited (masked) BEFORE any row is read, so a failed insert
-/// returns no data (ADR-0022 §1, §2); a list with no term carries no personal data and is not audited.
+/// The studio directory. A search WITH a term is audited (masked) BEFORE its rows are returned, so a failed
+/// insert returns no data (ADR-0022 §1, §2); a list with no term carries no personal data and is not audited.
+/// The read runs first: a search whose read failed showed nothing, so it leaves no entry claiming it did.
 /// </summary>
 public sealed class ListStudiosForOperatorHandler
 {
@@ -36,11 +37,30 @@ public sealed class ListStudiosForOperatorHandler
         var take = Math.Clamp(query.Take, 1, ListStudiosForOperatorQuery.MaxPageSize);
         var skip = Math.Max(query.Skip, 0);
 
+        var page = await _studios.ListAsync(term, skip, take, cancellationToken).ConfigureAwait(false);
+
         if (term is not null)
-            await _trail.RecordSearchAsync(query.Operator, OperatorAuditActions.StudiosSearch, term, cancellationToken)
+            await StudioAudit.RunAsync(
+                () => _trail.RecordSearchAsync(query.Operator, OperatorAuditActions.StudiosSearch, term, cancellationToken))
                 .ConfigureAwait(false);
 
-        return await _studios.ListAsync(term, skip, take, cancellationToken).ConfigureAwait(false);
+        return page;
+    }
+}
+
+internal static class StudioAudit
+{
+    // Only the audit write is wrapped: whatever it throws means «no entry», and the caller must not return data.
+    internal static async Task RunAsync(Func<Task> write)
+    {
+        try
+        {
+            await write().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new OperatorAuditFailedException(ex);
+        }
     }
 }
 
@@ -58,8 +78,8 @@ public sealed record StudioDetail(
 
 /// <summary>
 /// One studio, composed from the Platform module's own reads. A studio that does not exist writes NO entry —
-/// nothing was opened. An existing one writes exactly one <c>platform.studios.open</c> entry, before the data
-/// is returned. The Payments and Integrations sections are composed by the Web layer from those modules' own
+/// nothing was opened. An existing one writes exactly one <c>platform.studios.open</c> entry, after its reads
+/// and before the data is returned. The Payments and Integrations sections are composed by the Web layer from those modules' own
 /// platform-admin queries (ADR-0022 §3: no module reads another's schema).
 /// </summary>
 public sealed class GetStudioForOperatorHandler
@@ -85,14 +105,16 @@ public sealed class GetStudioForOperatorHandler
         if (studio is null)
             return null;
 
-        await _trail.RecordOpenAsync(
-            query.Operator, OperatorAuditActions.StudiosOpen, OperatorAuditSubjectKind.Studio,
-            studio.Id, studio.Id, cancellationToken).ConfigureAwait(false);
-
         var history = await _studios.ListStatusChangesAsync(studio.Id, HistoryCap, cancellationToken).ConfigureAwait(false);
         var owners = await _studios.ListOwnersAsync(studio.Id, OwnerCap, cancellationToken).ConfigureAwait(false);
         var subscription = await _subscriptions
             .FindBySubjectAsync(SubscriptionSubject.Studio(new TenantId(studio.Id)), cancellationToken).ConfigureAwait(false);
+
+        // Every read has succeeded and nothing has been returned: the opening is recorded now, so a failed read
+        // leaves no entry for a view the operator never saw, and a failed entry returns nothing.
+        await StudioAudit.RunAsync(() => _trail.RecordOpenAsync(
+            query.Operator, OperatorAuditActions.StudiosOpen, OperatorAuditSubjectKind.Studio,
+            studio.Id, studio.Id, cancellationToken)).ConfigureAwait(false);
 
         return new StudioDetail(
             studio,
