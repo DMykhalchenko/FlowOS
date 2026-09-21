@@ -80,7 +80,7 @@ card-fills, no filter pills, no Inspector, no table, no action dock (there is no
   Telegram bindings. Words, never colour alone.
 - **A phone and a Telegram id are masked** to the last four digits. The operator typed the number in the
   lookup, so nothing is hidden from them that they did not already hold; the duplicates report has no
-  such typed term, so it shows the mask and groups by full value. *Open question 1.*
+  such typed term, so it shows the mask and groups by full value. Last-four masking is the ratified floor (owner, 2026-09-21).
 - **Nothing that the operator role is not already allowed to see** is added: an email is already shown on
   [`/platform/privacy-requests`](../privacy-requests/spec.md); no password hash, no token, no OAuth
   subject, no message content, no tenant-private data.
@@ -179,7 +179,7 @@ column). Until then the indicator cannot honestly say «Порожній» for a
 
 **There is no read audit today.** `admin_audit_logs` is tenant-keyed and written only on tenant
 lifecycle and settings changes; it does not record reads and has no way to hold a platform-scoped one.
-This page therefore needs a **platform-scoped audit record** — *Open question 2* is where it lives.
+This page therefore has its own **platform-scoped audit table**, separate from `admin_audit_logs` (owner ruling, 2026-09-21): it lives in `PlatformDbContext` as a platform-owned record, not a tenant one. Making `AdminAuditLog` platform-capable was rejected — its `TenantId` is required, and `INullableTenantOwned` is DEC-109's narrow exception, not a general licence. Which scope marker and guard apply (most likely `IPlatformGlobal`, DEC-075/#3554, else a DEC-115 register row) is confirmed by the implementation PR, which also needs the DEC entry naming the table.
 
 What is recorded, and what deliberately is not:
 
@@ -190,22 +190,21 @@ What is recorded, and what deliberately is not:
   writing it into an administrative log duplicates it into a place with no retention rule. (The privacy
   domain already holds this line: the subject is deliberately kept out of administrative records.)
 - The duplicates report is audited as **one event per load**, not per row.
+- **Retention: 12 months, rolling** (owner ruling, 2026-09-21), then the row is deleted by a sweep worker of the existing kind; the period is one constant, not a migration. A row whose matched account was later deleted keeps the id — the operator and the fact of access survive, and the id no longer resolves to a person. 12 months is a default the owner chose, not a legal norm; a different requirement changes the constant.
 - The audit write happens **with the read, in the same request**, and a lookup whose audit write failed
   returns no result: an unaudited read of a person is exactly what this record exists to prevent.
 
-## Open questions (raised, not decided)
+## Decisions and open items
 
-1. **Masking.** Phone and Telegram id are shown masked to the last four digits. Is that the right floor
-   for the operator role, or does the operator already legitimately see full numbers somewhere that
-   this page should match? The spec assumes the stricter answer until told otherwise.
-2. **Where the audit record lives.** A new platform-scoped table in `PlatformDbContext`, or
-   `AdminAuditLog` made platform-capable (its `TenantId` is required today, and `INullableTenantOwned`
-   is DEC-109's narrow exception, not a general licence). This needs a DEC entry either way — a
-   platform-scoped aggregate that declares no marker is DEC-115's fourth shape and needs a register
-   row. **The implementation PR is blocked on this answer**; the canon PR is not.
-3. **Retention of the audit record.** Unset. It records access to personal data, so it must not be
-   forever by default and must not be shorter than the reason it exists.
-4. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
+**Decided (owner, 2026-09-21):** masking floor is the last four digits; the audit record is its own
+platform-scoped table; retention is 12 months rolling.
+
+**Still open:**
+
+1. **The DEC and marker for the audit table.** A DEC entry naming the table, and the scope marker that
+   fits it, are written with the implementation PR. **The implementation PR cannot merge without them**;
+   this canon PR does not depend on them.
+2. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
    next slice's author does not have to rediscover that it is the gate.
 
 ## Discrepancies / backlog
