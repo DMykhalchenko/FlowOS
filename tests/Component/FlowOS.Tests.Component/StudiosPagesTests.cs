@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using FlowOS.Modules.Integrations.Application.PlatformAdmin;
+using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -523,6 +525,70 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         Assert.Equal(0, _client.PaymentCalls);
     }
 
+    [Fact]
+    public void TheIntegrationsSection_ListsEachIntegration_WithConnectedState_AndTheLastRecordedFailureOrNone()
+    {
+        var id = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero);
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Integrations = StudiosResult<IReadOnlyList<StudioIntegration>>.Success([
+            new(ExternalProvider.Google, ExternalCapability.CalendarSync, true, at, at.AddDays(2)),
+            new(ExternalProvider.Meta, ExternalCapability.Messaging, false, null, null)]);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Google · Calendar sync", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("Meta · Messaging", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Not connected", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("last failure 5 Sep", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(1, _client.IntegrationCalls);
+    }
+
+    [Fact]
+    public void AStudioWithNoIntegration_SaysThereIsNone()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("No integrations.", cut.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AFailedIntegrationsLookup_IsNotShownAsNoneOrAsHealthy_AndTheOtherSectionsStay()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Integrations = StudiosResult<IReadOnlyList<StudioIntegration>>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not fetch the integrations", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("No integrations.", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("No connection.", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("No status changes recorded.", cut.Markup, StringComparison.Ordinal);
+
+        _client.Integrations = StudiosResult<IReadOnlyList<StudioIntegration>>.Success([]);
+        cut.Find("button.sd-key").Click();
+        cut.WaitForAssertion(() => Assert.Contains("No integrations.", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(2, _client.IntegrationCalls);
+        Assert.Equal(1, _client.GetCalls);
+    }
+
+    [Fact]
+    public void AnUnknownStudio_NeverReadsAnIntegrationsSection()
+    {
+        _client.Detail = StudiosResult<StudioDetail?>.Success(null);
+
+        var cut = RenderDetail(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio not found", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(0, _client.IntegrationCalls);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDirectory() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -616,6 +682,18 @@ public sealed class StudiosPagesTests : FlowOSTestContext
             = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Success([]);
 
         public int PaymentCalls { get; private set; }
+
+        public StudiosResult<IReadOnlyList<StudioIntegration>> Integrations { get; set; }
+            = StudiosResult<IReadOnlyList<StudioIntegration>>.Success([]);
+
+        public int IntegrationCalls { get; private set; }
+
+        public Task<StudiosResult<IReadOnlyList<StudioIntegration>>> GetIntegrationsAsync(
+            Guid studioId, string operatorId, CancellationToken cancellationToken)
+        {
+            IntegrationCalls++;
+            return Task.FromResult(Integrations);
+        }
 
         public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
             Guid studioId, string operatorId, CancellationToken cancellationToken)
