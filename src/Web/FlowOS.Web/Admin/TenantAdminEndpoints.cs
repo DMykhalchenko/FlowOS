@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Admin;
@@ -10,8 +11,11 @@ internal static class TenantAdminEndpoints
 {
     internal static IEndpointRouteBuilder MapTenantAdminEndpoints(this IEndpointRouteBuilder app)
     {
+        // #5960 — PlatformAdmin, not the studio Host policy: a Host runs one studio (a tenant), and these
+        // handlers load the target by route id with no ownership check, so a Host could change the
+        // lifecycle of ANY studio (DEC-075: Host is not a platform role).
         var group = app.MapGroup("/admin/tenants")
-            .RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
+            .RequireAuthorization(AuthorizationPolicies.PlatformAdmin);
 
         group.MapPost("/{id:guid}/suspend", async (
             Guid id,
