@@ -214,8 +214,9 @@ that keep it honest are the second slice, and the page carries a one-line note s
 
 **Still open:**
 
-1. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
-   next slice's author does not have to rediscover that it is the gate.
+1. **The repair semantics** — decided in DEC-136 (#5974): the phone-keyed account survives, only sign-in
+   methods move, only a provably empty account is retired. Still out of this slice by design (#5878); the
+   repair actions are #5975.
 
 ## Discrepancies / backlog
 
