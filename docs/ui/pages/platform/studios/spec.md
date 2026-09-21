@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a directory and a record, flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — read-only slice (#5978, parent #5965) **plus status actions** (#5979): suspend / reactivate / deactivate on the detail, see *Status actions*. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections. Shipped in #6026: «Оплата клієнтів».** «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
+| **Status** | spec-done — read-only slice (#5978, parent #5965) **plus status actions** (#5979): suspend / reactivate / deactivate on the detail, see *Status actions*. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections. Shipped in #6026: «Оплата клієнтів». Shipped in #6027: «Інтеграції».** «Telegram-бот» is specified below and **not yet built** — it needs its own module's `Application/PlatformAdmin/` query (Telegram), tracked as a follow-up task; the page does not render a placeholder for them |
 
 ## Purpose
 
@@ -111,6 +111,13 @@ plain rows, each **fetched from its own module** (below) so one failing does not
   connection failing), so the «failing» state and a failure date are **unreachable and not built** — adding them
   starts with Payments recording a failure, not with this page. The section is read only after the studio's
   opening was audited, and returns state only: no credential, key or payout destination.
+- **«Інтеграції» as built (#6027):** one row per (provider, capability) the studio has ever set up — «Google · Синхронізація
+  календаря» — with **Підключено** / **Не підключено** and «останній збій d MMM» or «збоїв не записано». Connected means
+  a credential is held and not revoked. A failure is only what Integrations **recorded**, from three places, each dated:
+  a failed connect or token refresh in the integration event log; the integration itself while it sits in Error or
+  Degraded; a calendar-sync record that failed or was abandoned. The latest of them is shown; none means «збоїв не
+  записано», never «працює» — nothing here probes Google or Meta. The query returns state only: no token or account
+  reference and no error text, so nothing can be leaked from it.
 - **Payment and bot health are only what those modules already know.** «Не працює» requires a recorded
   failure with a date. With none recorded the row says «Збоїв не записано», not «працює» — this page does
   not probe a provider or a bot; it reports what was recorded.
