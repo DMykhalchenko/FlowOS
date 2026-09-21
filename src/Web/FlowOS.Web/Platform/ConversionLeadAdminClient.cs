@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,7 @@ public interface IConversionLeadAdminClient
     Task<IReadOnlyList<ConversionLeadQueueItem>> GetUnansweredAsync(CancellationToken cancellationToken);
 
     Task<ConversionLeadResult> ResolveAsync(
-        Guid leadId, bool answered, string resolvedBy, CancellationToken cancellationToken);
+        Guid leadId, bool answered, string resolvedBy, OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 public sealed record ConversionLeadResult(bool Success, string? ErrorCode)
@@ -40,7 +41,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
     }
 
     public async Task<ConversionLeadResult> ResolveAsync(
-        Guid leadId, bool answered, string resolvedBy, CancellationToken cancellationToken)
+        Guid leadId, bool answered, string resolvedBy, OperatorContext @operator, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolveConversionLeadHandler>();
@@ -48,7 +49,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
         {
             await handler
                 .HandleAsync(
-                    new ResolveConversionLeadCommand(new ConversionLeadId(leadId), answered, resolvedBy),
+                    new ResolveConversionLeadCommand(new ConversionLeadId(leadId), answered, resolvedBy, @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return ConversionLeadResult.Ok();

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Web.Security;
@@ -20,22 +19,22 @@ internal static class TenantAdminEndpoints
         group.MapPost("/{id:guid}/suspend", async (
             Guid id,
             [FromBody] TenantActionRequest request,
-            ClaimsPrincipal user,
+            HttpContext http,
             SuspendTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "unknown";
+            var actor = OperatorContextFactory.From(http);
             await handler.HandleAsync(new SuspendTenantCommand(new TenantId(id), actor, request.Reason ?? string.Empty), ct);
             return Results.Ok(new { tenantId = id, action = "suspended" });
         });
 
         group.MapPost("/{id:guid}/activate", async (
             Guid id,
-            ClaimsPrincipal user,
+            HttpContext http,
             ActivateTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "unknown";
+            var actor = OperatorContextFactory.From(http);
             await handler.HandleAsync(new ActivateTenantCommand(new TenantId(id), actor), ct);
             return Results.Ok(new { tenantId = id, action = "activated" });
         });
@@ -43,11 +42,11 @@ internal static class TenantAdminEndpoints
         group.MapPost("/{id:guid}/deactivate", async (
             Guid id,
             [FromBody] TenantActionRequest request,
-            ClaimsPrincipal user,
+            HttpContext http,
             DeactivateTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "unknown";
+            var actor = OperatorContextFactory.From(http);
             await handler.HandleAsync(new DeactivateTenantCommand(new TenantId(id), actor, request.Reason ?? string.Empty), ct);
             return Results.Ok(new { tenantId = id, action = "deactivated" });
         });

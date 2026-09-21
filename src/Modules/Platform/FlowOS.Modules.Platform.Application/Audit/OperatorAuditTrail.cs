@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Domain.Audit;
 
@@ -34,6 +35,14 @@ public sealed class OperatorAuditTrail
         => _repository.Add(OperatorAuditEntry.RecordChange(
             @operator.Actor, action, subjectKind, subjectId, subjectStudioId, reason,
             @operator.CorrelationId, DateTimeOffset.UtcNow));
+
+    /// <summary><see cref="StageChange"/> for a change to a subscription: the subject is the studio or
+    /// practitioner that owns it, and a Studio subject is also the studio the entry references.</summary>
+    public void StageSubscriptionChange(
+        OperatorContext @operator, string action, SubscriptionSubject subject, string? reason)
+        => StageChange(
+            @operator, action, OperatorAuditSubjectKind.Subscription, subject.Id,
+            subject.Kind == SubscriptionSubjectKind.Studio ? subject.Id : null, reason);
 
     public async Task RecordChangeFromEventAsync(
         OperatorContext @operator,

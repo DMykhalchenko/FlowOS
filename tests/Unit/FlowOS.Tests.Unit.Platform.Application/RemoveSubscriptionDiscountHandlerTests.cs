@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -18,9 +19,9 @@ public sealed class RemoveSubscriptionDiscountHandlerTests
         var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
         sub.GrantDiscount(100, "related party", null, Now);
         var subs = new FakeSubscriptionRepository(sub);
-        var handler = new RemoveSubscriptionDiscountHandler(subs);
+        var handler = new RemoveSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
-        await handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject), CancellationToken.None);
+        await handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject, TestOperator.Context), CancellationToken.None);
 
         Assert.Null(sub.Discount);
         Assert.Equal(1, subs.SaveCount);
@@ -35,10 +36,10 @@ public sealed class RemoveSubscriptionDiscountHandlerTests
     {
         var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
         var subs = new FakeSubscriptionRepository(sub);
-        var handler = new RemoveSubscriptionDiscountHandler(subs);
+        var handler = new RemoveSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject), CancellationToken.None));
+            () => handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject, TestOperator.Context), CancellationToken.None));
 
         Assert.Equal("platform.subscription.no_discount_to_remove", ex.Message);
         Assert.Equal(0, subs.SaveCount);
@@ -48,10 +49,10 @@ public sealed class RemoveSubscriptionDiscountHandlerTests
     public async Task ASubjectWithNoSubscription_Throws()
     {
         var subs = new FakeSubscriptionRepository();
-        var handler = new RemoveSubscriptionDiscountHandler(subs);
+        var handler = new RemoveSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject), CancellationToken.None));
+            () => handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject, TestOperator.Context), CancellationToken.None));
 
         Assert.Equal("platform.subscription.not_found", ex.Message);
     }
@@ -69,9 +70,9 @@ public sealed class RemoveSubscriptionDiscountHandlerTests
         sub.GrantDiscount(100, "partner agreement", null, Now);
         sub.Cancel(Now);
         var subs = new FakeSubscriptionRepository(sub);
-        var handler = new RemoveSubscriptionDiscountHandler(subs);
+        var handler = new RemoveSubscriptionDiscountHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
-        await handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject), CancellationToken.None);
+        await handler.HandleAsync(new RemoveSubscriptionDiscountCommand(Subject, TestOperator.Context), CancellationToken.None);
 
         Assert.Null(sub.Discount);
     }

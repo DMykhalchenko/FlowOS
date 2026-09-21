@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -20,10 +21,10 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
         var subs = new FakeSubscriptionRepository(subscription);
-        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, subscription.Status);
         Assert.True(subscription.CurrentPeriodEndsAt >= Now.AddMonths(1).AddMinutes(-1));
@@ -38,11 +39,11 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         subscription.Activate(Now.AddDays(-30), Now.AddDays(1));
         var invoiceId = subscription.IssueInvoice("INV-RENEW", 150000, Now);
         var subs = new FakeSubscriptionRepository(subscription);
-        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
         subscription.ClearDomainEvents();
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, subscription.Status);
         Assert.Single(subscription.DomainEvents.OfType<SubscriptionRenewed>());
@@ -56,14 +57,14 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
         var subs = new FakeSubscriptionRepository(subscription);
-        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
         var periodEndAfterFirstConfirm = subscription.CurrentPeriodEndsAt;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now.AddDays(1), CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now.AddDays(1), CancellationToken.None));
 
         Assert.Equal("platform.subscription.invoice_already_confirmed", ex.Message);
         Assert.Equal(periodEndAfterFirstConfirm, subscription.CurrentPeriodEndsAt);
@@ -81,10 +82,10 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
         subscription.Cancel(Now);
         var subs = new FakeSubscriptionRepository(subscription);
-        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua"), Now, CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.cancelled_subscription_requires_resubscription", ex.Message);
         Assert.Equal(SubscriptionStatus.Cancelled, subscription.Status);
@@ -96,10 +97,10 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
     public async Task ASubjectWithNoSubscription_Throws()
     {
         var subs = new FakeSubscriptionRepository();
-        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, SubscriptionInvoiceId.New(), "owner@flowos.in.ua"), Now, CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, SubscriptionInvoiceId.New(), "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.not_found", ex.Message);
     }

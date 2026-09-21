@@ -2,18 +2,28 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Domain.Audit;
+
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
 public sealed class SuspendTenantHandler
 {
     private readonly ITenantRepository _repository;
-    public SuspendTenantHandler(ITenantRepository repository) => _repository = repository;
+    private readonly OperatorAuditTrail _audit;
+
+    public SuspendTenantHandler(ITenantRepository repository, OperatorAuditTrail audit)
+    {
+        _repository = repository;
+        _audit = audit;
+    }
 
     public async Task HandleAsync(SuspendTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
-        tenant.Suspend(command.Actor, command.Reason, DateTimeOffset.UtcNow);
+        tenant.Suspend(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
+        _audit.StageChange(command.Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
@@ -21,13 +31,20 @@ public sealed class SuspendTenantHandler
 public sealed class ActivateTenantHandler
 {
     private readonly ITenantRepository _repository;
-    public ActivateTenantHandler(ITenantRepository repository) => _repository = repository;
+    private readonly OperatorAuditTrail _audit;
+
+    public ActivateTenantHandler(ITenantRepository repository, OperatorAuditTrail audit)
+    {
+        _repository = repository;
+        _audit = audit;
+    }
 
     public async Task HandleAsync(ActivateTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
-        tenant.Activate(command.Actor, DateTimeOffset.UtcNow);
+        tenant.Activate(command.Operator.Actor.ToString(), DateTimeOffset.UtcNow);
+        _audit.StageChange(command.Operator, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, reason: null);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
@@ -35,13 +52,20 @@ public sealed class ActivateTenantHandler
 public sealed class DeactivateTenantHandler
 {
     private readonly ITenantRepository _repository;
-    public DeactivateTenantHandler(ITenantRepository repository) => _repository = repository;
+    private readonly OperatorAuditTrail _audit;
+
+    public DeactivateTenantHandler(ITenantRepository repository, OperatorAuditTrail audit)
+    {
+        _repository = repository;
+        _audit = audit;
+    }
 
     public async Task HandleAsync(DeactivateTenantCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
-        tenant.Deactivate(command.Actor, command.Reason, DateTimeOffset.UtcNow);
+        tenant.Deactivate(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
+        _audit.StageChange(command.Operator, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

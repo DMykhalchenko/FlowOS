@@ -19,7 +19,7 @@ namespace FlowOS.Modules.Platform.Domain.Audit;
 public sealed partial class OperatorAuditEntry : IPlatformOwned
 {
     // ADR-0022 §1 leaves Actor nullable on a migrated legacy row, but IPlatformOwned.ActorId is not
-    // nullable. Decided 2026-09-21 on #5971 (owner): a well-known sentinel instead of a null, with the
+    // nullable. Decided 2026-09-21 in the #5971 session: a well-known sentinel instead of a null, with the
     // original actor string kept in LegacyActor. Nothing can mint the sentinel by accident — a real
     // operator id is a random Guid.
     public static readonly PlatformActorId LegacyOperator = PlatformActorId.From(Guid.Empty);
@@ -105,6 +105,20 @@ public sealed partial class OperatorAuditEntry : IPlatformOwned
         => Create(SystemActor, OperatorAuditActions.RetentionSweep, OperatorAuditSubjectKind.AuditLog,
             subjectId: null, subjectStudioId: null,
             reason: $"deleted {deletedCount} entries older than {cutoff:O}", searchTerm: null, correlationId: null, now);
+
+    /// <summary>A studio's own settings changed by an actor the recording code holds only as a string — a
+    /// Host, or the provisioning and seeding jobs ("seed", "provisioning"), none of which is an operator with a
+    /// <see cref="PlatformActorId"/>. Written under <see cref="LegacyOperator"/> with the string kept in
+    /// <c>LegacyActor</c>, exactly as an unresolvable migrated row is: the trail records the fact without
+    /// inventing an operator identity for it.</summary>
+    public static OperatorAuditEntry RecordStudioSettingsUpdate(
+        string actor, Guid studioId, DateTimeOffset occurredAt)
+    {
+        var entry = Create(LegacyOperator, OperatorAuditActions.TenantsSettingsUpdate, OperatorAuditSubjectKind.Studio,
+            studioId, studioId, reason: null, searchTerm: null, correlationId: null, occurredAt);
+        entry.LegacyActor = Truncate(actor, MaxLegacyActorLength);
+        return entry;
+    }
 
     /// <summary>A row carried over from the retired AdminAuditLog. <paramref name="actor"/> is the resolved
     /// operator, or <see cref="LegacyOperator"/> with the original string in <paramref name="legacyActor"/>

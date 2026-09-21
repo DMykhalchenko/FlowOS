@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Errors;
@@ -346,7 +347,7 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
             .AddChildContent<LegalDocumentEditorPage>(editor => editor.Add(p => p.Id, id)));
 
     private static Task<AuthenticationState> AuthState() =>
-        Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([], "test"))));
+        Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
 
     private sealed class DenyPlatformAdminGate : IPlatformAdminGate
     {
@@ -391,7 +392,7 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
             return Task.FromResult(current with { Translations = translations });
         }
 
-        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, CancellationToken ct)
+        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, CancellationToken ct)
         {
             if (ThrowOnPublish is not null) throw ThrowOnPublish;
             var current = Versions.Values.SelectMany(v => v).First(v => v.Id == id);

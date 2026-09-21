@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -8,6 +9,8 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 
 public sealed class PractitionerProfileHandlerTests
 {
+    private static readonly OperatorContext Operator = new OperatorContext(PlatformActorId.From(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de")));
+
     private static readonly PlatformActorId Actor = PlatformActorId.New();
 
     [Fact]
@@ -236,7 +239,7 @@ public sealed class PractitionerProfileHandlerTests
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
 
         var result = await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None);
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
 
         Assert.Equal("Suspended", result.Status);
     }
@@ -255,7 +258,7 @@ public sealed class PractitionerProfileHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new SuspendPractitionerProfileHandler(repo)
-                .HandleAsync(new SuspendPractitionerProfileCommand(id, ""), CancellationToken.None));
+                .HandleAsync(new SuspendPractitionerProfileCommand(id, "", Operator), CancellationToken.None));
 
         Assert.Equal("practitioner.reason_code_required", ex.Message);
     }
@@ -272,11 +275,11 @@ public sealed class PractitionerProfileHandlerTests
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
         await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None);
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new SuspendPractitionerProfileHandler(repo)
-                .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None));
+                .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None));
 
         Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
     }
@@ -304,7 +307,7 @@ public sealed class PractitionerProfileHandlerTests
             p => p.Id == id);
 
         await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "platform.service_account"), CancellationToken.None);
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "platform.service_account", Operator), CancellationToken.None);
 
         Assert.DoesNotContain(await repo.ListPublicProfilesAsync(CancellationToken.None), p => p.ActorId == Actor);
         Assert.DoesNotContain(

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -28,11 +29,13 @@ public interface ISubscriptionAdminClient
         int percentOff,
         string reason,
         int? validForPeriods,
+        OperatorContext @operator,
         CancellationToken cancellationToken);
 
     Task<SubscriptionDiscountResult> RemoveDiscountAsync(
         SubscriptionSubjectKind subjectKind,
         Guid subjectId,
+        OperatorContext @operator,
         CancellationToken cancellationToken);
 
     // #5202 — issues a first-purchase or renewal invoice for the no-acquirer settlement path (ADR-0020,
@@ -44,6 +47,7 @@ public interface ISubscriptionAdminClient
         Guid subjectId,
         BillingPeriod period,
         string reference,
+        OperatorContext @operator,
         CancellationToken cancellationToken);
 
     // ConfirmedBy is the caller's own identity, resolved by the page from AuthenticationState — never a
@@ -53,6 +57,7 @@ public interface ISubscriptionAdminClient
         Guid subjectId,
         SubscriptionInvoiceId invoiceId,
         string confirmedBy,
+        OperatorContext @operator,
         CancellationToken cancellationToken);
 }
 
@@ -165,6 +170,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         int percentOff,
         string reason,
         int? validForPeriods,
+        OperatorContext @operator,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -174,7 +180,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
             await handler
                 .HandleAsync(
                     new GrantSubscriptionDiscountCommand(
-                        new SubscriptionSubject(subjectKind, subjectId), percentOff, reason, validForPeriods),
+                        new SubscriptionSubject(subjectKind, subjectId), percentOff, reason, validForPeriods, @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionDiscountResult.Ok();
@@ -200,6 +206,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
     public async Task<SubscriptionDiscountResult> RemoveDiscountAsync(
         SubscriptionSubjectKind subjectKind,
         Guid subjectId,
+        OperatorContext @operator,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -208,7 +215,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             await handler
                 .HandleAsync(
-                    new RemoveSubscriptionDiscountCommand(new SubscriptionSubject(subjectKind, subjectId)),
+                    new RemoveSubscriptionDiscountCommand(new SubscriptionSubject(subjectKind, subjectId), @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionDiscountResult.Ok();
@@ -225,6 +232,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         Guid subjectId,
         BillingPeriod period,
         string reference,
+        OperatorContext @operator,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -247,7 +255,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
             await handler
                 .HandleAsync(
                     new IssueSubscriptionInvoiceCommand(
-                        new SubscriptionSubject(subjectKind, subjectId), period, reference, accepted),
+                        new SubscriptionSubject(subjectKind, subjectId), period, reference, accepted, @operator),
                     DateTimeOffset.UtcNow,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -267,6 +275,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         Guid subjectId,
         SubscriptionInvoiceId invoiceId,
         string confirmedBy,
+        OperatorContext @operator,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -276,7 +285,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
             await handler
                 .HandleAsync(
                     new ConfirmSubscriptionInvoiceSettlementCommand(
-                        new SubscriptionSubject(subjectKind, subjectId), invoiceId, confirmedBy),
+                        new SubscriptionSubject(subjectKind, subjectId), invoiceId, confirmedBy, @operator),
                     DateTimeOffset.UtcNow,
                     cancellationToken)
                 .ConfigureAwait(false);

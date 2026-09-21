@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -10,15 +13,17 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // endpoint/admin surface), never accepted as a client-supplied field — the authorization boundary lives at
 // the caller, same as GrantSubscriptionDiscountCommand.
 public sealed record ConfirmSubscriptionInvoiceSettlementCommand(
-    SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId, string ConfirmedBy);
+    SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId, string ConfirmedBy, OperatorContext Operator);
 
 public sealed class ConfirmSubscriptionInvoiceSettlementHandler
 {
     private readonly ISubscriptionRepository _subscriptions;
+    private readonly OperatorAuditTrail _audit;
 
-    public ConfirmSubscriptionInvoiceSettlementHandler(ISubscriptionRepository subscriptions)
+    public ConfirmSubscriptionInvoiceSettlementHandler(ISubscriptionRepository subscriptions, OperatorAuditTrail audit)
     {
         _subscriptions = subscriptions;
+        _audit = audit;
     }
 
     public async Task HandleAsync(
@@ -49,6 +54,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         else
             subscription.Renew(now, periodEnd, periodEnd);
 
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceConfirm, command.Subject, reason: null);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

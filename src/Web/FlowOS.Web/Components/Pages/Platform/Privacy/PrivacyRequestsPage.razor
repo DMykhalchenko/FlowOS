@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Platform.Domain.Privacy
 @using FlowOS.Web.Privacy
 @using FlowOS.Web.Security
+@using FlowOS.BuildingBlocks.Application.Platform
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IPrivacyRequestAdminClient PrivacyAdmin
@@ -217,6 +218,7 @@
     private string _note = string.Empty;
     private string _artifactReference = string.Empty;
     private string _operator = string.Empty;
+    private OperatorContext _operatorContext = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -231,7 +233,16 @@
         }
 
         _operator = await ResolveOperatorNameAsync();
+        _operatorContext = await ResolveOperatorContextAsync();
         await LoadAsync();
+    }
+
+    // The audit trail names the operator by account id, not by the display name above (ADR-0022): a name is
+    // free text and can collide or change, an id cannot.
+    private async Task<OperatorContext> ResolveOperatorContextAsync()
+    {
+        var state = await AuthenticationStateTask!;
+        return OperatorContextFactory.From(state.User);
     }
 
     private async Task<string> ResolveOperatorNameAsync()
@@ -290,7 +301,7 @@
         try
         {
             var result = await PrivacyAdmin.ResolveAsync(
-                id, completed, _operator, _note, _artifactReference, CancellationToken.None);
+                id, completed, _operator, _note, _artifactReference, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 _resolvingId = null;

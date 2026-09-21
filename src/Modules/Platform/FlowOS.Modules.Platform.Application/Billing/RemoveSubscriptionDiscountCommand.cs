@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -9,15 +12,17 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // workaround-shaped answer — granting 1% — records a discount nobody agreed to and keeps the subject
 // discounted forever. Admin-only, the same as GrantSubscriptionDiscountCommand: the authorization
 // boundary lives at the caller (Web surface), not here.
-public sealed record RemoveSubscriptionDiscountCommand(SubscriptionSubject Subject);
+public sealed record RemoveSubscriptionDiscountCommand(SubscriptionSubject Subject, OperatorContext Operator);
 
 public sealed class RemoveSubscriptionDiscountHandler
 {
     private readonly ISubscriptionRepository _subscriptions;
+    private readonly OperatorAuditTrail _audit;
 
-    public RemoveSubscriptionDiscountHandler(ISubscriptionRepository subscriptions)
+    public RemoveSubscriptionDiscountHandler(ISubscriptionRepository subscriptions, OperatorAuditTrail audit)
     {
         _subscriptions = subscriptions;
+        _audit = audit;
     }
 
     public async Task HandleAsync(RemoveSubscriptionDiscountCommand command, CancellationToken cancellationToken)
@@ -28,6 +33,7 @@ public sealed class RemoveSubscriptionDiscountHandler
         // Refuses with platform.subscription.no_discount_to_remove when there is nothing to lift — the
         // aggregate is the authority, so no pre-check here would add anything but a second opinion.
         subscription.RemoveDiscount(DateTimeOffset.UtcNow);
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsDiscountRemove, command.Subject, reason: null);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

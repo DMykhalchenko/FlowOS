@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
@@ -28,7 +29,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
     ];
 
     private static IssueSubscriptionInvoiceHandler Handler(FakeSubscriptionRepository subs, IAcceptedTermsResolver? terms = null)
-        => new(subs, terms ?? new StubAcceptedTermsResolver(Offer, RefundPolicy));
+        => new(subs, terms ?? new StubAcceptedTermsResolver(Offer, RefundPolicy), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
     [Fact]
     public async Task NoExistingSubscription_CreatesATrialingSubscription_AndAnOpenInvoice_PricedForTheStudioRate()
@@ -37,7 +38,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         var handler = Handler(subs);
 
         var invoiceId = await handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.SixMonth, "INV-1", Shown), Now, CancellationToken.None);
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.SixMonth, "INV-1", Shown, TestOperator.Context), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(SubscriptionStatus.Trialing, stored.Status);
@@ -57,7 +58,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         var handler = Handler(subs);
 
         await handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", Shown), Now, CancellationToken.None);
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", Shown, TestOperator.Context), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(Now, stored.TermsAcceptedAt);
@@ -74,7 +75,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         var handler = Handler(subs, new StubAcceptedTermsResolver());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", Shown), Now, CancellationToken.None));
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", Shown, TestOperator.Context), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_not_published", ex.Message);
         Assert.Empty(subs.Stored);
@@ -89,7 +90,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         IReadOnlyList<AcceptedTermsEdition> stale = [new(AcceptedLegalDocumentKind.PublicOffer, 2), new(AcceptedLegalDocumentKind.RefundPolicy, 1)];
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", stale), Now, CancellationToken.None));
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-1", stale, TestOperator.Context), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_changed", ex.Message);
         Assert.Empty(subs.Stored);
@@ -107,7 +108,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         var handler = Handler(subs, new StubAcceptedTermsResolver()); // no terms published — must not be consulted
 
         var invoiceId = await handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-RENEW-1", Shown), Now, CancellationToken.None);
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-RENEW-1", Shown, TestOperator.Context), Now, CancellationToken.None);
 
         Assert.Single(subs.Stored); // no second row created
         var invoice = Assert.Single(existing.Invoices);
@@ -124,7 +125,7 @@ public sealed class IssueSubscriptionInvoiceHandlerTests
         var handler = Handler(subs);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-2", Shown), Now, CancellationToken.None));
+            new IssueSubscriptionInvoiceCommand(Subject, BillingPeriod.Month, "INV-2", Shown, TestOperator.Context), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.invoice_already_open", ex.Message);
         Assert.Single(existing.Invoices);
