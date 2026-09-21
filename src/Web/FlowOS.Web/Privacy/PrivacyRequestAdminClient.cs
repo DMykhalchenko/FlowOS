@@ -20,6 +20,9 @@ public interface IPrivacyRequestAdminClient
 {
     Task<IReadOnlyList<PrivacyRequestQueueItem>> GetQueueAsync(CancellationToken cancellationToken);
 
+    /// <summary>The machine half of the export requests (#5986) — state and metadata, never content.</summary>
+    Task<IReadOnlyList<DataExportPackageOperatorItem>> GetExportPackagesAsync(CancellationToken cancellationToken);
+
     Task<PrivacyRequestResult> ResolveAsync(
         Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,
         OperatorContext @operator, CancellationToken cancellationToken);
@@ -39,6 +42,15 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
         var handler = scope.ServiceProvider.GetRequiredService<GetPrivacyRequestQueueQueryHandler>();
         return await handler
             .HandleAsync(new GetPrivacyRequestQueueQuery(DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<DataExportPackageOperatorItem>> GetExportPackagesAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetDataExportPackagesForOperatorQueryHandler>();
+        return await handler
+            .HandleAsync(new GetDataExportPackagesForOperatorQuery(DateTimeOffset.UtcNow), cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -5790,5 +5790,55 @@
   </data>
   <data name="Users.Ctl.Err.Generic" xml:space="preserve">
     <value>Не вдалося виконати дію. Нічого не змінено.</value>
+  <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
+    <value>Пакети експорту</value>
+  </data>
+  <data name="PrivacyQueue.PackagesAttention" xml:space="preserve">
+    <value>Потребують уваги</value>
+  </data>
+  <data name="PrivacyQueue.PackagesOthers" xml:space="preserve">
+    <value>Інші</value>
+  </data>
+  <data name="PrivacyQueue.PackagesEmpty" xml:space="preserve">
+    <value>Пакетів експорту немає</value>
+  </data>
+  <data name="PrivacyQueue.PackagesLoadFailed" xml:space="preserve">
+    <value>Не вдалося отримати пакети експорту.</value>
+  </data>
+  <data name="PrivacyQueue.PackageFailed" xml:space="preserve">
+    <value>Збій</value>
+  </data>
+  <data name="PrivacyQueue.PackageStalled" xml:space="preserve">
+    <value>Завис</value>
+  </data>
+  <data name="PrivacyQueue.PackageDelivered" xml:space="preserve">
+    <value>Доставлено</value>
+  </data>
+  <data name="PrivacyQueue.PackageBuilding" xml:space="preserve">
+    <value>Збирається</value>
+  </data>
+  <data name="PrivacyQueue.PackageAwaitingDelivery" xml:space="preserve">
+    <value>Очікує доставки</value>
+  </data>
+  <data name="PrivacyQueue.PackageBuiltAt" xml:space="preserve">
+    <value>зібрано {0}</value>
+  </data>
+  <data name="PrivacyQueue.PackageDeliveredAt" xml:space="preserve">
+    <value>доставлено {0}</value>
+  </data>
+  <data name="PrivacyQueue.PackageLinkUses" xml:space="preserve">
+    <value>використань {0} з {1}</value>
+  </data>
+  <data name="PrivacyQueue.FailAssembly" xml:space="preserve">
+    <value>Не вдалося зібрати архів.</value>
+  </data>
+  <data name="PrivacyQueue.FailBuild" xml:space="preserve">
+    <value>Архів зібрано, але не вдалося зберегти.</value>
+  </data>
+  <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
+    <value>Лист із посиланням не вдалося доставити.</value>
+  </data>
+  <data name="PrivacyQueue.FailStalled" xml:space="preserve">
+    <value>Понад 24 години немає результату доставки.</value>
   </data>
 </root>
