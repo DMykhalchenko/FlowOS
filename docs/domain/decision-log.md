@@ -6773,8 +6773,8 @@ broken one (#4788).
 - Next Action: implement under #5971.
 
 ## DEC-136
-- Title: Repairing an identity split — the phone-keyed account survives, only sign-in methods move, and
-  only a provably empty account is retired
+- Title: Repairing an identity split — the phone-keyed account survives, and the operator sees both
+  accounts' emptiness before acting
 - Status: Decided
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, recorded on #5974: «Record this as the DEC»)
@@ -6784,23 +6784,18 @@ broken one (#4788).
   the emptiness indicator this decision relies on), #5975 (the repair actions this decision gates), #5991
   (the unique indexes), flowos-ops#1984 (the prod incident, two hand-written SQL repairs), DEC-116/DEC-117/
   DEC-122 (the phone is the account key; SMS and Telegram are the proof channels of the phone door),
-  DEC-132 (a Telegram account already active for one actor refuses activation for another)
+  DEC-132 (a Telegram account already active for one actor refuses activation for another), DEC-137 (what a
+  repair moves — a merge)
 - Context: one person held an email-keyed and a phone-keyed account, and on one `telegram_user_id` two active
   platform bindings. Sign-in by phone resolved to the empty account. Both splits were repaired by hand-written
   prod SQL. #5879 makes such splits visible; nothing said what a repair means.
 - Decision:
   1. **The phone-keyed account survives** (DEC-116: the phone is the account key). The other account is the
-     one that may be retired.
-  2. **Retire, never merge.** There is no full merge across modules. The other account may be retired only
-     when it is **provably empty** — the «Порожній» state of the emptiness indicator (#5879), asserted only
-     when every registered probe answered, every probe returned zero, and the control passed.
-     - Emptiness **unknown** («Невідомо») → the retirement is **refused**.
-     - Not empty («Має дані») → the account is **left alone** in this slice. A separate DEC is written if and
-       when a real case of that kind turns up.
-  3. **What moves to the survivor: only the ways of signing in** — external logins (Google, Facebook), the
-     email, and the platform Telegram binding. Nothing else moves: no bookings, memberships, payments,
-     consents or practitioner profile. Those are exactly what makes an account non-empty, so under (2) a
-     retired account has none to move.
+     one that is repaired away.
+  2. **What a repair moves, and whether an account that holds data may be repaired, is decided in DEC-137**
+     — the owner ruled the same day that a repair is a merge. This entry first proposed retire-only; that was
+     withdrawn before it landed and is not part of the log.
+  3. *(withdrawn — see 2; the number is kept so DEC-137's references to §4, §6 and §7 stay valid)*
   4. **What an operator sees before acting:** the emptiness indicator of both accounts of the pair, including
      its «Невідомо» state, which blocks the action and says why. The action is never offered on a guess.
   5. **DEC-116/117/122 (sign-in doors).** Moving the email and external logins onto the phone-keyed account
@@ -6817,4 +6812,4 @@ broken one (#4788).
      the repair action.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Still open* now points here);
   `docs/domain/decision-log.md` (this entry).
-- Next Action: #5975 — repair actions on `/platform/users` per this entry, canon spec first.
+- Next Action: #5975 — repair actions on `/platform/users` per this entry and DEC-137, canon spec first.
