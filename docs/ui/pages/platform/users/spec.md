@@ -203,7 +203,7 @@ What is recorded, and what deliberately is not:
 **Decided (owner, 2026-09-21):** masking floor is the last four digits; the audit record is its own
 platform-scoped table; retention is 24 months rolling.
 
-**Recorded as DEC-134** (`docs/domain/decision-log.md`): the audit table, its `IPlatformGlobal` scope, what
+**Recorded as DEC-135** (`docs/domain/decision-log.md`): the audit table, its `IPlatformGlobal` scope, what
 it holds and does not, and the 24-month retention.
 
 **Slicing (#5879).** The page ships in two slices, and the first is correct rather than partial: lookup,
