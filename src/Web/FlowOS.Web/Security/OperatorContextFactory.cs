@@ -27,6 +27,21 @@ internal static class OperatorContextFactory
         return new OperatorContext(PlatformActorId.From(accountId), correlationId);
     }
 
+    /// <summary>The endpoint form: an identity problem is an answer the caller can return, not an unhandled 500.</summary>
+    internal static bool TryFrom(HttpContext http, out OperatorContext? context)
+    {
+        try
+        {
+            context = From(http);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            context = null;
+            return false;
+        }
+    }
+
     internal static OperatorContext From(HttpContext http)
         => From(http.User, http.Items[CorrelationIdMiddleware.HttpContextKey]?.ToString());
 }

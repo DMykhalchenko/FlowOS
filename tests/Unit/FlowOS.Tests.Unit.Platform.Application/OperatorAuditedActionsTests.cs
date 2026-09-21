@@ -92,6 +92,48 @@ public sealed class OperatorAuditedActionsTests
         Assert.Empty(audit.Entries);
     }
 
+    // The aggregate treats a repeat as a no-op and raises no event; the trail records what CHANGED, so a
+    // double-click or a retry must not write an entry for a state change that never happened.
+    [Fact]
+    public async Task ARepeatedSuspend_WritesNoSecondEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+        var handler = new SuspendTenantHandler(repository, audit.Trail());
+        var command = new SuspendTenantCommand(tenant.Id, TestOperator.Context, "non-payment");
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Single(audit.Entries);
+    }
+
+    [Fact]
+    public async Task ActivatingAnAlreadyActiveStudio_WritesNoEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+
+        await new ActivateTenantHandler(repository, audit.Trail())
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
+
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task ARepeatedDeactivate_WritesNoSecondEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+        var handler = new DeactivateTenantHandler(repository, audit.Trail());
+        var command = new DeactivateTenantCommand(tenant.Id, TestOperator.Context, "closed");
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Single(audit.Entries);
+    }
+
     private static (FakeTenantRepository Repository, Tenant Tenant) ATenant()
     {
         var repository = new FakeTenantRepository();
@@ -230,7 +272,7 @@ public sealed class OperatorAuditedActionsTests
         var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
 
         await new ResolvePrivacyRequestHandler(repository, audit.Trail()).HandleAsync(
-            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "system:data-export", null, "archive-key"), CancellationToken.None);
+            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "system:data-export", null, "archive-key", Operator: null), CancellationToken.None);
 
         Assert.Empty(audit.Entries);
     }

@@ -17,9 +17,11 @@ namespace FlowOS.Web.Audit;
 // allowed to see both modules — turn that event into the trail entry.
 //
 // The trade-off is stated rather than hidden: the entry appears when the outbox drains, seconds later, not in
-// the same instant. A failed change produces no event and so no entry; a committed change always produces
-// exactly one (delivery is at-least-once, and the entry is keyed on the outbox message id — see
-// OperatorAuditTrail.RecordChangeFromEventAsync).
+// the same instant. A failed change produces no event and so no entry. A committed change produces exactly one entry
+// PROVIDED the drain keeps retrying: delivery is at-least-once and the entry is keyed on the outbox message
+// id (see OperatorAuditTrail.RecordChangeFromEventAsync), but a message that reaches the drain's attempt limit
+// is dead-lettered and its change stands unaudited. That state is not silent — the poisoned-message alert
+// (#6006) fires — and it is the price of the outbox route the owner-facing decision on #5971 accepted.
 internal abstract class OperatorAuditBridgeHandler : IOutboxEventHandler
 {
     private readonly OperatorAuditTrail _audit;

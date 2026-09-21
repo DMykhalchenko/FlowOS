@@ -21,8 +21,8 @@ public sealed record ResolvePrivacyRequestCommand(
     bool Completed,
     string ResolvedBy,
     string? Note,
-    string? ArtifactReference = null,
-    OperatorContext? Operator = null);
+    string? ArtifactReference,
+    OperatorContext? Operator);
 
 public sealed class ResolvePrivacyRequestHandler
 {
@@ -45,7 +45,8 @@ public sealed class ResolvePrivacyRequestHandler
         else
             request.Reject(command.ResolvedBy, command.Note ?? string.Empty, DateTimeOffset.UtcNow);
 
-        // A null Operator is the system resolver (a delivered data-export closes its own request) — there is
+        // Operator has NO default: a caller must write `Operator: null` to resolve without one, so leaving it
+        // out by accident does not compile (ADR-0022). Null is the system resolver (a delivered data-export closes its own request) — there is
         // no operator to attribute it to, and inventing one would be a false entry. Every human path passes one.
         if (command.Operator is { } @operator)
         {

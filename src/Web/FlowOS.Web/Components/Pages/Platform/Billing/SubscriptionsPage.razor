@@ -209,9 +209,7 @@
         await LoadAsync();
     }
 
-    // Mirrors PrivacyRequestsPage.ResolveOperatorNameAsync — the operator's own signed-in identity, read
-    // once and used for every ConfirmedBy on this page. Never a field a confirm exposes for editing.
-    // The audit trail names the operator by account id, not by the display name above (ADR-0022): a name is
+    // The audit trail names the operator by account id, not by the display name below (ADR-0022): a name is
     // free text and can collide or change, an id cannot.
     private async Task<OperatorContext> ResolveOperatorContextAsync()
     {
@@ -219,6 +217,8 @@
         return OperatorContextFactory.From(state.User);
     }
 
+    // Mirrors PrivacyRequestsPage.ResolveOperatorNameAsync — the operator's own signed-in identity, read
+    // once and used for every ConfirmedBy on this page. Never a field a confirm exposes for editing.
     private async Task<string> ResolveOperatorNameAsync()
     {
         if (AuthenticationStateTask is null)

@@ -65,7 +65,9 @@ public sealed class CompletePrivacyRequestOnPackageDeliveryHandler : IOutboxEven
                     // this person's complete dossier — the opposite of a credential addressed to one
                     // recipient. What is recorded is where the export was handed over, which is what the
                     // #4533 invariant asks for.
-                    DataExportDownloadEndpoints.ArtifactReferenceFor(new DataExportPackageId(payload.PackageId.Value))),
+                    DataExportDownloadEndpoints.ArtifactReferenceFor(new DataExportPackageId(payload.PackageId.Value)),
+                    // The system resolver: no operator to attribute this to, and inventing one would be a false entry.
+                    Operator: null),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (ex.Message is "privacy.request_already_resolved")

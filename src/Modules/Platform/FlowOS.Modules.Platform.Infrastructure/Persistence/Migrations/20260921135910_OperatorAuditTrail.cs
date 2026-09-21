@@ -146,7 +146,7 @@ SELECT e.id,
             WHEN 'platform.tenants.deactivate' THEN 'Deactivated'
             ELSE 'StudioSettingsUpdated'
        END,
-       e.reason,
+       left(e.reason, 500),
        e.occurred_at_utc
 FROM platform.operator_audit_entries e
 WHERE e.subject_studio_id IS NOT NULL

@@ -23,8 +23,10 @@ internal static class TenantAdminEndpoints
             SuspendTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = OperatorContextFactory.From(http);
-            await handler.HandleAsync(new SuspendTenantCommand(new TenantId(id), actor, request.Reason ?? string.Empty), ct);
+            if (!OperatorContextFactory.TryFrom(http, out var actor))
+                return Results.BadRequest(new { error = "platform.operator_identity_missing" });
+
+            await handler.HandleAsync(new SuspendTenantCommand(new TenantId(id), actor!, request.Reason ?? string.Empty), ct);
             return Results.Ok(new { tenantId = id, action = "suspended" });
         });
 
@@ -34,8 +36,10 @@ internal static class TenantAdminEndpoints
             ActivateTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = OperatorContextFactory.From(http);
-            await handler.HandleAsync(new ActivateTenantCommand(new TenantId(id), actor), ct);
+            if (!OperatorContextFactory.TryFrom(http, out var actor))
+                return Results.BadRequest(new { error = "platform.operator_identity_missing" });
+
+            await handler.HandleAsync(new ActivateTenantCommand(new TenantId(id), actor!), ct);
             return Results.Ok(new { tenantId = id, action = "activated" });
         });
 
@@ -46,8 +50,10 @@ internal static class TenantAdminEndpoints
             DeactivateTenantHandler handler,
             CancellationToken ct) =>
         {
-            var actor = OperatorContextFactory.From(http);
-            await handler.HandleAsync(new DeactivateTenantCommand(new TenantId(id), actor, request.Reason ?? string.Empty), ct);
+            if (!OperatorContextFactory.TryFrom(http, out var actor))
+                return Results.BadRequest(new { error = "platform.operator_identity_missing" });
+
+            await handler.HandleAsync(new DeactivateTenantCommand(new TenantId(id), actor!, request.Reason ?? string.Empty), ct);
             return Results.Ok(new { tenantId = id, action = "deactivated" });
         });
 
