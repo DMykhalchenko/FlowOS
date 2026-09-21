@@ -565,7 +565,7 @@ public sealed class EventDetailClientTests
         var slotId = ScheduleSlotId.New();
         var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
         var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
-        tenant.Suspend("system", "test", DateTimeOffset.UtcNow);
+        tenant.Suspend("system", "suspended for test", DateTimeOffset.UtcNow);
 
         var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
             tenantRepository: new FakeTenantRepository(tenant));

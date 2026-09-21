@@ -28,9 +28,9 @@ public sealed class TenantTests
     public void Suspend_IsIdempotent()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.Suspend("admin@flowos.app", "reason", Now);
+        tenant.Suspend("admin@flowos.app", "a valid reason", Now);
 
-        tenant.Suspend("admin@flowos.app", "reason2", Now);
+        tenant.Suspend("admin@flowos.app", "second reason", Now);
 
         Assert.Single(tenant.DomainEvents.OfType<TenantSuspended>());
     }
@@ -39,7 +39,7 @@ public sealed class TenantTests
     public void Activate_SuspendedTenant_RaisesTenantActivated()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.Suspend("admin@flowos.app", "reason", Now);
+        tenant.Suspend("admin@flowos.app", "a valid reason", Now);
 
         tenant.Activate("admin@flowos.app", Now);
 
@@ -62,7 +62,7 @@ public sealed class TenantTests
     public void Deactivate_SuspendedTenant_RaisesTenantDeactivated()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.Suspend("admin@flowos.app", "reason", Now);
+        tenant.Suspend("admin@flowos.app", "a valid reason", Now);
 
         tenant.Deactivate("admin@flowos.app", "permanently closed", Now);
 
@@ -74,9 +74,9 @@ public sealed class TenantTests
     public void Suspend_DeactivatedTenant_Throws()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.Deactivate("admin@flowos.app", "reason", Now);
+        tenant.Deactivate("admin@flowos.app", "a valid reason", Now);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", "r", Now));
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", "another reason", Now));
         Assert.Equal("tenant.already_deactivated", ex.Message);
     }
 
@@ -84,10 +84,63 @@ public sealed class TenantTests
     public void Activate_DeactivatedTenant_Throws()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.Deactivate("admin@flowos.app", "reason", Now);
+        tenant.Deactivate("admin@flowos.app", "a valid reason", Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => tenant.Activate("admin@flowos.app", Now));
         Assert.Equal("tenant.already_deactivated", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too short")]
+    [InlineData("  padded  ")]
+    public void Suspend_WithoutARealReason_IsRefusedAndChangesNothing(string reason)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", reason, Now));
+
+        Assert.Equal("tenant.reason_required", ex.Message);
+        Assert.Equal(TenantStatus.Active, tenant.Status);
+        Assert.Empty(tenant.DomainEvents.OfType<TenantSuspended>());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too short")]
+    public void Deactivate_WithoutARealReason_IsRefusedAndChangesNothing(string reason)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Deactivate("admin@flowos.app", reason, Now));
+
+        Assert.Equal("tenant.reason_required", ex.Message);
+        Assert.Equal(TenantStatus.Active, tenant.Status);
+        Assert.Empty(tenant.DomainEvents.OfType<TenantDeactivated>());
+    }
+
+    [Fact]
+    public void Suspend_ReasonOfExactlyTheMinimumLength_IsAccepted()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.Suspend("admin@flowos.app", new string('x', Tenant.MinReasonLength), Now);
+
+        Assert.Equal(TenantStatus.Suspended, tenant.Status);
+    }
+
+    [Fact]
+    public void Suspend_AlreadySuspendedWithABadReason_IsStillRefused()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.Suspend("admin@flowos.app", "a valid reason", Now);
+
+        // A repeat with a bad reason is refused, not silently swallowed as the no-op a good repeat is:
+        // the reason rule belongs to the request, not to whether the request happens to change anything.
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", "no", Now));
+        Assert.Equal("tenant.reason_required", ex.Message);
     }
 
     [Fact]

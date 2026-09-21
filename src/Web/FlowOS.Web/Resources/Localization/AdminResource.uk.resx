@@ -5230,4 +5230,94 @@
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Журнал аудиту</value>
   </data>
+  <data name="Studios.Key.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Studios.Key.Activate" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Studios.Key.Deactivate" xml:space="preserve">
+    <value>Деактивувати</value>
+  </data>
+  <data name="Studios.Final" xml:space="preserve">
+    <value>Деактивація остаточна: студію не можна ні відновити, ні призупинити.</value>
+  </data>
+  <data name="Studios.Done.Suspended" xml:space="preserve">
+    <value>Студію призупинено.</value>
+  </data>
+  <data name="Studios.Done.Active" xml:space="preserve">
+    <value>Студію відновлено.</value>
+  </data>
+  <data name="Studios.Done.Deactivated" xml:space="preserve">
+    <value>Студію деактивовано.</value>
+  </data>
+  <data name="Studios.NoChange.Suspended" xml:space="preserve">
+    <value>Студія вже була призупинена — змін немає.</value>
+  </data>
+  <data name="Studios.NoChange.Active" xml:space="preserve">
+    <value>Студія вже була активна — змін немає.</value>
+  </data>
+  <data name="Studios.NoChange.Deactivated" xml:space="preserve">
+    <value>Студія вже була деактивована — змін немає.</value>
+  </data>
+  <data name="Studios.Sheet.Title.Suspend" xml:space="preserve">
+    <value>Призупинити студію «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Title.Activate" xml:space="preserve">
+    <value>Відновити студію «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Title.Deactivate" xml:space="preserve">
+    <value>Деактивувати студію «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.What.Suspend" xml:space="preserve">
+    <value>Користувачі студії не зможуть увійти, а клієнти — записатися, доки студію не відновлять.</value>
+  </data>
+  <data name="Studios.Sheet.What.Activate" xml:space="preserve">
+    <value>Вхід і запис знову працюватимуть.</value>
+  </data>
+  <data name="Studios.Sheet.What.Deactivate" xml:space="preserve">
+    <value>Студію буде вимкнено назавжди: її не можна ні відновити, ні призупинити.</value>
+  </data>
+  <data name="Studios.Sheet.Kept.Suspend" xml:space="preserve">
+    <value>Дані студії, підписка та платіжне підключення не змінюються.</value>
+  </data>
+  <data name="Studios.Sheet.Kept.Deactivate" xml:space="preserve">
+    <value>Дані не видаляються.</value>
+  </data>
+  <data name="Studios.Sheet.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Studios.Sheet.ReasonHint" xml:space="preserve">
+    <value>Запишеться в журнал і буде видна в історії студії.</value>
+  </data>
+  <data name="Studios.Sheet.ReasonTooShort" xml:space="preserve">
+    <value>Причина — щонайменше {0} символів.</value>
+  </data>
+  <data name="Studios.Sheet.ReasonRequired" xml:space="preserve">
+    <value>Потрібна причина.</value>
+  </data>
+  <data name="Studios.Sheet.TypeName" xml:space="preserve">
+    <value>Щоб підтвердити, введіть назву студії: «{0}»</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Activate" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Studios.Sheet.Primary.Deactivate" xml:space="preserve">
+    <value>Деактивувати</value>
+  </data>
+  <data name="Studios.Sheet.Working" xml:space="preserve">
+    <value>Виконується…</value>
+  </data>
+  <data name="Studios.Sheet.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Studios.Sheet.NothingChanged" xml:space="preserve">
+    <value>Не вдалося змінити статус. Нічого не змінено.</value>
+  </data>
+  <data name="Studios.Sheet.Unknown" xml:space="preserve">
+    <value>Не вдалося змінити статус, і поточний стан студії не вдалося перевірити. Оновіть сторінку.</value>
+  </data>
 </root>

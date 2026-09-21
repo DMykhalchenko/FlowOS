@@ -233,11 +233,13 @@ entry are one `SaveChanges`.
 - **Responsive** — one column at every width. Under 640px a row's second line wraps rather than truncating.
   Every control ≥44px hit area, 16px body text.
 - **Writes** (#5979) — `SuspendTenantHandler` / `ActivateTenantHandler` / `DeactivateTenantHandler`, reached
-  through `IStudiosAdminClient` (three methods added: same per-call `IServiceScopeFactory` child scope, same
-  `OperatorContext` built from the signed-in operator's id, never taken from a parameter the page could
-  forge). The client **re-checks `PlatformAdmin` before every write**, exactly as the reads are gated (the
+  through `IStudiosAdminClient.ChangeStatusAsync(studioId, action, reason, …)` (same per-call
+  `IServiceScopeFactory` child scope; the `OperatorContext` is built from the signed-in operator's id). The
+  handlers return `TenantStatusChangeResult(Status, Changed)` so the page can say «no change» for a repeat.
+  The **page re-asks `IPlatformAdminGate` immediately before every write**, exactly as it gates the reads (the
   gate covers every data call, not the render): a session that lost the role between render and click writes
-  nothing. The legacy `/admin/tenants/{id}/*` endpoints (#5960) stay as they are — same handlers, same
+  nothing. `IStudiosAdminClient.GetStatusAsync` reads the studio's status alone, un-audited (it discloses no
+  personal data) — it is how the page learns what became of a write whose outcome it could not read. The legacy `/admin/tenants/{id}/*` endpoints (#5960) stay as they are — same handlers, same
   audit; this page is a second caller, not a fork.
 - **Opening a studio does not touch its `Tenant`**; only the three actions do, and each only when the status
   actually changes.
@@ -293,12 +295,13 @@ architecture):
 5. **Reactivation asks for no reason.** `ActivateTenantCommand` has none, and the issue's DoD requires one for
    suspend and deactivate only. Recording *why* a studio was restored is arguably as useful as why it was
    suspended; that would be a command change, so it is raised here rather than added quietly.
-6. **After an action the page re-reads without writing a second `platform.studios.open` entry.** The refresh
-   is a consequence of the operator's own action, not a new opening; recording it would double the trail for
-   every status change and bury the real openings. This needs the read to distinguish a *reload* from an
-   *opening* (a flag on the query), which is a small change to the #5978 handler. If that is judged too much
-   for this slice, the fallback is to update the pill and key set from the result and append the new history
-   line locally, re-reading only on the next real navigation.
+6. **After an action the page does not re-read the studio, so no second `platform.studios.open` entry is
+   written.** The pill, the key set and the history line come from the write's own result and are applied
+   locally; the next real navigation reads the trail as usual. **Decided against a "reload" flag on
+   `GetStudioForOperatorQuery`:** a flag that skips the open-audit would be a bypass of the fail-closed read
+   audit (ADR-0022) for any caller that sets it. The local history line uses the operator, action, reason
+   and time the write just recorded; it is not shown for a write whose outcome had to be read back (the next
+   opening shows the real entry).
 7. **Typed-name confirmation is case-insensitive and trimmed.** Its job is to prove the operator read which
    studio this is, not to be a typing test; an exact-case rule would fail on a studio named «yoga Room»
    without protecting anything.

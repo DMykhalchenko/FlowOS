@@ -23,6 +23,12 @@ public sealed class Tenant : IHasDomainEvents
     // stored rows.
     public const string DefaultTimeZoneId = "Europe/Kyiv";
 
+    // #5979 — the floor for the reason an operator gives to suspend or deactivate a studio. The reason is what
+    // the operator audit trail and the studio's status history show, so a one-word answer defeats both. It is
+    // the same number #5975 set for the operator repair actions: one floor on the operator surface, not one
+    // per page. Kept in the aggregate (not a client check) so the legacy /admin/tenants/* endpoints inherit it.
+    public const int MinReasonLength = 10;
+
     public TenantId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
@@ -138,6 +144,7 @@ public sealed class Tenant : IHasDomainEvents
 
     public void Suspend(string actor, string reason, DateTimeOffset now)
     {
+        RequireReason(reason);
         if (Status == TenantStatus.Suspended)
             return;
         if (Status == TenantStatus.Deactivated)
@@ -160,11 +167,18 @@ public sealed class Tenant : IHasDomainEvents
 
     public void Deactivate(string actor, string reason, DateTimeOffset now)
     {
+        RequireReason(reason);
         if (Status == TenantStatus.Deactivated)
             return;
 
         Status = TenantStatus.Deactivated;
         _events.Add(new TenantDeactivated(Id, actor, reason, now));
+    }
+
+    private static void RequireReason(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < MinReasonLength)
+            throw new InvalidOperationException("tenant.reason_required");
     }
 
     public void UpdateStudioSettings(

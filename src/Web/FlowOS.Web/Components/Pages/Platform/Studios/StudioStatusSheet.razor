@@ -1,0 +1,121 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Platform
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The one confirmation surface for the three studio status actions (spec: docs/ui/pages/platform/studios/spec.md
+   → Status actions, #5979). A bottom sheet on a phone, a centred dialog ≤ 640px from tablet — one component, the
+   CSS breakpoint choosing. It does not submit on Enter and never pre-focuses a destructive primary: nothing here
+   can be confirmed by a keystroke that was meant for something else. *@
+
+<div class="ss-scrim" aria-hidden="true"></div>
+<div class="ss" role="dialog" aria-modal="true" aria-labelledby="ss-title" @onkeydown="OnKeyDown">
+    <h2 id="ss-title" class="ss-title">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.Title." + Action].Value, StudioName)</h2>
+    <p class="ss-what">@Localizer["Studios.Sheet.What." + Action]</p>
+    @if (Action != StudioStatusAction.Activate)
+    {
+        <p class="ss-kept">@Localizer["Studios.Sheet.Kept." + Action]</p>
+    }
+
+    @if (Error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    @if (NeedsReason)
+    {
+        <label class="ss-lbl" for="ss-reason">@Localizer["Studios.Sheet.Reason"]</label>
+        <div class="ss-fld @(ReasonInvalid ? "ss-bad" : string.Empty)">
+            <input id="ss-reason" @ref="_reasonInput" @bind="_reason" @bind:event="oninput"
+                   disabled="@Busy" autocomplete="off" aria-invalid="@(ReasonInvalid ? "true" : "false")"
+                   aria-describedby="ss-reason-hint"
+                   class="ss-in" />
+        </div>
+        @if (ReasonInvalid)
+        {
+            <p class="ss-err">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength)</p>
+        }
+        <p id="ss-reason-hint" class="ss-hint">@Localizer["Studios.Sheet.ReasonHint"]</p>
+    }
+
+    @if (Action == StudioStatusAction.Deactivate)
+    {
+        <label class="ss-lbl" for="ss-name">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.TypeName"].Value, StudioName)</label>
+        <div class="ss-fld">
+            <input id="ss-name" @bind="_typedName" @bind:event="oninput" disabled="@Busy" autocomplete="off"
+                   class="ss-in" />
+        </div>
+    }
+
+    <div class="ss-keys">
+        <button type="button" class="ss-key ss-primary @(Action == StudioStatusAction.Activate ? "ss-take" : string.Empty)"
+                disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
+            @(Busy ? Localizer["Studios.Sheet.Working"] : Localizer["Studios.Sheet.Primary." + Action])
+        </button>
+        <button type="button" class="ss-key" @ref="_cancel" disabled="@Busy" @onclick="OnCancel">@Localizer["Studios.Sheet.Cancel"]</button>
+    </div>
+</div>
+
+@code {
+    private ElementReference _reasonInput;
+    private ElementReference _cancel;
+    private string _reason = string.Empty;
+    private string _typedName = string.Empty;
+
+    [Parameter, EditorRequired]
+    public StudioStatusAction Action { get; set; }
+
+    [Parameter, EditorRequired]
+    public string StudioName { get; set; } = string.Empty;
+
+    /// <summary>A write is in flight: every field and key is disabled, and the sheet cannot be dismissed.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Raised with the trimmed reason (null for a reactivation, which carries none).</summary>
+    [Parameter]
+    public EventCallback<string?> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private bool NeedsReason => Action != StudioStatusAction.Activate;
+
+    // Shown only once the operator has typed something: an empty field on opening is not yet a mistake.
+    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+
+    private bool ReasonValid => _reason.Trim().Length >= Tenant.MinReasonLength;
+
+    // Case-insensitive and trimmed: the typing proves the operator read WHICH studio this is; an exact-case rule
+    // would fail on «yoga Room» without protecting anything.
+    private bool NameConfirmed => string.Equals(_typedName.Trim(), StudioName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private bool CanConfirm => !Busy && (!NeedsReason || ReasonValid) && (Action != StudioStatusAction.Deactivate || NameConfirmed);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        // The reason field when there is one; otherwise «Скасувати» — never the destructive primary.
+        await (NeedsReason ? _reasonInput : _cancel).FocusAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanConfirm)
+            return;
+
+        await OnConfirm.InvokeAsync(NeedsReason ? _reason.Trim() : null);
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !Busy)
+            await OnCancel.InvokeAsync();
+    }
+}
