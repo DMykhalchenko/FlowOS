@@ -9,6 +9,7 @@
 @using FlowOS.Modules.Platform.Application.PlatformAdmin
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Audit
+@using FlowOS.Modules.Telegram.Application.PlatformAdmin
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Platform
@@ -184,6 +185,32 @@
                 }
             </ul>
         }
+
+        <h2 class="sd-group">@Localizer["Studios.SectionTelegram"]</h2>
+        @if (_telegramFailed)
+        {
+            @* A failed lookup is not «no bot»: the section says it could not find out, and never reads as healthy. *@
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Studios.TelegramFailed"]</p>
+            <button type="button" class="sd-key" @onclick="LoadTelegramAsync">@Localizer["Studios.Retry"]</button>
+        }
+        else if (!_telegramLoaded)
+        {
+            <div class="sd-rows" aria-busy="true"><div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div></div>
+        }
+        else if (_telegram is null)
+        {
+            <p class="sd-line">@Localizer["Studios.NoTelegramBot"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                <li class="sd-kv">
+                    <b>@Localizer["Studios.TelegramBot"]</b>
+                    <span><span class="sd-pill"><i class="sd-dot @(_telegram.IsEnabled ? "ok" : "off")" aria-hidden="true"></i>@TelegramStatusName(_telegram)</span>
+                        · @Localizer["Studios.NoFailuresRecorded"]</span>
+                </li>
+            </ul>
+        }
     }
 </section>
 
@@ -210,6 +237,9 @@
     private string? _result;
     private IReadOnlyList<StudioPaymentConnection>? _payments;
     private bool _paymentsFailed;
+    private StudioTelegramBot? _telegram;
+    private bool _telegramLoaded;
+    private bool _telegramFailed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -254,7 +284,10 @@
 
         // Only after the opening was recorded: a section read never happens for a studio that was not audited.
         if (_detail is not null)
+        {
             await LoadPaymentsAsync();
+            await LoadTelegramAsync();
+        }
     }
 
     private void OpenSheet(StudioStatusAction action)
@@ -379,6 +412,23 @@
             Logger.LogWarning("Reading the payment connections of studio {StudioId} failed: {Error}", StudioId, result.Error);
         StateHasChanged();
     }
+
+    private async Task LoadTelegramAsync()
+    {
+        _telegramFailed = false;
+        var result = await StudiosAdmin.GetTelegramBotAsync(StudioId, _operator, CancellationToken.None);
+        _telegram = result.Ok ? result.Value : null;
+        _telegramLoaded = result.Ok;
+        _telegramFailed = !result.Ok;
+        if (_telegramFailed)
+            Logger.LogWarning("Reading the Telegram bot of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    private string TelegramStatusName(StudioTelegramBot bot) => bot.IsEnabled
+        ? Localizer["Studios.TelegramEnabled"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.TelegramDisabled"].Value,
+            StudioTime.ToDisplay(bot.DisabledAtUtc ?? bot.ConfiguredAtUtc).ToString("d MMM", CultureInfo.CurrentCulture));
 
     private string PaymentStatusName(StudioPaymentConnection connection) => connection.Status == PaymentProviderConnectionStatus.Connected
         ? connection.LastVerifiedAtUtc is { } verified

@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a directory and a record, flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — read-only slice (#5978, parent #5965) **plus status actions** (#5979): suspend / reactivate / deactivate on the detail, see *Status actions*. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections. Shipped in #6026: «Оплата клієнтів».** «Інтеграції» and «Telegram-бот» are specified below and **not yet built** — each needs its own module's `Application/PlatformAdmin/` query (Integrations), tracked as follow-up tasks; the page does not render a placeholder for them |
+| **Status** | spec-done — read-only slice (#5978, parent #5965) **plus status actions** (#5979): suspend / reactivate / deactivate on the detail, see *Status actions*. **Shipped in #5978: directory, and the detail's Статус, Власники and Підписка sections. Shipped in #6026: «Оплата клієнтів».** «Інтеграції» is #6027; **shipped in #6029: «Telegram-бот».** the page does not render a placeholder for them |
 
 ## Purpose
 
@@ -111,6 +111,11 @@ plain rows, each **fetched from its own module** (below) so one failing does not
   connection failing), so the «failing» state and a failure date are **unreachable and not built** — adding them
   starts with Payments recording a failure, not with this page. The section is read only after the studio's
   opening was audited, and returns state only: no credential, key or payout destination.
+- **«Telegram-бот» as built (#6029):** «Бота не налаштовано.» when the studio never connected one, otherwise one row —
+  **Увімкнено** or **Вимкнено з d MMM** — then «збоїв не записано». The Telegram module records **no bot failure**
+  per studio (the webhook health check probes Telegram live and process-wide and stores nothing), so «alive / not»
+  and a failure date are **unreachable and not built**; adding them starts with Telegram recording a failure, not
+  with this page. State only: no bot token, webhook token or secret.
 - **Payment and bot health are only what those modules already know.** «Не працює» requires a recorded
   failure with a date. With none recorded the row says «Збоїв не записано», not «працює» — this page does
   not probe a provider or a bot; it reports what was recorded.
