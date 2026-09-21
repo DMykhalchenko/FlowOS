@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Reflection;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -60,7 +61,8 @@ internal static class ObservabilityExtensions
                     // #3948 — the first app-owned meter. Every periodic worker's liveness (silence
                     // seconds, staleness flag, tick counter) reaches the Aspire dashboard through it;
                     // without it a worker sweep is neither a metric, nor a span, nor a health check.
-                    .AddMeter(WorkerHeartbeatRegistry.MeterName);
+                    .AddMeter(WorkerHeartbeatRegistry.MeterName)
+                    .AddMeter(OutboxDrainer.MeterName);
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);

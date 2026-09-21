@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/platform/legal"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.ContentHub.Application.Queries
@@ -26,6 +27,7 @@
 
 <section class="lg-list" aria-labelledby="legal-region-title">
     <header class="lg-head">
+        <PlatformBackLink />
         <h1 id="legal-region-title" class="lg-title">@Localizer["Legal.Heading"]</h1>
         <p class="lg-sub">/privacy · /terms · /offer · /refund-policy</p>
     </header>

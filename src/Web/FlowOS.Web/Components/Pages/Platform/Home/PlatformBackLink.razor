@@ -1,0 +1,7 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Every platform page links back to the home (spec: docs/ui/pages/platform/home/spec.md → Navigation).
+   Top-left ghost, per the back-nav convention; the hit area is ≥44px. *@
+
+<a class="pbl" href="/platform"><FlowIcon Name="arrow_back" Size="16" /><span>@Localizer["PlatformHome.Back"]</span></a>

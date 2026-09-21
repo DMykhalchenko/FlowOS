@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Back link to /platform — top-left ghost, ≥44px hit area (page-canon back-nav convention). */
+.pbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin: 0 0 4px -4px;
+    padding: 0 4px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .pbl:hover {
+        color: var(--sumi);
+    }
+}
+
+.pbl:active {
+    color: var(--sumi);
+}
+
+.pbl:focus-visible {
+    outline: 2px solid var(--take-dark);
+    outline-offset: 2px;
+}

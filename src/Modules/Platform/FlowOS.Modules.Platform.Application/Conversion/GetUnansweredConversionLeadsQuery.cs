@@ -19,7 +19,7 @@ public sealed record ConversionLeadQueueItem(
 public sealed class GetUnansweredConversionLeadsQueryHandler
 {
     // A public form is rare enough that one page is the whole surface, same bound as the privacy queue.
-    private const int Limit = 200;
+    public const int Limit = 200;
 
     private readonly IConversionLeadRepository _repository;
 

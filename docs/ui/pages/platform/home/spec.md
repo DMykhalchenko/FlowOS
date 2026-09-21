@@ -1,0 +1,153 @@
+# Platform home — work queues and navigation (`/platform`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/platform` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Home/PlatformHomePage.razor` |
+| **Layout** | `MainLayout` |
+| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states* |
+| **Archetype** | Tenant-Desktop — an overview of work queues, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../users/spec.md`](../users/spec.md)) |
+| **Status** | spec-done — first slice of the backoffice foundation (#5972, feature #5961, epic #5878) |
+
+## Purpose
+
+The platform-operator pages exist but nothing connects them: `/platform/legal`, `/platform/privacy-requests`,
+`/platform/subscriptions` and `/platform/conversion-leads` are reachable only from the account menu, and
+none of them says what is waiting elsewhere. An operator has to open each one to learn that a privacy
+request is close to its deadline. This page answers one question on one screen: **what is waiting for me,
+and where do I go to do it.**
+
+It is an overview, not a workspace. Every row is a queue with a count and a link to the page that works it;
+nothing is done here.
+
+## Why this is not a feed cell
+
+Same reason as [`/platform/privacy-requests`](../privacy-requests/spec.md) and
+[`/platform/users`](../users/spec.md): a feed cell is a role-scoped cell in the Стрічка ring, the ring is
+built from **facets**, and `PlatformAdmin` is authorization, not a facet (#2583, DEC-075). There is no ring
+to project a cell into, which is the case page-canon §6 reserves for stating a reason.
+
+## Component inventory
+
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · flat divided
+rows · status **dot + text**. No **Plate**, no card-fills, no tiles-with-big-numbers, no filter pills, no
+table, no action dock — there is no action on this page.
+
+- **Header** — «Платформа» and a muted line that states the state first («черг, що потребують уваги: 2» /
+  «нічого не чекає»). The line counts only queues whose count is known; see *Unknown is not zero*.
+- **«Черги»** — one row per work queue that **exists in the product today**. Each row: queue name, the count
+  in words, an optional second fact, and the whole row is one link to the queue's page.
+- **«Розділи»** — plain navigation rows to platform pages that are not queues (users, legal documents,
+  subscriptions). Same row shape, no count.
+
+### Queue row anatomy
+
+```
+[ Запити на приватність                                       ]
+[ відкритих: 3 · прострочених: 1                                 ]
+[ ● Потребує уваги                                            ]
+
+[ Ліди                                                        ]
+[ неопрацьованих: 2                                            ]
+[ ● Є що робити                                               ]
+
+[ Запити на приватність                                       ]
+[ Не вдалося порахувати                                       ]
+[ ○ Невідомо                                                  ]
+```
+
+- **Count in words**, never a bare number in a badge: «відкритих: 3», not «3». The row is a sentence about
+  what waits. The label-then-number form is deliberate: Ukrainian needs three plural forms, and a wrong
+  plural on an operator screen reads as a defect in the record (the privacy queue makes the same choice).
+- **A capped read prints a lower bound.** The two queue queries return at most 200 rows; a count that hit
+  that cap prints «200+», never «200» — a capped list that reads as complete is a false completeness.
+- **Status is dot + text**, the text always `--sumi-2` (the AA rule from [`../legal/spec.md`](../legal/spec.md)),
+  the dot carrying the colour. Three values: **«Потребує уваги»** (something is past its deadline),
+  **«Є що робити»** (open, nothing overdue), **«Порожньо»** (a known zero — the good state), and a fourth,
+  **«Невідомо»**, with its own hollow dot (`--sumi-4`) so it never reads as any of the others.
+- **Order**: queues that need attention first, then ones with work, then empty, then unknown. Within a
+  group, the order is fixed (privacy, leads), not by count, so a row does not jump between loads.
+
+## Unknown is not zero
+
+A count that could not be computed renders as **«Невідомо»**, never «0» and never «Порожньо» (AGENTS.md →
+*Evidence*). Each queue is counted by its own query, resolved from its own fresh `IServiceScopeFactory`
+child scope (ADR-0014), and a failure of one **degrades only its row** — the page does not fail as a whole
+because one module did not answer. The header line counts known queues only and says so when any row is
+unknown («… · не пораховано черг: 1»).
+
+A queue that **does not exist yet is absent, not zero**. This page shows no row for feedback, duplicate
+identities or stuck outbox events until the feature that owns each one is built (#5981, #5879, #5987):
+a «0» there would assert that the operator has looked and found nothing, when nobody has looked. Each of
+those features adds its own row in its own PR, with its own count query — this spec fixes the row shape,
+not the queue list.
+
+## Queues in this slice
+
+| Queue | Route | Count | Second fact | Needs attention when |
+|---|---|---|---|---|
+| Запити на приватність | `/platform/privacy-requests` | open requests | how many are overdue | ≥1 overdue |
+| Ліди | `/platform/conversion-leads` | unanswered leads | — | never (no deadline) |
+
+«Overdue» is **not redefined here**: it reads `PrivacyResponseDeadlines.FulfilmentPromise`, the same
+constant the privacy queue page and the sweep that escalates before the deadline read (#4621), so the home
+and the queue cannot mean different things by «прострочений».
+
+## Navigation
+
+- **«Розділи»**: «Користувачі» → `/platform/users`, «Юридичні документи» → `/platform/legal`, «Підписки» →
+  `/platform/subscriptions`. They have no count, and a count that is not a queue would only be decoration.
+  «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
+  that is when it becomes a row under «Черги».
+- **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,
+  `subscriptions`, `conversion-leads` and `users`, top-left ghost per the back-nav
+  convention. It is defined once, here, and rendered by one shared component (`PlatformBackLink`); the
+  pages' own specs do not repeat it.
+- **`FlowAccountMenu`** — the platform group is reduced to **one** entry, «Платформа» → `/platform`; the four
+  per-page entries move to this page's rows. One entry keeps the menu short as the backoffice grows (the
+  epic adds a dozen pages), and it makes the home the only door, which is what makes the queue counts
+  visible to everyone who enters. The entry is still empty for anyone who is not a platform admin, resolved
+  by `MainLayout` (`components/FlowAccountMenu/spec.md` → #5612).
+
+## Required states
+
+`loading` · `empty` · `ready` · `permission-denied` — page-canon §8 (`error` is per row, below) — and, specific to this page:
+
+- **loading** — skeleton rows matching the final row height (zero layout shift); each row settles on its
+  own as its count returns, so a slow queue does not hold the others back.
+- **empty** — every known queue is a known zero: «Нічого не чекає». The good state, no call to action.
+- **row unknown** — described above, per row, with a retry on the row («Спробувати ще раз»).
+- **error** — there is **no whole-page error state**: no count throws (a failed one is «unknown» on its own
+  row), and the permission check is the only other call. A page-level error would be a state nothing can
+  reach.
+- **permission-denied** — a signed-in Host reaching the route. Says the platform, not the studio, owns this
+  surface; links back to `/me/feed`. Evaluated in-page through `IPlatformAdminGate`, for the reasons and
+  with the mechanism of [`../privacy-requests/spec.md`](../privacy-requests/spec.md) → *Required states*, and
+  it gates **every data call**, not merely the render — no count is fetched for a caller who is refused.
+
+## Behaviour
+
+- **Data** — one query, no commands: `GetPlatformWorkQueueCounts`, composed in the Web layer from each
+  module's own count query. It writes nothing and reads no personal data (counts and ages only), so it is
+  **not** an audited read; the audited cross-tenant read path (#5963) applies to the queues' own pages, not
+  to a count.
+- **Client** — `IPlatformWorkQueueClient`, a Web-layer client resolving its handlers per call from a fresh
+  `IServiceScopeFactory` child scope (ADR-0014, `WebClientScopeIsolationGuardTests`).
+- **Responsive** — one column at every width. Designed at 390px first; the whole row is the hit area
+  (≥44px tall), 16px body text, no hover-only affordance. From tablet width the row keeps its shape and
+  the column stays ≤ 640px rather than stretching.
+
+## What is NOT here
+
+- No action of any kind: nothing is resolved, answered, suspended or repaired from this page.
+- No chart, no trend, no metrics: that is `/platform/metrics` (#5990), a different question.
+- No per-row preview of the queue's items — the queue page is one tap away and owns that.
+- No zero for a queue that does not exist yet (above).
+
+## Discrepancies / backlog
+
+- **Rows for duplicate identities, stuck outbox events and feedback** arrive with #5879, #5987 and #5981.
+  Each adds its own row and updates the table above; none of them is a reason to widen this page.
+- The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row that lands with that page.

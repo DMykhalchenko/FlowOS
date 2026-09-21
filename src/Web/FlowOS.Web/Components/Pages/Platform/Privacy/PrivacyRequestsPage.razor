@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/platform/privacy-requests"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Privacy
 @using FlowOS.Modules.Platform.Domain.Privacy
@@ -27,6 +28,7 @@
 
 <section class="pq" aria-labelledby="pq-region-title">
     <header class="pq-head">
+        <PlatformBackLink />
         <h1 id="pq-region-title" class="pq-title">@Localizer["PrivacyQueue.Heading"]</h1>
         @if (_state == ListState.Ready)
         {

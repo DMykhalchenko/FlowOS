@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/platform/users"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using System.Security.Claims
 @using FlowOS.Modules.Platform.Application.Identity
@@ -23,6 +24,7 @@
 
 <section class="us" aria-labelledby="us-title">
     <header class="us-head">
+        <PlatformBackLink />
         <h1 id="us-title" class="us-title">@Localizer["Users.Heading"]</h1>
         @if (_state == PageState.Ready)
         {

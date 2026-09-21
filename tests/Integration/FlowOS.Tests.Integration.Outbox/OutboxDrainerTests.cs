@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -171,6 +172,48 @@ public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
         Assert.Equal(OutboxDrainer.MaxAttempts, message.Attempts);  // and it stopped retrying
         Assert.Equal("boom", message.LastError);                    // with the reason on the row
         Assert.Equal(OutboxDrainer.MaxAttempts, boom.Seen.Count);
+    }
+
+    // #6006 — a poisoned message must be told to someone, once. Counting through a MeterListener because
+    // the counter is the Grafana-visible half of the signal.
+    [Fact]
+    public async Task AMessageCrossingMaxAttempts_RaisesThePoisonedSignalOnce_AndOneBelowItDoesNot()
+    {
+        var tenant = await SeedClientAsync();
+        var boom = new RecordingHandler(ClientCreated, tenant, _ => throw new InvalidOperationException("boom"));
+        var poisoned = 0;
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Meter.Name == OutboxDrainer.MeterName && instrument.Name == OutboxDrainer.PoisonedCounterName)
+            {
+                l.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
+        {
+            if (tags.ToArray().Any(t => t.Key == "event_type" && (string?)t.Value == ClientCreated))
+            {
+                Interlocked.Add(ref poisoned, (int)value);
+            }
+        });
+        listener.Start();
+
+        for (var i = 0; i < OutboxDrainer.MaxAttempts - 1; i++)
+        {
+            await using var log = Log();
+            await Drainer(log, boom).DrainAsync(500, CancellationToken.None);
+        }
+
+        Assert.Equal(0, Volatile.Read(ref poisoned));  // below the ceiling: no alert
+
+        for (var i = 0; i < 3; i++)  // the crossing tick, then ticks that must stay silent
+        {
+            await using var log = Log();
+            await Drainer(log, boom).DrainAsync(500, CancellationToken.None);
+        }
+
+        Assert.Equal(1, Volatile.Read(ref poisoned));
     }
 
     // #5262 — the isolation property. Before this, OutboxDrainer ran every subscriber of one message

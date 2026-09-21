@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +17,17 @@ public sealed class OutboxDrainer
     // silently marked done. Dropping it quietly would recreate the very defect this whole epic exists
     // to end: an event that the system believes was delivered and was not.
     public const int MaxAttempts = 5;
+
+    public const string MeterName = "FlowOS.Outbox";
+    public const string PoisonedCounterName = "flowos.outbox.poisoned";
+
+    // A static meter: the drainer is constructed per drain with no IMeterFactory to hand, and the
+    // counter must be one series across constructions.
+    private static readonly Meter Meter = new(MeterName);
+
+    private static readonly Counter<long> Poisoned = Meter.CreateCounter<long>(
+        PoisonedCounterName,
+        description: "Outbox messages that reached MaxAttempts and will no longer be delivered.");
 
     private readonly OutboxDbContext _db;
     private readonly IReadOnlyDictionary<string, IOutboxEventHandler[]> _handlers;
@@ -122,9 +134,34 @@ public sealed class OutboxDrainer
                 : string.Join("; ", failures.Select(f => $"{f.Handler.GetType().Name}: {f.Error.Message}"));
 
             message.MarkFailed(lastError);
+
+            // Only the attempt that CROSSES the ceiling alerts: a row at MaxAttempts is never selected
+            // again, so this fires once per message, not once per drain tick.
+            if (message.Attempts == MaxAttempts)
+            {
+                ReportPoisoned(message, failures.Select(f => f.Handler.GetType().Name), lastError);
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return handled;
+    }
+
+    // The event is lost for its consumers from here on; the row stays as the record. The counter is
+    // tagged by event type only — a tenant tag would be unbounded cardinality — and the log line carries
+    // the tenant and the error for whoever the alert routes to.
+    private void ReportPoisoned(OutboxMessage message, IEnumerable<string> consumers, string lastError)
+    {
+        Poisoned.Add(1, new KeyValuePair<string, object?>("event_type", message.EventType));
+
+        _logger.LogCritical(
+            "Outbox message poisoned: {EventType} (sequence {Sequence}) reached {MaxAttempts} attempts and " +
+            "will no longer be delivered. Consumers {Consumers}, tenant {TenantId}, last error: {LastError}",
+            message.EventType,
+            message.Sequence,
+            MaxAttempts,
+            string.Join(", ", consumers),
+            message.TenantId?.ToString() ?? "platform",
+            lastError);
     }
 }

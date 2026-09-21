@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/platform/subscriptions"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Modules.Platform.Domain.Subscriptions
@@ -28,6 +29,7 @@
 
 <section class="sb" aria-labelledby="sb-region-title">
     <header class="sb-head">
+        <PlatformBackLink />
         <div class="sb-head-row">
             <h1 id="sb-region-title" class="sb-title">@Localizer["SubscriptionLedger.Heading"]</h1>
             @if (_state == ListState.Ready)
