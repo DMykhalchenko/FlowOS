@@ -26,7 +26,7 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         if (trimmed.Contains('@', StringComparison.Ordinal))
         {
             kind = PlatformAdminLookupKind.Email;
-            query = Rows().Where(u => u.NormalizedEmail == upper || u.NormalizedUserName == upper);
+            query = Rows().Where(u => u.NormalizedEmail == upper || u.NormalizedKey == upper);
         }
         else if (AccountPhoneKey.TryCreate(trimmed, out var phoneKey))
         {
@@ -34,17 +34,27 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             // matching either alone is the flowos-ops#1984 near-miss.
             kind = PlatformAdminLookupKind.Phone;
             var forms = phoneKey.EquivalentStoredForms();
-            query = Rows().Where(u => forms.Contains(u.PhoneNumber!) || forms.Contains(u.UserName!));
+            query = Rows().Where(u => forms.Contains(u.PhoneNumber!) || forms.Contains(u.Key!));
         }
         else
         {
             kind = PlatformAdminLookupKind.AccountKey;
-            query = Rows().Where(u => u.NormalizedUserName == upper);
+            query = Rows().Where(u => u.NormalizedKey == upper);
         }
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var rows = await query.OrderBy(u => u.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new PersonLookupResult(kind, [.. rows.Select(ToAccount)], total);
+    }
+
+    public async Task<IReadOnlyList<PersonAccount>> FindByIdsAsync(
+        IReadOnlyCollection<Guid> accountIds, CancellationToken cancellationToken)
+    {
+        if (accountIds.Count == 0)
+            return [];
+
+        var rows = await Rows().Where(u => accountIds.Contains(u.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(ToAccount)];
     }
 
     // Grouped in memory over five columns: PhoneNumber has no unique constraint and a number is stored in
@@ -65,12 +75,12 @@ internal sealed class PersonAccountReader : IPersonAccountReader
     private IQueryable<Row> Rows() => _db.Users.AsNoTracking().Select(u => new Row
     {
         Id = u.Id,
-        UserName = u.UserName,
-        NormalizedUserName = u.NormalizedUserName,
+        Key = u.UserName,
+        NormalizedKey = u.NormalizedUserName,
         Email = u.Email,
         NormalizedEmail = u.NormalizedEmail,
         PhoneNumber = u.PhoneNumber,
-        PhoneNumberConfirmed = u.PhoneNumberConfirmed,
+        PhoneConfirmed = u.PhoneNumberConfirmed,
         HasPassword = u.PasswordHash != null,
     });
 
@@ -79,9 +89,9 @@ internal sealed class PersonAccountReader : IPersonAccountReader
 
     private static PersonAccount ToAccount(Row r)
     {
-        var shape = r.UserName is null ? AccountKeyShape.Other
-            : r.UserName.Contains('@', StringComparison.Ordinal) ? AccountKeyShape.Email
-            : AccountPhoneKey.TryCreate(r.UserName, out _) ? AccountKeyShape.Phone
+        var shape = r.Key is null ? AccountKeyShape.Other
+            : r.Key.Contains('@', StringComparison.Ordinal) ? AccountKeyShape.Email
+            : AccountPhoneKey.TryCreate(r.Key, out _) ? AccountKeyShape.Phone
             : AccountKeyShape.Other;
 
         return new PersonAccount(
@@ -89,19 +99,19 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             shape,
             string.IsNullOrEmpty(r.Email) ? null : r.Email,
             string.IsNullOrEmpty(r.PhoneNumber) ? null : PhoneMask.Phone(Canonical(r.PhoneNumber)),
-            r.PhoneNumberConfirmed,
+            r.PhoneConfirmed,
             r.HasPassword);
     }
 
     private sealed class Row
     {
         public Guid Id { get; init; }
-        public string? UserName { get; init; }
-        public string? NormalizedUserName { get; init; }
+        public string? Key { get; init; }
+        public string? NormalizedKey { get; init; }
         public string? Email { get; init; }
         public string? NormalizedEmail { get; init; }
         public string? PhoneNumber { get; init; }
-        public bool PhoneNumberConfirmed { get; init; }
+        public bool PhoneConfirmed { get; init; }
         public bool HasPassword { get; init; }
     }
 }

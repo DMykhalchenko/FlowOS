@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Users — person lookup and duplicate identities (spec: docs/ui/pages/platform/users).
+   Lines, not boxes (component-canon §1/§3): one §4a line-field, hairline-divided rows, no card frame.
+   Status = dot + text, never colour alone; «Невідомо» is a HOLLOW dot so it cannot read as either other
+   state. Washi tokens only. Sibling: ../Privacy/PrivacyRequestsPage.razor.css. */
+
+.us { display: block; padding-bottom: 24px; }
+
+.us-head { padding: 2px 20px 12px; }
+.us-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.us-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
+
+.us-group {
+    font-family: var(--sans); font-weight: 600; font-size: 12px; color: var(--sumi-2);
+    letter-spacing: .02em; margin: 22px 20px 2px;
+}
+.us-subgroup { font-family: var(--sans); font-weight: 600; font-size: 12px; color: var(--sumi-2); margin: 14px 20px 0; }
+
+/* Search: submitted with Enter or the trailing key — never per keystroke (every lookup is audited). */
+.us-fld {
+    display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 8px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+.us-fld-in {
+    flex: 1; min-width: 0; border: 0; background: transparent; color: var(--sumi);
+    font: 400 16px var(--sans); padding: 6px 0; min-height: 44px;
+    appearance: none; -webkit-appearance: none;
+}
+.us-fld-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.us-hint { font-size: 12px; color: var(--sumi-2); margin: 6px 20px 0; }
+.us-note { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 12px 20px 0; }
+
+.us-key {
+    flex: none; display: inline-flex; align-items: center; text-decoration: none;
+    font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
+    border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
+}
+@media (hover: hover) {
+    .us-key:hover:not(:disabled) { border-color: var(--sumi-3); }
+}
+.us-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.us-key:disabled { opacity: .6; cursor: default; }
+
+.us-rows { list-style: none; margin: 0; padding: 0; }
+.us-ac { padding: 14px 20px; border-top: 1px solid var(--line); }
+.us-ac:first-child { border-top: none; }
+.us-ac-nested { margin-left: 20px; padding-left: 12px; border-left: 2px solid var(--line-1); border-top: none; }
+.us-ac-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.us-ac-key { font: 600 14px var(--sans); color: var(--sumi); }
+.us-ac-id { font-size: 13px; color: var(--sumi-2); font-family: var(--num); overflow-wrap: anywhere; }
+.us-ac-date { font-size: 12px; color: var(--sumi-2); margin-left: auto; font-family: var(--num); }
+/* The facts are the row's whole point, so the line wraps rather than truncating. */
+.us-ac-facts { display: block; font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 5px 0 7px; }
+.us-ac-facts b { font-weight: 600; color: var(--sumi); }
+
+.us-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sumi-2); }
+.us-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sumi-3); flex: none; }
+.us-dot.has { background: var(--take); }
+.us-dot.empty { background: var(--sumi-4); }
+.us-dot.unk { background: transparent; border: 1.5px solid var(--sumi-3); }
+
+.us-dv { padding: 14px 0 4px; border-top: 1px solid var(--line-1); margin: 0 0; }
+.us-dv-val { display: block; font: 600 14px var(--num); color: var(--sumi); padding: 0 20px; }
+
+.us-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
+.us-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.us-state p { margin: 0 0 12px; }
+
+.us-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.us-sk-a, .us-sk-b { display: block; height: 12px; border-radius: 4px; background: var(--paper-2); }
+.us-sk-a { width: 55%; }
+.us-sk-b { width: 85%; }
+
+@media (max-width: 640px) {
+    .us-ac-date { margin-left: 0; flex-basis: 100%; }
+}
