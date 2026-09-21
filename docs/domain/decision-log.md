@@ -6691,3 +6691,41 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/components/CrmClientDetail/spec.md` (no email → no row).
 - Next Action: none for the decision. Open follow-ups: removing the now-unused `email` parameters threaded
   through the booking clients; whether the reminder should also go to Telegram.
+
+## DEC-134
+- Title: Platform-operator lookups of a person are audited in their own platform-scoped table,
+  `platform.platform_admin_lookup_audits`, kept 12 months
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner rulings, 2026-09-21, in session on #5879: separate table, 12 months, masking to the
+  last four digits)
+- Supersedes: nothing.
+- Related: #5879 (the Users page), #5878 (the epic), DEC-075 (Host is not a platform role), DEC-109
+  (`INullableTenantOwned` — the narrow exception this decision declines to widen), DEC-115 (the
+  marker-less register — not needed here, see below), #3554 (`IPlatformGlobal`)
+- Context: `/platform/users` lets an operator find every account that answers to a person, across studios.
+  There was no record of a platform-scoped READ: `admin_audit_logs` is keyed by a required `TenantId` and
+  written only on tenant lifecycle and settings changes. An unaudited read of a person is exactly what an
+  audit exists to prevent, so the page needed a record before it could exist.
+- Decision:
+  - **A new table, not a widened `AdminAuditLog`.** `PlatformAdminLookupAudit` lives in
+    `PlatformDbContext` beside its neighbours. Making `AdminAuditLog` platform-capable would have meant a
+    nullable `TenantId`, which is DEC-109's narrow exception for an aggregate that is *sometimes* a
+    studio's — not a licence for a log that is never one.
+  - **Scope marker: `IPlatformGlobal`.** The record belongs to the platform itself. It carries no
+    `TenantId` (a lookup spans studios) and no `PlatformActorId` (`PlatformGlobalScopeTests` holds this
+    scope to carrying none), so the operator is named by a string — the `ConversionLead.ResolvedBy`
+    precedent — and the matched accounts by plain `Guid`s. It is a plain entity, not an aggregate root, so
+    the marker-less register (DEC-115) does not apply.
+  - **What is recorded:** the operator, the time, the kind of lookup (phone / email / account key /
+    duplicates report), the match count, and the ids of the matched accounts. **What is not: the raw term.**
+    A phone or an email typed into a lookup is personal data in its own right, and copying it into an
+    administrative log gives it a home with no reason to keep it.
+  - **The audit is written before the result is returned, and a failed write fails the lookup.**
+  - **Retention: 12 months, rolling**, enforced by `PlatformAdminLookupRetentionWorker` (daily sweep),
+    not remembered. One constant, `PlatformAdminLookupRetention.Period`. 12 months is an owner default,
+    not a legal norm. A row whose matched account was later deleted keeps the id: the operator and the
+    fact of access survive, and the id no longer resolves to a person.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Audit*, *Decisions and open items*).
+- Next Action: none for the decision. The repair-semantics DEC (merge vs retire) is deliberately not this
+  one and gates every repair action in #5878.

@@ -203,12 +203,18 @@ What is recorded, and what deliberately is not:
 **Decided (owner, 2026-09-21):** masking floor is the last four digits; the audit record is its own
 platform-scoped table; retention is 12 months rolling.
 
+**Recorded as DEC-134** (`docs/domain/decision-log.md`): the audit table, its `IPlatformGlobal` scope, what
+it holds and does not, and the 12-month retention.
+
+**Slicing (#5879).** The page ships in two slices, and the first is correct rather than partial: lookup,
+duplicates, audit, retention and the PlatformAdmin gate land first, with **every** account showing
+«Невідомо». That is what the rules above require while the probe registry does not exist — «Порожній» is
+asserted only when every registered probe answered. The registry, its per-module probes and the two tests
+that keep it honest are the second slice, and the page carries a one-line note saying so until then.
+
 **Still open:**
 
-1. **The DEC and marker for the audit table.** A DEC entry naming the table, and the scope marker that
-   fits it, are written with the implementation PR. **The implementation PR cannot merge without them**;
-   this canon PR does not depend on them.
-2. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
+1. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
    next slice's author does not have to rediscover that it is the gate.
 
 ## Discrepancies / backlog
