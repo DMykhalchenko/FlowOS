@@ -8,6 +8,7 @@ public static class FlowOSRoles
     public const string PlatformAdmin = "PlatformAdmin";
     public const string BillingAdmin = "BillingAdmin";
     public const string SupportAdmin = "SupportAdmin";
+    public const string PlatformOperator = "PlatformOperator";
 
     // Dimension 1 — facet identity roles (trust-bearing, no infra rights).
     // Host staff are NOT a facet and NOT a role; they act as agents of the Host.
@@ -16,7 +17,7 @@ public static class FlowOSRoles
     public const string Student = "Student";
 
     public static readonly IReadOnlyList<string> PlatformRoles =
-        [PlatformOwner, PlatformAdmin, BillingAdmin, SupportAdmin];
+        [PlatformOwner, PlatformAdmin, PlatformOperator, BillingAdmin, SupportAdmin];
 
     public static readonly IReadOnlyList<string> FacetRoles =
         [Host, Teacher, Student];

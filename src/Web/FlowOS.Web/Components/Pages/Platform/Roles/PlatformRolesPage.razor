@@ -1,0 +1,346 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/roles"
+@attribute [Authorize]
+@using System.Security.Claims
+@using FlowOS.Modules.Platform.Application.Identity
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformRolesAdminClient RolesAdmin
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<PlatformRolesPage> Logger
+
+@* Who holds which platform role, and granting and revoking it (spec: docs/ui/pages/platform/roles/spec.md,
+   #5977, DEC-138). Not a feed cell — platform roles are authorization, not a facet (DEC-075). The client
+   re-checks the caller's role against the store on every call, so what this page OFFERS is a courtesy and what
+   the client ACCEPTS is the rule. Opening the page and every lookup are audited reads. *@
+
+<PageTitle>@Localizer["Roles.Heading"] — FlowOS</PageTitle>
+
+<section class="rl" aria-labelledby="rl-title">
+    <header class="rl-head">
+        <PlatformBackLink />
+        <h1 id="rl-title" class="rl-title">@Localizer["Roles.Heading"]</h1>
+        @if (_view is not null)
+        {
+            <p class="rl-sub">@string.Format(Localizer["Roles.SubLine"], _view.Holders.Select(h => h.AccountId).Distinct().Count(), RoleText(_view.ActorRole))</p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="rl-state" role="status">
+            <b>@Localizer["Roles.DeniedHeading"]</b>
+            <p>@Localizer["Roles.DeniedBody"]</p>
+            <a class="rl-key" href="/me/feed">@Localizer["Roles.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="rl-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="rl-sk"><i></i><i></i></div>
+            }
+        </div>
+    }
+    else if (_view is null)
+    {
+        @* A failed read — or a refused audit write — is NOT «ролей немає». *@
+        <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_loadError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
+        <button type="button" class="rl-key" disabled="@_busy" @onclick="LoadAsync">@Localizer["Roles.Retry"]</button>
+    }
+    else
+    {
+        @if (_done is not null)
+        {
+            <p class="flow-inline-message rl-msg" role="status">@_done</p>
+        }
+
+        <h2 class="rl-group">@Localizer["Roles.GroupHolders"]</h2>
+        <ul class="rl-rows" role="list">
+            @foreach (var holder in _view.Holders)
+            {
+                <li class="rl-hd">
+                    <div class="rl-hd-head">
+                        <span class="rl-hd-who">@holder.Display</span>
+                        @if (holder.IsSelf)
+                        {
+                            <span class="rl-hd-me">@Localizer["Roles.You"]</span>
+                        }
+                        <span class="rl-hd-role">@RoleText(holder.Role)</span>
+                    </div>
+                    @if (PlatformRoleHierarchy.MayManage(_view.ActorRole, holder.Role))
+                    {
+                        var lastOwner = IsLastOwner(holder);
+                        <div class="rl-hd-line">
+                            <button type="button" class="rl-key" disabled="@(lastOwner || _busy)" @onclick="() => OpenRevoke(holder)">@Localizer["Roles.RevokeKey"]</button>
+                        </div>
+                        @if (lastOwner)
+                        {
+                            <p class="rl-why">@Localizer["Roles.LastOwner"]</p>
+                        }
+                    }
+                    else
+                    {
+                        <p class="rl-why">@Localizer["Roles.OwnerOnly"]</p>
+                    }
+                </li>
+            }
+        </ul>
+
+        <h2 class="rl-group">@Localizer["Roles.GroupGrant"]</h2>
+        @* Submitted, never per keystroke: every lookup is audited. *@
+        <form class="rl-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+            <input class="rl-fld-in" type="search" @bind="_term" @bind:event="oninput" maxlength="64"
+                   disabled="@_busy" aria-label="@Localizer["Roles.SearchLabel"]" placeholder="@Localizer["Roles.SearchLabel"]" />
+            <button type="submit" class="rl-key" disabled="@_busy">@Localizer["Roles.SearchKey"]</button>
+        </form>
+        <p class="rl-hint">@Localizer["Roles.SearchNote"]</p>
+
+        @if (_searchError is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_searchError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
+        }
+        else if (_found is not null)
+        {
+            @if (_found.Accounts.Count == 0)
+            {
+                <p class="rl-hint" role="status">@Localizer["Roles.NoAccounts"]</p>
+            }
+            else
+            {
+                <ul class="rl-rows" role="list">
+                    @foreach (var account in _found.Accounts)
+                    {
+                        var held = HeldRole(account.AccountId);
+                        <li class="rl-ac">
+                            <span class="rl-ac-facts">@Facts(account)</span>
+                            @if (held is not null)
+                            {
+                                <span class="rl-ac-facts">@string.Format(Localizer["Roles.AlreadyHolds"], RoleText(held))</span>
+                            }
+                            else
+                            {
+                                <div class="rl-ac-act">
+                                    <select class="rl-sel" aria-label="@Localizer["Roles.GroupGrant"]" value="@RoleFor(account.AccountId)"
+                                            @onchange="e => _picked[account.AccountId] = e.Value?.ToString() ?? string.Empty">
+                                        @foreach (var role in GrantableRoles())
+                                        {
+                                            <option value="@role">@RoleText(role)</option>
+                                        }
+                                    </select>
+                                    <button type="button" class="rl-key" disabled="@_busy" @onclick="() => OpenGrant(account)">@Localizer["Roles.GrantKey"]</button>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (_found.Truncated)
+                {
+                    <p class="rl-hint">@Localizer["Roles.Truncated"]</p>
+                }
+            }
+        }
+    }
+
+    @if (_sheet is { } sheet)
+    {
+        <div class="rl-scrim" @onclick="CloseSheet"></div>
+        <div class="rl-sheet" role="dialog" aria-modal="true" aria-labelledby="rl-sheet-title">
+            <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
+            <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>
+            <label class="rl-sheet-label" for="rl-reason">@Localizer["Roles.ReasonLabel"]</label>
+            <textarea id="rl-reason" class="rl-sheet-reason" maxlength="500" @bind="_reason" @bind:event="oninput" disabled="@_busy"></textarea>
+            @if (_sheetError is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@ErrorText(_sheetError)</p>
+            }
+            <div class="rl-sheet-keys">
+                <button type="button" class="rl-key" disabled="@_busy" @onclick="CloseSheet">@Localizer["Roles.Cancel"]</button>
+                <button type="button" class="rl-key rl-key-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private enum PageState { Loading, Ready, Denied }
+
+    private sealed record SheetState(bool Grant, Guid AccountId, string Role, string Who);
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private string _operator = string.Empty;
+    private RoleHoldersView? _view;
+    private PersonLookupResult? _found;
+    private string? _loadError;
+    private string? _searchError;
+    private string? _done;
+    private string _term = string.Empty;
+    private bool _busy;
+
+    private readonly Dictionary<Guid, string> _picked = [];
+    private SheetState? _sheet;
+    private string _reason = string.Empty;
+    private string? _sheetError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // In-page, not a route attribute: a failing [Authorize(Policy = …)] would send a signed-in Host to
+        // /error/403, which reads as a failure they can fix. Applied before any data call.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        _operator = (await AuthenticationStateTask!).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+    }
+
+    // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice and
+    // opening the page is an AUDITED read. OnAfterRenderAsync does not run during prerender.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        try
+        {
+            var result = await RolesAdmin.ListHoldersAsync(_operator, CancellationToken.None);
+            _view = result.Ok ? result.Value : null;
+            _loadError = result.Error;
+            if (!result.Ok)
+                Logger.LogWarning("The platform roles could not be shown: {Error}", result.Error);
+        }
+        finally
+        {
+            _busy = false;
+            _state = PageState.Ready;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_term) || _busy)
+            return;
+
+        _busy = true;
+        _done = null;
+        try
+        {
+            var result = await RolesAdmin.FindAccountsAsync(_term.Trim(), _operator, CancellationToken.None);
+            _found = result.Ok ? result.Value : null;
+            _searchError = result.Error;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenGrant(PersonAccount account)
+    {
+        _sheet = new SheetState(true, account.AccountId, RoleFor(account.AccountId), account.Email ?? account.PhoneMasked ?? account.AccountId.ToString("N")[..8]);
+        _reason = string.Empty;
+        _sheetError = null;
+    }
+
+    private void OpenRevoke(RoleHolderView holder)
+    {
+        _sheet = new SheetState(false, holder.AccountId, holder.Role, holder.Display);
+        _reason = string.Empty;
+        _sheetError = null;
+    }
+
+    private void CloseSheet()
+    {
+        if (!_busy)
+            _sheet = null;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_sheet is not { } sheet || _busy || string.IsNullOrWhiteSpace(_reason))
+            return;
+
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            // The client returns refusals as results, but a circuit has no middleware behind it: a domain
+            // rejection thrown from any layer under it must land here, not on the error boundary.
+            var (result, rejection) = await DomainAction.TryAsync(() => sheet.Grant
+                ? RolesAdmin.GrantAsync(_operator, sheet.AccountId, sheet.Role, _reason, CancellationToken.None)
+                : RolesAdmin.RevokeAsync(_operator, sheet.AccountId, sheet.Role, _reason, CancellationToken.None));
+
+            if (rejection is not null || result is not { Ok: true })
+            {
+                _sheetError = rejection is null ? result?.Error : PlatformRolesAdminClient.ErrorWriteFailed;
+                return;
+            }
+
+            _sheet = null;
+            _found = null;
+            _term = string.Empty;
+            _done = Localizer[sheet.Grant ? "Roles.Done.Grant" : "Roles.Done.Revoke"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        // The page shows the store, not a local guess: re-read after ANY outcome that changed nothing here.
+        if (_sheet is null)
+            await LoadAsync();
+    }
+
+    private IEnumerable<string> GrantableRoles()
+        => PlatformRoleHierarchy.Ranked.Where(r => PlatformRoleHierarchy.MayManage(_view!.ActorRole, r));
+
+    private string RoleFor(Guid accountId)
+        => _picked.TryGetValue(accountId, out var role) && GrantableRoles().Contains(role) ? role : GrantableRoles().First();
+
+    private string? HeldRole(Guid accountId)
+        => PlatformRoleHierarchy.Highest(_view!.Holders.Where(h => h.AccountId == accountId).Select(h => h.Role));
+
+    private bool IsLastOwner(RoleHolderView holder)
+        => holder.Role == FlowOSRoles.PlatformOwner
+           && _view!.Holders.Count(h => h.Role == FlowOSRoles.PlatformOwner) <= 1;
+
+    private string RoleText(string role) => Localizer["Roles.Role." + role];
+
+    private string ErrorText(string error) => Localizer["Roles.Err." + error];
+
+    private string Facts(PersonAccount account)
+    {
+        var parts = new List<string>
+        {
+            (string)Localizer[account.KeyShape switch
+            {
+                AccountKeyShape.Email => "Roles.Fact.Email",
+                AccountKeyShape.Phone => "Roles.Fact.Phone",
+                _ => "Roles.Fact.Other",
+            }],
+            account.PhoneMasked ?? Localizer["Roles.Fact.NoPhone"],
+        };
+        if (account.PhoneMasked is not null && account.PhoneConfirmed)
+            parts.Add(Localizer["Roles.Fact.PhoneConfirmed"]);
+        parts.Add(account.Email ?? Localizer["Roles.Fact.NoEmail"]);
+        return string.Join(" · ", parts);
+    }
+}

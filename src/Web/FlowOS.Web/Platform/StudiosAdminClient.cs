@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -45,6 +46,13 @@ public interface IStudiosAdminClient
     /// is how the page learns what became of a write whose outcome it could not read.
     /// </summary>
     Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The «Оплата клієнтів» section (Payments). Its own call and its own failure, so one failing section does not
+    /// blank the page; the page calls it only after <see cref="GetAsync"/> opened (and audited) the studio.
+    /// </summary>
+    Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014): the circuit-scoped
@@ -131,6 +139,14 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             return StudiosResult<TenantStatus?>.Fail(ErrorReadFailed);
         }
     }
+
+    public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<GetStudioPaymentConnectionsForOperatorHandler>()
+                .HandleAsync(new GetStudioPaymentConnectionsForOperatorQuery(op, studioId), ct),
+            cancellationToken);
 
     // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:
     // an audit failure is the fail-closed rule (no data shown, and the operator is told the entry was not

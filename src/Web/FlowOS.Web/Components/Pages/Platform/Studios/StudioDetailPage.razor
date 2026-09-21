@@ -3,6 +3,8 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.Modules.Payments.Application.PlatformAdmin
+@using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Application.PlatformAdmin
 @using FlowOS.Modules.Platform.Application.Tenants
@@ -153,6 +155,35 @@
                     · <a class="sd-link" href="/platform/subscriptions">@Localizer["Studios.SubscriptionLink"]</a></span>
             </div>
         }
+
+        <h2 class="sd-group">@Localizer["Studios.SectionPayments"]</h2>
+        @if (_paymentsFailed)
+        {
+            @* A failed lookup is not «no connection»: the section says it could not find out, and never reads as healthy. *@
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Studios.PaymentsFailed"]</p>
+            <button type="button" class="sd-key" @onclick="LoadPaymentsAsync">@Localizer["Studios.Retry"]</button>
+        }
+        else if (_payments is null)
+        {
+            <div class="sd-rows" aria-busy="true"><div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div></div>
+        }
+        else if (_payments.Count == 0)
+        {
+            <p class="sd-line">@Localizer["Studios.NoPaymentConnection"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var connection in _payments)
+                {
+                    <li class="sd-kv">
+                        <b>@Localizer["Studios.Provider." + connection.Provider].Value</b>
+                        <span><span class="sd-pill"><i class="sd-dot @(connection.Status == PaymentProviderConnectionStatus.Connected ? "ok" : "off")" aria-hidden="true"></i>@PaymentStatusName(connection)</span>
+                            · @Localizer["Studios.NoFailuresRecorded"]</span>
+                    </li>
+                }
+            </ul>
+        }
     }
 </section>
 
@@ -177,6 +208,8 @@
     private bool _busy;
     private string? _sheetError;
     private string? _result;
+    private IReadOnlyList<StudioPaymentConnection>? _payments;
+    private bool _paymentsFailed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -218,6 +251,10 @@
         _detail = result.Value;
         _state = _detail is null ? PageState.NotFound : PageState.Ready;
         StateHasChanged();
+
+        // Only after the opening was recorded: a section read never happens for a studio that was not audited.
+        if (_detail is not null)
+            await LoadPaymentsAsync();
     }
 
     private void OpenSheet(StudioStatusAction action)
@@ -331,6 +368,24 @@
         StudioStatusAction.Deactivate => OperatorAuditActions.TenantsDeactivate,
         _ => OperatorAuditActions.TenantsActivate,
     };
+
+    private async Task LoadPaymentsAsync()
+    {
+        _paymentsFailed = false;
+        var result = await StudiosAdmin.GetPaymentConnectionsAsync(StudioId, _operator, CancellationToken.None);
+        _payments = result.Ok ? result.Value : null;
+        _paymentsFailed = !result.Ok;
+        if (_paymentsFailed)
+            Logger.LogWarning("Reading the payment connections of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    private string PaymentStatusName(StudioPaymentConnection connection) => connection.Status == PaymentProviderConnectionStatus.Connected
+        ? connection.LastVerifiedAtUtc is { } verified
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.PaymentConnectedVerified"].Value, StudioTime.ToDisplay(verified).ToString("d MMM", CultureInfo.CurrentCulture))
+            : Localizer["Studios.PaymentConnected"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.PaymentDisconnected"].Value,
+            StudioTime.ToDisplay(connection.DisconnectedAtUtc ?? connection.ConnectedAtUtc).ToString("d MMM", CultureInfo.CurrentCulture));
 
     private string StatusName(TenantStatus status) => status switch
     {

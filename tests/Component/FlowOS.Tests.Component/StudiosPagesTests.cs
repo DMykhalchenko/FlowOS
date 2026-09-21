@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using FlowOS.Modules.Payments.Application.PlatformAdmin;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -457,6 +460,69 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         return cut;
     }
 
+    [Fact]
+    public void ThePaymentSection_ListsEachProvider_AsStateOnly_AndReportsNoFailureItCannotKnow()
+    {
+        var id = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero);
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Payments = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Success([
+            new(PaymentProvider.Monobank, PaymentProviderConnectionStatus.Connected, at, null, null),
+            new(PaymentProvider.LiqPay, PaymentProviderConnectionStatus.Disconnected, at, at.AddDays(1), null)]);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Monobank", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("LiqPay", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Connected", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Disconnected since", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(1, _client.PaymentCalls);
+    }
+
+    [Fact]
+    public void AStudioWithNoConnection_SaysThereIsNone()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("No connection.", cut.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AFailedPaymentLookup_IsNotShownAsNoConnectionOrAsHealthy_AndTheRestOfThePageStays()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Payments = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not fetch the payment connection state", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("No connection.", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("No status changes recorded.", cut.Markup, StringComparison.Ordinal);
+
+        _client.Payments = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Success([]);
+        cut.Find("button.sd-key").Click();
+        cut.WaitForAssertion(() => Assert.Contains("No connection.", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(2, _client.PaymentCalls);
+        Assert.Equal(1, _client.GetCalls);
+    }
+
+    [Fact]
+    public void AnUnknownStudio_NeverReadsAPaymentSection()
+    {
+        _client.Detail = StudiosResult<StudioDetail?>.Success(null);
+
+        var cut = RenderDetail(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio not found", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(0, _client.PaymentCalls);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDirectory() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -545,6 +611,18 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         public Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken)
             => Task.FromResult(Status);
+
+        public StudiosResult<IReadOnlyList<StudioPaymentConnection>> Payments { get; set; }
+            = StudiosResult<IReadOnlyList<StudioPaymentConnection>>.Success([]);
+
+        public int PaymentCalls { get; private set; }
+
+        public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
+            Guid studioId, string operatorId, CancellationToken cancellationToken)
+        {
+            PaymentCalls++;
+            return Task.FromResult(Payments);
+        }
 
         public Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
         {

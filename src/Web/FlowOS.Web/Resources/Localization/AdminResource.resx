@@ -5014,6 +5014,36 @@
   <data name="Studios.Subscription.Cancelled" xml:space="preserve">
     <value>cancelled</value>
   </data>
+  <data name="Studios.SectionPayments" xml:space="preserve">
+    <value>Client payments</value>
+  </data>
+  <data name="Studios.NoPaymentConnection" xml:space="preserve">
+    <value>No connection.</value>
+  </data>
+  <data name="Studios.PaymentsFailed" xml:space="preserve">
+    <value>Could not fetch the payment connection state. This does not mean there is no connection.</value>
+  </data>
+  <data name="Studios.PaymentConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Studios.PaymentConnectedVerified" xml:space="preserve">
+    <value>Connected · verified {0}</value>
+  </data>
+  <data name="Studios.PaymentDisconnected" xml:space="preserve">
+    <value>Disconnected since {0}</value>
+  </data>
+  <data name="Studios.NoFailuresRecorded" xml:space="preserve">
+    <value>no failures recorded</value>
+  </data>
+  <data name="Studios.Provider.Monobank" xml:space="preserve">
+    <value>Monobank</value>
+  </data>
+  <data name="Studios.Provider.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
+    <value>PrivatBank Terminal</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Audit log</value>
   </data>
@@ -5194,6 +5224,9 @@
   <data name="Audit.Action.platform.roles.revoke" xml:space="preserve">
     <value>Revoked a platform role</value>
   </data>
+  <data name="Audit.Action.platform.roles.open" xml:space="preserve">
+    <value>Opened the platform roles list</value>
+  </data>
   <data name="Audit.Action.platform.audit.view" xml:space="preserve">
     <value>Opened the audit log</value>
   </data>
@@ -5319,5 +5352,164 @@
   </data>
   <data name="Studios.Sheet.Unknown" xml:space="preserve">
     <value>Could not change the status, and the studio's current status could not be checked. Reload the page.</value>
+  </data>
+  <data name="Roles.Heading" xml:space="preserve">
+    <value>Platform roles</value>
+  </data>
+  <data name="Roles.SubLine" xml:space="preserve">
+    <value>Holders: {0} · your role: {1}</value>
+  </data>
+  <data name="Roles.DeniedHeading" xml:space="preserve">
+    <value>This is a platform page</value>
+  </data>
+  <data name="Roles.DeniedBody" xml:space="preserve">
+    <value>It is available to platform administrators only, not to a studio.</value>
+  </data>
+  <data name="Roles.DeniedBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Roles.GroupHolders" xml:space="preserve">
+    <value>Who holds a role</value>
+  </data>
+  <data name="Roles.GroupGrant" xml:space="preserve">
+    <value>Grant a role</value>
+  </data>
+  <data name="Roles.You" xml:space="preserve">
+    <value>This is you</value>
+  </data>
+  <data name="Roles.RevokeKey" xml:space="preserve">
+    <value>Revoke role</value>
+  </data>
+  <data name="Roles.OwnerOnly" xml:space="preserve">
+    <value>Only an Owner revokes this role</value>
+  </data>
+  <data name="Roles.LastOwner" xml:space="preserve">
+    <value>This is the only Owner — grant the role to someone else first.</value>
+  </data>
+  <data name="Roles.Role.SupportAdmin" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Roles.Role.PlatformOperator" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="Roles.Role.PlatformAdmin" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Roles.Role.PlatformOwner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Roles.Effect.SupportAdmin" xml:space="preserve">
+    <value>Support will be able to look at platform data (read only).</value>
+  </data>
+  <data name="Roles.Effect.PlatformOperator" xml:space="preserve">
+    <value>An Operator will be able to lock accounts and suspend studios.</value>
+  </data>
+  <data name="Roles.Effect.PlatformAdmin" xml:space="preserve">
+    <value>An Administrator will be able to manage Support and Operator roles, merge accounts and edit legal documents.</value>
+  </data>
+  <data name="Roles.Effect.PlatformOwner" xml:space="preserve">
+    <value>An Owner can do everything, including granting and revoking the Administrator and Owner roles.</value>
+  </data>
+  <data name="Roles.SearchLabel" xml:space="preserve">
+    <value>Phone, email or account key</value>
+  </data>
+  <data name="Roles.SearchKey" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Roles.SearchNote" xml:space="preserve">
+    <value>The search is written to the audit log; the term itself is stored masked.</value>
+  </data>
+  <data name="Roles.NoAccounts" xml:space="preserve">
+    <value>No account for this search</value>
+  </data>
+  <data name="Roles.Truncated" xml:space="preserve">
+    <value>More accounts match — narrow the search.</value>
+  </data>
+  <data name="Roles.AlreadyHolds" xml:space="preserve">
+    <value>Already holds a role: {0}. To change it, revoke it first.</value>
+  </data>
+  <data name="Roles.GrantKey" xml:space="preserve">
+    <value>Grant</value>
+  </data>
+  <data name="Roles.Fact.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Roles.Fact.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Roles.Fact.Other" xml:space="preserve">
+    <value>Account key</value>
+  </data>
+  <data name="Roles.Fact.PhoneConfirmed" xml:space="preserve">
+    <value>number confirmed</value>
+  </data>
+  <data name="Roles.Fact.NoEmail" xml:space="preserve">
+    <value>no email</value>
+  </data>
+  <data name="Roles.Fact.NoPhone" xml:space="preserve">
+    <value>no phone</value>
+  </data>
+  <data name="Roles.ReadError" xml:space="preserve">
+    <value>The list of roles could not be retrieved.</value>
+  </data>
+  <data name="Roles.AuditFailed" xml:space="preserve">
+    <value>The audit entry could not be written — nothing is shown.</value>
+  </data>
+  <data name="Roles.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Roles.SheetGrantTitle" xml:space="preserve">
+    <value>Grant the {0} role?</value>
+  </data>
+  <data name="Roles.SheetRevokeTitle" xml:space="preserve">
+    <value>Revoke the {0} role?</value>
+  </data>
+  <data name="Roles.SheetRevokeBody" xml:space="preserve">
+    <value>The role is removed from the next request; open sessions lose access to the platform.</value>
+  </data>
+  <data name="Roles.GrantTakesEffect" xml:space="preserve">
+    <value>The role applies from the next request.</value>
+  </data>
+  <data name="Roles.ReasonLabel" xml:space="preserve">
+    <value>Reason (required)</value>
+  </data>
+  <data name="Roles.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Roles.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Roles.Err.roles.reason_required" xml:space="preserve">
+    <value>A reason is required.</value>
+  </data>
+  <data name="Roles.Err.roles.not_authorized" xml:space="preserve">
+    <value>You may not change this role.</value>
+  </data>
+  <data name="Roles.Err.roles.already_holds_a_role" xml:space="preserve">
+    <value>This person already holds a platform role.</value>
+  </data>
+  <data name="Roles.Err.roles.does_not_hold_role" xml:space="preserve">
+    <value>This person no longer holds that role.</value>
+  </data>
+  <data name="Roles.Err.roles.last_owner" xml:space="preserve">
+    <value>This is the only Owner and cannot be revoked.</value>
+  </data>
+  <data name="Roles.Err.roles.no_such_account" xml:space="preserve">
+    <value>That account no longer exists.</value>
+  </data>
+  <data name="Roles.Err.roles.unknown_role" xml:space="preserve">
+    <value>That role cannot be granted here.</value>
+  </data>
+  <data name="Roles.Err.roles.write_failed" xml:space="preserve">
+    <value>The change could not be saved. Nothing was changed.</value>
+  </data>
+  <data name="Roles.Err.roles.audit_failed" xml:space="preserve">
+    <value>The audit entry could not be written. Nothing was changed.</value>
+  </data>
+  <data name="Roles.Done.Grant" xml:space="preserve">
+    <value>Role granted.</value>
+  </data>
+  <data name="Roles.Done.Revoke" xml:space="preserve">
+    <value>Role revoked.</value>
   </data>
 </root>

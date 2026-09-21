@@ -74,17 +74,22 @@ account has formed edges, the fix is to remove the edges, not to hide them.
 Platform roles grant cross-tenant or platform-scoped operational rights. These are the
 only formal authorization grants in the system. They carry no trust implications.
 
-| Platform role | Scope |
-|---|---|
-| PlatformOwner | Everything, including granting and revoking platform roles (`platform.roles.manage`) |
-| PlatformAdmin | Everything except managing roles (cross-tenant, mandatory audit) |
+Operator roles are **graded and hierarchical**: `Owner ⊇ Admin ⊇ Operator ⊇ Support`, and a person holds
+exactly one (DEC-138).
 
-Each role is a set of permissions named `platform.<area>.<verb>` (areas: `users`, `studios`,
-`billing`, `privacy`, `legal`, `operations`, `roles`; verbs: `read`, `change`, and `manage` for
-`roles`). Only a PlatformOwner grants or revokes a role, from `/platform`, with a required reason and an
-audit entry; the last PlatformOwner cannot be revoked. The config seeder only bootstraps the first
-PlatformOwner (by phone key or email) and does nothing once one exists. `BillingAdmin` and
-`SupportAdmin` were removed until a second operator needs a narrower role. See DEC-134.
+| Platform role | Code | Lowest role that may act |
+|---|---|---|
+| Support | `SupportAdmin` | reads: people lookup, studio and practitioner directories, subscription detail, data-export state, audit log — every personal-data read audited |
+| Operator | `PlatformOperator` | lock/unlock account, end sessions, studio and practitioner suspend/reactivate, feedback status, dunning and trial actions, create invoice |
+| Admin | `PlatformAdmin` | merge, Telegram-binding revoke, **role grant/revoke for Support and Operator**, confirm invoice settlement, outbox requeue, metrics, legal editing |
+| Owner | `PlatformOwner` | everything, plus granting or revoking **Admin** and **Owner** |
+
+A policy names the lowest role that may act and admits every role at or above it (`platform.support`,
+`platform.operator`, `platform.admin`, `platform.owner`, built from `PlatformRoleHierarchy`). `BillingAdmin`
+stays unused. Roles are granted and revoked from `/platform/roles` with a required reason and an operator
+audit entry; the last Owner cannot be revoked, and a revoke updates the security stamp so it takes effect on the
+next request. The config seeder (`Platform:Admins`) still grants Admin. See DEC-138 (which supersedes DEC-134
+§1–§3).
 
 There are no tenant-scoped authorization roles. The legacy "Studio roles"
 (StudioOwner, StudioAdmin, Instructor, Receptionist, Client) are dissolved — they
@@ -102,7 +107,7 @@ are replaced by the facet model above and have no authorization significance.
 - Host facet: manage studio settings and all tenant-local operations; no platform billing.
 - Host staff (host representative): manages bookings/attendance/payments on behalf of the Host; no platform billing access.
 - Student facet: view and manage own bookings, memberships, payments, orders.
-- PlatformAdmin: every platform area except role management, with mandatory audit trail (DEC-134).
+- Platform operator: the lowest role that may act, and every role above it, with a mandatory audit trail (DEC-138).
 
 ## Permission Naming Convention
 

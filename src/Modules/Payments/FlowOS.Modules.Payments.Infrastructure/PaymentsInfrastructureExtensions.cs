@@ -151,6 +151,11 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<DisconnectPaymentProviderHandler>();
         services.AddScoped<GetPaymentProviderConnectionsQueryHandler>();
 
+        // #6026 — the studio detail's payment section: a cross-tenant read, reachable only from PlatformAdmin/.
+        services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.IPlatformAdminPaymentConnectionRepository,
+            FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PlatformAdminPaymentConnectionRepository>();
+        services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.GetStudioPaymentConnectionsForOperatorHandler>();
+
         // #2949 — per-studio booking payment-timing policy (required/optional/off).
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();

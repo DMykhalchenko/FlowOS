@@ -32,6 +32,7 @@ public static class OperatorAuditActions
 
     public const string RolesGrant = "platform.roles.grant";
     public const string RolesRevoke = "platform.roles.revoke";
+    public const string RolesOpen = "platform.roles.open";
 
     public const string AuditView = "platform.audit.view";
     public const string RetentionSweep = "platform.audit.retention_sweep";

@@ -40,5 +40,17 @@ public static class FlowOSAuthorizationPolicies
             policy.RequireAuthenticatedUser();
             policy.RequireRole(FlowOSRoles.PlatformOwner, FlowOSRoles.PlatformAdmin);
         });
+        AddPlatformLevel(options, AuthorizationPolicies.PlatformSupport, FlowOSRoles.SupportAdmin);
+        AddPlatformLevel(options, AuthorizationPolicies.PlatformOperator, FlowOSRoles.PlatformOperator);
+        AddPlatformLevel(options, AuthorizationPolicies.PlatformOwner, FlowOSRoles.PlatformOwner);
+    }
+
+    private static void AddPlatformLevel(AuthorizationOptions options, string policyName, string lowestRole)
+    {
+        options.AddPolicy(policyName, policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.RequireRole(PlatformRoleHierarchy.AtOrAbove(lowestRole));
+        });
     }
 }
