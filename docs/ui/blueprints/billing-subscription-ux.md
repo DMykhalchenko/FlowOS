@@ -62,6 +62,8 @@ Each confirmed subscription carries qualified-signature documents — a one-time
 - The section appears **only when the subject has at least one signing request**; absence is not an error or an empty state.
 - The signer signs with their own КЕП outside the product (file-key today; Дія.Підпис when its integration is approved) and uploads the resulting `.p7s`; the surface never sees the private key.
 - The state shown is server-authoritative, exactly like the subscription: after an upload the row re-reads from the server, it does not flip locally.
+- **The document is a fixed PDF**, rendered once when the request opens and pinned by its SHA-256; the signer downloads exactly those bytes (through the app, no public link) or reads the same text on the page, signs it in their CSK's application, and uploads the signed file. What they upload must be that document — anything else is a failed verification.
+- **A rejected signature can be retried** on the same request, up to 5 attempts; after that the request is cancelled and resolved by hand.
 - Surface, states and open questions: `docs/ui/components/SubscriptionSettingsBody/spec.md` → *Documents to sign*.
 
 ## Failed Payment Handling (Dunning)

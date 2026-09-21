@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — specced, NOT built; mockup awaiting owner approval.** |
+| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — specced, NOT built; mockup owner-approved (Danylo, 2026-09-21), delivery + retry decisions ratified the same day.** |
 
 ## Purpose
 
@@ -131,11 +131,11 @@ One line-row per request, newest first. Title: «Ліцензійний дого
 | Request status | Status line (dot + text) | Action |
 |---|---|---|
 | `Pending` | `--sumi` neutral «Очікує підпису» · meta «Доступ до Pro не залежить від підпису» | secondary key **«Підписати»** → `StartSigningSessionCommand` (provider `FileKey` — the only enabled provider) |
-| `AwaitingSignature` | `--ai` info «Завантажте підписаний файл» · meta: sign the document with your КЕП in your CSK's app, then upload the `.p7s` | `FlowUpload` trigger **«Завантажити .p7s»** → `SubmitSignedArtifactCommand`; a quiet line-link «Завантажити документ» for the file to sign (see open question 1) |
+| `AwaitingSignature` | `--ai` info «Завантажте підписаний файл» · meta: sign the document with your КЕП in your CSK's app, then upload the signed file · after a failed attempt also «Спроба N з 5» | `FlowUpload` trigger **«Завантажити підписаний файл»** (`.p7s` / `.p7m` / signed `.pdf`) → `SubmitSignedArtifactCommand`; two quiet line-links: **«Завантажити документ»** (the fixed PDF to sign) and **«Переглянути»** (the same text readable on the page — the phone path) |
 | *(submitting — client-only, not a persisted state)* | `--ai` «Перевіряємо підпис…» | trigger disabled + loading label; the handler verifies **inline**, so this is one awaited call, and the row then **re-reads from the server** — it never flips locally |
 | `Signed` | `--take` «Підписано» · meta «<certificate subject> · <date>» | none |
-| `VerificationFailed` | `--ouchre` «Підпис не пройшов перевірку» · meta = the **localized** reason | none — see open question 2 |
-| `Expired` / `Cancelled` | `--sumi` «Термін підписання минув» / «Скасовано» | none |
+| `VerificationFailed` | `--ouchre` «Підпис не пройшов перевірку» · meta = the **localized** reason · «Спроба N з 5» | secondary key **«Спробувати ще раз»** → the retry command (`VerificationFailed → AwaitingSignature`); the row then becomes the *awaiting* row above. Never rendered once attempts are exhausted |
+| `Expired` / `Cancelled` | `--sumi` «Термін підписання минув» / «Скасовано» · a request cancelled by **exhausted attempts** says so («Вичерпано спроби підпису») | none — resolved by hand (open question 3) |
 
 **Required states:** loading (line-skeleton rows, same 150ms show-delay, zero layout shift) · error (`FlowErrorState` + retry, distinct from "no requests") · submit failure (inline `role="alert"` line under the row, the row stays exactly as it was and the upload trigger is available again) · a **wrong file type / oversize** artefact is refused **client-side** before the call (`.p7s`/`.p7m`, bounded size), so a bad pick never reaches the verifier.
 
@@ -145,12 +145,18 @@ One line-row per request, newest first. Title: «Ліцензійний дого
 
 **Data access.** Through a **new Web-layer client** (`ISigningClient`, scope-isolated per ADR-0014, the `SubscriptionBillingClient` pattern) — the body never injects a handler, repository or `DbContext`. Two reads/writes: list the subject's requests (flat DTO: id, kind, period label, status, certificate subject, signed-at, localized failure key) and the two commands above. A **subject check is mandatory in the client**: the commands take only a `RequestId`, so without it any authenticated user could sign or probe another subject's request.
 
-### Open design questions — flagged, not decided
+### Decisions (owner, 2026-09-21)
 
-1. **How does the signer obtain the document to sign?** No licence contract or Акт is rendered or stored today — the aggregate carries only `Kind` + `DocumentVersion`. «Завантажити документ» has nothing to serve until a rendering/storage slice exists. **Blocks the `AwaitingSignature` row being usable.**
-2. **`VerificationFailed` is terminal in the domain** (`Start` requires `Pending`; `Submit` requires `AwaitingSignature`), so a signer whose upload is rejected — a wrong key, an expired certificate — has **no way to try again**. Either the aggregate allows a retry (`VerificationFailed → AwaitingSignature`) or a new request is opened. This spec draws no retry key until that is decided.
-3. **Who supplies `SigningIdentity`** (full name, role, tax id)? It is captured *at request time*, not taken from the account, so whichever slice opens requests must collect it — possibly a small form that belongs to that slice, not this body.
-4. **Failure reasons are keys/strings, not copy** — they need a mapping to localized text before the UI can show them; a raw key must never render.
+1. **Delivery — a fixed PDF, rendered once.** When a request is opened the server renders the document to a PDF (**PDFsharp**, MIT), stores it, and **pins its SHA-256 on the request**. «Завантажити документ» serves those exact bytes **through the app**, behind the subject check — no public URL, no presigned link. «Переглянути» shows the same text on the page. The signer signs it in their CSK's own application; the surface never sees a private key. Accepted uploads: `.p7s`, `.p7m`, or the signed PDF (PAdES — `FileKeyVerifier` already reads it).
+2. **The signed content must be the document we issued.** Today `FileKeyVerifier` checks signature validity, chain and signer correlation but receives no expected document, so any valid signature by that person passes. The upload is therefore verified against the pinned hash; a mismatch is a `VerificationFailed` with its own localized reason. This is a domain change and belongs to the request-opening slice, not to this body.
+3. **Retry — R1, capped at 5.** `VerificationFailed → AwaitingSignature` on the *same* request, keeping `Provider`; the aggregate records an attempt count and the last failure reason, and every `SignatureVerificationFailed` event stays in the outbox as history. After the **5th** failed attempt the request moves to `Cancelled` with reason «exhausted attempts» and the retry key disappears. No new status value is added, so no ordinal-enum renumbering risk.
+
+### Still open — flagged, not decided
+
+1. **Who supplies `SigningIdentity`** (full name, role, tax id)? Captured *at request time*, not taken from the account, so whichever slice opens requests must collect it — possibly a small form belonging to that slice.
+2. **Failure reasons are keys/strings, not copy** — they need a mapping to localized text (including the new hash-mismatch reason) before the UI shows them; a raw key must never render.
+3. **What happens after attempts are exhausted?** The row says «Вичерпано спроби підпису» and offers nothing. A support path (and who reopens the request) is an owner call; the copy on that row waits for it.
+4. **Where the contract text comes from.** The licence contract lives in `ContentHub.LegalDocument` (versioned, published); Platform may not reference ContentHub, so the text reaches the renderer through an explicit contract. The Акт is built from invoice data Platform already owns.
 
 ## Discrepancies / backlog — flag for owner review
 

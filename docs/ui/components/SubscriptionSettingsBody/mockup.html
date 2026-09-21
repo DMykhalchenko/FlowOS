@@ -267,7 +267,7 @@
   </div>
 
   <h1 style="margin-top:44px">«Документи до підпису» — signing section (#5363, specced)</h1>
-  <p class="lead">A new section between «Спосіб оплати» and «Історія рахунків», rendered <b>only when the subject has at least one signing request</b>. The signature follows payment and never gates it: <b>no banner, no warning tone</b> on a request that is merely waiting — the one warn state is a signature that was submitted and rejected. Rows are line-rows; the action sits below the text at 390px (≥44px hit area). One action per row, no provider picker (only file-key is enabled). <b>Open questions</b> (document download source · terminal failure has no retry · who supplies signer identity · failure-reason copy) are listed in the spec and are deliberately not drawn here.</p>
+  <p class="lead">A new section between «Спосіб оплати» and «Історія рахунків», rendered <b>only when the subject has at least one signing request</b>. The signature follows payment and never gates it: <b>no banner, no warning tone</b> on a request that is merely waiting — the one warn state is a signature that was submitted and rejected. Rows are line-rows; the action sits below the text at 390px (≥44px hit area). One action per row, no provider picker (only file-key is enabled). Owner-approved 2026-09-21; delivery (fixed PDF, download + readable preview) and retry (capped at 5) are drawn below. <b>Still open</b> (signer identity · failure-reason copy · what follows exhausted attempts) are in the spec and not drawn.</p>
 
   <div class="grid">
 
@@ -299,7 +299,7 @@
               <div class="head">Завантажте підписаний файл</div>
               <div class="meta">Підпишіть документ вашим КЕП у застосунку вашого ЦСК, потім завантажте файл .p7s.</div>
             </div></div>
-            <button class="key" type="button">Завантажити .p7s</button><a class="doclink" href="#">Завантажити документ</a>
+            <button class="key" type="button">Завантажити підписаний файл</button><a class="doclink" href="#">Завантажити документ</a><a class="doclink" href="#">Переглянути</a>
           </div>
         </div>
       </div>
@@ -338,7 +338,7 @@
     </div>
 
     <div class="frame">
-      <div class="cap">verification failed · terminal (no retry drawn — open question 2)</div>
+      <div class="cap">verification failed · attempt 1 of 5 · retry</div>
       <div class="body">
         <div class="sec">
           <div class="eyebrow">Документи до підпису</div>
@@ -346,8 +346,9 @@
             <div class="title">Акт за серпень 2026</div>
             <div class="status"><span class="dot warn"></span><div class="txt">
               <div class="head">Підпис не пройшов перевірку</div>
-              <div class="meta warn">Сертифікат не відповідає підписанту документа.</div>
+              <div class="meta warn">Сертифікат не відповідає підписанту документа. Спроба 1 з 5.</div>
             </div></div>
+            <button class="key" type="button">Спробувати ще раз</button>
           </div>
         </div>
       </div>
@@ -363,7 +364,7 @@
             <div class="status"><span class="dot info"></span><div class="txt">
               <div class="head">Завантажте підписаний файл</div>
             </div></div>
-            <button class="key" type="button">Завантажити .p7s</button>
+            <button class="key" type="button">Завантажити підписаний файл</button>
             <div class="err" role="alert">Не вдалося завантажити файл. Спробуйте ще раз.</div>
           </div>
         </div>
@@ -371,7 +372,7 @@
     </div>
 
     <div class="frame">
-      <div class="cap">expired / cancelled</div>
+      <div class="cap">expired / cancelled · incl. attempts exhausted</div>
       <div class="body">
         <div class="sec">
           <div class="eyebrow">Документи до підпису</div>
@@ -382,6 +383,10 @@
           <div class="doc">
             <div class="title">Акт за червень 2026</div>
             <div class="status"><span class="dot"></span><div class="txt"><div class="head">Скасовано</div></div></div>
+          </div>
+          <div class="doc">
+            <div class="title">Акт за травень 2026</div>
+            <div class="status"><span class="dot"></span><div class="txt"><div class="head">Скасовано</div><div class="meta calm">Вичерпано спроби підпису</div></div></div>
           </div>
         </div>
       </div>
