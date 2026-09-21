@@ -420,6 +420,22 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WhileTheSheetIsOpen_ThePageBehindItIsInert_AndClickingTheScrimDismissesIt()
+    {
+        var cut = OpenDetail(TenantStatus.Active);
+        Assert.False(cut.Find("section.sd").HasAttribute("inert"));
+
+        cut.Find("button.sd-act").Click();
+        Assert.True(cut.Find("section.sd").HasAttribute("inert"));
+
+        cut.Find(".ss-scrim").Click();
+
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+        Assert.False(cut.Find("section.sd").HasAttribute("inert"));
+        Assert.Equal(0, _client.ChangeCalls);
+    }
+
+    [Fact]
     public void Cancelling_ClosesTheSheet_AndWritesNothing()
     {
         var cut = OpenDetail(TenantStatus.Active);

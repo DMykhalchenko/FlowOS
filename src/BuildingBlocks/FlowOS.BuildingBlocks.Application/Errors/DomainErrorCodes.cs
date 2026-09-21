@@ -24,6 +24,7 @@ public static class DomainErrorCodes
         // #5501 — same shape as the Practitioner.Gallery* codes below, mirrored onto Tenant.Gallery.
         public const string GalleryItemInvalid = "tenant.gallery_item_invalid";
         public const string GalleryFull = "tenant.gallery_full";
+        public const string ReasonRequired = "tenant.reason_required";
         public const string GalleryItemExists = "tenant.gallery_item_exists";
         public const string GalleryItemNotFound = "tenant.gallery_item_not_found";
 

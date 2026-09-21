@@ -27,6 +27,9 @@ public sealed class Tenant : IHasDomainEvents
     // the operator audit trail and the studio's status history show, so a one-word answer defeats both. It is
     // the same number #5975 set for the operator repair actions: one floor on the operator surface, not one
     // per page. Kept in the aggregate (not a client check) so the legacy /admin/tenants/* endpoints inherit it.
+    // Checked only when a change WILL be made: a repeat is still the silent no-op it always was, and a
+    // deactivated studio still answers tenant.already_deactivated, not a demand to lengthen a reason that
+    // could never have succeeded.
     public const int MinReasonLength = 10;
 
     public TenantId Id { get; private set; }
@@ -144,12 +147,12 @@ public sealed class Tenant : IHasDomainEvents
 
     public void Suspend(string actor, string reason, DateTimeOffset now)
     {
-        RequireReason(reason);
         if (Status == TenantStatus.Suspended)
             return;
         if (Status == TenantStatus.Deactivated)
             throw new InvalidOperationException("tenant.already_deactivated");
 
+        RequireReason(reason);
         Status = TenantStatus.Suspended;
         _events.Add(new TenantSuspended(Id, actor, reason, now));
     }
@@ -167,10 +170,10 @@ public sealed class Tenant : IHasDomainEvents
 
     public void Deactivate(string actor, string reason, DateTimeOffset now)
     {
-        RequireReason(reason);
         if (Status == TenantStatus.Deactivated)
             return;
 
+        RequireReason(reason);
         Status = TenantStatus.Deactivated;
         _events.Add(new TenantDeactivated(Id, actor, reason, now));
     }

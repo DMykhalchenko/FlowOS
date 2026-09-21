@@ -9,7 +9,7 @@
    CSS breakpoint choosing. It does not submit on Enter and never pre-focuses a destructive primary: nothing here
    can be confirmed by a keystroke that was meant for something else. *@
 
-<div class="ss-scrim" aria-hidden="true"></div>
+<div class="ss-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
 <div class="ss" role="dialog" aria-modal="true" aria-labelledby="ss-title" @onkeydown="OnKeyDown">
     <h2 id="ss-title" class="ss-title">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.Title." + Action].Value, StudioName)</h2>
     <p class="ss-what">@Localizer["Studios.Sheet.What." + Action]</p>
@@ -115,7 +115,14 @@
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && !Busy)
+        if (e.Key == "Escape")
+            await DismissAsync();
+    }
+
+    // Never while a write is in flight: a dismissed sheet over a change that then lands reads as «cancelled».
+    private async Task DismissAsync()
+    {
+        if (!Busy)
             await OnCancel.InvokeAsync();
     }
 }

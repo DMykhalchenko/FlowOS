@@ -132,15 +132,27 @@ public sealed class TenantTests
     }
 
     [Fact]
-    public void Suspend_AlreadySuspendedWithABadReason_IsStillRefused()
+    public void Suspend_AlreadySuspended_IsStillANoOp_WhateverTheReason()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Suspend("admin@flowos.app", "a valid reason", Now);
+        var events = tenant.DomainEvents.Count;
 
-        // A repeat with a bad reason is refused, not silently swallowed as the no-op a good repeat is:
-        // the reason rule belongs to the request, not to whether the request happens to change anything.
+        // The reason rule applies to a change that will be made; a repeat changes nothing and stays silent.
+        tenant.Suspend("admin@flowos.app", "no", Now);
+
+        Assert.Equal(events, tenant.DomainEvents.Count);
+    }
+
+    [Fact]
+    public void Suspend_DeactivatedTenantWithAShortReason_SaysDeactivated_NotReasonRequired()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.Deactivate("admin@flowos.app", "a valid reason", Now);
+
         var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", "no", Now));
-        Assert.Equal("tenant.reason_required", ex.Message);
+
+        Assert.Equal("tenant.already_deactivated", ex.Message);
     }
 
     [Fact]
