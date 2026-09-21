@@ -76,10 +76,15 @@ only formal authorization grants in the system. They carry no trust implications
 
 | Platform role | Scope |
 |---|---|
-| PlatformOwner | Full platform access |
-| PlatformAdmin | Tenant support tools (cross-tenant, mandatory audit) |
-| BillingAdmin | Platform billing and subscription management |
-| SupportAdmin | Support diagnostics and tenant assistance |
+| PlatformOwner | Everything, including granting and revoking platform roles (`platform.roles.manage`) |
+| PlatformAdmin | Everything except managing roles (cross-tenant, mandatory audit) |
+
+Each role is a set of permissions named `platform.<area>.<verb>` (areas: `users`, `studios`,
+`billing`, `privacy`, `legal`, `operations`, `roles`; verbs: `read`, `change`, and `manage` for
+`roles`). Only a PlatformOwner grants or revokes a role, from `/platform`, with a required reason and an
+audit entry; the last PlatformOwner cannot be revoked. The config seeder only bootstraps the first
+PlatformOwner (by phone key or email) and does nothing once one exists. `BillingAdmin` and
+`SupportAdmin` were removed until a second operator needs a narrower role. See DEC-134.
 
 There are no tenant-scoped authorization roles. The legacy "Studio roles"
 (StudioOwner, StudioAdmin, Instructor, Receptionist, Client) are dissolved — they
@@ -97,7 +102,7 @@ are replaced by the facet model above and have no authorization significance.
 - Host facet: manage studio settings and all tenant-local operations; no platform billing.
 - Host staff (host representative): manages bookings/attendance/payments on behalf of the Host; no platform billing access.
 - Student facet: view and manage own bookings, memberships, payments, orders.
-- PlatformAdmin: tenant support tools with mandatory audit trail.
+- PlatformAdmin: every platform area except role management, with mandatory audit trail (DEC-134).
 
 ## Permission Naming Convention
 
