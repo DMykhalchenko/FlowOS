@@ -209,6 +209,11 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
         services.AddScoped<OperatorAuditTrail>();
         services.AddScoped<ListOperatorAuditEntriesHandler>();
+
+        // #5978 — the studio directory: the first Application/PlatformAdmin/ reads (ADR-0022 §3).
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminStudioRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminStudioRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
         services.AddScoped<PurgeExpiredOperatorAuditEntriesHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRetentionWorker>(
             "operator-audit-retention",
