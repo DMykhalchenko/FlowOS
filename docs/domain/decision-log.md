@@ -5171,7 +5171,7 @@ broken one (#4788).
 - Related: #5034 (this task), #5032 (parent epic — the `DeveloperPlatform` module and its four
   aggregates), DEC-011 (`PractitionerProfile`, the original exception and the reasoning this reuses),
   DEC-095/ADR-0019 (`PaymentProviderConnection`), DEC-101/ADR-0005 (`PlatformTelegramBinding`),
-  DEC-093 (merchant-of-record posture — why no payment scope reaches a third-party app),
+  DEC-094 rule 6 (merchant-of-record posture — why no payment scope reaches a third-party app),
   `PlatformScopeInvariantTests` / `TenantOwnershipCoverageTests` (`tests/Architecture/`), AGENTS.md →
   *Development Rules* (the exception list, updated in this same change)
 - Context: `ITenantOwned` is a hard invariant with a stated exception class — an aggregate whose
