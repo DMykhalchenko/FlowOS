@@ -6,9 +6,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 
 // Dev/interim ISignedArtifactStore adapter (#5356), the same dev/durable split ADR-0011 gives media and
 // #4617 gives the privacy export archive — writes each signed document to a file under an opaque-key
-// root. An R2/object-storage adapter behind this same port is a follow-up, not required to close this
-// feature: unlike the privacy export store, this content is durable legal evidence with no expiry, so the
-// "which backing store" decision deserves its own owner call rather than being made implicitly here.
+// root. The durable adapter is R2SignedArtifactStore (#5363); a container stand must select it, because
+// nothing mounts a volume at this adapter's root.
 public sealed class FilesystemSignedArtifactStore : ISignedArtifactStore
 {
     private const string ArtifactExtension = ".p7s";
