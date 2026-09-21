@@ -6877,7 +6877,8 @@ broken one (#4788).
 ## DEC-138
 - Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
 - Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
-  items 4 and 6 were drafted for review and confirmed by the owner in the same session
+  items 4 and 6 were drafted for review and confirmed by the owner in the same session;
+  **§3 and §6 amended by DEC-140** (Support reads invoices and the card display)
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, on #6009: «to be written up as the DEC»)
 - Supersedes: **DEC-134 §1–§3** (two roles; the permission-name scheme; removal of `SupportAdmin`). DEC-134 §4
@@ -6898,9 +6899,9 @@ broken one (#4788).
 
      | Lowest role | Actions |
      |---|---|
-     | **Support** (read) | people lookup and duplicate report; studio directory and detail; practitioner directory; subscription detail; data-export state; outbox, delivery and integration views; audit log. Support sees personal data (phone, email, bindings) in lookup, and **every such read is audited** (#5963) |
+     | **Support** (read) | people lookup and duplicate report; studio directory and detail; practitioner directory; subscription detail **including invoices and the card display (brand + last digits)** (DEC-140); data-export state; outbox, delivery and integration views; audit log. Support sees personal data (phone, email, bindings) in lookup, and **every such read is audited** (#5963) |
      | **Operator** | lock / unlock account; end sessions; internal-account flag; studio suspend / reactivate / deactivate; practitioner suspend / unsuspend; feedback-queue status; stop dunning; extend trial; create invoice |
-     | **Admin** | merge (DEC-137) and Telegram-binding revoke; role grant / revoke; payment data (card, invoices); outbox requeue; payment funnel and metrics; legal-document editing |
+     | **Admin** | merge (DEC-137) and Telegram-binding revoke; role grant / revoke; confirm invoice settlement (DEC-140); outbox requeue; payment funnel and metrics; legal-document editing |
      | **Owner** | everything above, plus granting or revoking **Admin** and **Owner** |
 
   4. **Granting** *(refining DEC-134 §4)*: Admin and Owner may grant and revoke Support and Operator
@@ -6913,7 +6914,7 @@ broken one (#4788).
      | Page | Read | Change |
      |---|---|---|
      | `/platform/users` | Support | merge and binding revoke: Admin |
-     | `/platform/subscriptions` | Support (detail) | card and invoices: Admin; stop dunning, extend trial, create invoice: Operator |
+     | `/platform/subscriptions` | Support (detail, invoices, card display) | confirm settlement: Admin; the other subscription actions: Operator (DEC-140) |
      | `/platform/privacy-requests` | Support | resolving a request: Operator |
      | `/platform/conversion-leads` | Support | status changes: Operator |
      | `/platform/legal` | Support | editing: Admin |
@@ -6985,3 +6986,74 @@ broken one (#4788).
 - Next Action: decompose under #5966/#5964 — the Platform aggregate and event, then one task per consumer
   (feed, schedule, discover) each with a test that a locked actor disappears and a cleared one returns
   unchanged.
+
+
+## DEC-140
+- Title: What a platform operator may do to a subscription — in the subject's favour freely, against it only
+  on the subject's own written request, and never for non-payment
+- Status: Decided — the ruling is the owner's, on #5984 (2026-09-21, consolidated after #6008 was closed as a
+  duplicate); items 6, 8 and 9 are marked *proposal* and are drafted for review
+- Priority: P3
+- Owner: Danylo (owner ruling, 2026-09-21, on #5984: «Record this as the DEC»)
+- Supersedes: nothing. **Amends DEC-138 §3 and §6**: the subscription detail, its invoices and the card
+  display are read at Support (DEC-138 had put «payment data (card, invoices)» at Admin).
+- Related: #5984 (this decision), #6008 (closed duplicate), #5967 (parent Feature), #5985 (the actions this
+  gates), #5983 (subscription detail), DEC-095 / DEC-032 (anti-capture), DEC-093 (plan catalogue), DEC-138
+  (roles), DEC-139 (account lock is the ToS-violation path, not this one), #5963 (operator audit trail)
+- Context: operators can grant a discount and issue an invoice today; nothing else on a `Subscription`
+  (`StartTrial`, `Suspend`, `Cancel`, `ScheduleCancellation`, `Activate`, dunning) has an operator caller.
+  Some of those touch the subject's money or access, and DEC-095 forbids the platform from taking a studio or
+  practitioner away unilaterally.
+- Decision:
+  1. **Roles are DEC-138's** (Owner ⊇ Admin ⊇ Operator ⊇ Support).
+  2. **Action table:**
+
+     | Action | Lowest role | Precondition | Subject notified | Reason |
+     |---|---|---|---|---|
+     | Read the detail: invoices, card display (brand + last digits), billing contact, accepted terms | Support | none; every read of personal data is audited (#5963) | no | n/a |
+     | Extend trial | Operator | status `Trialing`; **never extended before**; at most **14 days** | yes | required |
+     | Reactivate *(proposal, see 6)* | Operator | an operator-made suspension, or a scheduled cancellation not yet effective | yes | required |
+     | Retry a charge | Operator | no charge already pending | yes | required |
+     | Create an invoice | Operator | — | yes (the existing invoice notice) | required |
+     | Stop dunning | Operator | dunning in progress | yes | required |
+     | Restart dunning | Operator | only after an operator stop; resumes with the **same** `DunningAttempt`, no reset | yes | required |
+     | Cancel | Operator | **the subject's written request**, referenced in the reason; **only** `ScheduleCancellation` — effective at period end, never immediate | yes | required, must cite the request |
+     | Suspend *(proposal, see 8)* | Operator | **the subject's written request**, referenced in the reason | yes | required, must cite the request |
+     | Confirm invoice settlement (the money arrived, e.g. a bank transfer) | Admin | the payment reference | yes | the reference |
+
+  3. **Non-payment is never an operator action.** A lapse for non-payment is the automatic dunning's `Suspend`
+     alone. An operator cannot suspend, cancel or otherwise cut off a subject without that subject asking.
+  4. **Trial extension** is allowed **once**, enforced in the **domain** (not only the UI), at most 14 days —
+     the length of the standard trial.
+  5. **Dunning stop is a reversible hold**, not a terminal state: an operator restart resumes where it stopped,
+     so a mistaken stop is repaired in the product and not with SQL.
+  6. **Reactivate** *(proposal)*: it lifts something an operator did (a suspension made under item 2) or
+     withdraws a scheduled cancellation. It does **not** turn a lapsed, non-paying subscription back into Pro:
+     `Suspended` grants nothing and an unpaid row becomes Pro again only by paying or by a comp through the
+     existing discount path. Otherwise «reactivate» would be a free-Pro switch.
+  7. **Anti-capture guarantee (DEC-095).** A suspension of any origin **never blocks data export or deletion**.
+     `Suspended` already means «core-only, data preserved»; the guarantee is an **invariant with a test**: the
+     export and deletion paths do not read subscription status.
+  8. **Suspend on request** *(proposal)*: the offer keeps paid access to the end of the period on cancellation.
+     An immediate suspension forfeits the rest of a paid period, so the request must say that access ends now;
+     if it only asks to leave, the action is **Cancel**, not Suspend.
+  9. **No refund action.** The refund policy (14 days from payment, same card, reviewed within 14 days through
+     the contacts page) is handled outside the backoffice. No action here moves money back; a refund action
+     needs its own decision.
+  10. **Every action is audited** (operator, subject, action, reason; no raw personal data) and **notifies the
+      subject** — the notice is part of the action, not a follow-up.
+- Cross-checked against the public texts (read from `src/Web/FlowOS.Web/Legal/`, 2026-09-21):
+  - **Public offer, «Розірвання договору»**: the buyer may cancel at any time; cancellation stops the next
+    charge and access lasts to the end of the paid period → the operator's Cancel is `ScheduleCancellation`
+    (item 2, 8). The trial is not mentioned there, so extending it in the subject's favour contradicts nothing.
+  - **Refund policy**: refund on cancellation within 14 days of payment while the period has not ended → no
+    refund action in scope (item 9).
+  - **Terms of service, «Припинення»**: access may be suspended for a serious or repeated breach or by law.
+    That is a *person-level* basis and is carried by the account lock (DEC-139), not by an operator action on
+    a subscription; it does not make item 3 soft.
+- Constitutional alignment: the platform holds no subject's paid access or data hostage (DEC-095); operators act
+  for the subject, not against them.
+- Impacted Docs: `docs/ui/pages/platform/subscriptions/spec.md` (Auth line; the new actions and their
+  confirmations); `docs/domain/decision-log.md`.
+- Next Action: #5985 — the operator actions on `/platform/subscriptions`, canon spec first, with the once-only
+  trial rule and the export/deletion invariant tested.
