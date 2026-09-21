@@ -58,8 +58,8 @@ filter pills, no Inspector, no table.
   so an absent one is omitted, never shown as an empty field. The email is load-bearing (it is who to write
   back to), never truncated, wraps under 640px.
 - **Message** — the reason the row exists, so it is the row's body, not a tooltip. Clamped to four lines with
-  a «Показати повністю» key (≥44px hit area) that expands it in place; a message that already fits shows no
-  key. Line breaks in the message are kept.
+  a «Показати повністю» key (≥44px hit area) that expands it in place; a message that cannot reach the clamp
+  (≤180 characters and <4 line breaks — a proxy, since Blazor Server cannot measure rendered lines) shows no key. Line breaks in the message are kept.
 - **Status** — a text label (`Нове` / `В роботі`) beside the age, never colour alone. `New` carries the
   stronger weight, `In progress` the muted one.
 - **Actions act immediately, no confirmation and no note field**, same reasoning as the lead queue — there
@@ -85,8 +85,9 @@ filter pills, no Inspector, no table.
 - **Data** — `GetOpenFeedbackSubmissionsQuery`, oldest first. One page, bounded at 200 — the form is public
   but low-volume, the same bound as the lead queue.
 - **Commands** — `StartFeedbackSubmissionCommand` (`New → In progress`) and
-  `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`), both recording the acting operator's
-  name and the time. A transition from a state that does not allow it fails with a typed domain error
+  `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`). Only `Resolve` records the acting
+  operator's name and the time (`ResolvedBy` / `ResolvedAtUtc`, required); `Start` records the status alone —
+  see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error
   (`feedback.invalid_transition`); a second operator acting on a row the first already changed sees that
   message, not a silent overwrite.
 - **Responsive** — one column at every width; actions drop below the message under 640px. Actions are ≥44px

@@ -39,6 +39,7 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
         // The gate runs before the data calls, not merely before the render — so nothing was read.
         Assert.Equal(0, _client.PrivacyCalls);
         Assert.Equal(0, _client.LeadCalls);
+        Assert.Equal(0, _client.FeedbackCalls);
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
 
         var cut = RenderHome();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot").Count));
         var dots = cut.FindAll(".ph-dot");
         Assert.Contains("attention", dots[0].ClassName);
         Assert.Contains("work", dots[1].ClassName);
@@ -65,19 +66,23 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
     {
         _client.Privacy = PlatformQueueCount.Unknown;
         _client.Leads = new PlatformQueueCount(Open: 2, Overdue: null);
+        _client.Feedback = new PlatformQueueCount(Open: 3, Overdue: null);
 
         var cut = RenderHome();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot").Count));
         var dots = cut.FindAll(".ph-dot");
         // Both halves in one assertion on purpose: "the unknown row is not drawn as zero" passes for every
         // reason it could be absent, including a page that rendered nothing at all.
         Assert.Contains("work", dots[0].ClassName);
-        Assert.Contains("unknown", dots[1].ClassName);
+        Assert.Contains("work", dots[1].ClassName);
+        Assert.Contains("unknown", dots[2].ClassName);
         Assert.Empty(cut.FindAll(".ph-dot.zero"));
         Assert.Single(cut.FindAll("button.ph-retry"));
-        // An unknown row links nowhere: there is no known count to link a page to.
-        Assert.Single(cut.FindAll(".ph-rows")[0].QuerySelectorAll("a.ph-row"));
+        // An unknown row links nowhere: there is no known count to link a page to. Two known rows link.
+        var links = cut.FindAll(".ph-rows")[0].QuerySelectorAll("a.ph-row");
+        Assert.Equal(2, links.Length);
+        Assert.DoesNotContain(links, l => l.GetAttribute("href") == "/platform/privacy-requests");
     }
 
     [Fact]
@@ -105,7 +110,7 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
 
         var cut = RenderHome();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot.zero").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot.zero").Count));
         Assert.Empty(cut.FindAll(".ph-dot.unknown"));
         Assert.Empty(cut.FindAll("button.ph-retry"));
     }
@@ -122,27 +127,66 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
 
         var cut = RenderHome();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot").Count));
         var facts = cut.FindAll(".ph-fact");
         Assert.Contains("200+", facts[0].TextContent);
         Assert.DoesNotContain("+", facts[1].TextContent);
     }
 
     /// <summary>
-    /// Absent is not zero: a queue whose feature is not built has no row. Two queues exist today, so two
-    /// rows — a third, «0» row would claim someone looked.
+    /// Absent is not zero: a queue whose feature is not built has no row. Three queues exist today, so three
+    /// rows — a fourth, «0» row would claim someone looked.
     /// </summary>
     [Fact]
     public void OnlyQueuesThatExistTodayAreListed()
     {
         _client.Privacy = new PlatformQueueCount(Open: 1, Overdue: 0);
         _client.Leads = new PlatformQueueCount(Open: 1, Overdue: null);
+        _client.Feedback = new PlatformQueueCount(Open: 1, Overdue: null);
 
         var cut = RenderHome();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ph-dot").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot").Count));
         var queueRows = cut.FindAll(".ph-rows")[0].QuerySelectorAll(".ph-row-item");
-        Assert.Equal(2, queueRows.Length);
+        Assert.Equal(3, queueRows.Length);
+    }
+
+    /// <summary>
+    /// The feedback row links to its own queue and counts open messages — never «needs attention», because a
+    /// message carries no deadline (spec: docs/ui/pages/platform/feedback/spec.md → Home page).
+    /// </summary>
+    [Fact]
+    public void FeedbackRow_LinksToItsQueue_AndNeverNeedsAttention()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 0, Overdue: 0);
+        _client.Leads = new PlatformQueueCount(Open: 0, Overdue: null);
+        _client.Feedback = new PlatformQueueCount(Open: 4, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ph-dot").Count));
+        var row = Assert.Single(cut.FindAll("a.ph-row"), r => r.GetAttribute("href") == "/platform/feedback");
+        Assert.Contains("4", row.TextContent);
+        Assert.DoesNotContain("attention", row.QuerySelector(".ph-dot")!.ClassName);
+    }
+
+    /// <summary>
+    /// A feedback count that could not be computed is unknown, not an empty queue, and does not hide the
+    /// other two rows.
+    /// </summary>
+    [Fact]
+    public void FeedbackCountThatCouldNotBeComputed_IsUnknown_NotAnEmptyQueue()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 2, Overdue: 0);
+        _client.Leads = new PlatformQueueCount(Open: 1, Overdue: null);
+        _client.Feedback = PlatformQueueCount.Unknown;
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.Contains("unknown", cut.Markup));
+        var queueLinks = cut.FindAll(".ph-rows")[0].QuerySelectorAll("a.ph-row");
+        Assert.DoesNotContain(queueLinks, r => r.GetAttribute("href") == "/platform/feedback");
+        Assert.Equal(2, queueLinks.Length);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHome() =>
@@ -164,8 +208,10 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
     {
         public PlatformQueueCount Privacy { get; set; } = new(0, 0);
         public PlatformQueueCount Leads { get; set; } = new(0, null);
+        public PlatformQueueCount Feedback { get; set; } = new(0, null);
         public int PrivacyCalls { get; private set; }
         public int LeadCalls { get; private set; }
+        public int FeedbackCalls { get; private set; }
 
         public Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken)
         {
@@ -177,6 +223,12 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
         {
             LeadCalls++;
             return Task.FromResult(Leads);
+        }
+
+        public Task<PlatformQueueCount> CountFeedbackAsync(CancellationToken cancellationToken)
+        {
+            FeedbackCalls++;
+            return Task.FromResult(Feedback);
         }
     }
 }

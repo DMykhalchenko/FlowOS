@@ -215,6 +215,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackSubmissionRepository,
             FlowOS.Modules.Platform.Infrastructure.Feedback.FeedbackSubmissionRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.SubmitFeedbackHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.GetOpenFeedbackSubmissionsQueryHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.StartFeedbackSubmissionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
 
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,

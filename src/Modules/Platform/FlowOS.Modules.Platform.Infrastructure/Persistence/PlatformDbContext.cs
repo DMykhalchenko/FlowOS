@@ -515,6 +515,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(f => f.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            // #5981 — the operator's state. Default 'New' matches every pre-existing row: nobody had taken a
+            // message into work before this column existed, which is exactly what an untouched old row means.
+            b.Property(f => f.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)
+             .HasDefaultValue(FeedbackSubmissionStatus.New);
+            b.Property(f => f.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            b.Property(f => f.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Ignore(f => f.DomainEvents);
 
             // No dedupe index: unlike ConversionLead, there is no natural key (email is optional and not

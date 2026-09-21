@@ -1,0 +1,137 @@
+using FlowOS.Modules.Platform.Application.Feedback;
+using FlowOS.Modules.Platform.Domain.Feedback;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Application;
+
+public class FeedbackQueueHandlerTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 9, 21, 10, 0, 0, TimeSpan.Zero);
+
+    private static async Task<FeedbackSubmission> AddAsync(
+        FakeFeedbackSubmissionRepository repository, string message, DateTimeOffset at, string? email = "you@example.com")
+    {
+        var submission = FeedbackSubmission.Capture("Margaret", email, message, null, at);
+        await repository.AddAsync(submission, CancellationToken.None);
+        return submission;
+    }
+
+    [Fact]
+    public async Task Start_MovesNewToInProgress_AndSaves()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var handler = new StartFeedbackSubmissionHandler(repository);
+
+        await handler.HandleAsync(new StartFeedbackSubmissionCommand(submission.Id), CancellationToken.None);
+
+        Assert.Equal(FeedbackSubmissionStatus.InProgress, submission.Status);
+        Assert.Equal(1, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task Start_Throws_WhenSubmissionNotFound()
+    {
+        var handler = new StartFeedbackSubmissionHandler(new FakeFeedbackSubmissionRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new StartFeedbackSubmissionCommand(FeedbackSubmissionId.New()), CancellationToken.None));
+
+        Assert.Equal("feedback.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task Start_DoesNotSave_WhenTheTransitionIsRefused()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        submission.Start();
+        var handler = new StartFeedbackSubmissionHandler(repository);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new StartFeedbackSubmissionCommand(submission.Id), CancellationToken.None));
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal(0, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task Resolve_MarksResolved_RecordsOperator_AndSaves()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var handler = new ResolveFeedbackSubmissionHandler(repository);
+
+        await handler.HandleAsync(
+            new ResolveFeedbackSubmissionCommand(submission.Id, "danylo@example.com"), CancellationToken.None);
+
+        Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
+        Assert.Equal("danylo@example.com", submission.ResolvedBy);
+        Assert.NotNull(submission.ResolvedAtUtc);
+        Assert.Equal(1, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task Resolve_Throws_WhenSubmissionNotFound()
+    {
+        var handler = new ResolveFeedbackSubmissionHandler(new FakeFeedbackSubmissionRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new ResolveFeedbackSubmissionCommand(FeedbackSubmissionId.New(), "danylo@example.com"),
+            CancellationToken.None));
+
+        Assert.Equal("feedback.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task Resolve_SecondOperatorOnAResolvedMessage_IsRefused_NotSilentlyOverwritten()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var handler = new ResolveFeedbackSubmissionHandler(repository);
+        await handler.HandleAsync(
+            new ResolveFeedbackSubmissionCommand(submission.Id, "first@example.com"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new ResolveFeedbackSubmissionCommand(submission.Id, "second@example.com"), CancellationToken.None));
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal("first@example.com", submission.ResolvedBy);
+    }
+
+    [Fact]
+    public async Task Queue_ListsNewAndInProgress_OldestFirst_AndOmitsResolved()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var newest = await AddAsync(repository, "newest", Now.AddDays(-1));
+        var oldest = await AddAsync(repository, "oldest", Now.AddDays(-9));
+        var working = await AddAsync(repository, "in progress", Now.AddDays(-5));
+        working.Start();
+        var done = await AddAsync(repository, "done", Now.AddDays(-7));
+        done.Resolve("danylo@example.com", Now);
+        var handler = new GetOpenFeedbackSubmissionsQueryHandler(repository);
+
+        var queue = await handler.HandleAsync(new GetOpenFeedbackSubmissionsQuery(), CancellationToken.None);
+
+        Assert.Equal(["oldest", "in progress", "newest"], queue.Select(i => i.Message));
+        Assert.Equal(FeedbackSubmissionStatus.InProgress, queue[1].Status);
+        Assert.DoesNotContain(queue, i => i.Id == done.Id.Value);
+        Assert.Equal(oldest.Id.Value, queue[0].Id);
+        Assert.Equal(newest.Id.Value, queue[2].Id);
+    }
+
+    [Fact]
+    public async Task Queue_KeepsAnAnonymousSenderAnonymous()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = FeedbackSubmission.Capture(null, null, "No contact left", null, Now);
+        await repository.AddAsync(submission, CancellationToken.None);
+        var handler = new GetOpenFeedbackSubmissionsQueryHandler(repository);
+
+        var queue = await handler.HandleAsync(new GetOpenFeedbackSubmissionsQuery(), CancellationToken.None);
+
+        var item = Assert.Single(queue);
+        Assert.Null(item.Name);
+        Assert.Null(item.Email);
+    }
+}

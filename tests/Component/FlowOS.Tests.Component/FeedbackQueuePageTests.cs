@@ -1,0 +1,211 @@
+using System.Security.Claims;
+using FlowOS.Modules.Platform.Application.Feedback;
+using FlowOS.Modules.Platform.Domain.Feedback;
+using FlowOS.Web.Components.Pages.Platform.Feedback;
+using FlowOS.Web.Platform;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// The feedback queue (#5981), against its canon spec (<c>docs/ui/pages/platform/feedback/spec.md</c>).
+/// </summary>
+/// <remarks>
+/// What a screenshot cannot assert: that a non-admin is refused BEFORE any message is read, that Resolve
+/// carries the signed-in operator's name, and that a refused transition surfaces as a message rather than
+/// a silent overwrite.
+/// </remarks>
+public sealed class FeedbackQueuePageTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    private readonly FakeFeedbackAdminClient _client = new();
+
+    public FeedbackQueuePageTests()
+    {
+        Services.AddSingleton<IFeedbackAdminClient>(_client);
+        Services.AddSingleton<IPlatformAdminGate>(new StubGate(true));
+    }
+
+    [Fact]
+    public void NonPlatformAdmin_IsRefused_AndNoMessageIsEverRead()
+    {
+        Services.AddSingleton<IPlatformAdminGate>(new StubGate(false));
+        _client.Items.Add(Item("private message", FeedbackSubmissionStatus.New));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("fb-state", cut.Markup));
+        Assert.Empty(cut.FindAll(".fb-row-item"));
+        Assert.DoesNotContain("private message", cut.Markup);
+        // The gate runs before the data call, not merely before the render — so nothing was read.
+        Assert.Equal(0, _client.GetCalls);
+    }
+
+    [Fact]
+    public void EmptyQueue_IsTheGoodState_WithNoAction()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("fb-state", cut.Markup));
+        Assert.Empty(cut.FindAll(".fb-row-item"));
+        Assert.Empty(cut.FindAll(".fb-act"));
+    }
+
+    [Fact]
+    public void NewRow_OffersTakeIntoWorkAndResolve_AndInProgressRow_OffersOnlyResolve()
+    {
+        _client.Items.Add(Item("fresh", FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("underway", FeedbackSubmissionStatus.InProgress));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        var rows = cut.FindAll(".fb-row-item");
+        Assert.Equal(2, rows[0].QuerySelectorAll(".fb-act").Length);
+        Assert.Single(rows[1].QuerySelectorAll(".fb-act"));
+        Assert.Contains("fb-act-primary", rows[1].QuerySelector(".fb-act")!.ClassName);
+    }
+
+    [Fact]
+    public void Start_CallsTheClient_AndTheRowStaysWithItsNewStatus()
+    {
+        var item = Item("fresh", FeedbackSubmissionStatus.New);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.Find(".fb-act-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains(item.Id, _client.Started));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+        Assert.Single(cut.Find(".fb-row-item").QuerySelectorAll(".fb-act"));
+    }
+
+    [Fact]
+    public void Resolve_CarriesTheSignedInOperator_AndTheRowLeavesTheList()
+    {
+        var item = Item("fresh", FeedbackSubmissionStatus.New);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.FindAll(".fb-act")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((item.Id, "danylo@example.com"), Assert.Single(_client.Resolved)));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fb-row-item")));
+    }
+
+    [Fact]
+    public void RefusedTransition_ShowsAMessage_AndDoesNotPretendItWorked()
+    {
+        var item = Item("fresh", FeedbackSubmissionStatus.New);
+        _client.Items.Add(item);
+        _client.StartResult = FeedbackResult.Fail("feedback.invalid_transition");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.Find(".fb-act-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.DoesNotContain("feedback.invalid_transition", cut.Markup);
+    }
+
+    [Fact]
+    public void Sender_ShowsNameAndEmail_OrAnonymousWhenNeitherWasGiven()
+    {
+        _client.Items.Add(Item("with contact", FeedbackSubmissionStatus.New, "Оксана", "oksana@example.com"));
+        _client.Items.Add(Item("no contact", FeedbackSubmissionStatus.New, null, null));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-who").Count));
+        var senders = cut.FindAll(".fb-who").Select(e => e.TextContent).ToList();
+        Assert.Contains("Оксана · oksana@example.com", senders);
+        Assert.DoesNotContain(senders, s => s.Trim().Length == 0);
+    }
+
+    [Fact]
+    public void LongMessage_GetsAShowAllKey_AndAShortOneDoesNot()
+    {
+        _client.Items.Add(Item(new string('x', 400), FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("short", FeedbackSubmissionStatus.New));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        var rows = cut.FindAll(".fb-row-item");
+        Assert.Single(rows[0].QuerySelectorAll(".fb-more"));
+        Assert.Empty(rows[1].QuerySelectorAll(".fb-more"));
+    }
+
+    [Fact]
+    public void ShowAll_ExpandsTheMessageInPlace()
+    {
+        _client.Items.Add(Item(new string('x', 400), FeedbackSubmissionStatus.New));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-more")));
+        Assert.DoesNotContain("open", cut.Find(".fb-msg").ClassName.Split(' '));
+
+        cut.Find(".fb-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("open", cut.Find(".fb-msg").ClassName.Split(' ')));
+        Assert.Equal("true", cut.Find(".fb-more").GetAttribute("aria-expanded"));
+    }
+
+    private static FeedbackQueueItem Item(
+        string message, FeedbackSubmissionStatus status, string? name = "Margaret", string? email = "you@example.com") =>
+        new(Guid.NewGuid(), name, email, message, status, Now.AddDays(-3));
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
+        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, AuthState())
+            .AddChildContent<FeedbackQueuePage>());
+
+    private static Task<AuthenticationState> AuthState() => Task.FromResult(new AuthenticationState(
+        new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+
+    private sealed class StubGate(bool allow) : IPlatformAdminGate
+    {
+        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
+            => Task.FromResult(allow);
+    }
+
+    private sealed class FakeFeedbackAdminClient : IFeedbackAdminClient
+    {
+        public List<FeedbackQueueItem> Items { get; } = [];
+        public List<Guid> Started { get; } = [];
+        public List<(Guid Id, string By)> Resolved { get; } = [];
+        public FeedbackResult StartResult { get; set; } = FeedbackResult.Ok();
+        public int GetCalls { get; private set; }
+
+        public Task<IReadOnlyList<FeedbackQueueItem>> GetOpenAsync(CancellationToken cancellationToken)
+        {
+            GetCalls++;
+            return Task.FromResult<IReadOnlyList<FeedbackQueueItem>>([.. Items]);
+        }
+
+        public Task<FeedbackResult> StartAsync(Guid submissionId, CancellationToken cancellationToken)
+        {
+            Started.Add(submissionId);
+            if (StartResult.Success)
+            {
+                var i = Items.FindIndex(x => x.Id == submissionId);
+                Items[i] = Items[i] with { Status = FeedbackSubmissionStatus.InProgress };
+            }
+
+            return Task.FromResult(StartResult);
+        }
+
+        public Task<FeedbackResult> ResolveAsync(Guid submissionId, string resolvedBy, CancellationToken cancellationToken)
+        {
+            Resolved.Add((submissionId, resolvedBy));
+            Items.RemoveAll(x => x.Id == submissionId);
+            return Task.FromResult(FeedbackResult.Ok());
+        }
+    }
+}

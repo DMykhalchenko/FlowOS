@@ -1,0 +1,269 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Feedback queue (spec: docs/ui/pages/platform/feedback).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Sibling: ../Conversion/ConversionLeadsPage.razor.css — same vocabulary, one section
+   (a message has no legal deadline, so a closed tail is not an audit trail here — spec → *Purpose*). */
+
+.fb {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+.fb-head {
+    padding: 2px 20px 12px;
+}
+
+.fb-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.fb-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.fb-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.fb-row-item {
+    margin: 0;
+}
+
+.fb-row {
+    display: block;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.fb-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.fb-row-item:last-child .fb-row::after {
+    display: none;
+}
+
+.fb-main {
+    display: block;
+    min-width: 0;
+}
+
+/* Sender: the email is the one field that says who to write back to — wraps rather than truncating. */
+.fb-who {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+}
+
+.fb-meta {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+.fb-sep {
+    color: var(--sumi-3);
+    padding: 0 4px;
+}
+
+/* Status is a text label — never colour alone. New carries the stronger weight, In progress the muted one. */
+.fb-status-new {
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.fb-status-wip {
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+/* The message is the reason the row exists: the row's body, clamped to four lines until expanded. */
+.fb-msg {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--sumi);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.fb-msg.open {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+}
+
+.fb-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 2px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.fb-more:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── row actions — plain keys below the message, no inline form (spec → row anatomy) ── */
+.fb-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fb-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .fb-act:hover {
+        background: var(--paper-3);
+    }
+}
+
+.fb-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.fb-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
+.fb-act-primary {
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    border-color: transparent;
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.fb-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.fb-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.fb-state p {
+    margin: 0;
+}
+
+.fb-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fb-back:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── loading skeleton rows — same dimensions as a real row (zero shift) ─── */
+.fb-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.fb-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.fb-sk-a,
+.fb-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.fb-sk-a {
+    width: 52%;
+}
+
+.fb-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .fb {
+        max-width: 720px;
+    }
+}

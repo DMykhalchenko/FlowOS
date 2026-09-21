@@ -106,4 +106,103 @@ public class FeedbackSubmissionTests
         Assert.Equal(name, submission.Name);
         Assert.Equal(message, submission.Message);
     }
+    private static FeedbackSubmission NewSubmission() =>
+        FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
+
+    [Fact]
+    public void Capture_StartsNew_WithNoResolver()
+    {
+        var submission = NewSubmission();
+
+        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+        Assert.Null(submission.ResolvedBy);
+        Assert.Null(submission.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Start_MovesNewToInProgress_WithoutRecordingAResolver()
+    {
+        var submission = NewSubmission();
+
+        submission.Start();
+
+        Assert.Equal(FeedbackSubmissionStatus.InProgress, submission.Status);
+        Assert.Null(submission.ResolvedBy);
+        Assert.Null(submission.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Start_RefusesAMessageAlreadyInProgress()
+    {
+        var submission = NewSubmission();
+        submission.Start();
+
+        var ex = Assert.Throws<InvalidOperationException>(submission.Start);
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void Resolve_FromNew_RecordsWhoAndWhen()
+    {
+        var submission = NewSubmission();
+
+        submission.Resolve("danylo@example.com", Now.AddHours(2));
+
+        Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
+        Assert.Equal("danylo@example.com", submission.ResolvedBy);
+        Assert.Equal(Now.AddHours(2), submission.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Resolve_FromInProgress_RecordsWhoAndWhen()
+    {
+        var submission = NewSubmission();
+        submission.Start();
+
+        submission.Resolve("danylo@example.com", Now.AddHours(2));
+
+        Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
+        Assert.Equal("danylo@example.com", submission.ResolvedBy);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Resolve_RefusesWithoutAResolver(string? resolver)
+    {
+        var submission = NewSubmission();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => submission.Resolve(resolver!, Now));
+
+        Assert.Equal("feedback.resolver_required", ex.Message);
+        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+    }
+
+    [Fact]
+    public void Resolve_RefusesASecondResolution_AndKeepsTheFirstRecord()
+    {
+        var submission = NewSubmission();
+        submission.Resolve("first@example.com", Now.AddHours(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => submission.Resolve("second@example.com", Now.AddHours(5)));
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal("first@example.com", submission.ResolvedBy);
+        Assert.Equal(Now.AddHours(1), submission.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void Start_RefusesAResolvedMessage_ThereIsNoReopen()
+    {
+        var submission = NewSubmission();
+        submission.Resolve("danylo@example.com", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(submission.Start);
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
+    }
 }

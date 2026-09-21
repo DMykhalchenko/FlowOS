@@ -3844,6 +3844,57 @@
   <data name="ConversionLeadQueue.ErrNotFound" xml:space="preserve">
     <value>That lead no longer exists.</value>
   </data>
+  <data name="FeedbackQueue.Heading" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="FeedbackQueue.CountOpen" xml:space="preserve">
+    <value>{0} open</value>
+  </data>
+  <data name="FeedbackQueue.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="FeedbackQueue.StatusNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="FeedbackQueue.StatusInProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="FeedbackQueue.Start" xml:space="preserve">
+    <value>Take on</value>
+  </data>
+  <data name="FeedbackQueue.Resolve" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="FeedbackQueue.Anonymous" xml:space="preserve">
+    <value>Anonymous</value>
+  </data>
+  <data name="FeedbackQueue.ShowMore" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="FeedbackQueue.ShowLess" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="FeedbackQueue.EmptyHeading" xml:space="preserve">
+    <value>No open feedback</value>
+  </data>
+  <data name="FeedbackQueue.EmptyBody" xml:space="preserve">
+    <value>When someone leaves a message through the form, it will appear here.</value>
+  </data>
+  <data name="FeedbackQueue.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="FeedbackQueue.DeniedBody" xml:space="preserve">
+    <value>Feedback is managed by the platform, not by a studio.</value>
+  </data>
+  <data name="FeedbackQueue.DeniedBack" xml:space="preserve">
+    <value>To the feed</value>
+  </data>
+  <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
+    <value>This message's state was already changed. Refresh the page to see the current one.</value>
+  </data>
+  <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
+    <value>This message no longer exists.</value>
+  </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Logo</value>
   </data>

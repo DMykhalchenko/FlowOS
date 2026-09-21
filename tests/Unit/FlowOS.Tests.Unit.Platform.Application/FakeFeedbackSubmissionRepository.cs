@@ -16,6 +16,15 @@ internal sealed class FakeFeedbackSubmissionRepository : IFeedbackSubmissionRepo
         return Task.CompletedTask;
     }
 
+    public Task<FeedbackSubmission?> FindByIdAsync(FeedbackSubmissionId id, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(s => s.Id == id));
+
+    public Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<FeedbackSubmission>>([.. _stored
+            .Where(s => s.Status != FeedbackSubmissionStatus.Resolved)
+            .OrderBy(s => s.SubmittedAtUtc)
+            .Take(limit)]);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;
