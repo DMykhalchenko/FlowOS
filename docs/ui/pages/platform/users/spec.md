@@ -79,7 +79,7 @@ card-fills, no filter pills, no Inspector, no table, no action dock (there is no
   date**: `FlowOSUser` has none (`IdentityUser` stores no such column, and none of the identity tables
   do), so showing one would mean a migration with an invented backfill for existing accounts. An earlier
   draft of this spec promised «створено …»; it was dropped when implementation found the data absent
-  (#5879). A Telegram binding row still shows its activation date — that one is stored.
+  (#5879). A row with an active Telegram binding shows its activation date, labelled «Telegram з …» so it cannot read as the account's own age — that one is stored.
 - **Facts, not flags**: password yes/no, email yes/no, number confirmed/unconfirmed, count of ACTIVE
   Telegram bindings. Words, never colour alone.
 - **A phone and a Telegram id are masked** to the last four digits. The operator typed the number in the
@@ -194,21 +194,27 @@ What is recorded, and what deliberately is not:
   writing it into an administrative log duplicates it into a place with no retention rule. (The privacy
   domain already holds this line: the subject is deliberately kept out of administrative records.)
 - The duplicates report is audited as **one event per load**, not per row.
-- **Retention: 12 months, rolling** (owner ruling, 2026-09-21), then the row is deleted by a sweep worker of the existing kind; the period is one constant, not a migration. A row whose matched account was later deleted keeps the id — the operator and the fact of access survive, and the id no longer resolves to a person. 12 months is a default the owner chose, not a legal norm; a different requirement changes the constant.
+- **Retention: 24 months, rolling** (owner ruling, 2026-09-21), then the row is deleted by a sweep worker of the existing kind; the period is one constant, not a migration. A row whose matched account was later deleted keeps the id — the operator and the fact of access survive, and the id no longer resolves to a person. 12 months is a default the owner chose, not a legal norm; a different requirement changes the constant.
 - The audit write happens **with the read, in the same request**, and a lookup whose audit write failed
   returns no result: an unaudited read of a person is exactly what this record exists to prevent.
 
 ## Decisions and open items
 
 **Decided (owner, 2026-09-21):** masking floor is the last four digits; the audit record is its own
-platform-scoped table; retention is 12 months rolling.
+platform-scoped table; retention is 24 months rolling.
+
+**Recorded as DEC-135** (`docs/domain/decision-log.md`): the audit table, its `IPlatformGlobal` scope, what
+it holds and does not, and the 24-month retention.
+
+**Slicing (#5879).** The page ships in two slices, and the first is correct rather than partial: lookup,
+duplicates, audit, retention and the PlatformAdmin gate land first, with **every** account showing
+«Невідомо». That is what the rules above require while the probe registry does not exist — «Порожній» is
+asserted only when every registered probe answered. The registry, its per-module probes and the two tests
+that keep it honest are the second slice, and the page carries a one-line note saying so until then.
 
 **Still open:**
 
-1. **The DEC and marker for the audit table.** A DEC entry naming the table, and the scope marker that
-   fits it, are written with the implementation PR. **The implementation PR cannot merge without them**;
-   this canon PR does not depend on them.
-2. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
+1. **A DEC for the repair semantics** — out of this slice by design (#5878), recorded here only so the
    next slice's author does not have to rediscover that it is the gate.
 
 ## Discrepancies / backlog

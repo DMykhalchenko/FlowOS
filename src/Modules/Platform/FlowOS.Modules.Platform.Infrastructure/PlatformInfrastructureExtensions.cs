@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -193,6 +195,15 @@ public static class PlatformInfrastructureExtensions
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker>(
             "platform-data-export-archive-collection",
             FlowOS.Modules.Platform.Infrastructure.Privacy.DataExportArchiveCollectionWorker.SweepInterval);
+
+        // #5879 — the platform-admin Users page: read-only person lookup, plus the audit its every read owes.
+        services.AddScoped<IPersonAccountReader, FlowOS.Modules.Platform.Infrastructure.Identity.PersonAccountReader>();
+        services.AddScoped<IPlatformAdminLookupAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupAuditRepository>();
+        services.AddScoped<RecordPlatformAdminLookupHandler>();
+        services.AddScoped<PurgeExpiredPlatformAdminLookupsHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupRetentionWorker>(
+            "platform-admin-lookup-audit-retention",
+            FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupRetentionWorker.SweepInterval);
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();

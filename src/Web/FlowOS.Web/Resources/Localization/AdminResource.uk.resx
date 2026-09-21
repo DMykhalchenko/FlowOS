@@ -4609,4 +4609,136 @@
   <data name="Debt.OutstandingOf" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
+  <data name="Users.Heading" xml:space="preserve">
+    <value>Користувачі</value>
+  </data>
+  <data name="Users.SearchLabel" xml:space="preserve">
+    <value>Телефон, email або ключ акаунта</value>
+  </data>
+  <data name="Users.SearchKey" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Users.SearchHint" xml:space="preserve">
+    <value>Кожен пошук записується в журнал.</value>
+  </data>
+  <data name="Users.UnknownNote" xml:space="preserve">
+    <value>Стан «Порожній» ще не обчислюється: реєстр джерел даних не завершено, тому кожен акаунт показано як «Невідомо».</value>
+  </data>
+  <data name="Users.GroupFound" xml:space="preserve">
+    <value>Знайдені акаунти · {0}</value>
+  </data>
+  <data name="Users.Truncated" xml:space="preserve">
+    <value>показано {0} з {1}</value>
+  </data>
+  <data name="Users.NoMatchHeading" xml:space="preserve">
+    <value>Акаунтів за цим запитом не знайдено</value>
+  </data>
+  <data name="Users.NoMatchBody" xml:space="preserve">
+    <value>Шукали як {0}. Якщо це email або ключ акаунта, введіть його повністю.</value>
+  </data>
+  <data name="Users.Kind.Phone" xml:space="preserve">
+    <value>телефон</value>
+  </data>
+  <data name="Users.Kind.Email" xml:space="preserve">
+    <value>email</value>
+  </data>
+  <data name="Users.Kind.Key" xml:space="preserve">
+    <value>ключ акаунта</value>
+  </data>
+  <data name="Users.GroupDuplicates" xml:space="preserve">
+    <value>Дублікати</value>
+  </data>
+  <data name="Users.GroupDuplicatePhones" xml:space="preserve">
+    <value>Номери в кількох акаунтах</value>
+  </data>
+  <data name="Users.GroupDuplicateTelegram" xml:space="preserve">
+    <value>Telegram у кількох акаунтах</value>
+  </data>
+  <data name="Users.NoDuplicatesHeading" xml:space="preserve">
+    <value>Дублікатів не знайдено</value>
+  </data>
+  <data name="Users.NoDuplicatesBody" xml:space="preserve">
+    <value>Жоден номер і жоден Telegram не привʼязані до кількох акаунтів. Перевірено о {0}.</value>
+  </data>
+  <data name="Users.DuplicatesErrorBody" xml:space="preserve">
+    <value>Не вдалося обчислити дублікати. Це не означає, що їх немає.</value>
+  </data>
+  <data name="Users.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Users.DuplicatesUnavailable" xml:space="preserve">
+    <value>звіт про дублікати недоступний</value>
+  </data>
+  <data name="Users.NoDuplicatesLine" xml:space="preserve">
+    <value>дублікатів немає</value>
+  </data>
+  <data name="Users.DuplicatesLine" xml:space="preserve">
+    <value>дублікати: номери — {0}, Telegram — {1}</value>
+  </data>
+  <data name="Users.LookupFailed" xml:space="preserve">
+    <value>Не вдалося виконати пошук.</value>
+  </data>
+  <data name="Users.AuditFailed" xml:space="preserve">
+    <value>Пошук не виконано: не вдалося записати його в журнал.</value>
+  </data>
+  <data name="Users.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="Users.DeniedBody" xml:space="preserve">
+    <value>Користувачами платформи керує платформа, а не студія.</value>
+  </data>
+  <data name="Users.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="Users.KeyEmail" xml:space="preserve">
+    <value>Ключ: email</value>
+  </data>
+  <data name="Users.KeyPhone" xml:space="preserve">
+    <value>Ключ: телефон</value>
+  </data>
+  <data name="Users.KeyOther" xml:space="preserve">
+    <value>Ключ: інший</value>
+  </data>
+  <data name="Users.FactPassword" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="Users.FactEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Users.FactPhone" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="Users.FactTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Users.Yes" xml:space="preserve">
+    <value>є</value>
+  </data>
+  <data name="Users.No" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="Users.PhoneConfirmed" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="Users.PhoneUnconfirmed" xml:space="preserve">
+    <value>не підтверджено</value>
+  </data>
+  <data name="Users.TelegramActive" xml:space="preserve">
+    <value>активних: {0}</value>
+  </data>
+  <data name="Users.Empty" xml:space="preserve">
+    <value>Порожній</value>
+  </data>
+  <data name="Users.HasData" xml:space="preserve">
+    <value>Має дані</value>
+  </data>
+  <data name="Users.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="Users.BoundAt" xml:space="preserve">
+    <value>Telegram з {0}</value>
+  </data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve">
+    <value>Телефон, email або ключ</value>
+  </data>
 </root>
