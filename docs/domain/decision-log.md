@@ -6738,3 +6738,36 @@ broken one (#4788).
   `docs/domain/decision-log.md` (this entry).
 - Next Action: implement under #5961 — role grant/revoke on `/platform` (canon spec first), seeder narrowed to
   bootstrap, dead constants removed.
+
+## DEC-135
+- Title: Operator audit trail — one central append-only trail, audited reads, and a single cross-tenant read path
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-09-21, recorded on #5963: «Write this into the ADR as decided»)
+- Related: #5963 (this decision), #5961 (platform backoffice foundation), #5971 (implementation), DEC-134
+  (operator role model), DEC-011 (a platform actor has no tenant), ADR-0022
+- Context: the backoffice reads across tenants and audits none of it; the only audit table
+  (`AdminAuditLog`) is tenant-keyed, fed by four Tenant events and never read. FlowOS also has no EF global
+  tenant query filters (`HasQueryFilter`/`IgnoreQueryFilters`: 0 files, measured 2026-09-21), so a
+  cross-tenant read is a query that omits its `TenantId` predicate.
+- Decision:
+  1. **Central trail.** One append-only, platform-scoped operator audit trail (`IPlatformOwned`: actor,
+     action key, subject kind+id, nullable `SubjectStudioId` (a `Guid` reference, not a `TenantId` — the scope guard
+     forbids that type), reason, masked search term, correlation id, UTC time). Reads fail closed if the audit
+     insert fails.
+     It is in addition to per-aggregate fields (`ResolvedBy` etc.), not instead of them.
+  2. **Audited reads.** Every search for a person or a studio (term stored masked, e.g. `+38067***12`) and
+     every opening of a detail view showing personal data (with the subject id). Queue lists carrying no
+     personal data are not audited.
+  3. **Read path.** Each module's `Application/PlatformAdmin/` folder holds the only queries allowed to span
+     tenants; each requires an operator context and writes its own read-audit entry. An architecture test
+     confines the bypass to those folders. Web composes detail views from several modules; no Backoffice
+     module reads other modules' schemas; no event-sourced read model.
+  4. **`AdminAuditLog`** is migrated into the central trail, then dropped.
+  5. **Retention: 24 months**, per `data-retention.md`.
+- Constitutional alignment: every cross-tenant action stays audited (DEC-134).
+- Coupling: `AdminAuditLog`, `TenantRepository`, `PlatformDbContext`, `tests/Architecture/`.
+- Impacted Docs: `docs/adr/0022-...md`, `docs/adr/README.md`, `docs/architecture/authorization-model.md`,
+  `docs/architecture/data-retention.md`, `docs/architecture/data-access.md`; `tenant-context.md`,
+  `tenant-strategy.md` and `saas-readiness.md` are the requirements this satisfies.
+- Next Action: implement under #5971.
