@@ -31,11 +31,12 @@ public sealed class FacetRoleGuardTests
     [Fact]
     public void PlatformRoles_UnchangedAndDoNotOverlapWithFacets()
     {
-        Assert.Equal(4, FlowOSRoles.PlatformRoles.Count);
+        Assert.Equal(5, FlowOSRoles.PlatformRoles.Count);
         Assert.Contains(FlowOSRoles.PlatformOwner, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.PlatformAdmin, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.BillingAdmin, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.SupportAdmin, FlowOSRoles.PlatformRoles);
+        Assert.Contains(FlowOSRoles.PlatformOperator, FlowOSRoles.PlatformRoles);
 
         var overlap = FlowOSRoles.PlatformRoles.Intersect(FlowOSRoles.FacetRoles).ToArray();
         Assert.Empty(overlap);

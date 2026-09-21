@@ -5224,6 +5224,9 @@
   <data name="Audit.Action.platform.roles.revoke" xml:space="preserve">
     <value>Скасовано роль платформи</value>
   </data>
+  <data name="Audit.Action.platform.roles.open" xml:space="preserve">
+    <value>Відкрито перелік ролей платформи</value>
+  </data>
   <data name="Audit.Action.platform.audit.view" xml:space="preserve">
     <value>Відкрито журнал аудиту</value>
   </data>
@@ -5259,5 +5262,164 @@
   </data>
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Журнал аудиту</value>
+  </data>
+  <data name="Roles.Heading" xml:space="preserve">
+    <value>Ролі платформи</value>
+  </data>
+  <data name="Roles.SubLine" xml:space="preserve">
+    <value>Утримувачів: {0} · ваша роль: {1}</value>
+  </data>
+  <data name="Roles.DeniedHeading" xml:space="preserve">
+    <value>Це сторінка платформи</value>
+  </data>
+  <data name="Roles.DeniedBody" xml:space="preserve">
+    <value>Вона доступна лише адміністраторам платформи, а не студії.</value>
+  </data>
+  <data name="Roles.DeniedBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Roles.GroupHolders" xml:space="preserve">
+    <value>Хто має роль</value>
+  </data>
+  <data name="Roles.GroupGrant" xml:space="preserve">
+    <value>Надати роль</value>
+  </data>
+  <data name="Roles.You" xml:space="preserve">
+    <value>Це ви</value>
+  </data>
+  <data name="Roles.RevokeKey" xml:space="preserve">
+    <value>Зняти роль</value>
+  </data>
+  <data name="Roles.OwnerOnly" xml:space="preserve">
+    <value>Лише Власник знімає цю роль</value>
+  </data>
+  <data name="Roles.LastOwner" xml:space="preserve">
+    <value>Це єдиний Власник — спершу надайте роль іншому.</value>
+  </data>
+  <data name="Roles.Role.SupportAdmin" xml:space="preserve">
+    <value>Підтримка</value>
+  </data>
+  <data name="Roles.Role.PlatformOperator" xml:space="preserve">
+    <value>Оператор</value>
+  </data>
+  <data name="Roles.Role.PlatformAdmin" xml:space="preserve">
+    <value>Адміністратор</value>
+  </data>
+  <data name="Roles.Role.PlatformOwner" xml:space="preserve">
+    <value>Власник</value>
+  </data>
+  <data name="Roles.Effect.SupportAdmin" xml:space="preserve">
+    <value>Підтримка зможе переглядати дані платформи (лише читання).</value>
+  </data>
+  <data name="Roles.Effect.PlatformOperator" xml:space="preserve">
+    <value>Оператор зможе блокувати акаунти та призупиняти студії.</value>
+  </data>
+  <data name="Roles.Effect.PlatformAdmin" xml:space="preserve">
+    <value>Адміністратор зможе керувати ролями Підтримки й Оператора, зливати акаунти та редагувати юридичні документи.</value>
+  </data>
+  <data name="Roles.Effect.PlatformOwner" xml:space="preserve">
+    <value>Власник може все, зокрема надавати й знімати роль Адміністратора та Власника.</value>
+  </data>
+  <data name="Roles.SearchLabel" xml:space="preserve">
+    <value>Телефон, email або ключ акаунта</value>
+  </data>
+  <data name="Roles.SearchKey" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Roles.SearchNote" xml:space="preserve">
+    <value>Пошук записується в журнал аудиту; сам запит зберігається замаскованим.</value>
+  </data>
+  <data name="Roles.NoAccounts" xml:space="preserve">
+    <value>Жодного акаунта за цим запитом</value>
+  </data>
+  <data name="Roles.Truncated" xml:space="preserve">
+    <value>Знайдено більше акаунтів — уточніть запит.</value>
+  </data>
+  <data name="Roles.AlreadyHolds" xml:space="preserve">
+    <value>Уже має роль: {0}. Щоб змінити — спершу зніміть її.</value>
+  </data>
+  <data name="Roles.GrantKey" xml:space="preserve">
+    <value>Надати</value>
+  </data>
+  <data name="Roles.Fact.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Roles.Fact.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Roles.Fact.Other" xml:space="preserve">
+    <value>Ключ акаунта</value>
+  </data>
+  <data name="Roles.Fact.PhoneConfirmed" xml:space="preserve">
+    <value>номер підтверджено</value>
+  </data>
+  <data name="Roles.Fact.NoEmail" xml:space="preserve">
+    <value>без email</value>
+  </data>
+  <data name="Roles.Fact.NoPhone" xml:space="preserve">
+    <value>без телефону</value>
+  </data>
+  <data name="Roles.ReadError" xml:space="preserve">
+    <value>Не вдалося отримати перелік ролей.</value>
+  </data>
+  <data name="Roles.AuditFailed" xml:space="preserve">
+    <value>Не вдалося записати в журнал — нічого не показано.</value>
+  </data>
+  <data name="Roles.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
+  <data name="Roles.SheetGrantTitle" xml:space="preserve">
+    <value>Надати роль «{0}»?</value>
+  </data>
+  <data name="Roles.SheetRevokeTitle" xml:space="preserve">
+    <value>Зняти роль «{0}»?</value>
+  </data>
+  <data name="Roles.SheetRevokeBody" xml:space="preserve">
+    <value>Роль буде знято з наступного запиту; відкриті сесії втратять доступ до платформи.</value>
+  </data>
+  <data name="Roles.GrantTakesEffect" xml:space="preserve">
+    <value>Роль діятиме з наступного запиту.</value>
+  </data>
+  <data name="Roles.ReasonLabel" xml:space="preserve">
+    <value>Причина (обовʼязково)</value>
+  </data>
+  <data name="Roles.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Roles.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Roles.Err.roles.reason_required" xml:space="preserve">
+    <value>Причина обовʼязкова.</value>
+  </data>
+  <data name="Roles.Err.roles.not_authorized" xml:space="preserve">
+    <value>Ви не можете змінювати цю роль.</value>
+  </data>
+  <data name="Roles.Err.roles.already_holds_a_role" xml:space="preserve">
+    <value>Ця людина вже має роль платформи.</value>
+  </data>
+  <data name="Roles.Err.roles.does_not_hold_role" xml:space="preserve">
+    <value>Ця людина вже не має цієї ролі.</value>
+  </data>
+  <data name="Roles.Err.roles.last_owner" xml:space="preserve">
+    <value>Це єдиний Власник — роль не можна зняти.</value>
+  </data>
+  <data name="Roles.Err.roles.no_such_account" xml:space="preserve">
+    <value>Такого акаунта більше немає.</value>
+  </data>
+  <data name="Roles.Err.roles.unknown_role" xml:space="preserve">
+    <value>Цю роль не можна надати тут.</value>
+  </data>
+  <data name="Roles.Err.roles.write_failed" xml:space="preserve">
+    <value>Не вдалося зберегти зміну. Нічого не змінено.</value>
+  </data>
+  <data name="Roles.Err.roles.audit_failed" xml:space="preserve">
+    <value>Не вдалося записати в журнал. Нічого не змінено.</value>
+  </data>
+  <data name="Roles.Done.Grant" xml:space="preserve">
+    <value>Роль надано.</value>
+  </data>
+  <data name="Roles.Done.Revoke" xml:space="preserve">
+    <value>Роль знято.</value>
   </data>
 </root>

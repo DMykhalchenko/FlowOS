@@ -29,4 +29,13 @@ public static class AuthorizationPolicies
     /// product. Granting is <see cref="Account.PlatformAdminSeeder"/>, from configuration.
     /// </remarks>
     public const string PlatformAdmin = "platform.admin";
+
+    // DEC-138: the graded operator roles. A policy names the LOWEST role that may act and admits every role
+    // at or above it, so each is built from PlatformRoleHierarchy.AtOrAbove and cannot drift from the ranking.
+    // PlatformAdmin above is the Admin level and is unchanged; these are the three levels around it.
+    public const string PlatformSupport = "platform.support";
+
+    public const string PlatformOperator = "platform.operator";
+
+    public const string PlatformOwner = "platform.owner";
 }
