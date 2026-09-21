@@ -292,11 +292,6 @@ methods move, retire only when provably empty.
 
 **Still open:**
 
-<<<<<<< HEAD
-1. **The repair semantics** — decided in DEC-136 (#5974): the phone-keyed account survives, only sign-in
-   methods move, only a provably empty account is retired. Still out of this slice by design (#5878); the
-   repair actions are #5975.
-=======
 1. **The probe registry (slice 2 of #5879) gates action A in practice.** Until it exists every account is
    «Невідомо», so A is refused everywhere by design. Action B does not depend on it.
 2. **The flowos-ops#1984 shape is refused by DEC-136 as written.** There the phone-keyed account is the
@@ -304,7 +299,6 @@ methods move, retire only when provably empty.
    other may be retired, so nothing is retirable. Whether a data-bearing email-keyed account should ever be
    retired in favour of moving *its data* is exactly the "separate DEC" §2 defers. Flagged for the owner.
 3. **The audit write target.** Each action's entry (with its reason) goes to the operator audit trail; #5971 (the central trail) is unbuilt, so the implementation needs it — or DEC-135's interim table — before it can ship.
->>>>>>> origin/main
 
 ## Discrepancies / backlog
 
