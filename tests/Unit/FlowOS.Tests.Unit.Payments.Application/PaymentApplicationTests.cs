@@ -798,6 +798,24 @@ public sealed class PaymentApplicationTests
         Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "booking-trial-ok", CancellationToken.None));
     }
 
+    // #5891 — Monobank counterpart. Only LiqPay had this pinned; a regression on the amount-equals-owed
+    // path (Order.EnsureChargeable) would go green on the rail Синтез actually takes payments through.
+    [Fact]
+    public async Task CreateMonobankInvoice_AmountEqualToWhatTheOrderOwes_Proceeds()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-trial-ok", 30000, "Trial class (discounted)", DateTimeOffset.UtcNow), CancellationToken.None);
+        var handler = new CreateMonobankInvoiceHandler(
+            payments, Fakes.Orders(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
+
+        await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-trial-ok", 30000, "Class", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "mono-trial-ok", CancellationToken.None));
+    }
+
     [Fact]
     public async Task CreateMonobankInvoice_AmountAboveWhatTheOrderOwes_RefusesBeforeMintingAnInvoice()
     {
@@ -936,6 +954,28 @@ public sealed class PaymentApplicationTests
         Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "booking-membership-1", CancellationToken.None));
     }
 
+    // #5891 — Monobank counterpart. Order.EnsureChargeable is the same domain-level guard on both rails;
+    // this pins it against a Monobank regression specifically.
+    [Fact]
+    public async Task CreateMonobankInvoice_OnAMembershipTombstoneOrder_RefusesAtTheDomainLevel_NotOnlyInTheUI()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var tombstone = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-booking-membership-1", amountDueKopecks: 0, "Booking", DateTimeOffset.UtcNow);
+        await orders.AddAsync(tombstone, CancellationToken.None);
+
+        var handler = new CreateMonobankInvoiceHandler(
+            payments, Fakes.Orders(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-booking-membership-1", 25000, "Ранкова практика", "https://wh", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.order_already_settled", ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "mono-booking-membership-1", CancellationToken.None));
+    }
+
     // The control the refusal above is worthless without: the same repointed order, still OWING, must
     // charge normally under its new reference. A guard that refused both would read as "safe" and would
     // have left a student unable to pay for the class they moved to.
@@ -959,6 +999,29 @@ public sealed class PaymentApplicationTests
 
         Assert.NotNull(result);
         Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
+    }
+
+    // #5891 — Monobank counterpart of the repoint-still-unpaid control above.
+    [Fact]
+    public async Task CreateMonobankInvoice_OrderRepointedButStillUnpaid_ChargesUnderTheNewReference()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "mono-order-old", 10000, "Membership", DateTimeOffset.UtcNow);
+        await orders.AddAsync(order, CancellationToken.None);
+        // An abandoned checkout on the original booking: Pending settles nothing.
+        await payments.AddAsync(Payment.Create(Tenant, order.Id, Client, "mono-order-old", 10000, "Membership", provider: PaymentProvider.Monobank), CancellationToken.None);
+        order.RepointSubject("mono-order-new", 10000, "Membership", DateTimeOffset.UtcNow);
+
+        var result = await new CreateMonobankInvoiceHandler(
+                payments, Fakes.Orders(orders), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery())
+            .HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-new", 10000, "Membership", "https://wh", "https://ret"),
+                CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "mono-order-new", CancellationToken.None));
     }
 
     [Fact]
@@ -2689,6 +2752,30 @@ public sealed class PaymentApplicationTests
                 CancellationToken.None);
 
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-late-callback", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+    }
+
+    // #5891 — Monobank counterpart. Same claim, the other rail: the callback handler must still reach and
+    // apply the transition on a row the expiry sweep already gave up on, not refuse because it is Expired.
+    [Fact]
+    public async Task MonobankCallback_ArrivingAfterExpiry_StillCompletesThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var orderRepo = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_late" };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-late-callback", 10000, "Class", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_late", "success", null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_late"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
     }
 
