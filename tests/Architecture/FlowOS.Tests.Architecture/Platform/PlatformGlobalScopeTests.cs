@@ -44,17 +44,36 @@ public sealed class PlatformGlobalScopeTests
             + string.Join(Environment.NewLine, violations.Select(v => $"  - {v.Type.FullName}: {string.Join(", ", v.Carriers)}")));
     }
 
+    // #6022, interim, NOT yet a ratified DEC — tracked by #6067, which asks the owner/architecture review
+    // to settle it properly. The guard's own reasoning (an ActorId means an owner) is right for a
+    // SCOPE-DEFINING actor reference; ResolvedBy is an AUDIT-ATTRIBUTION reference — which operator last
+    // acted on a platform-global object, nullable, unresolved-by-default — not an ownership reference.
+    // FeedbackSubmission/ConversionLead do not belong to whoever happens to resolve them. OperatorAuditEntry
+    // sidesteps the same tension by being IPlatformOwned itself (the row IS the operator's action), which
+    // does not fit here: ResolvedBy is nullable and the aggregate it sits on is not the operator's own.
+    // Every entry below names the exact member — not the whole type, so any OTHER PlatformActorId this
+    // type might grow later still trips the guard — and a tracking issue, the same discipline
+    // OrphanedHandlerGuardTests.KnownOrphans already applies to its own allowlist.
+    private static readonly HashSet<(string Type, string Member)> DeclaredAuditAttributionExceptions = new()
+    {
+        ("FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission", "ResolvedBy"), // #6022, #6067
+        ("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", "ResolvedBy"), // #6022, #6067
+    };
+
     [Fact]
     public void PlatformGlobal_Aggregates_MustNotCarry_AnActorId()
     {
         var violations = PlatformGlobalAggregates()
-            .Select(t => (Type: t, Carriers: ScopeMemberScan.MembersOfType<PlatformActorId>(t)))
+            .Select(t => (Type: t, Carriers: ScopeMemberScan.MembersOfType<PlatformActorId>(t)
+                .Where(m => !DeclaredAuditAttributionExceptions.Contains((t.FullName!, m)))
+                .ToList()))
             .Where(x => x.Carriers.Count > 0)
             .ToList();
 
         // The half a TenantId check alone would miss. An ActorId is a PERSON (ADR-0016), so an aggregate
         // that grows one has an owner — it is IPlatformOwned wearing the wrong marker, and the sentinel
-        // Guid that #3540 refused to invent is exactly how it would arrive.
+        // Guid that #3540 refused to invent is exactly how it would arrive. (A named, tracked exception
+        // above is not an owner — see the comment on DeclaredAuditAttributionExceptions.)
         Assert.True(violations.Count == 0,
             "A platform-global aggregate must not carry a PlatformActorId — an actor is a person "
             + "(ADR-0016), so carrying one makes it platform-OWNED, not platform-global:"
