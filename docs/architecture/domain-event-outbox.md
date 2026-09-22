@@ -124,20 +124,29 @@ sweeper-driven, not event-driven) and were never part of this gap.
 - All 31 handlers now pass `IsRequeue: message.WasRequeued` — directly, or through the shared
   `PlatformAdminAlerter`/`PrivacyRequestAdminAlerter`/`SubscriptionSubjectNotificationHandler` plumbing.
 
-**A second, independent and worse risk remains open (#6054):** the five `StudioAnnouncementHandlerBase`-
-family Telegram handlers (`src/Web/FlowOS.Web/Telegram/` — `BookingCancelledStudioAnnouncementHandler`,
+**A second, independent risk, now fixed (#6054):** the five `StudioAnnouncementHandlerBase`-family
+Telegram handlers (`src/Web/FlowOS.Web/Telegram/` — `BookingCancelledStudioAnnouncementHandler`,
 `BookingOpenedStudioAnnouncementHandler`, `ScheduleUpdatedStudioAnnouncementHandler`,
-`ClassCancelledStudioAnnouncementHandler`, `SlotSeriesOpenedStudioAnnouncementHandler`) carry **no
+`ClassCancelledStudioAnnouncementHandler`, `SlotSeriesOpenedStudioAnnouncementHandler`) carried **no
 dedup key at all** — not even the pending-only guard #6053 fixed. They re-broadcast to a studio's
 Telegram group unconditionally, gated only by incidental business state (capacity, slot status) that a
-requeue does not disturb. #6053's fix does not cover these; they need an idempotency key added from
-scratch.
+requeue does not disturb. Unlike the 31 handlers above, none of them route through
+`NotificationRequest` — the fan-out (`StudioAnnouncementFanOut`) calls Telegram directly — so #6053's
+fix could not be extended to cover them; they needed an idempotency key from scratch, keyed on the
+**outbox message id** rather than `(tenant, slot, event type)`: the message id is unique per real
+event, so a second `HandleAsync` for the same id is always a replay (an ordinary at-least-once retry
+or an operator requeue), while two different genuine edits of the same slot get their own ids and both
+still announce. `ITelegramAnnouncementDeduplicationStore` (Telegram module, mirroring the inbound
+`ITelegramDeduplicationStore`/`TelegramProcessedUpdate` shape) records one row per already-announced
+message; `StudioAnnouncementFanOut.AnnounceAsync`/`AnnounceSeriesAsync` check it before doing anything
+and record it right before the send loop — matching the handlers' existing catch-log-continue contract,
+where "attempted" and "sent" are already the same fact (a Telegram failure is swallowed, never retried
+at this level).
 
-**Until #6054 ships, #5987 must not blanket-allow requeue for the `BookingOpened`/`ScheduleUpdated`/
-`ClassCancelled`/`SlotSeriesOpened`/`BookingCancelled` event types.** The pragmatic gate is: refuse (or
-warn loudly on) a requeue whose event type has a subscriber in that list. Full per-handler table (all
-79, with the specific guard or gap cited per handler) is recorded on #6019's own report; not duplicated
-here to avoid a second copy going stale.
+**#6053 and #6054 both close the gap #5987 (operator requeue) depends on** (#6054 in review as of this
+writing — check its own status before relying on it being live). Full per-handler table (all 79, with
+the specific guard or gap cited per handler) is recorded on #6019's own report; not duplicated here to
+avoid a second copy going stale.
 
 Not independently verified in the census: `OperatorAuditTrail`'s own write path on replay (low risk —
 append-only audit log, not a customer-facing send) and the downstream email/SMS/Telegram send workers'

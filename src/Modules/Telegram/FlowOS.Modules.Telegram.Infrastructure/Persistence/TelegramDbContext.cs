@@ -23,6 +23,7 @@ public sealed class TelegramDbContext : DbContext
     public DbSet<PlatformTelegramBinding> PlatformTelegramBindings => Set<PlatformTelegramBinding>();
     public DbSet<TelegramSignInCode> TelegramSignInCodes => Set<TelegramSignInCode>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
+    internal DbSet<TelegramAnnouncementDelivery> TelegramAnnouncementDeliveries => Set<TelegramAnnouncementDelivery>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -356,6 +357,19 @@ public sealed class TelegramDbContext : DbContext
 
             b.HasIndex(x => x.ProcessedAt)
              .HasDatabaseName("IX_telegram_processed_updates_processed_at");
+        });
+
+        // #6054 — the outbound counterpart to TelegramProcessedUpdate above: one row per outbox message
+        // that has already been fanned out to a studio's Telegram groups, keyed on the message id itself
+        // (globally unique, so no tenant needs to be part of the key). Checked by StudioAnnouncementFanOut
+        // before every send; TenantId is carried for operator-audit readability only, never for the lookup.
+        builder.Entity<TelegramAnnouncementDelivery>(b =>
+        {
+            b.ToTable("telegram_announcement_deliveries", "telegram");
+            b.HasKey(x => x.OutboxMessageId);
+            b.Property(x => x.OutboxMessageId).HasColumnName("outbox_message_id");
+            b.Property(x => x.TenantId).HasColumnName("tenant_id");
+            b.Property(x => x.AnnouncedAtUtc).HasColumnName("announced_at_utc");
         });
     }
 }

@@ -74,6 +74,7 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramGroupLinkCodeRepository, TelegramGroupLinkCodeRepository>();
         services.AddSingleton<ITelegramAnnouncementTemplateResolver, TelegramAnnouncementTemplateResolver>();
         services.AddScoped<ITelegramAnnouncementSender, TelegramAnnouncementSender>();
+        services.AddScoped<ITelegramAnnouncementDeduplicationStore, TelegramAnnouncementDeduplicationStore>();
         services.AddScoped<ConfirmTelegramAnnouncementChannelHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramConfirmAnnouncementCommandHandler>();
         services.AddScoped<IssueTelegramGroupLinkCodeHandler>();
