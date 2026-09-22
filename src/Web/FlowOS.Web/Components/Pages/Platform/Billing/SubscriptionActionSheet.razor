@@ -1,0 +1,138 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Platform.Application.Billing
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The one confirmation surface for #5985/DEC-140's five operator lifecycle actions (spec:
+   docs/ui/pages/platform/subscriptions/spec.md → Operator actions → The confirmation sheet). Same shape
+   as StudioStatusSheet: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet — one component,
+   the CSS breakpoint choosing. Never submits on Enter; the primary is never pre-focused. *@
+
+<div class="sas-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
+<div class="sas" role="dialog" aria-modal="true" aria-labelledby="sas-title" @onkeydown="OnKeyDown">
+    <h2 id="sas-title" class="sas-title">@Title</h2>
+    <p class="sas-what">@Body</p>
+
+    @if (Error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    @if (ShowDaysField)
+    {
+        <label class="sas-lbl" for="sas-days">@Localizer["SubscriptionDetail.Sheet.DaysLabel"]</label>
+        <div class="sas-fld @(DaysInvalid ? "sas-bad" : string.Empty)">
+            <input id="sas-days" @ref="_daysInput" type="number" min="1" max="14" inputmode="numeric"
+                   @bind="_days" @bind:event="oninput" disabled="@Busy" aria-invalid="@(DaysInvalid ? "true" : "false")"
+                   class="sas-in" />
+        </div>
+        @if (DaysInvalid)
+        {
+            <p class="sas-err">@Localizer["SubscriptionDetail.Sheet.DaysInvalid"]</p>
+        }
+    }
+
+    <label class="sas-lbl" for="sas-reason">@ReasonLabel</label>
+    <div class="sas-fld @(ReasonInvalid ? "sas-bad" : string.Empty)">
+        <input id="sas-reason" @ref="_reasonInput" @bind="_reason" @bind:event="oninput"
+               disabled="@Busy" autocomplete="off" aria-invalid="@(ReasonInvalid ? "true" : "false")"
+               aria-describedby="sas-reason-hint" class="sas-in" />
+    </div>
+    @if (ReasonInvalid)
+    {
+        <p class="sas-err">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.ReasonTooShort"].Value, SubscriptionOperatorActionRules.MinReasonLength)</p>
+    }
+    <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
+
+    <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
+
+    <div class="sas-keys">
+        <button type="button" class="sas-key sas-primary @(Danger ? string.Empty : "sas-take")"
+                disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
+            @(Busy ? Localizer["SubscriptionDetail.Sheet.Working"] : PrimaryLabel)
+        </button>
+        <button type="button" class="sas-key" @ref="_cancel" disabled="@Busy" @onclick="OnCancel">@Localizer["SubscriptionDetail.Sheet.Dismiss"]</button>
+    </div>
+</div>
+
+@code {
+    private ElementReference _reasonInput;
+    private ElementReference _daysInput;
+    private ElementReference _cancel;
+    private string _reason = string.Empty;
+    private int? _days;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Body { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ReasonLabel { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string PrimaryLabel { get; set; } = string.Empty;
+
+    /// <summary>Extend trial only — every other action carries no extra field (DEC-140's own action table).</summary>
+    [Parameter]
+    public bool ShowDaysField { get; set; }
+
+    /// <summary>Cancel only — it ends paid access even though the subject asked (component-canon §4a).</summary>
+    [Parameter]
+    public bool Danger { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Raised with the trimmed reason and, when <see cref="ShowDaysField"/>, the chosen day count.</summary>
+    [Parameter]
+    public EventCallback<(string Reason, int? Days)> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    // Shown only once the operator has typed something: an empty field on opening is not yet a mistake
+    // (StudioStatusSheet's own rule, reused).
+    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+
+    private bool ReasonValid => _reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
+
+    private bool DaysInvalid => ShowDaysField && _days is { } d && d is < 1 or > 14;
+
+    private bool DaysValid => !ShowDaysField || _days is >= 1 and <= 14;
+
+    private bool CanConfirm => !Busy && ReasonValid && DaysValid;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        await (ShowDaysField ? _daysInput : _reasonInput).FocusAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanConfirm)
+            return;
+
+        await OnConfirm.InvokeAsync((_reason.Trim(), ShowDaysField ? _days : null));
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await DismissAsync();
+    }
+
+    // Never while a write is in flight: a dismissed sheet over a change that then lands reads as «cancelled»
+    // (StudioStatusSheet's own rule, reused).
+    private async Task DismissAsync()
+    {
+        if (!Busy)
+            await OnCancel.InvokeAsync();
+    }
+}

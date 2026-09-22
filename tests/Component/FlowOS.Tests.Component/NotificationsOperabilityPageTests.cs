@@ -117,6 +117,7 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
     private sealed class StubRoles(bool support) : IPlatformRoleGate
     {
         public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(false);
         public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(false);
     }
 

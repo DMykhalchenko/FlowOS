@@ -89,6 +89,14 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [SubscriptionNotificationTemplateKeys.TrialExpired] = "Notifications.Type.SubscriptionTrialExpired",
             [SubscriptionNotificationTemplateKeys.DiscountExpired] = "Notifications.Type.SubscriptionDiscountExpired",
 
+            // #5985/DEC-140 — the operator lifecycle actions' own notices, registered for the same reason.
+            [SubscriptionNotificationTemplateKeys.TrialExtended] = "Notifications.Type.SubscriptionTrialExtended",
+            [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = "Notifications.Type.SubscriptionChargeRetryRequested",
+            [SubscriptionNotificationTemplateKeys.DunningStopped] = "Notifications.Type.SubscriptionDunningStopped",
+            [SubscriptionNotificationTemplateKeys.DunningRestarted] = "Notifications.Type.SubscriptionDunningRestarted",
+            [SubscriptionNotificationTemplateKeys.CancellationScheduled] = "Notifications.Type.SubscriptionCancellationScheduled",
+            [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = "Notifications.Type.SubscriptionInvoiceSettlementConfirmed",
+
             // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as
             // the action to take. host/teacher create-class share one label (same step, different facet).
             [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",

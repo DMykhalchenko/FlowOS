@@ -4414,6 +4414,126 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
+    <value>Продовжити пробний період</value>
+  </data>
+  <data name="SubscriptionDetail.Cancel" xml:space="preserve">
+    <value>Скасувати підписку</value>
+  </data>
+  <data name="SubscriptionDetail.RetryCharge" xml:space="preserve">
+    <value>Повторити списання</value>
+  </data>
+  <data name="SubscriptionDetail.StopDunning" xml:space="preserve">
+    <value>Зупинити стягнення</value>
+  </data>
+  <data name="SubscriptionDetail.RestartDunning" xml:space="preserve">
+    <value>Відновити стягнення</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.ExtendTrial" xml:space="preserve">
+    <value>Продовжити пробний період: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.RetryCharge" xml:space="preserve">
+    <value>Повторити списання для {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.StopDunning" xml:space="preserve">
+    <value>Зупинити стягнення платежів для {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.RestartDunning" xml:space="preserve">
+    <value>Відновити стягнення платежів для {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.Cancel" xml:space="preserve">
+    <value>Скасувати підписку: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.ExtendTrial" xml:space="preserve">
+    <value>Пробний період буде продовжено на вказану кількість днів (до 14). Раз на підписку.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.RetryCharge" xml:space="preserve">
+    <value>Спробувати списати кошти повторно?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.StopDunning" xml:space="preserve">
+    <value>Наступні спроби списання буде призупинено. Доступ не зміниться, доки підписку не буде скасовано за запитом суб'єкта.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.RestartDunning" xml:space="preserve">
+    <value>Стягнення відновиться з того самого кроку — лічильник не скидається.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.Cancel" xml:space="preserve">
+    <value>Підписка стане недоступною в кінці поточного оплаченого періоду ({0}) — не одразу.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.ExtendTrial" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.RetryCharge" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.StopDunning" xml:space="preserve">
+    <value>Зупинити стягнення</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.RestartDunning" xml:space="preserve">
+    <value>Відновити стягнення</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.Cancel" xml:space="preserve">
+    <value>Скасувати підписку</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonLabel.Cancel" xml:space="preserve">
+    <value>Причина (зі згадкою про звернення суб'єкта)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonHint" xml:space="preserve">
+    <value>Запишеться в журнал аудиту.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonTooShort" xml:space="preserve">
+    <value>Щонайменше {0} символів.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabel" xml:space="preserve">
+    <value>Днів (максимум 14)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalid" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 14.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.NotifyLine" xml:space="preserve">
+    <value>Суб'єкта буде повідомлено.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Working" xml:space="preserve">
+    <value>Виконується…</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Dismiss" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrNotFound" xml:space="preserve">
+    <value>У цього суб'єкта немає підписки.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvalidTransition" xml:space="preserve">
+    <value>Ця дія більше не застосовна до поточного стану підписки.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrReasonRequired" xml:space="preserve">
+    <value>Потрібно вказати причину.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrTrialAlreadyExtended" xml:space="preserve">
+    <value>Цей пробний період вже було продовжено один раз.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDaysInvalid" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 14.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrChargeInFlight" xml:space="preserve">
+    <value>Для цієї підписки вже виконується списання.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningHeld" xml:space="preserve">
+    <value>Стягнення для цієї підписки зараз зупинено — спочатку відновіть його.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningAlreadyHeld" xml:space="preserve">
+    <value>Стягнення для цієї підписки вже зупинено.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningNotHeld" xml:space="preserve">
+    <value>Стягнення для цієї підписки зараз не зупинено.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled" xml:space="preserve">
+    <value>Для цієї підписки вже заплановано скасування.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
+    <value>Не вдалося виконати дію.</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Завантажуємо ваших клієнтів…</value>
   </data>
@@ -5454,6 +5574,21 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
     <value>Відкрито деталі підписки</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
+    <value>Продовжено пробний період підписки</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
+    <value>Повторено списання за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_stop" xml:space="preserve">
+    <value>Зупинено стягнення за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_restart" xml:space="preserve">
+    <value>Відновлено стягнення за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
+    <value>Скасовано підписку</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>

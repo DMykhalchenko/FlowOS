@@ -26,13 +26,13 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     public SubscriptionDetailPageTests()
     {
         Services.AddSingleton<ISubscriptionAdminClient>(_client);
-        Services.AddSingleton<IPlatformAdminGate>(new AllowGate());
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
     }
 
     [Fact]
     public void Host_IsRefused_AndNothingIsRead()
     {
-        Services.AddSingleton<IPlatformAdminGate>(new DenyGate());
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: false));
 
         var cut = RenderDetail("studio", Guid.NewGuid());
 
@@ -174,6 +174,132 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Assert.Contains("Signed", cut.Markup, StringComparison.Ordinal);
     }
 
+    // #5985/DEC-140 — a Support-level operator can read the detail but takes no action; the #2520 rule
+    // read from the role side rather than the domain side (StudioDetailPage's own precedent).
+    [Fact]
+    public void ASupportOnlyOperator_SeesNoActionKeys()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: false));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Trialing));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.DoesNotContain("sd-act", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExtendTrialKey_ShownWhileTrialingAndNeverExtended_HiddenOnceExtended()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Trialing, trialExtended: false));
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Extend trial", cut.Markup, StringComparison.Ordinal));
+
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Trialing, trialExtended: true));
+        var cutExtended = RenderDetail("studio", Guid.NewGuid());
+        cutExtended.WaitForAssertion(() => Assert.Contains("sd-title", cutExtended.Markup));
+        Assert.DoesNotContain("Extend trial", cutExtended.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CancelKey_HiddenOnAnAlreadyCancelledSubscription()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Cancelled));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.DoesNotContain("Cancel subscription", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // Retry/Stop are offered while PastDue and not held; Restart replaces both once held — never both
+    // groups at once (DEC-140 items 2, 5).
+    [Fact]
+    public void RetryAndStop_ShownWhenPastDue_Restart_ShownInsteadOnceDunningIsHeld()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue, dunningAttempt: 1));
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Retry charge", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("Stop retries", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Restart retries", cut.Markup, StringComparison.Ordinal);
+
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue, dunningAttempt: 1, dunningHeld: true));
+        var cutHeld = RenderDetail("studio", Guid.NewGuid());
+        cutHeld.WaitForAssertion(() => Assert.Contains("Restart retries", cutHeld.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Retry charge", cutHeld.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stop retries", cutHeld.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RetryAndStop_HiddenWhileAChargeIsInFlight()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue, dunningAttempt: 1, chargeInFlight: true));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.DoesNotContain("Retry charge", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stop retries", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExtendTrial_Confirmed_CallsTheClientWithDaysAndReason_ThenReloads()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Trialing));
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Extend trial", cut.Markup, StringComparison.Ordinal));
+
+        cut.Find(".sd-act").Click(); // the ExtendTrial key is first in the status-area group
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+
+        // Re-found after each interaction: an @bind:event="oninput" re-renders the component, which
+        // invalidates element references a single FindAll() call before both inputs would hold stale.
+        cut.FindAll(".sas-in")[0].Input("7");                                  // days
+        cut.FindAll(".sas-in")[1].Input("The subject asked for more time");    // reason
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ExtendedTrial));
+        Assert.Equal(7, _client.ExtendedTrial[0].Days);
+        Assert.Equal("The subject asked for more time", _client.ExtendedTrial[0].Reason);
+        Assert.Equal(2, _client.DetailCalls); // the initial open, plus the reload after the action lands
+    }
+
+    [Fact]
+    public void ExtendTrial_PrimaryStaysDisabled_UntilReasonMeetsTheMinimumLength()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Trialing));
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Extend trial", cut.Markup, StringComparison.Ordinal));
+        cut.Find(".sd-act").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+
+        cut.FindAll(".sas-in")[0].Input("7");
+        cut.FindAll(".sas-in")[1].Input("short");
+
+        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void StopDunning_Confirmed_CallsTheClient_AndARefusalRendersInsideTheStillOpenSheet()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue, dunningAttempt: 1));
+        _client.StopDunningResult = SubscriptionActionResult.Fail("platform.subscription.dunning_already_held");
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Stop retries", cut.Markup, StringComparison.Ordinal));
+
+        var stopKey = cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Stop retries", StringComparison.Ordinal));
+        stopKey.Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+        cut.Find(".sas-in").Input("Operator noticed dunning was already stopped");
+        cut.Find(".sas-primary").Click();
+
+        // The refusal renders inside the still-open sheet — the write is refused, but nothing about the
+        // page crashes or silently discards the operator's typed reason (component-canon's failure-
+        // placement rule, same as every other mutation on this page's siblings).
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Single(_client.StoppedDunning);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDetail(string kind, Guid subjectId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -191,20 +317,25 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         SubscriptionDetailPaymentMethod? paymentMethod = null,
         IReadOnlyList<SubscriptionDetailSigningRequest>? signingRequests = null,
         bool chargeInFlight = false,
-        string? inFlightCallbackStatus = null) =>
+        string? inFlightCallbackStatus = null,
+        SubscriptionViewState state = SubscriptionViewState.Active,
+        DateTimeOffset? trialEndsAt = null,
+        int dunningAttempt = 0,
+        bool trialExtended = false,
+        bool dunningHeld = false) =>
         new(
             SubscriptionSubjectKind.Studio,
             Guid.NewGuid(),
             "Сінтез",
-            SubscriptionViewState.Active,
+            state,
             SubscriptionPlan.Pro,
             BillingPeriod.Month,
             DateTimeOffset.UtcNow.AddMonths(-2),
-            null,
+            trialEndsAt,
             DateTimeOffset.UtcNow.AddDays(20),
             null,
             false,
-            0,
+            dunningAttempt,
             DateTimeOffset.UtcNow.AddDays(20),
             chargeInFlight,
             inFlightCallbackStatus,
@@ -213,17 +344,17 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
             false,
             paymentMethod,
             signingRequests ?? [],
-            false);
+            false,
+            trialExtended,
+            dunningHeld);
 
-    private sealed class AllowGate : IPlatformAdminGate
+    // #5985/DEC-140 — the page's read gate is Support-level (DEC-138 §6); operator-action visibility is a
+    // separate Operator-level question tracked on the same stub, matching the shape MetricsPageTests'
+    // StubRoles already uses.
+    private sealed class StubRoles(bool support, bool @operator = false) : IPlatformRoleGate
     {
-        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
-            => Task.FromResult(true);
-    }
-
-    private sealed class DenyGate : IPlatformAdminGate
-    {
-        public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
-            => Task.FromResult(false);
+        public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(@operator);
+        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(false);
     }
 }

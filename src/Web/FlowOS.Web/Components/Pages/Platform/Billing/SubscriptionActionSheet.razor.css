@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #5985/DEC-140's one confirmation surface — same shape as StudioStatusSheet.razor.css (docs/ui/pages/
+   platform/studios): a bottom sheet on a phone, a centred dialog <= 640px from tablet, the breakpoint
+   deciding, never the component. Plain text keys: no fill, no full-width bar, no dock. */
+
+.sas-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 60; }
+
+.sas {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: var(--paper); color: var(--sumi); border-top: 1px solid var(--line-1);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding: 18px 20px calc(16px + env(safe-area-inset-bottom));
+    max-height: 90dvh; overflow-x: hidden; overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+    .sas {
+        left: 50%; right: auto; bottom: auto; top: 12vh; transform: translateX(-50%);
+        width: min(640px, calc(100vw - 48px)); border: 1px solid var(--line-1); border-radius: var(--r-lg);
+    }
+}
+
+.sas-title { font-family: var(--serif); font-weight: 600; font-size: 17px; margin: 0 0 8px; }
+.sas-what { font-size: 14px; line-height: 1.55; color: var(--sumi-2); margin: 0 0 6px; }
+
+.sas-lbl { display: block; font-size: 12px; color: var(--sumi-2); margin: 14px 0 0; }
+.sas-fld { display: flex; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line-1); }
+.sas-fld:focus-within { border-bottom-color: var(--take-dark); }
+.sas-fld.sas-bad { border-bottom-color: var(--rose); }
+.sas-in { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--sumi); font: 400 16px var(--sans); padding: 6px 0; min-height: 44px; outline: none; }
+.sas-hint, .sas-notify { font-size: 12px; color: var(--sumi-2); margin: 4px 0 0; }
+.sas-notify { margin-top: 12px; }
+.sas-err { font-size: 12px; color: var(--rose-ink); margin: 4px 0 0; }
+
+.sas-keys { display: flex; gap: 18px; align-items: center; margin-top: 14px; }
+.sas-key {
+    font: 400 15px var(--sans); background: none; border: 0; padding: 0 4px; min-height: 44px;
+    cursor: pointer; color: var(--sumi-2);
+}
+.sas-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+@media (hover: hover) { .sas-key:hover:not(:disabled) { color: var(--sumi); } }
+.sas-key:active:not(:disabled) { color: var(--sumi); }
+.sas-primary { color: var(--ouchre-ink); }
+.sas-primary.sas-take { color: var(--take-ink); }
+.sas-key:disabled { opacity: .4; cursor: default; }

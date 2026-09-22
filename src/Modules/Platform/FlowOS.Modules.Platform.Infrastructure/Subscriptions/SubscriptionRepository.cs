@@ -20,6 +20,9 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     public async Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => await _db.Subscriptions
             .Where(s => s.ChargeInitiatedAt == null
+                // #5985/DEC-140 — an operator-held row is never swept, reversible-hold shape: excluded here,
+                // not by clearing NextChargeAt (Subscription.StopDunning's own comment explains why).
+                && s.DunningHeldAt == null
                 && ((s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now && s.PaymentMethodId != null)
                     || ((s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue)
                         && s.NextChargeAt <= now && s.PaymentMethodId != null)))
