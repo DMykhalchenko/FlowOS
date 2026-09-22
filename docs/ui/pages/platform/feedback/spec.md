@@ -90,8 +90,8 @@ filter pills, no Inspector, no table.
   but low-volume, the same bound as the lead queue.
 - **Commands** — `StartFeedbackSubmissionCommand` (`New → In progress`) and
   `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`). Only `Resolve` records the acting
-  operator's name and the time (`ResolvedBy` / `ResolvedAtUtc`, required); `Start` records the status alone —
-  see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error
+  operator and the time (`ResolvedBy` — a `PlatformActorId?`, #6022 — / `ResolvedAtUtc`, required); `Start`
+  records the status alone — see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error
   (`feedback.invalid_transition`); a second operator acting on a row the first already changed sees that
   message, not a silent overwrite.
 - **Responsive** — one column at every width; actions drop below the message under 640px. Actions are ≥44px
@@ -110,8 +110,11 @@ The page renders the shared `PlatformBackLink` in its header (also defined in th
 
 - **Graded roles** — until `PlatformOperator`/`SupportAdmin` are wired (#5977), reading and changing status
   are both `PlatformAdmin`. The DEC-138 split is a follow-up, not a gap here.
-- **Operator audit trail** — `ResolvedBy` / `ResolvedAtUtc` live on the aggregate, like the lead queue's.
-  Writing each change to the operator audit log waits on #5971.
+- ~~**Operator audit trail** — writing each change to the operator audit log waits on #5971~~ — **#5971
+  shipped, and #6022 wires it here**: `Start`/`Resolve` each write an `OperatorAuditTrail.StageChange`
+  call (`platform.feedback.start`/`.resolve`, its own audit subject kind) in the same unit of work as the
+  status change. `ResolvedBy`/`ResolvedAtUtc` still live on the aggregate too — the audit trail is the
+  durable log, the aggregate fields are what this page reads to render the row.
 - **Who took it** — «В роботі» records the status, not which operator took it. If two operators need to see
   who holds a message, that is a new field and a new decision.
 - **Resolved history** — not shown; see *Component inventory*.

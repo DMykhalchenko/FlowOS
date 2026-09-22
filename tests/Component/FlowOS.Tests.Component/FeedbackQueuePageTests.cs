@@ -25,6 +25,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private readonly FakeFeedbackAdminClient _client = new();
+    private readonly Guid _actorId = Guid.NewGuid();
 
     public FeedbackQueuePageTests()
     {
@@ -97,7 +98,16 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.FindAll(".fb-act")[1].Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(item.Id, Assert.Single(_client.Resolved).Id));
+        cut.WaitForAssertion(() =>
+        {
+            var resolved = Assert.Single(_client.Resolved);
+            Assert.Equal(item.Id, resolved.Id);
+            // The CORRECT operator, not merely a non-null one — OperatorContextFactory derives it from the
+            // signed-in principal's own claim (ClaimTypes.NameIdentifier), never from a caller-supplied
+            // value; OperatorContextFactoryTests covers that derivation in isolation, this covers that the
+            // page actually passes what the factory produced through to the client.
+            Assert.Equal(_actorId, resolved.Operator.Actor.Value);
+        });
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fb-row-item")));
     }
 
@@ -197,9 +207,9 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             .Add(p => p.Value, AuthState())
             .AddChildContent<FeedbackQueuePage>());
 
-    private static Task<AuthenticationState> AuthState() => Task.FromResult(new AuthenticationState(
+    private Task<AuthenticationState> AuthState() => Task.FromResult(new AuthenticationState(
         new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
+            [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())],
             "test"))));
 
     private sealed class StubGate(bool allow) : IPlatformAdminGate
