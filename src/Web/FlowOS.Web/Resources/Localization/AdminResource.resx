@@ -5977,6 +5977,45 @@
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>No delivery result for over 24 hours.</value>
   </data>
+  <data name="PlatformNotifications.Heading" xml:space="preserve">
+    <value>Notifications &amp; SMS</value>
+  </data>
+  <data name="PlatformNotifications.Sub" xml:space="preserve">
+    <value>cross-studio, over 30 days</value>
+  </data>
+  <data name="PlatformNotifications.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PlatformNotifications.DeniedBody" xml:space="preserve">
+    <value>This page is visible to the platform's support team and above, not a studio.</value>
+  </data>
+  <data name="PlatformNotifications.DeniedBack" xml:space="preserve">
+    <value>To feed</value>
+  </data>
+  <data name="PlatformNotifications.FailuresGroup" xml:space="preserve">
+    <value>Delivery failures</value>
+  </data>
+  <data name="PlatformNotifications.FailuresEmpty" xml:space="preserve">
+    <value>No delivery failures in the last 30 days.</value>
+  </data>
+  <data name="PlatformNotifications.SmsGroup" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="PlatformNotifications.SmsIssued" xml:space="preserve">
+    <value>Codes issued</value>
+  </data>
+  <data name="PlatformNotifications.SmsSpendNote" xml:space="preserve">
+    <value>Spend is not tracked: no record stores the cost of an SMS from TurboSMS — see the provider's own billing.</value>
+  </data>
+  <data name="PlatformNotifications.Window" xml:space="preserve">
+    <value>over {0} days</value>
+  </data>
+  <data name="PlatformNotifications.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PlatformNotifications.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
   <data name="PlatformMetrics.Heading" xml:space="preserve">
     <value>Platform metrics</value>
   </data>

@@ -220,6 +220,11 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminStudioRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminStudioRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
+
+        // #5988 — SMS issuance count for the operator operability view.
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSmsSpendForOperatorHandler>();
+
         // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
         services.AddScoped<PurgeExpiredOperatorAuditEntriesHandler>();
