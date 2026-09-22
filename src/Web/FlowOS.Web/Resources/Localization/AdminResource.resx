@@ -6484,4 +6484,82 @@
   <data name="Outbox.Sheet.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="LearningPathEditor.ParentLabel" xml:space="preserve">
+    <value>Paths</value>
+  </data>
+  <data name="LearningPathEditor.NewTitle" xml:space="preserve">
+    <value>New path</value>
+  </data>
+  <data name="LearningPathEditor.ForbiddenBody" xml:space="preserve">
+    <value>You don't have access to this studio's learning paths.</value>
+  </data>
+  <data name="LearningPathEditor.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="LearningPathEditor.NotFoundTitle" xml:space="preserve">
+    <value>Path not found</value>
+  </data>
+  <data name="LearningPathEditor.NotFoundBody" xml:space="preserve">
+    <value>This learning path doesn't exist or was removed.</value>
+  </data>
+  <data name="LearningPathEditor.FormAria" xml:space="preserve">
+    <value>Learning path editor</value>
+  </data>
+  <data name="LearningPathEditor.FieldTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="LearningPathEditor.FieldSlug" xml:space="preserve">
+    <value>Slug</value>
+  </data>
+  <data name="LearningPathEditor.Steps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="LearningPathEditor.NoSteps" xml:space="preserve">
+    <value>No steps yet</value>
+  </data>
+  <data name="LearningPathEditor.StepTitlePlaceholder" xml:space="preserve">
+    <value>Step title</value>
+  </data>
+  <data name="LearningPathEditor.StepLesson" xml:space="preserve">
+    <value>Lesson</value>
+  </data>
+  <data name="LearningPathEditor.StepRequired" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="LearningPathEditor.AddStep" xml:space="preserve">
+    <value>Add step</value>
+  </data>
+  <data name="LearningPathEditor.StepTitleRequired" xml:space="preserve">
+    <value>Every step needs a title.</value>
+  </data>
+  <data name="LearningPathEditor.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="LearningPathEditor.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="LearningPathEditor.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="LearningPathEditor.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="LearningPathEditor.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="LearningPathEditor.PublishedMsg" xml:space="preserve">
+    <value>Published.</value>
+  </data>
+  <data name="LearningPathEditor.Unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="LearningPathEditor.UnpublishedMsg" xml:space="preserve">
+    <value>Unpublished.</value>
+  </data>
+  <data name="LearningPathEditor.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="LearningPathEditor.ArchivedMsg" xml:space="preserve">
+    <value>Archived.</value>
+  </data>
 </root>

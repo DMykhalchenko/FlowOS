@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* §4a flat line-fields, hairline-separated — no boxed card (§0), matching admin/content's own .cf-*
+   scoped shell. Steps reuse ContentBlockEditor's own row rhythm (.cbe-block-bar), not a fresh design. */
+
+.lpe-steps-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 18px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line, #e0ddd8);
+}
+
+.lpe-steps-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #6b6560);
+}
+
+.lpe-empty-steps {
+    padding: 10px 0;
+}
+
+.lpe-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line, #e0ddd8);
+}
+
+.lpe-step-order {
+    display: flex;
+    flex-direction: column;
+}
+
+.lpe-step-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.lpe-step-lesson {
+    width: 220px;
+    max-width: 40%;
+}
+
+.lpe-hint {
+    margin-top: 8px;
+}

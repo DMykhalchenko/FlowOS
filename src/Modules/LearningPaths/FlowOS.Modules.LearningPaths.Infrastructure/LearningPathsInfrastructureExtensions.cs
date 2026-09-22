@@ -35,6 +35,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<ArchiveLearningPathHandler>();
         services.AddScoped<GetTenantLearningPathsQueryHandler>();
         services.AddScoped<GetPublishedLearningPathQueryHandler>();
+        services.AddScoped<GetLearningPathQueryHandler>();
 
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IPointsPort, GamificationPointsAdapter>();

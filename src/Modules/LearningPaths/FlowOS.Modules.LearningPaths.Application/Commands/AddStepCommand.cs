@@ -14,13 +14,13 @@ public sealed class AddStepHandler
     private readonly ILearningPathRepository _repository;
     public AddStepHandler(ILearningPathRepository repository) => _repository = repository;
 
-    public async Task<LearningPathListItemDto> HandleAsync(AddStepCommand command, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> HandleAsync(AddStepCommand command, CancellationToken cancellationToken)
     {
         var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.AddStep(command.Title, command.ContentPageId, command.ClassTypeId, command.IsRequired, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return LearningPathListItemDto.From(path);
+        return LearningPathDetailDto.From(path);
     }
 }

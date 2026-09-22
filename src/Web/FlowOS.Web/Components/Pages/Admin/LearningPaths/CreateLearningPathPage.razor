@@ -1,0 +1,569 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/learning-paths/new"
+@page "/admin/learning-paths/{Id:guid}"
+@* The one true LearningPaths editor (#5244, canon docs/ui/pages/admin/learning-paths/spec.md) — same
+   page file for both routes, `Id` present or absent decides create vs. edit (CreateSlotPage's own
+   shape). Title/Слаг are CREATE-ONLY: `LearningPath` has no rename/re-slug command today (only
+   `Create`), so they render read-only once `Id` is set — a real domain gap, recorded in the canon
+   spec's Discrepancies, not invented around.
+
+   Кроки are edited LOCALLY (ContentBlockEditor's own interaction pattern: reorder up/down, remove,
+   edit-inline) and reconciled to the server only on «Зберегти» — the Fields table's own reading
+   ("Кроки feeds AddStepCommand/RemoveStepCommand/ReorderStepsCommand") is which commands Save issues,
+   not that each keystroke round-trips. Publish/Unpublish/Archive are their own immediate calls, never
+   folded into Save (spec: "«Види абонементів»'s own Activate/withdraw is issued as a second call").
+   Publish alone reconciles steps first, since the domain's zero-step refusal has to see what's
+   actually on screen, not last-saved state.
+
+   The dock is STATUS-GATED (admin/content's precedent) — every action lives there, never a page-level
+   button row (§4a). No class-type picker: `ClassTypeId` has no backing catalogue anywhere in the
+   codebase (verified 2026-09-22) — see the canon spec's Discrepancies. *@
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Localization
+@inject ILearningPathClient LearningPaths
+@inject IContentAdminClient ContentClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> PublicLocalizer
+@inject ILogger<CreateLearningPathPage> Logger
+@inject ShellDockState Dock
+@implements IDisposable
+
+<PageTitle>@PanelTitle — FlowOS</PageTitle>
+
+<FlowCreatePanel Title="@PanelTitle"
+                 ParentLabel="@Localizer["LearningPathEditor.ParentLabel"]"
+                 ParentHref="/me/feed?group=learning-paths">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["LearningPathEditor.ForbiddenBody"]</p>
+        </section>
+    }
+    else if (_loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">@Localizer["LearningPathEditor.Loading"]</p>
+        </section>
+    }
+    else if (_notFound)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Localizer["LearningPathEditor.NotFoundTitle"]</h2>
+            <p>@Localizer["LearningPathEditor.NotFoundBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (_pathId is not null)
+        {
+            <div class="flow-field-row flow-field-row-meta">
+                <span class="@BadgeClass">@StatusLabel</span>
+            </div>
+        }
+
+        <section aria-label="@Localizer["LearningPathEditor.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@DockSaveAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowLineField Label="@Localizer["LearningPathEditor.FieldTitle"]"
+                                   Name="lp-title"
+                                   Disabled="@(_pathId is not null)"
+                                   @bind-Value="_model.Title" />
+                    <FlowLineField Label="@Localizer["LearningPathEditor.FieldSlug"]"
+                                   Name="lp-slug"
+                                   Disabled="@(_pathId is not null)"
+                                   @bind-Value="_model.Slug" />
+
+                    <div class="lpe-steps-head">
+                        <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
+                    </div>
+
+                    @if (_steps.Count == 0)
+                    {
+                        <p class="flow-muted lpe-empty-steps">@Localizer["LearningPathEditor.NoSteps"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var step in _steps)
+                        {
+                            var captured = step;
+                            var idx = _steps.IndexOf(captured);
+                            <div class="lpe-step">
+                                <div class="lpe-step-order">
+                                    <FlowButton Icon="chevron-up" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                                Disabled="@(_isMutating || idx == 0)"
+                                                Click="@(() => MoveStep(captured, -1))" />
+                                    <FlowButton Icon="chevron-down" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                                Disabled="@(_isMutating || idx == _steps.Count - 1)"
+                                                Click="@(() => MoveStep(captured, 1))" />
+                                </div>
+                                <input class="flow-input lpe-step-title"
+                                       name="@($"lpe-step-title-{idx}")"
+                                       placeholder="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
+                                       aria-label="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
+                                       disabled="@_isMutating"
+                                       value="@captured.Title"
+                                       @onchange="@(e => captured.Title = e.Value?.ToString() ?? string.Empty)" />
+                                <div class="lpe-step-lesson">
+                                    <OptionPicker TValue="Guid?"
+                                                  Name="@($"lpe-step-lesson-{idx}")"
+                                                  Label="@Localizer["LearningPathEditor.StepLesson"]"
+                                                  Options="_contentPageOptions"
+                                                  Clearable="true"
+                                                  Disabled="@_isMutating"
+                                                  @bind-Value="captured.ContentPageId" />
+                                </div>
+                                <FlowCheckbox Value="@captured.IsRequired"
+                                              ValueChanged="@(v => captured.IsRequired = v)"
+                                              Disabled="@_isMutating"
+                                              Label="@Localizer["LearningPathEditor.StepRequired"]" />
+                                <FlowButton Icon="remove" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                                            Disabled="@_isMutating"
+                                            Click="@(() => _steps.Remove(captured))" />
+                            </div>
+                        }
+                    }
+
+                    <FlowButton Text="@Localizer["LearningPathEditor.AddStep"].Value" Icon="add"
+                                Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
+                                Disabled="@_isMutating"
+                                Click="AddStepLocal" />
+
+                    @if (_pathId is not null && _status == "Draft" && _steps.Count == 0)
+                    {
+                        <p class="flow-muted lpe-hint">@PublicLocalizer["LearningPath.RequiresStepHint"]</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="@MessageClass" role="status">@_message</p>
+                    }
+
+                    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">submit</button>
+                </FlowForm>
+            </EditForm>
+        </section>
+    }
+</FlowCreatePanel>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private Guid? _pathId;
+    private string _status = "Draft";
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isMutating;
+    private bool _loading = true;
+    private bool _forbidden;
+    private bool _notFound;
+    private TenantId? _tenantId;
+    private int _dockToken;
+    private Guid? _loadedId;
+    private bool _everLoaded;
+
+    private readonly LearningPathEditorModel _model = new();
+    private EditContext _editContext = default!;
+    private List<StepEditorItem> _steps = [];
+    private IReadOnlyList<PathStepDto> _serverSteps = [];
+    private IReadOnlyList<PickerOption<Guid?>> _contentPageOptions = [];
+
+    private string PanelTitle => _pathId is null
+        ? Localizer["LearningPathEditor.NewTitle"].Value
+        : (_model.Title ?? Localizer["LearningPathEditor.NewTitle"].Value);
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private string BadgeClass => $"flow-status-badge flow-status-badge-{_status.ToLowerInvariant()}";
+
+    // Reuses PublicResource's own LearningPath.Draft/Published/Archived — the same status pills
+    // LearningPathDetail/the feed cell already render, not a second copy of the same three words.
+    private string StatusLabel => PublicLocalizer[$"LearningPath.{_status}"];
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Id and _loadedId both start null on the very FIRST render of /new — a naive Id == _loadedId
+        // guard (LearningPathDetail's own re-entrancy shape) reads that as "already loaded" and skips
+        // loading entirely, since null == null. _everLoaded distinguishes "never ran" from "ran once and
+        // create mode's Id is still null".
+        if (_everLoaded && Id == _loadedId)
+            return;
+
+        _everLoaded = true;
+        _loadedId = Id;
+        _pathId = Id;
+        _message = null;
+
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _forbidden = true;
+            _loading = false;
+            return;
+        }
+
+        await LoadContentPagesAsync();
+
+        if (Id is null)
+        {
+            _status = "Draft";
+            _model.Title = null;
+            _model.Slug = null;
+            _steps = [];
+            _serverSteps = [];
+            _loading = false;
+            return;
+        }
+
+        _loading = true;
+        var dto = await LearningPaths.GetAsync(_tenantId.Value, Id.Value, CancellationToken.None);
+        if (dto is null)
+        {
+            _notFound = true;
+            _loading = false;
+            return;
+        }
+
+        ApplyDetail(dto);
+        _loading = false;
+    }
+
+    protected override void OnAfterRender(bool firstRender) => RefreshDock();
+
+    private void ApplyDetail(LearningPathDetailDto dto)
+    {
+        _pathId = dto.Id;
+        _status = dto.Status;
+        _model.Title = dto.Title;
+        _model.Slug = dto.Slug;
+        _serverSteps = dto.Steps;
+        _steps = [.. dto.Steps.Select(s => new StepEditorItem
+        {
+            Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired,
+        })];
+    }
+
+    private async Task LoadContentPagesAsync()
+    {
+        var pages = await ContentClient.GetAllPagesAsync(_tenantId!.Value, CancellationToken.None);
+        _contentPageOptions =
+        [
+            .. pages.Where(p => p.Status == "Published")
+                    .Select(p => new PickerOption<Guid?>(p.Id, p.Title)),
+        ];
+    }
+
+    private void AddStepLocal() =>
+        _steps.Add(new StepEditorItem { Title = string.Empty, IsRequired = false });
+
+    private void MoveStep(StepEditorItem step, int delta)
+    {
+        var idx = _steps.IndexOf(step);
+        var target = idx + delta;
+        if (idx < 0 || target < 0 || target >= _steps.Count) return;
+        (_steps[idx], _steps[target]) = (_steps[target], _steps[idx]);
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        var saveLabel = _isMutating ? "…" : Localizer["LearningPathEditor.Save"].Value;
+
+        if (_pathId is null)
+        {
+            keys.Add(new DockKey(Localizer["LearningPathEditor.Cancel"].Value, "close",
+                EventCallback.Factory.Create(this, GoBack), DockKeyKind.Default, Enabled: !_isMutating));
+            keys.Add(new DockKey(saveLabel, "save",
+                EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Primary, Enabled: !_isMutating));
+        }
+        else
+        {
+            keys.Add(new DockKey(Localizer["LearningPathEditor.Back"].Value, "close",
+                EventCallback.Factory.Create(this, GoBack), DockKeyKind.Default, Enabled: !_isMutating));
+            keys.Add(new DockKey(saveLabel, "save",
+                EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Default, Enabled: !_isMutating));
+
+            if (_status == "Draft" && _steps.Count > 0)
+            {
+                keys.Add(new DockKey(
+                    _isMutating ? "…" : Localizer["LearningPathEditor.Publish"].Value, "publish",
+                    EventCallback.Factory.Create(this, PublishAsync), DockKeyKind.Primary, Enabled: !_isMutating));
+            }
+            else if (_status == "Published")
+            {
+                keys.Add(new DockKey(
+                    _isMutating ? "…" : Localizer["LearningPathEditor.Unpublish"].Value, "draft",
+                    EventCallback.Factory.Create(this, UnpublishAsync), DockKeyKind.Default, Enabled: !_isMutating));
+                keys.Add(new DockKey(
+                    _isMutating ? "…" : Localizer["LearningPathEditor.Archive"].Value, "trash",
+                    EventCallback.Factory.Create(this, ArchiveAsync), DockKeyKind.Danger, Enabled: !_isMutating));
+            }
+        }
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void GoBack() => Navigation.NavigateTo("/me/feed?group=learning-paths");
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    // A dock key is a click handler, not a form submit — the EditForm's [Required] rules have to be
+    // asked for explicitly (mirrors EditContentPage's own DockSaveAsync).
+    private async Task DockSaveAsync()
+    {
+        if (_isMutating || _editContext is null) return;
+
+        if (!_editContext.Validate())
+        {
+            StateHasChanged();
+            return;
+        }
+
+        // A step's own validation is "has a title", nothing more (canon spec) — checked here rather
+        // than left for the domain's ArgumentException, which this page does not otherwise catch.
+        if (_steps.Any(s => string.IsNullOrWhiteSpace(s.Title)))
+        {
+            _isSuccess = false;
+            _message = Localizer["LearningPathEditor.StepTitleRequired"];
+            StateHasChanged();
+            return;
+        }
+
+        _isMutating = true;
+        _message = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            if (_pathId is null)
+            {
+                var created = await LearningPaths.CreateAsync(
+                    _tenantId!.Value, _model.Slug!, _model.Title!, CancellationToken.None);
+                _pathId = created.Id;
+                _serverSteps = created.Steps;
+
+                foreach (var local in _steps)
+                {
+                    var updated = await LearningPaths.AddStepAsync(
+                        _tenantId.Value, created.Id, local.Title, local.ContentPageId, null, local.IsRequired,
+                        CancellationToken.None);
+                    _serverSteps = updated.Steps;
+                }
+
+                // Required states table: mutation success (create) navigates to the new path's own edit
+                // mode — one tap away from adding more steps, not back to a feed there is no list for.
+                Navigation.NavigateTo($"/admin/learning-paths/{created.Id}", replace: true);
+                return;
+            }
+
+            await ReconcileStepsAsync();
+            _isSuccess = true;
+            _message = Localizer["LearningPathEditor.Saved"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving learning path {LearningPathId} failed", _pathId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    // Diffs the locally-edited step list against the last-synced server snapshot and issues exactly the
+    // commands needed to reconcile: removals, then additions (AddStep always appends server-side, so
+    // each new local item adopts its real Id from the response), then a reorder if the final order
+    // still differs. `desired` is captured up front so ApplyDetail's later reassignment of `_steps`
+    // (inside AddStepAsync's own DTO refresh elsewhere) never disturbs the order being reconciled here.
+    private async Task ReconcileStepsAsync()
+    {
+        var desired = _steps.ToList();
+        LearningPathDetailDto? latest = null;
+
+        foreach (var removedId in _serverSteps.Select(s => s.Id).Where(id => desired.All(l => l.Id != id)).ToList())
+        {
+            latest = await LearningPaths.RemoveStepAsync(_tenantId!.Value, _pathId!.Value, removedId, CancellationToken.None);
+        }
+
+        var knownIds = (latest?.Steps ?? _serverSteps).Select(s => s.Id).ToHashSet();
+        foreach (var local in desired.Where(l => l.Id is null))
+        {
+            latest = await LearningPaths.AddStepAsync(
+                _tenantId!.Value, _pathId!.Value, local.Title, local.ContentPageId, null, local.IsRequired,
+                CancellationToken.None);
+            var newStep = latest.Steps.First(s => !knownIds.Contains(s.Id));
+            local.Id = newStep.Id;
+            knownIds.Add(newStep.Id);
+        }
+
+        var desiredOrder = desired.Select(l => l.Id!.Value).ToList();
+        var currentOrder = (latest?.Steps ?? _serverSteps).OrderBy(s => s.Order).Select(s => s.Id).ToList();
+        if (!desiredOrder.SequenceEqual(currentOrder))
+            latest = await LearningPaths.ReorderStepsAsync(_tenantId!.Value, _pathId!.Value, desiredOrder, CancellationToken.None);
+
+        if (latest is not null)
+            ApplyDetail(latest);
+    }
+
+    // Publish alone reconciles pending local step edits first — LearningPath.Publish refuses at zero
+    // steps against the SERVER aggregate, so a step just added on screen but not yet saved must land
+    // before Publish asks, or the domain would refuse against state the screen no longer shows.
+    private async Task PublishAsync()
+    {
+        if (_isMutating || _pathId is null) return;
+        _isMutating = true;
+        _message = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ReconcileStepsAsync();
+            var updated = await LearningPaths.PublishAsync(_tenantId!.Value, _pathId.Value, CancellationToken.None);
+            ApplyDetail(updated);
+            _isSuccess = true;
+            _message = Localizer["LearningPathEditor.PublishedMsg"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Publishing learning path {LearningPathId} failed", _pathId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task UnpublishAsync()
+    {
+        if (_isMutating || _pathId is null) return;
+        _isMutating = true;
+        _message = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var updated = await LearningPaths.UnpublishAsync(_tenantId!.Value, _pathId.Value, CancellationToken.None);
+            ApplyDetail(updated);
+            _isSuccess = true;
+            _message = Localizer["LearningPathEditor.UnpublishedMsg"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unpublishing learning path {LearningPathId} failed", _pathId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ArchiveAsync()
+    {
+        if (_isMutating || _pathId is null) return;
+        _isMutating = true;
+        _message = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var updated = await LearningPaths.ArchiveAsync(_tenantId!.Value, _pathId.Value, CancellationToken.None);
+            ApplyDetail(updated);
+            _isSuccess = true;
+            _message = Localizer["LearningPathEditor.ArchivedMsg"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Archiving learning path {LearningPathId} failed", _pathId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class LearningPathEditorModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+        [MaxLength(500)]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.SlugRequired))]
+        [MaxLength(200)]
+        public string? Slug { get; set; }
+    }
+
+    private sealed class StepEditorItem
+    {
+        // Null until this step's own AddStepCommand has round-tripped — the signal ReconcileStepsAsync
+        // uses to tell "already on the server" from "exists only in this browser".
+        public Guid? Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public Guid? ContentPageId { get; set; }
+        public bool IsRequired { get; set; }
+    }
+}
