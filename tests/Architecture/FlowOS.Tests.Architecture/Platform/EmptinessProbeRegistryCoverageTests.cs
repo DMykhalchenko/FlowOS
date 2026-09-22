@@ -112,6 +112,13 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding"] = "not yet probed; " + FollowUp,
         ["FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage"] = "not yet probed; " + FollowUp,
         ["FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest"] = "not yet probed; " + FollowUp,
+        // ResolvedBy (#6022) is audit-attribution — which operator resolved this, never the aggregate's
+        // own subject — so probing it for the OWN account's data would be exactly the OperatorAuditEntry
+        // mistake above: every operator who has ever resolved a message would read as HasData regardless
+        // of their own account's data. Not yet probed for anyone ELSE's data either; that half is real,
+        // un-probed coverage, tracked the same as every other row here.
+        ["FlowOS.Modules.Platform.Domain.Conversion.ConversionLead"] = "not yet probed; " + FollowUp,
+        ["FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission"] = "not yet probed; " + FollowUp,
 
         // Practitioner
         ["FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile"] = "not yet probed; " + FollowUp,
