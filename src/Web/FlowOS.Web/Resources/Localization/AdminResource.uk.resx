@@ -6484,4 +6484,82 @@
   <data name="Outbox.Sheet.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="LearningPathEditor.ParentLabel" xml:space="preserve">
+    <value>Шляхи</value>
+  </data>
+  <data name="LearningPathEditor.NewTitle" xml:space="preserve">
+    <value>Новий шлях</value>
+  </data>
+  <data name="LearningPathEditor.ForbiddenBody" xml:space="preserve">
+    <value>У вас немає доступу до навчальних шляхів цієї студії.</value>
+  </data>
+  <data name="LearningPathEditor.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="LearningPathEditor.NotFoundTitle" xml:space="preserve">
+    <value>Шлях не знайдено</value>
+  </data>
+  <data name="LearningPathEditor.NotFoundBody" xml:space="preserve">
+    <value>Цей навчальний шлях не існує або був видалений.</value>
+  </data>
+  <data name="LearningPathEditor.FormAria" xml:space="preserve">
+    <value>Редактор навчального шляху</value>
+  </data>
+  <data name="LearningPathEditor.FieldTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="LearningPathEditor.FieldSlug" xml:space="preserve">
+    <value>Слаг</value>
+  </data>
+  <data name="LearningPathEditor.Steps" xml:space="preserve">
+    <value>Кроки</value>
+  </data>
+  <data name="LearningPathEditor.NoSteps" xml:space="preserve">
+    <value>Ще немає кроків</value>
+  </data>
+  <data name="LearningPathEditor.StepTitlePlaceholder" xml:space="preserve">
+    <value>Назва кроку</value>
+  </data>
+  <data name="LearningPathEditor.StepLesson" xml:space="preserve">
+    <value>Урок</value>
+  </data>
+  <data name="LearningPathEditor.StepRequired" xml:space="preserve">
+    <value>Обов'язковий</value>
+  </data>
+  <data name="LearningPathEditor.AddStep" xml:space="preserve">
+    <value>Додати крок</value>
+  </data>
+  <data name="LearningPathEditor.StepTitleRequired" xml:space="preserve">
+    <value>Кожен крок потребує назви.</value>
+  </data>
+  <data name="LearningPathEditor.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="LearningPathEditor.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="LearningPathEditor.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="LearningPathEditor.Saved" xml:space="preserve">
+    <value>Збережено.</value>
+  </data>
+  <data name="LearningPathEditor.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="LearningPathEditor.PublishedMsg" xml:space="preserve">
+    <value>Опубліковано.</value>
+  </data>
+  <data name="LearningPathEditor.Unpublish" xml:space="preserve">
+    <value>Зняти з публікації</value>
+  </data>
+  <data name="LearningPathEditor.UnpublishedMsg" xml:space="preserve">
+    <value>Знято з публікації.</value>
+  </data>
+  <data name="LearningPathEditor.Archive" xml:space="preserve">
+    <value>Архівувати</value>
+  </data>
+  <data name="LearningPathEditor.ArchivedMsg" xml:space="preserve">
+    <value>Архівовано.</value>
+  </data>
 </root>

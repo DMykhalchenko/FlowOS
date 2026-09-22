@@ -1301,7 +1301,6 @@ app.MapTelegramAdminEndpoints();
 app.MapMessengerPageConnectEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
-app.MapLearningPathAdminEndpoints();
 app.MapMediaEndpoints();
 
 app.MapHealthChecks("/health/live", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Live });

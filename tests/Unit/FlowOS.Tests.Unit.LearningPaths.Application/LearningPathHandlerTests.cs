@@ -93,7 +93,7 @@ public class LearningPathHandlerTests
             new AddStepCommand(Tenant, path.Id, "Step 1", null, null, true),
             CancellationToken.None);
 
-        Assert.Equal(1, dto.StepCount);
+        Assert.Single(dto.Steps);
     }
 
     // ─── Tenant isolation ────────────────────────────────────────────────────
@@ -109,6 +109,49 @@ public class LearningPathHandlerTests
         var result = await repo.FindAsync(path.Id, other, CancellationToken.None);
 
         Assert.Null(result);
+    }
+
+    // ─── GetLearningPathQueryHandler ─────────────────────────────────────────
+
+    [Fact]
+    public async Task GetLearningPath_Found_ReturnsDetailWithSteps()
+    {
+        var path = PathWithStep(Tenant);
+        var repo = new FakeLearningPathRepository(path);
+        var handler = new GetLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetLearningPathQuery(Tenant, path.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(path.Id.Value, dto!.Id);
+        Assert.Single(dto.Steps);
+        Assert.Equal("Step 1", dto.Steps[0].Title);
+    }
+
+    [Fact]
+    public async Task GetLearningPath_DifferentTenant_ReturnsNull()
+    {
+        var path = PathWithStep(Tenant);
+        var repo = new FakeLearningPathRepository(path);
+        var handler = new GetLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetLearningPathQuery(TenantId.New(), path.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetLearningPath_NotFound_ReturnsNull()
+    {
+        var repo = new FakeLearningPathRepository();
+        var handler = new GetLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetLearningPathQuery(Tenant, LearningPathId.New()), CancellationToken.None);
+
+        Assert.Null(dto);
     }
 
     // ─── GetPublishedLearningPathQueryHandler ────────────────────────────────

@@ -12,13 +12,13 @@ public sealed class RemoveStepHandler
     private readonly ILearningPathRepository _repository;
     public RemoveStepHandler(ILearningPathRepository repository) => _repository = repository;
 
-    public async Task<LearningPathListItemDto> HandleAsync(RemoveStepCommand command, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> HandleAsync(RemoveStepCommand command, CancellationToken cancellationToken)
     {
         var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.RemoveStep(command.StepId, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return LearningPathListItemDto.From(path);
+        return LearningPathDetailDto.From(path);
     }
 }

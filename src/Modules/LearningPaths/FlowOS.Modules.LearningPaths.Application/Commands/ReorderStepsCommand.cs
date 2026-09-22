@@ -13,13 +13,13 @@ public sealed class ReorderStepsHandler
     private readonly ILearningPathRepository _repository;
     public ReorderStepsHandler(ILearningPathRepository repository) => _repository = repository;
 
-    public async Task<LearningPathListItemDto> HandleAsync(ReorderStepsCommand command, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> HandleAsync(ReorderStepsCommand command, CancellationToken cancellationToken)
     {
         var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.ReorderSteps(command.OrderedStepIds, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return LearningPathListItemDto.From(path);
+        return LearningPathDetailDto.From(path);
     }
 }
