@@ -1506,6 +1506,78 @@ Email: {Email}
   <data name="Subscription.CancelError" xml:space="preserve">
     <value>Не вдалося скасувати підписку. Спробуйте ще раз.</value>
   </data>
+  <data name="Subscription.Signing.Section" xml:space="preserve">
+    <value>Документи до підпису</value>
+  </data>
+  <data name="Subscription.Signing.Title.LicenceContract" xml:space="preserve">
+    <value>Ліцензійний договір</value>
+  </data>
+  <data name="Subscription.Signing.Title.PeriodAct" xml:space="preserve">
+    <value>Акт за {0}</value>
+  </data>
+  <data name="Subscription.Signing.Title.PeriodActNoDate" xml:space="preserve">
+    <value>Акт</value>
+  </data>
+  <data name="Subscription.Signing.Status.Pending" xml:space="preserve">
+    <value>Очікує підпису</value>
+  </data>
+  <data name="Subscription.Signing.Status.AwaitingSignature" xml:space="preserve">
+    <value>Завантажте підписаний файл</value>
+  </data>
+  <data name="Subscription.Signing.Status.Signed" xml:space="preserve">
+    <value>Підписано</value>
+  </data>
+  <data name="Subscription.Signing.Status.VerificationFailed" xml:space="preserve">
+    <value>Підпис не пройшов перевірку</value>
+  </data>
+  <data name="Subscription.Signing.Status.Expired" xml:space="preserve">
+    <value>Термін підписання минув</value>
+  </data>
+  <data name="Subscription.Signing.Status.Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Pending" xml:space="preserve">
+    <value>Доступ до Pro не залежить від підпису.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.AwaitingSignature" xml:space="preserve">
+    <value>Підпишіть документ своїм КЕП у застосунку постачальника, а потім завантажте підписаний файл.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Signed" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Expired" xml:space="preserve">
+    <value>Термін підписання завершився.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Cancelled" xml:space="preserve">
+    <value>Цей запит скасовано.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.Generic" xml:space="preserve">
+    <value>Підпис не вдалося перевірити.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_trust_store_not_configured" xml:space="preserve">
+    <value>Перевірка підпису зараз недоступна. Спробуйте пізніше.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
+    <value>У завантаженому файлі немає сертифіката підписувача.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_identity_mismatch" xml:space="preserve">
+    <value>Підпис не відповідає особі, зазначеній у цьому запиті.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signing_time_missing" xml:space="preserve">
+    <value>У підписі відсутній час підписання.</value>
+  </data>
+  <data name="Subscription.Signing.Start" xml:space="preserve">
+    <value>Підписати</value>
+  </data>
+  <data name="Subscription.Signing.Upload" xml:space="preserve">
+    <value>Завантажити підписаний файл</value>
+  </data>
+  <data name="Subscription.Signing.ActionError" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Subscription.Signing.TooLarge" xml:space="preserve">
+    <value>Цей файл завеликий.</value>
+  </data>
   <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
     <value>Файли cookie</value>
   </data>

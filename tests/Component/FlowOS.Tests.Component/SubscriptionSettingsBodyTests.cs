@@ -7,6 +7,7 @@ using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
@@ -21,10 +22,12 @@ namespace FlowOS.Tests.Component;
 public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 {
     private readonly FakeSubscriptionBillingClient _client = new();
+    private readonly FakeSigningClient _signingClient = new();
 
     public SubscriptionSettingsBodyTests()
     {
         Services.AddSingleton<ISubscriptionBillingClient>(_client);
+        Services.AddSingleton<ISigningClient>(_signingClient);
     }
 
     [Fact]
@@ -289,6 +292,92 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #5363 — «Документи до підпису». All four tests share this view: a Pro subscriber, since the section
+    // only ever renders inside a subscription that grants Pro's own card/invoices siblings.
+    [Fact]
+    public void NoSigningRequests_HidesSection()
+    {
+        _client.View = ActiveView();
+        _signingClient.Requests = [];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("sub-doc", cut.Markup));
+    }
+
+    [Fact]
+    public void PendingRequest_ShowsSignAction_ClickStartsSession_ThenReReads()
+    {
+        _client.View = ActiveView();
+        var requestId = DocumentSigningRequestId.New();
+        _signingClient.Requests = [new SigningRequestView(requestId, DocumentKind.LicenceContract, null, SigningStatus.Pending, null, null, null)];
+        _signingClient.OnStart = () => _signingClient.Requests =
+            [new SigningRequestView(requestId, DocumentKind.LicenceContract, null, SigningStatus.AwaitingSignature, null, null, null)];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Sign", cut.Markup));
+
+        cut.Find(".sub-doc-key").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_signingClient.StartedForPractitioner);
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            // The row is RE-READ after a successful start — it never flips to the new state locally.
+            Assert.Contains("Upload the signed file", visible);
+        });
+    }
+
+    [Fact]
+    public void AwaitingSignature_Upload_SubmitsArtifact_ThenReReads()
+    {
+        _client.View = ActiveView();
+        var requestId = DocumentSigningRequestId.New();
+        _signingClient.Requests = [new SigningRequestView(requestId, DocumentKind.LicenceContract, null, SigningStatus.AwaitingSignature, null, null, null)];
+        _signingClient.OnSubmit = () => _signingClient.Requests =
+            [new SigningRequestView(requestId, DocumentKind.LicenceContract, null, SigningStatus.Signed, "CN=Test Signer", DateTimeOffset.UtcNow, null)];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Upload the signed file", cut.Markup));
+
+        cut.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("a signed artefact", "licence.p7s", contentType: "application/pkcs7-signature"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_signingClient.SubmittedForPractitioner);
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Signed", visible);
+            Assert.Contains("CN=Test Signer", visible);
+        });
+    }
+
+    [Fact]
+    public void VerificationFailed_Renders_WarnStatus_And_Reason()
+    {
+        _client.View = ActiveView();
+        _signingClient.Requests =
+        [
+            new SigningRequestView(
+                DocumentSigningRequestId.New(), DocumentKind.LicenceContract, null,
+                SigningStatus.VerificationFailed, null, null, "platform.signing.filekey_signer_identity_mismatch")
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Signature failed verification", visible);
+            Assert.Contains("does not match the signer", visible);
+            Assert.Contains("sub-dot--warn", cut.Markup);
+        });
+    }
+
+    private static SubscriptionBillingView ActiveView() => new(
+        SubscriptionViewState.Active, null,
+        new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
+
     private sealed class FakeSubscriptionBillingClient : ISubscriptionBillingClient
     {
         public SubscriptionBillingView View { get; set; }
@@ -349,5 +438,57 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
         private Task<SubscriptionBillingView> Result()
             => Throw is not null ? Task.FromException<SubscriptionBillingView>(Throw) : Task.FromResult(View);
+    }
+
+    // #5363 — the subject-check itself lives in the real SigningClient, not here; this fake only stands in
+    // for the practitioner/tenant list+action surface the body drives, the same split FakeSubscriptionBillingClient
+    // uses for its own subject paths.
+    private sealed class FakeSigningClient : ISigningClient
+    {
+        public IReadOnlyList<SigningRequestView> Requests { get; set; } = [];
+        public bool StartedForPractitioner { get; private set; }
+        public bool StartedForTenant { get; private set; }
+        public bool SubmittedForPractitioner { get; private set; }
+        public bool SubmittedForTenant { get; private set; }
+        public Action? OnStart { get; set; }
+        public Action? OnSubmit { get; set; }
+
+        public Task<IReadOnlyList<SigningRequestView>> ListForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(Requests);
+
+        public Task<IReadOnlyList<SigningRequestView>> ListForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => Task.FromResult(Requests);
+
+        public Task<SigningActionResult> StartSigningSessionForPractitionerAsync(
+            PlatformActorId actor, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        {
+            StartedForPractitioner = true;
+            OnStart?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        public Task<SigningActionResult> StartSigningSessionForTenantAsync(
+            TenantId tenant, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        {
+            StartedForTenant = true;
+            OnStart?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        public Task<SigningActionResult> SubmitSignedArtifactForPractitionerAsync(
+            PlatformActorId actor, DocumentSigningRequestId requestId, byte[] artifact, CancellationToken cancellationToken)
+        {
+            SubmittedForPractitioner = true;
+            OnSubmit?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        public Task<SigningActionResult> SubmitSignedArtifactForTenantAsync(
+            TenantId tenant, DocumentSigningRequestId requestId, byte[] artifact, CancellationToken cancellationToken)
+        {
+            SubmittedForTenant = true;
+            OnSubmit?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
     }
 }
