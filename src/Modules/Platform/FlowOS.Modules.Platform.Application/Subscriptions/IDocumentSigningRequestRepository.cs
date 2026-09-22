@@ -13,4 +13,10 @@ public interface IDocumentSigningRequestRepository
     Task AddAsync(DocumentSigningRequest request, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // #5983 — the operator detail's «Підписання документів» section: every signing request this
+    // subscription has ever had (a licence contract, N period Acts), newest first. Capped by the caller,
+    // same reasoning as ISubscriptionRepository.ListAllAsync's own bound (DEC-093).
+    Task<IReadOnlyList<DocumentSigningRequest>> ListBySubscriptionIdAsync(
+        SubscriptionId subscriptionId, int limit, CancellationToken cancellationToken);
 }

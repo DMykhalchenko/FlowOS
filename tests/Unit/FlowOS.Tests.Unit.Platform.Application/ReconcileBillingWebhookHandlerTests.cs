@@ -392,5 +392,8 @@ public sealed class ReconcileBillingWebhookHandlerTests
             Recorded.Add((orderId, status));
             return Task.CompletedTask;
         }
+
+        public Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken)
+            => Task.FromResult<BillingCallbackRecord?>(null);
     }
 }

@@ -186,5 +186,8 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
             _recorded.Add((orderId, status));
             return Task.CompletedTask;
         }
+
+        public Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken)
+            => Task.FromResult<BillingCallbackRecord?>(null);
     }
 }

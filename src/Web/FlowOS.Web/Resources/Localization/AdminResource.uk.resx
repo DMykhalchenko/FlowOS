@@ -4258,6 +4258,138 @@
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
   </data>
+  <data name="SubscriptionLedger.Details" xml:space="preserve">
+    <value>Деталі</value>
+  </data>
+  <data name="SubscriptionDetail.Heading" xml:space="preserve">
+    <value>Підписка</value>
+  </data>
+  <data name="SubscriptionDetail.BackToLedger" xml:space="preserve">
+    <value>← Підписки</value>
+  </data>
+  <data name="SubscriptionDetail.DeletedSubject" xml:space="preserve">
+    <value>видалений суб'єкт</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedBody" xml:space="preserve">
+    <value>Підписками на FlowOS керує платформа, а не студія.</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="SubscriptionDetail.NotFoundHeading" xml:space="preserve">
+    <value>Підписку не знайдено</value>
+  </data>
+  <data name="SubscriptionDetail.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="SubscriptionDetail.OpenAuditFailed" xml:space="preserve">
+    <value>Не вдалося записати в журнал — дані не показано.</value>
+  </data>
+  <data name="SubscriptionDetail.ReadFailed" xml:space="preserve">
+    <value>Не вдалося отримати підписку.</value>
+  </data>
+  <data name="SubscriptionDetail.SectionInvoices" xml:space="preserve">
+    <value>Рахунки</value>
+  </data>
+  <data name="SubscriptionDetail.NoInvoices" xml:space="preserve">
+    <value>Рахунків не виставлялося.</value>
+  </data>
+  <data name="SubscriptionDetail.ConfirmedBy" xml:space="preserve">
+    <value>Підтверджено {0}, {1}</value>
+  </data>
+  <data name="SubscriptionDetail.Truncated" xml:space="preserve">
+    <value>показано перші {0}, є ще</value>
+  </data>
+  <data name="SubscriptionDetail.SectionPaymentMethod" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="SubscriptionDetail.NoPaymentMethod" xml:space="preserve">
+    <value>Спосіб оплати не збережено.</value>
+  </data>
+  <data name="SubscriptionDetail.PaymentMethodSaved" xml:space="preserve">
+    <value>Активний · збережено {0}</value>
+  </data>
+  <data name="SubscriptionDetail.PaymentMethodRevoked" xml:space="preserve">
+    <value>Відкликано {0}</value>
+  </data>
+  <data name="SubscriptionDetail.SectionDunning" xml:space="preserve">
+    <value>Нарахування</value>
+  </data>
+  <data name="SubscriptionDetail.NoFailures" xml:space="preserve">
+    <value>Збоїв не записано</value>
+  </data>
+  <data name="SubscriptionDetail.DunningAttempts" xml:space="preserve">
+    <value>Записано невдалих спроб: {0}</value>
+  </data>
+  <data name="SubscriptionDetail.NextCharge" xml:space="preserve">
+    <value>Наступне списання: {0}</value>
+  </data>
+  <data name="SubscriptionDetail.ChargeInFlight" xml:space="preserve">
+    <value>списання в процесі</value>
+  </data>
+  <data name="SubscriptionDetail.NoCallbackYet" xml:space="preserve">
+    <value>підтвердження ще не надійшло</value>
+  </data>
+  <data name="SubscriptionDetail.SectionSigning" xml:space="preserve">
+    <value>Підписання документів</value>
+  </data>
+  <data name="SubscriptionDetail.NoSigningRequests" xml:space="preserve">
+    <value>Запитів на підписання не було.</value>
+  </data>
+  <data name="SubscriptionDetail.Requested" xml:space="preserve">
+    <value>Запит {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Finalized" xml:space="preserve">
+    <value>завершено {0}</value>
+  </data>
+  <data name="SubscriptionDetail.State.Trialing" xml:space="preserve">
+    <value>Пробний</value>
+  </data>
+  <data name="SubscriptionDetail.State.Active" xml:space="preserve">
+    <value>Активна</value>
+  </data>
+  <data name="SubscriptionDetail.State.PastDue" xml:space="preserve">
+    <value>Прострочена</value>
+  </data>
+  <data name="SubscriptionDetail.State.Suspended" xml:space="preserve">
+    <value>Призупинена</value>
+  </data>
+  <data name="SubscriptionDetail.State.Cancelled" xml:space="preserve">
+    <value>Скасована</value>
+  </data>
+  <data name="SubscriptionDetail.Invoice.Issued" xml:space="preserve">
+    <value>Виставлено</value>
+  </data>
+  <data name="SubscriptionDetail.Invoice.Confirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SubscriptionDetail.DocumentKind.LicenceContract" xml:space="preserve">
+    <value>Ліцензійний договір</value>
+  </data>
+  <data name="SubscriptionDetail.DocumentKind.PeriodAct" xml:space="preserve">
+    <value>Акт за період</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Pending" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.AwaitingSignature" xml:space="preserve">
+    <value>Очікує підпису</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Signed" xml:space="preserve">
+    <value>Підписано</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.VerificationFailed" xml:space="preserve">
+    <value>Перевірку не пройдено</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Expired" xml:space="preserve">
+    <value>Прострочено</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Завантажуємо ваших клієнтів…</value>
   </data>
@@ -5295,6 +5427,9 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.invoice_confirm" xml:space="preserve">
     <value>Підтверджено оплату рахунку</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
+    <value>Відкрито деталі підписки</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>

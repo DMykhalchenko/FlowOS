@@ -271,12 +271,20 @@
                     </details>
                 }
             </span>
-            @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row) || row.HasPendingInvoice))
-            {
-                @* «Зняти» · «Знижка» · «Підтвердити» (#5202): the destructive key stays leftmost, the
-                   take-weighted key («Підтвердити», the money-moving act) stays rightmost of all three,
-                   at the end of the row's reading flow. *@
-                <span class="sb-acts">
+            <span class="sb-acts">
+                @if (row.SubjectLabel is not null)
+                {
+                    @* «Деталі» (#5983) — leftmost, never gated on a mutation guard: the invoice history,
+                       payment method and signing requests exist regardless of discount state. Absent, not
+                       disabled, on a «видалений суб'єкт» row — its id is never rendered anywhere on this
+                       page (page-canon §8), including inside an href, so there is nothing to link to. *@
+                    <a class="sb-act sb-ghost-link" href="@DetailHref(row)">@Localizer["SubscriptionLedger.Details"]</a>
+                }
+                @if (!IsOpen(row) && (CanRemove(row) || CanGrant(row) || row.HasPendingInvoice))
+                {
+                    @* «Зняти» · «Знижка» · «Підтвердити» (#5202): the destructive key stays leftmost of
+                       the mutating keys, the take-weighted key («Підтвердити», the money-moving act) stays
+                       rightmost of all of them, at the end of the row's reading flow. *@
                     @if (CanRemove(row))
                     {
                         <button type="button" class="sb-act" disabled="@_isMutating"
@@ -298,8 +306,8 @@
                             @Localizer["SubscriptionLedger.ConfirmInvoice"]
                         </button>
                     }
-                </span>
-            }
+                }
+            </span>
         </div>
 
         @if (_grantingKey == KeyOf(row))
@@ -751,6 +759,10 @@
     // row is still shown — a comp nobody can see is a cost nobody can stop.
     private string LabelOf(SubscriptionLedgerRow row) =>
         row.SubjectLabel ?? Localizer["SubscriptionLedger.SubjectGone"].Value;
+
+    // #5983 — Kind lower-cased to the route segment SubscriptionDetailPage parses back.
+    private static string DetailHref(SubscriptionLedgerRow row) =>
+        $"/platform/subscriptions/{row.SubjectKind.ToString().ToLowerInvariant()}/{row.SubjectId}";
 
     private string StatusName(SubscriptionViewState state) => state switch
     {

@@ -26,4 +26,9 @@ internal sealed class FakeDocumentSigningRequestRepository : IDocumentSigningReq
         SaveCount++;
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<DocumentSigningRequest>> ListBySubscriptionIdAsync(
+        SubscriptionId subscriptionId, int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<DocumentSigningRequest>>(
+            [.. _stored.Where(r => r.SubscriptionId == subscriptionId).OrderByDescending(r => r.RequestedAt).Take(limit)]);
 }

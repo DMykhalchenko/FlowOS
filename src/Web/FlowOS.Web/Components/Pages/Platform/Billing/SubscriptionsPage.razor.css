@@ -291,6 +291,16 @@
     cursor: default;
 }
 
+/* «Деталі» (#5983) — a plain-text ghost link, never gated on a guard, so it never carries :disabled. */
+.sb-ghost-link {
+    background: transparent;
+    border-color: transparent;
+    color: var(--sumi-2);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
 /* ── inline grant form (component-canon §4a) ────────────────────────────── */
 .sb-form {
     padding: 4px 20px 16px;

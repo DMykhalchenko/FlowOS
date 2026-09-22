@@ -23,4 +23,15 @@ public sealed class BillingCallbackLog : IBillingCallbackLog
         _db.ProcessedBillingCallbacks.Add(new ProcessedBillingCallback(orderId, status, processedAt));
         return Task.CompletedTask;
     }
+
+    public async Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken)
+    {
+        var row = await _db.ProcessedBillingCallbacks
+            .Where(c => c.OrderId == orderId)
+            .OrderByDescending(c => c.ProcessedAt)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return row is null ? null : new BillingCallbackRecord(row.Status, row.ProcessedAt);
+    }
 }

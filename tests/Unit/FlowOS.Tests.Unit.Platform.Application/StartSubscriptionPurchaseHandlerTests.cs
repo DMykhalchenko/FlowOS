@@ -400,5 +400,8 @@ public sealed class StartSubscriptionPurchaseHandlerTests
             _processed.Add((orderId, status));
             return Task.CompletedTask;
         }
+
+        public Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken)
+            => Task.FromResult<BillingCallbackRecord?>(null);
     }
 }

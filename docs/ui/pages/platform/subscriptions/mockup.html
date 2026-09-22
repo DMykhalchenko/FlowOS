@@ -99,6 +99,18 @@
              padding:10px 12px; font-size:13px; line-height:1.5; color:var(--sumi); margin:0 0 12px; }
   /* GrantDiscount REPLACES; the notice says so rather than letting the form imply an add. */
   .sb-note { font-size:12px; line-height:1.5; color:var(--sumi-2); margin:0 0 10px; }
+
+  /* ── Detail (#5983) — a record, not a ledger row: same section-over-plain-rows shape as the studio
+     detail (docs/ui/pages/platform/studios/mockup.html). ── */
+  .sb-ghost-link { background:transparent; border-color:transparent; color:var(--sumi-2); padding:0 8px; text-decoration:none; display:inline-flex; align-items:center; }
+  .back { display:inline-block; font-size:13px; color:var(--sumi-2); text-decoration:none; margin-bottom:10px; }
+  .sbd-sub { font-size:13px; color:var(--sumi-2); margin:2px 0 18px; }
+  .sbd-group { font:600 13px var(--sans); color:var(--sumi-2); margin:18px 0 8px; letter-spacing:.02em; }
+  .sbd-row { padding:10px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.5; }
+  .sbd-row:first-of-type { border-top:none; }
+  .sbd-row b { display:block; font-weight:600; color:var(--sumi); margin-bottom:2px; }
+  .sbd-row span { color:var(--sumi-2); font-size:13px; }
+  .link { color:var(--sumi); text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -136,6 +148,9 @@
           </details>
         </span>
         <span class="sb-acts">
+          <!-- «Деталі» (#5983) — leftmost, never gated on a guard: the invoice history and payment method
+               exist regardless of discount state. -->
+          <a class="sb-act sb-ghost-link">Деталі</a>
           <button class="sb-act">Зняти</button>
           <button class="sb-act">Знижка</button>
         </span>
@@ -435,6 +450,65 @@
           Підписками на FlowOS керує платформа, а не студія.</p>
         <div class="dock" style="justify-content:flex-start;">
           <a class="key" href="#">До стрічки</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail (#5983) — every section answered. -->
+  <div>
+    <p class="frame-note">Деталь підписки · light · 720px</p>
+    <div class="frame wide" data-theme="light">
+      <a class="back">← Підписки</a>
+      <h1 class="sb-title">Сінтез</h1>
+      <p class="sbd-sub"><span class="pill"><i class="dot active"></i>Активна</span></p>
+
+      <p class="sbd-group">Рахунки</p>
+      <div class="sbd-row"><b>№INV-2026-04 · 4800.00 UAH · пів року</b><span>Виставлено 3 верес. · Підтверджено 4 верес. Данилом М.</span></div>
+
+      <p class="sbd-group">Спосіб оплати</p>
+      <div class="sbd-row"><b>Monobank · Visa •••• 4242</b><span>Активний · збережено 12 черв.</span></div>
+
+      <p class="sbd-group">Нарахування</p>
+      <div class="sbd-row"><b>Збоїв не записано</b><span>Наступне списання: 12 жовтня</span></div>
+
+      <p class="sbd-group">Підписання документів</p>
+      <div class="sbd-row"><b>Ліцензійний договір · Підписано</b><span>Запит 12 черв. · підписано 12 черв.</span></div>
+      <div class="sbd-row"><b>Акт за період · Очікує підпису</b><span>Запит 4 верес.</span></div>
+    </div>
+  </div>
+
+  <!-- Detail — no card on file, a section failed, and no subscription found (three narrow frames). -->
+  <div>
+    <p class="frame-note">Деталь · без картки · секція нарахувань не отримана · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <a class="back">← Підписки</a>
+      <h1 class="sb-title">oksana@example.com</h1>
+      <p class="sbd-sub"><span class="pill"><i class="dot active"></i>Активна</span></p>
+
+      <p class="sbd-group">Рахунки</p>
+      <p class="state">Рахунків не виставлялося.</p>
+
+      <p class="sbd-group">Спосіб оплати</p>
+      <p class="state">Спосіб оплати не збережено.</p>
+
+      <p class="sbd-group">Нарахування</p>
+      <p class="sb-warn" role="alert">Не вдалося отримати. <a class="link">Повторити</a></p>
+
+      <p class="sbd-group">Підписання документів</p>
+      <p class="state">Запитів на підписання не було.</p>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-note">Деталь · підписку не знайдено · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <a class="back">← Підписки</a>
+      <div class="sb-form" style="border-top:none;padding-top:26px;">
+        <p class="state"><b>Підписку не знайдено</b>
+          Можливо, її видалили або посилання застаріло.</p>
+        <div class="dock" style="justify-content:flex-start;">
+          <a class="key" href="#">До реєстру підписок</a>
         </div>
       </div>
     </div>
