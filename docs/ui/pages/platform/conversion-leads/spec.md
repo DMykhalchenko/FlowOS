@@ -140,7 +140,8 @@ is a different control), no Inspector, no table.
 - **No re-alert sweep** (see *Purpose*) — the DoD-required ruling, not a gap awaiting a fix.
 - **No note on dismiss.** If a future need arises to record *why* a lead was skipped, that is a new
   decision, not an oversight here — see the row-action reasoning above.
-- **`ResolvedBy` is still the operator's identity name, not a `PlatformActorId`** (same defect #6022
-  fixes for the feedback queue) — out of scope here; #6022 names `ConversionLead.ResolvedBy` as the same
-  shape and either fixes it there or files a sibling. This page's resolution line renders whatever
-  `ResolvedBy` currently holds.
+- ~~`ResolvedBy` is still the operator's identity name, not a `PlatformActorId`~~ — **fixed by #6022**,
+  in scope, alongside the same defect on the feedback queue. `ConversionLead.ResolvedBy` is now
+  `PlatformActorId?`; `ConversionLeadAdminClient` resolves it to an email or masked phone via
+  `IPersonAccountReader` for this page's resolution line (falling back to a short id when the account
+  cannot be resolved), the same pattern `OperatorAuditAdminClient` already uses for the audit log.

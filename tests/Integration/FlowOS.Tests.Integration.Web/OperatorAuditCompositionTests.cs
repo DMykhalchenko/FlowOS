@@ -5,6 +5,7 @@ using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Conversion;
+using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
@@ -41,6 +42,8 @@ public sealed class OperatorAuditCompositionTests
             typeof(DeactivateTenantHandler),
             typeof(ResolvePrivacyRequestHandler),
             typeof(ResolveConversionLeadHandler),
+            typeof(StartFeedbackSubmissionHandler),
+            typeof(ResolveFeedbackSubmissionHandler),
             typeof(GrantSubscriptionDiscountHandler),
             typeof(RemoveSubscriptionDiscountHandler),
             typeof(IssueSubscriptionInvoiceHandler),

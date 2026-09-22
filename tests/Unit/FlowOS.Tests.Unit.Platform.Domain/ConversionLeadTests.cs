@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using Xunit;
 
@@ -7,6 +8,7 @@ namespace FlowOS.Tests.Unit.Platform.Domain;
 public class ConversionLeadTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 16, 10, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Operator = PlatformActorId.New();
 
     [Fact]
     public void Capture_SetsState_AndRaisesConversionLeadCaptured()
@@ -141,10 +143,10 @@ public class ConversionLeadTests
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
         var resolvedAt = Now.AddDays(2);
 
-        lead.Answer("danylo@example.com", resolvedAt);
+        lead.Answer(Operator, resolvedAt);
 
         Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
-        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+        Assert.Equal(Operator, lead.ResolvedBy);
         Assert.Equal(resolvedAt, lead.ResolvedAtUtc);
     }
 
@@ -154,38 +156,24 @@ public class ConversionLeadTests
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
         var resolvedAt = Now.AddDays(2);
 
-        lead.Dismiss("danylo@example.com", resolvedAt);
+        lead.Dismiss(Operator, resolvedAt);
 
         Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
-        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+        Assert.Equal(Operator, lead.ResolvedBy);
         Assert.Equal(resolvedAt, lead.ResolvedAtUtc);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Answer_RefusesWithoutAResolver(string? resolver)
-    {
-        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(
-            () => lead.Answer(resolver!, DateTimeOffset.UtcNow));
-
-        Assert.Equal("conversion.resolver_required", ex.Message);
     }
 
     [Fact]
     public void Answer_RefusesASecondResolution()
     {
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
-        lead.Answer("danylo@example.com", Now.AddDays(1));
+        lead.Answer(Operator, Now.AddDays(1));
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => lead.Dismiss("someone.else@example.com", Now.AddDays(2)));
+            () => lead.Dismiss(PlatformActorId.New(), Now.AddDays(2)));
 
         Assert.Equal("conversion.lead_already_resolved", ex.Message);
         Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
-        Assert.Equal("danylo@example.com", lead.ResolvedBy);
+        Assert.Equal(Operator, lead.ResolvedBy);
     }
 }

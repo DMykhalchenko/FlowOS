@@ -8,9 +8,9 @@ namespace FlowOS.Modules.Platform.Application.Conversion;
 
 /// <summary>
 /// An operator records that they got in touch with a lead — or decided it needs no reply (#4076).
+/// ResolvedBy is the operator's own <see cref="OperatorContext.Actor"/>, never a caller-supplied string (#6022).
 /// </summary>
-public sealed record ResolveConversionLeadCommand(
-    ConversionLeadId LeadId, bool Answered, string ResolvedBy, OperatorContext Operator);
+public sealed record ResolveConversionLeadCommand(ConversionLeadId LeadId, bool Answered, OperatorContext Operator);
 
 public sealed class ResolveConversionLeadHandler
 {
@@ -29,9 +29,9 @@ public sealed class ResolveConversionLeadHandler
             ?? throw new InvalidOperationException("conversion.lead_not_found");
 
         if (command.Answered)
-            lead.Answer(command.ResolvedBy, DateTimeOffset.UtcNow);
+            lead.Answer(command.Operator.Actor, DateTimeOffset.UtcNow);
         else
-            lead.Dismiss(command.ResolvedBy, DateTimeOffset.UtcNow);
+            lead.Dismiss(command.Operator.Actor, DateTimeOffset.UtcNow);
 
         _audit.StageChange(
             command.Operator,

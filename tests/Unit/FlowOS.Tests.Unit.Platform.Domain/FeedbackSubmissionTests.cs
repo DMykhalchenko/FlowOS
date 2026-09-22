@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using Xunit;
 
@@ -7,6 +8,7 @@ namespace FlowOS.Tests.Unit.Platform.Domain;
 public class FeedbackSubmissionTests
 {
     private static readonly DateTimeOffset Now = new(2026, 8, 19, 10, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Operator = PlatformActorId.New();
 
     [Fact]
     public void Capture_SetsState_AndRaisesFeedbackSubmissionCaptured()
@@ -147,10 +149,10 @@ public class FeedbackSubmissionTests
     {
         var submission = NewSubmission();
 
-        submission.Resolve("danylo@example.com", Now.AddHours(2));
+        submission.Resolve(Operator, Now.AddHours(2));
 
         Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
-        Assert.Equal("danylo@example.com", submission.ResolvedBy);
+        Assert.Equal(Operator, submission.ResolvedBy);
         Assert.Equal(Now.AddHours(2), submission.ResolvedAtUtc);
     }
 
@@ -160,37 +162,24 @@ public class FeedbackSubmissionTests
         var submission = NewSubmission();
         submission.Start();
 
-        submission.Resolve("danylo@example.com", Now.AddHours(2));
+        submission.Resolve(Operator, Now.AddHours(2));
 
         Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
-        Assert.Equal("danylo@example.com", submission.ResolvedBy);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Resolve_RefusesWithoutAResolver(string? resolver)
-    {
-        var submission = NewSubmission();
-
-        var ex = Assert.Throws<InvalidOperationException>(() => submission.Resolve(resolver!, Now));
-
-        Assert.Equal("feedback.resolver_required", ex.Message);
-        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+        Assert.Equal(Operator, submission.ResolvedBy);
     }
 
     [Fact]
     public void Resolve_RefusesASecondResolution_AndKeepsTheFirstRecord()
     {
         var submission = NewSubmission();
-        submission.Resolve("first@example.com", Now.AddHours(1));
+        var first = PlatformActorId.New();
+        submission.Resolve(first, Now.AddHours(1));
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => submission.Resolve("second@example.com", Now.AddHours(5)));
+            () => submission.Resolve(PlatformActorId.New(), Now.AddHours(5)));
 
         Assert.Equal("feedback.invalid_transition", ex.Message);
-        Assert.Equal("first@example.com", submission.ResolvedBy);
+        Assert.Equal(first, submission.ResolvedBy);
         Assert.Equal(Now.AddHours(1), submission.ResolvedAtUtc);
     }
 
@@ -198,7 +187,7 @@ public class FeedbackSubmissionTests
     public void Start_RefusesAResolvedMessage_ThereIsNoReopen()
     {
         var submission = NewSubmission();
-        submission.Resolve("danylo@example.com", Now);
+        submission.Resolve(Operator, Now);
 
         var ex = Assert.Throws<InvalidOperationException>(submission.Start);
 

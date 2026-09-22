@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.Modules.Platform.Application.Feedback
 @using FlowOS.Modules.Platform.Domain.Feedback
 @using FlowOS.Web.Platform
@@ -132,7 +133,7 @@
     private ListState _state = ListState.Loading;
     private string? _message;
     private Guid? _mutatingId;
-    private string _operator = string.Empty;
+    private OperatorContext _operatorContext = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -144,17 +145,16 @@
             return;
         }
 
-        _operator = await ResolveOperatorNameAsync();
+        _operatorContext = await ResolveOperatorContextAsync();
         await LoadAsync();
     }
 
-    private async Task<string> ResolveOperatorNameAsync()
+    // The audit trail (and, since #6022, ResolvedBy itself) names the operator by account id, not by the
+    // display name Identity.Name carries — a phone number for a phone-keyed account (DEC-137 §7).
+    private async Task<OperatorContext> ResolveOperatorContextAsync()
     {
-        if (AuthenticationStateTask is null)
-            return string.Empty;
-
-        var state = await AuthenticationStateTask;
-        return state.User.Identity?.Name ?? string.Empty;
+        var state = await AuthenticationStateTask!;
+        return OperatorContextFactory.From(state.User);
     }
 
     private async Task LoadAsync()
@@ -178,10 +178,10 @@
         }
     }
 
-    private Task StartAsync(Guid id) => ActAsync(id, () => FeedbackAdmin.StartAsync(id, CancellationToken.None));
+    private Task StartAsync(Guid id) => ActAsync(id, () => FeedbackAdmin.StartAsync(id, _operatorContext, CancellationToken.None));
 
     private Task ResolveAsync(Guid id) =>
-        ActAsync(id, () => FeedbackAdmin.ResolveAsync(id, _operator, CancellationToken.None));
+        ActAsync(id, () => FeedbackAdmin.ResolveAsync(id, _operatorContext, CancellationToken.None));
 
     private async Task ActAsync(Guid id, Func<Task<FeedbackResult>> act)
     {
@@ -226,7 +226,6 @@
     {
         "feedback.invalid_transition" => Localizer["FeedbackQueue.ErrInvalidTransition"],
         "feedback.not_found" => Localizer["FeedbackQueue.ErrNotFound"],
-        "feedback.resolver_required" => Localizer["FeedbackQueue.ErrResolverRequired"],
         _ => Shared["Common.UnexpectedError"],
     };
 

@@ -3922,9 +3922,6 @@
   <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
     <value>This message's state was already changed. Refresh the page to see the current one.</value>
   </data>
-  <data name="FeedbackQueue.ErrResolverRequired" xml:space="preserve">
-    <value>Could not tell who is acting. Sign in again.</value>
-  </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>This message no longer exists.</value>
   </data>
@@ -5560,6 +5557,12 @@
   <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
     <value>Dismissed a conversion lead</value>
   </data>
+  <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
+    <value>Took a feedback message into work</value>
+  </data>
+  <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
+    <value>Resolved a feedback message</value>
+  </data>
   <data name="Audit.Action.platform.subscriptions.discount_grant" xml:space="preserve">
     <value>Granted a subscription discount</value>
   </data>
@@ -5625,6 +5628,9 @@
   </data>
   <data name="Audit.Kind.ConversionLead" xml:space="preserve">
     <value>Conversion lead</value>
+  </data>
+  <data name="Audit.Kind.FeedbackSubmission" xml:space="preserve">
+    <value>Feedback message</value>
   </data>
   <data name="Audit.Kind.Subscription" xml:space="preserve">
     <value>Subscription</value>

@@ -31,6 +31,9 @@ public static class OperatorAuditActions
     public const string ConversionLeadsAnswer = "platform.conversion_leads.answer";
     public const string ConversionLeadsDismiss = "platform.conversion_leads.dismiss";
 
+    public const string FeedbackStart = "platform.feedback.start";
+    public const string FeedbackResolve = "platform.feedback.resolve";
+
     public const string SubscriptionsDiscountGrant = "platform.subscriptions.discount_grant";
     public const string SubscriptionsDiscountRemove = "platform.subscriptions.discount_remove";
     public const string SubscriptionsInvoiceIssue = "platform.subscriptions.invoice_issue";

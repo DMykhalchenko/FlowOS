@@ -533,7 +533,11 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // answered a lead before this column existed, which is exactly what an untouched old row means.
             b.Property(l => l.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)
              .HasDefaultValue(ConversionLeadStatus.Unanswered);
-            b.Property(l => l.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            // #6022 — an actor id, not a display name; see FeedbackSubmission.ResolvedBy below for the
+            // same conversion shape and the migration that blanked the pre-existing free-text values.
+            b.Property(l => l.ResolvedBy)
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
+             .HasColumnName("resolved_by");
             b.Property(l => l.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             b.Ignore(l => l.DomainEvents);
 
@@ -571,7 +575,13 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // message into work before this column existed, which is exactly what an untouched old row means.
             b.Property(f => f.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)
              .HasDefaultValue(FeedbackSubmissionStatus.New);
-            b.Property(f => f.ResolvedBy).HasColumnName("resolved_by").HasMaxLength(256);
+            // #6022 — an actor id, not a display name (DEC-137 §7: no raw phone/email/Telegram id in an
+            // operator-attributed field). The migration that changed this column's type blanked the
+            // pre-existing rows: they held Identity.Name (a phone or an email for a phone-keyed account),
+            // which is not a PlatformActorId and cannot be recovered into one.
+            b.Property(f => f.ResolvedBy)
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
+             .HasColumnName("resolved_by");
             b.Property(f => f.ResolvedAtUtc).HasColumnName("resolved_at_utc");
             // Start and Resolve are read-modify-write on Status: without a row version, an operator who loaded
             // a message as New could Start it AFTER another operator resolved it, silently putting a resolved
