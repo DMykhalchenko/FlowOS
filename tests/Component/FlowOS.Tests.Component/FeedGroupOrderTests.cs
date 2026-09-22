@@ -58,12 +58,14 @@ public sealed class FeedGroupOrderTests
     }
 
     [Fact]
-    public void Student_Ring_IsExactlyThreeCells_ActualCentred()
+    public void Student_Ring_IsFourCells_ActualCentred()
     {
-        // ring == dock (#2903): Обране and Досліджуйте one swipe each side of Актуальне.
+        // ring == dock (#2903), now four (#5246 adds «Навчання» at rank 1, immediately right of Актуальне):
+        // Навчання and Discover fan out RIGHT (ranks 1, 3), Обране fans out LEFT (rank 2) — FanOutFromCentre's
+        // odd-index-right/even-index-left rule applied to StudentRankOrder.
         var ids = FeedGroupPolicy.Resolve(Student).Select(g => g.Id).ToArray();
         Assert.Equal(
-            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId],
+            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId],
             ids);
     }
 
@@ -236,8 +238,11 @@ public sealed class FeedGroupOrderTests
                 // by subject), which is a WORSE rank than Slots/Studio/Bookings (all ranked before
                 // Content) but a BETTER one than HostLeases (ranked at the section's own tail before
                 // pro-upgrade) — so within «Заняття» it lands here, last before «Оренда».
+                // #5246 — «Навчання» ranked directly after «Шляхи», same reasoning. A section's SECOND
+                // level is plain rank order, never fanned (§6a-group) — so an insertion mid-tail here
+                // shifts nothing else in this sequence, unlike a top-level rank-list insertion.
                 FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
     }
@@ -255,10 +260,11 @@ public sealed class FeedGroupOrderTests
     {
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
-        Assert.Equal(20, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»
+        Assert.Equal(21, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»; #5246 «Навчання»
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);
+        Assert.Contains(FeedGroupPolicy.EnrollmentsId, host);
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);
         Assert.Contains(FeedGroupPolicy.NotificationsId, host);

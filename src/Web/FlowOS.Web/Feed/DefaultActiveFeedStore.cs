@@ -28,6 +28,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly ContentPagesFeedSource _contentPages;
     private readonly PlatformContentPagesFeedSource _platformContentPages;
     private readonly LearningPathsFeedSource _learningPaths;
+    private readonly EnrollmentsFeedSource _enrollments;
     private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
@@ -78,6 +79,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         ContentPagesFeedSource contentPages,
         PlatformContentPagesFeedSource platformContentPages,
         LearningPathsFeedSource learningPaths,
+        EnrollmentsFeedSource enrollments,
         ProductsFeedSource products,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
@@ -118,6 +120,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _contentPages = contentPages;
         _platformContentPages = platformContentPages;
         _learningPaths = learningPaths;
+        _enrollments = enrollments;
         _products = products;
         _notifications = notifications;
         _waitlist = waitlist;
@@ -335,6 +338,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // the same set the Host facet already holds natively — not a second track keyed on actorId.
                 case FeedRole.LearningPaths when tenantId.HasValue && (actualFacet == FeedRole.Host || actualFacet == FeedRole.Teacher):
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _learningPaths.GetAsync(tenantId.Value, CancellationToken.None))));
+                    break;
+                // «Навчання» (#5246) — the student's own mirror of «Шляхи» above, read from the other end:
+                // cross-tenant, ACTOR-scoped with no tenant guard, «Запити»/«Оренда залів»'s reason — a
+                // dependent teacher with no tenant of their own still wears the student facet and still
+                // has enrollments to show. Window params unused: an enrollment carries EnrolledAt/
+                // CompletedAt but no instant that means "this happens now" (docs/ui/pages/me/feed/spec.md
+                // → «Навчання»); the STATUS axis, not a date range, bounds this cell.
+                case FeedRole.Enrollments:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("enrollments", () => _enrollments.GetAsync(actorId, CancellationToken.None))));
                     break;
                 // Window params unused — a product has no time at all, so the catalogue itself bounds this
                 // cell rather than a date range (#2512, page-canon §6).

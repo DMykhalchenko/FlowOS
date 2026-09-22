@@ -217,6 +217,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Скасування вже заплановано — підписка діятиме до кінця поточного періоду.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Оформлення підписки тимчасово недоступне: чинну редакцію оферти не опубліковано. Спробуйте пізніше.",
         [DomainErrorCodes.Subscription.TermsChanged] = "Умови оферти оновилися, поки сторінка була відкрита. Перегляньте нову редакцію і спробуйте ще раз.",
+
+        [DomainErrorCodes.Enrollment.NotActive] = "Запис уже не активний.",
+        [DomainErrorCodes.Enrollment.StepNotInPath] = "Цього кроку більше немає в цьому шляху.",
+        [DomainErrorCodes.Enrollment.NotFound] = "Запис не знайдено.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -422,6 +426,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Cancellation is already scheduled — the subscription stays active until the current period ends.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Subscribing is temporarily unavailable: no current edition of the offer is published. Try again later.",
         [DomainErrorCodes.Subscription.TermsChanged] = "The offer changed while this page was open. Review the new edition and try again.",
+
+        [DomainErrorCodes.Enrollment.NotActive] = "This enrollment is no longer active.",
+        [DomainErrorCodes.Enrollment.StepNotInPath] = "That step is no longer part of this path.",
+        [DomainErrorCodes.Enrollment.NotFound] = "Enrollment not found.",
     };
 
     public static string Localize(string errorCode, string? culture = null)

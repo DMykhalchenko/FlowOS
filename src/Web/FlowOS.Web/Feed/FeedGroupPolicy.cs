@@ -41,6 +41,7 @@ public static class FeedGroupPolicy
     public const string LeasedHallsId = "leased-halls";
     public const string ProUpgradeId = "pro-upgrade";
     public const string LearningPathsId = "learning-paths";
+    public const string EnrollmentsId = "enrollments";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
     // the tenant isProSubject, so on a non-Pro tenant they are simply absent from the resolved ring. Named
@@ -100,6 +101,10 @@ public static class FeedGroupPolicy
         // content page or a payment: it files beside «Заняття»/«Розклад», not in «Спільнота» with
         // «Сторінки» (which SectionById below leaves in SectionCommunity as a document/content concern).
         [LearningPathsId] = SectionClasses,
+        // #5246 — the student's own mirror of «Шляхи» directly above: same reasoning, same section. In
+        // practice the student facet's cell count never crosses GroupingThreshold, so this entry is inert
+        // today; recorded for the day it does rather than left to be guessed at then.
+        [EnrollmentsId] = SectionClasses,
 
         [DiscoverId] = SectionCommunity,
         [FavoritesId] = SectionCommunity,
@@ -131,6 +136,11 @@ public static class FeedGroupPolicy
             // studios' upcoming public slots, merged and deduped (#2412 — consolidates the former separate
             // «Мої вчителі»/«Мої студії» lenses into a single Favorites feed).
             groups.Add(new FeedGroupDescriptor(FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites));
+            // «Навчання» (#5241/#5246) — the curricula this student is enrolled in, cross-tenant. No create
+            // trigger: where a student enrols FROM is a genuinely separate, not-yet-specced discovery
+            // question (docs/ui/pages/me/feed/spec.md → «Навчання», Discrepancies) — this cell only ever
+            // shows enrollments that already exist.
+            groups.Add(new FeedGroupDescriptor(EnrollmentsId, "Feed.GroupEnrollments", AllowsCreate: false, FeedRole.Enrollments));
         }
 
         if (roles.Contains(FlowOSRoles.Teacher))
@@ -347,6 +357,12 @@ public static class FeedGroupPolicy
         // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
         // authors curricula reads this on the same occasion it reads its content pages.
         LearningPathsId,
+        // #5246 — right after «Шляхи», its nearest neighbour by subject: a host/teacher's OWN enrollments
+        // (they are always also a student underneath, FlowOSRoles.Student being universal — the same
+        // reason Favorites/Discover already carry into this ring) are lowest-frequency while wearing the
+        // Host/Teacher hat, but reading them on the same occasion as the curricula they author is more
+        // natural than burying them at the wrap seam.
+        EnrollmentsId,
         NotificationsId, AchievementsId,
         PractitionersId, DiscoverId, FavoritesId,
         // #4646 — at the back edge, one place before «pro-upgrade», which stays last: a lease is
@@ -377,6 +393,8 @@ public static class FeedGroupPolicy
         BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
         // #5243 — same insertion, same reasoning as HostRankOrder above.
         LearningPathsId,
+        // #5246 — same insertion, same reasoning as HostRankOrder above.
+        EnrollmentsId,
         AchievementsId, DiscoverId, FavoritesId,
         // #5655 — APPENDED, not inserted, exactly as «pro-upgrade» is on the host list: an append leaves
         // every existing cell at its current position relative to «Актуальне», and a request in flight is
@@ -392,8 +410,11 @@ public static class FeedGroupPolicy
         LeasedHallsId,
     ];
 
-    // Student is three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each side.
-    private static readonly string[] StudentRankOrder = [ActualId, FavoritesId, DiscoverId];
+    // Student was three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each
+    // side. #5246 adds «Навчання» right after «Актуальне» — the student's own unfinished curriculum work
+    // is closer in kind and frequency to their own commitments than to the relationship lenses (Обране/
+    // Досліджуй) that follow it.
+    private static readonly string[] StudentRankOrder = [ActualId, EnrollmentsId, FavoritesId, DiscoverId];
 
     private static string[] RankOrderFor(IReadOnlyCollection<string> roles) =>
         roles.Contains(FlowOSRoles.Host) ? HostRankOrder

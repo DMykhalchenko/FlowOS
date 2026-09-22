@@ -1488,6 +1488,12 @@
   <data name="Feed.GroupFavorites" xml:space="preserve">
     <value>Обране</value>
   </data>
+  <data name="Feed.GroupEnrollments" xml:space="preserve">
+    <value>Навчання</value>
+  </data>
+  <data name="Feed.EnrollmentsEmpty" xml:space="preserve">
+    <value>Ви ще не записані на жоден шлях.</value>
+  </data>
   <data name="Feed.GroupSchedule" xml:space="preserve">
     <value>Розклад</value>
   </data>
@@ -1601,6 +1607,18 @@
   </data>
   <data name="Enrollment.Withdrawn" xml:space="preserve">
     <value>Відкликано</value>
+  </data>
+  <data name="Enrollment.RowKind" xml:space="preserve">
+    <value>Шлях</value>
+  </data>
+  <data name="Enrollment.StepOptional" xml:space="preserve">
+    <value>необов'язковий</value>
+  </data>
+  <data name="Enrollment.MarkStepComplete" xml:space="preserve">
+    <value>Відмітити крок виконаним</value>
+  </data>
+  <data name="Enrollment.CompletedOn" xml:space="preserve">
+    <value>Завершено {0}</value>
   </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Поділитись</value>

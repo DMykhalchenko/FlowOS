@@ -24,9 +24,10 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
-        // Three cells (ring == dock, #2903): «Актуальне» centred, «Обране»/«Досліджуй» one swipe each side.
+        // Four cells (ring == dock, #2903 + #5246): «Актуальне» centred, «Навчання» one swipe right,
+        // «Обране» one swipe left, «Досліджуй» two swipes right.
         Assert.Equal(
-            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId],
+            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId],
             groups.Select(g => g.Id).ToArray());
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.FavoritesId).AllowsCreate);
     }
@@ -204,8 +205,10 @@ public sealed class FeedGroupPolicyTests
         // every facet at once; no real actor wears Teacher and Host together.
         // #5243 +1 «Шляхи» (both Teacher and Host descriptor, one data source — resolved once, same as
         // «Оплати» in Resolve_TeacherAndHost_YieldsPaymentsOnce above), 24 → 25.
-        Assert.Equal(25, ids.Count);
-        Assert.Equal(25, ids.Distinct().Count());
+        // #5246 +1 «Навчання» (Student descriptor — always resolved alongside Actual/Favorites/Discover,
+        // so it survives even in this degenerate all-facets combination), 25 → 26.
+        Assert.Equal(26, ids.Count);
+        Assert.Equal(26, ids.Distinct().Count());
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

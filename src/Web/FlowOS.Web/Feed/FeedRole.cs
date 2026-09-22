@@ -61,4 +61,8 @@ public enum FeedRole
     // «Шляхи» (#5241/#5243) — the studio's authored learning paths (curricula). Both practitioner facets,
     // one tenant-scoped data source (LearningPath is ITenantOwned only, unlike Content Hub's dual source).
     LearningPaths,
+
+    // «Навчання» (#5241/#5246) — the STUDENT's own enrollments in curricula, the mirror of LearningPaths
+    // above from the other side: one row per Enrollment (the commitment), cross-tenant, student facet only.
+    Enrollments,
 }

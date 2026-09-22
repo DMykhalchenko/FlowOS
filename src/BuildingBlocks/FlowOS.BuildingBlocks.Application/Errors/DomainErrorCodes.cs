@@ -430,4 +430,24 @@ public static class DomainErrorCodes
         // real user scenario — no localization needed, same as the domain's own invalid_transition.
         public const string NotFound = "platform.subscription.not_found";
     }
+
+    // #5246 — the codes EnrollmentDetail's own error slot actually surfaces (Enrollment.cs). Scoped to
+    // what this task's UI reaches; LearningPath's own codes (editor-side, #5244) are left for that task
+    // to add, not guessed at here.
+    public static class Enrollment
+    {
+        // User-facing: Withdraw and MarkStepComplete both refuse once the enrollment is no longer Active
+        // (already Completed or Withdrawn), and either can lose a race with another tab — the mockup's own
+        // «Не вдалося: запис уже не активний» (docs/ui/components/EnrollmentDetail/mockup.html).
+        public const string NotActive = "enrollment.not_active";
+
+        // Caller-bug guard, not ordinarily reachable from the UI: MarkStepComplete is only ever called with
+        // a StepId the loaded step list actually offered. Localized anyway (a stale tab reusing an id from
+        // a curriculum whose step set changed underneath it is not impossible) rather than left to the
+        // localizer's raw-code fallback.
+        public const string StepNotInPath = "enrollment.step_not_in_path";
+
+        // Caller-bug guard: reached only via an EnrollmentId the caller already has from a loaded row.
+        public const string NotFound = "enrollment.not_found";
+    }
 }
