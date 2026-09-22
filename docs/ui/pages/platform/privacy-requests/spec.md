@@ -123,6 +123,48 @@ client; taking the list away from them to confirm one row is the wrong trade.
   [`../../../../architecture/data-retention.md`](../../../../architecture/data-retention.md) → the
   #3921 ruling.
 
+## Export packages (#5986)
+
+Since #4619 a `DataExport` request is answered by a machine, and this queue is only its fallback — but
+the queue showed nothing of the machine's work. An operator looking at an open export row could not tell
+*building* from *failed* from *built and never sent*, which are three different next moves. A third
+section below the two request groups answers that, and only that: **state and metadata, never content.**
+
+- **Where** — a section «Пакети експорту» under «Закриті», same page, same flat divided rows. Not a new
+  route: the operator arrives here *from* a request, and a package is that request's machine half.
+- **Two groups, because they are two questions.** «Потребують уваги» — a package a human still owes
+  something for: **Failed**, or **Built with no delivery verdict for longer than
+  `DataExportDeliveryStallTimeout`** (24 h, read from the constant the stall sweep already uses, so this
+  page and the sweep cannot disagree about "stalled"), **and whose request is still open**. «Інші» —
+  everything else: building, built and within the timeout, delivered in the last 30 days, and a failed
+  package whose request an operator has already closed by hand (the failure is history, not work).
+  Attention first; within a group, newest request first.
+- **Status pill** — dot + text, text always `--sumi-2` (the AA rule above): «Збирається» (`--sumi-3`
+  dot) · «Очікує доставки» (`--sumi-3`) · «Завис» (`--rose`) · «Збій» (`--rose`) · «Доставлено»
+  (`--take`). «Завис» is the *unswept* case — a Built package past the timeout the sweep has not yet
+  failed; once swept it reads «Збій» with the stall reason. Never colour alone: the word is always there.
+- **Row facts, in words** — the subject (email, else «акаунт видалено», never a GUID); when it was
+  requested; when it was built / delivered; the **failure reason in words** (a key the page has no phrase
+  for shows as the raw key, never blank); and, once a link exists, «використань 1 з 5» — a **count**, so
+  the operator can tell "delivered and downloaded" from "delivered, never opened".
+- **What is never shown** — the delivery token, the delivery link, the artefact key, or anything from
+  inside the archive. The link's *state* (uses spent, budget) is metadata; the link itself is a
+  credential to a full personal dossier (see the discrepancy on the artefact link above, which is
+  deliberately not a working link for the same reason). Section counts from `manifest.json` would mean
+  reading the archive, which is a separate, audited read and **out of scope here**.
+- **No action.** Executing an account deletion stays in #4538. Re-running a failed assembly is not
+  offered: the operator's recovery for a failed package is the manual flow in the request row above,
+  which is unchanged.
+- **Not audited.** The read spans no tenant (a package is platform-owned, DEC-011) and exposes only the
+  subject email the request rows already show, so it takes no `OperatorAuditTrail` entry — the same
+  standing as the queue itself. It runs only behind the in-page `PlatformAdmin` gate; a Host reaching the
+  route sees the denied state and the client is never called.
+- **A failed package read is its own error**, scoped to the section: «Не вдалося отримати пакети
+  експорту». The request rows above stay usable, and the section never renders as «пакетів немає» — that
+  is a claim, and a failed read makes no claim (*unknown is not empty*).
+- **Empty** — «Пакетів експорту немає»: the good state, no call to action. When the queue itself is
+  empty **and** there are no packages the whole section is omitted, so the page's own good state stays quiet.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.

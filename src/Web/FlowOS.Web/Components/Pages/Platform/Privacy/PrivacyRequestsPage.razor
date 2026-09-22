@@ -194,8 +194,69 @@
                 }
             </ul>
         }
+
+        @* #5986 — the machine half of an export request. State and metadata only: never the token, the
+           link, the artefact key or anything inside the archive (spec → «Export packages»). Omitted when
+           the queue itself is empty, so the good state stays quiet. *@
+        @if (_packagesFailed || _packages.Count > 0 || _open.Count + _closed.Count > 0)
+        {
+            <h2 class="pq-group">@Localizer["PrivacyQueue.PackagesHeading"]</h2>
+            @if (_packagesFailed)
+            {
+                @* A failed read makes no claim: never «пакетів немає». *@
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["PrivacyQueue.PackagesLoadFailed"]</p>
+            }
+            else if (_packages.Count == 0)
+            {
+                <div class="pq-state" role="status"><p>@Localizer["PrivacyQueue.PackagesEmpty"]</p></div>
+            }
+            else
+            {
+                var attention = _packages.Where(p => p.NeedsAttention).ToList();
+                var others = _packages.Where(p => !p.NeedsAttention).ToList();
+                @if (attention.Count > 0)
+                {
+                    <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesAttention"]</h3>
+                    <ul class="pq-rows" role="list">
+                        @foreach (var pkg in attention) { @PackageRow(pkg) }
+                    </ul>
+                }
+                @if (others.Count > 0)
+                {
+                    <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesOthers"]</h3>
+                    <ul class="pq-rows" role="list">
+                        @foreach (var pkg in others) { @PackageRow(pkg) }
+                    </ul>
+                }
+            }
+        }
     }
 </section>
+
+@code {
+    private RenderFragment PackageRow(DataExportPackageOperatorItem pkg) => @<li class="pq-row-item">
+        <div class="pq-row">
+            <span class="pq-main">
+                <span class="pq-kind">@Localizer["PrivacyQueue.KindExport"]</span>
+                <span class="pq-pill">
+                    <span class="pq-dot @PackageDot(pkg)" aria-hidden="true"></span>
+                    @PackageStatusText(pkg)
+                </span>
+                <span class="pq-sep" aria-hidden="true">·</span>
+                <span class="pq-age">@PackageAge(pkg.RequestedAtUtc)</span>
+                <span class="pq-who @(pkg.SubjectEmail is null ? "gone" : "")">@(pkg.SubjectEmail ?? Localizer["PrivacyQueue.AccountGone"].Value)</span>
+                @if (PackageFacts(pkg) is { Length: > 0 } facts)
+                {
+                    <span class="pq-facts">@facts</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(pkg.FailureReason))
+                {
+                    <span class="pq-note">@FailureText(pkg.FailureReason)</span>
+                }
+            </span>
+        </div>
+    </li>;
+}
 
 @code {
     // GDPR Art. 12(3) — "without undue delay and in any event within one month". Derived at render from
@@ -211,6 +272,8 @@
 
     private readonly List<PrivacyRequestQueueItem> _open = [];
     private readonly List<PrivacyRequestQueueItem> _closed = [];
+    private readonly List<DataExportPackageOperatorItem> _packages = [];
+    private bool _packagesFailed;
     private ListState _state = ListState.Loading;
     private string? _message;
     private bool _isMutating;
@@ -259,6 +322,8 @@
         _message = null;
         _open.Clear();
         _closed.Clear();
+        _packages.Clear();
+        _packagesFailed = false;
 
         try
         {
@@ -274,6 +339,17 @@
         finally
         {
             _state = ListState.Ready;
+        }
+
+        // Its own try: a failed package read degrades the section, not the queue above it.
+        try
+        {
+            _packages.AddRange(await PrivacyAdmin.GetExportPackagesAsync(CancellationToken.None));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the data export packages failed");
+            _packagesFailed = true;
         }
     }
 
@@ -387,6 +463,52 @@
 
         parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.CountClosed"], _closed.Count));
         return string.Join(" · ", parts);
+    }
+
+    private static string PackageDot(DataExportPackageOperatorItem pkg) => pkg.Status switch
+    {
+        nameof(DataExportPackageStatus.Failed) => "late",
+        nameof(DataExportPackageStatus.Delivered) => "done",
+        _ => pkg.IsStalled ? "late" : string.Empty,
+    };
+
+    // «Завис» is the unswept case — Built past the timeout that the sweep has not yet failed.
+    private string PackageStatusText(DataExportPackageOperatorItem pkg) => pkg.Status switch
+    {
+        nameof(DataExportPackageStatus.Failed) => Localizer["PrivacyQueue.PackageFailed"],
+        nameof(DataExportPackageStatus.Delivered) => Localizer["PrivacyQueue.PackageDelivered"],
+        nameof(DataExportPackageStatus.Building) => Localizer["PrivacyQueue.PackageBuilding"],
+        _ => pkg.IsStalled ? Localizer["PrivacyQueue.PackageStalled"] : Localizer["PrivacyQueue.PackageAwaitingDelivery"],
+    };
+
+    private string PackageAge(DateTimeOffset requestedAtUtc) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.Days"], (int)(DateTimeOffset.UtcNow - requestedAtUtc).TotalDays);
+
+    // Times and a use COUNT — never the link itself, which is a credential to a full personal dossier.
+    private string PackageFacts(DataExportPackageOperatorItem pkg)
+    {
+        var parts = new List<string>();
+        if (pkg.BuiltAtUtc is { } built)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.PackageBuiltAt"], StudioTime.ToDisplay(built).ToString("d MMMM yyyy", CultureInfo.CurrentCulture)));
+        if (pkg.DeliveredAtUtc is { } delivered)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.PackageDeliveredAt"], StudioTime.ToDisplay(delivered).ToString("d MMMM yyyy", CultureInfo.CurrentCulture)));
+        if (pkg.LinkUseCount is { } used && pkg.LinkMaxUses is { } budget)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.PackageLinkUses"], used, budget));
+        return string.Join(" · ", parts);
+    }
+
+    // A key the page has no phrase for shows as the raw key, never blank.
+    private string FailureText(string reason)
+    {
+        var key = reason switch
+        {
+            "privacy.export_assembly_failed" => "PrivacyQueue.FailAssembly",
+            "privacy.export_build_failed" => "PrivacyQueue.FailBuild",
+            "privacy.export_notification_undeliverable" => "PrivacyQueue.FailUndeliverable",
+            "privacy.export_delivery_stalled" => "PrivacyQueue.FailStalled",
+            _ => null,
+        };
+        return key is null ? reason : Localizer[key].Value;
     }
 
     private enum ListState { Loading, Ready, Denied }

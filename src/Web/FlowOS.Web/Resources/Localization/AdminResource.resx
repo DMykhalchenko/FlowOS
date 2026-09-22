@@ -5908,4 +5908,55 @@
   <data name="Users.Ctl.Err.Generic" xml:space="preserve">
     <value>The action could not be completed. Nothing was changed.</value>
   </data>
+  <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
+    <value>Export packages</value>
+  </data>
+  <data name="PrivacyQueue.PackagesAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="PrivacyQueue.PackagesOthers" xml:space="preserve">
+    <value>Others</value>
+  </data>
+  <data name="PrivacyQueue.PackagesEmpty" xml:space="preserve">
+    <value>No export packages</value>
+  </data>
+  <data name="PrivacyQueue.PackagesLoadFailed" xml:space="preserve">
+    <value>Could not load export packages.</value>
+  </data>
+  <data name="PrivacyQueue.PackageFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="PrivacyQueue.PackageStalled" xml:space="preserve">
+    <value>Stalled</value>
+  </data>
+  <data name="PrivacyQueue.PackageDelivered" xml:space="preserve">
+    <value>Delivered</value>
+  </data>
+  <data name="PrivacyQueue.PackageBuilding" xml:space="preserve">
+    <value>Building</value>
+  </data>
+  <data name="PrivacyQueue.PackageAwaitingDelivery" xml:space="preserve">
+    <value>Awaiting delivery</value>
+  </data>
+  <data name="PrivacyQueue.PackageBuiltAt" xml:space="preserve">
+    <value>built {0}</value>
+  </data>
+  <data name="PrivacyQueue.PackageDeliveredAt" xml:space="preserve">
+    <value>delivered {0}</value>
+  </data>
+  <data name="PrivacyQueue.PackageLinkUses" xml:space="preserve">
+    <value>link used {0} of {1}</value>
+  </data>
+  <data name="PrivacyQueue.FailAssembly" xml:space="preserve">
+    <value>The archive could not be assembled.</value>
+  </data>
+  <data name="PrivacyQueue.FailBuild" xml:space="preserve">
+    <value>The archive was assembled but could not be stored.</value>
+  </data>
+  <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
+    <value>The email with the link could not be delivered.</value>
+  </data>
+  <data name="PrivacyQueue.FailStalled" xml:space="preserve">
+    <value>No delivery result for over 24 hours.</value>
+  </data>
 </root>
