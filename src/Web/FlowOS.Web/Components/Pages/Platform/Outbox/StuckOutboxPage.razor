@@ -1,0 +1,234 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/outbox"
+@layout MainLayout
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Modules.Platform.Application.Outbox
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformOutboxAdminClient Outbox
+@inject IPlatformRoleGate Roles
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Stuck outbox events (#5987, spec: docs/ui/pages/platform/outbox/spec.md). Support+ reads the list;
+   Admin+ may requeue one, from inside the subscriber sheet only — never a row-level action. Nothing
+   here ever renders the raw Payload — see the spec's own "What is rendered" section. *@
+
+<PageTitle>@Localizer["Outbox.Heading"] — FlowOS</PageTitle>
+
+<section class="ox" aria-labelledby="ox-title">
+    <header class="ox-head">
+        <h1 id="ox-title" class="ox-title">@Localizer["Outbox.Heading"]</h1>
+        <p class="ox-sub">@Localizer["Outbox.Subheading"]</p>
+        @if (_state == PageState.Ready && _access == MetricAccess.Ok)
+        {
+            <p class="ox-fresh">@Localizer["Outbox.Freshness"]</p>
+        }
+    </header>
+
+    @if (_toast is { } toast)
+    {
+        <p class="flow-inline-message flow-inline-message-success" role="status">
+            @string.Format(CultureInfo.CurrentCulture, Localizer["Outbox.RequeuedToast"].Value, toast)
+        </p>
+    }
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="ox-state" role="status">
+            <b>@Localizer["Outbox.DeniedHeading"]</b>
+            <p>@Localizer["Outbox.DeniedBody"]</p>
+            <a class="ox-key" href="/me/feed">@Localizer["Outbox.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="ox-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="ox-sk"><i class="ox-sk-a"></i><i class="ox-sk-b"></i></div>
+            }
+        </div>
+    }
+    else if (_access == MetricAccess.Unknown)
+    {
+        <div class="ox-unknown">
+            <span class="ox-unknown-text"><i class="ox-dot ox-dot-unk" aria-hidden="true"></i>@Localizer["Outbox.Unknown"]</span>
+            <button type="button" class="ox-retry" @onclick="LoadAsync">@Localizer["Outbox.Retry"]</button>
+        </div>
+    }
+    else if (_messages.Count == 0)
+    {
+        <p class="ox-empty">@Localizer["Outbox.Empty"]</p>
+    }
+    else
+    {
+        @foreach (var group in _messages.GroupBy(m => m.EventType, StringComparer.Ordinal))
+        {
+            <p class="ox-sub-group">@group.Key</p>
+            <ul class="ox-rows" role="list">
+                @foreach (var message in group)
+                {
+                    <li>
+                        <div class="ox-row" role="button" tabindex="0"
+                             @onclick="@(() => OpenSheet(message.Id))"
+                             @onkeydown="@(e => OnRowKeyDown(e, message.Id))">
+                            <span class="ox-name">
+                                @(message.SubjectId is { } subjectId ? FormatId(subjectId) : "—")
+                                <small>@Truncate(message.LastError)</small>
+                            </span>
+                            <span class="ox-meta">
+                                <span class="ox-attempts">@message.Attempts / @message.MaxAttempts</span>
+                                <span class="ox-age">@RelativeAge(message.OccurredAtUtc)</span>
+                            </span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@if (_openMessage is { } openMessage)
+{
+    <OutboxSubscriberSheet
+        Message="openMessage"
+        CanRequeue="_canRequeue"
+        Busy="_sheetBusy"
+        Error="@_sheetError"
+        OnRequeue="@(() => ConfirmRequeueAsync(openMessage.Id))"
+        OnClose="CloseSheet" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum PageState { Loading, Ready, Denied }
+
+    private PageState _state = PageState.Loading;
+    private MetricAccess _access = MetricAccess.Unknown;
+    private readonly List<StuckOutboxMessageView> _messages = [];
+    private bool _canRequeue;
+    private ClaimsPrincipal _caller = new();
+    private OperatorContext _operatorContext = null!;
+
+    private Guid? _openMessageId;
+    private bool _sheetBusy;
+    private string? _sheetError;
+    private string? _toast;
+
+    private StuckOutboxMessageView? _openMessage =>
+        _openMessageId is { } id ? _messages.FirstOrDefault(m => m.Id == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User;
+        if (!await Roles.IsAtLeastSupportAsync(user))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        _caller = user;
+        _canRequeue = await Roles.IsAtLeastAdminAsync(user);
+        _operatorContext = OperatorContextFactory.From(user);
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = PageState.Loading;
+        StateHasChanged();
+
+        var section = await Outbox.ListStuckAsync(CancellationToken.None);
+        _access = section.Access;
+        _messages.Clear();
+        if (section.Access == MetricAccess.Ok && section.Value is not null)
+            _messages.AddRange(section.Value);
+
+        _state = PageState.Ready;
+    }
+
+    private void OpenSheet(Guid messageId)
+    {
+        _openMessageId = messageId;
+        _sheetError = null;
+        _toast = null;
+    }
+
+    private void CloseSheet()
+    {
+        _openMessageId = null;
+        _sheetError = null;
+    }
+
+    private async Task OnRowKeyDown(KeyboardEventArgs e, Guid messageId)
+    {
+        if (e.Key is "Enter" or " ")
+            OpenSheet(messageId);
+        await Task.CompletedTask;
+    }
+
+    private async Task ConfirmRequeueAsync(Guid messageId)
+    {
+        _sheetBusy = true;
+        _sheetError = null;
+        StateHasChanged();
+
+        try
+        {
+            var eventType = _messages.FirstOrDefault(m => m.Id == messageId).EventType;
+            var result = await Outbox.RequeueAsync(messageId, _operatorContext, _caller, CancellationToken.None);
+            if (!result.Success)
+            {
+                _sheetError = MapActionError(result.ErrorCode);
+                return;
+            }
+
+            _messages.RemoveAll(m => m.Id == messageId);
+            _openMessageId = null;
+            _toast = eventType;
+        }
+        finally
+        {
+            _sheetBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private string MapActionError(string? errorCode) => errorCode switch
+    {
+        "platform.outbox.forbidden" => Localizer["Outbox.ErrForbidden"],
+        "platform.outbox.not_found" => Localizer["Outbox.ErrNotFound"],
+        "platform.outbox.not_stuck" => Localizer["Outbox.ErrNotStuck"],
+        "platform.outbox.requeue_unsafe_subscriber" => Localizer["Outbox.ErrUnsafe"],
+        _ => Localizer["Outbox.ErrGeneric"],
+    };
+
+    private static string FormatId(Guid id)
+    {
+        var n = id.ToString("N");
+        return $"{n[..4]}…{n[^4..]}";
+    }
+
+    private static string Truncate(string text) => text.Length <= 80 ? text : text[..80] + "…";
+
+    private string RelativeAge(DateTimeOffset occurredAtUtc)
+    {
+        var span = DateTimeOffset.UtcNow - occurredAtUtc;
+        var culture = CultureInfo.CurrentCulture;
+        if (span.TotalMinutes < 1)
+            return Localizer["Outbox.JustNow"];
+        if (span.TotalHours < 1)
+            return string.Format(culture, Localizer["Outbox.MinutesAgo"].Value, (int)span.TotalMinutes);
+        if (span.TotalDays < 1)
+            return string.Format(culture, Localizer["Outbox.HoursAgo"].Value, (int)span.TotalHours);
+        return string.Format(culture, Localizer["Outbox.DaysAgo"].Value, (int)span.TotalDays);
+    }
+}

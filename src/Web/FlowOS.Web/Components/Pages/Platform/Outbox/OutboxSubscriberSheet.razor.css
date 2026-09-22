@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #5987's subscriber sheet — same shell shape as SubscriptionActionSheet.razor.css: a bottom sheet on a
+   phone, a centred dialog from tablet up, the breakpoint choosing, never the component. No reason/days
+   field — see docs/ui/pages/platform/outbox/spec.md → "Requeue confirmation". */
+
+.ox-sheet-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 60; }
+
+.ox-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: var(--paper); color: var(--sumi); border-top: 1px solid var(--line-1);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding: 18px 20px calc(16px + env(safe-area-inset-bottom));
+    max-height: 90dvh; overflow-x: hidden; overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+    .ox-sheet {
+        left: 50%; right: auto; bottom: auto; top: 12vh; transform: translateX(-50%);
+        width: min(640px, calc(100vw - 48px)); border: 1px solid var(--line-1); border-radius: var(--r-lg);
+    }
+}
+
+.ox-sheet-title { font-family: var(--serif); font-weight: 600; font-size: 16px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.ox-sheet-meta { font-size: 13px; color: var(--sumi-2); margin: 0 0 4px; font-family: var(--num); }
+.ox-sheet-error { font-size: 13px; color: var(--sumi-2); margin: 0 0 12px; overflow-wrap: anywhere; }
+
+.ox-sheet-subs-heading { font: 600 12px var(--sans); color: var(--sumi-2); margin: 4px 0 2px; }
+.ox-sheet-no-subs { font-size: 13px; color: var(--sumi-2); margin: 0 0 14px; }
+.ox-sheet-subs { list-style: none; margin: 0 0 14px; padding: 0; }
+.ox-sheet-subs li { font: 400 13px var(--sans); color: var(--sumi-2); padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.ox-sheet-subs li:first-child { border-top: none; }
+
+.ox-sheet-keys { display: flex; gap: 10px; margin-top: 6px; }
+.ox-sheet-key {
+    flex: 1; justify-content: center; display: inline-flex; align-items: center;
+    font: 600 14px var(--sans); border-radius: var(--r-sm); padding: 0 16px; min-height: 44px;
+    border: 1px solid var(--line-1); background: var(--paper-2); color: var(--sumi); cursor: pointer;
+}
+.ox-sheet-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.ox-sheet-key:disabled { opacity: .5; cursor: default; }
+.ox-sheet-primary { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }

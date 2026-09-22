@@ -79,10 +79,9 @@ because one module did not answer. The header line counts known queues only and 
 unknown («… · не пораховано черг: 1»).
 
 A queue that **does not exist yet is absent, not zero**. This page shows no row for duplicate
-identities or stuck outbox events until the feature that owns each one is built (#5879, #5987):
-a «0» there would assert that the operator has looked and found nothing, when nobody has looked. Each of
-those features adds its own row in its own PR, with its own count query — this spec fixes the row shape,
-not the queue list.
+identities until the feature that owns it is built (#5879): a «0» there would assert that the operator
+has looked and found nothing, when nobody has looked. That feature adds its own row in its own PR, with
+its own count query — this spec fixes the row shape, not the queue list.
 
 ## Queues in this slice
 
@@ -91,6 +90,7 @@ not the queue list.
 | Запити на приватність | `/platform/privacy-requests` | open requests | how many are overdue | ≥1 overdue |
 | Ліди | `/platform/conversion-leads` | unanswered leads | — | never (no deadline) |
 | Відгуки | `/platform/feedback` | open messages (New + In progress) | — | never (no deadline) — [`../feedback/spec.md`](../feedback/spec.md) |
+| Застряглі події | `/platform/outbox` | stuck messages (`Attempts >= MaxAttempts`, unhandled) | — | never (no deadline; a live queue, not a window) — [`../outbox/spec.md`](../outbox/spec.md) |
 
 «Overdue» is **not redefined here**: it reads `PrivacyResponseDeadlines.FulfilmentPromise`, the same
 constant the privacy queue page and the sweep that escalates before the deadline read (#4621), so the home
@@ -149,7 +149,8 @@ and the queue cannot mean different things by «прострочений».
 
 ## Discrepancies / backlog
 
-- **Rows for duplicate identities, stuck outbox events and feedback** arrive with #5879, #5987 and #5981.
-  Each adds its own row and updates the table above; none of them is a reason to widen this page.
+- **Rows for duplicate identities** arrive with #5879. The feedback row (#5981) and the stuck-outbox-
+  events row (#5987) have already shipped, each updating the table above; none of these is a reason to
+  widen this page.
 - The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
   (`pages/platform/audit/spec.md`).

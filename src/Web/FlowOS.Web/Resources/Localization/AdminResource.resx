@@ -5608,6 +5608,9 @@
   <data name="Audit.Action.platform.audit.retention_sweep" xml:space="preserve">
     <value>Automatic: log retention sweep</value>
   </data>
+  <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
+    <value>Requeued a stuck outbox message</value>
+  </data>
   <data name="Audit.Kind.User" xml:space="preserve">
     <value>User</value>
   </data>
@@ -5637,6 +5640,9 @@
   </data>
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Audit log</value>
+  </data>
+  <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
+    <value>Outbox message</value>
   </data>
   <data name="Studios.Key.Suspend" xml:space="preserve">
     <value>Suspend</value>
@@ -6393,5 +6399,83 @@
   </data>
   <data name="PlatformMetrics.Retry" xml:space="preserve">
     <value>Retry</value>
+  </data>
+  <data name="StuckOutboxQueue.Heading" xml:space="preserve">
+    <value>Stuck events</value>
+  </data>
+  <data name="Outbox.Heading" xml:space="preserve">
+    <value>Stuck events</value>
+  </data>
+  <data name="Outbox.Subheading" xml:space="preserve">
+    <value>messages past MaxAttempts</value>
+  </data>
+  <data name="Outbox.Freshness" xml:space="preserve">
+    <value>as of now</value>
+  </data>
+  <data name="Outbox.Empty" xml:space="preserve">
+    <value>No stuck events.</value>
+  </data>
+  <data name="Outbox.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Outbox.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Outbox.DeniedHeading" xml:space="preserve">
+    <value>Platform-only access</value>
+  </data>
+  <data name="Outbox.DeniedBody" xml:space="preserve">
+    <value>This page is seen by support staff and above, not by a studio.</value>
+  </data>
+  <data name="Outbox.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="Outbox.RequeuedToast" xml:space="preserve">
+    <value>{0} was queued for another attempt.</value>
+  </data>
+  <data name="Outbox.ErrForbidden" xml:space="preserve">
+    <value>You don't have permission to requeue this message.</value>
+  </data>
+  <data name="Outbox.ErrNotFound" xml:space="preserve">
+    <value>This message was not found.</value>
+  </data>
+  <data name="Outbox.ErrNotStuck" xml:space="preserve">
+    <value>This message is no longer stuck.</value>
+  </data>
+  <data name="Outbox.ErrUnsafe" xml:space="preserve">
+    <value>This message can't be requeued right now — a subscriber isn't safe to replay.</value>
+  </data>
+  <data name="Outbox.ErrGeneric" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
+  <data name="Outbox.JustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Outbox.MinutesAgo" xml:space="preserve">
+    <value>{0}m ago</value>
+  </data>
+  <data name="Outbox.HoursAgo" xml:space="preserve">
+    <value>{0}h ago</value>
+  </data>
+  <data name="Outbox.DaysAgo" xml:space="preserve">
+    <value>{0}d ago</value>
+  </data>
+  <data name="Outbox.Sheet.Meta" xml:space="preserve">
+    <value>{0} / {1} attempts</value>
+  </data>
+  <data name="Outbox.Sheet.SubscribersHeading" xml:space="preserve">
+    <value>Will receive the event again</value>
+  </data>
+  <data name="Outbox.Sheet.NoSubscribers" xml:space="preserve">
+    <value>Nobody currently subscribes to this event type.</value>
+  </data>
+  <data name="Outbox.Sheet.Requeue" xml:space="preserve">
+    <value>Queue for another attempt</value>
+  </data>
+  <data name="Outbox.Sheet.Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="Outbox.Sheet.Close" xml:space="preserve">
+    <value>Close</value>
   </data>
 </root>

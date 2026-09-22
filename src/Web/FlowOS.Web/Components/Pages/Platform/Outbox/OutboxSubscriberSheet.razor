@@ -1,0 +1,83 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Outbox
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The subscriber sheet (#5987, spec → "Component inventory"): names the message and every handler
+   type that would re-run, with Requeue as its own single primary action — never on the row. A
+   Support/Operator caller (CanRequeue false) sees the identical sheet with the action omitted, a role
+   check the PAGE already made (page-canon's #2520 rule: an action the domain will refuse is not shown).
+   Same shell shape as SubscriptionActionSheet: a bottom sheet on a phone, a centred dialog >= 768px. *@
+
+<div class="ox-sheet-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
+<div class="ox-sheet" role="dialog" aria-modal="true" aria-labelledby="ox-sheet-title" @onkeydown="OnKeyDown">
+    <h2 id="ox-sheet-title" class="ox-sheet-title">@Message.EventType</h2>
+    <p class="ox-sheet-meta">
+        @string.Format(CultureInfo.CurrentCulture, Localizer["Outbox.Sheet.Meta"].Value, Message.Attempts, Message.MaxAttempts)
+    </p>
+    <p class="ox-sheet-error">@Message.LastError</p>
+
+    @if (Error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <p class="ox-sheet-subs-heading">@Localizer["Outbox.Sheet.SubscribersHeading"]</p>
+    @if (Message.Subscribers.Count == 0)
+    {
+        <p class="ox-sheet-no-subs">@Localizer["Outbox.Sheet.NoSubscribers"]</p>
+    }
+    else
+    {
+        <ul class="ox-sheet-subs" role="list">
+            @foreach (var subscriber in Message.Subscribers)
+            {
+                <li>@subscriber</li>
+            }
+        </ul>
+    }
+
+    <div class="ox-sheet-keys">
+        @if (CanRequeue)
+        {
+            <button type="button" class="ox-sheet-key ox-sheet-primary" disabled="@Busy" @onclick="RequeueAsync">
+                @(Busy ? Localizer["Outbox.Sheet.Working"] : Localizer["Outbox.Sheet.Requeue"])
+            </button>
+        }
+        <button type="button" class="ox-sheet-key" disabled="@Busy" @onclick="DismissAsync">@Localizer["Outbox.Sheet.Close"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public StuckOutboxMessageView Message { get; set; }
+
+    [Parameter]
+    public bool CanRequeue { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback OnRequeue { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private Task RequeueAsync() => OnRequeue.InvokeAsync();
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await DismissAsync();
+    }
+
+    private async Task DismissAsync()
+    {
+        if (!Busy)
+            await OnClose.InvokeAsync();
+    }
+}

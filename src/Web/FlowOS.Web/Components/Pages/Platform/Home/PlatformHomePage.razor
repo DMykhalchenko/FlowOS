@@ -91,7 +91,7 @@
 @code {
     private enum HomeState { Loading, Ready, Denied }
 
-    private enum QueueKind { PrivacyRequests, ConversionLeads, Feedback }
+    private enum QueueKind { PrivacyRequests, ConversionLeads, Feedback, StuckOutbox }
 
     private sealed record QueueRow(QueueKind Kind, string Name, string Href, PlatformQueueCount? Count);
 
@@ -106,6 +106,7 @@
         [QueueKind.PrivacyRequests] = null,
         [QueueKind.ConversionLeads] = null,
         [QueueKind.Feedback] = null,
+        [QueueKind.StuckOutbox] = null,
     };
 
     protected override async Task OnInitializedAsync()
@@ -120,7 +121,9 @@
         }
 
         _state = HomeState.Ready;
-        await Task.WhenAll(LoadAsync(QueueKind.PrivacyRequests), LoadAsync(QueueKind.ConversionLeads), LoadAsync(QueueKind.Feedback));
+        await Task.WhenAll(
+            LoadAsync(QueueKind.PrivacyRequests), LoadAsync(QueueKind.ConversionLeads),
+            LoadAsync(QueueKind.Feedback), LoadAsync(QueueKind.StuckOutbox));
     }
 
     private async Task LoadAsync(QueueKind kind)
@@ -130,6 +133,7 @@
         {
             QueueKind.PrivacyRequests => await WorkQueues.CountPrivacyRequestsAsync(CancellationToken.None),
             QueueKind.Feedback => await WorkQueues.CountFeedbackAsync(CancellationToken.None),
+            QueueKind.StuckOutbox => await WorkQueues.CountStuckOutboxMessagesAsync(CancellationToken.None),
             _ => await WorkQueues.CountConversionLeadsAsync(CancellationToken.None),
         };
         _counts[kind] = count;
@@ -145,6 +149,7 @@
             new QueueRow(QueueKind.PrivacyRequests, Localizer["PrivacyQueue.Heading"], "/platform/privacy-requests", _counts[QueueKind.PrivacyRequests]),
             new QueueRow(QueueKind.ConversionLeads, Localizer["ConversionLeadQueue.Heading"], "/platform/conversion-leads", _counts[QueueKind.ConversionLeads]),
             new QueueRow(QueueKind.Feedback, Localizer["FeedbackQueue.Heading"], "/platform/feedback", _counts[QueueKind.Feedback]),
+            new QueueRow(QueueKind.StuckOutbox, Localizer["StuckOutboxQueue.Heading"], "/platform/outbox", _counts[QueueKind.StuckOutbox]),
         };
 
         // Attention first, then work, then a known zero, then unknown; within a group the order is fixed
