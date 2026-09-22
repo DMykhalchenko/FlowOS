@@ -5575,6 +5575,21 @@
   <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
     <value>Opened a subscription's invoice detail</value>
   </data>
+  <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
+    <value>Extended a subscription's trial</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
+    <value>Retried a subscription charge</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_stop" xml:space="preserve">
+    <value>Stopped a subscription's payment retries</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_restart" xml:space="preserve">
+    <value>Restarted a subscription's payment retries</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
+    <value>Cancelled a subscription</value>
+  </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Published a legal document</value>
   </data>

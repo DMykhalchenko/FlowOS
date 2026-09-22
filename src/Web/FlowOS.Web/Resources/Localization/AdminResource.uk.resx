@@ -5575,6 +5575,21 @@
   <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
     <value>Відкрито деталі підписки</value>
   </data>
+  <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
+    <value>Продовжено пробний період підписки</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
+    <value>Повторено списання за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_stop" xml:space="preserve">
+    <value>Зупинено стягнення за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_restart" xml:space="preserve">
+    <value>Відновлено стягнення за підпискою</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
+    <value>Скасовано підписку</value>
+  </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>
   </data>
