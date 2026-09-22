@@ -15,8 +15,11 @@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
+@using Microsoft.AspNetCore.Components.Forms
 @inject ISubscriptionBillingClient SubscriptionClient
+@inject ISigningClient SigningClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -122,6 +125,52 @@ else
             </section>
         }
 
+        @* #5363 — «Документи до підпису». Renders only when the subject has ≥1 signing request; absence is
+           not an error (same rule as the free plan). The signature FOLLOWS payment and never gates it
+           (owner ruling), so a Pending row gets no banner/warn tone — the one warn state is a submitted
+           artefact that failed verification. *@
+        @if (_signingRequests.Count > 0)
+        {
+            <section class="sub-grp" aria-label="@Shared["Subscription.Signing.Section"]">
+                <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.Signing.Section"]</span><span class="rule" aria-hidden="true"></span></div>
+                @foreach (var request in _signingRequests)
+                {
+                    <div class="sub-doc">
+                        <div class="sub-doc-title">@SigningTitle(request)</div>
+                        <div class="sub-status">
+                            <span class="sub-dot sub-dot--@SigningToneClass(request.Status)" aria-hidden="true"></span>
+                            <div class="sub-status-txt">
+                                <span>@Shared[SigningStatusTitleKey(request.Status)]</span>
+                                <div class="sub-status-meta sub-status-meta--@SigningToneClass(request.Status)">@SigningStatusMeta(request)</div>
+                            </div>
+                        </div>
+
+                        @if (request.Status == SigningStatus.Pending)
+                        {
+                            <button type="button" class="sub-doc-key" disabled="@(_actingRequestId == request.Id.Value)"
+                                    @onclick="() => StartSigningAsync(request.Id)">
+                                @(_actingRequestId == request.Id.Value ? Shared["Common.Loading"] : Shared["Subscription.Signing.Start"])
+                            </button>
+                        }
+                        else if (request.Status == SigningStatus.AwaitingSignature)
+                        {
+                            <FlowUpload Accept=".p7s,.p7m,.pdf"
+                                        MaxBytes="10485760"
+                                        Disabled="@(_actingRequestId == request.Id.Value)"
+                                        Label="@Shared["Subscription.Signing.Upload"].Value"
+                                        OnUpload="@(e => SubmitSignedArtifactAsync(request.Id, e))"
+                                        OnTooLarge="@(_ => OnArtifactTooLarge(request.Id))" />
+                        }
+
+                        @if (_rowErrors.TryGetValue(request.Id.Value, out var rowError))
+                        {
+                            <p class="sub-doc-err" role="alert">@rowError</p>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
         <section class="sub-grp" aria-label="@Shared["Subscription.InvoicesSection"]">
             <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.InvoicesSection"]</span><span class="rule" aria-hidden="true"></span></div>
             <p class="sub-muted">@Shared["Subscription.InvoicesEmpty"]</p>
@@ -144,6 +193,13 @@ else
     private bool _cancelling;
     private bool _cancelFailed;
 
+    // #5363 — «Документи до підпису». A separate, optional read: a failure here degrades the section to
+    // hidden (same as zero requests), it never turns the whole body into the Error state — the subject's
+    // OWN subscription read above is what that state guards.
+    private IReadOnlyList<SigningRequestView> _signingRequests = [];
+    private Guid? _actingRequestId;
+    private readonly Dictionary<Guid, string> _rowErrors = new();
+
     protected override async Task OnInitializedAsync()
     {
         _state = BodyState.Loading;
@@ -158,6 +214,30 @@ else
         catch (Exception)
         {
             _state = BodyState.Error;
+        }
+
+        if (_state == BodyState.Ready)
+            await LoadSigningRequestsAsync();
+    }
+
+    private async Task LoadSigningRequestsAsync()
+    {
+        try
+        {
+            if (Tenant is { } tenant)
+            {
+                _signingRequests = await SigningClient.ListForTenantAsync(tenant, CancellationToken.None);
+                return;
+            }
+
+            var actorId = await GetActorIdAsync();
+            _signingRequests = actorId is null
+                ? []
+                : await SigningClient.ListForPractitionerAsync(actorId.Value, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _signingRequests = [];
         }
     }
 
@@ -290,6 +370,134 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // #5363 — Pending → AwaitingSignature. FileKey is the only enabled provider (spec: no provider picker
+    // yet, Дія.Підпис unwired). On success the row is RE-READ, same server-authoritative rule as cancel.
+    private async Task StartSigningAsync(DocumentSigningRequestId requestId)
+    {
+        _actingRequestId = requestId.Value;
+        _rowErrors.Remove(requestId.Value);
+        try
+        {
+            var result = Tenant is { } tenant
+                ? await SigningClient.StartSigningSessionForTenantAsync(tenant, requestId, CancellationToken.None)
+                : await StartSigningForPractitionerAsync(requestId);
+
+            if (result.Success)
+                await LoadSigningRequestsAsync();
+            else
+                _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        catch (Exception)
+        {
+            _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        finally
+        {
+            _actingRequestId = null;
+        }
+    }
+
+    private async Task<SigningActionResult> StartSigningForPractitionerAsync(DocumentSigningRequestId requestId)
+    {
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? SigningActionResult.Fail("platform.signing.actor_unresolved")
+            : await SigningClient.StartSigningSessionForPractitionerAsync(actorId.Value, requestId, CancellationToken.None);
+    }
+
+    // AwaitingSignature → Signed | VerificationFailed. The handler verifies inline (one awaited call), so
+    // the row never flips locally — a re-read follows either outcome (spec: "it never flips locally").
+    private async Task SubmitSignedArtifactAsync(DocumentSigningRequestId requestId, InputFileChangeEventArgs e)
+    {
+        _actingRequestId = requestId.Value;
+        _rowErrors.Remove(requestId.Value);
+        try
+        {
+            byte[] artifact;
+            await using (var stream = e.File.OpenReadStream(10 * 1024 * 1024))
+            await using (var buffer = new MemoryStream())
+            {
+                await stream.CopyToAsync(buffer);
+                artifact = buffer.ToArray();
+            }
+
+            var result = Tenant is { } tenant
+                ? await SigningClient.SubmitSignedArtifactForTenantAsync(tenant, requestId, artifact, CancellationToken.None)
+                : await SubmitSignedArtifactForPractitionerAsync(requestId, artifact);
+
+            if (result.Success)
+                await LoadSigningRequestsAsync();
+            else
+                _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        catch (Exception)
+        {
+            _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        finally
+        {
+            _actingRequestId = null;
+        }
+    }
+
+    private async Task<SigningActionResult> SubmitSignedArtifactForPractitionerAsync(DocumentSigningRequestId requestId, byte[] artifact)
+    {
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? SigningActionResult.Fail("platform.signing.actor_unresolved")
+            : await SigningClient.SubmitSignedArtifactForPractitionerAsync(actorId.Value, requestId, artifact, CancellationToken.None);
+    }
+
+    // FlowUpload's own MaxBytes guard runs BEFORE the pick reaches OnUpload (spec: "refused client-side
+    // before the call, so a bad pick never reaches the verifier").
+    private void OnArtifactTooLarge(DocumentSigningRequestId requestId) =>
+        _rowErrors[requestId.Value] = Shared["Subscription.Signing.TooLarge"];
+
+    private string SigningTitle(SigningRequestView request) => request.Kind switch
+    {
+        DocumentKind.PeriodAct => request.PeriodAnchor is { } anchor
+            ? string.Format(Shared["Subscription.Signing.Title.PeriodAct"].Value, FormatMonthYear(anchor))
+            : Shared["Subscription.Signing.Title.PeriodActNoDate"],
+        _ => Shared["Subscription.Signing.Title.LicenceContract"],
+    };
+
+    private string FormatMonthYear(DateTimeOffset value) => StudioTime.ToDisplay(value).ToString("MMMM yyyy");
+
+    private static string SigningToneClass(SigningStatus status) => status switch
+    {
+        SigningStatus.Signed => "ok",
+        SigningStatus.VerificationFailed => "warn",
+        SigningStatus.AwaitingSignature => "info",
+        _ => "muted",
+    };
+
+    private static string SigningStatusTitleKey(SigningStatus status) => $"Subscription.Signing.Status.{status}";
+
+    private string SigningStatusMeta(SigningRequestView request) => request.Status switch
+    {
+        SigningStatus.Pending => Shared["Subscription.Signing.Meta.Pending"],
+        SigningStatus.AwaitingSignature => Shared["Subscription.Signing.Meta.AwaitingSignature"],
+        SigningStatus.Signed => request.CertificateSubject is { } subject && request.SignedAt is { } signedAt
+            ? string.Format(Shared["Subscription.Signing.Meta.Signed"].Value, subject, FormatDate(signedAt))
+            : string.Empty,
+        SigningStatus.VerificationFailed => request.FailureReason is { } reason
+            ? FailureReasonText(reason)
+            : Shared["Subscription.Signing.Failure.Generic"],
+        SigningStatus.Expired => Shared["Subscription.Signing.Meta.Expired"],
+        SigningStatus.Cancelled => Shared["Subscription.Signing.Meta.Cancelled"],
+        _ => string.Empty,
+    };
+
+    // Failure reasons are keys, not copy (spec, open question 2) — some carry a dynamic ":<detail>" suffix
+    // (FileKeyVerifier) that can never be a resx key itself. A raw key must never render, so an unmapped
+    // one falls back to a generic localized line rather than leaking the wire string.
+    private string FailureReasonText(string reason)
+    {
+        var key = reason.Split(':')[0];
+        var localized = Shared[$"Subscription.Signing.Failure.{key}"];
+        return localized.ResourceNotFound ? Shared["Subscription.Signing.Failure.Generic"] : localized.Value;
     }
 
     private enum BodyState { Loading, Ready, Error }

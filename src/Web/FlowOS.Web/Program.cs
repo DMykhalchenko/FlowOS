@@ -418,6 +418,9 @@ builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
+// #5363 — the subject's own «Документи до підпису» section on the same body: the only caller of
+// StartSigningSessionCommand/SubmitSignedArtifactCommand. Scope-isolated for the same #2453 reason.
+builder.Services.AddScoped<FlowOS.Web.Billing.ISigningClient, FlowOS.Web.Billing.SigningClient>();
 // #4890 — the acceptance snapshot a purchase records. Registered HERE, not in PlatformInfrastructure,
 // because it is the only place ContentHub (publisher) and Platform (subscription) are both visible.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IAcceptedTermsResolver,

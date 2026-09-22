@@ -1531,6 +1531,78 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.CancelError" xml:space="preserve">
     <value>Couldn't cancel your subscription. Try again.</value>
   </data>
+  <data name="Subscription.Signing.Section" xml:space="preserve">
+    <value>Documents to sign</value>
+  </data>
+  <data name="Subscription.Signing.Title.LicenceContract" xml:space="preserve">
+    <value>Licence agreement</value>
+  </data>
+  <data name="Subscription.Signing.Title.PeriodAct" xml:space="preserve">
+    <value>Act for {0}</value>
+  </data>
+  <data name="Subscription.Signing.Title.PeriodActNoDate" xml:space="preserve">
+    <value>Act</value>
+  </data>
+  <data name="Subscription.Signing.Status.Pending" xml:space="preserve">
+    <value>Awaiting signature</value>
+  </data>
+  <data name="Subscription.Signing.Status.AwaitingSignature" xml:space="preserve">
+    <value>Upload the signed file</value>
+  </data>
+  <data name="Subscription.Signing.Status.Signed" xml:space="preserve">
+    <value>Signed</value>
+  </data>
+  <data name="Subscription.Signing.Status.VerificationFailed" xml:space="preserve">
+    <value>Signature failed verification</value>
+  </data>
+  <data name="Subscription.Signing.Status.Expired" xml:space="preserve">
+    <value>Signing window expired</value>
+  </data>
+  <data name="Subscription.Signing.Status.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Pending" xml:space="preserve">
+    <value>Pro access does not depend on this signature.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.AwaitingSignature" xml:space="preserve">
+    <value>Sign the document with your КЕП in your provider's app, then upload the signed file.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Signed" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Expired" xml:space="preserve">
+    <value>The signing window has closed.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.Cancelled" xml:space="preserve">
+    <value>This request was cancelled.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.Generic" xml:space="preserve">
+    <value>The signature could not be verified.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_trust_store_not_configured" xml:space="preserve">
+    <value>Signature verification is not available right now. Try again later.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
+    <value>The uploaded file has no signer certificate.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_identity_mismatch" xml:space="preserve">
+    <value>The signature does not match the signer named on this request.</value>
+  </data>
+  <data name="Subscription.Signing.Failure.platform.signing.filekey_signing_time_missing" xml:space="preserve">
+    <value>The signature has no signing time.</value>
+  </data>
+  <data name="Subscription.Signing.Start" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="Subscription.Signing.Upload" xml:space="preserve">
+    <value>Upload signed file</value>
+  </data>
+  <data name="Subscription.Signing.ActionError" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
+  <data name="Subscription.Signing.TooLarge" xml:space="preserve">
+    <value>That file is too large.</value>
+  </data>
   <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
     <value>Cookie preferences</value>
   </data>

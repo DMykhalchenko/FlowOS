@@ -213,14 +213,10 @@ public sealed class OrphanedHandlerGuardTests
         // as part of a person's own dossier, which is the self-service surface DEC-089 asked for, while
         // the SIGNED portable export (#4361) is still unbuilt and unaffected by this.
 
-        // #5356 — StartSigningSessionHandler/SubmitSignedArtifactHandler are the qualified-signature
-        // workflow's only callers of BeginSigningSession/RecordSignatureVerified/RecordVerificationFailed,
-        // built and unit-tested end-to-end (including a real CAdES signature + certificate-chain
-        // verification path) as an Application layer deliberately ahead of its caller — the issue's own
-        // scope explicitly deferred the studio subscription-screen UI visibility for signing status and
-        // the outbox-consumer wiring off SubscriptionInvoiceSettlementConfirmed. #5363 tracks wiring both.
-        ["StartSigningSessionHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
-        ["SubmitSignedArtifactHandler"] = "#5363 — studio subscription-screen signing UI not yet built",
+        // #5356 built StartSigningSessionHandler/SubmitSignedArtifactHandler ahead of their caller; #5363
+        // wired both through the new FlowOS.Web.Billing.SigningClient (ADR-0014, same pattern as
+        // SubscriptionBillingClient), reached from the «Документи до підпису» section on
+        // SubscriptionSettingsBody. Removed from this list — they have a real caller now.
     };
 
     [Fact]
