@@ -6001,6 +6001,45 @@
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>Понад 24 години немає результату доставки.</value>
   </data>
+  <data name="PlatformNotifications.Heading" xml:space="preserve">
+    <value>Сповіщення та SMS</value>
+  </data>
+  <data name="PlatformNotifications.Sub" xml:space="preserve">
+    <value>між студіями, за 30 днів</value>
+  </data>
+  <data name="PlatformNotifications.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PlatformNotifications.DeniedBody" xml:space="preserve">
+    <value>Цю сторінку бачить команда підтримки платформи і вище, а не студія.</value>
+  </data>
+  <data name="PlatformNotifications.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PlatformNotifications.FailuresGroup" xml:space="preserve">
+    <value>Помилки доставки</value>
+  </data>
+  <data name="PlatformNotifications.FailuresEmpty" xml:space="preserve">
+    <value>Немає помилок доставки за останні 30 днів.</value>
+  </data>
+  <data name="PlatformNotifications.SmsGroup" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="PlatformNotifications.SmsIssued" xml:space="preserve">
+    <value>Видано кодів</value>
+  </data>
+  <data name="PlatformNotifications.SmsSpendNote" xml:space="preserve">
+    <value>Витрати не відстежуються: жоден запис не зберігає вартість SMS від TurboSMS — дивіться білінг провайдера.</value>
+  </data>
+  <data name="PlatformNotifications.Window" xml:space="preserve">
+    <value>за {0} днів</value>
+  </data>
+  <data name="PlatformNotifications.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="PlatformNotifications.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
   <data name="PlatformMetrics.Heading" xml:space="preserve">
     <value>Метрики платформи</value>
   </data>

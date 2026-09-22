@@ -1,0 +1,161 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/notifications"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformNotificationsAdminClient NotificationsAdmin
+@inject IPlatformRoleGate Roles
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Two cross-tenant operability reads (#5988, parent feature #5969): delivery failures grouped by
+   studio/channel/failure code, and SMS issuance count. Each section fetches and fails on its own — the
+   same discipline /platform/metrics uses — so one section's outage never blanks the other. Gated at the
+   graded PlatformSupport policy (DEC-138), same level /platform/metrics uses. SMS spend is a documented
+   gap, not a fabricated number — spec: docs/ui/pages/platform/notifications/spec.md → *Discrepancy*. *@
+
+<PageTitle>@Localizer["PlatformNotifications.Heading"] — FlowOS</PageTitle>
+
+<section class="nf" aria-labelledby="nf-region-title">
+    <header class="nf-head">
+        <PlatformBackLink />
+        <h1 id="nf-region-title" class="nf-title">@Localizer["PlatformNotifications.Heading"]</h1>
+        <p class="nf-sub">@Localizer["PlatformNotifications.Sub"]</p>
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="nf-state" role="status">
+            <b>@Localizer["PlatformNotifications.DeniedHeading"]</b>
+            <p>@Localizer["PlatformNotifications.DeniedBody"]</p>
+            <a class="nf-back" href="/me/feed">@Localizer["PlatformNotifications.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="nf-sk" aria-busy="true"><i></i></div>
+        }
+    }
+    else
+    {
+        @FailuresSection()
+        @SmsSection()
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PageState _state = PageState.Loading;
+
+    private OperabilitySection<IReadOnlyList<NotificationFailureView>>? _failures;
+    private OperabilitySection<int>? _sms;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same shape as every sibling /platform/* page: evaluated in OnInitializedAsync, not a route
+        // attribute, so a denied caller sees an in-page message rather than /error/403.
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        var user = state?.User;
+
+        if (user is null || !await Roles.IsAtLeastSupportAsync(user))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = PageState.Loading;
+        StateHasChanged();
+
+        var failures = NotificationsAdmin.GetFailuresAsync(CancellationToken.None);
+        var sms = NotificationsAdmin.GetSmsIssuedCountAsync(CancellationToken.None);
+        await Task.WhenAll(failures, sms);
+
+        _failures = await failures;
+        _sms = await sms;
+        _state = PageState.Ready;
+    }
+
+    private async Task RetryFailuresAsync() { _failures = await NotificationsAdmin.GetFailuresAsync(CancellationToken.None); }
+    private async Task RetrySmsAsync() { _sms = await NotificationsAdmin.GetSmsIssuedCountAsync(CancellationToken.None); }
+
+    private RenderFragment FailuresSection() => @<text>
+        <h2 class="nf-group">@Localizer["PlatformNotifications.FailuresGroup"]</h2>
+        @if (_failures!.Known)
+        {
+            var groups = _failures.Value!;
+            if (groups.Count == 0)
+            {
+                <p class="nf-empty">@Localizer["PlatformNotifications.FailuresEmpty"]</p>
+            }
+            else
+            {
+                <p class="nf-fresh">@WindowLine()</p>
+                foreach (var studio in groups.GroupBy(g => g.StudioName ?? g.TenantId.ToString()))
+                {
+                    <h3 class="nf-sub-group">@studio.Key</h3>
+                    <ul class="nf-rows" role="list">
+                        @foreach (var row in studio)
+                        {
+                            <li>@FailureRow(row)</li>
+                        }
+                    </ul>
+                }
+            }
+        }
+        else
+        {
+            @UnknownRow(RetryFailuresAsync)
+        }
+    </text>;
+
+    private RenderFragment SmsSection() => @<text>
+        <h2 class="nf-group">@Localizer["PlatformNotifications.SmsGroup"]</h2>
+        @if (_sms!.Known)
+        {
+            <p class="nf-fresh">@WindowLine()</p>
+            <ul class="nf-rows" role="list">
+                <li>@CountRow(Localizer["PlatformNotifications.SmsIssued"], _sms.Value)</li>
+            </ul>
+            <p class="nf-note">@Localizer["PlatformNotifications.SmsSpendNote"]</p>
+        }
+        else
+        {
+            @UnknownRow(RetrySmsAsync)
+        }
+    </text>;
+
+    private RenderFragment FailureRow(NotificationFailureView row) => @<div class="nf-row">
+        <span class="nf-name">@row.Channel.ToString() <small>@row.FailureCode</small></span>
+        <span class="nf-count">@row.Count.ToString("N0", CultureInfo.CurrentCulture)</span>
+    </div>;
+
+    private RenderFragment CountRow(string name, long count) => @<div class="nf-row">
+        <span class="nf-name">@name</span>
+        <span class="nf-count">@count.ToString("N0", CultureInfo.CurrentCulture)</span>
+    </div>;
+
+    private RenderFragment UnknownRow(Func<Task> retry) => @<div class="nf-unknown">
+        <span class="nf-unknown-text"><i class="nf-dot unk" aria-hidden="true"></i>@Localizer["PlatformNotifications.Unknown"]</span>
+        <button type="button" class="nf-retry" @onclick="retry">@Localizer["PlatformNotifications.Retry"]</button>
+    </div>;
+
+    private string WindowLine()
+    {
+        var days = (int)NotificationsOperabilityAdminClient.Window.TotalDays;
+        return string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.Window"], days);
+    }
+
+    private enum PageState { Loading, Ready, Denied }
+}

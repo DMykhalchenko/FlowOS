@@ -51,7 +51,8 @@ public sealed class ActiveFacetGateGuardTests
 
         // #5990 — the DEC-138 graded read (Support/Operator/Admin/Owner). Same reasoning as
         // PlatformAdminGate.cs directly above: none of the four levels is a facet (DEC-075), so
-        // membership is the right question. One entry, not one per page/client that injects it.
+        // membership is the right question. One entry, not one per page/client that injects it —
+        // #5988 reuses the same primitive rather than deriving its own.
         ["FlowOS.Web/Security/PlatformRoleGate.cs"] = "the graded platform-role resolver — DEC-138 levels are not facets",
 
         // The two legitimate askers: which hats are in the wardrobe, and which can still be put on.
