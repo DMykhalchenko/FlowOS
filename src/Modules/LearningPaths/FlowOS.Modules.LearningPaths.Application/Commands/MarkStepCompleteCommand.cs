@@ -27,14 +27,24 @@ public sealed class MarkStepCompleteHandler
             ?? throw new InvalidOperationException("enrollment.not_found");
 
         enrollment.MarkStepComplete(command.StepId, DateTimeOffset.UtcNow);
+
+        // #5246 — snapshot BEFORE SaveChangesAsync, not after: DomainEventOutboxInterceptor drains AND
+        // CLEARS every tracked aggregate's DomainEvents as part of the save itself (ADR-0015,
+        // DomainEventOutboxInterceptor.cs's own Drain — `entry.Entity.ClearDomainEvents()`), so reading
+        // the collection after the save sees it already empty. Measured live (2026-09-22): this foreach
+        // executed zero iterations on every real call — silently, no exception — because nothing had
+        // ever exercised MarkStepComplete against a real EF SaveChanges before this task's own UI gave
+        // it its first caller. The unit tests below never caught it because FakeEnrollmentRepository's
+        // SaveChangesAsync is a no-op that never clears anything.
+        var events = enrollment.DomainEvents.ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        foreach (var ev in enrollment.DomainEvents)
+        foreach (var ev in events)
         {
             if (ev is StepCompleted sc)
-                await _points.AwardAsync(sc.TenantId, sc.ClientId, 5, "step_completed", cancellationToken).ConfigureAwait(false);
+                await _points.AwardAsync(sc.TenantId, sc.ClientId, 5, $"step:{sc.EnrollmentId}:{sc.StepId}", "step_completed", cancellationToken).ConfigureAwait(false);
             else if (ev is EnrollmentCompleted ec)
-                await _points.AwardAsync(ec.TenantId, ec.ClientId, 50, "path_completed", cancellationToken).ConfigureAwait(false);
+                await _points.AwardAsync(ec.TenantId, ec.ClientId, 50, $"completed:{ec.EnrollmentId}", "path_completed", cancellationToken).ConfigureAwait(false);
         }
 
         return EnrollmentProgressView.From(enrollment);

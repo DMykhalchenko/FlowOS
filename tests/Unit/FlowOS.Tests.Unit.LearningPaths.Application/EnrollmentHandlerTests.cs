@@ -113,6 +113,32 @@ public class EnrollmentHandlerTests
         Assert.Equal(55, points.TotalPoints);
     }
 
+    // #5246 — regression for the bug this task's own live-click verification found:
+    // GamificationPointsAdapter passed the literal "learning_paths" as Gamification's idempotency
+    // SOURCE for every award, so a second student completing a step under the same tenant collided
+    // with the first student's row and was silently dropped (Gamification enforces a (TenantId, Source)
+    // UNIQUE constraint — PointTransaction.cs's own doc comment). Asserted on the CORRELATION KEY each
+    // call actually carries, not merely on a count, because TotalAwarded alone cannot distinguish "two
+    // real awards" from "two calls that would collide under a real unique constraint" — the fake has no
+    // constraint to violate, which is exactly why the original bug reached a live click undetected.
+    [Fact]
+    public async Task MarkStepComplete_TwoDifferentEnrollments_UseDistinctCorrelationKeys()
+    {
+        var path = PublishedPath();
+        var otherClient = Guid.NewGuid();
+        var mine = Enrollment.Enrol(Tenant, path.Id, Client, path.Steps, Now);
+        var theirs = Enrollment.Enrol(Tenant, path.Id, otherClient, path.Steps, Now);
+        var enrollRepo = new FakeEnrollmentRepository(mine, theirs);
+        var points = new FakePointsPort();
+        var handler = new MarkStepCompleteHandler(enrollRepo, points);
+
+        await handler.HandleAsync(new MarkStepCompleteCommand(Tenant, mine.Id, path.Steps[0].Id), CancellationToken.None);
+        await handler.HandleAsync(new MarkStepCompleteCommand(Tenant, theirs.Id, path.Steps[0].Id), CancellationToken.None);
+
+        Assert.Equal(2, points.TotalAwarded);
+        Assert.Equal(2, points.CorrelationKeys.Distinct().Count());
+    }
+
     // ─── WithdrawEnrollmentHandler ───────────────────────────────────────────
 
     [Fact]
@@ -214,6 +240,121 @@ public class EnrollmentHandlerTests
 
         Assert.Empty(result);
     }
+
+    // ─── GetEnrollmentsAcrossTenantsQueryHandler (#5246 — «Навчання» cell's cross-tenant source) ──────
+
+    [Fact]
+    public async Task GetEnrollmentsAcrossTenants_ReturnsEnrollmentsFromEveryTenantTheClientIdsSpan()
+    {
+        var tenantA = TenantId.New();
+        var tenantB = TenantId.New();
+        var pathA = LearningPath.Create(tenantA, "path-a", "Path A", Now);
+        pathA.AddStep("Step", null, null, isRequired: true, Now);
+        pathA.Publish(Now);
+        var pathB = LearningPath.Create(tenantB, "path-b", "Path B", Now);
+        pathB.AddStep("Step", null, null, isRequired: true, Now);
+        pathB.Publish(Now);
+
+        var clientInA = Guid.NewGuid();
+        var clientInB = Guid.NewGuid();
+        var unrelatedClient = Guid.NewGuid();
+
+        var enrollRepo = new FakeEnrollmentRepository();
+        var points = new FakePointsPort();
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathA), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(tenantA, pathA.Id, clientInA), CancellationToken.None);
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathB), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(tenantB, pathB.Id, clientInB), CancellationToken.None);
+        // A third tenant's enrollment for a client id NOT in the query's set must not leak in — the
+        // guard the cross-tenant read exists to be, mirroring CRM's own GetByLinkedActorAcrossTenantsAsync.
+        var pathC = LearningPath.Create(TenantId.New(), "path-c", "Path C", Now);
+        pathC.AddStep("Step", null, null, isRequired: true, Now);
+        pathC.Publish(Now);
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathC), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(pathC.TenantId, pathC.Id, unrelatedClient), CancellationToken.None);
+
+        var handler = new GetEnrollmentsAcrossTenantsQueryHandler(enrollRepo);
+        var result = await handler.HandleAsync(
+            new GetEnrollmentsAcrossTenantsQuery([clientInA, clientInB]), CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, v => v.TenantId == tenantA.Value && v.ClientId == clientInA);
+        Assert.Contains(result, v => v.TenantId == tenantB.Value && v.ClientId == clientInB);
+        Assert.DoesNotContain(result, v => v.ClientId == unrelatedClient);
+    }
+
+    [Fact]
+    public async Task GetEnrollmentsAcrossTenants_RequiredFraction_ExcludesOptionalSteps()
+    {
+        // Mirrors LearningPathEnrollmentView's own filter (#5243) — MarkStepComplete's gate, not the raw
+        // step count, so this read and the domain's own "is this done" question never disagree. Distinct
+        // from GetEnrollmentsForLearningPathQueryHandler's own test above, which deliberately leaves the
+        // filter unapplied and pushes it to the Web client instead — this handler applies it itself.
+        var path = LearningPath.Create(Tenant, "path", "Path", Now);
+        path.AddStep("Required", null, null, isRequired: true, Now);
+        path.AddStep("Optional", null, null, isRequired: false, Now);
+        path.Publish(Now);
+
+        var enrollRepo = new FakeEnrollmentRepository();
+        var points = new FakePointsPort();
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(Tenant, path.Id, Client), CancellationToken.None);
+
+        // Complete only the OPTIONAL step — the required fraction must stay 0/1, not 1/2.
+        var optionalStepId = path.Steps.Single(s => !s.IsRequired).Id;
+        await new MarkStepCompleteHandler(enrollRepo, points).HandleAsync(
+            new MarkStepCompleteCommand(Tenant, new EnrollmentId(enrolled.EnrollmentId), optionalStepId), CancellationToken.None);
+
+        var handler = new GetEnrollmentsAcrossTenantsQueryHandler(enrollRepo);
+        var result = await handler.HandleAsync(
+            new GetEnrollmentsAcrossTenantsQuery([Client]), CancellationToken.None);
+
+        var view = Assert.Single(result);
+        Assert.Equal(1, view.RequiredTotal);
+        Assert.Equal(0, view.RequiredComplete);
+    }
+
+    // ─── Enrollment error codes reach the UI as sentences, not raw codes (#5246, mirrors
+    // LegalDocumentErrorCodeTests' own reasoning — Enrollment.cs throws string literals a Domain
+    // project cannot reference DomainErrorCodes from, so a renamed literal would otherwise still throw,
+    // still get caught, and reach the student as «Error: enrollment.not_active» with no test watching) ──
+
+    [Fact]
+    public async Task Withdraw_NotActive_ThrowsTheCodeTheUiLooksUp()
+    {
+        var path = PublishedPath();
+        var enrollRepo = new FakeEnrollmentRepository();
+        var points = new FakePointsPort();
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(Tenant, path.Id, Client), CancellationToken.None);
+        var withdrawHandler = new WithdrawEnrollmentHandler(enrollRepo);
+        await withdrawHandler.HandleAsync(new WithdrawEnrollmentCommand(Tenant, new EnrollmentId(enrolled.EnrollmentId)), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => withdrawHandler.HandleAsync(
+            new WithdrawEnrollmentCommand(Tenant, new EnrollmentId(enrolled.EnrollmentId)), CancellationToken.None));
+
+        Assert.Equal(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Enrollment.NotActive, ex.Message);
+        Assert.True(FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(ex.Message, out var message, "uk"));
+        Assert.NotEmpty(message);
+    }
+
+    [Fact]
+    public async Task MarkStepComplete_UnknownStep_ThrowsTheCodeTheUiLooksUp()
+    {
+        var path = PublishedPath();
+        var enrollRepo = new FakeEnrollmentRepository();
+        var points = new FakePointsPort();
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+            .HandleAsync(new EnrolStudentCommand(Tenant, path.Id, Client), CancellationToken.None);
+        var markHandler = new MarkStepCompleteHandler(enrollRepo, points);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => markHandler.HandleAsync(
+            new MarkStepCompleteCommand(Tenant, new EnrollmentId(enrolled.EnrollmentId), new StepId(Guid.NewGuid())), CancellationToken.None));
+
+        Assert.Equal(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Enrollment.StepNotInPath, ex.Message);
+        Assert.True(FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(ex.Message, out var message, "uk"));
+        Assert.NotEmpty(message);
+    }
 }
 
 // ─── Test doubles ────────────────────────────────────────────────────────────
@@ -242,6 +383,9 @@ internal sealed class FakeEnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(TenantId tenantId, LearningPathId learningPathId, CancellationToken cancellationToken)
         => await Task.FromResult(_store.Where(e => e.TenantId == tenantId && e.LearningPathId == learningPathId).ToList());
 
+    public async Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken)
+        => await Task.FromResult(_store.Where(e => clientIds.Contains(e.ClientId)).ToList());
+
     public Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken)
     {
         _store.Add(enrollment);
@@ -256,11 +400,13 @@ internal sealed class FakePointsPort : IPointsPort
 {
     public int TotalAwarded { get; private set; }
     public int TotalPoints { get; private set; }
+    public List<string> CorrelationKeys { get; } = [];
 
-    public Task AwardAsync(TenantId tenantId, Guid clientId, int points, string reason, CancellationToken cancellationToken)
+    public Task AwardAsync(TenantId tenantId, Guid clientId, int points, string correlationKey, string reason, CancellationToken cancellationToken)
     {
         TotalAwarded++;
         TotalPoints += points;
+        CorrelationKeys.Add(correlationKey);
         return Task.CompletedTask;
     }
 }

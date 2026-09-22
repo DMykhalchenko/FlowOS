@@ -41,7 +41,9 @@ public sealed class EnrolStudentHandler
         await _enrollmentRepository.AddAsync(enrollment, cancellationToken).ConfigureAwait(false);
         await _enrollmentRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        await _points.AwardAsync(command.TenantId, command.ClientId, 10, "enrolled", cancellationToken).ConfigureAwait(false);
+        // #5246 — correlation key is the new enrollment's own id, never a bare "enrolled" label (see
+        // IPointsPort's own doc: a fixed label collides with every other award under the same tenant).
+        await _points.AwardAsync(command.TenantId, command.ClientId, 10, $"enrolled:{enrollment.Id}", "enrolled", cancellationToken).ConfigureAwait(false);
 
         return StudentEnrollmentView.From(enrollment);
     }
