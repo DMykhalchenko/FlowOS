@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Conversion lead queue (spec: docs/ui/pages/platform/conversion-leads).
    Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
-   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary, one section instead of two
-   (a lead has no legal deadline, so a closed tail is not an audit trail here — spec → *Purpose*). */
+   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary, but one section PER FILTER
+   (#5982's segmented Неопрацьовані/Відповіли/Пропущено) rather than two always-visible sections — a
+   lead still has no legal deadline, so resolved history stays a deliberate switch, not standing
+   scroll weight (spec → *Purpose*, *Component inventory*). */
 
 .cl {
     display: block;
@@ -92,6 +94,19 @@
     font-size: 11px;
     color: var(--sumi-2);
     font-family: var(--num);
+}
+
+/* Resolved history's row anatomy: replaces .cl-age (spec → Row anatomy). */
+.cl-resolved {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin-top: 3px;
+}
+
+/* Segmented status filter, directly under the header — FlowSegmented supplies its own visuals. */
+.cl-filter {
+    padding: 0 20px 14px;
 }
 
 /* ── row actions — two plain keys, no inline form (spec → row anatomy) ──── */

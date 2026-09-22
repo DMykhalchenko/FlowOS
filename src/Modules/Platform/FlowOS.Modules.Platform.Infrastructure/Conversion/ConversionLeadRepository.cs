@@ -25,14 +25,19 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
     public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
         => _db.ConversionLeads.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 
-    // Oldest first — a public visitor waiting for a reply is who this queue is worked for.
-    public async Task<IReadOnlyList<ConversionLead>> GetUnansweredAsync(int limit, CancellationToken cancellationToken)
-        => await _db.ConversionLeads
-            .Where(l => l.Status == ConversionLeadStatus.Unanswered)
-            .OrderBy(l => l.SubmittedAtUtc)
-            .Take(limit)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+    // Unanswered: oldest first — a public visitor waiting for a reply is who this queue is worked for.
+    // Answered/Dismissed (#5982): newest-resolved-first — history, read backwards from what just
+    // happened rather than forward from what has waited longest.
+    public async Task<IReadOnlyList<ConversionLead>> GetByStatusAsync(
+        ConversionLeadStatus status, int limit, CancellationToken cancellationToken)
+    {
+        var query = _db.ConversionLeads.Where(l => l.Status == status);
+        query = status == ConversionLeadStatus.Unanswered
+            ? query.OrderBy(l => l.SubmittedAtUtc)
+            : query.OrderByDescending(l => l.ResolvedAtUtc);
+
+        return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {

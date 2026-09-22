@@ -3820,6 +3820,12 @@
   <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
     <value>{0} unanswered</value>
   </data>
+  <data name="ConversionLeadQueue.CountAnswered" xml:space="preserve">
+    <value>{0} answered</value>
+  </data>
+  <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
+    <value>{0} dismissed</value>
+  </data>
   <data name="ConversionLeadQueue.Days" xml:space="preserve">
     <value>{0} d</value>
   </data>
@@ -3829,11 +3835,29 @@
   <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="ConversionLeadQueue.FilterUnanswered" xml:space="preserve">
+    <value>Unanswered</value>
+  </data>
+  <data name="ConversionLeadQueue.FilterAnswered" xml:space="preserve">
+    <value>Answered</value>
+  </data>
+  <data name="ConversionLeadQueue.FilterDismissed" xml:space="preserve">
+    <value>Dismissed</value>
+  </data>
+  <data name="ConversionLeadQueue.ResolvedLineAnswered" xml:space="preserve">
+    <value>Answered: {0} · {1}</value>
+  </data>
+  <data name="ConversionLeadQueue.ResolvedLineDismissed" xml:space="preserve">
+    <value>Dismissed: {0} · {1}</value>
+  </data>
   <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
     <value>No unanswered leads</value>
   </data>
   <data name="ConversionLeadQueue.EmptyBody" xml:space="preserve">
     <value>When someone leaves their contact through the form, the lead appears here.</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyHistoryHeading" xml:space="preserve">
+    <value>No leads in this state yet</value>
   </data>
   <data name="ConversionLeadQueue.DeniedHeading" xml:space="preserve">
     <value>Platform access only</value>

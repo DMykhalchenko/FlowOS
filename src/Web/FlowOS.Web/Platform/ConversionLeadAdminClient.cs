@@ -11,7 +11,8 @@ namespace FlowOS.Web.Platform;
 /// </summary>
 public interface IConversionLeadAdminClient
 {
-    Task<IReadOnlyList<ConversionLeadQueueItem>> GetUnansweredAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<ConversionLeadQueueItem>> GetByStatusAsync(
+        ConversionLeadStatus status, CancellationToken cancellationToken);
 
     Task<ConversionLeadResult> ResolveAsync(
         Guid leadId, bool answered, string resolvedBy, OperatorContext @operator, CancellationToken cancellationToken);
@@ -31,12 +32,13 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
 
     public ConversionLeadAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<IReadOnlyList<ConversionLeadQueueItem>> GetUnansweredAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ConversionLeadQueueItem>> GetByStatusAsync(
+        ConversionLeadStatus status, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<GetUnansweredConversionLeadsQueryHandler>();
+        var handler = scope.ServiceProvider.GetRequiredService<GetConversionLeadsByStatusQueryHandler>();
         return await handler
-            .HandleAsync(new GetUnansweredConversionLeadsQuery(), cancellationToken)
+            .HandleAsync(new GetConversionLeadsByStatusQuery(status), cancellationToken)
             .ConfigureAwait(false);
     }
 

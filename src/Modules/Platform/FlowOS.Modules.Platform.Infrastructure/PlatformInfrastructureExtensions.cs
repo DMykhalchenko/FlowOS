@@ -227,8 +227,8 @@ public static class PlatformInfrastructureExtensions
 
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
-        // #4076 — the operator queue and the terminal state it records.
-        services.AddScoped<GetUnansweredConversionLeadsQueryHandler>();
+        // #4076/#5982 — the operator queue, its resolved history, and the terminal state both record.
+        services.AddScoped<GetConversionLeadsByStatusQueryHandler>();
         services.AddScoped<ResolveConversionLeadHandler>();
 
         // #4153 — the public /feedback form's write path.
