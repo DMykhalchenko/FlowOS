@@ -208,6 +208,54 @@ public sealed class SubscriptionTests
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
     }
 
+    // #5985/DEC-140 item 4 — an operator, in the subject's favour, extends a trial once.
+    [Fact]
+    public void ExtendTrial_OnATrialingSubscription_PushesTrialEndsAt_AndRaisesEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var originalEnd = sub.TrialEndsAt!.Value;
+
+        sub.ExtendTrial(7, Now);
+
+        Assert.Equal(originalEnd.AddDays(7), sub.TrialEndsAt);
+        Assert.True(sub.TrialExtended);
+        var e = Assert.IsType<SubscriptionTrialExtended>(sub.DomainEvents.Last());
+        Assert.Equal(7, e.Days);
+        Assert.Equal(sub.TrialEndsAt, e.NewTrialEndsAt);
+    }
+
+    [Fact]
+    public void ExtendTrial_CalledTwice_Throws_TheDECAllowsExactlyOnce()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.ExtendTrial(7, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExtendTrial(3, Now));
+        Assert.Equal("platform.subscription.trial_already_extended", ex.Message);
+    }
+
+    [Fact]
+    public void ExtendTrial_OnANonTrialingSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExtendTrial(7, Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(15)]
+    [InlineData(-1)]
+    public void ExtendTrial_OutsideOneToFourteenDays_Throws_TheDECCapsAtAStandardTrialsLength(int days)
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExtendTrial(days, Now));
+        Assert.Equal("platform.subscription.trial_extension_days_invalid", ex.Message);
+    }
+
     // #3180 — a successful recurring charge advances the paid period, arms the next charge, clears dunning.
     [Fact]
     public void Renew_AdvancesThePeriod_ArmsNextCharge_AndClearsDunning()
@@ -304,6 +352,129 @@ public sealed class SubscriptionTests
 
         var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, Dunning));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    // #5985/DEC-140 — an operator brings the next retry forward instead of waiting for the policy's delay.
+    [Fact]
+    public void RequestImmediateChargeRetry_OnPastDue_ArmsNextChargeAtNow_AndRaisesEvent()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning); // → PastDue, next charge armed 1 day out
+
+        var retryAt = at + TimeSpan.FromHours(1);
+        sub.RequestImmediateChargeRetry(retryAt);
+
+        Assert.Equal(retryAt, sub.NextChargeAt);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionChargeRetryRequested);
+    }
+
+    [Fact]
+    public void RequestImmediateChargeRetry_WithAChargeAlreadyInFlight_Throws()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning);
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RequestImmediateChargeRetry(at));
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+    }
+
+    [Fact]
+    public void RequestImmediateChargeRetry_OnATrialingSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RequestImmediateChargeRetry(Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void RequestImmediateChargeRetry_WhileDunningIsHeld_Throws()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning);
+        sub.StopDunning(at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RequestImmediateChargeRetry(at));
+        Assert.Equal("platform.subscription.dunning_held", ex.Message);
+    }
+
+    // #5985/DEC-140 item 5 — a reversible hold on the automatic retry schedule.
+    [Fact]
+    public void StopDunning_OnPastDue_HoldsWithoutTouchingNextChargeAt()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning);
+        var armedNextCharge = sub.NextChargeAt;
+
+        sub.StopDunning(at);
+
+        Assert.Equal(armedNextCharge, sub.NextChargeAt); // untouched — StopDunning's own contract
+        Assert.NotNull(sub.DunningHeldAt);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionDunningStopped);
+    }
+
+    [Fact]
+    public void StopDunning_OnANonPastDueSubscription_Throws()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.StopDunning(Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void StopDunning_CalledTwice_Throws()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning);
+        sub.StopDunning(at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.StopDunning(at));
+        Assert.Equal("platform.subscription.dunning_already_held", ex.Message);
+    }
+
+    // The mirror: resuming clears the hold and changes nothing else — same DunningAttempt, no reset.
+    [Fact]
+    public void RestartDunning_AfterAStop_ClearsTheHold_KeepsDunningAttempt_AndRaisesEvent()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning); // attempt 1
+        sub.StopDunning(at);
+        var heldNextCharge = sub.NextChargeAt;
+
+        sub.RestartDunning(at + TimeSpan.FromHours(1));
+
+        Assert.Null(sub.DunningHeldAt);
+        Assert.Equal(1, sub.DunningAttempt);            // no reset
+        Assert.Equal(heldNextCharge, sub.NextChargeAt);  // the paused schedule, exactly
+        var e = Assert.IsType<SubscriptionDunningRestarted>(sub.DomainEvents.Last());
+        Assert.Equal(1, e.DunningAttempt);
+    }
+
+    [Fact]
+    public void RestartDunning_WithoutAPriorStop_Throws()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.RecordChargeFailure(at, Dunning);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RestartDunning(at));
+        Assert.Equal("platform.subscription.dunning_not_held", ex.Message);
     }
 
     // #3180b — the convert-CTA attaches the card-on-file near the end of a no-card trial.

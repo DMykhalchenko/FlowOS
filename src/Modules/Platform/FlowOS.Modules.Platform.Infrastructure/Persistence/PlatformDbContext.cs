@@ -615,6 +615,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #3180 — the dunning counter and the next-charge clock the renewal scheduler reads.
             b.Property(s => s.DunningAttempt).HasColumnName("dunning_attempt");
             b.Property(s => s.NextChargeAt).HasColumnName("next_charge_at");
+            // #5985/DEC-140 — an operator-paused retry schedule (reversible hold) and the once-only trial
+            // extension marker. See Subscription.StopDunning/ExtendTrial for why each exists.
+            b.Property(s => s.DunningHeldAt).HasColumnName("dunning_held_at");
+            b.Property(s => s.TrialExtended).HasColumnName("trial_extended");
             // #3212 — the in-flight-charge marker: a non-null ChargeInitiatedAt excludes the row from the
             // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
             b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");

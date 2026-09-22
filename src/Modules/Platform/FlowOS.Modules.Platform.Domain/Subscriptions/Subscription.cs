@@ -55,6 +55,17 @@ public sealed class Subscription : IHasDomainEvents
     // or before the first renewal, and after Cancel/Suspend (nothing left to charge).
     public DateTimeOffset? NextChargeAt { get; private set; }
 
+    // #5985/DEC-140 — an operator paused the retry schedule. Non-null while held. Deliberately does NOT
+    // clear NextChargeAt: the value already recorded by RecordChargeFailure's own arming logic stays exactly
+    // where it was, so RestartDunning has nothing to reconstruct — "resumes with the same DunningAttempt, no
+    // reset" is then just un-blocking the sweep query rather than re-deriving a schedule. The sweep itself
+    // (ISubscriptionRepository.FindDueForChargeAsync) excludes any row with this set.
+    public DateTimeOffset? DunningHeldAt { get; private set; }
+
+    // #5985/DEC-140 — an operator has extended this subscription's trial. Once true, ExtendTrial refuses:
+    // the DEC's "once per subscription" limit is enforced here, not only by hiding the UI key after use.
+    public bool TrialExtended { get; private set; }
+
     // The card-on-file to charge (#3180b). Null during the no-card trial (owner ruling: a trial starts
     // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
     public BillingPaymentMethodId? PaymentMethodId { get; private set; }
@@ -284,6 +295,24 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionTrialExpired(Id, Subject, now));
     }
 
+    // #5985/DEC-140 item 4 — an operator, in the subject's favour, without being asked, gives a trialing
+    // subscription more runway. Refuses a second call outright (the DEC's "once" is not merely a UI
+    // convention) and caps the length at 14 days — the length of the standard trial itself, so an operator
+    // can extend by at most a fresh trial's worth, never invent a longer one.
+    public void ExtendTrial(int days, DateTimeOffset now)
+    {
+        if (Status != SubscriptionStatus.Trialing)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (TrialExtended)
+            throw new InvalidOperationException("platform.subscription.trial_already_extended");
+        if (days is < 1 or > 14)
+            throw new InvalidOperationException("platform.subscription.trial_extension_days_invalid");
+
+        TrialEndsAt = TrialEndsAt!.Value.AddDays(days);
+        TrialExtended = true;
+        _domainEvents.Add(new SubscriptionTrialExtended(Id, Subject, days, TrialEndsAt.Value, now));
+    }
+
     // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
     // Distinct from Activate (first activation / trial-convert / resubscribe): Renew is the ongoing
     // success path on a subscription that is already Active or recovering from PastDue.
@@ -358,6 +387,51 @@ public sealed class Subscription : IHasDomainEvents
                 MarkPastDue(now);
             NextChargeAt = now + policy.RetryDelays[DunningAttempt - 1];
         }
+    }
+
+    // #5985/DEC-140 — an operator asks the scheduler to try again right now, instead of waiting for the
+    // policy's own retry delay. Refuses while a charge is already in flight (the same guard BeginCharge
+    // itself enforces, read here first so the refusal names the actual precondition rather than surfacing
+    // as BeginCharge's own guard later, off a sweep the operator did not initiate) — this only re-arms
+    // NextChargeAt, it does not call the acquirer directly, so the normal sweep/BeginCharge/webhook path is
+    // still the only place a charge is ever issued.
+    public void RequestImmediateChargeRetry(DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+        if (DunningHeldAt is not null)
+            throw new InvalidOperationException("platform.subscription.dunning_held");
+
+        NextChargeAt = now;
+        _domainEvents.Add(new SubscriptionChargeRetryRequested(Id, Subject, now));
+    }
+
+    // #5985/DEC-140 item 5 — an operator pauses the automatic retry schedule. Reversible by design: nothing
+    // here is a terminal state, and NextChargeAt is deliberately left untouched (see its own held-marker
+    // sibling above) so RestartDunning has an exact schedule to un-pause rather than a fresh one to invent.
+    public void StopDunning(DateTimeOffset now)
+    {
+        if (Status != SubscriptionStatus.PastDue)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (DunningHeldAt is not null)
+            throw new InvalidOperationException("platform.subscription.dunning_already_held");
+
+        DunningHeldAt = now;
+        _domainEvents.Add(new SubscriptionDunningStopped(Id, Subject, now));
+    }
+
+    // The mirror of StopDunning: resumes the SAME schedule at the SAME DunningAttempt, no reset — restoring
+    // is simply clearing the hold marker, because stopping never touched NextChargeAt or DunningAttempt in
+    // the first place.
+    public void RestartDunning(DateTimeOffset now)
+    {
+        if (DunningHeldAt is null)
+            throw new InvalidOperationException("platform.subscription.dunning_not_held");
+
+        DunningHeldAt = null;
+        _domainEvents.Add(new SubscriptionDunningRestarted(Id, Subject, DunningAttempt, now));
     }
 
     // #4890 — records what the buyer accepted, at the moment they submit the purchase. Deliberately a
