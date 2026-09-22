@@ -3,10 +3,12 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Conversion;
+using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Conversion;
+using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using Xunit;
@@ -254,9 +256,40 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(lead, CancellationToken.None);
 
         await new ResolveConversionLeadHandler(repository, audit.Trail())
-            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, "op", TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, TestOperator.Context), CancellationToken.None);
 
         AssertOneEntry(audit, action, OperatorAuditSubjectKind.ConversionLead, lead.Id.Value, studioId: null);
+    }
+
+    // ---- feedback submission
+
+    [Fact]
+    public async Task StartFeedbackSubmission_WritesOneEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
+        await repository.AddAsync(submission, CancellationToken.None);
+
+        await new StartFeedbackSubmissionHandler(repository, audit.Trail())
+            .HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+
+        AssertOneEntry(audit, OperatorAuditActions.FeedbackStart, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
+    }
+
+    [Fact]
+    public async Task ResolveFeedbackSubmission_WritesOneEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
+        await repository.AddAsync(submission, CancellationToken.None);
+
+        await new ResolveFeedbackSubmissionHandler(repository, audit.Trail())
+            .HandleAsync(new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+
+        AssertOneEntry(audit, OperatorAuditActions.FeedbackResolve, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
+        Assert.Equal(TestOperator.Context.Actor, submission.ResolvedBy);
     }
 
     // ---- privacy request

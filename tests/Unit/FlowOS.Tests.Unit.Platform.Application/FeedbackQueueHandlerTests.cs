@@ -1,3 +1,6 @@
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using Xunit;
@@ -7,6 +10,7 @@ namespace FlowOS.Tests.Unit.Platform.Application;
 public class FeedbackQueueHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 21, 10, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Operator = PlatformActorId.New();
 
     private static async Task<FeedbackSubmission> AddAsync(
         FakeFeedbackSubmissionRepository repository, string message, DateTimeOffset at, string? email = "you@example.com")
@@ -21,9 +25,9 @@ public class FeedbackQueueHandlerTests
     {
         var repository = new FakeFeedbackSubmissionRepository();
         var submission = await AddAsync(repository, "It is broken", Now);
-        var handler = new StartFeedbackSubmissionHandler(repository);
+        var handler = new StartFeedbackSubmissionHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
-        await handler.HandleAsync(new StartFeedbackSubmissionCommand(submission.Id), CancellationToken.None);
+        await handler.HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
 
         Assert.Equal(FeedbackSubmissionStatus.InProgress, submission.Status);
         Assert.Equal(1, repository.SaveCount);
@@ -32,10 +36,11 @@ public class FeedbackQueueHandlerTests
     [Fact]
     public async Task Start_Throws_WhenSubmissionNotFound()
     {
-        var handler = new StartFeedbackSubmissionHandler(new FakeFeedbackSubmissionRepository());
+        var handler = new StartFeedbackSubmissionHandler(
+            new FakeFeedbackSubmissionRepository(), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new StartFeedbackSubmissionCommand(FeedbackSubmissionId.New()), CancellationToken.None));
+            new StartFeedbackSubmissionCommand(FeedbackSubmissionId.New(), TestOperator.Context), CancellationToken.None));
 
         Assert.Equal("feedback.not_found", ex.Message);
     }
@@ -46,10 +51,10 @@ public class FeedbackQueueHandlerTests
         var repository = new FakeFeedbackSubmissionRepository();
         var submission = await AddAsync(repository, "It is broken", Now);
         submission.Start();
-        var handler = new StartFeedbackSubmissionHandler(repository);
+        var handler = new StartFeedbackSubmissionHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new StartFeedbackSubmissionCommand(submission.Id), CancellationToken.None));
+            new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None));
 
         Assert.Equal("feedback.invalid_transition", ex.Message);
         Assert.Equal(0, repository.SaveCount);
@@ -60,13 +65,13 @@ public class FeedbackQueueHandlerTests
     {
         var repository = new FakeFeedbackSubmissionRepository();
         var submission = await AddAsync(repository, "It is broken", Now);
-        var handler = new ResolveFeedbackSubmissionHandler(repository);
+        var handler = new ResolveFeedbackSubmissionHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ResolveFeedbackSubmissionCommand(submission.Id, "danylo@example.com"), CancellationToken.None);
+            new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
 
         Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
-        Assert.Equal("danylo@example.com", submission.ResolvedBy);
+        Assert.Equal(TestOperator.Context.Actor, submission.ResolvedBy);
         Assert.NotNull(submission.ResolvedAtUtc);
         Assert.Equal(1, repository.SaveCount);
     }
@@ -74,10 +79,11 @@ public class FeedbackQueueHandlerTests
     [Fact]
     public async Task Resolve_Throws_WhenSubmissionNotFound()
     {
-        var handler = new ResolveFeedbackSubmissionHandler(new FakeFeedbackSubmissionRepository());
+        var handler = new ResolveFeedbackSubmissionHandler(
+            new FakeFeedbackSubmissionRepository(), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ResolveFeedbackSubmissionCommand(FeedbackSubmissionId.New(), "danylo@example.com"),
+            new ResolveFeedbackSubmissionCommand(FeedbackSubmissionId.New(), TestOperator.Context),
             CancellationToken.None));
 
         Assert.Equal("feedback.not_found", ex.Message);
@@ -88,15 +94,16 @@ public class FeedbackQueueHandlerTests
     {
         var repository = new FakeFeedbackSubmissionRepository();
         var submission = await AddAsync(repository, "It is broken", Now);
-        var handler = new ResolveFeedbackSubmissionHandler(repository);
+        var handler = new ResolveFeedbackSubmissionHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+        var first = new OperatorContext(PlatformActorId.New());
         await handler.HandleAsync(
-            new ResolveFeedbackSubmissionCommand(submission.Id, "first@example.com"), CancellationToken.None);
+            new ResolveFeedbackSubmissionCommand(submission.Id, first), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ResolveFeedbackSubmissionCommand(submission.Id, "second@example.com"), CancellationToken.None));
+            new ResolveFeedbackSubmissionCommand(submission.Id, new OperatorContext(PlatformActorId.New())), CancellationToken.None));
 
         Assert.Equal("feedback.invalid_transition", ex.Message);
-        Assert.Equal("first@example.com", submission.ResolvedBy);
+        Assert.Equal(first.Actor, submission.ResolvedBy);
     }
 
     [Fact]
@@ -108,7 +115,7 @@ public class FeedbackQueueHandlerTests
         var working = await AddAsync(repository, "in progress", Now.AddDays(-5));
         working.Start();
         var done = await AddAsync(repository, "done", Now.AddDays(-7));
-        done.Resolve("danylo@example.com", Now);
+        done.Resolve(Operator, Now);
         var handler = new GetOpenFeedbackSubmissionsQueryHandler(repository);
 
         var queue = await handler.HandleAsync(new GetOpenFeedbackSubmissionsQuery(), CancellationToken.None);
@@ -142,7 +149,7 @@ public class FeedbackQueueHandlerTests
         var working = await AddAsync(repository, "working", Now);
         working.Start();
         var done = await AddAsync(repository, "done", Now);
-        done.Resolve("danylo@example.com", Now);
+        done.Resolve(Operator, Now);
         var handler = new CountOpenFeedbackSubmissionsQueryHandler(repository);
 
         var open = await handler.HandleAsync(new CountOpenFeedbackSubmissionsQuery(), CancellationToken.None);

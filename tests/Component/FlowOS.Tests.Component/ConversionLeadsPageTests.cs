@@ -119,7 +119,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         Assert.DoesNotContain("conversion.lead_already_resolved", cut.Markup);
     }
 
-    private static ConversionLeadQueueItem Item(
+    private static ConversionLeadQueueRow Item(
         string name, string? resolvedBy = null, DateTimeOffset? resolvedAt = null) =>
         new(Guid.NewGuid(), name, "you@example.com", "Kyiv", null, Now.AddDays(-3), resolvedBy, resolvedAt);
 
@@ -141,7 +141,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
 
     private sealed class FakeConversionLeadAdminClient : IConversionLeadAdminClient
     {
-        public Dictionary<ConversionLeadStatus, List<ConversionLeadQueueItem>> ByStatus { get; } = new()
+        public Dictionary<ConversionLeadStatus, List<ConversionLeadQueueRow>> ByStatus { get; } = new()
         {
             [ConversionLeadStatus.Unanswered] = [],
             [ConversionLeadStatus.Answered] = [],
@@ -153,16 +153,16 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         public ConversionLeadResult ResolveResult { get; set; } = ConversionLeadResult.Ok();
         public int GetCalls { get; private set; }
 
-        public Task<IReadOnlyList<ConversionLeadQueueItem>> GetByStatusAsync(
+        public Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatusAsync(
             ConversionLeadStatus status, CancellationToken cancellationToken)
         {
             GetCalls++;
             RequestedStatuses.Add(status);
-            return Task.FromResult<IReadOnlyList<ConversionLeadQueueItem>>([.. ByStatus[status]]);
+            return Task.FromResult<IReadOnlyList<ConversionLeadQueueRow>>([.. ByStatus[status]]);
         }
 
         public Task<ConversionLeadResult> ResolveAsync(
-            Guid leadId, bool answered, string resolvedBy, OperatorContext @operator, CancellationToken cancellationToken)
+            Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken)
         {
             Resolved.Add((leadId, answered));
             if (ResolveResult.Success)

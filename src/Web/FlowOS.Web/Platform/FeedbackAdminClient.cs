@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,9 +13,9 @@ public interface IFeedbackAdminClient
 {
     Task<IReadOnlyList<FeedbackQueueItem>> GetOpenAsync(CancellationToken cancellationToken);
 
-    Task<FeedbackResult> StartAsync(Guid submissionId, CancellationToken cancellationToken);
+    Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
 
-    Task<FeedbackResult> ResolveAsync(Guid submissionId, string resolvedBy, CancellationToken cancellationToken);
+    Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 public sealed record FeedbackResult(bool Success, string? ErrorCode)
@@ -40,14 +41,14 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
             .ConfigureAwait(false);
     }
 
-    public async Task<FeedbackResult> StartAsync(Guid submissionId, CancellationToken cancellationToken)
+    public async Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<StartFeedbackSubmissionHandler>();
         try
         {
             await handler
-                .HandleAsync(new StartFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId)), cancellationToken)
+                .HandleAsync(new StartFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator), cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
         }
@@ -60,7 +61,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
     }
 
     public async Task<FeedbackResult> ResolveAsync(
-        Guid submissionId, string resolvedBy, CancellationToken cancellationToken)
+        Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolveFeedbackSubmissionHandler>();
@@ -68,7 +69,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
         {
             await handler
                 .HandleAsync(
-                    new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), resolvedBy),
+                    new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();

@@ -129,11 +129,10 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private readonly List<ConversionLeadQueueItem> _leads = [];
+    private readonly List<ConversionLeadQueueRow> _leads = [];
     private ListState _state = ListState.Loading;
     private string? _message;
     private Guid? _mutatingId;
-    private string _operator = string.Empty;
     private OperatorContext _operatorContext = null!;
 
     // ConversionLeadStatus doubles as the filter state — its three members are declared in exactly the
@@ -158,26 +157,17 @@
             return;
         }
 
-        _operator = await ResolveOperatorNameAsync();
         _operatorContext = await ResolveOperatorContextAsync();
         await LoadAsync();
     }
 
-    // The audit trail names the operator by account id, not by the display name above (ADR-0022): a name is
-    // free text and can collide or change, an id cannot.
+    // The audit trail — and, since #6022, ResolvedBy itself — names the operator by account id, never by
+    // Identity.Name (ADR-0022, DEC-137 §7): a display name is free text, can collide or change, and IS a
+    // phone number for a phone-keyed account.
     private async Task<OperatorContext> ResolveOperatorContextAsync()
     {
         var state = await AuthenticationStateTask!;
         return OperatorContextFactory.From(state.User);
-    }
-
-    private async Task<string> ResolveOperatorNameAsync()
-    {
-        if (AuthenticationStateTask is null)
-            return string.Empty;
-
-        var state = await AuthenticationStateTask;
-        return state.User.Identity?.Name ?? string.Empty;
     }
 
     private async Task LoadAsync()
@@ -221,7 +211,7 @@
 
         try
         {
-            var result = await LeadAdmin.ResolveAsync(id, answered, _operator, _operatorContext, CancellationToken.None);
+            var result = await LeadAdmin.ResolveAsync(id, answered, _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 // The row leaving the list IS the feedback, and it is where the operator is already
@@ -253,16 +243,16 @@
         _ => Shared["Common.UnexpectedError"],
     };
 
-    private static string KindLine(ConversionLeadQueueItem row) => string.IsNullOrWhiteSpace(row.Discipline)
+    private static string KindLine(ConversionLeadQueueRow row) => string.IsNullOrWhiteSpace(row.Discipline)
         ? $"{row.Name} · {row.City}"
         : $"{row.Name} · {row.City} · {row.Discipline}";
 
-    private static int AgeInDays(ConversionLeadQueueItem row) =>
+    private static int AgeInDays(ConversionLeadQueueRow row) =>
         (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;
 
     // An abbreviated unit rather than a plural form: Ukrainian needs three of them, matching
     // PrivacyRequestsPage.AgeText.
-    private string AgeText(ConversionLeadQueueItem row) =>
+    private string AgeText(ConversionLeadQueueRow row) =>
         string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.Days"], AgeInDays(row));
 
     private string CountLine() => string.Format(CultureInfo.CurrentCulture, _filter switch
@@ -275,7 +265,7 @@
     // Resolved history's row anatomy replaces the age line with who resolved it and when. Plural past
     // tense («Відповіли»/«Пропустили») matches the row actions above — Ukrainian plural past does not
     // inflect for the operator's gender, same reason those two buttons already use it (spec → Row anatomy).
-    private string ResolvedLine(ConversionLeadQueueItem row)
+    private string ResolvedLine(ConversionLeadQueueRow row)
     {
         // Every row in _leads shares the active filter's status — that's what the filtered query returned
         // — so the filter itself, not a per-row status field, says which wording applies.
@@ -283,7 +273,7 @@
             ? "ConversionLeadQueue.ResolvedLineDismissed"
             : "ConversionLeadQueue.ResolvedLineAnswered";
         var when = row.ResolvedAtUtc?.ToString("d MMMM", CultureInfo.CurrentCulture) ?? string.Empty;
-        return string.Format(CultureInfo.CurrentCulture, Localizer[key], row.ResolvedBy, when);
+        return string.Format(CultureInfo.CurrentCulture, Localizer[key], row.ResolvedByDisplay, when);
     }
 
     private enum ListState { Loading, Ready, Denied }

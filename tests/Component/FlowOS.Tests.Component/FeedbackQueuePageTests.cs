@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Web.Components.Pages.Platform.Feedback;
@@ -16,7 +17,7 @@ namespace FlowOS.Tests.Component;
 /// </summary>
 /// <remarks>
 /// What a screenshot cannot assert: that a non-admin is refused BEFORE any message is read, that Resolve
-/// carries the signed-in operator's name, and that a refused transition surfaces as a message rather than
+/// carries the signed-in operator's context, and that a refused transition surfaces as a message rather than
 /// a silent overwrite.
 /// </remarks>
 public sealed class FeedbackQueuePageTests : FlowOSTestContext
@@ -87,7 +88,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Resolve_CarriesTheSignedInOperator_AndTheRowLeavesTheList()
+    public void Resolve_CarriesTheSignedInOperatorsContext_AndTheRowLeavesTheList()
     {
         var item = Item("fresh", FeedbackSubmissionStatus.New);
         _client.Items.Add(item);
@@ -96,7 +97,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.FindAll(".fb-act")[1].Click();
 
-        cut.WaitForAssertion(() => Assert.Equal((item.Id, "danylo@example.com"), Assert.Single(_client.Resolved)));
+        cut.WaitForAssertion(() => Assert.Equal(item.Id, Assert.Single(_client.Resolved).Id));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fb-row-item")));
     }
 
@@ -197,7 +198,9 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             .AddChildContent<FeedbackQueuePage>());
 
     private static Task<AuthenticationState> AuthState() => Task.FromResult(new AuthenticationState(
-        new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+        new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
+            "test"))));
 
     private sealed class StubGate(bool allow) : IPlatformAdminGate
     {
@@ -209,7 +212,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     {
         public List<FeedbackQueueItem> Items { get; } = [];
         public List<Guid> Started { get; } = [];
-        public List<(Guid Id, string By)> Resolved { get; } = [];
+        public List<(Guid Id, OperatorContext Operator)> Resolved { get; } = [];
         public FeedbackResult StartResult { get; set; } = FeedbackResult.Ok();
         public int GetCalls { get; private set; }
 
@@ -219,7 +222,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<FeedbackQueueItem>>([.. Items]);
         }
 
-        public Task<FeedbackResult> StartAsync(Guid submissionId, CancellationToken cancellationToken)
+        public Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
         {
             Started.Add(submissionId);
             if (StartResult.Success)
@@ -231,9 +234,9 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             return Task.FromResult(StartResult);
         }
 
-        public Task<FeedbackResult> ResolveAsync(Guid submissionId, string resolvedBy, CancellationToken cancellationToken)
+        public Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
         {
-            Resolved.Add((submissionId, resolvedBy));
+            Resolved.Add((submissionId, @operator));
             Items.RemoveAll(x => x.Id == submissionId);
             return Task.FromResult(FeedbackResult.Ok());
         }

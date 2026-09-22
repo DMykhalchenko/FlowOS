@@ -3922,9 +3922,6 @@
   <data name="FeedbackQueue.ErrInvalidTransition" xml:space="preserve">
     <value>Стан цього відгуку вже змінили. Оновіть сторінку, щоб побачити актуальний.</value>
   </data>
-  <data name="FeedbackQueue.ErrResolverRequired" xml:space="preserve">
-    <value>Не вдалося визначити, хто виконує дію. Увійдіть знову.</value>
-  </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>Такого відгуку більше не існує.</value>
   </data>
@@ -5440,6 +5437,12 @@
   <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
     <value>Відхилено заявку</value>
   </data>
+  <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
+    <value>Взяв відгук у роботу</value>
+  </data>
+  <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
+    <value>Опрацював відгук</value>
+  </data>
   <data name="Audit.Action.platform.subscriptions.discount_grant" xml:space="preserve">
     <value>Надано знижку на підписку</value>
   </data>
@@ -5487,6 +5490,9 @@
   </data>
   <data name="Audit.Kind.ConversionLead" xml:space="preserve">
     <value>Заявка</value>
+  </data>
+  <data name="Audit.Kind.FeedbackSubmission" xml:space="preserve">
+    <value>Відгук</value>
   </data>
   <data name="Audit.Kind.Subscription" xml:space="preserve">
     <value>Підписка</value>

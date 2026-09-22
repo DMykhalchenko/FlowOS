@@ -34,8 +34,12 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     // #5981 — the operator's end of the message. Resolved is terminal: there is no reopen, so a message that
     // turns out to matter again is a new message. Only Resolve records who acted and when; taking a message
     // into work records the status alone. Mirrors ConversionLead's ResolvedBy/ResolvedAtUtc.
+    //
+    // #6022 — ResolvedBy holds the operator's PlatformActorId, never a display name: DEC-137 §7 forbids a
+    // raw phone, email or Telegram id in an operator-attributed field, and Identity.Name IS a phone number
+    // for a phone-keyed account (measured live in #6020).
     public FeedbackSubmissionStatus Status { get; private set; }
-    public string? ResolvedBy { get; private set; }
+    public PlatformActorId? ResolvedBy { get; private set; }
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -104,10 +108,8 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Status = FeedbackSubmissionStatus.InProgress;
     }
 
-    public void Resolve(string resolvedBy, DateTimeOffset now)
+    public void Resolve(PlatformActorId resolvedBy, DateTimeOffset now)
     {
-        if (string.IsNullOrWhiteSpace(resolvedBy))
-            throw new InvalidOperationException("feedback.resolver_required");
         // A second Resolve would overwrite ResolvedBy/ResolvedAtUtc, destroying the record of who closed
         // the message and when.
         if (Status is FeedbackSubmissionStatus.Resolved)

@@ -10,6 +10,7 @@ public enum OperatorAuditSubjectKind
     Practitioner,
     PrivacyRequest,
     ConversionLead,
+    FeedbackSubmission,
     Subscription,
     SubscriptionInvoice,
     LegalDocument,

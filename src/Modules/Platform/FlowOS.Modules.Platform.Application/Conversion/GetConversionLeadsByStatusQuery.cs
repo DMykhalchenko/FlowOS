@@ -10,6 +10,8 @@ namespace FlowOS.Modules.Platform.Application.Conversion;
 /// </summary>
 public sealed record GetConversionLeadsByStatusQuery(ConversionLeadStatus Status);
 
+/// <param name="ResolvedByActorId">The resolving operator's <c>PlatformActorId</c> (#6022) — a raw id, not a
+/// display name; the Web client resolves it to something an operator can read.</param>
 public sealed record ConversionLeadQueueItem(
     Guid Id,
     string Name,
@@ -17,7 +19,7 @@ public sealed record ConversionLeadQueueItem(
     string City,
     string? Discipline,
     DateTimeOffset SubmittedAtUtc,
-    string? ResolvedBy,
+    Guid? ResolvedByActorId,
     DateTimeOffset? ResolvedAtUtc);
 
 public sealed class GetConversionLeadsByStatusQueryHandler
@@ -36,6 +38,6 @@ public sealed class GetConversionLeadsByStatusQueryHandler
         var leads = await _repository.GetByStatusAsync(query.Status, Limit, cancellationToken).ConfigureAwait(false);
 
         return [.. leads.Select(l => new ConversionLeadQueueItem(
-            l.Id.Value, l.Name, l.Email.Value, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy, l.ResolvedAtUtc))];
+            l.Id.Value, l.Name, l.Email.Value, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy?.Value, l.ResolvedAtUtc))];
     }
 }
