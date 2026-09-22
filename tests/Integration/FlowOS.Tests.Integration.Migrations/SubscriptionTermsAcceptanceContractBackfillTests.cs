@@ -79,6 +79,15 @@ public sealed class SubscriptionTermsAcceptanceContractBackfillTests(SharedPostg
         await using (var ctx = new PlatformDbContext(Options()))
             await ctx.GetService<IMigrator>().MigrateAsync(BackfillMigration);
 
+        // The backfill itself is what BackfillMigration proves; the read below is asserting through the
+        // NORMAL read path, which the current model always compiles against the LATEST schema — not a
+        // frozen historical one. Any later migration that adds a column (e.g. #5985's
+        // AddSubscriptionOperatorDunningHoldAndTrialExtended) would otherwise make this SELECT reference a
+        // column that does not exist yet at BackfillMigration's checkpoint. Advance to latest before
+        // reading, exactly as the sibling test below already does with `ctx.Database.MigrateAsync()`.
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
         await using var read = new PlatformDbContext(Options());
         var stored = await read.Set<Subscription>()
             .AsNoTracking()
