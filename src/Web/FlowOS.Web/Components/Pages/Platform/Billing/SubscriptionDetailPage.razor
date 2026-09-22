@@ -1,0 +1,261 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/subscriptions/{Kind}/{SubjectId:guid}"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Web.Billing
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ISubscriptionAdminClient Subscriptions
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<SubscriptionDetailPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* One subscription's invoice detail (#5983, spec: docs/ui/pages/platform/subscriptions/spec.md → Detail).
+   Composed from ONE audited query — unlike the studio detail, every fact here belongs to the Platform
+   module's own aggregates, so there is nothing to compose from another module. Opening is audited once,
+   by the read, before any data is returned; this page writes nothing. *@
+
+<PageTitle>@(_detail?.SubjectLabel ?? Localizer["SubscriptionDetail.Heading"].Value) — FlowOS</PageTitle>
+
+<section class="sd" aria-labelledby="sd-title">
+    <header class="sd-head">
+        <a class="sd-back" href="/platform/subscriptions">@Localizer["SubscriptionDetail.BackToLedger"]</a>
+        <h1 id="sd-title" class="sd-title">@(_detail?.SubjectLabel ?? Localizer["SubscriptionDetail.DeletedSubject"].Value)</h1>
+        @if (_state == PageState.Ready && _detail is not null)
+        {
+            <p class="sd-sub"><span class="sd-pill"><i class="sd-dot @Dot(_detail.State)" aria-hidden="true"></i>@StateName(_detail.State)</span></p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="sd-state" role="status">
+            <b>@Localizer["SubscriptionDetail.DeniedHeading"]</b>
+            <p>@Localizer["SubscriptionDetail.DeniedBody"]</p>
+            <a class="sd-key" href="/me/feed">@Localizer["SubscriptionDetail.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div class="sd-rows" aria-busy="true">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div>
+            }
+        </div>
+    }
+    else if (_state == PageState.NotFound)
+    {
+        @* Nothing was opened, so nothing was audited. *@
+        <div class="sd-state" role="status">
+            <b>@Localizer["SubscriptionDetail.NotFoundHeading"]</b>
+            <a class="sd-key" href="/platform/subscriptions">@Localizer["SubscriptionDetail.BackToLedger"]</a>
+        </div>
+    }
+    else if (_state == PageState.Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        <button type="button" class="sd-key" @onclick="LoadAsync">@Localizer["SubscriptionDetail.Retry"]</button>
+    }
+    else if (_detail is { } detail)
+    {
+        <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionInvoices"]</h2>
+        @if (detail.Invoices.Count == 0)
+        {
+            <p class="sd-line">@Localizer["SubscriptionDetail.NoInvoices"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var invoice in detail.Invoices)
+                {
+                    <li class="sd-kv">
+                        <b>№@invoice.Reference · @Money.FromKopecks(invoice.AmountKopecks).ToDisplay()</b>
+                        <span>
+                            @InvoiceStatusName(invoice.Status) @StudioTime.ToDisplay(invoice.IssuedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture)
+                            @if (invoice.Status == SubscriptionInvoiceStatus.Confirmed && invoice.ConfirmedAt is not null)
+                            {
+                                <text> · @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.ConfirmedBy"].Value, StudioTime.ToDisplay(invoice.ConfirmedAt.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture), invoice.ConfirmedBy)</text>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (detail.InvoicesTruncated)
+            {
+                <p class="sd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Truncated"].Value, detail.Invoices.Count)</p>
+            }
+        }
+
+        <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionPaymentMethod"]</h2>
+        @if (!detail.HasPaymentMethod)
+        {
+            <p class="sd-line">@Localizer["SubscriptionDetail.NoPaymentMethod"]</p>
+        }
+        else
+        {
+            var method = detail.PaymentMethod!;
+            <div class="sd-kv">
+                <b>@method.Provider · @method.Brand •••• @method.Last4</b>
+                <span>
+                    @if (method.Status == BillingPaymentMethodStatus.Active)
+                    {
+                        @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.PaymentMethodSaved"].Value, StudioTime.ToDisplay(method.SavedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture))
+                    }
+                    else
+                    {
+                        @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.PaymentMethodRevoked"].Value, StudioTime.ToDisplay(method.RevokedAt!.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture))
+                    }
+                </span>
+            </div>
+        }
+
+        <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionDunning"]</h2>
+        <div class="sd-kv">
+            <b>@(detail.DunningAttempt == 0 ? Localizer["SubscriptionDetail.NoFailures"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.DunningAttempts"].Value, detail.DunningAttempt))</b>
+            <span>
+                @if (detail.NextChargeAt is not null)
+                {
+                    @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.NextCharge"].Value, StudioTime.ToDisplay(detail.NextChargeAt.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture))
+                }
+                @if (detail.ChargeInFlight)
+                {
+                    <text> · @Localizer["SubscriptionDetail.ChargeInFlight"]
+                    @if (detail.InFlightCallbackStatus is not null)
+                    {
+                        <text> (@detail.InFlightCallbackStatus, @StudioTime.ToDisplay(detail.InFlightCallbackAt!.Value).ToString("d MMM, HH:mm", CultureInfo.CurrentCulture))</text>
+                    }
+                    else
+                    {
+                        <text> · @Localizer["SubscriptionDetail.NoCallbackYet"]</text>
+                    }
+                    </text>
+                }
+            </span>
+        </div>
+
+        <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionSigning"]</h2>
+        @if (detail.SigningRequests.Count == 0)
+        {
+            <p class="sd-line">@Localizer["SubscriptionDetail.NoSigningRequests"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var request in detail.SigningRequests)
+                {
+                    <li class="sd-kv">
+                        <b>@DocumentKindName(request.Kind) · @SigningStatusName(request.Status)</b>
+                        <span>
+                            @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Requested"].Value, StudioTime.ToDisplay(request.RequestedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture))
+                            @if (request.FinalizedAt is not null)
+                            {
+                                <text> · @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Finalized"].Value, StudioTime.ToDisplay(request.FinalizedAt.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture))</text>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (detail.SigningRequestsTruncated)
+            {
+                <p class="sd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Truncated"].Value, detail.SigningRequests.Count)</p>
+            }
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter]
+    public string Kind { get; set; } = string.Empty;
+
+    [Parameter]
+    public Guid SubjectId { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private string _operator = string.Empty;
+    private string? _message;
+    private SubscriptionDetailView? _detail;
+    private SubscriptionSubjectKind? _subjectKind;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        if (AuthenticationStateTask is not null)
+            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+        // An unrecognised route segment resolves to nothing, exactly like a guid that matches no
+        // subscription — no read is even attempted, so nothing is audited.
+        _subjectKind = Kind switch
+        {
+            "studio" => SubscriptionSubjectKind.Studio,
+            "practitioner" => SubscriptionSubjectKind.Practitioner,
+            _ => null,
+        };
+        if (_subjectKind is null)
+            _state = PageState.NotFound;
+    }
+
+    // Read in OnAfterRenderAsync, NOT OnInitializedAsync: the page is prerendered, so that method runs
+    // twice, and opening a subscription is AUDITED — one opening must be one entry (#5879's own lesson).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _state != PageState.Loading)
+            return;
+
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_subjectKind is not { } kind)
+            return;
+
+        _state = PageState.Loading;
+        var result = await Subscriptions.GetDetailAsync(kind, SubjectId, _operator, CancellationToken.None);
+        if (!result.Ok)
+        {
+            _detail = null;
+            _message = result.Error == SubscriptionAdminClient.ErrorAuditFailed
+                ? Localizer["SubscriptionDetail.OpenAuditFailed"]
+                : Localizer["SubscriptionDetail.ReadFailed"];
+            _state = PageState.Failed;
+            Logger.LogWarning("Opening subscription {Kind}/{SubjectId} failed: {Error}", kind, SubjectId, result.Error);
+            return;
+        }
+
+        _detail = result.Value;
+        _state = _detail is null ? PageState.NotFound : PageState.Ready;
+    }
+
+    private static string Dot(SubscriptionViewState state) => state switch
+    {
+        SubscriptionViewState.Active => "ok",
+        SubscriptionViewState.PastDue or SubscriptionViewState.Suspended => "hold",
+        SubscriptionViewState.Cancelled => "off",
+        _ => string.Empty,
+    };
+
+    private string StateName(SubscriptionViewState state) => Localizer["SubscriptionDetail.State." + state].Value;
+
+    private string InvoiceStatusName(SubscriptionInvoiceStatus status) => Localizer["SubscriptionDetail.Invoice." + status].Value;
+
+    private string DocumentKindName(DocumentKind kind) => Localizer["SubscriptionDetail.DocumentKind." + kind].Value;
+
+    private string SigningStatusName(SigningStatus status) => Localizer["SubscriptionDetail.Signing." + status].Value;
+
+    private enum PageState { Loading, Ready, Denied, NotFound, Failed }
+}

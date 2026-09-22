@@ -230,6 +230,9 @@ public sealed class ResolveStuckChargeHandlerTests
             _seen[(orderId, status)] = 1;
             return Task.CompletedTask;
         }
+
+        public Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken)
+            => Task.FromResult<BillingCallbackRecord?>(null);
     }
 
     private sealed class StatusRecordingProvider : IBillingProvider

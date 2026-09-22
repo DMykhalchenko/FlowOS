@@ -4282,6 +4282,138 @@
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Your identity could not be read — sign in again and retry the confirmation.</value>
   </data>
+  <data name="SubscriptionLedger.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="SubscriptionDetail.Heading" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="SubscriptionDetail.BackToLedger" xml:space="preserve">
+    <value>← Subscriptions</value>
+  </data>
+  <data name="SubscriptionDetail.DeletedSubject" xml:space="preserve">
+    <value>deleted subject</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedHeading" xml:space="preserve">
+    <value>Platform-only access</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedBody" xml:space="preserve">
+    <value>Subscriptions are managed by the platform, not by a studio.</value>
+  </data>
+  <data name="SubscriptionDetail.DeniedBack" xml:space="preserve">
+    <value>To the feed</value>
+  </data>
+  <data name="SubscriptionDetail.NotFoundHeading" xml:space="preserve">
+    <value>Subscription not found</value>
+  </data>
+  <data name="SubscriptionDetail.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="SubscriptionDetail.OpenAuditFailed" xml:space="preserve">
+    <value>Could not write the audit entry — no data was shown.</value>
+  </data>
+  <data name="SubscriptionDetail.ReadFailed" xml:space="preserve">
+    <value>Could not load this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.SectionInvoices" xml:space="preserve">
+    <value>Invoices</value>
+  </data>
+  <data name="SubscriptionDetail.NoInvoices" xml:space="preserve">
+    <value>No invoices have been issued.</value>
+  </data>
+  <data name="SubscriptionDetail.ConfirmedBy" xml:space="preserve">
+    <value>Confirmed {0} by {1}</value>
+  </data>
+  <data name="SubscriptionDetail.Truncated" xml:space="preserve">
+    <value>showing the first {0}, there are more</value>
+  </data>
+  <data name="SubscriptionDetail.SectionPaymentMethod" xml:space="preserve">
+    <value>Payment method</value>
+  </data>
+  <data name="SubscriptionDetail.NoPaymentMethod" xml:space="preserve">
+    <value>No payment method saved.</value>
+  </data>
+  <data name="SubscriptionDetail.PaymentMethodSaved" xml:space="preserve">
+    <value>Active · saved {0}</value>
+  </data>
+  <data name="SubscriptionDetail.PaymentMethodRevoked" xml:space="preserve">
+    <value>Revoked {0}</value>
+  </data>
+  <data name="SubscriptionDetail.SectionDunning" xml:space="preserve">
+    <value>Charging</value>
+  </data>
+  <data name="SubscriptionDetail.NoFailures" xml:space="preserve">
+    <value>No failures recorded</value>
+  </data>
+  <data name="SubscriptionDetail.DunningAttempts" xml:space="preserve">
+    <value>{0} failed attempt(s) recorded</value>
+  </data>
+  <data name="SubscriptionDetail.NextCharge" xml:space="preserve">
+    <value>Next charge: {0}</value>
+  </data>
+  <data name="SubscriptionDetail.ChargeInFlight" xml:space="preserve">
+    <value>a charge is in flight</value>
+  </data>
+  <data name="SubscriptionDetail.NoCallbackYet" xml:space="preserve">
+    <value>no callback recorded yet</value>
+  </data>
+  <data name="SubscriptionDetail.SectionSigning" xml:space="preserve">
+    <value>Document signing</value>
+  </data>
+  <data name="SubscriptionDetail.NoSigningRequests" xml:space="preserve">
+    <value>No signing requests.</value>
+  </data>
+  <data name="SubscriptionDetail.Requested" xml:space="preserve">
+    <value>Requested {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Finalized" xml:space="preserve">
+    <value>finalized {0}</value>
+  </data>
+  <data name="SubscriptionDetail.State.Trialing" xml:space="preserve">
+    <value>Trialing</value>
+  </data>
+  <data name="SubscriptionDetail.State.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="SubscriptionDetail.State.PastDue" xml:space="preserve">
+    <value>Past due</value>
+  </data>
+  <data name="SubscriptionDetail.State.Suspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="SubscriptionDetail.State.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="SubscriptionDetail.Invoice.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="SubscriptionDetail.Invoice.Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="SubscriptionDetail.DocumentKind.LicenceContract" xml:space="preserve">
+    <value>Licence contract</value>
+  </data>
+  <data name="SubscriptionDetail.DocumentKind.PeriodAct" xml:space="preserve">
+    <value>Period act</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.AwaitingSignature" xml:space="preserve">
+    <value>Awaiting signature</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Signed" xml:space="preserve">
+    <value>Signed</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.VerificationFailed" xml:space="preserve">
+    <value>Verification failed</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Loading your clients…</value>
   </data>
@@ -5319,6 +5451,9 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.invoice_confirm" xml:space="preserve">
     <value>Confirmed invoice settlement</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
+    <value>Opened a subscription's invoice detail</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Published a legal document</value>

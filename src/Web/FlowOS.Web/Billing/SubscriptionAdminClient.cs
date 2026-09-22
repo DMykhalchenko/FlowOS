@@ -4,11 +4,13 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
+using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Billing;
 
@@ -59,6 +61,65 @@ public interface ISubscriptionAdminClient
         string confirmedBy,
         OperatorContext @operator,
         CancellationToken cancellationToken);
+
+    // #5983 — the invoice detail. Builds its own OperatorContext from operatorId (like
+    // IStudiosAdminClient's per-section reads do): opening the detail is itself audited, unlike ListAsync.
+    Task<SubscriptionReadResult<SubscriptionDetailView>> GetDetailAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string operatorId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// A read that can be a legitimate absence (<c>Value is null</c>, <c>Ok</c>) as well as a failure
+/// (<c>Error</c>) — the same three-way shape <c>StudiosResult&lt;T&gt;</c> gives the studio detail's own
+/// section reads.
+/// </summary>
+public sealed record SubscriptionReadResult<T>(T? Value, string? Error)
+{
+    public bool Ok => Error is null;
+
+    public static SubscriptionReadResult<T> Success(T? value) => new(value, null);
+
+    public static SubscriptionReadResult<T> Fail(string error) => new(default, error);
+}
+
+/// <summary>The masked card-on-file, for display only — never the token or its hash (#5983).</summary>
+public sealed record SubscriptionDetailPaymentMethod(
+    BillingProvider Provider, string Brand, string Last4, BillingPaymentMethodStatus Status,
+    DateTimeOffset SavedAt, DateTimeOffset? RevokedAt);
+
+/// <summary>One invoice, flattened for display — same fields the ledger's own pending-invoice line uses.</summary>
+public sealed record SubscriptionDetailInvoice(
+    SubscriptionInvoiceId Id, string Reference, long AmountKopecks, BillingPeriod Period,
+    SubscriptionInvoiceStatus Status, DateTimeOffset IssuedAt, string? ConfirmedBy, DateTimeOffset? ConfirmedAt);
+
+/// <summary>One signing request, masked — never the signature proof or the signer's tax id (#5983).</summary>
+public sealed record SubscriptionDetailSigningRequest(
+    DocumentKind Kind, SigningStatus Status, DateTimeOffset RequestedAt, DateTimeOffset? FinalizedAt, string? FailureReason);
+
+public sealed record SubscriptionDetailView(
+    SubscriptionSubjectKind SubjectKind,
+    Guid SubjectId,
+    string? SubjectLabel,
+    SubscriptionViewState State,
+    SubscriptionPlan Plan,
+    BillingPeriod Period,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? TrialEndsAt,
+    DateTimeOffset? CurrentPeriodEndsAt,
+    DateTimeOffset? CancelledAt,
+    bool CancelRequested,
+    int DunningAttempt,
+    DateTimeOffset? NextChargeAt,
+    bool ChargeInFlight,
+    string? InFlightCallbackStatus,
+    DateTimeOffset? InFlightCallbackAt,
+    IReadOnlyList<SubscriptionDetailInvoice> Invoices,
+    bool InvoicesTruncated,
+    SubscriptionDetailPaymentMethod? PaymentMethod,
+    IReadOnlyList<SubscriptionDetailSigningRequest> SigningRequests,
+    bool SigningRequestsTruncated)
+{
+    public bool HasPaymentMethod => PaymentMethod is not null;
 }
 
 /// <summary>
@@ -124,9 +185,18 @@ public sealed record SubscriptionLedgerRow(
 // PlatformDbContext with the shell's own gate query — the #2453 hazard.
 public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    public const string ErrorAuditFailed = "subscriptions.audit_failed";
+    public const string ErrorReadFailed = "subscriptions.read_failed";
+    public const string ErrorNoOperator = "subscriptions.no_operator";
 
-    public SubscriptionAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<SubscriptionAdminClient> _logger;
+
+    public SubscriptionAdminClient(IServiceScopeFactory scopeFactory, ILogger<SubscriptionAdminClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
 
     public async Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
     {
@@ -296,6 +366,82 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
             // platform.subscription.{not_found,invoice_not_found,invoice_already_confirmed,
             // cancelled_subscription_requires_resubscription} reach the page as codes it localizes.
             return SubscriptionInvoiceResult.Fail(ex.Message);
+        }
+    }
+
+    // #5983 — the invoice detail. Opening it is audited (GetSubscriptionForOperatorHandler), unlike
+    // ListAsync, so this needs an OperatorContext built from the caller's own identity — the same shape
+    // IStudiosAdminClient's per-section reads use, distinguishing an audit-write failure (fail closed, no
+    // data) from an ordinary read failure.
+    public async Task<SubscriptionReadResult<SubscriptionDetailView>> GetDetailAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return SubscriptionReadResult<SubscriptionDetailView>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var handler = scope.ServiceProvider.GetRequiredService<GetSubscriptionForOperatorHandler>();
+            var context = new OperatorContext(
+                PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+
+            var detail = await handler
+                .HandleAsync(new GetSubscriptionForOperatorQuery(context, subjectKind, subjectId), cancellationToken)
+                .ConfigureAwait(false);
+            if (detail is null)
+                return SubscriptionReadResult<SubscriptionDetailView>.Success(null);
+
+            var label = await ResolveLabelAsync(scope, subjectKind, subjectId, cancellationToken).ConfigureAwait(false);
+            var subscription = detail.Subscription;
+
+            var paymentMethod = detail.PaymentMethod is { } method
+                ? new SubscriptionDetailPaymentMethod(
+                    method.Provider, method.Display.Brand, method.Display.Last4, method.Status, method.SavedAt, method.RevokedAt)
+                : null;
+
+            var invoices = detail.Invoices
+                .Select(i => new SubscriptionDetailInvoice(i.Id, i.Reference, i.AmountKopecks, i.Period, i.Status, i.IssuedAt, i.ConfirmedBy, i.ConfirmedAt))
+                .ToList();
+
+            var signing = detail.SigningRequests
+                .Select(r => new SubscriptionDetailSigningRequest(r.Kind, r.Status, r.RequestedAt, r.FinalizedAt, r.FailureReason))
+                .ToList();
+
+            var view = new SubscriptionDetailView(
+                subjectKind,
+                subjectId,
+                label,
+                MapState(subscription.Status),
+                subscription.Plan,
+                subscription.Period,
+                subscription.StartedAt,
+                subscription.TrialEndsAt,
+                subscription.CurrentPeriodEndsAt,
+                subscription.CancelledAt,
+                subscription.CancelRequested,
+                subscription.DunningAttempt,
+                subscription.NextChargeAt,
+                subscription.ChargeInitiatedAt is not null,
+                detail.InFlightCallback?.Status,
+                detail.InFlightCallback?.ProcessedAt,
+                invoices,
+                detail.InvoicesTruncated,
+                paymentMethod,
+                signing,
+                detail.SigningRequestsTruncated);
+
+            return SubscriptionReadResult<SubscriptionDetailView>.Success(view);
+        }
+        catch (OperatorAuditFailedException ex)
+        {
+            _logger.LogError(ex, "The operator audit entry for a subscription detail read could not be written");
+            return SubscriptionReadResult<SubscriptionDetailView>.Fail(ErrorAuditFailed);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A subscription detail read failed");
+            return SubscriptionReadResult<SubscriptionDetailView>.Fail(ErrorReadFailed);
         }
     }
 

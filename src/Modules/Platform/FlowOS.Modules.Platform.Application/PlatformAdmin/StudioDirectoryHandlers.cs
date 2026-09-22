@@ -40,7 +40,7 @@ public sealed class ListStudiosForOperatorHandler
         var page = await _studios.ListAsync(term, skip, take, cancellationToken).ConfigureAwait(false);
 
         if (term is not null)
-            await StudioAudit.RunAsync(
+            await ReadAudit.RunAsync(
                 () => _trail.RecordSearchAsync(query.Operator, OperatorAuditActions.StudiosSearch, term, cancellationToken))
                 .ConfigureAwait(false);
 
@@ -48,7 +48,9 @@ public sealed class ListStudiosForOperatorHandler
     }
 }
 
-internal static class StudioAudit
+// Shared by every operator-read handler under PlatformAdmin/ (studios, subscriptions, …) — the wrapping
+// is identical regardless of which read it guards.
+internal static class ReadAudit
 {
     // Only the audit write is wrapped: whatever it throws means «no entry», and the caller must not return data.
     internal static async Task RunAsync(Func<Task> write)
@@ -112,7 +114,7 @@ public sealed class GetStudioForOperatorHandler
 
         // Every read has succeeded and nothing has been returned: the opening is recorded now, so a failed read
         // leaves no entry for a view the operator never saw, and a failed entry returns nothing.
-        await StudioAudit.RunAsync(() => _trail.RecordOpenAsync(
+        await ReadAudit.RunAsync(() => _trail.RecordOpenAsync(
             query.Operator, OperatorAuditActions.StudiosOpen, OperatorAuditSubjectKind.Studio,
             studio.Id, studio.Id, cancellationToken)).ConfigureAwait(false);
 

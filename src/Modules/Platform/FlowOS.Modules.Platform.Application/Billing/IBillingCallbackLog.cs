@@ -13,4 +13,15 @@ public interface IBillingCallbackLog
     Task<bool> IsProcessedAsync(string orderId, string status, CancellationToken cancellationToken);
 
     Task RecordAsync(string orderId, string status, DateTimeOffset processedAt, CancellationToken cancellationToken);
+
+    // #5983 — the operator detail's proxy for "was the in-flight charge acknowledged": this ledger has no
+    // subject or subscription key at all (see its own remarks), so the only thing a caller can ever ask is
+    // "what is the newest recorded status for THIS order id" — never a history, and never anything for an
+    // order id that has since been cleared off Subscription.PendingChargeOrderId. Null when nothing was
+    // ever recorded for it.
+    Task<BillingCallbackRecord?> FindLatestByOrderIdAsync(string orderId, CancellationToken cancellationToken);
 }
+
+/// <summary>An Application-layer projection of one <c>ProcessedBillingCallback</c> row — the infrastructure
+/// type itself never crosses this boundary.</summary>
+public sealed record BillingCallbackRecord(string Status, DateTimeOffset ProcessedAt);

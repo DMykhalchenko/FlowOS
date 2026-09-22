@@ -35,6 +35,7 @@ public static class OperatorAuditActions
     public const string SubscriptionsDiscountRemove = "platform.subscriptions.discount_remove";
     public const string SubscriptionsInvoiceIssue = "platform.subscriptions.invoice_issue";
     public const string SubscriptionsInvoiceConfirm = "platform.subscriptions.invoice_confirm";
+    public const string SubscriptionsOpen = "platform.subscriptions.open";
 
     public const string LegalPublish = "platform.legal.publish";
 

@@ -1,15 +1,15 @@
-# Subscription ledger & comp (`/platform/subscriptions`) — page spec
+# Subscription ledger, comp & detail (`/platform/subscriptions`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/platform/subscriptions` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionsPage.razor` |
+| **Route** | `/platform/subscriptions` (the ledger) · `/platform/subscriptions/{Kind}/{SubjectId:guid}` — one subscription's invoice detail (#5983), `Kind` is `studio` or `practitioner` |
+| **Page files** | `src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionsPage.razor` · `SubscriptionDetailPage.razor` |
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states* |
-| **Archetype** | Tenant-Desktop — a ledger with one per-row action, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Archetype** | Tenant-Desktop — a ledger with one per-row action, flat divided rows; the detail is a record, same archetype as [`../studios/spec.md`](../studios/spec.md) → *Detail*. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
-| **Status** | spec-done |
+| **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests |
 
 ## Purpose
 
@@ -89,6 +89,14 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
   subscription created before #4890 (or by the grandfather backfill) has no acceptance to show, and that
   is an honest gap, not a defect this surface flags (see the Task's «Что НЕ входит»). No new route, no
   identifier the operator doesn't already have: the ledger row IS the identifier.
+- **«Деталі» link (#5983)** — a plain-text ghost link, leftmost of the row's keys, to
+  `/platform/subscriptions/{kind}/{subjectId}`. Present on every row whose subject resolved — discounted
+  or not, cancelled or not, invoice-pending or not, since the invoice history, payment method and signing
+  requests exist regardless of discount state; unlike the three actions below it is never gated on a
+  mutation guard. **Absent, not disabled, on a «видалений суб'єкт» row** — its `href` would be the one
+  place on this page a raw `SubjectId` reaches the markup, which page-canon §8 forbids outright; there is
+  no substitute link to a page identified only by an id nobody can act on anyway. Opening it does not
+  repeat this row's own read: the detail page runs its own audited query (below).
 - **Up to three row actions, each gated on the guard of the method it calls** — the guards are not the same
   one, so the keys do not share a predicate:
   - **«Знижка»** opens the inline form. A **Cancelled** row has no «Знижка» key at all: `GrantDiscount`
@@ -200,6 +208,53 @@ whether the subject already has a subscription; the page does not need to know w
 - **Failure** — the domain key, localized, inside this form, above its dock — same placement rule as the
   discount form, for the same off-screen reason.
 
+## Detail (`/platform/subscriptions/{Kind}/{SubjectId}`) — #5983
+
+An operator answering «why was I charged / suspended» today has only the ledger row's one-line state. The
+data exists on the aggregate and its siblings — `SubscriptionInvoice`, `BillingPaymentMethod`,
+`DunningAttempt`/`NextChargeAt`, `DocumentSigningRequest` — this route is where it is shown.
+
+Header: back link to the ledger, the subject label (same resolution and same «(видалений суб'єкт)» fallback
+as the ledger row), the status pill. Then sections, each a heading over plain rows, each **fetched from the
+Platform module's own read** — unlike the studio detail, nothing here composes another module, so it is one
+query, not several:
+
+| Section | Facts, in words |
+|---|---|
+| **Рахунки** | every `SubscriptionInvoice` (#5163/#5202): reference, amount, period, issued date, status (`Виставлено` / `Підтверджено`), and — once confirmed — who and when |
+| **Спосіб оплати** | the card-on-file, if `Subscription.PaymentMethodId` is set: provider, brand + last4 (`CardDisplay`), active/revoked, saved date. **Never** the token or its hash |
+| **Нарахування** | `DunningAttempt` (0 means no failure recorded) and `NextChargeAt`; while a charge is in flight (`ChargeInitiatedAt` set), the in-flight marker and the **last recorded callback for that order**, if any — see *Discrepancies* for why this is not a callback history |
+| **Підписання документів** | every `DocumentSigningRequest` for this subscription: kind (licence / period act), status, requested date, and — Signed/VerificationFailed/Expired/Cancelled — the finalized date. **Never** the signature proof or the signer's tax id |
+
+- **Unknown is not a claim, per section** — same rule as the studio detail: a section whose read failed
+  says «Не вдалося отримати» with a retry, never an empty or healthy state.
+- **Invoices, signing requests: capped and says so.** Both lists are bounded (`InvoiceCap` / `SigningCap`,
+  100 each — the same DEC-093 "one paid tier, small subject count" reasoning the ledger's own 200-row bound
+  rests on) and read «показано N з M» whenever the bound cut the list, never a silently truncated total.
+- **No credential anywhere on this page** — the card token, the webhook secret and the signature proof
+  bytes are never queried by this read, so there is nothing here to leak even by a future rendering mistake.
+- **No subscription found** — a `(Kind, SubjectId)` that resolves to nothing: «Підписку не знайдено», a
+  link to the ledger. Writes no audit entry — nothing was opened.
+
+### Behaviour — Detail
+
+- **Data** — one query, `GetSubscriptionForOperatorQuery(Operator, SubjectKind, SubjectId)`
+  (`Platform.Application.PlatformAdmin`), composing `ISubscriptionRepository.FindBySubjectAsync`,
+  `IBillingPaymentMethodRepository.FindByIdAsync` (by `Subscription.PaymentMethodId`),
+  `IDocumentSigningRequestRepository.ListBySubscriptionIdAsync` and, only while a charge is in flight,
+  `IBillingCallbackLog.FindLatestByOrderIdAsync`. All four are the Platform module's own aggregates — this
+  read composes nothing from another module, unlike the studio detail (ADR-0022 §3 still applies: it is the
+  reason the query lives under `Application/PlatformAdmin/` rather than beside `ListSubscriptionsQuery`).
+- **Client** — `ISubscriptionAdminClient.GetDetailAsync`, same per-call `IServiceScopeFactory` child scope
+  as every other method on that client (ADR-0014, #2453). The subject label is resolved the same way the
+  ledger resolves it (`ITenantRepository` for a studio, `IActorAddressResolver` for a practitioner).
+- **Audit** — opening the detail writes exactly one `platform.subscriptions.open` entry
+  (`OperatorAuditSubjectKind.Subscription`), after every read has succeeded and before the data is returned
+  — the same fail-closed shape as `platform.studios.open`. A subject that resolves to nothing writes no
+  entry. Section reads inside the composed query write no entry of their own, for the same reason the
+  Telegram/Payments/Integrations studio sections don't: one opening, one entry.
+- **Responsive** — one column at every width, same breakpoint and hit-area rules as the ledger.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
@@ -222,6 +277,8 @@ whether the subject already has a subscription; the page does not need to know w
   Same router reasoning: `[Authorize]` + an in-page `IPlatformAdminGate` check in `OnInitializedAsync`,
   not a route-level policy — a failing `[Authorize(Policy = …)]` falls through to `/error/403` before this
   state can render.
+- **detail: unknown subscription** — «Підписку не знайдено», a link back to the ledger. No audit entry.
+- **detail: section failed** — «Не вдалося отримати» with a retry, per section (above).
 
 ## Behaviour
 
@@ -256,3 +313,10 @@ whether the subject already has a subscription; the page does not need to know w
   no-acquirer invoice path (#5202) is the deliberate exception**, not a silent violation of this line: it has
   no callback to compete with, so a human confirming settlement is the only mechanism ADR-0020 defines, and
   this page is where that confirmation happens.
+- **No billing-callback history on the detail (#5983).** `ProcessedBillingCallback` is a bare
+  `(order_id, status)` idempotency ledger (#3180d) with **no subject or subscription key at all** — it
+  exists to make a replayed webhook a no-op, not to be read back per subscription. `Subscription` itself
+  keeps only the **current** in-flight order id (`PendingChargeOrderId`, cleared once resolved); no earlier
+  order id survives anywhere. So «Нарахування» can show the **last recorded callback for the order in
+  flight right now**, and nothing earlier — a callback history is unreachable and not built from today's
+  data. Building one starts with Billing recording a subject-keyed callback log, not with this page.

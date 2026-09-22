@@ -24,4 +24,13 @@ public sealed class DocumentSigningRequestRepository : IDocumentSigningRequestRe
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<DocumentSigningRequest>> ListBySubscriptionIdAsync(
+        SubscriptionId subscriptionId, int limit, CancellationToken cancellationToken)
+        => await _db.DocumentSigningRequests
+            .Where(r => r.SubscriptionId == subscriptionId)
+            .OrderByDescending(r => r.RequestedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }
