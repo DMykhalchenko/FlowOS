@@ -57,4 +57,8 @@ public enum FeedRole
     // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the
     // studio is NOT Pro (owner ruling 2026-07-21; per-feature cells stay absent, this one row replaces them).
     ProUpgrade,
+
+    // «Шляхи» (#5241/#5243) — the studio's authored learning paths (curricula). Both practitioner facets,
+    // one tenant-scoped data source (LearningPath is ITenantOwned only, unlike Content Hub's dual source).
+    LearningPaths,
 }

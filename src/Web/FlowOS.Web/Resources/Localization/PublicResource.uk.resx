@@ -1554,6 +1554,54 @@
   <data name="ContentPage.Archived" xml:space="preserve">
     <value>Архів</value>
   </data>
+  <data name="Feed.GroupLearningPaths" xml:space="preserve">
+    <value>Шляхи</value>
+  </data>
+  <data name="Feed.LearningPathsEmpty" xml:space="preserve">
+    <value>Шляхів ще немає.</value>
+  </data>
+  <data name="Feed.LearningPathsCreate" xml:space="preserve">
+    <value>Створити шлях</value>
+  </data>
+  <data name="Feed.LearningPathsCreateHint" xml:space="preserve">
+    <value>Авторизувати новий навчальний шлях</value>
+  </data>
+  <data name="LearningPath.RowKind" xml:space="preserve">
+    <value>Шлях</value>
+  </data>
+  <data name="LearningPath.Draft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="LearningPath.Published" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="LearningPath.Archived" xml:space="preserve">
+    <value>Архів</value>
+  </data>
+  <data name="LearningPath.RequiresStepHint" xml:space="preserve">
+    <value>Додайте хоча б один крок, щоб опублікувати.</value>
+  </data>
+  <data name="LearningPath.NoEnrollments" xml:space="preserve">
+    <value>Ще ніхто не записався</value>
+  </data>
+  <data name="LearningPath.StepCount.One" xml:space="preserve">
+    <value>{0} крок</value>
+  </data>
+  <data name="LearningPath.StepCount.Few" xml:space="preserve">
+    <value>{0} кроки</value>
+  </data>
+  <data name="LearningPath.StepCount.Many" xml:space="preserve">
+    <value>{0} кроків</value>
+  </data>
+  <data name="Enrollment.Active" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="Enrollment.Completed" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="Enrollment.Withdrawn" xml:space="preserve">
+    <value>Відкликано</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>

@@ -676,6 +676,26 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_sign_in_codes", "telegram");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Telegram.Infrastructure.Persistence.TelegramAnnouncementDelivery", b =>
+                {
+                    b.Property<Guid>("OutboxMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("outbox_message_id");
+
+                    b.Property<DateTimeOffset>("AnnouncedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("announced_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("OutboxMessageId");
+
+                    b.ToTable("telegram_announcement_deliveries", "telegram");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Telegram.Infrastructure.Persistence.TelegramProcessedUpdate", b =>
                 {
                     b.Property<Guid>("TenantId")

@@ -41,6 +41,19 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
         return results;
     }
 
+    public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(
+        TenantId tenantId, LearningPathId learningPathId, CancellationToken cancellationToken)
+    {
+        var results = await _db.Enrollments
+            .Include(e => e.Progress)
+            .Where(e => e.TenantId == tenantId && e.LearningPathId == learningPathId)
+            .OrderByDescending(e => e.EnrolledAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return results;
+    }
+
     public Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken)
     {
         _db.Enrollments.Add(enrollment);

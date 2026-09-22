@@ -164,6 +164,7 @@ public sealed class BookingCancelledStudioAnnouncementHandler : IOutboxEventHand
                 new ScheduleSlotId(payload.SlotId.Value),
                 TelegramAnnouncementTemplateKey.OpenPlaceAvailable,
                 wasPublished: null,
+                message.Id,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

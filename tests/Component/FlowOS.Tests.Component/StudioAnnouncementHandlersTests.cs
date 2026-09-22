@@ -53,11 +53,29 @@ public sealed class StudioAnnouncementHandlersTests
         return slot;
     }
 
+    // In-memory fake rather than an NSubstitute mock: the dedup tests need real check-then-record STATE
+    // across two HandleAsync calls (a mock only records what was called, it does not change what the
+    // next WasAnnouncedAsync returns), matching TelegramDeduplicationStore's own DB-backed contract.
+    private sealed class FakeTelegramAnnouncementDeduplicationStore : ITelegramAnnouncementDeduplicationStore
+    {
+        private readonly HashSet<Guid> _announced = [];
+
+        public Task<bool> WasAnnouncedAsync(Guid outboxMessageId, CancellationToken cancellationToken) =>
+            Task.FromResult(_announced.Contains(outboxMessageId));
+
+        public Task MarkAnnouncedAsync(TenantId tenantId, Guid outboxMessageId, CancellationToken cancellationToken)
+        {
+            _announced.Add(outboxMessageId);
+            return Task.CompletedTask;
+        }
+    }
+
     private static StudioAnnouncementFanOut FanOut(
         TenantId tenantId,
         ScheduleSlot? slot,
         IReadOnlyList<TelegramAnnouncementChannel> channels,
-        ITelegramAnnouncementSender sender)
+        ITelegramAnnouncementSender sender,
+        ITelegramAnnouncementDeduplicationStore? dedup = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), tenantId, Arg.Any<CancellationToken>()).Returns(slot);
@@ -72,8 +90,8 @@ public sealed class StudioAnnouncementHandlersTests
             .Build();
 
         return new StudioAnnouncementFanOut(
-            slots, channelRepo, sender, new StudioTime(configuration),
-            NullLogger<StudioAnnouncementFanOut>.Instance);
+            slots, channelRepo, sender, dedup ?? new FakeTelegramAnnouncementDeduplicationStore(),
+            new StudioTime(configuration), NullLogger<StudioAnnouncementFanOut>.Instance);
     }
 
     private static TelegramAnnouncementChannel AnActiveChannel(TenantId tenantId, long chatId) =>
@@ -102,6 +120,27 @@ public sealed class StudioAnnouncementHandlersTests
         await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.ClassScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
         await sender.Received(1).SendAsync(tenantId, -100_2, TelegramAnnouncementTemplateKey.ClassScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
         await sender.DidNotReceive().SendAsync(tenantId, -100_3, Arg.Any<TelegramAnnouncementTemplateKey>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
+    // #6054 — the idempotency key the census (#6019) found missing. Two HandleAsync calls for the SAME
+    // outbox message id simulate an operator requeue (#5987) replaying a message whose first attempt
+    // already ran: the second must not post again, whether or not the first attempt actually reached
+    // Telegram (this handler's own send failures are swallowed, never retried at this level — #4530).
+    [Fact]
+    public async Task BookingOpened_RepeatInvocationOfTheSameOutboxMessage_DoesNotSendTwice()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new BookingOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<BookingOpenedStudioAnnouncementHandler>.Instance);
+        var outboxRow = AnOutboxRowFor(new BookingOpened(tenantId, slot.Id, Now, 10));
+
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.ClassScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -210,6 +249,44 @@ public sealed class StudioAnnouncementHandlersTests
         await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.ClassCancelled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
     }
 
+    // #6054 — same requeue simulation as BookingOpened's, on ScheduleUpdated's own template.
+    [Fact]
+    public async Task ScheduleUpdated_RepeatInvocationOfTheSameOutboxMessage_DoesNotSendTwice()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new ScheduleUpdatedStudioAnnouncementHandler(
+            FanOut(tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<ScheduleUpdatedStudioAnnouncementHandler>.Instance);
+        var outboxRow = AnOutboxRowFor(new ScheduleUpdated(
+            tenantId, slot.Id, Now, slot.Title, ClassStart, ClassStart.AddHours(1), "Studio A", SlotOwner.Studio(tenantId)));
+
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.ClassChanged, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
+    // #6054 — same requeue simulation, on ClassCancelled's own template.
+    [Fact]
+    public async Task ClassCancelled_RepeatInvocationOfTheSameOutboxMessage_DoesNotSendTwice()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        slot.Cancel("host_request", Now);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new ClassCancelledStudioAnnouncementHandler(
+            FanOut(tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<ClassCancelledStudioAnnouncementHandler>.Instance);
+        var outboxRow = AnOutboxRowFor(new ClassCancelled(tenantId, slot.Id, Now, "host_request", WasBookingOpen: true));
+
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.ClassCancelled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
     // OutboxDrainer runs every subscriber of one message inside a single try, so a throw here would skip
     // the calendar-sync consumers that share ClassCancelled and eventually poison the message. Telegram
     // being unreachable must cost the announcement and nothing else.
@@ -299,7 +376,8 @@ public sealed class StudioAnnouncementHandlersTests
         IReadOnlyList<TelegramAnnouncementChannel> channels,
         ITelegramAnnouncementSender sender,
         int confirmedAfterCancellation,
-        WaitlistEntry? promotedForThisSeat = null)
+        WaitlistEntry? promotedForThisSeat = null,
+        ITelegramAnnouncementDeduplicationStore? dedup = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), tenantId, Arg.Any<CancellationToken>()).Returns(slot);
@@ -313,7 +391,7 @@ public sealed class StudioAnnouncementHandlersTests
             .Returns(promotedForThisSeat);
 
         return new BookingCancelledStudioAnnouncementHandler(
-            FanOut(tenantId, slot, channels, sender),
+            FanOut(tenantId, slot, channels, sender, dedup),
             new GetClassAvailabilityQueryHandler(slots),
             bookings,
             waitlist,
@@ -506,6 +584,24 @@ public sealed class StudioAnnouncementHandlersTests
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
     }
 
+    // #6054 — same requeue simulation as the other four handlers, on the one that computes its own gates
+    // (availability, waitlist) rather than reading them off StudioAnnouncementFanOut's guards.
+    [Fact]
+    public async Task FreedSeat_RepeatInvocationOfTheSameOutboxMessage_DoesNotSendTwice()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9);
+        var outboxRow = ACancellationOf(tenantId, slot, BookingId.New());
+
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.OpenPlaceAvailable, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
     // A malformed payload must not propagate: the drainer would mark the message failed and replay it up to
     // five times, re-running the waitlist and refund subscribers with it — the exact coupling the swallow
     // exists to prevent.
@@ -547,6 +643,25 @@ public sealed class StudioAnnouncementHandlersTests
             Arg.Any<CancellationToken>());
         await sender.Received(1).SendAsync(tenantId, -100_2, TelegramAnnouncementTemplateKey.SeriesScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
         await sender.DidNotReceive().SendAsync(tenantId, -100_3, Arg.Any<TelegramAnnouncementTemplateKey>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+
+    // #6054 — same requeue simulation as the three StudioAnnouncementHandlerBase handlers, on the batch
+    // path (SlotSeriesOpenedStudioAnnouncementHandler does not derive from the shared base).
+    [Fact]
+    public async Task SlotSeriesOpened_RepeatInvocationOfTheSameOutboxMessage_DoesNotSendTwice()
+    {
+        var tenantId = TenantId.New();
+        var firstSlot = AnOpenSlot(tenantId, "Ранкова Віньяса");
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new SlotSeriesOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, firstSlot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<SlotSeriesOpenedStudioAnnouncementHandler>.Instance);
+        var outboxRow = AnOutboxRowFor(new SlotSeriesOpened(tenantId, Guid.NewGuid(), firstSlot.Id, firstSlot.Title, ClassStart, OccurrenceCount: 4, Now));
+
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+        await handler.HandleAsync(outboxRow, CancellationToken.None);
+
+        await sender.Received(1).SendAsync(tenantId, -100_1, TelegramAnnouncementTemplateKey.SeriesScheduled, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -61,13 +61,16 @@ public sealed class FeedGroupPolicyTests
         // of «Графік» (SectionClasses, where «Оренда» files: a hall is where classes happen). «Графік»'s
         // best rank is still «Розклад» at 1, so it stays unit 0 and NOTHING else moves — the same
         // append-don't-insert discipline «Запити» and «pro-upgrade» follow.
-        Assert.Equal(16, groups.Count);
+        // #5243 +1 «Шляхи» — inserted directly after «Зміст» in TeacherRankOrder (its nearest neighbour by
+        // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
+        // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
+        Assert.Equal(17, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
-                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LeasedHallsId,
+                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.CollaborationRequestsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
@@ -125,11 +128,13 @@ public sealed class FeedGroupPolicyTests
         // studio is answered on its instructor roster (DEC-129), not in its feed — so the host count is
         // unchanged by that issue.
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
-        Assert.Equal(16, groups.Count);
+        // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
+        // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
+        Assert.Equal(17, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
                 FeedGroupPolicy.ProUpgradeId,
@@ -197,8 +202,10 @@ public sealed class FeedGroupPolicyTests
         // #5953 +1 «Оренда залів» (Teacher descriptor — the grantee's end of «Оренда», which stays
         // Host-only), 23 → 24. Both ends of one aggregate resolve here only because this test asks for
         // every facet at once; no real actor wears Teacher and Host together.
-        Assert.Equal(24, ids.Count);
-        Assert.Equal(24, ids.Distinct().Count());
+        // #5243 +1 «Шляхи» (both Teacher and Host descriptor, one data source — resolved once, same as
+        // «Оплати» in Resolve_TeacherAndHost_YieldsPaymentsOnce above), 24 → 25.
+        Assert.Equal(25, ids.Count);
+        Assert.Equal(25, ids.Distinct().Count());
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

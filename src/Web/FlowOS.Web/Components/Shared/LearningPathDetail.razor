@@ -1,0 +1,147 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* LearningPathDetail — the drill-in of one curriculum in the «Шляхи» cell (#5241 canon, #5243 wiring).
+   §6b family shell: ctx eyebrow → serif focus → sub-line hero, then a READ-ONLY progress region, actions
+   on the dock. Focus is the CURRICULUM'S STATE and who is moving through it — the decision this sheet
+   supports is "is this curriculum working", never "let me change it".
+
+   NO DOCK KEY MUTATES ANYTHING HERE (canon docs/ui/components/LearningPathDetail/spec.md). Publish/
+   Unpublish/Archive live on the EDITOR's own dock, authored alongside the content they gate — the same
+   precedent «Види абонементів»'s Activate/withdraw set. This sheet's only dock key is «Редагувати», a
+   NAVIGATION to that editor, one tap away — never duplicated onto this row.
+
+   Everything the HERO needs is already on the loaded row (Path) — no fetch for that. The progress section
+   IS its own read (GetEnrollmentsForPathAsync, new for #5243): a studio's own enrollment set, auto-loaded
+   for its audience per §6b's "reveal need not cost a tap" rule, not gated behind a further click.
+
+   Own `.lpd-*` scoped classes rather than borrowing a sibling's — component-canon §6b asks each member for
+   its own scoped shell, and Blazor scopes a stylesheet to the component that declares it. *@
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Localization
+@inject ILearningPathClient LearningPaths
+@inject NavigationManager Nav
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LearningPathDetail> Logger
+@implements IDisposable
+
+<div class="lpd-shell">
+    <header class="lpd-hero">
+        <div class="lpd-hero-ctx">
+            @Localizer["LearningPath.RowKind"]
+            <span class="lpd-pill lpd-pill--@Path.Path.Status.ToLowerInvariant()">@Path.StatusLabel</span>
+        </div>
+        <h1 class="lpd-hero-title">@Path.Path.Title</h1>
+        <div class="lpd-hero-sub">@Path.StepCountLabel</div>
+    </header>
+
+    @if (IsDraftWithNoSteps)
+    {
+        @* Mirrors LearningPath.Publish's own refusal (learning_path.requires_step) — information, not a
+           key this sheet offers. The actual Publish action, and the moment this stops applying, both
+           live on the editor. *@
+        <p class="lpd-note">@Localizer["LearningPath.RequiresStepHint"]</p>
+    }
+
+    @if (_loading)
+    {
+        <div class="lpd-rows" aria-busy="true"></div>
+    }
+    else if (_enrollments.Count == 0)
+    {
+        <div class="lpd-empty">@Localizer["LearningPath.NoEnrollments"]</div>
+    }
+    else
+    {
+        <div class="lpd-rows">
+            @foreach (var e in _enrollments)
+            {
+                <div class="lpd-row">
+                    <span class="lpd-row-name">@(e.ClientDisplayName ?? Localizer["Achievement.UnknownClient"]) · @EnrollmentStatusLabel(e.Status)</span>
+                    <span class="lpd-row-frac">@e.RequiredComplete/@e.RequiredTotal</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private int _dockToken;
+    private Guid _loadedId;
+    private bool _loading;
+    private IReadOnlyList<LearningPathEnrollmentView> _enrollments = [];
+
+    // No fetch on open for the hero — everything it needs is already on the row (§6b's own rule); the
+    // feed-item wrapper, not the raw DTO, so StatusLabel/StepCountLabel arrive already localized
+    // (LearningPathsFeedSource resolves them once for the whole cell, not per detail open).
+    [Parameter, EditorRequired] public LearningPathFeedItem Path { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool IsDraftWithNoSteps => Path.Path.Status == "Draft" && Path.Path.StepCount == 0;
+
+    private string EnrollmentStatusLabel(string status)
+    {
+        var localized = Localizer[$"Enrollment.{status}"];
+        return localized.ResourceNotFound ? status : localized.Value;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Same re-entrancy guard as the rest of the family: the feed's own re-renders must not re-fetch —
+        // only a real selection change does.
+        if (Path.Path.Id == _loadedId)
+            return;
+
+        _loadedId = Path.Path.Id;
+        RefreshDock();
+        await LoadEnrollmentsAsync();
+    }
+
+    private async Task LoadEnrollmentsAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+
+        try
+        {
+            _enrollments = await LearningPaths.GetEnrollmentsForPathAsync(
+                new BuildingBlocks.Domain.Tenancy.TenantId(TenantId), Path.Path.Id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading enrollments for learning path {LearningPathId} failed", Path.Path.Id);
+            _enrollments = [];
+        }
+
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(Shared["Common.Edit"].Value, "edit", EventCallback.Factory.Create(this, EditAsync), DockKeyKind.Primary),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // A navigation, not a callback: opening the editor is one tap away, never a mutation this sheet makes
+    // itself (see the file header — Publish/Unpublish/Archive live on the editor's own dock).
+    private Task EditAsync()
+    {
+        Nav.NavigateTo($"/admin/learning-paths/{Path.Path.Id}");
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
