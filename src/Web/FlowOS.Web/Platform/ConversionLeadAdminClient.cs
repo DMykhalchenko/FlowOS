@@ -93,9 +93,9 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
         }
         catch (InvalidOperationException ex)
         {
-            // The aggregate's dot-namespaced keys (conversion.resolver_required,
-            // conversion.lead_already_resolved, conversion.lead_not_found) reach the page as codes it
-            // localizes — never as a raw exception message.
+            // The aggregate's dot-namespaced keys (conversion.lead_already_resolved,
+            // conversion.lead_not_found) reach the page as codes it localizes — never as a raw exception
+            // message.
             return ConversionLeadResult.Fail(ex.Message);
         }
     }
