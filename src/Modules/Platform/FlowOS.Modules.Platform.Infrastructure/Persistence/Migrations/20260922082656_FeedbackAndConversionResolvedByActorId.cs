@@ -32,27 +32,22 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                   AND resolved_by !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
                 """);
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "resolved_by",
-                schema: "platform",
-                table: "feedback_submissions",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "character varying(256)",
-                oldMaxLength: 256,
-                oldNullable: true);
+            // Postgres has no implicit or assignment cast from character varying to uuid (42804), so the
+            // plain AlterColumn EF would otherwise generate here (no USING clause) fails even though every
+            // remaining value is now a well-formed UUID string by construction (blanked above otherwise).
+            // Raw SQL with an explicit USING replaces it outright — this IS the column-type change, not a
+            // supplement to a separate AlterColumn call.
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE platform.feedback_submissions
+                ALTER COLUMN resolved_by TYPE uuid USING resolved_by::uuid;
+                """);
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "resolved_by",
-                schema: "platform",
-                table: "conversion_leads",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "character varying(256)",
-                oldMaxLength: 256,
-                oldNullable: true);
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE platform.conversion_leads
+                ALTER COLUMN resolved_by TYPE uuid USING resolved_by::uuid;
+                """);
         }
 
         /// <inheritdoc />
