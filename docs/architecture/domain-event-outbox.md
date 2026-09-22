@@ -85,6 +85,55 @@ The application itself does not post to the team chat; routing the log line or t
 incidents/attention topic is an alert rule on the observability side. Requeueing a poisoned message is
 out of scope here (#5987).
 
+## Requeue safety — idempotency census (#6019)
+
+ADR-0015 contracts every `IOutboxEventHandler` to be idempotent under at-least-once delivery, but
+nobody had checked that per handler before #5987 (operator requeue of a stuck message) was designed.
+#6019 read all 79 registered handlers' source (not names) and classified each. **39 are pure/internal**
+(mutate this system's own aggregates only) and every one carries an explicit idempotency guard — a
+unique index, an aggregate status check, or a documented no-op-on-redelivery. **40 are external-effect**
+(email/SMS/Telegram/push send, or a third-party API call — Google Calendar, IndexNow); of those, **9 are
+fully idempotent** (the Google/Practitioner Calendar sync handlers, the IndexNow handlers,
+`AddEmailNudgeOnBookingHandler`'s InApp leg, `BeginDataExportPackageAssemblyHandler`) and **31 are not,
+or only partially**.
+
+**The dominant finding is one shared mechanism, not 31 unrelated bugs.** `NotificationRepository`'s
+dedup (`ExistsForCorrelationAsync` + the `ux_notification_requests_pending_correlation` filtered unique
+index) only suppresses a duplicate `NotificationRequest` while the first request for a
+`(tenant, recipient, correlation, channel, template)` is still `Requested`. Once it reaches a terminal
+state (`Sent`/`Failed`) the guard no longer applies — `PlatformAdminAlerter.cs:104-107` states this is
+an accepted at-least-once-delivery cost ("a duplicate email, never a lost alert") for an *ordinary*
+retry, where the race window is seconds wide. An **operator-initiated requeue** removes that window
+entirely: it deliberately replays a handler whose row is now certainly `Sent`, often hours or days
+later, turning a probabilistic duplicate into a certain one. 31 of the 79 handlers funnel through this
+one mechanism or its siblings (`RequestNotificationHandler`, `PlatformAdminAlerter`,
+`OverSettledOrderHostAlertHandler`, `PaymentHostNotificationHandler`,
+`SubscriptionSubjectNotificationHandler`, `PrivacyRequestResolvedNotificationHandler`) — tracked as
+**#6053**, one fix (a status-agnostic existence check, used only when the caller is a requeue) closes
+all 31 rather than 31 separate edits. `InApp` and the `OneShotReminderTemplates` keys are structurally
+exempt already (status-agnostic unique index / sweeper-driven, not event-driven) and are not part of
+this gap.
+
+**A second, independent and worse risk:** the five `StudioAnnouncementHandlerBase`-family Telegram
+handlers (`src/Web/FlowOS.Web/Telegram/` — `BookingCancelledStudioAnnouncementHandler`,
+`BookingOpenedStudioAnnouncementHandler`, `ScheduleUpdatedStudioAnnouncementHandler`,
+`ClassCancelledStudioAnnouncementHandler`, `SlotSeriesOpenedStudioAnnouncementHandler`) carry **no
+dedup key at all** — not even the pending-only guard. They re-broadcast to a studio's Telegram group
+unconditionally, gated only by incidental business state (capacity, slot status) that a requeue does
+not disturb. #6053's fix does not cover these; they need an idempotency key added from scratch —
+tracked as **#6054**.
+
+**Until #6053 and #6054 ship, #5987 must not blanket-allow requeue for every message type.** The
+pragmatic gate is: refuse (or warn loudly on) a requeue whose event type has a subscriber in either
+list above. Full per-handler table (all 79, with the specific guard or gap cited per handler) is
+recorded on #6019's own report; not duplicated here to avoid a second copy going stale.
+
+Not independently verified in this census: `OperatorAuditTrail`'s own write path on replay (low risk —
+append-only audit log, not a customer-facing send) and the downstream email/SMS/Telegram send workers'
+own send-once guarantee below the `NotificationRequest` row (the analysis relies on the row itself
+being the unit of "did we send", which is what the outbox handlers' own code asserts but was not
+independently traced past that point).
+
 ## Measure, do not read
 
 **Do not trust a count written anywhere, including here.** Run the census. The figure has been
