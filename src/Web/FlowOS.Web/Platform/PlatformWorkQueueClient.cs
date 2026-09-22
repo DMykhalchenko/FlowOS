@@ -2,6 +2,7 @@
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Web.Privacy;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,12 +81,12 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var handler = scope.ServiceProvider.GetRequiredService<GetUnansweredConversionLeadsQueryHandler>();
+            var handler = scope.ServiceProvider.GetRequiredService<GetConversionLeadsByStatusQueryHandler>();
             var leads = await handler
-                .HandleAsync(new GetUnansweredConversionLeadsQuery(), cancellationToken)
+                .HandleAsync(new GetConversionLeadsByStatusQuery(ConversionLeadStatus.Unanswered), cancellationToken)
                 .ConfigureAwait(false);
             return new PlatformQueueCount(
-                leads.Count, Overdue: null, IsLowerBound: leads.Count >= GetUnansweredConversionLeadsQueryHandler.Limit);
+                leads.Count, Overdue: null, IsLowerBound: leads.Count >= GetConversionLeadsByStatusQueryHandler.Limit);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

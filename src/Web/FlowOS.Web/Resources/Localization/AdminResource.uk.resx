@@ -3820,6 +3820,12 @@
   <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
     <value>Без відповіді: {0}</value>
   </data>
+  <data name="ConversionLeadQueue.CountAnswered" xml:space="preserve">
+    <value>Відповіли: {0}</value>
+  </data>
+  <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
+    <value>Пропущено: {0}</value>
+  </data>
   <data name="ConversionLeadQueue.Days" xml:space="preserve">
     <value>{0} дн.</value>
   </data>
@@ -3829,11 +3835,29 @@
   <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
     <value>Пропустити</value>
   </data>
+  <data name="ConversionLeadQueue.FilterUnanswered" xml:space="preserve">
+    <value>Неопрацьовані</value>
+  </data>
+  <data name="ConversionLeadQueue.FilterAnswered" xml:space="preserve">
+    <value>Відповіли</value>
+  </data>
+  <data name="ConversionLeadQueue.FilterDismissed" xml:space="preserve">
+    <value>Пропущено</value>
+  </data>
+  <data name="ConversionLeadQueue.ResolvedLineAnswered" xml:space="preserve">
+    <value>Відповіли: {0} · {1}</value>
+  </data>
+  <data name="ConversionLeadQueue.ResolvedLineDismissed" xml:space="preserve">
+    <value>Пропустили: {0} · {1}</value>
+  </data>
   <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
     <value>Немає неопрацьованих лідів</value>
   </data>
   <data name="ConversionLeadQueue.EmptyBody" xml:space="preserve">
     <value>Коли хтось залишить контакт через форму, лід з’явиться тут.</value>
+  </data>
+  <data name="ConversionLeadQueue.EmptyHistoryHeading" xml:space="preserve">
+    <value>Ще немає лідів у цьому стані</value>
   </data>
   <data name="ConversionLeadQueue.DeniedHeading" xml:space="preserve">
     <value>Доступ лише для платформи</value>

@@ -2,8 +2,10 @@
 @page "/platform/conversion-leads"
 @attribute [Authorize]
 @using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Components.Shared
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Conversion
+@using FlowOS.Modules.Platform.Domain.Conversion
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using FlowOS.BuildingBlocks.Application.Platform
@@ -35,6 +37,13 @@
         }
     </header>
 
+    @if (_state != ListState.Denied)
+    {
+        <div class="cl-filter">
+            <FlowSegmented Items="_filterLabels" ActiveIndex="(int)_filter" ActiveIndexChanged="OnFilterChangedAsync" />
+        </div>
+    }
+
     @if (_state == ListState.Denied)
     {
         <div class="cl-state" role="status">
@@ -61,10 +70,18 @@
 
         @if (_leads.Count == 0)
         {
-            @* The GOOD state. No call to action — there is nothing to do. *@
+            @* Unanswered-empty is the GOOD state, no call to action. Answered/Dismissed-empty is a
+               neutral fact, not good or bad (spec → Required states) — different heading, no body. *@
             <div class="cl-state" role="status">
-                <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
-                <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+                @if (_filter == ConversionLeadStatus.Unanswered)
+                {
+                    <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
+                    <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+                }
+                else
+                {
+                    <b>@Localizer["ConversionLeadQueue.EmptyHistoryHeading"]</b>
+                }
             </div>
         }
         else
@@ -77,19 +94,29 @@
                         <div class="cl-row">
                             <span class="cl-main">
                                 <span class="cl-kind">@KindLine(row)</span>
-                                <span class="cl-age">@AgeText(row)</span>
+                                @if (_filter == ConversionLeadStatus.Unanswered)
+                                {
+                                    <span class="cl-age">@AgeText(row)</span>
+                                }
                                 <span class="cl-who">@row.Email</span>
+                                @if (_filter != ConversionLeadStatus.Unanswered)
+                                {
+                                    <span class="cl-resolved">@ResolvedLine(row)</span>
+                                }
                             </span>
-                            <span class="cl-acts">
-                                <button type="button" class="cl-act cl-act-primary" disabled="@IsMutating(row.Id)"
-                                        @onclick="@(() => ResolveAsync(row.Id, answered: true))">
-                                    @Localizer["ConversionLeadQueue.Answered"]
-                                </button>
-                                <button type="button" class="cl-act" disabled="@IsMutating(row.Id)"
-                                        @onclick="@(() => ResolveAsync(row.Id, answered: false))">
-                                    @Localizer["ConversionLeadQueue.Dismiss"]
-                                </button>
-                            </span>
+                            @if (_filter == ConversionLeadStatus.Unanswered)
+                            {
+                                <span class="cl-acts">
+                                    <button type="button" class="cl-act cl-act-primary" disabled="@IsMutating(row.Id)"
+                                            @onclick="@(() => ResolveAsync(row.Id, answered: true))">
+                                        @Localizer["ConversionLeadQueue.Answered"]
+                                    </button>
+                                    <button type="button" class="cl-act" disabled="@IsMutating(row.Id)"
+                                            @onclick="@(() => ResolveAsync(row.Id, answered: false))">
+                                        @Localizer["ConversionLeadQueue.Dismiss"]
+                                    </button>
+                                </span>
+                            }
                         </div>
                     </li>
                 }
@@ -108,6 +135,17 @@
     private Guid? _mutatingId;
     private string _operator = string.Empty;
     private OperatorContext _operatorContext = null!;
+
+    // ConversionLeadStatus doubles as the filter state — its three members are declared in exactly the
+    // segmented control's display order (spec → Component inventory), so (int)_filter is the
+    // FlowSegmented ActiveIndex with no separate UI-only enum to keep in sync.
+    private ConversionLeadStatus _filter = ConversionLeadStatus.Unanswered;
+
+    private string[] _filterLabels => [
+        Localizer["ConversionLeadQueue.FilterUnanswered"],
+        Localizer["ConversionLeadQueue.FilterAnswered"],
+        Localizer["ConversionLeadQueue.FilterDismissed"],
+    ];
 
     protected override async Task OnInitializedAsync()
     {
@@ -149,18 +187,30 @@
 
         try
         {
-            var queue = await LeadAdmin.GetUnansweredAsync(CancellationToken.None);
+            var queue = await LeadAdmin.GetByStatusAsync(_filter, CancellationToken.None);
             _leads.AddRange(queue);
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Loading the conversion lead queue failed");
+            Logger.LogError(ex, "Loading the conversion lead queue for status {Status} failed", _filter);
             _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
             _state = ListState.Ready;
         }
+    }
+
+    // Switching filter re-queries (spec → Behaviour) rather than filtering an already-loaded list — the
+    // three status lists are bounded independently and none is a superset of another.
+    private async Task OnFilterChangedAsync(int index)
+    {
+        var next = (ConversionLeadStatus)index;
+        if (next == _filter) return;
+
+        _filter = next;
+        _state = ListState.Loading;
+        await LoadAsync();
     }
 
     private async Task ResolveAsync(Guid id, bool answered)
@@ -215,8 +265,26 @@
     private string AgeText(ConversionLeadQueueItem row) =>
         string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.Days"], AgeInDays(row));
 
-    private string CountLine() => string.Format(
-        CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.CountUnanswered"], _leads.Count);
+    private string CountLine() => string.Format(CultureInfo.CurrentCulture, _filter switch
+    {
+        ConversionLeadStatus.Answered => Localizer["ConversionLeadQueue.CountAnswered"],
+        ConversionLeadStatus.Dismissed => Localizer["ConversionLeadQueue.CountDismissed"],
+        _ => Localizer["ConversionLeadQueue.CountUnanswered"],
+    }, _leads.Count);
+
+    // Resolved history's row anatomy replaces the age line with who resolved it and when. Plural past
+    // tense («Відповіли»/«Пропустили») matches the row actions above — Ukrainian plural past does not
+    // inflect for the operator's gender, same reason those two buttons already use it (spec → Row anatomy).
+    private string ResolvedLine(ConversionLeadQueueItem row)
+    {
+        // Every row in _leads shares the active filter's status — that's what the filtered query returned
+        // — so the filter itself, not a per-row status field, says which wording applies.
+        var key = _filter == ConversionLeadStatus.Dismissed
+            ? "ConversionLeadQueue.ResolvedLineDismissed"
+            : "ConversionLeadQueue.ResolvedLineAnswered";
+        var when = row.ResolvedAtUtc?.ToString("d MMMM", CultureInfo.CurrentCulture) ?? string.Empty;
+        return string.Format(CultureInfo.CurrentCulture, Localizer[key], row.ResolvedBy, when);
+    }
 
     private enum ListState { Loading, Ready, Denied }
 }

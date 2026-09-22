@@ -12,8 +12,11 @@ public interface IConversionLeadRepository
     // #4076 — the operator queue lookup, by primary key.
     Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken);
 
-    // #4076 — leads still Unanswered, oldest first: the queue an operator works down.
-    Task<IReadOnlyList<ConversionLead>> GetUnansweredAsync(int limit, CancellationToken cancellationToken);
+    // #4076/#5982 — leads in one status. Unanswered sorts oldest-first (the queue an operator works
+    // down); Answered/Dismissed sort newest-resolved-first (history read backwards from "what did we
+    // just do" — spec → Behaviour).
+    Task<IReadOnlyList<ConversionLead>> GetByStatusAsync(
+        ConversionLeadStatus status, int limit, CancellationToken cancellationToken);
 
     Task AddAsync(ConversionLead lead, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

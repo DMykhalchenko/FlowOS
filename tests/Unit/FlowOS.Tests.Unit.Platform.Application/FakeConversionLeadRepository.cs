@@ -19,11 +19,17 @@ internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
     public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
         => Task.FromResult(_stored.FirstOrDefault(l => l.Id == id));
 
-    public Task<IReadOnlyList<ConversionLead>> GetUnansweredAsync(int limit, CancellationToken cancellationToken)
-        => Task.FromResult<IReadOnlyList<ConversionLead>>([.. _stored
-            .Where(l => l.Status == ConversionLeadStatus.Unanswered)
-            .OrderBy(l => l.SubmittedAtUtc)
-            .Take(limit)]);
+    // Mirrors ConversionLeadRepository: unanswered oldest-first, resolved statuses newest-resolved-first.
+    public Task<IReadOnlyList<ConversionLead>> GetByStatusAsync(
+        ConversionLeadStatus status, int limit, CancellationToken cancellationToken)
+    {
+        var matching = _stored.Where(l => l.Status == status);
+        var ordered = status == ConversionLeadStatus.Unanswered
+            ? matching.OrderBy(l => l.SubmittedAtUtc)
+            : matching.OrderByDescending(l => l.ResolvedAtUtc);
+
+        return Task.FromResult<IReadOnlyList<ConversionLead>>([.. ordered.Take(limit)]);
+    }
 
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {
