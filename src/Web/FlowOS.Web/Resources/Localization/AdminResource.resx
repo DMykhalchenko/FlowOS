@@ -5044,6 +5044,54 @@
   <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
     <value>PrivatBank Terminal</value>
   </data>
+  <data name="Studios.SectionIntegrations" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="Studios.NoIntegrations" xml:space="preserve">
+    <value>No integrations.</value>
+  </data>
+  <data name="Studios.IntegrationsFailed" xml:space="preserve">
+    <value>Could not fetch the integrations. This does not mean there are none.</value>
+  </data>
+  <data name="Studios.IntegrationConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Studios.IntegrationNotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="Studios.IntegrationLastFailure" xml:space="preserve">
+    <value>last failure {0}</value>
+  </data>
+  <data name="Studios.Integration.Provider.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="Studios.Integration.Provider.Meta" xml:space="preserve">
+    <value>Meta</value>
+  </data>
+  <data name="Studios.Integration.Capability.SocialLogin" xml:space="preserve">
+    <value>Social sign-in</value>
+  </data>
+  <data name="Studios.Integration.Capability.CalendarSync" xml:space="preserve">
+    <value>Calendar sync</value>
+  </data>
+  <data name="Studios.Integration.Capability.Messaging" xml:space="preserve">
+    <value>Messaging</value>
+  </data>
+  <data name="Studios.Integration.Capability.Analytics" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="Studios.Integration.Capability.AdsConversion" xml:space="preserve">
+    <value>Ad conversions</value>
+  </data>
+  <data name="Studios.Integration.Capability.BusinessProfile" xml:space="preserve">
+    <value>Business profile</value>
+  </data>
+  <data name="Studios.Integration.Capability.LeadImport" xml:space="preserve">
+    <value>Lead import</value>
+  </data>
+  <data name="Studios.Integration.Capability.WebhookEvents" xml:space="preserve">
+    <value>Webhook events</value>
+  </data>
   <data name="Studios.SectionTelegram" xml:space="preserve">
     <value>Telegram bot</value>
   </data>

@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.Modules.Integrations.Application.PlatformAdmin
 @using FlowOS.Modules.Payments.Application.PlatformAdmin
 @using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Modules.Platform.Application.Identity
@@ -186,6 +187,35 @@
             </ul>
         }
 
+        <h2 class="sd-group">@Localizer["Studios.SectionIntegrations"]</h2>
+        @if (_integrationsFailed)
+        {
+            @* A failed lookup is not «no integrations»: the section says it could not find out, and never reads as healthy. *@
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Studios.IntegrationsFailed"]</p>
+            <button type="button" class="sd-key" @onclick="LoadIntegrationsAsync">@Localizer["Studios.Retry"]</button>
+        }
+        else if (_integrations is null)
+        {
+            <div class="sd-rows" aria-busy="true"><div class="sd-sk"><i class="sd-sk-a"></i><i class="sd-sk-b"></i></div></div>
+        }
+        else if (_integrations.Count == 0)
+        {
+            <p class="sd-line">@Localizer["Studios.NoIntegrations"]</p>
+        }
+        else
+        {
+            <ul class="sd-rows" role="list">
+                @foreach (var integration in _integrations)
+                {
+                    <li class="sd-kv">
+                        <b>@Localizer["Studios.Integration.Provider." + integration.Provider].Value · @Localizer["Studios.Integration.Capability." + integration.Capability].Value</b>
+                        <span><span class="sd-pill"><i class="sd-dot @(integration.IsConnected ? "ok" : "off")" aria-hidden="true"></i>@Localizer[integration.IsConnected ? "Studios.IntegrationConnected" : "Studios.IntegrationNotConnected"]</span>
+                            · @IntegrationFailureText(integration)</span>
+                    </li>
+                }
+            </ul>
+        }
+
         <h2 class="sd-group">@Localizer["Studios.SectionTelegram"]</h2>
         @if (_telegramFailed)
         {
@@ -237,6 +267,8 @@
     private string? _result;
     private IReadOnlyList<StudioPaymentConnection>? _payments;
     private bool _paymentsFailed;
+    private IReadOnlyList<StudioIntegration>? _integrations;
+    private bool _integrationsFailed;
     private StudioTelegramBot? _telegram;
     private bool _telegramLoaded;
     private bool _telegramFailed;
@@ -286,6 +318,7 @@
         if (_detail is not null)
         {
             await LoadPaymentsAsync();
+            await LoadIntegrationsAsync();
             await LoadTelegramAsync();
         }
     }
@@ -412,6 +445,23 @@
             Logger.LogWarning("Reading the payment connections of studio {StudioId} failed: {Error}", StudioId, result.Error);
         StateHasChanged();
     }
+
+    private async Task LoadIntegrationsAsync()
+    {
+        _integrationsFailed = false;
+        var result = await StudiosAdmin.GetIntegrationsAsync(StudioId, _operator, CancellationToken.None);
+        _integrations = result.Ok ? result.Value : null;
+        _integrationsFailed = !result.Ok;
+        if (_integrationsFailed)
+            Logger.LogWarning("Reading the integrations of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    // «Не працює» would need a recorded failure with a date; with none the row says none was recorded — never «works».
+    private string IntegrationFailureText(StudioIntegration integration) => integration.LastFailureAtUtc is { } failed
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.IntegrationLastFailure"].Value,
+            StudioTime.ToDisplay(failed).ToString("d MMM", CultureInfo.CurrentCulture))
+        : Localizer["Studios.NoFailuresRecorded"].Value;
 
     private async Task LoadTelegramAsync()
     {

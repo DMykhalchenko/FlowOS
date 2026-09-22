@@ -45,6 +45,10 @@ public static class IntegrationsInfrastructureExtensions
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
         services.AddScoped<GetTenantFeedTokenByValueHandler>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
+        // #6027 — the studio detail's integrations section: a cross-tenant read, reachable only from PlatformAdmin/.
+        services.AddScoped<FlowOS.Modules.Integrations.Application.PlatformAdmin.IPlatformAdminIntegrationRepository,
+            FlowOS.Modules.Integrations.Infrastructure.PlatformAdmin.PlatformAdminIntegrationRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.PlatformAdmin.ListStudioIntegrationsForOperatorHandler>();
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — no dedicated retry/timeout policy: this adapter
         // is consumed by the outbox drain path, which already retries the whole handler on failure
         // (docs/architecture/integration-guidelines.md "Retry baseline"), so a second retry layer here
