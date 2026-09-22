@@ -5790,6 +5790,7 @@
   </data>
   <data name="Users.Ctl.Err.Generic" xml:space="preserve">
     <value>Не вдалося виконати дію. Нічого не змінено.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Пакети експорту</value>
   </data>
