@@ -76,14 +76,16 @@ A client may legitimately hold **several** memberships at one studio at the same
 
 **What this replaced, and why it mattered:** the card sorted `OrderByDescending(m => m.ValidUntil)` and rendered a single row — so it showed the **latest**-expiring membership while consumption draws the **soonest**-expiring. The operator and the booking path disagreed about which membership was in play, and any second membership was invisible entirely (#3802).
 
-## Content rule — FlowPlate quick actions (#4805)
+## Content rule — FlowPlate quick actions (#4805, extended #5245)
 
 The FlowPlate's «Записати» action (`OnBookClick`) is now wired: `ClientDetail` forwards it to a
 navigation into `/admin/bookings/new?clientId={ClientId}`, which renders the client locked rather than
 through `FlowClientPicker` — same shape as «Оплата»'s existing `RecordPaymentSheet` hand-off (#4797).
-Full reasoning for why these four body actions are not dock keys lives in
-[`DetailSheet/spec.md`](../DetailSheet/spec.md) → *Body handoffs are not dock keys*, since the family's
-dock-vs-body law is documented there, not per member.
+
+A fifth action, «Записати на шлях» (`OnEnrolClick`, #5245), joins the plate: `ClientDetail` forwards it
+to `EnrolSheet`, the client locked the same way. Full reasoning for why these five body actions are not
+dock keys lives in [`DetailSheet/spec.md`](../DetailSheet/spec.md) → *Body handoffs are not dock keys*,
+since the family's dock-vs-body law is documented there, not per member.
 
 ## Content rule — verified contact channels (#4789)
 

@@ -74,6 +74,15 @@
                     <span>@Localizer["ClientCard.ActionPayment"]</span>
                 </button>
             }
+            @* #5245 — EnrolSheet's own entry point; unlike the four above, this one has no other trigger
+               at all (no «Навчання» create «+»), so the client is always locked when it opens. *@
+            @if (OnEnrolClick.HasDelegate)
+            {
+                <button class="cc-ak" @onclick="@(async () => await OnEnrolClick.InvokeAsync())">
+                    <FlowIcon Name="content" Size="19" />
+                    <span>@Localizer["ClientCard.ActionEnrol"]</span>
+                </button>
+            }
         </FlowPlate>
     </div>
 
@@ -234,6 +243,10 @@
     [Parameter] public EventCallback OnMembershipClick { get; set; }
     [Parameter] public EventCallback OnBookClick { get; set; }
     [Parameter] public EventCallback OnPaymentClick { get; set; }
+    // #5245 — forwarded to CrmClientDetail's «Записати на шлях» action, same reasoning as OnPaymentClick
+    // above: the caller already knows which client this card is, so EnrolSheet opens with that client
+    // already locked rather than asking the picker's question again.
+    [Parameter] public EventCallback OnEnrolClick { get; set; }
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
 
     private string _initial = "?";

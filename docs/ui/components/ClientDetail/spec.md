@@ -14,3 +14,7 @@ A member of the **detail-sheet family**: the drill-in of one feed-item kind (§6
 **Its behaviour is specified by the family, not restated here.** See [the family spec](../DetailSheet/spec.md) for the law (no nested sheets · actions on the dock · a destructive key is Danger, confirmed, and does not wear the dismissal's glyph · the keys are the aggregate's rules, not the retired screen's habits) and for this sheet's own row in the members table — what it opens from, which dock keys it shows, and which domain guard each key respects.
 
 Restating it here is exactly what this spec refuses to do: eleven copies of one law drift apart at the first change to it.
+
+## Change log (pointer only — the content lives in the family spec)
+
+- **#5245** — a fifth body quick action, «Записати на шлях» (`OnEnrolClick` → `EnrolSheet`), joins the four #4797/#4805 established. See [the family spec](../DetailSheet/spec.md) → *Body handoffs are not dock keys* and → *Create-form members* for what it does and why it may live in the body.

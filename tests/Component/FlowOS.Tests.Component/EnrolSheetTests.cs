@@ -1,0 +1,191 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.LearningPaths;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #5245 — EnrolSheet, the create counterpart of EnrollmentDetail. What must hold: the client is ALWAYS
+// locked (no picker — this sheet has no dual mode, unlike RecordPaymentSheet), the path list is the
+// tenant's PUBLISHED paths only, and «Записати» stays disabled until one is chosen.
+public sealed class EnrolSheetTests : FlowOSTestContext
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly ClientDto Client = new(
+        Guid.NewGuid(), "Марта", "Дорошенко", null, null, "Active", true, false);
+    private static readonly Guid PathId = Guid.NewGuid();
+
+    private static IReadOnlyList<LearningPathListItemDto> Paths() =>
+    [
+        new(PathId, "yoga-101", "Yoga for beginners", "Published", 3, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+    ];
+
+    [Fact]
+    public void RendersTheClientLocked_NeverAPicker()
+    {
+        RegisterClients(new FakeLearningPathClient(Paths()), new FakeEnrollmentClient());
+
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client));
+
+        Assert.Contains("Марта", cut.Find(".es-client-locked-name").TextContent);
+        Assert.Empty(cut.FindAll("input")); // no FlowClientPicker search field anywhere in the body
+    }
+
+    [Fact]
+    public void RecordKey_StaysDisabledUntilAPathIsChosen()
+    {
+        RegisterClients(new FakeLearningPathClient(Paths()), new FakeEnrollmentClient());
+
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".es-opt")));
+
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        Assert.False(key.Enabled);
+
+        cut.Find(".es-opt").Click();
+
+        key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        Assert.True(key.Enabled);
+    }
+
+    [Fact]
+    public async Task RecordKey_OnSuccess_CallsEnrol_AndRaisesOnEnrolled()
+    {
+        var enrollmentClient = new FakeEnrollmentClient();
+        RegisterClients(new FakeLearningPathClient(Paths()), enrollmentClient);
+
+        var enrolled = false;
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client)
+            .Add(c => c.OnEnrolled, () => enrolled = true));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".es-opt")));
+        await cut.InvokeAsync(() => cut.Find(".es-opt").Click());
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.True(enrollmentClient.EnrolCalled);
+        Assert.Equal(Client.Id, enrollmentClient.LastClientId);
+        Assert.Equal(PathId, enrollmentClient.LastLearningPathId);
+        Assert.True(enrolled);
+    }
+
+    [Fact]
+    public async Task RecordKey_OnRefusal_RendersTheLocalizedError()
+    {
+        var enrollmentClient = new FakeEnrollmentClient { NextEnrolThrows = "enrollment.already_enrolled" };
+        RegisterClients(new FakeLearningPathClient(Paths()), enrollmentClient);
+
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".es-opt")));
+        await cut.InvokeAsync(() => cut.Find(".es-opt").Click());
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".flow-inline-message-error")));
+    }
+
+    [Fact]
+    public void NoPublishedPaths_RendersTheEmptyState_NotAnEmptyRadiogroup()
+    {
+        RegisterClients(new FakeLearningPathClient([]), new FakeEnrollmentClient());
+
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".es-opt")));
+        Assert.Single(cut.FindAll(".es-empty"));
+    }
+
+    private void RegisterClients(FakeLearningPathClient paths, FakeEnrollmentClient enrollments)
+    {
+        Services.AddSingleton<ILearningPathClient>(paths);
+        Services.AddSingleton<IEnrollmentClient>(enrollments);
+    }
+
+    private sealed class FakeLearningPathClient(IReadOnlyList<LearningPathListItemDto> paths) : ILearningPathClient
+    {
+        public Task<PublishedLearningPathDto?> GetPublishedAsync(TenantId tenantId, string slug, CancellationToken ct)
+            => Task.FromResult<PublishedLearningPathDto?>(null);
+
+        public Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
+            TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken ct)
+        {
+            Assert.Equal(LearningPathStatus.Published, statusFilter);
+            return Task.FromResult(PagedResult<LearningPathListItemDto>.From(paths, paths.Count, page));
+        }
+
+        public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
+
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<PublishedStepDto>?>([]);
+
+        public Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> CreateAsync(TenantId tenantId, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> AddStepAsync(
+            TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> RemoveStepAsync(TenantId tenantId, Guid pathId, Guid stepId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ReorderStepsAsync(
+            TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeEnrollmentClient : IEnrollmentClient
+    {
+        public bool EnrolCalled { get; private set; }
+        public Guid? LastClientId { get; private set; }
+        public Guid? LastLearningPathId { get; private set; }
+        public string? NextEnrolThrows { get; set; }
+
+        public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
+        {
+            EnrolCalled = true;
+            LastLearningPathId = learningPathId;
+            LastClientId = clientId;
+            if (NextEnrolThrows is { } code)
+                throw new InvalidOperationException(code);
+            return Task.FromResult(new StudentEnrollmentView(Guid.NewGuid(), learningPathId, "Active", DateTimeOffset.UtcNow, null, 3, 0));
+        }
+
+        public Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<EnrollmentProgressView> MarkStepCompleteAsync(TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StudentEnrollmentView>> GetStudentEnrollmentsAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StudentEnrollmentView>>([]);
+
+        public Task<EnrollmentProgressView> GetProgressAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StudentEnrollmentSummary>>([]);
+    }
+}

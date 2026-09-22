@@ -25,7 +25,7 @@ Same aggregate family, opposite subject and opposite next-move. `LearningPathDet
 | `Enrollment` | `EnrollmentFeedItem` | — | **EditorRequired.** The row (id, learning path id + title, status, progress fraction); no fetch on open for the hero. |
 | `TenantId` | `Guid` | — | **EditorRequired.** Scopes `MarkStepComplete`/`Withdraw`. |
 | `OnStepCompleted` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a step is successfully marked complete, carrying the state **read back** from `GetEnrollmentProgressQueryHandler` (already exists — `GetEnrollmentProgressQuery`) — never inferred client-side, so a `MarkStepComplete` call that also silently completed the WHOLE enrollment (the last required step) is reflected honestly rather than left showing "Active" one tap after the domain moved to "Completed." |
-| `OnResolved` | `EventCallback<EnrollmentDto>` | no-op | Raised after a successful **Withdraw**. The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
+| `OnResolved` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a successful **Withdraw**, carrying the same read-back type `OnStepCompleted` already uses (no separate `EnrollmentDto` exists — `IEnrollmentClient.WithdrawAsync` returns `EnrollmentProgressView`, which already carries `Status`/`CompletedAt`). The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
 ## Content

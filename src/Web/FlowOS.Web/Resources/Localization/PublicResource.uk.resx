@@ -1620,6 +1620,9 @@
   <data name="Enrollment.CompletedOn" xml:space="preserve">
     <value>Завершено {0}</value>
   </data>
+  <data name="Enrollment.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>

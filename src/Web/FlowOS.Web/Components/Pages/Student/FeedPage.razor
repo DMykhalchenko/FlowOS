@@ -73,7 +73,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -1195,10 +1195,11 @@
                 @* #5246 — cross-tenant unlike every sibling above: TenantId is the ENROLLMENT'S OWN tenant
                    (enrollment.Summary.TenantId), never the viewer's currently-operated _tenantId — a
                    student's enrollments span studios, and this one may not be the studio they are
-                   currently wearing a facet at. No OnResolved yet: this sheet's own mutation (Withdraw) is
-                   #5245's scope, blocked on this component existing first. *@
+                   currently wearing a facet at. #5245 wires OnResolved (Withdraw): the HostLeaseDetail
+                   shape — settle the row in place, clear the selection. *@
                 <EnrollmentDetail Enrollment="enrollment" TenantId="@enrollment.Summary.TenantId"
-                                  OnStepCompleted="EnrollmentStepCompleted" OnClose="ClearSelection" />
+                                  OnStepCompleted="EnrollmentStepCompleted" OnResolved="EnrollmentResolved"
+                                  OnClose="ClearSelection" />
             }
             else if (_selectedPayment is { } payment)
             {
@@ -1219,7 +1220,8 @@
                               OnChanged="ClientChanged" OnClose="ClearSelection"
                               OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
-                              OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))" />
+                              OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))"
+                              OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))" />
             }
             else if (_selectedBooking is { } bookingItem)
             {
@@ -1260,6 +1262,14 @@
             {
                 <SendNotificationSheet TenantId="@sendTenant.Value" PresetClient="@_sendPresetClient"
                                        OnSent="SheetActionDone" OnClose="ClearSelection" />
+            }
+            else if (_enrolPresetClient is { } enrolClient && _tenantId is { } enrolTenant)
+            {
+                @* #5245 — unlike RecordPaymentSheet/SendNotificationSheet, this sheet has no generic
+                   trigger of its own: PresetClient is EditorRequired, so its presence alone is the open
+                   condition (no separate _enrolOpen bool to keep in sync). *@
+                <EnrolSheet TenantId="@enrolTenant.Value" PresetClient="@enrolClient"
+                            OnEnrolled="SheetActionDone" OnClose="ClearSelection" />
             }
             else if (_wlJoinOpen && _tenantId is { } wlTenant)
             {
@@ -1427,6 +1437,11 @@
     // the payer, pre-filled and locked in RecordPaymentSheet. Null for the Payments cell's generic
     // trigger (OpenRecord below), where the sheet's own FlowClientPicker asks instead.
     private ClientDto? _recordPresetClient;
+
+    // #5245 — EnrolSheet's own open-flag AND preset in one field: unlike _recordPresetClient above, this
+    // sheet has no generic trigger to fall back to, so there is no separate bool to keep in sync — the
+    // field's own presence is the open condition (see the DetailOpen disjunction and the render branch).
+    private ClientDto? _enrolPresetClient;
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
@@ -2354,6 +2369,7 @@
         _sendOpen = false;
         _sendPresetClient = null;
         _wlJoinOpen = false;
+        _enrolPresetClient = null;
     }
 
     // Shared «done» for the three create-menu sheets (#2964): the detail pane closes and the active group
@@ -2541,4 +2557,29 @@
         _recordOpen = true;
     }
 
+    // #5245 — opened from a client's own detail («Записати на шлях» in its FlowPlate): unlike «Оплата»,
+    // this sheet has no other entry point at all (no «Навчання» create «+»), so the client is always
+    // locked — the field's own presence is the open condition, mirroring EnrolSheet.PresetClient being
+    // EditorRequired.
+    private void OpenEnrolFromClient(ClientDto client)
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _enrolPresetClient = client;
+    }
+
+    // #5245 — the HostLeaseDetail shape: settle the row's status/CompletedAt in place from the read-back
+    // progress and clear the selection, rather than a full reload.
+    private void EnrollmentResolved(EnrollmentProgressView progress)
+    {
+        var i = _items.FindIndex(x => x is EnrollmentFeedItem e && e.Summary.EnrollmentId == progress.EnrollmentId);
+        if (i >= 0 && _items[i] is EnrollmentFeedItem existing)
+        {
+            _items[i] = existing with
+            {
+                Summary = existing.Summary with { Status = progress.Status, CompletedAt = progress.CompletedAt },
+            };
+        }
+        ClearSelection();
+    }
 }
