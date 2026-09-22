@@ -24,6 +24,14 @@ public interface INotificationRepository
     // been requested? Scoped to all four so an unrelated notification reusing the same correlation
     // key (e.g. a different template for the same booking) isn't wrongly treated as a duplicate.
     Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken);
+    // Requeue-safe duplicate check: has ANY row — regardless of status — already been requested for
+    // this exact (recipient, correlation, channel, template)? ExistsForCorrelationAsync above is
+    // pending-only for most channels, which is correct for an ordinary at-least-once retry (the first
+    // attempt may still be Requested) but wrong for an operator requeue (#5987), which deliberately
+    // replays a message whose subscriber already reached Sent — see
+    // docs/architecture/domain-event-outbox.md → "Requeue safety" (#6019/#6053). Callers use this
+    // instead of ExistsForCorrelationAsync only when OutboxMessage.WasRequeued is true.
+    Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken);
     Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Personal "my notifications" surface (#1964) — a recipient can be addressed by more than one
     // RecipientRef scheme (e.g. "actor:<guid>" and a linked "client:<guid>"), so callers pass every

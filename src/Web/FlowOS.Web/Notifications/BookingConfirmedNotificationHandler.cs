@@ -145,7 +145,8 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
                         "booking.confirmed",
                         $"client:{payload.ClientId.Value}",
                         payload.BookingId.Value.ToString(),
-                        parameters),
+                        parameters,
+                        IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

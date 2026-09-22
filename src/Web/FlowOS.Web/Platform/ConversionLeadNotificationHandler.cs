@@ -64,7 +64,8 @@ internal sealed class ConversionLeadNotificationHandler(
             payload.LeadId.Value.ToString(),
             $"Conversion lead {payload.LeadId.Value} ({payload.City})",
             parameters,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            isRequeue: message.WasRequeued).ConfigureAwait(false);
 
         if (!reached)
         {

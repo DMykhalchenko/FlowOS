@@ -124,7 +124,8 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
                     new RequestNotificationCommand(
                         tenantId, channel, TemplateKey, recipient,
                         order.Id.Value.ToString(),
-                        parameters),
+                        parameters,
+                        IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

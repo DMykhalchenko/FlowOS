@@ -39,7 +39,7 @@ public sealed class SubscriptionSuspendedNotificationHandler : SubscriptionSubje
         // No amount/date to carry — nothing further is being charged. The reactivation route is attached by
         // the base dispatch (NotificationParameterKeys.TargetRoute), which is the notice's whole call to
         // action.
-        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, new Dictionary<string, string>(), cancellationToken)
+        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, new Dictionary<string, string>(), cancellationToken, isRequeue: message.WasRequeued)
             .ConfigureAwait(false);
     }
 

@@ -69,7 +69,9 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
         Guid subscriptionId,
         DateTimeOffset at,
         IReadOnlyDictionary<string, string> parameters,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        // #6053 — pass message.WasRequeued from the concrete override's HandleAsync.
+        bool isRequeue = false)
     {
         var (tenantId, actorId) = subject.Kind switch
         {
@@ -103,7 +105,7 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
             try
             {
                 await _requestNotification.HandleAsync(
-                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipient, correlationKey, withTarget),
+                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipient, correlationKey, withTarget, IsRequeue: isRequeue),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

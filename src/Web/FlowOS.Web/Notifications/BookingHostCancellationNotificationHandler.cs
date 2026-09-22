@@ -150,7 +150,8 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
                         templateKey,
                         recipient,
                         payload.BookingId.Value.ToString(),
-                        parameters),
+                        parameters,
+                        IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

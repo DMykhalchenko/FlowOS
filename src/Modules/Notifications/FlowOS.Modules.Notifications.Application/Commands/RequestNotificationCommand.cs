@@ -16,7 +16,12 @@ public sealed record RequestNotificationCommand(
     string TemplateKey,
     string RecipientRef,
     string CorrelationKey,
-    IReadOnlyDictionary<string, string> Parameters)
+    IReadOnlyDictionary<string, string> Parameters,
+    // Set by a bridge handler from OutboxMessage.WasRequeued — true only for an operator's explicit
+    // requeue (#5987), never an ordinary at-least-once retry. Swaps the duplicate check from
+    // pending-only to status-agnostic (#6019/#6053): a requeue must not re-send a notification whose
+    // first attempt already reached Sent.
+    bool IsRequeue = false)
 {
     public RequestNotificationCommand(
         TenantId TenantId,
@@ -24,7 +29,7 @@ public sealed record RequestNotificationCommand(
         string TemplateKey,
         string RecipientRef,
         string CorrelationKey)
-        : this(TenantId, Channel, TemplateKey, RecipientRef, CorrelationKey, ImmutableDictionary<string, string>.Empty)
+        : this(TenantId, Channel, TemplateKey, RecipientRef, CorrelationKey, ImmutableDictionary<string, string>.Empty, IsRequeue: false)
     {
     }
 }
@@ -78,8 +83,15 @@ public sealed class RequestNotificationHandler
         // (the root of #2945). Three small awaited reads cost nothing measurable; a shared context is not
         // parallelisable. Do NOT reintroduce the concurrency without giving each lookup its own scope.
         var channelConfigured = await IsChannelConfiguredAsync(command, cancellationToken).ConfigureAwait(false);
-        var duplicateRequest = await _repository.ExistsForCorrelationAsync(
-            command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken).ConfigureAwait(false);
+        // #6053 — an operator requeue deliberately replays a message whose subscriber may already have
+        // reached Sent, which the ordinary pending-only check does not see as a duplicate at all. Every
+        // other caller (an at-least-once retry racing its own first attempt) keeps the pending-only
+        // guard unchanged.
+        var duplicateRequest = command.IsRequeue
+            ? await _repository.ExistsAnyStatusForCorrelationAsync(
+                command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken).ConfigureAwait(false)
+            : await _repository.ExistsForCorrelationAsync(
+                command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken).ConfigureAwait(false);
         var (deferUntilUtc, isDigest) = await ResolveDeferralAsync(command, cancellationToken).ConfigureAwait(false);
 
         var notification = NotificationRequest.Create(

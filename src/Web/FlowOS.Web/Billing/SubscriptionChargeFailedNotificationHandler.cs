@@ -79,7 +79,7 @@ public sealed class SubscriptionChargeFailedNotificationHandler : SubscriptionSu
             parameters["NextChargeAt"] = nextChargeAt.ToString("d MMMM, HH:mm", NotificationCulture.Of());
         }
 
-        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, parameters, cancellationToken)
+        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, parameters, cancellationToken, isRequeue: message.WasRequeued)
             .ConfigureAwait(false);
     }
 

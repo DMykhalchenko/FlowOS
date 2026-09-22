@@ -36,6 +36,12 @@ internal sealed class FakeNotificationRepository : INotificationRepository
         TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
         => Task.FromResult(_store.Any(n =>
             n.TenantId == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
+            && n.Channel == channel && n.TemplateKey == templateKey && n.Status == NotificationDeliveryStatus.Requested));
+    // #6053 — status-agnostic mirror of ExistsForCorrelationAsync above, for the requeue-safe path.
+    public Task<bool> ExistsAnyStatusForCorrelationAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
+        => Task.FromResult(_store.Any(n =>
+            n.TenantId == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
             && n.Channel == channel && n.TemplateKey == templateKey));
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct)
     {
@@ -737,6 +743,49 @@ public sealed class NotificationsHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None));
+        Assert.Equal("notification.duplicate_request", ex.Message);
+    }
+
+    // #6053 — the gap the census (#6019) found: once the first request reaches a TERMINAL status
+    // (Sent), the pending-only guard no longer sees a repeat of the same (tenant, recipient,
+    // correlation, channel, template) as a duplicate at all. Correct for an ordinary at-least-once
+    // retry (ADR-0015) — but exactly the shape an operator requeue must NOT reproduce.
+    [Fact]
+    public async Task RequestNotification_OrdinaryRetry_AfterFirstReachedSent_IsNotBlocked()
+    {
+        var repo = new FakeNotificationRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+
+        var first = await Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+        await new MarkNotificationSentHandler(repo).HandleAsync(
+            new MarkNotificationSentCommand(new NotificationId(first.Id), Tenant, "attempt-1", "msg-1", DateTimeOffset.UtcNow),
+            CancellationToken.None);
+
+        // IsRequeue defaults to false: an ordinary retry replaying this same request.
+        var second = await Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+
+        Assert.Equal("Requested", second.Status);
+    }
+
+    // The fix: an operator requeue (IsRequeue: true) of the SAME already-Sent request is refused —
+    // it must not duplicate-send. This is the behaviour #5987's requeue relies on.
+    [Fact]
+    public async Task RequestNotification_OperatorRequeue_AfterFirstReachedSent_IsRefused()
+    {
+        var repo = new FakeNotificationRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+
+        var first = await Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+        await new MarkNotificationSentHandler(repo).HandleAsync(
+            new MarkNotificationSentCommand(new NotificationId(first.Id), Tenant, "attempt-1", "msg-1", DateTimeOffset.UtcNow),
+            CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(repo).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef, "booking:abc",
+                System.Collections.Immutable.ImmutableDictionary<string, string>.Empty, IsRequeue: true),
+            CancellationToken.None));
+
         Assert.Equal("notification.duplicate_request", ex.Message);
     }
 

@@ -35,7 +35,7 @@ public sealed class SubscriptionDiscountExpiredNotificationHandler : Subscriptio
 
         var subject = new SubscriptionSubject(payload.Subject.Kind, payload.Subject.Id);
 
-        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, new Dictionary<string, string>(), cancellationToken)
+        await NotifySubjectAsync(subject, payload.SubscriptionId.Value, payload.At, new Dictionary<string, string>(), cancellationToken, isRequeue: message.WasRequeued)
             .ConfigureAwait(false);
     }
 

@@ -72,7 +72,8 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
                     TelegramTemplateKeys.WaitlistPromoted,
                     $"client:{payload.ClientId.Value}",
                     payload.EntryId.Value.ToString(),
-                    parameters),
+                    parameters,
+                    IsRequeue: message.WasRequeued),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

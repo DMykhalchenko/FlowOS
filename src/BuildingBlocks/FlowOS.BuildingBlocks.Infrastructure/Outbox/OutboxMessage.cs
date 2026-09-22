@@ -43,6 +43,15 @@ public sealed class OutboxMessage
     public int Attempts { get; private set; }
     public string? LastError { get; private set; }
 
+    // Set only by an operator's explicit requeue (#5987) — never by the ordinary at-least-once retry
+    // path, which crashes-and-retries within the same drain and leaves this false. A handler reads
+    // this to tell the two apart: an ordinary retry can still be racing its own first attempt (a
+    // pending-only dedup guard is correct there), but a requeue deliberately replays a message whose
+    // subscribers may have already reached a TERMINAL state (Sent, not merely Requested) — see
+    // docs/architecture/domain-event-outbox.md → "Requeue safety — idempotency census (#6019)" for why
+    // that distinction matters and which handlers act on it (#6053).
+    public bool WasRequeued { get; private set; }
+
     private OutboxMessage() { }
 
     public static OutboxMessage For(TenantId? tenantId, string eventType, string payload, DateTimeOffset occurredAtUtc) =>
@@ -65,5 +74,18 @@ public sealed class OutboxMessage
     {
         Attempts++;
         LastError = error;
+    }
+
+    // Resets the row so the next drain picks it up again, and stamps WasRequeued so every subscriber
+    // can tell this replay apart from an ordinary at-least-once retry. Not yet called by any production
+    // caller — #5987 (operator requeue) is the feature that will call this; #6053 adds it now so the
+    // handler-side guard has something real to key on ahead of that feature shipping. Resets Attempts
+    // too: a requeue is a fresh chance, not a continuation of the old failure count toward MaxAttempts.
+    public void MarkRequeued()
+    {
+        HandledAtUtc = null;
+        Attempts = 0;
+        LastError = null;
+        WasRequeued = true;
     }
 }
