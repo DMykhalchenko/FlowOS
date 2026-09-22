@@ -14,6 +14,10 @@ public interface IPlatformRoleGate
 {
     Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user);
 
+    // #5985/DEC-140 — every operator action on /platform/subscriptions except Confirm settlement gates at
+    // this level. Added alongside its first caller rather than speculatively with the other two.
+    Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user);
+
     Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user);
 }
 
@@ -25,6 +29,9 @@ public sealed class PlatformRoleGate : IPlatformRoleGate
 
     public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user)
         => _permissions.IsAuthorizedAsync(user, AuthorizationPolicies.PlatformSupport);
+
+    public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user)
+        => _permissions.IsAuthorizedAsync(user, AuthorizationPolicies.PlatformOperator);
 
     public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user)
         => _permissions.IsAuthorizedAsync(user, AuthorizationPolicies.PlatformAdmin);

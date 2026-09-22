@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
@@ -10,7 +11,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ISubscriptionAdminClient Subscriptions
-@inject IPlatformAdminGate PlatformAdmin
+@inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<SubscriptionDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -26,9 +27,22 @@
     <header class="sd-head">
         <a class="sd-back" href="/platform/subscriptions">@Localizer["SubscriptionDetail.BackToLedger"]</a>
         <h1 id="sd-title" class="sd-title">@(_detail?.SubjectLabel ?? Localizer["SubscriptionDetail.DeletedSubject"].Value)</h1>
-        @if (_state == PageState.Ready && _detail is not null)
+        @if (_state == PageState.Ready && _detail is { } d0)
         {
-            <p class="sd-sub"><span class="sd-pill"><i class="sd-dot @Dot(_detail.State)" aria-hidden="true"></i>@StateName(_detail.State)</span></p>
+            <p class="sd-sub"><span class="sd-pill"><i class="sd-dot @Dot(d0.State)" aria-hidden="true"></i>@StateName(d0.State)</span></p>
+            @* #5985/DEC-140 — Operator+ only; extend trial only while Trialing and never extended before;
+               cancel is always offered here (its own precondition — the subject's written request — is
+               something this surface cannot itself verify, only the reason field's label can ask for it). *@
+            @if (_isOperator && d0.State != SubscriptionViewState.Cancelled)
+            {
+                <div class="sd-acts">
+                    @if (d0.State == SubscriptionViewState.Trialing && !d0.TrialExtended)
+                    {
+                        <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.ExtendTrial))">@Localizer["SubscriptionDetail.ExtendTrial"]</button>
+                    }
+                    <button type="button" class="sd-act sd-act-danger" @onclick="@(() => OpenAction(ActionKind.Cancel))">@Localizer["SubscriptionDetail.Cancel"]</button>
+                </div>
+            }
         }
     </header>
 
@@ -138,6 +152,23 @@
                 }
             </span>
         </div>
+        @* #5985/DEC-140 — retry gated on no charge in flight; stop/restart are mutually exclusive on
+           DunningHeld. Neither is offered while a charge is already in flight (the ledger's own precedent:
+           an action the domain will refuse is not shown, page-canon's #2520 rule). *@
+        @if (_isOperator && !detail.ChargeInFlight && (detail.State == SubscriptionViewState.PastDue || detail.DunningHeld))
+        {
+            <div class="sd-acts">
+                @if (!detail.DunningHeld)
+                {
+                    <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.RetryCharge))">@Localizer["SubscriptionDetail.RetryCharge"]</button>
+                    <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.StopDunning))">@Localizer["SubscriptionDetail.StopDunning"]</button>
+                }
+                else
+                {
+                    <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.RestartDunning))">@Localizer["SubscriptionDetail.RestartDunning"]</button>
+                }
+            </div>
+        }
 
         <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionSigning"]</h2>
         @if (detail.SigningRequests.Count == 0)
@@ -169,6 +200,21 @@
     }
 </section>
 
+@if (_openAction is { } action && _detail is { } sheetDetail)
+{
+    <SubscriptionActionSheet
+        Title="@ActionTitle(action, sheetDetail.SubjectLabel ?? Localizer["SubscriptionDetail.DeletedSubject"].Value)"
+        Body="@ActionBody(action, sheetDetail)"
+        ReasonLabel="@(action == ActionKind.Cancel ? Localizer["SubscriptionDetail.Sheet.ReasonLabel.Cancel"].Value : Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value)"
+        PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
+        ShowDaysField="@(action == ActionKind.ExtendTrial)"
+        Danger="@(action == ActionKind.Cancel)"
+        Busy="_actionBusy"
+        Error="@_actionError"
+        OnConfirm="ConfirmActionAsync"
+        OnCancel="CloseAction" />
+}
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -184,17 +230,34 @@
     private string? _message;
     private SubscriptionDetailView? _detail;
     private SubscriptionSubjectKind? _subjectKind;
+    private bool _isOperator;
+    private OperatorContext _operatorContext = null!;
+
+    // #5985/DEC-140 — the five operator actions. Not Reactivate/Suspend: DEC-140 still marks both
+    // (proposal), so this surface offers no key for either (spec: Operator actions → What's not here).
+    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel }
+
+    private ActionKind? _openAction;
+    private bool _actionBusy;
+    private string? _actionError;
 
     protected override async Task OnInitializedAsync()
     {
-        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        // Target (DEC-138 §6/DEC-140): Support opens the detail. Each action below gates separately, at
+        // Operator — the field this page tracks, not re-asked per key.
+        if (!await Roles.IsAtLeastSupportAsync((await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User))
         {
             _state = PageState.Denied;
             return;
         }
 
         if (AuthenticationStateTask is not null)
-            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        {
+            var user = (await AuthenticationStateTask).User;
+            _operator = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            _isOperator = await Roles.IsAtLeastOperatorAsync(user);
+            _operatorContext = OperatorContextFactory.From(user);
+        }
 
         // An unrecognised route segment resolves to nothing, exactly like a guid that matches no
         // subscription — no read is even attempted, so nothing is audited.
@@ -256,6 +319,96 @@
     private string DocumentKindName(DocumentKind kind) => Localizer["SubscriptionDetail.DocumentKind." + kind].Value;
 
     private string SigningStatusName(SigningStatus status) => Localizer["SubscriptionDetail.Signing." + status].Value;
+
+    private void OpenAction(ActionKind action)
+    {
+        _openAction = action;
+        _actionError = null;
+    }
+
+    private void CloseAction()
+    {
+        _openAction = null;
+        _actionError = null;
+    }
+
+    private string ActionTitle(ActionKind action, string subjectLabel) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Title." + action].Value, subjectLabel);
+
+    private string ActionBody(ActionKind action, SubscriptionDetailView detail) => action switch
+    {
+        ActionKind.Cancel when detail.CurrentPeriodEndsAt is { } end =>
+            string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Body.Cancel"].Value, StudioTime.ToDisplay(end).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
+        _ => Localizer["SubscriptionDetail.Sheet.Body." + action].Value,
+    };
+
+    private async Task ConfirmActionAsync((string Reason, int? Days) input)
+    {
+        if (_subjectKind is not { } kind || _openAction is not { } action)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+        StateHasChanged();
+
+        // A catch-all, same shape as SubscriptionsPage's own mutation calls — ISubscriptionAdminClient
+        // already turns every domain refusal into a Result (SubscriptionAdminClient's own
+        // DomainErrorLocalizer-filtered catch), but that promise lives in another file, so this Razor
+        // component still needs its own net for anything unexpected (a broken connection, a bug) rather
+        // than letting it reach the <ErrorBoundary> and take the whole circuit down (#2708/#2715).
+        try
+        {
+            var result = action switch
+            {
+                ActionKind.ExtendTrial => await Subscriptions.ExtendTrialAsync(kind, SubjectId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None),
+                ActionKind.RetryCharge => await Subscriptions.RetryChargeAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                ActionKind.StopDunning => await Subscriptions.StopDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                ActionKind.RestartDunning => await Subscriptions.RestartDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                ActionKind.Cancel => await Subscriptions.CancelAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                _ => throw new ArgumentOutOfRangeException(nameof(action)),
+            };
+
+            if (!result.Success)
+            {
+                // The domain's dot-namespaced key, localized, inside the sheet, above its dock — same
+                // placement rule as every other mutation on this page's siblings (SubscriptionsPage.MapError).
+                _actionError = MapActionError(result.ErrorCode);
+                return;
+            }
+
+            // No toast: re-loading the section (invalidating what the operator was looking at) IS the
+            // feedback, same reason every other mutation on this page's siblings gives none.
+            _openAction = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A subscription operator action failed unexpectedly");
+            _actionError = Localizer["SubscriptionDetail.Sheet.ErrGeneric"];
+        }
+        finally
+        {
+            _actionBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    // Same shape as SubscriptionsPage.MapError: an explicit mapping per code this UI can actually provoke,
+    // never a generic "Errors.<code>" lookup — a code this UI cannot cause falls through to the generic key.
+    private string MapActionError(string? errorCode) => errorCode switch
+    {
+        "platform.subscription.not_found" => Localizer["SubscriptionDetail.Sheet.ErrNotFound"],
+        "platform.subscription.invalid_transition" => Localizer["SubscriptionDetail.Sheet.ErrInvalidTransition"],
+        "platform.subscription.reason_required" => Localizer["SubscriptionDetail.Sheet.ErrReasonRequired"],
+        "platform.subscription.trial_already_extended" => Localizer["SubscriptionDetail.Sheet.ErrTrialAlreadyExtended"],
+        "platform.subscription.trial_extension_days_invalid" => Localizer["SubscriptionDetail.Sheet.ErrDaysInvalid"],
+        "platform.subscription.charge_already_in_flight" => Localizer["SubscriptionDetail.Sheet.ErrChargeInFlight"],
+        "platform.subscription.dunning_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningHeld"],
+        "platform.subscription.dunning_already_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningAlreadyHeld"],
+        "platform.subscription.dunning_not_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningNotHeld"],
+        "platform.subscription.cancellation_already_scheduled" => Localizer["SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled"],
+        _ => Localizer["SubscriptionDetail.Sheet.ErrGeneric"],
+    };
 
     private enum PageState { Loading, Ready, Denied, NotFound, Failed }
 }

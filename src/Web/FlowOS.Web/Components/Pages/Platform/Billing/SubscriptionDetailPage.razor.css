@@ -22,6 +22,18 @@
 }
 .sd-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
 
+/* #5985/DEC-140 — the operator action keys beside the status pill and in Нарахування. Same visual
+   language as .sd-key (plain, no fill); grouped so two keys in the same area don't wrap unpredictably. */
+.sd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 20px 0; }
+.sd-act {
+    font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
+    border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
+}
+.sd-act:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+/* Cancel ends paid access even though the subject asked — danger ink, never the take fill
+   (component-canon §4a, same reasoning as the ledger's «Зняти»). */
+.sd-act-danger { color: var(--ouchre-ink); }
+
 .sd-rows { list-style: none; margin: 0; padding: 0; }
 .sd-line { font-size: 14px; line-height: 1.55; color: var(--sumi-2); margin: 8px 20px 0; }
 .sd-cap { font-size: 12px; color: var(--sumi-2); margin: 10px 20px 0; font-family: var(--num); }

@@ -292,10 +292,13 @@ there is no second row to compete with. Contents, in order:
    consequence the code does not produce); see each action below.
 3. **Причина** — a §4a line-field, required, ≥ 10 characters after trimming, for every action except
    «Підтвердити» (below). Stored in the operator audit entry, same as every other reason on this surface.
-4. **Notify copy** — the sheet **quotes the exact message the subject will receive** and states the
-   **channel** — «Повідомлення піде на email» / «… у Telegram» — or, when neither exists, «У суб'єкта немає
-   email і Telegram — повідомлення не буде», the same three-way pattern `/platform/users` already ships
-   (`../users/spec.md` → *Confirmation sheet*), reused rather than re-invented.
+4. **Notify line** — «Суб'єкта буде повідомлено» under the reason field. **Not** the users-page pattern of
+   quoting the exact message and naming the channel: that preview is synchronous (`IAccountLockNotifier`
+   resolves and sends inline, so the sheet can show what it is about to do). This surface's notice is the
+   domain event the action itself raises, delivered later by the outbox to whichever of email/Telegram/
+   in-app actually reaches the subject (`SubscriptionSubjectNotificationHandler`, #4631's own multi-channel
+   fan-out) — there is no single resolved channel at confirm-time to preview, and pretending one exists
+   would show a channel that might not be the one that ends up delivering it.
 5. **One primary key** and «Скасувати». Ink follows what the action does **to the subject's access**, not
    who benefits: extending, retrying, invoicing, stopping/restarting dunning and confirming settlement all
    **give or restore** something, so their primary is take-coloured, same as «Підтвердити»/«Надати» elsewhere

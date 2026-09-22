@@ -979,6 +979,24 @@
   <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
     <value>Знижка на вашу підписку закінчилася</value>
   </data>
+  <data name="Notifications.Type.SubscriptionTrialExtended" xml:space="preserve">
+    <value>Ваш пробний період продовжено</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionChargeRetryRequested" xml:space="preserve">
+    <value>Ми повторно спробували списати оплату</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDunningStopped" xml:space="preserve">
+    <value>Стягнення платежів призупинено</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
+    <value>Стягнення платежів відновлено</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionCancellationScheduled" xml:space="preserve">
+    <value>Вашу підписку буде скасовано</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionInvoiceSettlementConfirmed" xml:space="preserve">
+    <value>Вашу оплату підтверджено</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Заповніть профіль</value>
   </data>
@@ -1215,6 +1233,51 @@
   </data>
   <data name="Email.platform.subscription.discount_expired.Body" xml:space="preserve">
     <value>Термін дії знижки на вашу підписку FlowOS закінчився. Наступні списання будуть за повною ціною. Деталі — в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Subject" xml:space="preserve">
+    <value>Ваш пробний період FlowOS продовжено</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Body" xml:space="preserve">
+    <value>Ваш пробний період FlowOS продовжено. Нову дату закінчення дивіться в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Body.Templated" xml:space="preserve">
+    <value>Ваш пробний період FlowOS продовжено на {Days} дн., до {NewTrialEndsAt}.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_retry_requested.Subject" xml:space="preserve">
+    <value>Ми повторно намагаємось списати оплату FlowOS</value>
+  </data>
+  <data name="Email.platform.subscription.charge_retry_requested.Body" xml:space="preserve">
+    <value>Ми повторно спробували списати кошти за вашою підпискою FlowOS. Результат дивіться в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_stopped.Subject" xml:space="preserve">
+    <value>Стягнення платежів за підпискою FlowOS призупинено</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_stopped.Body" xml:space="preserve">
+    <value>Ми призупинили автоматичні спроби списання за вашою підпискою FlowOS. Це не впливає на ваш доступ.</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_restarted.Subject" xml:space="preserve">
+    <value>Стягнення платежів за підпискою FlowOS відновлено</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_restarted.Body" xml:space="preserve">
+    <value>Ми відновили автоматичні спроби списання за вашою підпискою FlowOS.</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Subject" xml:space="preserve">
+    <value>Вашу підписку FlowOS буде скасовано</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Body" xml:space="preserve">
+    <value>Вашу підписку FlowOS буде скасовано в кінці поточного оплаченого періоду. Точну дату дивіться в налаштуваннях.</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Body.Templated" xml:space="preserve">
+    <value>Вашу підписку FlowOS буде скасовано {EffectiveAt}. Доступ триватиме до цієї дати.</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Subject" xml:space="preserve">
+    <value>Вашу оплату FlowOS підтверджено</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Body" xml:space="preserve">
+    <value>Ми підтвердили надходження оплати за вашою підпискою FlowOS. Підписку активовано.</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Body.Templated" xml:space="preserve">
+    <value>Ми підтвердили надходження оплати (референс {Reference}). Вашу підписку FlowOS активовано.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>Місце на вашому занятті звільнилося</value>

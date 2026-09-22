@@ -12,6 +12,10 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // sourced from the confirming operator's own authenticated identity at the caller boundary (the Web
 // endpoint/admin surface), never accepted as a client-supplied field — the authorization boundary lives at
 // the caller, same as GrantSubscriptionDiscountCommand.
+//
+// #5985/DEC-140 gives this action notify=yes, satisfied by a new SubscriptionSubjectNotificationHandler
+// consumer on SubscriptionInvoiceSettlementConfirmed (FlowOS.Web.Billing) — the outbox event this method
+// already raised drains to it, the same as every other subscription notice; no change needed here.
 public sealed record ConfirmSubscriptionInvoiceSettlementCommand(
     SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId, string ConfirmedBy, OperatorContext Operator);
 

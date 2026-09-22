@@ -109,6 +109,7 @@ public sealed class MetricsPageTests : FlowOSTestContext
     private sealed class StubRoles(bool support, bool admin) : IPlatformRoleGate
     {
         public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(admin);
         public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(admin);
     }
 

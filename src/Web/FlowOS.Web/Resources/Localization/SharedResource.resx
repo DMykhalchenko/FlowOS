@@ -979,6 +979,24 @@
   <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
     <value>Your subscription discount ended</value>
   </data>
+  <data name="Notifications.Type.SubscriptionTrialExtended" xml:space="preserve">
+    <value>Your trial was extended</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionChargeRetryRequested" xml:space="preserve">
+    <value>We retried your payment</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDunningStopped" xml:space="preserve">
+    <value>Payment retries paused</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
+    <value>Payment retries resumed</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionCancellationScheduled" xml:space="preserve">
+    <value>Your subscription is scheduled to end</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionInvoiceSettlementConfirmed" xml:space="preserve">
+    <value>Your payment was confirmed</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Complete your profile</value>
   </data>
@@ -1221,6 +1239,51 @@
   </data>
   <data name="Email.platform.subscription.discount_expired.Body" xml:space="preserve">
     <value>The discount on your FlowOS subscription has ended. Future charges will be at the full price. See Settings for details.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Subject" xml:space="preserve">
+    <value>Your FlowOS trial was extended</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Body" xml:space="preserve">
+    <value>Your FlowOS trial period has been extended. See Settings for the new end date.</value>
+  </data>
+  <data name="Email.platform.subscription.trial_extended.Body.Templated" xml:space="preserve">
+    <value>Your FlowOS trial period has been extended by {Days} day(s), until {NewTrialEndsAt}.</value>
+  </data>
+  <data name="Email.platform.subscription.charge_retry_requested.Subject" xml:space="preserve">
+    <value>We're retrying your FlowOS payment</value>
+  </data>
+  <data name="Email.platform.subscription.charge_retry_requested.Body" xml:space="preserve">
+    <value>We attempted to charge your card again for your FlowOS subscription. See Settings for the result.</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_stopped.Subject" xml:space="preserve">
+    <value>Payment retries for your FlowOS subscription are paused</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_stopped.Body" xml:space="preserve">
+    <value>We've paused automatic payment retries for your FlowOS subscription. Your access is not affected.</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_restarted.Subject" xml:space="preserve">
+    <value>Payment retries for your FlowOS subscription have resumed</value>
+  </data>
+  <data name="Email.platform.subscription.dunning_restarted.Body" xml:space="preserve">
+    <value>We've resumed automatic payment retries for your FlowOS subscription.</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Subject" xml:space="preserve">
+    <value>Your FlowOS subscription is scheduled to end</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Body" xml:space="preserve">
+    <value>Your FlowOS subscription is scheduled to be cancelled at the end of the current paid period. See Settings for the exact date.</value>
+  </data>
+  <data name="Email.platform.subscription.cancellation_scheduled.Body.Templated" xml:space="preserve">
+    <value>Your FlowOS subscription will be cancelled on {EffectiveAt}. You'll keep access until then.</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Subject" xml:space="preserve">
+    <value>Your FlowOS payment was confirmed</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Body" xml:space="preserve">
+    <value>We've confirmed receipt of your FlowOS subscription payment. Your subscription is now active.</value>
+  </data>
+  <data name="Email.platform.subscription.invoice_settlement_confirmed.Body.Templated" xml:space="preserve">
+    <value>We've confirmed receipt of your payment (reference {Reference}). Your FlowOS subscription is now active.</value>
   </data>
   <data name="Email.booking.host_seat_released.Subject" xml:space="preserve">
     <value>A held place in your class was released</value>
