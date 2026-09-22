@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.CRM.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,7 @@ public static class CrmInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm")));
 
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IEmptinessProbe, CrmClientEmptinessProbe>();
         services.AddScoped<IClientInvitationRepository, ClientInvitationRepository>();
         services.AddScoped<InviteClientAsStudentHandler>();
         services.AddScoped<AcceptClientInvitationHandler>();

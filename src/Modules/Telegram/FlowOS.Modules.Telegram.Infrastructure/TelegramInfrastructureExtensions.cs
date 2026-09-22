@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
@@ -7,6 +8,7 @@ using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
+using FlowOS.Modules.Telegram.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +38,7 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramWebhookProcessor, TelegramWebhookProcessor>();
         services.AddScoped<IPlatformTelegramWebhookProcessor, PlatformTelegramWebhookProcessor>();
         services.AddScoped<ITelegramBotIdentityProvider, TelegramBotIdentityProvider>();
+        services.AddScoped<IEmptinessProbe, TelegramBindingEmptinessProbe>();
         services.AddScoped<ITelegramLinkCodeRepository, TelegramLinkCodeRepository>();
         services.AddScoped<IssueTelegramLinkCodeHandler>();
         services.AddScoped<ConsumeTelegramLinkCodeHandler>();

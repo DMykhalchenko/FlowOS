@@ -431,6 +431,7 @@ builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.
 // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
 // read on it names other people.
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS.Web.Privacy.PrivacyRequestAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IEmptinessCalculator, FlowOS.Web.Platform.EmptinessCalculator>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IUsersAdminClient, FlowOS.Web.Platform.UsersAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();

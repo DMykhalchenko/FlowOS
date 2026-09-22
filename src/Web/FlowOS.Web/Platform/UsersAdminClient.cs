@@ -13,8 +13,10 @@ namespace FlowOS.Web.Platform;
 /// <summary>
 /// What the product can say about whether an account holds data. <see cref="Unknown"/> is not a soft
 /// «Empty»: «Empty» is asserted only when every registered probe answered zero and a control passed
-/// (spec → *The emptiness indicator*), and until the probe registry lands (#5879, second slice) nothing
-/// can honestly assert it.
+/// (spec → *The emptiness indicator*), computed by <see cref="IEmptinessCalculator"/>. Coverage is
+/// partial as of this slice — <c>EmptinessProbeRegistryCoverageTests</c> (tests/Architecture) names
+/// which person-carrying entities are probed and which are excluded, each with a reason — so «Порожній»
+/// stays honest for what IS probed while the excluded sources are filled in by follow-up work.
 /// </summary>
 public enum EmptinessState
 {
@@ -101,8 +103,13 @@ public sealed class UsersAdminClient : IUsersAdminClient
     internal const int LookupCap = 50;
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IEmptinessCalculator _emptiness;
 
-    public UsersAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public UsersAdminClient(IServiceScopeFactory scopeFactory, IEmptinessCalculator emptiness)
+    {
+        _scopeFactory = scopeFactory;
+        _emptiness = emptiness;
+    }
 
     public async Task<UsersResult<UserLookupView>> FindAsync(
         string term, string operatorId, CancellationToken cancellationToken)
@@ -148,9 +155,15 @@ public sealed class UsersAdminClient : IUsersAdminClient
             }
         }
 
+        var emptiness = await ComputeEmptinessAsync(found.Accounts.Select(a => a.AccountId), operatorId, cancellationToken);
+
         return UsersResult<UserLookupView>.Success(new UserLookupView(
             found.Kind,
-            [.. found.Accounts.Select(a => ToView(a, bindings) with { IsLastUsablePlatformOwner = lastOwners.Contains(a.AccountId) })],
+            [.. found.Accounts.Select(a => ToView(a, bindings) with
+            {
+                IsLastUsablePlatformOwner = lastOwners.Contains(a.AccountId),
+                Emptiness = emptiness.GetValueOrDefault(a.AccountId, EmptinessState.Unknown),
+            })],
             found.TotalMatches));
     }
 
@@ -179,13 +192,26 @@ public sealed class UsersAdminClient : IUsersAdminClient
                     .ListActiveForActorsAsync(phoneActorIds, ct),
                 cancellationToken);
 
+            var duplicateAccountIds = duplicatePhones.SelectMany(d => d.Accounts).Select(a => a.AccountId)
+                .Concat(telegramAccounts.Select(a => a.AccountId))
+                .Distinct()
+                .ToList();
+            var emptiness = await ComputeEmptinessAsync(duplicateAccountIds, operatorId, cancellationToken);
+
             phones = [.. duplicatePhones.Select(d => new UserDuplicateGroup(
-                d.PhoneMasked, [.. d.Accounts.Select(a => ToView(a, phoneBindings))]))];
+                d.PhoneMasked,
+                [.. d.Accounts.Select(a => ToView(a, phoneBindings) with
+                {
+                    Emptiness = emptiness.GetValueOrDefault(a.AccountId, EmptinessState.Unknown),
+                })]))];
             telegram = [.. duplicateTelegram.Select(d => new UserDuplicateGroup(
                 PhoneMask.TelegramId(d.TelegramUserId),
                 [.. d.Bindings.Select(b => telegramAccounts.FirstOrDefault(a => a.AccountId == b.ActorId))
                     .OfType<PersonAccount>()
-                    .Select(a => ToView(a, d.Bindings))]))];
+                    .Select(a => ToView(a, d.Bindings) with
+                    {
+                        Emptiness = emptiness.GetValueOrDefault(a.AccountId, EmptinessState.Unknown),
+                    })]))];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -248,6 +274,29 @@ public sealed class UsersAdminClient : IUsersAdminClient
             mine.Count,
             mine.Count == 0 ? null : mine.Max(b => b.ActivatedAtUtc),
             EmptinessState.Unknown);
+    }
+
+    // The operator id the page passes is already the operator's own account guid as a string
+    // (UsersPage.IsOwnAccount parses it the same way) — never an arbitrary audit label. An id that fails
+    // to parse degrades every account in the batch to Unknown rather than guessing whose account it is.
+    private async Task<IReadOnlyDictionary<Guid, EmptinessState>> ComputeEmptinessAsync(
+        IEnumerable<Guid> accountIds, string operatorId, CancellationToken cancellationToken)
+    {
+        var ids = accountIds.Distinct().ToList();
+        if (ids.Count == 0 || !Guid.TryParse(operatorId, out var operatorGuid))
+            return ids.ToDictionary(id => id, _ => EmptinessState.Unknown);
+
+        try
+        {
+            // Not routed through WithScope: IEmptinessCalculator holds only an IServiceScopeFactory of
+            // its own (like this client), never a DbContext across the circuit scope — it opens its own
+            // fresh child scope per probe batch internally (ADR-0014).
+            return await _emptiness.ComputeManyAsync(ids, operatorGuid, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return ids.ToDictionary(id => id, _ => EmptinessState.Unknown);
+        }
     }
 
     private async Task<bool> TryAuditAsync(

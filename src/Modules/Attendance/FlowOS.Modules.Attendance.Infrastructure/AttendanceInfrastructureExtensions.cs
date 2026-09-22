@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
+using FlowOS.Modules.Attendance.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<IAttendanceRepository, AttendanceRecordRepository>();
         services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
         services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
+        services.AddScoped<IEmptinessProbe, AttendanceOccurrenceEmptinessProbe>();
 
         services.AddScoped<GetAttendanceByBookingQueryHandler>();
         services.AddScoped<OpenActOccurrenceHandler>();
