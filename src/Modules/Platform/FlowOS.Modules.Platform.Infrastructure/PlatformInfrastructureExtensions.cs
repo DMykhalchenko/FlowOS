@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Places;
@@ -12,6 +13,7 @@ using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Conversion;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Places;
+using FlowOS.Modules.Platform.Infrastructure.PlatformAdmin;
 using FlowOS.Modules.Platform.Infrastructure.Privacy;
 using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
@@ -134,6 +136,7 @@ public static class PlatformInfrastructureExtensions
             });
 
         services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<IEmptinessProbe, OpenIddictSubjectEmptinessProbe>();
         services.AddScoped<ITenantStatusQuery, TenantRepository>();
         services.AddScoped<SuspendTenantHandler>();
         services.AddScoped<ActivateTenantHandler>();

@@ -40,7 +40,8 @@ public sealed class UsersAdminClientTests
         services.AddSingleton<IPlatformTelegramBindingAdminReader>(new FakeTelegramReader());
         services.AddSingleton<IPlatformAdminLookupAuditRepository>(_audit);
         services.AddScoped<RecordPlatformAdminLookupHandler>();
-        _client = new UsersAdminClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+        _client = new UsersAdminClient(
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FakeEmptinessCalculator());
     }
 
     [Fact]
@@ -260,6 +261,20 @@ public sealed class UsersAdminClientTests
 
         public Task<IReadOnlyList<DuplicateTelegramUser>> ListUsersActiveUnderMultipleActorsAsync(CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<DuplicateTelegramUser>>([]);
+    }
+
+    // #5879 second slice — every scenario here passes an operator id ("operator-1") that fails
+    // Guid.TryParse, so UsersAdminClient.ComputeEmptinessAsync never actually calls this: it is a stub
+    // to satisfy the constructor, not exercised by any assertion in this file.
+    private sealed class FakeEmptinessCalculator : IEmptinessCalculator
+    {
+        public Task<EmptinessState> ComputeAsync(Guid accountId, Guid operatorAccountId, CancellationToken cancellationToken)
+            => Task.FromResult(EmptinessState.Unknown);
+
+        public Task<IReadOnlyDictionary<Guid, EmptinessState>> ComputeManyAsync(
+            IReadOnlyCollection<Guid> accountIds, Guid operatorAccountId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, EmptinessState>>(
+                accountIds.ToDictionary(id => id, _ => EmptinessState.Unknown));
     }
 
     private sealed class FakeAuditRepository : IPlatformAdminLookupAuditRepository
