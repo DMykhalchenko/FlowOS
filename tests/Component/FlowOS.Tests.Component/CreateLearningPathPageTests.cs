@@ -278,5 +278,9 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         public Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        // #5246 — EnrollmentDetail's read-only step list; not exercised by this editor-focused fake.
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }
