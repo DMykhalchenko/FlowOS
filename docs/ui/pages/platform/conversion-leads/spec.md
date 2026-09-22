@@ -20,6 +20,12 @@ was one arrival email, so a lead who never got a reply was a real loss with noth
 #3922). This page is the terminal state's other half — a place an operator marks a lead answered or
 dismissed, so the row stops reading as open work.
 
+**Until #5982 a resolved lead was findable nowhere** — the row simply left the list, which answers "is
+this still open work" but not "did we already write to this person," the question an operator asks after
+a duplicate submission or a follow-up email. The **status filter** below is that answer: unanswered stays
+the default and the only state with actions, and switching to Відповіли/Пропущено is a read-only history
+lookup, not a second queue to work.
+
 **No re-alert sweep exists yet, and that is a deliberate ruling, not an oversight** (#4076 DoD). A privacy
 request is bound to a GDPR deadline; a conversion lead is not, and pushing every unanswered lead onto the
 same six-hourly cadence as a legal obligation would be inventing urgency the product has no evidence for.
@@ -33,23 +39,45 @@ is authorization, not a facet, so there is no shell in the Стрічка ring t
 
 ## Component inventory
 
-Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · flat
-divided rows · two plain action keys per row (no **Form** — unlike the privacy queue's resolve step,
-neither action here takes free text). No **Plate**, no card-fills, no filter pills, no Inspector, no table.
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · a
+**segmented status control** — `FlowSegmented` (`Components/Shared/FlowSegmented.razor`,
+TRC-UI-CONTROLS-001; the state-as-moving-line default treatment, not `Filled`, which is the §4a
+form-field variant), reused here as read-only navigation rather than a form field — · flat divided rows ·
+two plain action
+keys per row on the unanswered filter only (no **Form** — unlike the privacy queue's resolve step, neither
+action here takes free text). No **Plate**, no card-fills, no filter *pills* (a pill-per-value toggle set
+is a different control), no Inspector, no table.
 
-- **Header** — «Ліди» + a muted count line: «N неопрацьованих».
-- **One section.** Unlike the privacy queue there is no «Закриті» tail here — a lead has no legal
-  deadline to audit against, and once answered or dismissed it drops off this screen entirely. Losing a
-  lead's terminal state is not a compliance gap the way losing a privacy resolution would be.
+- **Header** — «Ліди» + a muted count line scoped to the active filter: «N неопрацьованих» ·
+  «N відповіли» · «N пропущено».
+- **Status filter — segmented, three options, single-select: Неопрацьовані (default) · Відповіли ·
+  Пропущено.** Not a multi-toggle filter-pill row (there is nothing to combine — a lead is in exactly one
+  of the three states) and not two always-visible sections like the privacy queue's «Відкриті»/«Закриті»:
+  a resolved lead is history an operator occasionally checks, not standing work competing for the same
+  screen space as the open queue, so it stays a deliberate switch rather than permanent scroll weight.
+  Switching filter re-queries; it does not client-side filter an already-loaded list (see *Behaviour*).
+- **One section per filter.** Unanswered has no legal deadline to audit against (see *Purpose*), so there
+  is still no overdue treatment and no compliance reasoning tying the three views together — they are
+  three independent bounded lists, not open/closed halves of one obligation.
 - **Flat divided rows**, hairline `--line` divider, no card border, no `flow-panel`.
-- **Age line** — «3 дні» since submission. No overdue treatment — see *Purpose*: there is no deadline to
-  measure against.
+- **Age line** — «3 дні» since submission on the unanswered filter. The two resolved filters show a
+  resolution line instead (below) — age-since-submission stops being the operative fact once a lead is
+  closed.
 
 ### Row anatomy
+
+**Unanswered (default filter) — unchanged from #4076:**
 
 ```
 [ Оксана Ковальчук · Львів · йога        3 дні   oksana@example.com   Відповіли  Пропустити ]
 [ Ігор Бондар · Одеса                    9 днів  (без дисципліни)     igor@example.com  …    ]
+```
+
+**Відповіли / Пропущено (#5982) — no actions, a resolution line replaces the age line:**
+
+```
+[ Оксана Ковальчук · Львів · йога                oksana@example.com                          ]
+[ Відповіли: Даніло · 3 вересня                                                               ]
 ```
 
 - **Name + city (+ discipline if given)** on the first line — what an operator needs to judge the lead
@@ -57,16 +85,28 @@ neither action here takes free text). No **Plate**, no card-fills, no filter pil
   field.
 - **Email is load-bearing**, same rule as the privacy queue's subject line — it is the one thing that
   says who to write back to. Never truncated; wraps under 640px.
-- **Two row-level actions, not a form.** «Відповіли» (primary) and «Пропустити» (secondary) act
-  immediately — there is no note field, unlike the privacy queue's rejection reason, because neither
-  action here owes the lead an explanation the way refusing a GDPR request does. A confirmation the
-  operator can undo by mistake is the wrong trade for a two-key row; there is nothing to type.
+- **Two row-level actions, not a form, on the unanswered filter.** «Відповіли» (primary) and
+  «Пропустити» (secondary) act immediately — there is no note field, unlike the privacy queue's
+  rejection reason, because neither action here owes the lead an explanation the way refusing a GDPR
+  request does. A confirmation the operator can undo by mistake is the wrong trade for a two-key row;
+  there is nothing to type.
+- **A resolved row offers no action.** `ConversionLead.Resolve` refuses a second resolution
+  (`conversion.lead_already_resolved`) exactly like `PrivacyRequest`, so offering one here would be an
+  action that always fails — same reasoning as the privacy queue's terminal-row rule.
+- **Resolution line — who and when, not a free-text note.** «Відповіли: Даніло · 3 вересня» /
+  «Пропустили: Даніло · 3 вересня», sourced from `ResolvedBy`/`ResolvedAtUtc`. The plural past tense
+  matches the row actions above it (`ConversionLeadQueue.Answered`/`Dismiss`) precisely because Ukrainian
+  plural past does not inflect for the operator's gender — the same reason those two buttons already use
+  it. There is still no note on dismiss (see *Discrepancies*) — this line states the fact of resolution,
+  not a reason for it.
 
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
 
-- **empty** — no unanswered leads. The *good* state: «Немає неопрацьованих лідів», no call to action.
+- **empty** — no lead in the active filter's status. On the default (unanswered) filter this is the
+  *good* state: «Немає неопрацьованих лідів», no call to action. On Відповіли/Пропущено it is a neutral
+  fact, not a good/bad state — «Ще немає лідів у цьому стані».
 - **permission-denied** — a signed-in Host reaching the route. Same reasoning and same back-link as
   `/platform/privacy-requests`: the platform, not the studio, owns these leads (a lead names no tenant —
   `ConversionLead` is deliberately actor-less and tenant-less, see the aggregate's own comment).
@@ -77,16 +117,30 @@ neither action here takes free text). No **Plate**, no card-fills, no filter pil
 
 ## Behaviour
 
-- **Data** — `GetUnansweredConversionLeadsQuery`. One page, no pagination, bounded at 200 — a public form
-  is rare enough that this is the whole surface (mirrors the privacy queue's bound).
+- **Data** — `GetConversionLeadsByStatusQuery(status)`, one query parameterized by the active filter's
+  `ConversionLeadStatus`, replacing the #4076 unanswered-only `GetUnansweredConversionLeadsQuery` (that
+  query is retired, not kept alongside — one query, one filter, is the whole read surface). One page, no
+  pagination, bounded at 200 per status — a public form is rare enough that this is the whole surface at
+  any given filter (mirrors the privacy queue's bound).
+- **Ordering** — unanswered stays oldest-first (a visitor waiting longest is worked first, unchanged from
+  #4076). Відповіли/Пропущено sort **newest-resolved-first** — history is read backwards from "what did
+  we just do," the opposite question from the open queue's "what's waited longest."
 - **Responsive** — one column at every width; the email drops to its own line under 640px. Actions are
   ≥44px hit areas.
-- **After acting**, the row leaves the list — there is no closed tail to move into (see *Component
-  inventory*). No toast: the row disappearing *is* the feedback, and it is where the operator is already
-  looking.
+- **Switching filter** re-fetches (a fresh `GetConversionLeadsByStatusQuery` call), it does not filter an
+  already-loaded unanswered list client-side — the three lists are bounded independently and none of them
+  is a superset of another.
+- **After acting on the unanswered filter**, the row leaves *that* list — it does not animate into the
+  Відповіли/Пропущено view; an operator who wants to see it moves the filter there themselves. No toast:
+  the row disappearing *is* the feedback, and it is where the operator is already looking (unchanged from
+  #4076).
 
 ## Discrepancies / backlog
 
 - **No re-alert sweep** (see *Purpose*) — the DoD-required ruling, not a gap awaiting a fix.
 - **No note on dismiss.** If a future need arises to record *why* a lead was skipped, that is a new
   decision, not an oversight here — see the row-action reasoning above.
+- **`ResolvedBy` is still the operator's identity name, not a `PlatformActorId`** (same defect #6022
+  fixes for the feedback queue) — out of scope here; #6022 names `ConversionLead.ResolvedBy` as the same
+  shape and either fixes it there or files a sibling. This page's resolution line renders whatever
+  `ResolvedBy` currently holds.
