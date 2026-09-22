@@ -19,4 +19,13 @@ public static class SubscriptionNotificationTemplateKeys
 
     // A period-limited discount ran out — the next charge resolves at the full list price.
     public const string DiscountExpired = "platform.subscription.discount_expired";
+
+    // #5985/DEC-140 — the operator lifecycle actions. Every one notifies (item 10), same rule as the four
+    // above, so these follow the identical outbox-consumer shape rather than a bespoke notify call.
+    public const string TrialExtended = "platform.subscription.trial_extended";
+    public const string ChargeRetryRequested = "platform.subscription.charge_retry_requested";
+    public const string DunningStopped = "platform.subscription.dunning_stopped";
+    public const string DunningRestarted = "platform.subscription.dunning_restarted";
+    public const string CancellationScheduled = "platform.subscription.cancellation_scheduled";
+    public const string InvoiceSettlementConfirmed = "platform.subscription.invoice_settlement_confirmed";
 }

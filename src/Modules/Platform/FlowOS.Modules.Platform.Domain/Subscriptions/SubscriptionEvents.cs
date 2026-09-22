@@ -118,3 +118,28 @@ public sealed record SubscriptionInvoiceIssued(
 public sealed record SubscriptionInvoiceSettlementConfirmed(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId,
     string ConfirmedBy, DateTimeOffset ConfirmedAt);
+
+// #5985/DEC-140 — an operator extended a trial once, in the subject's favour, without being asked. Days is
+// what was granted (1-14); NewTrialEndsAt is the resulting date, so a notification consumer needs no second
+// read of the aggregate to compose "your trial now ends on <date>".
+public sealed record SubscriptionTrialExtended(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, int Days, DateTimeOffset NewTrialEndsAt,
+    DateTimeOffset At);
+
+// #5985/DEC-140 — an operator asked the scheduler to retry a charge right now rather than waiting for the
+// policy's own delay. Not itself a charge attempt (that is SubscriptionChargeInitiated, raised later when
+// the sweep actually picks the row up) — only the request to bring the next attempt forward.
+public sealed record SubscriptionChargeRetryRequested(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// #5985/DEC-140 — an operator paused the automatic retry schedule. Reversible: SubscriptionDunningRestarted
+// is the only way out, and nothing about the subject's access changes here (PastDue already means
+// core-only, data preserved — stopping dunning does not, by itself, grant or remove anything).
+public sealed record SubscriptionDunningStopped(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// #5985/DEC-140 — an operator resumed a previously stopped retry schedule. DunningAttempt is the count the
+// schedule resumes AT, carried so a notification/audit consumer can say "attempt N" without a second read
+// — and, being unchanged from the value at StopDunning, is the evidence that this is a resume, not a reset.
+public sealed record SubscriptionDunningRestarted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, int DunningAttempt, DateTimeOffset At);

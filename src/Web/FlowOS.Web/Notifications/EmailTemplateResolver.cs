@@ -72,6 +72,13 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // as the rest of this table's silent majority.
         [SubscriptionNotificationTemplateKeys.ChargeFailed] = ["Price", "DunningAttempt"],
 
+        // #5985/DEC-140 — the operator lifecycle actions' own three parameterized keys. ChargeRetryRequested/
+        // DunningStopped/DunningRestarted are not here, same reason as Suspended/TrialExpired/DiscountExpired
+        // above: no `.Body.Templated` exists for them, so no entry belongs here either.
+        [SubscriptionNotificationTemplateKeys.TrialExtended] = ["Days", "NewTrialEndsAt"],
+        [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],
+        [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = ["Reference"],
+
         // #4619 — the ONE key here whose parameter is the message rather than a detail of it. The others
         // enrich a body that is still true without them; an export-ready letter with no link hands over
         // nothing, and its delivery is what completes a GDPR obligation. So the static Body below is

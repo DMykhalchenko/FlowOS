@@ -1028,6 +1028,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("dunning_attempt");
 
+                    b.Property<DateTimeOffset?>("DunningHeldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dunning_held_at");
+
                     b.Property<DateTimeOffset?>("NextChargeAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_charge_at");
@@ -1074,6 +1078,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("TrialEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("trial_ends_at");
+
+                    b.Property<bool>("TrialExtended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("trial_extended");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Discount", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.Discount#SubscriptionDiscount", b1 =>
                         {

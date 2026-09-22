@@ -4414,6 +4414,126 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
+    <value>Extend trial</value>
+  </data>
+  <data name="SubscriptionDetail.Cancel" xml:space="preserve">
+    <value>Cancel subscription</value>
+  </data>
+  <data name="SubscriptionDetail.RetryCharge" xml:space="preserve">
+    <value>Retry charge</value>
+  </data>
+  <data name="SubscriptionDetail.StopDunning" xml:space="preserve">
+    <value>Stop retries</value>
+  </data>
+  <data name="SubscriptionDetail.RestartDunning" xml:space="preserve">
+    <value>Restart retries</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.ExtendTrial" xml:space="preserve">
+    <value>Extend trial: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.RetryCharge" xml:space="preserve">
+    <value>Retry a charge for {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.StopDunning" xml:space="preserve">
+    <value>Stop payment retries for {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.RestartDunning" xml:space="preserve">
+    <value>Restart payment retries for {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.Cancel" xml:space="preserve">
+    <value>Cancel subscription: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.ExtendTrial" xml:space="preserve">
+    <value>The trial will be extended by the number of days you enter (up to 14). Once per subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.RetryCharge" xml:space="preserve">
+    <value>Try charging the card again?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.StopDunning" xml:space="preserve">
+    <value>Automatic retry attempts will be paused. Access does not change unless the subscription is cancelled at the subject's own request.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.RestartDunning" xml:space="preserve">
+    <value>Retries will resume from the same attempt — the count is not reset.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.Cancel" xml:space="preserve">
+    <value>The subscription will become unavailable at the end of the current paid period ({0}) — not immediately.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.ExtendTrial" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.RetryCharge" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.StopDunning" xml:space="preserve">
+    <value>Stop retries</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.RestartDunning" xml:space="preserve">
+    <value>Restart retries</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.Cancel" xml:space="preserve">
+    <value>Cancel subscription</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonLabel.Cancel" xml:space="preserve">
+    <value>Reason (must reference the subject's own request)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonHint" xml:space="preserve">
+    <value>Recorded in the audit log.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ReasonTooShort" xml:space="preserve">
+    <value>At least {0} characters.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabel" xml:space="preserve">
+    <value>Days (up to 14)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalid" xml:space="preserve">
+    <value>Enter a number of days from 1 to 14.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.NotifyLine" xml:space="preserve">
+    <value>The subject will be notified.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Dismiss" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrNotFound" xml:space="preserve">
+    <value>This subject has no subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvalidTransition" xml:space="preserve">
+    <value>This action no longer applies to the subscription's current state.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrReasonRequired" xml:space="preserve">
+    <value>A reason is required.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrTrialAlreadyExtended" xml:space="preserve">
+    <value>This trial has already been extended once.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDaysInvalid" xml:space="preserve">
+    <value>Enter a number of days from 1 to 14.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrChargeInFlight" xml:space="preserve">
+    <value>A charge is already in progress for this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningHeld" xml:space="preserve">
+    <value>Retries are currently stopped for this subscription — restart them first.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningAlreadyHeld" xml:space="preserve">
+    <value>Retries are already stopped for this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrDunningNotHeld" xml:space="preserve">
+    <value>Retries are not currently stopped for this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled" xml:space="preserve">
+    <value>A cancellation is already scheduled for this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
+    <value>The action could not be completed.</value>
+  </data>
   <data name="ClientRelationships.Loading" xml:space="preserve">
     <value>Loading your clients…</value>
   </data>
@@ -5454,6 +5574,21 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.open" xml:space="preserve">
     <value>Opened a subscription's invoice detail</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
+    <value>Extended a subscription's trial</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
+    <value>Retried a subscription charge</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_stop" xml:space="preserve">
+    <value>Stopped a subscription's payment retries</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.dunning_restart" xml:space="preserve">
+    <value>Restarted a subscription's payment retries</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
+    <value>Cancelled a subscription</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Published a legal document</value>

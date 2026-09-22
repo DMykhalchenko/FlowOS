@@ -30,6 +30,19 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
     public int DetailCalls { get; private set; }
     public (SubscriptionSubjectKind Kind, Guid SubjectId)? LastDetailRequest { get; private set; }
 
+    // #5985/DEC-140 — the five operator lifecycle actions. One recorded-call list and one settable result
+    // per action, same shape as Granted/GrantResult above.
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, int Days, string Reason)> ExtendedTrial { get; } = [];
+    public SubscriptionActionResult ExtendTrialResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> RetriedCharge { get; } = [];
+    public SubscriptionActionResult RetryChargeResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> StoppedDunning { get; } = [];
+    public SubscriptionActionResult StopDunningResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> RestartedDunning { get; } = [];
+    public SubscriptionActionResult RestartDunningResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> Cancelled { get; } = [];
+    public SubscriptionActionResult CancelResult { get; set; } = SubscriptionActionResult.Ok();
+
     public Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
     {
         ListCalls++;
@@ -90,5 +103,50 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
         DetailCalls++;
         LastDetailRequest = (subjectKind, subjectId);
         return Task.FromResult(Detail);
+    }
+
+    public Task<SubscriptionActionResult> ExtendTrialAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        ExtendedTrial.Add((subjectKind, subjectId, days, reason));
+        return Task.FromResult(ExtendTrialResult);
+    }
+
+    public Task<SubscriptionActionResult> RetryChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        RetriedCharge.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(RetryChargeResult);
+    }
+
+    public Task<SubscriptionActionResult> StopDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        StoppedDunning.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(StopDunningResult);
+    }
+
+    public Task<SubscriptionActionResult> RestartDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        RestartedDunning.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(RestartDunningResult);
+    }
+
+    public Task<SubscriptionActionResult> CancelAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        Cancelled.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(CancelResult);
     }
 }

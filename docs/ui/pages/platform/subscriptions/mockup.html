@@ -465,16 +465,90 @@
 
       <p class="sbd-group">Рахунки</p>
       <div class="sbd-row"><b>№INV-2026-04 · 4800.00 UAH · пів року</b><span>Виставлено 3 верес. · Підтверджено 4 верес. Данилом М.</span></div>
+      <!-- «Виставити рахунок» scoped to this subject (#5985) — same form as the ledger's header key,
+           minus the Суб'єкт fields: this page already knows who. -->
+      <button class="sb-ghost" style="margin-top:8px;">Виставити рахунок</button>
 
       <p class="sbd-group">Спосіб оплати</p>
       <div class="sbd-row"><b>Monobank · Visa •••• 4242</b><span>Активний · збережено 12 черв.</span></div>
 
       <p class="sbd-group">Нарахування</p>
       <div class="sbd-row"><b>Збоїв не записано</b><span>Наступне списання: 12 жовтня</span></div>
+      <!-- Operator actions (#5985, DEC-140): retry gated on no charge in flight; stop/restart are
+           mutually exclusive on whether dunning is currently operator-held. -->
+      <div class="sb-acts" style="margin-top:8px;">
+        <button class="sb-act">Повторити списання</button>
+        <button class="sb-act">Зупинити стягнення</button>
+      </div>
 
       <p class="sbd-group">Підписання документів</p>
       <div class="sbd-row"><b>Ліцензійний договір · Підписано</b><span>Запит 12 черв. · підписано 12 черв.</span></div>
       <div class="sbd-row"><b>Акт за період · Очікує підпису</b><span>Запит 4 верес.</span></div>
+    </div>
+  </div>
+
+  <!-- Detail — trialing subscription, the trial-extend + cancel keys beside the status pill (#5985).
+       Extend is take-coloured ghost (in the subject's favour); Cancel is danger ink even though the
+       subject asked — it still ends paid access (component-canon §4a). -->
+  <div>
+    <p class="frame-note">Деталь · пробний період · дії біля статусу · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <a class="back">← Підписки</a>
+      <h1 class="sb-title">oksana@example.com</h1>
+      <p class="sbd-sub"><span class="pill"><i class="dot"></i>Пробний · до 3 вересня</span></p>
+      <div class="sb-acts" style="margin:-8px 0 4px;">
+        <button class="sb-act">Продовжити пробний період</button>
+        <button class="sb-act" style="color:var(--ouchre-ink);">Скасувати</button>
+      </div>
+
+      <p class="sbd-group">Рахунки</p>
+      <p class="state">Рахунків не виставлялося.</p>
+    </div>
+  </div>
+
+  <!-- Confirmation sheet shape shared by every action on this page (#5985) — bottom sheet on a phone,
+       centred dialog ≤640px from tablet up, same as the studio's status actions. Take-ink primary:
+       extending is in the subject's favour. -->
+  <div>
+    <p class="frame-note">Дія: продовжити пробний період · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <div class="sb-form" style="border-top:none;padding-top:26px;">
+        <p class="sb-note"><b>Продовжити пробний період: oksana@example.com?</b></p>
+        <p class="sb-note">Пробний період буде продовжено на вказану кількість днів (до 14). Раз на підписку.</p>
+        <label class="fld">
+          <span class="fld-label">Днів (максимум 14)</span>
+          <input class="fld-in" inputmode="numeric" placeholder="7">
+        </label>
+        <label class="fld">
+          <span class="fld-label">Причина</span>
+          <input class="fld-in" placeholder="Причина, яку побачить журнал аудиту">
+        </label>
+        <p class="fld-help">Суб'єкт отримає: «Ваш пробний період продовжено до 17 вересня.» · Повідомлення піде на email.</p>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key primary">Продовжити</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Same shape, danger ink: cancelling ends paid access even though the subject asked for it. -->
+  <div>
+    <p class="frame-note">Дія: скасувати (за запитом суб'єкта) · dark · 390px</p>
+    <div class="frame" data-theme="dark">
+      <div class="sb-form" style="border-top:none;padding-top:26px;">
+        <p class="sb-note"><b>Скасувати підписку: Сінтез?</b></p>
+        <p class="sb-note">Підписка стане недоступною в кінці поточного оплаченого періоду (12 жовтня) — не одразу.</p>
+        <label class="fld">
+          <span class="fld-label">Причина (зі згадкою про звернення суб'єкта)</span>
+          <input class="fld-in" placeholder="напр. лист від 20 вересня">
+        </label>
+        <p class="fld-help">Суб'єкт отримає: «Вашу підписку буде скасовано з 12 жовтня; доступ триватиме до цієї дати.» · Повідомлення піде у Telegram.</p>
+        <div class="dock">
+          <button class="key">Скасувати</button>
+          <button class="key danger">Скасувати підписку</button>
+        </div>
+      </div>
     </div>
   </div>
 

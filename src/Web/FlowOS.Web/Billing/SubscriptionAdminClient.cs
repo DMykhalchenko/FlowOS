@@ -66,6 +66,31 @@ public interface ISubscriptionAdminClient
     // IStudiosAdminClient's per-section reads do): opening the detail is itself audited, unlike ListAsync.
     Task<SubscriptionReadResult<SubscriptionDetailView>> GetDetailAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, string operatorId, CancellationToken cancellationToken);
+
+    // #5985/DEC-140 — the operator lifecycle actions on the detail page. Every one is Operator+, reason
+    // required, and notifies the subject through the outbox (the domain event each already raises) — no
+    // notify parameter here, unlike ConfirmInvoiceSettlementAsync's ConfirmedBy which the command itself needs.
+    Task<SubscriptionActionResult> ExtendTrialAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<SubscriptionActionResult> RetryChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<SubscriptionActionResult> StopDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<SubscriptionActionResult> RestartDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
+    // Cancel — Operator+, but only on the subject's own written request (DEC-140); the reason's label
+    // carries that requirement (the domain cannot verify it), same as CancelSubscriptionByOperatorCommand.
+    Task<SubscriptionActionResult> CancelAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -117,7 +142,11 @@ public sealed record SubscriptionDetailView(
     bool InvoicesTruncated,
     SubscriptionDetailPaymentMethod? PaymentMethod,
     IReadOnlyList<SubscriptionDetailSigningRequest> SigningRequests,
-    bool SigningRequestsTruncated)
+    bool SigningRequestsTruncated,
+    // #5985/DEC-140 — the two facts that decide which operator action keys the page can even offer:
+    // ExtendTrial refuses a second call, and Stop/RestartDunning are mutually exclusive on this flag.
+    bool TrialExtended,
+    bool DunningHeld)
 {
     public bool HasPaymentMethod => PaymentMethod is not null;
 }
@@ -143,6 +172,14 @@ public sealed record SubscriptionInvoiceResult(bool Success, string? ErrorCode)
     public static SubscriptionInvoiceResult Ok() => new(true, null);
 
     public static SubscriptionInvoiceResult Fail(string errorCode) => new(false, errorCode);
+}
+
+/// <summary>#5985/DEC-140 — either an operator lifecycle action landed, or the domain's own dot-namespaced key.</summary>
+public sealed record SubscriptionActionResult(bool Success, string? ErrorCode)
+{
+    public static SubscriptionActionResult Ok() => new(true, null);
+
+    public static SubscriptionActionResult Fail(string errorCode) => new(false, errorCode);
 }
 
 /// <summary>
@@ -369,6 +406,124 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         }
     }
 
+    // #5985/DEC-140 — the five operator lifecycle actions. Same shape throughout: a scope, the handler,
+    // the domain's own refusal filtered by DomainErrorLocalizer (the #2453 shared-DbContext hazard every
+    // other action on this client already guards against).
+    public async Task<SubscriptionActionResult> ExtendTrialAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .ExtendTrialAsync(
+                    new ExtendSubscriptionTrialCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), days, reason),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invalid_transition,trial_already_extended,
+            // trial_extension_days_invalid,reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> RetryChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .RetryChargeAsync(
+                    new RetrySubscriptionChargeCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), reason),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invalid_transition,charge_already_in_flight,dunning_held,
+            // reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> StopDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .StopDunningAsync(
+                    new StopSubscriptionDunningCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), reason),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invalid_transition,dunning_already_held,reason_required}
+            // reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> RestartDunningAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .RestartDunningAsync(
+                    new RestartSubscriptionDunningCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), reason),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,dunning_not_held,reason_required} reach the page as codes
+            // it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> CancelAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .CancelAsync(
+                    new CancelSubscriptionByOperatorCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), reason),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invalid_transition,cancellation_already_scheduled,
+            // charge_already_in_flight,reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
     // #5983 — the invoice detail. Opening it is audited (GetSubscriptionForOperatorHandler), unlike
     // ListAsync, so this needs an OperatorContext built from the caller's own identity — the same shape
     // IStudiosAdminClient's per-section reads use, distinguishing an audit-write failure (fail closed, no
@@ -429,7 +584,9 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 detail.InvoicesTruncated,
                 paymentMethod,
                 signing,
-                detail.SigningRequestsTruncated);
+                detail.SigningRequestsTruncated,
+                subscription.TrialExtended,
+                subscription.DunningHeldAt is not null);
 
             return SubscriptionReadResult<SubscriptionDetailView>.Success(view);
         }

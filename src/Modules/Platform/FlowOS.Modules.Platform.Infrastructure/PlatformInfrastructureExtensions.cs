@@ -321,6 +321,10 @@ public static class PlatformInfrastructureExtensions
         // separate human confirmation drives Activate/Renew through the same door the acquirer uses.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IssueSubscriptionInvoiceHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ConfirmSubscriptionInvoiceSettlementHandler>();
+        // #5985/DEC-140 — extend trial, retry a charge, stop/restart dunning, cancel on the subject's own
+        // request. Subject notification is a new SubscriptionSubjectNotificationHandler consumer (Web host,
+        // #4631's own pattern) reacting to the events these methods already raise — no notifier port here.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.SubscriptionOperatorActionHandler>();
 
         // #5356 — closes the verification gap #5354 deliberately left open on DocumentSigningRequest:
         // ISignatureVerificationService dispatches by provider to whichever IQualifiedSignatureVerifier is
