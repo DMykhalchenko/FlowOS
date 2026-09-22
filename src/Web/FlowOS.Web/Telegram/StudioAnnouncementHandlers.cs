@@ -36,6 +36,7 @@ public sealed class StudioAnnouncementFanOut
     private readonly IScheduleSlotRepository _slots;
     private readonly ITelegramAnnouncementChannelRepository _channels;
     private readonly ITelegramAnnouncementSender _sender;
+    private readonly ITelegramAnnouncementDeduplicationStore _dedup;
     private readonly StudioTime _studioTime;
     private readonly ILogger<StudioAnnouncementFanOut> _logger;
 
@@ -43,12 +44,14 @@ public sealed class StudioAnnouncementFanOut
         IScheduleSlotRepository slots,
         ITelegramAnnouncementChannelRepository channels,
         ITelegramAnnouncementSender sender,
+        ITelegramAnnouncementDeduplicationStore dedup,
         StudioTime studioTime,
         ILogger<StudioAnnouncementFanOut> logger)
     {
         _slots = slots;
         _channels = channels;
         _sender = sender;
+        _dedup = dedup;
         _studioTime = studioTime;
         _logger = logger;
     }
@@ -61,8 +64,21 @@ public sealed class StudioAnnouncementFanOut
         ScheduleSlotId slotId,
         TelegramAnnouncementTemplateKey templateKey,
         bool? wasPublished,
+        Guid outboxMessageId,
         CancellationToken cancellationToken)
     {
+        // #6054 — the idempotency key the census (#6019) found missing: an operator requeue (#5987)
+        // deliberately replays the same outbox row, and an ordinary at-least-once retry can too. The
+        // message id is unique per real event, so a second HandleAsync for the SAME id is always a
+        // replay, never a genuinely new edit — that gets its own id and still announces.
+        if (await _dedup.WasAnnouncedAsync(outboxMessageId, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Outbox message {OutboxId} was already announced ({TemplateKey}); repeat invocation " +
+                "suppressed (requeue-safe)", outboxMessageId, templateKey);
+            return;
+        }
+
         var slot = await _slots.FindAsync(slotId, tenantId, cancellationToken).ConfigureAwait(false);
 
         if (slot is null)
@@ -105,6 +121,12 @@ public sealed class StudioAnnouncementFanOut
         if (activeChannels.Count == 0)
             return;
 
+        // Recorded BEFORE the send loop, matching StudioAnnouncementHandlerBase's own catch-log-continue
+        // contract: a Telegram failure is already swallowed and never retried at this level (#4530), so
+        // "we attempted this message" and "we sent it" are the same fact here — a requeue must not
+        // re-attempt a message whose first attempt already ran, sent or not.
+        await _dedup.MarkAnnouncedAsync(tenantId, outboxMessageId, cancellationToken).ConfigureAwait(false);
+
         // Exactly the two placeholders TelegramAnnouncementTemplateResolver's four templates use.
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -133,8 +155,18 @@ public sealed class StudioAnnouncementFanOut
         string title,
         DateTimeOffset firstOccurrenceStartUtc,
         int occurrenceCount,
+        Guid outboxMessageId,
         CancellationToken cancellationToken)
     {
+        // #6054 — same requeue-safety gate as AnnounceAsync, see there for why the message id is the key.
+        if (await _dedup.WasAnnouncedAsync(outboxMessageId, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Outbox message {OutboxId} was already announced (series); repeat invocation suppressed " +
+                "(requeue-safe)", outboxMessageId);
+            return;
+        }
+
         var slot = await _slots.FindAsync(firstSlotId, tenantId, cancellationToken).ConfigureAwait(false);
 
         if (slot is null)
@@ -159,6 +191,8 @@ public sealed class StudioAnnouncementFanOut
 
         if (activeChannels.Count == 0)
             return;
+
+        await _dedup.MarkAnnouncedAsync(tenantId, outboxMessageId, cancellationToken).ConfigureAwait(false);
 
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -220,6 +254,7 @@ public abstract class StudioAnnouncementHandlerBase : IOutboxEventHandler
                 new ScheduleSlotId(payload.SlotId.Value),
                 TemplateKey,
                 payload.WasBookingOpen,
+                message.Id,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -337,6 +372,7 @@ public sealed class SlotSeriesOpenedStudioAnnouncementHandler : IOutboxEventHand
                 payload.Title,
                 payload.FirstOccurrenceStartUtc,
                 payload.OccurrenceCount.Value,
+                message.Id,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
