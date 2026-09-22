@@ -166,6 +166,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
         // #3860 — the operator queue and the human resolution it records.
         services.AddScoped<GetPrivacyRequestQueueQueryHandler>();
+        // #5986 — the machine half of an export request, read for the operator: state and metadata only.
+        services.AddScoped<IDataExportPackageOperatorReader, DataExportPackageOperatorReader>();
+        services.AddScoped<GetDataExportPackagesForOperatorQueryHandler>();
         services.AddScoped<ResolvePrivacyRequestHandler>();
         // #3915 — the sweep that re-alerts a request nobody answered, and the stamp that stops it
         // alerting about the same one on every tick.

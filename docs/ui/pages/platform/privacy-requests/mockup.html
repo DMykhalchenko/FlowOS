@@ -71,6 +71,10 @@
      AccountDeletion row whose account is already gone: completing now cannot tell the subject. */
   .pq-warn { border:1px solid var(--rose); background:var(--rose-lo); border-radius:8px;
              padding:10px 12px; font-size:13px; line-height:1.5; color:var(--sumi); margin:0 0 12px; }
+
+  /* ── Export packages (#5986) — state and metadata, never content ── */
+  .pq-sub2 { font:600 12px var(--sans); color:var(--sumi-3); margin:14px 0 0; letter-spacing:.02em; }
+  .pq-facts { display:block; font-size:12px; color:var(--sumi-2); font-family:var(--num); margin-top:3px; }
 </style>
 </head>
 <body>
@@ -237,6 +241,93 @@
           <a class="key" href="#">До стрічки</a>
         </div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- Export packages (#5986) — two groups, attention first. The dot carries the colour; the word is
+       always present. No token, no link, no artefact key: only state, times, reason and a use COUNT. -->
+  <div>
+    <p class="frame-note">Пакети експорту · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="pq-title">Запити на приватність</h1>
+      <p class="pq-sub">відкритих: 1 · закритих за 30 днів: 0</p>
+
+      <p class="pq-group">Пакети експорту</p>
+      <p class="pq-sub2">Потребують уваги</p>
+
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Експорт даних</span>
+          <span class="pill"><i class="dot late"></i>Збій</span>
+          <span class="pq-sep">·</span><span class="pq-age">3 дні</span>
+          <span class="pq-who">olena@example.com</span>
+          <span class="pq-facts">запит: 3 дні тому · збирання не вдалося</span>
+          <span class="pq-note">Не вдалося зібрати архів: сховище недоступне</span>
+        </span>
+      </div>
+
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Експорт даних</span>
+          <span class="pill"><i class="dot late"></i>Завис</span>
+          <span class="pq-sep">·</span><span class="pq-age">2 дні</span>
+          <span class="pq-who gone">акаунт видалено</span>
+          <span class="pq-facts">зібрано: 2 дні тому · вердикту доставки немає</span>
+        </span>
+      </div>
+
+      <p class="pq-sub2">Інші</p>
+
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Експорт даних</span>
+          <span class="pill"><i class="dot done"></i>Доставлено</span>
+          <span class="pq-sep">·</span><span class="pq-age">8 серпня</span>
+          <span class="pq-who">petro@example.com</span>
+          <span class="pq-facts">використань 1 з 5</span>
+        </span>
+      </div>
+
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Експорт даних</span>
+          <span class="pill"><i class="dot"></i>Збирається</span>
+          <span class="pq-sep">·</span><span class="pq-age">1 день</span>
+          <span class="pq-who">ivan@example.com</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-note">Пакети експорту · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <h1 class="pq-title">Запити на приватність</h1>
+      <p class="pq-sub">відкритих: 1 · закритих за 30 днів: 0</p>
+      <p class="pq-group">Пакети експорту</p>
+      <p class="pq-sub2">Потребують уваги</p>
+      <div class="pq-row">
+        <span class="pq-main">
+          <span class="pq-kind">Експорт даних</span>
+          <span class="pill"><i class="dot late"></i>Збій</span>
+          <span class="pq-sep">·</span><span class="pq-age">3 дні</span>
+          <span class="pq-who">olena@example.com</span>
+          <span class="pq-facts">запит: 3 дні тому · збирання не вдалося</span>
+          <span class="pq-note">Не вдалося зібрати архів: сховище недоступне</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- A failed READ of the packages is its own error, scoped to the section — never «пакетів немає». -->
+  <div>
+    <p class="frame-note">Пакети експорту · помилка читання · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="pq-title">Запити на приватність</h1>
+      <p class="pq-sub">відкритих: 1 · закритих за 30 днів: 0</p>
+      <p class="pq-group">Пакети експорту</p>
+      <p class="pq-warn">Не вдалося отримати пакети експорту.</p>
     </div>
   </div>
 

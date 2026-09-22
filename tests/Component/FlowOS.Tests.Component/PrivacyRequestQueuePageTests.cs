@@ -25,6 +25,7 @@ namespace FlowOS.Tests.Component;
 public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 {
     private readonly FakePrivacyRequestAdminClient _client = new();
+    private const string SecretToken = "tok-do-not-render";
 
     public PrivacyRequestQueuePageTests()
     {
@@ -235,6 +236,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         Assert.DoesNotContain("someone.else@example.com", cut.Markup);
         // The gate runs before the data call, not merely before the render — so nothing was read.
         Assert.Equal(0, _client.QueueCalls);
+        Assert.Equal(0, _client.PackageCalls);
     }
 
     [Fact]
@@ -249,6 +251,85 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         Assert.DoesNotContain("flow-inline-message-error", cut.Markup);
     }
 
+    /// <summary>
+    /// #5986 — attention (failed / stalled, request still open) is its own group and comes first; the
+    /// row says which by a WORD, not only by its dot.
+    /// </summary>
+    [Fact]
+    public void Packages_ListNeedsAttentionFirst_AndNameTheStateInWords()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+        _client.Packages =
+        [
+            Package("Delivered", "done@example.com", attention: false, linkUses: 1),
+            Package("Failed", "broken@example.com", attention: true, reason: "privacy.export_assembly_failed"),
+            Package("Built", "stuck@example.com", attention: true, stalled: true),
+        ];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("Needs attention", cut.Markup));
+        var text = cut.Markup;
+        Assert.True(text.IndexOf("broken@example.com", StringComparison.Ordinal) < text.IndexOf("done@example.com", StringComparison.Ordinal));
+        Assert.Contains("Failed", text);
+        Assert.Contains("Stalled", text);
+        Assert.Contains("The archive could not be assembled.", text);
+        Assert.Contains("link used 1 of 5", text);
+        Assert.Equal(2, cut.FindAll(".pq-row-item .pq-dot.late").Count);
+    }
+
+    /// <summary>
+    /// The link is a credential to a full personal dossier: a use COUNT is shown, the token, the delivery
+    /// link and the artefact key are not — they are not even on the item the page receives.
+    /// </summary>
+    [Fact]
+    public void Packages_NeverRenderTheTokenOrAnArtifactKey()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+        _client.Packages = [Package("Delivered", "done@example.com", attention: false, linkUses: 2)];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("link used 2 of 5", cut.Markup));
+        Assert.DoesNotContain(SecretToken, cut.Markup);
+        Assert.DoesNotContain("privacy-exports/", cut.Markup);
+        Assert.DoesNotContain(typeof(DataExportPackageOperatorItem).GetProperties(),
+            p => p.Name is "Token" or "DeliveryLink" or "ArtifactRef" or "ArtifactReference");
+    }
+
+    /// <summary>A failed READ is not an empty list: unknown is not zero, and the request rows above stay usable.</summary>
+    [Fact]
+    public void PackageReadFailure_IsItsOwnError_NotAnEmptyList_AndTheQueueSurvives()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+        _client.PackagesThrow = true;
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not load export packages.", cut.Markup));
+        Assert.DoesNotContain("No export packages", cut.Markup);
+        Assert.Contains("open@example.com", cut.Markup);
+    }
+
+    [Fact]
+    public void NoPackages_WithARequestOnTheQueue_SaysSo()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("No export packages", cut.Markup));
+    }
+
+    [Fact]
+    public void EmptyQueueAndNoPackages_OmitsThePackageSection()
+    {
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-state", cut.Markup));
+        Assert.DoesNotContain("Export packages", cut.Markup);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderQueue() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -257,6 +338,14 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
+
+    private static DataExportPackageOperatorItem Package(
+        string status, string email, bool attention, bool stalled = false, string? reason = null, int? linkUses = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), email, status, stalled, attention,
+            DateTimeOffset.UtcNow.AddDays(-3),
+            status is "Built" or "Delivered" or "Failed" ? DateTimeOffset.UtcNow.AddDays(-3) : null,
+            status == "Delivered" ? DateTimeOffset.UtcNow.AddDays(-2) : null,
+            reason, linkUses, linkUses is null ? null : 5);
 
     private static PrivacyRequestQueueItem Pending(string kind, int ageDays, string email) =>
         new(Guid.NewGuid(), Guid.NewGuid(), email, kind, "Requested",
@@ -283,6 +372,9 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     {
         public IReadOnlyList<PrivacyRequestQueueItem> Queue { get; set; } = [];
         public int QueueCalls { get; private set; }
+        public IReadOnlyList<DataExportPackageOperatorItem> Packages { get; set; } = [];
+        public bool PackagesThrow { get; set; }
+        public int PackageCalls { get; private set; }
         public List<(Guid Id, bool Completed, string ResolvedBy, string? Note, string? ArtifactReference)> Resolved { get; } = [];
         public PrivacyRequestResult ResolveResult { get; set; } = PrivacyRequestResult.Ok();
 
@@ -290,6 +382,12 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         {
             QueueCalls++;
             return Task.FromResult(Queue);
+        }
+
+        public Task<IReadOnlyList<DataExportPackageOperatorItem>> GetExportPackagesAsync(CancellationToken cancellationToken)
+        {
+            PackageCalls++;
+            return PackagesThrow ? throw new InvalidOperationException("boom") : Task.FromResult(Packages);
         }
 
         public Task<PrivacyRequestResult> ResolveAsync(
