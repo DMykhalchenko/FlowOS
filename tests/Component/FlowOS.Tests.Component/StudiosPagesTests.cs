@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Telegram.Application.PlatformAdmin;
 using FlowOS.Web.Components.Pages.Platform.Studios;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Security;
@@ -589,6 +590,79 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         Assert.Equal(0, _client.IntegrationCalls);
     }
 
+    [Fact]
+    public void TheTelegramSection_ForAnEnabledBot_SaysEnabled_AndReportsNoFailureItCannotKnow()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Telegram = StudiosResult<StudioTelegramBot?>.Success(
+            new StudioTelegramBot(true, new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero), null));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio bot", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("Enabled", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(1, _client.TelegramCalls);
+    }
+
+    [Fact]
+    public void TheTelegramSection_ForADisabledBot_SaysSinceWhen()
+    {
+        var id = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero);
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Telegram = StudiosResult<StudioTelegramBot?>.Success(new StudioTelegramBot(false, at, at.AddDays(2)));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Disabled since 5 Sep", cut.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AStudioWithNoBot_SaysNoneIsConfigured()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("No bot configured.", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("no failures recorded", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFailedTelegramLookup_IsNotShownAsNoBotOrAsHealthy_AndTheOtherSectionsStay()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Telegram = StudiosResult<StudioTelegramBot?>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not fetch the Telegram bot state", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("No bot configured.", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("no failures recorded", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("No connection.", cut.Markup, StringComparison.Ordinal);
+
+        _client.Telegram = StudiosResult<StudioTelegramBot?>.Success(null);
+        cut.Find("button.sd-key").Click();
+        cut.WaitForAssertion(() => Assert.Contains("No bot configured.", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(2, _client.TelegramCalls);
+        Assert.Equal(1, _client.GetCalls);
+    }
+
+    [Fact]
+    public void AnUnknownStudio_NeverReadsATelegramSection()
+    {
+        _client.Detail = StudiosResult<StudioDetail?>.Success(null);
+
+        var cut = RenderDetail(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("Studio not found", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(0, _client.TelegramCalls);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDirectory() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -693,6 +767,17 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         {
             IntegrationCalls++;
             return Task.FromResult(Integrations);
+        }
+
+        public StudiosResult<StudioTelegramBot?> Telegram { get; set; } = StudiosResult<StudioTelegramBot?>.Success(null);
+
+        public int TelegramCalls { get; private set; }
+
+        public Task<StudiosResult<StudioTelegramBot?>> GetTelegramBotAsync(
+            Guid studioId, string operatorId, CancellationToken cancellationToken)
+        {
+            TelegramCalls++;
+            return Task.FromResult(Telegram);
         }
 
         public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(

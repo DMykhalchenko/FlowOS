@@ -8,6 +8,7 @@ using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Telegram.Application.PlatformAdmin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -60,6 +61,13 @@ public interface IStudiosAdminClient
     /// call, its own failure, and called only after the studio's opening was audited.
     /// </summary>
     Task<StudiosResult<IReadOnlyList<StudioIntegration>>> GetIntegrationsAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The «Telegram-бот» section (Telegram). Same contract as <see cref="GetPaymentConnectionsAsync"/>; a success
+    /// with a null value means the studio has no bot — a fact, where a failure is not.
+    /// </summary>
+    Task<StudiosResult<StudioTelegramBot?>> GetTelegramBotAsync(
         Guid studioId, string operatorId, CancellationToken cancellationToken);
 }
 
@@ -162,6 +170,14 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             operatorId,
             (sp, op, ct) => sp.GetRequiredService<ListStudioIntegrationsForOperatorHandler>()
                 .HandleAsync(new ListStudioIntegrationsForOperatorQuery(op, studioId), ct),
+            cancellationToken);
+
+    public Task<StudiosResult<StudioTelegramBot?>> GetTelegramBotAsync(
+        Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<GetStudioTelegramBotForOperatorHandler>()
+                .HandleAsync(new GetStudioTelegramBotForOperatorQuery(op, studioId), ct),
             cancellationToken);
 
     // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:

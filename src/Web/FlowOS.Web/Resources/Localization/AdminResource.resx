@@ -5092,6 +5092,24 @@
   <data name="Studios.Integration.Capability.WebhookEvents" xml:space="preserve">
     <value>Webhook events</value>
   </data>
+  <data name="Studios.SectionTelegram" xml:space="preserve">
+    <value>Telegram bot</value>
+  </data>
+  <data name="Studios.NoTelegramBot" xml:space="preserve">
+    <value>No bot configured.</value>
+  </data>
+  <data name="Studios.TelegramFailed" xml:space="preserve">
+    <value>Could not fetch the Telegram bot state. This does not mean there is no bot.</value>
+  </data>
+  <data name="Studios.TelegramBot" xml:space="preserve">
+    <value>Studio bot</value>
+  </data>
+  <data name="Studios.TelegramEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Studios.TelegramDisabled" xml:space="preserve">
+    <value>Disabled since {0}</value>
+  </data>
   <data name="Audit.Heading" xml:space="preserve">
     <value>Audit log</value>
   </data>
