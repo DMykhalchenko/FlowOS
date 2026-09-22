@@ -230,6 +230,15 @@ public static class PlatformInfrastructureExtensions
 
         // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
+
+        // #5987 — the stuck-outbox-events operator surface: list + Admin-only requeue, atomic with its
+        // audit entry (ADR-0022). OutboxRequeueSafetyRegistry is built from every registered
+        // IOutboxEventHandler, same grouping OutboxDrainer itself uses.
+        services.AddScoped<FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxRequeueSafetyRegistry>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Outbox.IOutboxAdminRepository,
+            FlowOS.Modules.Platform.Infrastructure.Outbox.OutboxAdminRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Outbox.ListStuckOutboxMessagesQueryHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Outbox.RequeueOutboxMessageHandler>();
         services.AddScoped<PurgeExpiredOperatorAuditEntriesHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRetentionWorker>(
             "operator-audit-retention",

@@ -52,4 +52,7 @@ public static class OperatorAuditActions
 
     public const string AuditView = "platform.audit.view";
     public const string RetentionSweep = "platform.audit.retention_sweep";
+
+    // #5987 — operator-initiated requeue of a stuck outbox message.
+    public const string OutboxRequeue = "platform.outbox.requeue";
 }

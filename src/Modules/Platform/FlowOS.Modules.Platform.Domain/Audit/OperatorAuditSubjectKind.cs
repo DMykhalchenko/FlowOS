@@ -15,4 +15,6 @@ public enum OperatorAuditSubjectKind
     LegalDocument,
     Role,
     AuditLog,
+    // #5987 — an operator-initiated outbox requeue.
+    OutboxMessage,
 }

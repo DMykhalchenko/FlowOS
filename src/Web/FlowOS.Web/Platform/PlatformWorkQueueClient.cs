@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Feedback;
+using FlowOS.Modules.Platform.Application.Outbox;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -37,6 +38,10 @@ public interface IPlatformWorkQueueClient
     Task<PlatformQueueCount> CountConversionLeadsAsync(CancellationToken cancellationToken);
 
     Task<PlatformQueueCount> CountFeedbackAsync(CancellationToken cancellationToken);
+
+    // #5987 — the stuck-outbox-events count. No Overdue concept: this is a live queue, not a window
+    // (same reasoning /platform/audit gives for having no window).
+    Task<PlatformQueueCount> CountStuckOutboxMessagesAsync(CancellationToken cancellationToken);
 }
 
 // Each count resolves its handler from a fresh DI child scope rather than constructor-injecting it, so two
@@ -110,6 +115,24 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Counting the open feedback messages for the platform home failed");
+            return PlatformQueueCount.Unknown;
+        }
+    }
+
+    public async Task<PlatformQueueCount> CountStuckOutboxMessagesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var handler = scope.ServiceProvider.GetRequiredService<ListStuckOutboxMessagesQueryHandler>();
+            var messages = await handler
+                .HandleAsync(new ListStuckOutboxMessagesQuery(), cancellationToken)
+                .ConfigureAwait(false);
+            return new PlatformQueueCount(messages.Count, Overdue: null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Counting stuck outbox messages for the platform home failed");
             return PlatformQueueCount.Unknown;
         }
     }

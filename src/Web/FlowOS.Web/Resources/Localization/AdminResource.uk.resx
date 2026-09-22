@@ -6394,4 +6394,82 @@
   <data name="PlatformMetrics.Retry" xml:space="preserve">
     <value>Повторити</value>
   </data>
+  <data name="StuckOutboxQueue.Heading" xml:space="preserve">
+    <value>Застряглі події</value>
+  </data>
+  <data name="Outbox.Heading" xml:space="preserve">
+    <value>Застряглі події</value>
+  </data>
+  <data name="Outbox.Subheading" xml:space="preserve">
+    <value>повідомлення поза MaxAttempts</value>
+  </data>
+  <data name="Outbox.Freshness" xml:space="preserve">
+    <value>станом на зараз</value>
+  </data>
+  <data name="Outbox.Empty" xml:space="preserve">
+    <value>Немає застряглих подій.</value>
+  </data>
+  <data name="Outbox.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="Outbox.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="Outbox.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="Outbox.DeniedBody" xml:space="preserve">
+    <value>Цю сторінку бачить команда підтримки і вище, а не студія.</value>
+  </data>
+  <data name="Outbox.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="Outbox.RequeuedToast" xml:space="preserve">
+    <value>{0} поставлено на повторну спробу.</value>
+  </data>
+  <data name="Outbox.ErrForbidden" xml:space="preserve">
+    <value>У вас немає прав, щоб поставити це повідомлення в чергу повторно.</value>
+  </data>
+  <data name="Outbox.ErrNotFound" xml:space="preserve">
+    <value>Це повідомлення не знайдено.</value>
+  </data>
+  <data name="Outbox.ErrNotStuck" xml:space="preserve">
+    <value>Це повідомлення вже не застрягле.</value>
+  </data>
+  <data name="Outbox.ErrUnsafe" xml:space="preserve">
+    <value>Це повідомлення зараз не можна поставити в чергу повторно — один з підписників небезпечно повторити.</value>
+  </data>
+  <data name="Outbox.ErrGeneric" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Outbox.JustNow" xml:space="preserve">
+    <value>щойно</value>
+  </data>
+  <data name="Outbox.MinutesAgo" xml:space="preserve">
+    <value>{0} хв тому</value>
+  </data>
+  <data name="Outbox.HoursAgo" xml:space="preserve">
+    <value>{0} год тому</value>
+  </data>
+  <data name="Outbox.DaysAgo" xml:space="preserve">
+    <value>{0} дні тому</value>
+  </data>
+  <data name="Outbox.Sheet.Meta" xml:space="preserve">
+    <value>{0} / {1} спроб</value>
+  </data>
+  <data name="Outbox.Sheet.SubscribersHeading" xml:space="preserve">
+    <value>Отримають подію повторно</value>
+  </data>
+  <data name="Outbox.Sheet.NoSubscribers" xml:space="preserve">
+    <value>На цей тип події зараз ніхто не підписаний.</value>
+  </data>
+  <data name="Outbox.Sheet.Requeue" xml:space="preserve">
+    <value>Поставити в чергу повторно</value>
+  </data>
+  <data name="Outbox.Sheet.Working" xml:space="preserve">
+    <value>Виконується…</value>
+  </data>
+  <data name="Outbox.Sheet.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>
