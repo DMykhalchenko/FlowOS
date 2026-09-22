@@ -1,0 +1,221 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EnrollmentDetail — the student's own drill-in of one enrollment in the «Навчання» cell (#5241 canon,
+   #5246 wiring). §6b family shell: ctx eyebrow → serif focus → sub-line hero, then the step list, actions
+   on the dock. Focus is the STUDENT'S OWN PROGRESS through the curriculum — the opposite subject from its
+   sibling LearningPathDetail (the studio's read-only review of everyone enrolled).
+
+   Step completion is a per-row INPUT (self-saving, like a settings row), NEVER a dock key
+   (docs/ui/components/EnrollmentDetail/spec.md — "the body may own an input, never a trigger") — there are
+   as many of them as there are steps, and a dock holds one act at a time. A completed step's checkbox is
+   DISABLED, not merely checked: StepProgress.Complete() has no inverse in the domain (Enrollment.cs has no
+   UncompleteStep). A failed tap renders its error under that ROW, not the whole sheet.
+
+   #5246 builds the sheet's own progress surface (hero, step list, MarkStepComplete). The dock's own
+   «Відкликати» (Withdraw) Danger key is #5245's scope — blocked on this component existing first — so this
+   sheet's dock carries «Назад» only until that lands (docs/ui/components/EnrollmentDetail/spec.md's Dock
+   table shows the combined end state across both issues, not what this one alone ships).
+
+   Own `.end-*` scoped classes — component-canon §6b asks each family member for its own scoped shell. *@
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Localization
+@using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.BuildingBlocks.Application.Errors
+@using System.Globalization
+@using FlowOS.Web.Scheduling
+@inject ILearningPathClient LearningPaths
+@inject IEnrollmentClient Enrollments
+@inject ShellDockState Dock
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<EnrollmentDetail> Logger
+@implements IDisposable
+
+<div class="end-shell">
+    <header class="end-hero">
+        <div class="end-hero-ctx">
+            @Localizer["Enrollment.RowKind"]
+            <span class="end-pill end-pill--@CurrentStatus.ToLowerInvariant()">@StatusLabel(CurrentStatus)</span>
+        </div>
+        <h1 class="end-hero-title">@Enrollment.Summary.LearningPathTitle</h1>
+        <div class="end-hero-sub">@RequiredFractionLabel</div>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="end-rows" aria-busy="true"></div>
+    }
+    else
+    {
+        <div class="end-rows">
+            @foreach (var step in _steps)
+            {
+                var progress = ProgressFor(step.StepId);
+                var isComplete = progress?.IsComplete ?? false;
+                <div class="end-row">
+                    @if (isComplete)
+                    {
+                        <span class="end-box end-box--done" aria-hidden="true"></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="end-box end-box--pending"
+                                aria-label="@Localizer["Enrollment.MarkStepComplete"]"
+                                disabled="@(_completingStepId == step.StepId || CurrentStatus != "Active")"
+                                @onclick="@(() => MarkCompleteAsync(step.StepId))"></button>
+                    }
+                    <span class="end-row-title">@step.Title</span>
+                    @if (!step.IsRequired)
+                    {
+                        <span class="end-row-opt">@Localizer["Enrollment.StepOptional"]</span>
+                    }
+                </div>
+                @if (_stepError is { } err && err.StepId == step.StepId)
+                {
+                    <p class="flow-inline-message flow-inline-message-error end-row-err" role="alert">@err.Message</p>
+                }
+            }
+        </div>
+
+        @if (CurrentStatus == "Completed" && CurrentCompletedAt is { } completedAt)
+        {
+            <p class="end-outcome">
+                @string.Format(Localizer["Enrollment.CompletedOn"], StudioTime.ToDisplay(completedAt).ToString("d MMMM", CultureInfo.CurrentCulture))
+            </p>
+        }
+    }
+</div>
+
+@code {
+    private int _dockToken;
+    private Guid _loadedId;
+    private bool _loading;
+    private IReadOnlyList<PublishedStepDto> _steps = [];
+    private EnrollmentProgressView? _progress;
+    private Guid? _completingStepId;
+    private (Guid StepId, string Message)? _stepError;
+
+    // No fetch on open for the hero — everything it needs is already on the row (§6b's own rule); the
+    // feed-item wrapper carries the already-resolved learning path title and required-steps fraction
+    // (EnrollmentsFeedSource resolves them once for the whole cell, not per detail open).
+    [Parameter, EditorRequired] public EnrollmentFeedItem Enrollment { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // Raised after a step is successfully marked complete, carrying the state READ BACK from
+    // GetEnrollmentProgressQueryHandler — never inferred client-side, so a MarkStepComplete call that also
+    // silently completed the WHOLE enrollment (the last required step) is reflected honestly (spec's own
+    // reasoning) rather than left showing "Active" one tap after the domain moved to "Completed".
+    [Parameter] public EventCallback<EnrollmentProgressView> OnStepCompleted { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // The hero's status pill and the completion line must read the FRESHLY re-fetched enrollment after a
+    // step tap, not the value held from before it (spec's own reasoning — the last required step silently
+    // transitions the whole enrollment). Falls back to the row's own value until the first load/tap lands.
+    private string CurrentStatus => _progress?.Status ?? Enrollment.Summary.Status;
+    private DateTimeOffset? CurrentCompletedAt => _progress?.CompletedAt ?? Enrollment.Summary.CompletedAt;
+
+    private string RequiredFractionLabel
+    {
+        get
+        {
+            if (_progress is not { } p) return $"{Enrollment.Summary.RequiredComplete}/{Enrollment.Summary.RequiredTotal}";
+            var required = p.Progress.Count(s => s.IsRequired);
+            var complete = p.Progress.Count(s => s.IsRequired && s.IsComplete);
+            return $"{complete}/{required}";
+        }
+    }
+
+    private StepProgressDto? ProgressFor(Guid stepId) => _progress?.Progress.FirstOrDefault(p => p.StepId == stepId);
+
+    private string StatusLabel(string status)
+    {
+        var localized = Localizer[$"Enrollment.{status}"];
+        return localized.ResourceNotFound ? status : localized.Value;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Same re-entrancy guard as the rest of the family: the feed's own re-renders must not re-fetch —
+        // only a real selection change does.
+        if (Enrollment.Summary.EnrollmentId == _loadedId)
+            return;
+
+        _loadedId = Enrollment.Summary.EnrollmentId;
+        _stepError = null;
+        RefreshDock();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+
+        try
+        {
+            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
+            var stepsTask = LearningPaths.GetStepsAsync(tenant, Enrollment.Summary.LearningPathId, CancellationToken.None);
+            var progressTask = Enrollments.GetProgressAsync(tenant, Enrollment.Summary.EnrollmentId, CancellationToken.None);
+            await Task.WhenAll(stepsTask, progressTask);
+
+            _steps = (await stepsTask) ?? [];
+            _progress = await progressTask;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading enrollment {EnrollmentId} failed", Enrollment.Summary.EnrollmentId);
+            _steps = [];
+            _progress = null;
+        }
+
+        _loading = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task MarkCompleteAsync(Guid stepId)
+    {
+        if (_completingStepId is not null || CurrentStatus != "Active")
+            return;
+
+        _completingStepId = stepId;
+        _stepError = null;
+        StateHasChanged();
+
+        try
+        {
+            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
+            _progress = await Enrollments.MarkStepCompleteAsync(tenant, Enrollment.Summary.EnrollmentId, stepId, CancellationToken.None);
+            await OnStepCompleted.InvokeAsync(_progress);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _stepError = (stepId, DomainErrorLocalizer.Localize(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Marking step {StepId} complete on enrollment {EnrollmentId} failed", stepId, Enrollment.Summary.EnrollmentId);
+            _stepError = (stepId, Shared["Common.UnexpectedError"]);
+        }
+
+        _completingStepId = null;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
+    public void Dispose() => Dock.Exit(_dockToken);
+}

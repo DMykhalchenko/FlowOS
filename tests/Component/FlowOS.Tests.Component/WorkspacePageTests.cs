@@ -25,10 +25,12 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        // StudentRankOrder: Актуальне · Обране · Досліджуйте (3) + Дисципліни (1) = 4.
+        // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання») +
+        // Дисципліни (1) = 5.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(4, hrefs.Count);
+        Assert.Equal(5, hrefs.Count);
         Assert.Contains("/me/feed", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
         Assert.Contains("/me/settings?active=disciplines", hrefs);
@@ -42,11 +44,12 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // TeacherRankOrder: 20 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
+        // TeacherRankOrder: 21 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
         // by #5655 — the requests this practitioner sent to studios — «Оренда залів» appended by #5953,
-        // the halls studios have offered THEM — and «Шляхи» inserted after «Сторінки» by #5243).
+        // the halls studios have offered THEM — «Шляхи» inserted after «Сторінки» by #5243, and
+        // «Навчання» inserted after «Шляхи» by #5246 — a teacher is always also a student underneath).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(20, hrefs.Count);
+        Assert.Equal(21, hrefs.Count);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
@@ -61,9 +64,10 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // HostRankOrder: 20 cells («Шляхи» inserted after «Сторінки» by #5243).
+        // HostRankOrder: 21 cells («Шляхи» inserted after «Сторінки» by #5243; «Навчання» inserted after
+        // «Шляхи» by #5246 — a host is always also a student underneath).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(20, hrefs.Count);
+        Assert.Equal(21, hrefs.Count);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
@@ -160,7 +164,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        cut.WaitForAssertion(() => Assert.Equal(20, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(21, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -169,7 +173,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(20, TileHrefs(cut).Count);
+        Assert.Equal(21, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(

@@ -27,6 +27,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Modules.LearningPaths.Application.Queries
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -72,7 +73,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedLearningPath is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -102,7 +103,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.LearningPaths or FeedRole.Enrollments))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -110,7 +111,14 @@
                Payments is excluded from this branch (see its own case below): unlike every other group,
                its «Record a payment» trigger must stay reachable even with zero pending payments — the
                most common state, not an edge case — so it renders its own self-contained empty message
-               instead of falling into the generic assist-barrel-or-Feed.Empty path here. *@
+               instead of falling into the generic assist-barrel-or-Feed.Empty path here.
+               #5246 — LearningPaths joins the exclusion list here for the same reason, and fixes a real
+               (if harmless) gap found while adding it: #5243 already gave «Шляхи» its own self-contained
+               `_items.Count == 0` empty message (Feed.LearningPathsEmpty) further down, but never added
+               the role to this exclusion, so the OUTER generic branch fired first on an empty tenant path
+               set and that inner message was unreachable dead code — the generic Feed.Empty/assist-barrel
+               rendered in its place instead, never wrong, just never the more specific string #5243 wrote.
+               Enrollments is added alongside it, correctly this time, for its own inner empty message. *@
             @* Creator feeds (teacher/host) still need a create affordance on an empty feed — the toolbar is
                suppressed here, so «Додати подію» surfaces as an assist row (component-canon §6a) — #2171.
                #3304 — ONE row straight to the form, not a menu of three event types. The type is chosen
@@ -522,6 +530,36 @@
                         </div>
                     }
                 </div>
+            }
+            else if (_active?.Role == FeedRole.Enrollments)
+            {
+                @* «Навчання» (#5241/#5246, epic #4900) — the student's own enrollments, cross-tenant. No
+                   create trigger, deliberately: where a student enrols FROM is a genuinely separate,
+                   not-yet-specced discovery question (docs/ui/pages/me/feed/spec.md → «Навчання»,
+                   Discrepancies) — this cell only ever shows enrollments that already exist. *@
+                @if (_items.Count == 0)
+                {
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.EnrollmentsEmpty"]</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupEnrollments"]" @ref="_drum">
+                        @{ var rows = Visible.OfType<EnrollmentFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                        @for (var i = 0; i < rows.Count; i++)
+                        {
+                            var item = (EnrollmentFeedItem)rows[i];
+                            @if (DayLabel(rows, i) is { } day)
+                            {
+                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            }
+                            <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)">
+                                <FlowCard Item="@item" OnOpen="@(() => OpenEnrollment(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                            </div>
+                        }
+                    </div>
+                }
             }
             else if (_active?.Role == FeedRole.Products)
             {
@@ -1152,6 +1190,16 @@
                 <LearningPathDetail Path="learningPath" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                     OnClose="ClearSelection" />
             }
+            else if (_selectedEnrollment is { } enrollment)
+            {
+                @* #5246 — cross-tenant unlike every sibling above: TenantId is the ENROLLMENT'S OWN tenant
+                   (enrollment.Summary.TenantId), never the viewer's currently-operated _tenantId — a
+                   student's enrollments span studios, and this one may not be the studio they are
+                   currently wearing a facet at. No OnResolved yet: this sheet's own mutation (Withdraw) is
+                   #5245's scope, blocked on this component existing first. *@
+                <EnrollmentDetail Enrollment="enrollment" TenantId="@enrollment.Summary.TenantId"
+                                  OnStepCompleted="EnrollmentStepCompleted" OnClose="ClearSelection" />
+            }
             else if (_selectedPayment is { } payment)
             {
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
@@ -1318,6 +1366,9 @@
     // #5241/#5243 — «Шляхи» rows open a detail sheet (LearningPathDetail), not straight to the editor:
     // a curriculum carries something worth reviewing (who is enrolled) before you touch it.
     private LearningPathFeedItem? _selectedLearningPath;
+    // #5241/#5246 — «Навчання» rows open a detail sheet (EnrollmentDetail), the student's own working
+    // surface (MarkStepComplete/Withdraw), the opposite subject from LearningPathDetail above.
+    private EnrollmentFeedItem? _selectedEnrollment;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -1682,6 +1733,13 @@
                     // settled half below, newest-updated first (docs/ui/pages/me/feed/spec.md → «Шляхи»).
                     : _active.Role == FeedRole.LearningPaths
                         ? [.. items.OrderByDescending(i => i is LearningPathFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
+                    // Enrollments (#5246): the same axis again, from the student's own side — an Active
+                    // enrollment is unfinished business the student has yet to complete (above «зараз»);
+                    // Completed/Withdrawn are the settled half below, newest-updated first (FeedTime is
+                    // CompletedAt for the former, EnrolledAt for both the latter and any still-Active row —
+                    // docs/ui/pages/me/feed/spec.md → «Навчання»).
+                    : _active.Role == FeedRole.Enrollments
+                        ? [.. items.OrderByDescending(i => i is EnrollmentFeedItem { IsActive: true }).ThenByDescending(i => i.FeedTime)]
                     // Products (#2512) have NO time, so nothing can be ordered by it. ATTENTION orders them:
                     // out-of-stock/withdrawn first (what the operator has yet to deal with), then by name —
                     // a catalogue you scan alphabetically, not a stream you scroll chronologically.
@@ -1786,6 +1844,8 @@
                 FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
                 // The boundary row: the first NON-draft path — the top of the settled half (#5243).
                 FeedRole.LearningPaths => _items.FirstOrDefault(i => i is not LearningPathFeedItem { IsDraft: true })?.Id,
+                // The boundary row: the first non-Active enrollment — the top of the settled half (#5246).
+                FeedRole.Enrollments => _items.FirstOrDefault(i => i is not EnrollmentFeedItem { IsActive: true })?.Id,
                 // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
                 FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first ON-SALE plan — the top of the "nothing to do here" half.
@@ -2052,6 +2112,23 @@
     // #5243 — «Шляхи» rows open the sheet, never navigate straight to the editor (see the file header).
     private void OpenLearningPath(LearningPathFeedItem item) => _selectedLearningPath = item;
 
+    // #5246 — «Навчання» rows open the sheet, same reasoning as «Шляхи» above.
+    private void OpenEnrollment(EnrollmentFeedItem item) => _selectedEnrollment = item;
+
+    // A step tap does not close the sheet (unlike Withdraw, #5245's scope) — only the underlying data
+    // refreshes. LoadActiveAsync reassigns _items with fresh instances, so the selection is re-pointed to
+    // the reloaded row sharing this EnrollmentId rather than left holding the stale pre-tap instance —
+    // otherwise the hero/step-list would keep showing pre-tap progress until the sheet is closed and
+    // reopened. Falls back to the stale instance only if the reload somehow dropped the row (shouldn't
+    // happen for a still-Active or newly-Completed enrollment; a genuinely removed row closes on its own
+    // next open attempt).
+    private async Task EnrollmentStepCompleted(EnrollmentProgressView progress)
+    {
+        await LoadActiveAsync();
+        _selectedEnrollment = _items.OfType<EnrollmentFeedItem>()
+            .FirstOrDefault(e => e.Summary.EnrollmentId == progress.EnrollmentId) ?? _selectedEnrollment;
+    }
+
     // A withdrawn request is no longer open, and this cell holds only open ones — so the row is DROPPED
     // rather than replaced in place the way a terminal lease is kept in «Оренда».
     private void CollaborationRequestWithdrawn(CollaborationDto withdrawn)
@@ -2267,6 +2344,7 @@
         _selectedLeasedHall = null;
         _selectedCollaborationRequest = null;
         _selectedLearningPath = null;
+        _selectedEnrollment = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
         // for the rest of the circuit. A field added to the OR must be added here in the same change.

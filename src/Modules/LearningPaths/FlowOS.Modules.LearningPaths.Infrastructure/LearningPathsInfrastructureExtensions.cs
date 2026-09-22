@@ -36,6 +36,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetTenantLearningPathsQueryHandler>();
         services.AddScoped<GetPublishedLearningPathQueryHandler>();
         services.AddScoped<GetLearningPathQueryHandler>();
+        services.AddScoped<GetLearningPathStepsQueryHandler>();
 
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IPointsPort, GamificationPointsAdapter>();
@@ -45,6 +46,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetStudentEnrollmentsQueryHandler>();
         services.AddScoped<GetEnrollmentProgressQueryHandler>();
         services.AddScoped<GetEnrollmentsForLearningPathQueryHandler>();
+        services.AddScoped<GetEnrollmentsAcrossTenantsQueryHandler>();
 
         return services;
     }

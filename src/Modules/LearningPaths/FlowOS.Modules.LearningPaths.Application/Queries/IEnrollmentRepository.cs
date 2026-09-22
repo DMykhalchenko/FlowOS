@@ -11,6 +11,12 @@ public interface IEnrollmentRepository
     Task<Enrollment?> FindActiveAsync(TenantId tenantId, LearningPathId learningPathId, Guid clientId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Enrollment>> GetByClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
 
+    // Cross-tenant on purpose (#5246), the same shape as CRM's GetByLinkedActorAcrossTenantsAsync and
+    // Memberships' GetByClientsAcrossTenantsAsync: a student's own «Навчання» cell spans every studio
+    // they hold a client relationship with, and ClientIds is a SET because a CRM ClientId is minted per
+    // tenant — one id answers for one studio. No TenantId filter, deliberately.
+    Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken);
+
     // The studio's own read: everyone enrolled in ONE path, any status — LearningPathDetail's progress
     // section (component-canon §6b's read-only region). Distinct from GetByClientAsync, which is the
     // opposite axis (one client, every path they hold).
