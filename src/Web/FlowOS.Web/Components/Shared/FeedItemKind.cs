@@ -31,4 +31,8 @@ public enum FeedItemKind
     // A sealed act that still awaits your trust reflection (довіра) — the 24h window after a class you
     // were present at. Not a commitment you took on, but one the act asks back from you (#2601).
     Trust,
+
+    // A studio-authored curriculum (шлях) — «Шляхи» (#5241/#5243). A document with a Draft/Published/
+    // Archived lifecycle, not an event.
+    LearningPath,
 }

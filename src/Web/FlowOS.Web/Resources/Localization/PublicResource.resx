@@ -1554,6 +1554,51 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ContentPage.Archived" xml:space="preserve">
     <value>Archived</value>
   </data>
+  <data name="Feed.GroupLearningPaths" xml:space="preserve">
+    <value>Paths</value>
+  </data>
+  <data name="Feed.LearningPathsEmpty" xml:space="preserve">
+    <value>No paths yet.</value>
+  </data>
+  <data name="Feed.LearningPathsCreate" xml:space="preserve">
+    <value>Create a path</value>
+  </data>
+  <data name="Feed.LearningPathsCreateHint" xml:space="preserve">
+    <value>Author a new learning path</value>
+  </data>
+  <data name="LearningPath.RowKind" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="LearningPath.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="LearningPath.Published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="LearningPath.Archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="LearningPath.RequiresStepHint" xml:space="preserve">
+    <value>Add at least one step to publish.</value>
+  </data>
+  <data name="LearningPath.NoEnrollments" xml:space="preserve">
+    <value>No one enrolled yet</value>
+  </data>
+  <data name="LearningPath.StepCount.One" xml:space="preserve">
+    <value>{0} step</value>
+  </data>
+  <data name="LearningPath.StepCount.Many" xml:space="preserve">
+    <value>{0} steps</value>
+  </data>
+  <data name="Enrollment.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Enrollment.Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Enrollment.Withdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Share</value>
   </data>

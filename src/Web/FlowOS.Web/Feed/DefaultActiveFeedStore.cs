@@ -27,6 +27,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly AchievementsFeedSource _achievements;
     private readonly ContentPagesFeedSource _contentPages;
     private readonly PlatformContentPagesFeedSource _platformContentPages;
+    private readonly LearningPathsFeedSource _learningPaths;
     private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
@@ -76,6 +77,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         AchievementsFeedSource achievements,
         ContentPagesFeedSource contentPages,
         PlatformContentPagesFeedSource platformContentPages,
+        LearningPathsFeedSource learningPaths,
         ProductsFeedSource products,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
@@ -115,6 +117,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _achievements = achievements;
         _contentPages = contentPages;
         _platformContentPages = platformContentPages;
+        _learningPaths = learningPaths;
         _products = products;
         _notifications = notifications;
         _waitlist = waitlist;
@@ -325,6 +328,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // same silent drop the tenant-guarded cases above already make (#2506).
                 case FeedRole.Content when actualFacet == FeedRole.Teacher:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _platformContentPages.GetAsync(actorId, CancellationToken.None))));
+                    break;
+                // «Шляхи» (#5243) — unlike «Сторінки» directly above, LearningPath carries no PlatformActor-
+                // owned counterpart (ITenantOwned only), so there is exactly ONE source and ONE guard: a
+                // resolvable tenant, matched for either facet. A teacher instructing at this studio curates
+                // the same set the Host facet already holds natively — not a second track keyed on actorId.
+                case FeedRole.LearningPaths when tenantId.HasValue && (actualFacet == FeedRole.Host || actualFacet == FeedRole.Teacher):
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _learningPaths.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 // Window params unused — a product has no time at all, so the catalogue itself bounds this
                 // cell rather than a date range (#2512, page-canon §6).
