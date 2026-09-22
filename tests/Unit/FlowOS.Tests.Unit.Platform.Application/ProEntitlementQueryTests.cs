@@ -97,6 +97,8 @@ public sealed class ProEntitlementQueryTests
             => Task.FromResult<IReadOnlyList<Subscription>>([]);
         public Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<Subscription>>(_subscription is null ? [] : [_subscription]);
+        public Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<SubscriptionStatus, int>>(new Dictionary<SubscriptionStatus, int>());
         public Task AddAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
         public Task RecordAcquirerReferenceIfStillInFlightAsync(

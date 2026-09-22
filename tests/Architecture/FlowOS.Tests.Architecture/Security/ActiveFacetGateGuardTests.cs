@@ -49,6 +49,11 @@ public sealed class ActiveFacetGateGuardTests
         // gate lives in this primitive and /platform/legal's two pages inject it.
         ["FlowOS.Web/Security/PlatformAdminGate.cs"] = "the platform-admin resolver — PlatformAdmin is not a facet",
 
+        // #5990 — the DEC-138 graded read (Support/Operator/Admin/Owner). Same reasoning as
+        // PlatformAdminGate.cs directly above: none of the four levels is a facet (DEC-075), so
+        // membership is the right question. One entry, not one per page/client that injects it.
+        ["FlowOS.Web/Security/PlatformRoleGate.cs"] = "the graded platform-role resolver — DEC-138 levels are not facets",
+
         // The two legitimate askers: which hats are in the wardrobe, and which can still be put on.
         ["FlowOS.Web/Components/Layout/MainLayout.razor"] = "builds the facet switcher — must list every held facet",
         ["FlowOS.Web/Components/Pages/Account/ActivateFacetPage.razor"] = "facet activation — which facets are not yet held",

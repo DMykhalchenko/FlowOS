@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Subscriptions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Platform.Privacy;
+
+/// <summary>#5990's metrics page — a current-state count over <c>Subscriptions</c>, against a real database.</summary>
+[Trait("Category", "RequiresContainer")]
+[Collection(PlatformPrivacyPostgresCollection.Name)]
+public sealed class SubscriptionRepositoryCountsTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"platform_sub_counts_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = new PlatformDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<PlatformDbContext> Options() =>
+        new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+            .AddInterceptors(_interceptor)
+            .Options;
+
+    private PlatformDbContext Db() => new(Options());
+
+    [Fact]
+    public async Task CountsEverySubscriptionInThisDatabase_GroupedByItsStatus()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var trialing = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro, BillingPeriod.Month, now, TimeSpan.FromDays(14));
+        var active = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro, BillingPeriod.Month, now, TimeSpan.FromDays(14));
+        active.Activate(now, now.AddMonths(1));
+        var alsoTrialing = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new TenantId(Guid.NewGuid())), SubscriptionPlan.Pro, BillingPeriod.Month, now, TimeSpan.FromDays(14));
+
+        await using (var db = Db())
+        {
+            db.Subscriptions.AddRange(trialing, active, alsoTrialing);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var counts = await new SubscriptionRepository(read).CountByStatusAsync(default);
+
+        Assert.Equal(2, counts[SubscriptionStatus.Trialing]);
+        Assert.Equal(1, counts[SubscriptionStatus.Active]);
+        Assert.False(counts.ContainsKey(SubscriptionStatus.Cancelled));
+    }
+}

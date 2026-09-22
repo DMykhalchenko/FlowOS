@@ -40,6 +40,11 @@ public interface IPlatformAdminStudioRepository
 {
     Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken);
 
+    /// <summary>Every studio's status, right now — the same counts <see cref="ListAsync"/> computes for its
+    /// header line, exposed on their own for #5990's metrics page (a current-state snapshot, not a rollup:
+    /// <c>Tenant.Create</c> raises no domain event, so this cannot be read from <c>EventRollup</c>).</summary>
+    Task<IReadOnlyDictionary<TenantStatus, int>> CountByStatusAsync(CancellationToken cancellationToken);
+
     Task<StudioCore?> FindAsync(Guid studioId, CancellationToken cancellationToken);
 
     Task<StudioOwners> ListOwnersAsync(Guid studioId, int cap, CancellationToken cancellationToken);

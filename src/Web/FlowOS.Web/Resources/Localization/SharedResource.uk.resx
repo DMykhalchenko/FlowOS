@@ -1590,4 +1590,7 @@ Email: {Email}
   <data name="Nav.Platform.Practitioners" xml:space="preserve">
     <value>Практики</value>
   </data>
+  <data name="Nav.Platform.Metrics" xml:space="preserve">
+    <value>Метрики</value>
+  </data>
 </root>

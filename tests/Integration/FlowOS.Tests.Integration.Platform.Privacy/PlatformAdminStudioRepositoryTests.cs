@@ -190,4 +190,23 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         await using var db = Db();
         Assert.Null(await new PlatformAdminStudioRepository(db).FindAsync(Guid.NewGuid(), default));
     }
+
+    /// <summary>#5990's metrics page — the same GROUP BY <see cref="ListAsync"/> already computes for its
+    /// header, exposed on its own, against a real database.</summary>
+    [Fact]
+    public async Task CountByStatus_CountsEveryStudioInThisDatabase_GroupedByItsStatus()
+    {
+        var active = await SeedStudioAsync("Активна", $"active-{Guid.NewGuid():N}"[..16]);
+        var suspended = await SeedStudioAsync("Призупинена", $"suspended-{Guid.NewGuid():N}"[..16]);
+        await SeedStudioAsync("Ще активна", $"active2-{Guid.NewGuid():N}"[..16]);
+        await SuspendAsync(suspended, "repeated complaints");
+        _ = active;
+
+        await using var db = Db();
+        var counts = await new PlatformAdminStudioRepository(db).CountByStatusAsync(default);
+
+        Assert.Equal(2, counts[TenantStatus.Active]);
+        Assert.Equal(1, counts[TenantStatus.Suspended]);
+        Assert.False(counts.ContainsKey(TenantStatus.Deactivated));
+    }
 }

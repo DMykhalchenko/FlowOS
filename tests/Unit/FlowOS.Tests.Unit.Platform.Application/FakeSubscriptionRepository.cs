@@ -49,6 +49,10 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
             .Take(limit)
             .ToList());
 
+    public Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<SubscriptionStatus, int>>(
+            _stored.GroupBy(s => s.Status).ToDictionary(g => g.Key, g => g.Count()));
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _stored.Add(subscription);
