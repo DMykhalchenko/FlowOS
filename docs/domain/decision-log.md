@@ -7133,3 +7133,53 @@ broken one (#4788).
   path, the notification, and the session-invalidation mechanism. DEC-139's `AccountLock` source is NOT built
   here: the aggregate and `SubjectHidingChanged` belong to #6043, whose body already asks who creates it, and
   the wiring of this lock onto that source lands with it (or in a task blocked by it).
+
+## DEC-142
+- Title: A nullable `PlatformActorId` recording WHO LAST ACTED on an `IPlatformGlobal` aggregate is audit
+  attribution, not ownership — a named, tracking-issue-anchored exception to
+  `PlatformGlobal_Aggregates_MustNotCarry_AnActorId`, not a reason to relocate the field or loosen the guard
+- Status: Decided
+- Priority: P2
+- Owner: flowos-architecture-reviewer, architecture ruling on #6067
+- Related: DEC-075 (`IPlatformGlobal`), DEC-115 (marker-less register / ratification discipline), DEC-137 §7
+  (an operator-attributed field holds a `PlatformActorId`, never a raw phone/email/Telegram id), #6022
+  (`FeedbackSubmission`/`ConversionLead.ResolvedBy`, interim), #5971 / ADR-0022 (`OperatorAuditEntry`, the
+  actual system of record these fields denormalize from)
+- Context: #6022 added `ResolvedBy: PlatformActorId?` to `FeedbackSubmission` and `ConversionLead` — both
+  `IPlatformGlobal` — to record which operator resolved a message or lead, following DEC-137 §7's rule that
+  an operator-attributed field holds an id, never a display name or raw contact string. This collided with
+  `PlatformGlobal_Aggregates_MustNotCarry_AnActorId`, whose reasoning ("an ActorId is a person, so carrying
+  one makes the aggregate owned") is correct for a mandatory, scope-defining actor reference and does not
+  hold for an optional, unresolved-by-default one that records an action rather than membership. #6022
+  shipped a named interim exception and deferred ratification to #6067.
+- Decision: audit-attribution and scope-defining actor references are different in kind, and the guard must
+  distinguish them rather than treat every `PlatformActorId` member alike.
+  1. A **scope-defining** actor reference is mandatory and present for the whole life of the aggregate; it
+     answers "whose is this." Carrying one makes an aggregate `IPlatformOwned`, full stop — the guard's
+     prohibition stands undiluted for this case.
+  2. An **audit-attribution** actor reference is nullable, legitimately absent for most of the aggregate's
+     life, and answers "who last acted on this," never "whose is this." It does not make the aggregate
+     platform-owned any more than a `LastModifiedBy` column would.
+  3. Both `FeedbackSubmission.ResolvedBy` and `ConversionLead.ResolvedBy` are audit-attribution: neither
+     aggregate belongs to whoever resolves it, and the operator identity is independently, durably recorded
+     in `OperatorAuditEntry` via `OperatorAuditActions.FeedbackResolve` / `ConversionLeadsAnswer` /
+     `ConversionLeadsDismiss` — the aggregate's own field is a denormalized read convenience, not the sole
+     record of who acted.
+  4. The distinction is enforced as a **named, per-member exception list** on
+     `PlatformGlobal_Aggregates_MustNotCarry_AnActorId` (`DeclaredAuditAttributionExceptions`), each entry
+     citing a tracking issue — the same discipline as `TenantOwnershipCoverageTests.DeclaredExceptions` and
+     `OrphanedHandlerGuardTests.KnownOrphans`. **Not** a blanket rule that every nullable `PlatformActorId`
+     is automatically exempt: that would let a real ownership mistake hide behind nullability with no human
+     decision recorded. The guard additionally asserts every allowlisted member is in fact
+     `PlatformActorId?` (`AuditAttributionExceptions_MustBeNullable`) — the one mechanical fact that keeps
+     the allowlist from becoming a name-based bypass for a mandatory owner field.
+  5. **Rejected alternative:** moving `ResolvedBy` into a separate `IPlatformOwned` record shaped like
+     `OperatorAuditEntry`. Rejected because (a) `OperatorAuditEntry` already records this — a second record
+     would duplicate the audit trail's own job for no enforcement gain, and (b) `IPlatformOwned`'s contract
+     ("belongs to an actor") is false for these aggregates regardless of which type carries the field;
+     relocating the field does not make the underlying claim true, it only moves where a false claim would
+     be encoded.
+- Impacted Docs: `tests/Architecture/FlowOS.Tests.Architecture/Platform/PlatformGlobalScopeTests.cs` (ratified
+  exception mechanism + new nullability guard); `docs/domain/decision-log.md`.
+- Next Action: none — #6022's interim exception is now ratified as-is and the nullability guard is added in
+  the same change that records this entry.

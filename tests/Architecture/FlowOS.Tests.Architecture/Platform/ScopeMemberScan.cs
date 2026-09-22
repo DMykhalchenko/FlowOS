@@ -52,6 +52,21 @@ internal static class ScopeMemberScan
         ];
     }
 
+    /// <summary>
+    /// True when <paramref name="memberName"/> on <paramref name="type"/> is declared as the NULLABLE
+    /// form of <typeparamref name="TMember"/> (<c>TMember?</c>) rather than the bare, mandatory type.
+    /// Used to hold a named scope-guard exception to its own premise: an audit-attribution reference is
+    /// legitimately absent for most of the aggregate's life, an ownership reference is not, and this is
+    /// the one mechanical fact that tells them apart (DEC-142).
+    /// </summary>
+    internal static bool IsNullableMember<TMember>(Type type, string memberName)
+    {
+        var memberType = type.GetProperty(memberName, Members)?.PropertyType
+                          ?? type.GetField(memberName, Members)?.FieldType;
+
+        return memberType is not null && Nullable.GetUnderlyingType(memberType) == typeof(TMember);
+    }
+
     private static Assembly? TryLoad(string path)
     {
         try { return Assembly.LoadFrom(path); }
