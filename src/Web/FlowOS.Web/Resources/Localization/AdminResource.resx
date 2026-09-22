@@ -5590,9 +5590,6 @@
   <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
     <value>Cancelled a subscription</value>
   </data>
-  <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
-    <value>Requeued a stuck outbox message</value>
-  </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Published a legal document</value>
   </data>
@@ -5643,9 +5640,6 @@
   </data>
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Audit log</value>
-  </data>
-  <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
-    <value>Outbox message</value>
   </data>
   <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
     <value>Outbox message</value>
