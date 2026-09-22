@@ -5590,6 +5590,9 @@
   <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
     <value>Скасовано підписку</value>
   </data>
+  <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
+    <value>Повторно поставлено в чергу застрягле повідомлення</value>
+  </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>
   </data>
@@ -5607,6 +5610,9 @@
   </data>
   <data name="Audit.Action.platform.audit.retention_sweep" xml:space="preserve">
     <value>Автоматично: очищення журналу</value>
+  </data>
+  <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
+    <value>Поставлено застрягле повідомлення в чергу повторно</value>
   </data>
   <data name="Audit.Kind.User" xml:space="preserve">
     <value>Користувач</value>
@@ -5637,6 +5643,12 @@
   </data>
   <data name="Audit.Kind.AuditLog" xml:space="preserve">
     <value>Журнал аудиту</value>
+  </data>
+  <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
+    <value>Повідомлення черги подій</value>
+  </data>
+  <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
+    <value>Повідомлення черги подій</value>
   </data>
   <data name="Studios.Key.Suspend" xml:space="preserve">
     <value>Призупинити</value>
