@@ -5,11 +5,11 @@
 | **Route** | `/platform/subscriptions` (the ledger) · `/platform/subscriptions/{Kind}/{SubjectId:guid}` — one subscription's invoice detail (#5983), `Kind` is `studio` or `practitioner` |
 | **Page files** | `src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionsPage.razor` · `SubscriptionDetailPage.razor` |
 | **Layout** | `MainLayout` |
-| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states* |
+| **Auth** | `[Authorize]` + an in-page level check, **never** `Host`. Not a route attribute; see *Required states*. **Target (DEC-138 §6/DEC-140):** `platform.support` opens the detail; each operator action gates at its own DEC-140 role. **As shipped by #5983:** the blanket `AuthorizationPolicies.PlatformAdmin` check — the Support-level widening is #5985's own change, named so this line does not silently claim what is not yet built (below, *Operator actions*). `IPlatformRoleGate` (the mechanism this page needs) already exists — #5990 shipped it for the metrics page — so #5985 wires this page to it rather than building it from nothing |
 | **Archetype** | Tenant-Desktop — a ledger with one per-row action, flat divided rows; the detail is a record, same archetype as [`../studios/spec.md`](../studios/spec.md) → *Detail*. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
-| **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests |
+| **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests. **Operator actions on the detail (#5985, DEC-140) spec-drafted here, not yet built** — canon-first, per AGENTS.md: this section is written so #5985's implementation follows it rather than inventing the surface as it goes |
 
 ## Purpose
 
@@ -255,6 +255,131 @@ query, not several:
   Telegram/Payments/Integrations studio sections don't: one opening, one entry.
 - **Responsive** — one column at every width, same breakpoint and hit-area rules as the ledger.
 
+## Operator actions on the detail — #5985, DEC-140
+
+DEC-140 gives an operator seven actions on a `Subscription`, gated on **the subject's favour**: six an
+Operator may take without being asked, one only on the subject's own written request, and one (settlement
+confirmation) reserved to Admin. **Non-payment is never an operator action** — a lapse is the automatic
+dunning's own `Suspend`, and nothing here reaches it. Every action **requires a reason** (Confirm settlement's
+reason is the payment reference it already carries, not a new field) and **notifies the subject** — the
+notice is part of the action, not a follow-up (DEC-140 item 10). **Reactivate and Suspend are not part of
+this task** — DEC-140 still marks them *(proposal, see 6 / see 8)*, undecided; see *What's not here* below.
+
+### Role gate — a level, not a flag (DEC-138 §6, DEC-140)
+
+Each action below gates at the **lowest** role that may take it (DEC-140's table), using the graded
+hierarchy `Owner ⊇ Admin ⊇ Operator ⊇ Support` (DEC-138 §1) — `AuthorizationPolicies.PlatformSupport` /
+`.PlatformOperator` / `.PlatformAdmin` / `.PlatformOwner` already exist (`FlowOSAuthorizationPolicies`,
+built for #5977/#6009). **`IPlatformRoleGate` now exists too** (`Security/PlatformRoleGate.cs`, shipped by
+#5990 — the metrics page, the first surface to read a graded level rather than the flat Admin-only check):
+`IsAtLeastSupportAsync` / `IsAtLeastAdminAsync`. This page's own Support-level *read* widening (the Auth
+line above) reuses that gate directly. **It has no `IsAtLeastOperatorAsync` yet** — every action below
+except Confirm settlement gates at Operator, one level `IPlatformRoleGate` does not expose, so #5985 adds
+that method to the existing gate rather than building a parallel one (#2520's rule, read the other way: a
+key whose gate does not yet exist is not offered before the gate does, but the gate itself is a small
+addition to a primitive #5990 already established, not a new one).
+
+### The confirmation sheet — one shape, all six mutations
+
+Every action below opens the **same** sheet shape the studio's status actions use
+([`../studios/spec.md`](../studios/spec.md) → *Status actions*, §4): a bottom sheet on a phone, a centred
+dialog ≤ 640px from tablet up. Being a route-level modal, not an inline row form, at most one is ever open —
+there is no second row to compete with. Contents, in order:
+
+1. **The action's name and the subject** — «Продовжити пробний період: Сінтез?» — same resource-naming rule
+   as every confirm on this page and its siblings.
+2. **What changes, in words** — stated only for what the command actually does (§4's rule against a
+   consequence the code does not produce); see each action below.
+3. **Причина** — a §4a line-field, required, ≥ 10 characters after trimming, for every action except
+   «Підтвердити» (below). Stored in the operator audit entry, same as every other reason on this surface.
+4. **Notify copy** — the sheet **quotes the exact message the subject will receive** and states the
+   **channel** — «Повідомлення піде на email» / «… у Telegram» — or, when neither exists, «У суб'єкта немає
+   email і Telegram — повідомлення не буде», the same three-way pattern `/platform/users` already ships
+   (`../users/spec.md` → *Confirmation sheet*), reused rather than re-invented.
+5. **One primary key** and «Скасувати». Ink follows what the action does **to the subject's access**, not
+   who benefits: extending, retrying, invoicing, stopping/restarting dunning and confirming settlement all
+   **give or restore** something, so their primary is take-coloured, same as «Підтвердити»/«Надати» elsewhere
+   on this page. **Cancel ends paid access** regardless of who asked for it, so its primary is `--ouchre-ink`
+   (component-canon §4a), matching «Зняти»/«Деактивувати» rather than «Відновити». Never pre-focused, never
+   the reason field's Enter default; disabled until the form is complete and while the mutation is in flight.
+- **Failure** — the domain key, localized, inside the sheet, above its dock — same placement rule as every
+  other mutation on this page.
+
+### Продовжити пробний період (Extend trial)
+
+Shown beside the status pill, **only** while `Status` is `Trialing` **and the trial has never been
+extended** — DEC-140 allows this exactly once, enforced in the domain, not only by hiding the key once used
+(a second attempt must fail server-side too). «Extend» copy: «Пробний період буде продовжено на N днів (до
+14).» — a bounded numeric field, `inputmode="numeric"`, max 14, no default (an operator states how many days
+the request actually needs, not always the ceiling). Notify copy: «Ваш пробний період продовжено до
+<date>.» Once used, the key disappears — not disabled — for the same «Зняти»-style honesty about a key the
+domain will now refuse.
+
+### Скасувати (Cancel)
+
+Shown beside the status pill on every subscription that is not already `Cancelled`, **regardless of role**
+visibility rules elsewhere on this page — DEC-140 does not gate it on a precondition beyond the subject
+having asked, which this surface cannot itself verify; the **reason field must cite the request** («Причина
+(зі згадкою про звернення суб'єкта)» as its label — a hint, not a domain-enforced shape) and the sheet states
+this is **not immediate**: «Підписка стане недоступною в кінці поточного оплаченого періоду
+(`ScheduleCancellation`, ніколи одразу).» matching the public offer's own «Розірвання договору» clause
+(DEC-140's own cross-check). Notify copy: «Вашу підписку буде скасовано з <period end date>; доступ
+триватиме до цієї дати.»
+
+### Повторити списання (Retry a charge)
+
+Shown in **Нарахування**, **only** while no charge is currently in flight (`ChargeInitiatedAt` unset) —
+`platform.subscription.charge_already_pending` is otherwise reachable in exactly the way #5202's siblings
+already avoid it (the #2520 rule, read off the same guard). Copy: «Спробувати списати кошти повторно?» — no
+further consequence line; a retry either succeeds (the existing callback path updates the section) or fails
+the same way any charge attempt does. Notify copy: «Ми повторно спробували списати кошти за вашою
+підпискою.» — sent regardless of outcome, since the callback, not this action, carries the result.
+
+### Зупинити / Відновити стягнення (Stop / restart dunning)
+
+Mutually exclusive, in **Нарахування**: «Зупинити стягнення» while dunning is in progress and not already
+operator-stopped; «Відновити стягнення» only after an operator stop (DEC-140 items 2, 5). This needs a new
+observable fact on the section — whether the current dunning is **operator-held**, distinct from merely
+`DunningAttempt > 0` — since today's read has no such flag; adding it is #5985's own domain work, not
+assumed built here. **Stop** copy: «Наступні спроби списання буде призупинено; доступ не зміниться, доки
+підписку не буде скасовано за запитом суб'єкта.» **Restart** copy: «Стягнення відновиться з того самого
+кроку (спроба №<DunningAttempt>) — лічильник не скидається» (DEC-140 item 5: no reset). Notify copy mirrors
+each: «Стягнення платежів за вашою підпискою призупинено.» / «Стягнення платежів за вашою підпискою
+відновлено.»
+
+### Виставити рахунок — scoped (Create an invoice, from the detail)
+
+Same form as the ledger's page-level «Виставити рахунок» (above, *Issuing an invoice*), opened from
+**Рахунки** on this page instead of the header — **with the subject already known**, so the
+**Суб'єкт** kind/id fields are dropped; everything else (Період, Референс, the resolved-terms behaviour, the
+failure placement) is identical. This is the same `IssueSubscriptionInvoiceCommand`, not a second command:
+the detail route supplies the subject the ledger form has to ask for, which is also why the ledger's *No
+subject search* backlog note (below) does not apply here.
+
+### Підтвердити — from the detail (Confirm invoice settlement)
+
+Same confirm as the ledger row's «Підтвердити» (above, *Inline confirm (per row) — «Підтвердити»*), reachable
+here too whenever **Рахунки** shows a pending invoice — an operator working from the detail should not have
+to go back to the ledger to close out the one invoice they are already looking at. **Admin only** (DEC-140):
+the one action on this page gated above Operator. No new reason field — the reference already typed at
+issuing time is DEC-140's "reason" for this action, exactly as the ledger row already implements it.
+
+### What's not here — Reactivate and Suspend (DEC-140 items 6, 8)
+
+DEC-140's own table still marks **Reactivate** and **Suspend** *(proposal)* — undecided, not silently
+deferred. Building either now would be inventing a requirement (AGENTS.md → *Architecture Rules*: "raise
+open questions instead"). Concretely, until the owner resolves them:
+
+- No **«Відновити»** key exists on this page for an operator-suspended subscription — the studio-suspension
+  precedent (`../studios/spec.md`) does not transfer, because DEC-140 item 6 is explicit that a subscription
+  reactivate must **not** be a free-Pro switch for a non-paying lapse, and that boundary is exactly what is
+  still open.
+- No operator **«Призупинити»** exists either — DEC-140 item 8's open question (does the request end access
+  immediately, forfeiting the rest of a paid period, or is that request actually a Cancel) has to be answered
+  before a key can be built that does the right one of the two.
+- Re-check this section against `docs/domain/decision-log.md` → DEC-140 before starting either — a status
+  change there resolves the block without needing a new spec pass.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` — page-canon §8.
@@ -279,6 +404,11 @@ query, not several:
   state can render.
 - **detail: unknown subscription** — «Підписку не знайдено», a link back to the ledger. No audit entry.
 - **detail: section failed** — «Не вдалося отримати» with a retry, per section (above).
+- **detail: action below the operator's role** (#5985) — the key is **absent**, not disabled, same rule as
+  every other role-gated key on this page (*Status actions*, `../studios/spec.md`): a permission the operator
+  does not hold is not a state of the subscription. A Support-level operator therefore sees the detail with
+  no action keys at all, which is a valid, intended `ready` state — not `permission-denied` (that state is
+  for a Host, who cannot open the route at all).
 
 ## Behaviour
 
@@ -307,12 +437,17 @@ query, not several:
   field would be the first piece of a management console this surface should not become. The same gap is
   why «Виставити рахунок» (#5202) takes a raw subject id rather than a name lookup — there is no directory
   anywhere in the admin product yet to search against.
-- **No charge, refund, or status action for the acquirer path.** Everything about an acquirer-backed
-  subscription's status is the billing lifecycle's own (scheduler, signed callbacks), and an operator key
-  that mutated it by hand would compete with — and could contradict — that signed evidence. **The
-  no-acquirer invoice path (#5202) is the deliberate exception**, not a silent violation of this line: it has
-  no callback to compete with, so a human confirming settlement is the only mechanism ADR-0020 defines, and
-  this page is where that confirmation happens.
+- **No *unilateral* status action for the acquirer path.** Everything about an acquirer-backed subscription's
+  *status* is still the billing lifecycle's own (scheduler, signed callbacks): no operator key sets `Active`,
+  `Suspended` or a charge outcome by hand, ever — that would compete with, and could contradict, signed
+  evidence. **This line narrowed with DEC-140 (#5985), not disappeared**: retrying a charge, stopping or
+  restarting dunning, and scheduling a cancellation do not set status themselves — they ask the *existing*
+  lifecycle (a new attempt, a paused/resumed retry schedule, a future scheduled transition) to run, the same
+  way the acquirer's own signed callback would. The no-acquirer invoice path (#5202) remains the one place an
+  operator's own act *is* the mechanism (ADR-0020), because it alone has no callback to compete with.
+- **Reactivate and Suspend are open, not omitted.** DEC-140 items 6 and 8 mark both *(proposal)* — see
+  *Operator actions* → *What's not here* above for why neither is spec'd, let alone built, until the owner
+  resolves them.
 - **No billing-callback history on the detail (#5983).** `ProcessedBillingCallback` is a bare
   `(order_id, status)` idempotency ledger (#3180d) with **no subject or subscription key at all** — it
   exists to make a replayed webhook a no-op, not to be read back per subscription. `Subscription` itself
