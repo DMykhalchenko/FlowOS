@@ -44,20 +44,26 @@ public sealed class PlatformGlobalScopeTests
             + string.Join(Environment.NewLine, violations.Select(v => $"  - {v.Type.FullName}: {string.Join(", ", v.Carriers)}")));
     }
 
-    // #6022, interim, NOT yet a ratified DEC — tracked by #6067, which asks the owner/architecture review
-    // to settle it properly. The guard's own reasoning (an ActorId means an owner) is right for a
+    // Ratified DEC-142. The guard's own reasoning (an ActorId means an owner) is right for a
     // SCOPE-DEFINING actor reference; ResolvedBy is an AUDIT-ATTRIBUTION reference — which operator last
     // acted on a platform-global object, nullable, unresolved-by-default — not an ownership reference.
-    // FeedbackSubmission/ConversionLead do not belong to whoever happens to resolve them. OperatorAuditEntry
-    // sidesteps the same tension by being IPlatformOwned itself (the row IS the operator's action), which
-    // does not fit here: ResolvedBy is nullable and the aggregate it sits on is not the operator's own.
-    // Every entry below names the exact member — not the whole type, so any OTHER PlatformActorId this
-    // type might grow later still trips the guard — and a tracking issue, the same discipline
-    // OrphanedHandlerGuardTests.KnownOrphans already applies to its own allowlist.
+    // FeedbackSubmission/ConversionLead do not belong to whoever happens to resolve them: the durable
+    // record of who acted is the OperatorAuditEntry each Resolve command already writes (ADR-0022); this
+    // field is a denormalized read convenience, not a second system of record. OperatorAuditEntry itself
+    // sidesteps the same tension by being IPlatformOwned (the row IS the operator's action), which does
+    // not fit here.
+    //
+    // This is deliberately a NAMED, per-member allowlist — not "any nullable PlatformActorId is exempt" —
+    // because a blanket rule would swallow a genuine ownership mistake the moment someone declares a
+    // PlatformActorId? for the wrong reason. Every entry names the exact member, not the whole type, so
+    // any OTHER PlatformActorId this type might grow later still trips the guard, and cites a tracking
+    // issue — the same discipline OrphanedHandlerGuardTests.KnownOrphans already applies to its own
+    // allowlist. AuditAttributionExceptions_MustBeNullable below is what keeps this list from becoming a
+    // name-based bypass for a mandatory (non-nullable) owner field wearing an exception entry as cover.
     private static readonly HashSet<(string Type, string Member)> DeclaredAuditAttributionExceptions = new()
     {
-        ("FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission", "ResolvedBy"), // #6022, #6067
-        ("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", "ResolvedBy"), // #6022, #6067
+        ("FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission", "ResolvedBy"), // #6022, DEC-142
+        ("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", "ResolvedBy"), // #6022, DEC-142
     };
 
     [Fact]
@@ -79,6 +85,30 @@ public sealed class PlatformGlobalScopeTests
             + "(ADR-0016), so carrying one makes it platform-OWNED, not platform-global:"
             + Environment.NewLine
             + string.Join(Environment.NewLine, violations.Select(v => $"  - {v.Type.FullName}: {string.Join(", ", v.Carriers)}")));
+    }
+
+    [Fact]
+    public void AuditAttributionExceptions_MustBeNullable()
+    {
+        // The one mechanical fact that distinguishes "audit attribution" from "ownership wearing an
+        // allowlist entry as camouflage" (DEC-142): an owner field cannot legitimately be optional, so
+        // every declared exception must name a PlatformActorId? member, never a bare PlatformActorId.
+        var violations = DeclaredAuditAttributionExceptions
+            .Where(entry =>
+            {
+                var type = ScopeMemberScan.FlowOsAssemblies
+                    .SelectMany(a => { try { return a.GetTypes(); } catch { return []; } })
+                    .FirstOrDefault(t => t.FullName == entry.Type);
+                return type is null || !ScopeMemberScan.IsNullableMember<PlatformActorId>(type, entry.Member);
+            })
+            .ToList();
+
+        Assert.True(violations.Count == 0,
+            "Every DeclaredAuditAttributionExceptions entry must name a PlatformActorId? (nullable) "
+            + "member — a mandatory PlatformActorId is a scope-defining reference and belongs to "
+            + "IPlatformOwned, not to this allowlist:"
+            + Environment.NewLine
+            + string.Join(Environment.NewLine, violations.Select(v => $"  - {v.Type}.{v.Member}")));
     }
 
     [Fact]
