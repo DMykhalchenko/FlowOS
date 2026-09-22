@@ -120,7 +120,8 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
                         TemplateKey,
                         recipient,
                         payment.Id.Value.ToString(),
-                        parameters),
+                        parameters,
+                        IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

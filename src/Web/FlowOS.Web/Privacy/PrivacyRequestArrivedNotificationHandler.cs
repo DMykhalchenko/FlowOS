@@ -67,7 +67,7 @@ public abstract class PrivacyRequestArrivedNotificationHandler : IOutboxEventHan
         // redelivery of it must collide with the row the first attempt wrote. The reminders carry a
         // window in their key precisely because they are not this.
         await _alerter
-            .AlertAsync(requestId, TemplateKey, requestId.Value.ToString(), parameters, cancellationToken)
+            .AlertAsync(requestId, TemplateKey, requestId.Value.ToString(), parameters, cancellationToken, isRequeue: message.WasRequeued)
             .ConfigureAwait(false);
     }
 

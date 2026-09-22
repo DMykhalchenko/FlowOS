@@ -93,6 +93,16 @@ public sealed class NotificationRepository : INotificationRepository
                 && n.Status == NotificationDeliveryStatus.Requested,
                 cancellationToken);
 
+    public Task<bool> ExistsAnyStatusForCorrelationAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        => _db.Notifications.AnyAsync(n =>
+            n.TenantId == tenantId
+            && n.RecipientRef == recipientRef
+            && n.CorrelationKey == correlationKey
+            && n.Channel == channel
+            && n.TemplateKey == templateKey,
+            cancellationToken);
+
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
               .Where(n => n.TenantId == tenantId && !n.IsRead)

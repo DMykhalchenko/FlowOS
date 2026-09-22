@@ -43,6 +43,7 @@ file sealed class GatedNotificationRepository(ContextGate gate) : INotificationR
 {
     public async Task<bool> ExistsForCorrelationAsync(TenantId t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct)
     { await gate.GuardAsync(); return false; }
+    public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct) => Task.FromResult(false);
     public async Task<bool> TryAddAsync(NotificationRequest n, CancellationToken ct)
     { await gate.GuardAsync(); return true; }
 

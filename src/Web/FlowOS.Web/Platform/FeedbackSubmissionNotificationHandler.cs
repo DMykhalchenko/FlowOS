@@ -43,7 +43,8 @@ internal sealed class FeedbackSubmissionNotificationHandler(
             payload.SubmissionId.Value.ToString(),
             $"Feedback submission {payload.SubmissionId.Value}",
             parameters,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            isRequeue: message.WasRequeued).ConfigureAwait(false);
 
         if (!reached)
         {

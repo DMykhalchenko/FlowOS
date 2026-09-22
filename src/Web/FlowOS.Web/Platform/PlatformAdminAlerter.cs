@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Collections.Immutable;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -59,7 +60,10 @@ public sealed class PlatformAdminAlerter
         string correlationKey,
         string subject,
         IReadOnlyDictionary<string, string>? parameters,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        // #6053 — set from OutboxMessage.WasRequeued by an outbox-driven caller; a scheduled sweep
+        // (UnansweredPrivacyRequestSweepWorker) is not a requeue and leaves this at its default.
+        bool isRequeue = false)
     {
         var admins = await _admins.ResolveAdminActorsAsync(cancellationToken).ConfigureAwait(false);
         if (admins.Count == 0)
@@ -85,9 +89,10 @@ public sealed class PlatformAdminAlerter
                 {
                     var command = parameters is null
                         ? new RequestNotificationCommand(
-                            TenantId.Platform, channel, templateKey, recipient, correlationKey)
+                            TenantId.Platform, channel, templateKey, recipient, correlationKey,
+                            ImmutableDictionary<string, string>.Empty, IsRequeue: isRequeue)
                         : new RequestNotificationCommand(
-                            TenantId.Platform, channel, templateKey, recipient, correlationKey, parameters);
+                            TenantId.Platform, channel, templateKey, recipient, correlationKey, parameters, IsRequeue: isRequeue);
 
                     await _requestNotification.HandleAsync(command, cancellationToken).ConfigureAwait(false);
 

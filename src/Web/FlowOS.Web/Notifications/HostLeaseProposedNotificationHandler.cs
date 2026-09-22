@@ -92,7 +92,7 @@ public sealed class HostLeaseProposedNotificationHandler : IOutboxEventHandler
             try
             {
                 await _requestNotification.HandleAsync(
-                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipient, correlation, parameters),
+                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipient, correlation, parameters, IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

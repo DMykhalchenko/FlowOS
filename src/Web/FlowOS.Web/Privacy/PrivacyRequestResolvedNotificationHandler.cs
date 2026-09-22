@@ -125,7 +125,8 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
                         // the delivery window never runs there: the address would sit on that row for
                         // as long as the row exists. Narrower is also simply correct — an in-app
                         // notification has no address to deliver to.
-                        channel == NotificationChannel.Email ? parameters : ImmutableDictionary<string, string>.Empty),
+                        channel == NotificationChannel.Email ? parameters : ImmutableDictionary<string, string>.Empty,
+                        IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

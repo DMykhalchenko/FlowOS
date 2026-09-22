@@ -67,6 +67,7 @@ public static class OutboxModelBuilderExtensions
             b.Property(m => m.HandledAtUtc).HasColumnName("handled_at_utc");
             b.Property(m => m.Attempts).HasColumnName("attempts").HasDefaultValue(0);
             b.Property(m => m.LastError).HasColumnName("last_error");
+            b.Property(m => m.WasRequeued).HasColumnName("was_requeued").HasDefaultValue(false);
 
             // The drain's only query: unhandled, in commit order.
             b.HasIndex(m => new { m.HandledAtUtc, m.Sequence });
