@@ -27,12 +27,19 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
 
     public PlatformAdminStudioRepository(PlatformDbContext db) => _db = db;
 
-    public async Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<TenantStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
     {
         var counts = await _db.Tenants.AsNoTracking()
             .GroupBy(t => t.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return counts.ToDictionary(c => c.Status, c => c.Count);
+    }
+
+    public async Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken)
+    {
+        var counts = await CountByStatusAsync(cancellationToken).ConfigureAwait(false);
 
         var query = _db.Tenants.AsNoTracking().AsQueryable();
         if (term is not null)
@@ -67,7 +74,7 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
                 ownerCounts.GetValueOrDefault(r.Id.Value),
                 since.TryGetValue(r.Id.Value, out var at) ? at : null))],
             total,
-            counts.ToDictionary(c => c.Status, c => c.Count));
+            counts);
     }
 
     public async Task<StudioCore?> FindAsync(Guid studioId, CancellationToken cancellationToken)

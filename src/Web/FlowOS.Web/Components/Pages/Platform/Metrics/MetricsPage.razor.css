@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Platform metrics (spec: docs/ui/pages/platform/metrics).
+   Flat divided rows grouped by section heading, no card frame, no panel, no status colour —
+   these rows are neutral counts, not state pills. Sibling: ../Home/PlatformHomePage.razor.css. */
+
+.mt {
+    display: block;
+    padding-bottom: 24px;
+}
+
+.mt-head {
+    padding: 2px 20px 12px;
+}
+
+.mt-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.mt-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+.mt-group {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-3);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin: 22px 0 2px;
+    padding: 0 20px;
+}
+
+.mt-fresh {
+    font-size: 11px;
+    color: var(--sumi-3);
+    font-family: var(--num);
+    margin: 0 0 4px;
+    padding: 0 20px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.mt-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.mt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.mt-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.mt-rows > li:last-child .mt-row::after {
+    display: none;
+}
+
+.mt-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 14px var(--sans);
+    color: var(--sumi);
+}
+
+.mt-count {
+    font: 600 15px var(--num);
+    color: var(--sumi);
+}
+
+.mt-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--sumi-3);
+}
+
+/* «Невідомо» has its own hollow dot so it never reads as a known-count row. */
+.mt-dot.unk {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--sumi-4);
+}
+
+.mt-unknown {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 20px;
+    min-height: 44px;
+    position: relative;
+}
+
+.mt-unknown::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.mt-unknown-text {
+    font-size: 13px;
+    color: var(--sumi-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mt-retry {
+    min-height: 36px;
+    padding: 0 14px;
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+}
+
+.mt-admin-note {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--sumi-3);
+    margin: 0;
+    padding: 11px 20px;
+    position: relative;
+}
+
+.mt-admin-note::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+/* ── skeleton — the final row height, so a settling row shifts nothing ─── */
+.mt-sk {
+    min-height: 44px;
+    padding: 11px 20px;
+}
+
+.mt-sk i {
+    display: block;
+    height: 12px;
+    width: 60%;
+    border-radius: 6px;
+    background: var(--paper-2);
+}
+
+/* ── states ─────────────────────────────────────────────────────────────── */
+.mt-state {
+    padding: 22px 20px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--sumi-2);
+}
+
+.mt-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.mt-back {
+    display: inline-block;
+    margin-top: 14px;
+    min-height: 44px;
+    padding: 0 16px;
+    line-height: 44px;
+    font: 600 14px var(--sans);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    text-decoration: none;
+}

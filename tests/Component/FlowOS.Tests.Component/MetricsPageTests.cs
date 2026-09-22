@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Components.Pages.Platform.Metrics;
+using FlowOS.Web.Platform;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// The metrics page (#5990), against its canon spec (<c>docs/ui/pages/platform/metrics/spec.md</c>). The
+/// assertions here are the ones a screenshot cannot make: a below-Support caller is refused before any
+/// section is fetched, a section that could not be computed is never drawn as a zero, and the funnel
+/// section's own «forbidden» state reads differently from its «unknown» one.
+/// </summary>
+public sealed class MetricsPageTests : FlowOSTestContext
+{
+    private readonly FakeMetricsAdminClient _client = new();
+
+    public MetricsPageTests()
+    {
+        Services.AddSingleton<IMetricsAdminClient>(_client);
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, admin: true));
+    }
+
+    [Fact]
+    public void BelowSupport_IsRefused_AndNoSectionIsEverFetched()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: false, admin: false));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-state", cut.Markup));
+        Assert.Empty(cut.FindAll(".mt-row"));
+        Assert.Equal(0, _client.StudioCalls);
+        Assert.Equal(0, _client.FunnelCalls);
+    }
+
+    [Fact]
+    public void ASupportCaller_SeesEverySectionExceptTheFunnel()
+    {
+        _client.Funnel = MetricSection<PaymentFunnelCounts>.Forbidden();
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-row", cut.Markup));
+        Assert.Contains("Visible to platform administrators only.", cut.Markup);
+        // 3 tenant statuses + 5 subscription statuses + 1 signups row — the funnel's 4 never render.
+        Assert.Equal(9, cut.FindAll(".mt-row").Count);
+        Assert.Empty(cut.FindAll(".mt-retry")); // Forbidden is not Unknown: no Retry offered for it
+    }
+
+    [Fact]
+    public void KnownStudioCounts_RenderTheirRows()
+    {
+        _client.Studios = MetricSection<IReadOnlyDictionary<TenantStatus, int>>.Ok(
+            new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 12, [TenantStatus.Suspended] = 3 });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-row", cut.Markup));
+        Assert.Contains("12", cut.Markup);
+        Assert.Contains("3", cut.Markup);
+    }
+
+    /// <summary>Unknown is not zero — a failed section shows its own row with a Retry, never a fabricated 0.</summary>
+    [Fact]
+    public void AFailedSection_ShowsUnknownAndRetry_NeverAZero()
+    {
+        _client.Studios = MetricSection<IReadOnlyDictionary<TenantStatus, int>>.Unknown();
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-unknown", cut.Markup));
+        Assert.Contains("Unknown", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("button.mt-retry"));
+    }
+
+    [Fact]
+    public void RetryButton_RefetchesOnlyItsOwnSection()
+    {
+        _client.Studios = MetricSection<IReadOnlyDictionary<TenantStatus, int>>.Unknown();
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("mt-unknown", cut.Markup));
+        var callsBeforeRetry = _client.SubscriptionCalls;
+
+        _client.Studios = MetricSection<IReadOnlyDictionary<TenantStatus, int>>.Ok(new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 1 });
+        cut.Find("button.mt-retry").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-row", cut.Markup));
+        Assert.Equal(callsBeforeRetry, _client.SubscriptionCalls); // the other section was not re-fetched
+        Assert.Equal(2, _client.StudioCalls); // initial load + retry
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
+        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, AuthState())
+            .AddChildContent<MetricsPage>());
+
+    private static Task<AuthenticationState> AuthState() =>
+        Task.FromResult(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+
+    private sealed class StubRoles(bool support, bool admin) : IPlatformRoleGate
+    {
+        public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
+        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(admin);
+    }
+
+    private sealed class FakeMetricsAdminClient : IMetricsAdminClient
+    {
+        public MetricSection<IReadOnlyDictionary<TenantStatus, int>> Studios { get; set; } =
+            MetricSection<IReadOnlyDictionary<TenantStatus, int>>.Ok(new Dictionary<TenantStatus, int>());
+        public MetricSection<IReadOnlyDictionary<SubscriptionStatus, int>> Subscriptions { get; set; } =
+            MetricSection<IReadOnlyDictionary<SubscriptionStatus, int>>.Ok(new Dictionary<SubscriptionStatus, int>());
+        public MetricSection<long> Signups { get; set; } = MetricSection<long>.Ok(0, DateTimeOffset.UtcNow);
+        public MetricSection<PaymentFunnelCounts> Funnel { get; set; } =
+            MetricSection<PaymentFunnelCounts>.Ok(new PaymentFunnelCounts(0, 0, 0, 0), DateTimeOffset.UtcNow);
+
+        public int StudioCalls { get; private set; }
+        public int SubscriptionCalls { get; private set; }
+        public int FunnelCalls { get; private set; }
+
+        public Task<MetricSection<IReadOnlyDictionary<TenantStatus, int>>> GetStudioCountsAsync(CancellationToken cancellationToken)
+        {
+            StudioCalls++;
+            return Task.FromResult(Studios);
+        }
+
+        public Task<MetricSection<IReadOnlyDictionary<SubscriptionStatus, int>>> GetSubscriptionCountsAsync(CancellationToken cancellationToken)
+        {
+            SubscriptionCalls++;
+            return Task.FromResult(Subscriptions);
+        }
+
+        public Task<MetricSection<long>> GetSignupsAsync(CancellationToken cancellationToken) => Task.FromResult(Signups);
+
+        public Task<MetricSection<PaymentFunnelCounts>> GetPaymentFunnelAsync(ClaimsPrincipal caller, CancellationToken cancellationToken)
+        {
+            FunnelCalls++;
+            return Task.FromResult(Funnel);
+        }
+    }
+}

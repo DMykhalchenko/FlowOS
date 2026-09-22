@@ -1,0 +1,107 @@
+# Platform metrics (`/platform/metrics`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/platform/metrics` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Metrics/MetricsPage.razor` |
+| **Layout** | `MainLayout` |
+| **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** for the page (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), **`AuthorizationPolicies.PlatformAdmin`** additionally for the payment-funnel section alone (owner comment on #5990: reading platform data is Support, the funnel is Admin). This is the **first** `/platform/*` page to gate at the graded level rather than the flat `platform.admin` check every earlier page shipped with before the level policies existed (`docs/ui/pages/platform/studios/spec.md` names the same gap) — the policies (`PlatformSupport`/`PlatformOperator`/`PlatformOwner`) landed in #5977/#6015 and are tested (`PlatformRoleLevelPolicyTests`). Not a route attribute; same reasoning as every sibling page — see *Required states*. |
+| **Archetype** | Tenant-Desktop — a dashboard of aggregate counts, flat divided rows grouped by section. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../home/spec.md`](../home/spec.md) for the unknown-not-zero mechanism) |
+| **Status** | spec-done |
+
+## Purpose
+
+`EventRollup` and `PaymentFunnelRollup` (`AnalyticsProjector`, #4149) are projected every 15 seconds from
+the outbox and read by **nothing** (confirmed by grep: no query, handler or client anywhere touches either
+`DbSet` outside the projector itself and its migration). This page is the first reader. It answers four
+questions an operator otherwise has no way to ask without a database client: how many studios are in each
+state, how many subscriptions are in each state, how many new practitioners joined recently, and how the
+payment funnel looked over the same window.
+
+## Four independent sections, not one dashboard read
+
+Each section is its own client call, fetched independently and rendered independently — the same discipline
+`/platform/home` uses for its queues, for the same reason: a failure in one must degrade only its own
+section, never blank the page (spec → *Required states* below).
+
+1. **Studios by status** — `Active` / `Suspended` / `Deactivated`. A **current-state** snapshot (`GROUP BY`
+   over `Tenants.Status` right now), not a rollup: no `TenantCreated` event exists in the outbox (`Tenant.Create`
+   raises none), so this cannot be read from `EventRollup` at all, and current state is the correct answer
+   to "how many studios are Suspended" regardless — a rollup counts *events*, and this question is about
+   *now*. Reuses the counting half of `PlatformAdminStudioRepository.ListAsync` (`GetStudioStatusCountsQuery`).
+2. **Subscriptions by status** — `Trialing` / `Active` / `PastDue` / `Suspended` / `Cancelled`. Same shape,
+   current state, over `Subscription.Status` (`GetSubscriptionStatusCountsQuery`). `Subscription` is
+   marker-less and platform-scoped (DEC-095), so this is not a cross-tenant read in the ADR-0022 sense —
+   there is no tenant to cross.
+3. **New practitioners** — a **windowed rollup**: `EventRollup` summed for `EventType =
+   "FlowOS.Modules.Practitioner.Domain.Events.PractitionerProfileCreated"` over the last 30 days. Named
+   «Нові практики», not «нові студії» — see *Discrepancy* below for why a studio-signup count cannot be
+   built the same way.
+4. **Payment funnel** — a **windowed rollup**, `PaymentFunnelRollup` summed across every provider and tenant
+   for `Outcome ∈ {Created, Completed, Failed, Expired}` over the same 30 days. Aggregate across providers
+   deliberately (no per-provider breakdown in this slice — DoD: *aggregates only*). **Admin-gated**: a
+   caller who is Support or Operator but not Admin+ never receives this section's data — the client method
+   itself checks the caller's policy and refuses before calling the query handler, so the omission is
+   enforced where the data is fetched, not only where it is rendered (`MetricsAdminClientTests` asserts a
+   Support-level caller gets `Access == Forbidden` with a `null` value, never a value it must be told to
+   hide).
+
+The 30-day window is fixed in this slice — no date picker. A window that can move invites "why did this
+number change" without an obvious cause; a fixed, named window is exactly what the *state its window*
+DoD bullet asks for, and it is the same width `/platform/privacy-requests`' closed tail already uses.
+
+## Freshness — every number states its window and when it was last known
+
+- **Rollup sections (3, 4)** show `AnalyticsCursor.UpdatedAtUtc` — the projector's own last-write time,
+  read from the singleton cursor row — as «дані станом на …». A number from a rollup that has never run
+  (`UpdatedAtUtc == null`, a fresh environment) reads **unknown**, not zero: the projector has not written
+  anything yet, and a real zero is a claim this page must not make on its behalf.
+- **Current-state sections (1, 2)** need no cursor — the read is the answer, always current as of the
+  click — and show «станом на зараз» instead.
+- Every section additionally states its own window in words: «за 30 днів» on 3 and 4, nothing on 1 and 2
+  (a current count has no window to name).
+
+## Unknown is not zero (page-canon, `/platform/home`'s own rule, applied here)
+
+Exactly `/platform/home`'s mechanism (`docs/ui/pages/platform/home/spec.md`): a section whose read failed
+renders its own «Невідомо» row with a **Retry** button, never a silent `0`. A `0` is a value this page
+asserts on the projector's behalf; a failed read has made no such assertion. Each section fails
+independently — one section's retry never reloads the other three.
+
+## Component inventory
+
+Canon vocabulary (`../../component-canon.md`): **Header** · flat divided rows grouped by section heading.
+No Plate, no card-fills, no filter pills, no table, no Inspector — this is a set of counts, not a list of
+subjects, so there is nothing to filter or drill into in this slice.
+
+- **Section heading** — the section name, muted, same weight as `/platform/home`'s `.ph-group`.
+- **Count row** — a state name + its count, muted dot (no colour semantics here — this is not a status
+  pill, every row here is a neutral fact) and the count itself in `--num`. The **Admin-only header note**
+  on the funnel section («лише для адміністраторів») when the page itself renders (Support/Operator caller)
+  states plainly why the section is missing, rather than leaving a silent gap that reads as a bug.
+- **Freshness line** — under each section heading, `--sumi-3`, the window + the as-of time.
+
+## Required states
+
+`loading` · `ready` (each section independently `known` / `unknown`) · `permission-denied` — page-canon §8.
+
+- **permission-denied** — a caller below `PlatformSupport` (a Host, or nobody signed in reaching this by a
+  stale link). Same shape as every sibling `/platform/*` page: an in-page message, never `/error/403`,
+  because the route carries no policy attribute — see `/platform/privacy-requests` → *Required states* for
+  why the gate must run before the first data call, not only before the render.
+- **loading** — a skeleton per section, same shape as `/platform/home`'s `.sk`.
+- **unknown** (per section) — «Невідомо», a Retry button, no fabricated zero.
+
+## Discrepancy — no studio-signup count in this slice
+
+`Tenant.Create` raises no domain event (confirmed: `Tenant.cs` has no `DomainEvents.Add(...)` call, and the
+live outbox carries no `TenantCreated`/`TenantRegistered` type at all). So "new studios over a window"
+cannot be read from `EventRollup` today, and this page does not invent one by reading `Tenants` filtered on
+a column that does not exist (`Tenant` has no `CreatedAtUtc`) or by misnaming the practitioner-signup count
+as a studio one. **"New practitioners" is shown instead**, because `PractitionerProfileCreated` genuinely
+exists and genuinely means "a new person joined the platform" — the closest real signal to "signups" the
+outbox actually carries. Adding a studio-creation event, if the product wants that count specifically, is
+its own task (raise the event on `Tenant.Create`, which is itself a considered domain change, not a
+reporting one) — recorded here rather than silently worked around.

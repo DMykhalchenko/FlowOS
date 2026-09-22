@@ -219,6 +219,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminStudioRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminStudioRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
+        // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
         services.AddScoped<PurgeExpiredOperatorAuditEntriesHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRetentionWorker>(
             "operator-audit-retention",
@@ -242,6 +244,8 @@ public static class PlatformInfrastructureExtensions
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.SubscriptionRepository>();
+        // #5990 — the metrics page's current-state subscription counts, unaudited (no subject named).
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GetSubscriptionStatusCountsQueryHandler>();
         // #3179 — the cross-module Pro-entitlement gate (BuildingBlocks contract, Platform reads GrantsPro).
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();

@@ -5890,4 +5890,88 @@
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>No delivery result for over 24 hours.</value>
   </data>
+  <data name="PlatformMetrics.Heading" xml:space="preserve">
+    <value>Platform metrics</value>
+  </data>
+  <data name="PlatformMetrics.Sub" xml:space="preserve">
+    <value>aggregate counts</value>
+  </data>
+  <data name="PlatformMetrics.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PlatformMetrics.DeniedBody" xml:space="preserve">
+    <value>Platform metrics are visible to support staff and above, not to a studio.</value>
+  </data>
+  <data name="PlatformMetrics.DeniedBack" xml:space="preserve">
+    <value>To the feed</value>
+  </data>
+  <data name="PlatformMetrics.Studios" xml:space="preserve">
+    <value>Studios by status</value>
+  </data>
+  <data name="PlatformMetrics.Subscriptions" xml:space="preserve">
+    <value>Subscriptions by status</value>
+  </data>
+  <data name="PlatformMetrics.Signups" xml:space="preserve">
+    <value>New practitioners</value>
+  </data>
+  <data name="PlatformMetrics.Funnel" xml:space="preserve">
+    <value>Payment funnel</value>
+  </data>
+  <data name="PlatformMetrics.AsOfNow" xml:space="preserve">
+    <value>as of now</value>
+  </data>
+  <data name="PlatformMetrics.Window" xml:space="preserve">
+    <value>over {0} days</value>
+  </data>
+  <data name="PlatformMetrics.AsOf" xml:space="preserve">
+    <value>data as of {0}</value>
+  </data>
+  <data name="PlatformMetrics.TenantActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PlatformMetrics.TenantSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="PlatformMetrics.TenantDeactivated" xml:space="preserve">
+    <value>Deactivated</value>
+  </data>
+  <data name="PlatformMetrics.SubTrialing" xml:space="preserve">
+    <value>Trialing</value>
+  </data>
+  <data name="PlatformMetrics.SubActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PlatformMetrics.SubPastDue" xml:space="preserve">
+    <value>Past due</value>
+  </data>
+  <data name="PlatformMetrics.SubSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="PlatformMetrics.SubCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="PlatformMetrics.NewPractitioners" xml:space="preserve">
+    <value>New practitioners</value>
+  </data>
+  <data name="PlatformMetrics.FunnelCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="PlatformMetrics.FunnelCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="PlatformMetrics.FunnelFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="PlatformMetrics.FunnelExpired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="PlatformMetrics.FunnelAdminOnly" xml:space="preserve">
+    <value>Visible to platform administrators only.</value>
+  </data>
+  <data name="PlatformMetrics.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PlatformMetrics.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
 </root>

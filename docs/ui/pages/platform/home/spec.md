@@ -99,7 +99,7 @@ and the queue cannot mean different things by «прострочений».
 ## Navigation
 
 - **«Розділи»**: «Користувачі» → `/platform/users`, «Студії» → `/platform/studios` (#5978), «Практики» → `/platform/practitioners` (#5980), «Юридичні документи» → `/platform/legal`, «Підписки» →
-  `/platform/subscriptions`, «Журнал аудиту» → `/platform/audit` (#5973). They have no count, and a count that is not a queue would only be decoration.
+  `/platform/subscriptions`, «Журнал аудиту» → `/platform/audit` (#5973), «Ролі» → `/platform/roles` (#5977), «Метрики» → `/platform/metrics` (#5990). They have no count, and a count that is not a queue would only be decoration — a metric is a fact about the past window, not work owed, so it belongs here and not under «Черги» even though it has numbers on it.
   «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
   that is when it becomes a row under «Черги».
 - **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,

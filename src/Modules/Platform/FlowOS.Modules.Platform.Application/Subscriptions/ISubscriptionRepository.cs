@@ -40,6 +40,10 @@ public interface ISubscriptionRepository
     // operator comes to grant one to.
     Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken);
 
+    /// <summary>Every subscription's status right now — for #5990's metrics page, same current-state shape
+    /// as <c>IPlatformAdminStudioRepository.CountByStatusAsync</c>.</summary>
+    Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken);
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

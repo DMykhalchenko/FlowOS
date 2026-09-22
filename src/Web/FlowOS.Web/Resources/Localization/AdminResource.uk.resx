@@ -5890,4 +5890,88 @@
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>Понад 24 години немає результату доставки.</value>
   </data>
+  <data name="PlatformMetrics.Heading" xml:space="preserve">
+    <value>Метрики платформи</value>
+  </data>
+  <data name="PlatformMetrics.Sub" xml:space="preserve">
+    <value>агреговані показники</value>
+  </data>
+  <data name="PlatformMetrics.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PlatformMetrics.DeniedBody" xml:space="preserve">
+    <value>Метрики платформи бачить команда підтримки і вище, а не студія.</value>
+  </data>
+  <data name="PlatformMetrics.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PlatformMetrics.Studios" xml:space="preserve">
+    <value>Студії за станом</value>
+  </data>
+  <data name="PlatformMetrics.Subscriptions" xml:space="preserve">
+    <value>Підписки за станом</value>
+  </data>
+  <data name="PlatformMetrics.Signups" xml:space="preserve">
+    <value>Нові практики</value>
+  </data>
+  <data name="PlatformMetrics.Funnel" xml:space="preserve">
+    <value>Вирва платежів</value>
+  </data>
+  <data name="PlatformMetrics.AsOfNow" xml:space="preserve">
+    <value>станом на зараз</value>
+  </data>
+  <data name="PlatformMetrics.Window" xml:space="preserve">
+    <value>за {0} днів</value>
+  </data>
+  <data name="PlatformMetrics.AsOf" xml:space="preserve">
+    <value>дані станом на {0}</value>
+  </data>
+  <data name="PlatformMetrics.TenantActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="PlatformMetrics.TenantSuspended" xml:space="preserve">
+    <value>Призупинені</value>
+  </data>
+  <data name="PlatformMetrics.TenantDeactivated" xml:space="preserve">
+    <value>Деактивовані</value>
+  </data>
+  <data name="PlatformMetrics.SubTrialing" xml:space="preserve">
+    <value>Пробний період</value>
+  </data>
+  <data name="PlatformMetrics.SubActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="PlatformMetrics.SubPastDue" xml:space="preserve">
+    <value>Прострочені</value>
+  </data>
+  <data name="PlatformMetrics.SubSuspended" xml:space="preserve">
+    <value>Призупинені</value>
+  </data>
+  <data name="PlatformMetrics.SubCancelled" xml:space="preserve">
+    <value>Скасовані</value>
+  </data>
+  <data name="PlatformMetrics.NewPractitioners" xml:space="preserve">
+    <value>Нові практики</value>
+  </data>
+  <data name="PlatformMetrics.FunnelCreated" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="PlatformMetrics.FunnelCompleted" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="PlatformMetrics.FunnelFailed" xml:space="preserve">
+    <value>Не вдалося</value>
+  </data>
+  <data name="PlatformMetrics.FunnelExpired" xml:space="preserve">
+    <value>Прострочено</value>
+  </data>
+  <data name="PlatformMetrics.FunnelAdminOnly" xml:space="preserve">
+    <value>Доступно лише адміністраторам платформи.</value>
+  </data>
+  <data name="PlatformMetrics.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="PlatformMetrics.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
 </root>

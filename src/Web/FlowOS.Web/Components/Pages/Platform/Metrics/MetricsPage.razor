@@ -1,0 +1,208 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/metrics"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IMetricsAdminClient Metrics
+@inject IPlatformRoleGate Roles
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MetricsPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* EventRollup/PaymentFunnelRollup projected and read by nothing (#4149, #5990) — this is the first reader.
+   Four independent sections (spec: docs/ui/pages/platform/metrics/spec.md), each fetched and failing on
+   its own so one section's outage never blanks the page. Gated at the GRADED PlatformSupport policy —
+   the first /platform/* page to use the DEC-138 level policies rather than the flat platform.admin check
+   — with the payment funnel additionally Admin-gated, enforced by the CLIENT before the query ever runs. *@
+
+<PageTitle>@Localizer["PlatformMetrics.Heading"] — FlowOS</PageTitle>
+
+<section class="mt" aria-labelledby="mt-region-title">
+    <header class="mt-head">
+        <PlatformBackLink />
+        <h1 id="mt-region-title" class="mt-title">@Localizer["PlatformMetrics.Heading"]</h1>
+        <p class="mt-sub">@Localizer["PlatformMetrics.Sub"]</p>
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="mt-state" role="status">
+            <b>@Localizer["PlatformMetrics.DeniedHeading"]</b>
+            <p>@Localizer["PlatformMetrics.DeniedBody"]</p>
+            <a class="mt-back" href="/me/feed">@Localizer["PlatformMetrics.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        @for (var i = 0; i < 4; i++)
+        {
+            <div class="mt-sk" aria-busy="true"><i></i></div>
+        }
+    }
+    else
+    {
+        @StudioSection()
+        @SubscriptionSection()
+        @SignupsSection()
+        @FunnelSection()
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+
+    private MetricSection<IReadOnlyDictionary<TenantStatus, int>>? _studios;
+    private MetricSection<IReadOnlyDictionary<SubscriptionStatus, int>>? _subscriptions;
+    private MetricSection<long>? _signups;
+    private MetricSection<PaymentFunnelCounts>? _funnel;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same shape as every sibling /platform/* page: evaluated in OnInitializedAsync, not a route
+        // attribute, so a denied caller sees an in-page message rather than /error/403 (see
+        // /platform/privacy-requests → *Required states* for why the gate must precede the first read).
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        _user = state?.User ?? new System.Security.Claims.ClaimsPrincipal();
+
+        if (state is null || !await Roles.IsAtLeastSupportAsync(_user))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = PageState.Loading;
+        StateHasChanged();
+
+        var studios = Metrics.GetStudioCountsAsync(CancellationToken.None);
+        var subscriptions = Metrics.GetSubscriptionCountsAsync(CancellationToken.None);
+        var signups = Metrics.GetSignupsAsync(CancellationToken.None);
+        var funnel = Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None);
+        await Task.WhenAll(studios, subscriptions, signups, funnel);
+
+        _studios = await studios;
+        _subscriptions = await subscriptions;
+        _signups = await signups;
+        _funnel = await funnel;
+        _state = PageState.Ready;
+    }
+
+    private async Task RetryStudiosAsync() { _studios = await Metrics.GetStudioCountsAsync(CancellationToken.None); }
+    private async Task RetrySubscriptionsAsync() { _subscriptions = await Metrics.GetSubscriptionCountsAsync(CancellationToken.None); }
+    private async Task RetrySignupsAsync() { _signups = await Metrics.GetSignupsAsync(CancellationToken.None); }
+    private async Task RetryFunnelAsync() { _funnel = await Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None); }
+
+    private RenderFragment StudioSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Studios"]</h2>
+        <p class="mt-fresh">@Localizer["PlatformMetrics.AsOfNow"]</p>
+        @if (_studios!.Access == MetricAccess.Ok)
+        {
+            <ul class="mt-rows" role="list">
+                <li>@CountRow(Localizer["PlatformMetrics.TenantActive"], _studios.Value!.GetValueOrDefault(TenantStatus.Active))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.TenantSuspended"], _studios.Value!.GetValueOrDefault(TenantStatus.Suspended))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.TenantDeactivated"], _studios.Value!.GetValueOrDefault(TenantStatus.Deactivated))</li>
+            </ul>
+        }
+        else
+        {
+            @UnknownRow(RetryStudiosAsync)
+        }
+    </text>;
+
+    private RenderFragment SubscriptionSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Subscriptions"]</h2>
+        <p class="mt-fresh">@Localizer["PlatformMetrics.AsOfNow"]</p>
+        @if (_subscriptions!.Access == MetricAccess.Ok)
+        {
+            <ul class="mt-rows" role="list">
+                <li>@CountRow(Localizer["PlatformMetrics.SubTrialing"], _subscriptions.Value!.GetValueOrDefault(SubscriptionStatus.Trialing))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.SubActive"], _subscriptions.Value!.GetValueOrDefault(SubscriptionStatus.Active))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.SubPastDue"], _subscriptions.Value!.GetValueOrDefault(SubscriptionStatus.PastDue))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.SubSuspended"], _subscriptions.Value!.GetValueOrDefault(SubscriptionStatus.Suspended))</li>
+                <li>@CountRow(Localizer["PlatformMetrics.SubCancelled"], _subscriptions.Value!.GetValueOrDefault(SubscriptionStatus.Cancelled))</li>
+            </ul>
+        }
+        else
+        {
+            @UnknownRow(RetrySubscriptionsAsync)
+        }
+    </text>;
+
+    private RenderFragment SignupsSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Signups"]</h2>
+        @if (_signups!.Access == MetricAccess.Ok)
+        {
+            <p class="mt-fresh">@WindowLine(_signups.ProjectionUpdatedAtUtc)</p>
+            <ul class="mt-rows" role="list">
+                <li>@CountRow(Localizer["PlatformMetrics.NewPractitioners"], _signups.Value)</li>
+            </ul>
+        }
+        else
+        {
+            @UnknownRow(RetrySignupsAsync)
+        }
+    </text>;
+
+    private RenderFragment FunnelSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Funnel"]</h2>
+        @if (_funnel!.Access == MetricAccess.Ok)
+        {
+            <p class="mt-fresh">@WindowLine(_funnel.ProjectionUpdatedAtUtc)</p>
+            <ul class="mt-rows" role="list">
+                <li>@CountRow(Localizer["PlatformMetrics.FunnelCreated"], _funnel.Value!.Created)</li>
+                <li>@CountRow(Localizer["PlatformMetrics.FunnelCompleted"], _funnel.Value!.Completed)</li>
+                <li>@CountRow(Localizer["PlatformMetrics.FunnelFailed"], _funnel.Value!.Failed)</li>
+                <li>@CountRow(Localizer["PlatformMetrics.FunnelExpired"], _funnel.Value!.Expired)</li>
+            </ul>
+        }
+        else if (_funnel.Access == MetricAccess.Forbidden)
+        {
+            @* Not an unknown row: the caller was never entitled to see this, and Retry would never help. *@
+            <p class="mt-admin-note">@Localizer["PlatformMetrics.FunnelAdminOnly"]</p>
+        }
+        else
+        {
+            @UnknownRow(RetryFunnelAsync)
+        }
+    </text>;
+
+    private RenderFragment CountRow(string name, long count) => @<div class="mt-row">
+        <span class="mt-name"><i class="mt-dot" aria-hidden="true"></i>@name</span>
+        <span class="mt-count">@count.ToString("N0", CultureInfo.CurrentCulture)</span>
+    </div>;
+
+    private RenderFragment UnknownRow(Func<Task> retry) => @<div class="mt-unknown">
+        <span class="mt-unknown-text"><i class="mt-dot unk" aria-hidden="true"></i>@Localizer["PlatformMetrics.Unknown"]</span>
+        <button type="button" class="mt-retry" @onclick="retry">@Localizer["PlatformMetrics.Retry"]</button>
+    </div>;
+
+    // The client already turns a never-projected rollup (ProjectionUpdatedAtUtc == null) into Unknown, so
+    // an Ok section always carries a real stamp here — the null branch is defensive, not a reachable UI state.
+    private string WindowLine(DateTimeOffset? projectionUpdatedAtUtc)
+    {
+        var days = (int)MetricsAdminClient.Window.TotalDays;
+        var window = string.Format(CultureInfo.CurrentCulture, Localizer["PlatformMetrics.Window"], days);
+        if (projectionUpdatedAtUtc is not { } at)
+            return window;
+
+        var stamp = StudioTime.ToDisplay(at).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture);
+        return string.Format(CultureInfo.CurrentCulture, "{0} · {1}", window, string.Format(CultureInfo.CurrentCulture, Localizer["PlatformMetrics.AsOf"], stamp));
+    }
+
+    private enum PageState { Loading, Ready, Denied }
+}

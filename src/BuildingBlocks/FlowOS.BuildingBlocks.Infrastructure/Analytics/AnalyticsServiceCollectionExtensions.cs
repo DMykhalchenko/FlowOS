@@ -11,6 +11,9 @@ public static class AnalyticsServiceCollectionExtensions
     {
         services.AddDbContext<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<AnalyticsProjector>();
+        // #5990 — the first reader of either rollup table.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Analytics.IPlatformMetricsAnalyticsReader,
+            PlatformMetricsAnalyticsReader>();
         // #4634 — IAnalyticsDimensionExtractor implementations are registered by the module that owns
         // the events they classify (e.g. PaymentsInfrastructureExtensions registers
         // PaymentsFunnelDimensionExtractor), not here: this shared-kernel extension must not reference a

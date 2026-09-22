@@ -288,6 +288,7 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
+builder.Services.AddScoped<IPlatformRoleGate, PlatformRoleGate>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/account/sign-in";
@@ -451,6 +452,7 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.Authent
 // #5976 — the choke point every sign-in door funnels through; registered AFTER Identity's own so it wins.
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>, FlowOS.Web.Account.FlowOSSignInManager>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IMetricsAdminClient, FlowOS.Web.Platform.MetricsAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
 // #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair
 // above: no self-service client exists on the other side because a lead has no account to view it from.
