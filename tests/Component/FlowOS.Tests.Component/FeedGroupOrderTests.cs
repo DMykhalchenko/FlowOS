@@ -232,7 +232,12 @@ public sealed class FeedGroupOrderTests
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId, FeedGroupPolicy.ProUpgradeId,
-                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.HostLeasesId,
+                // #5243 — «Шляхи» ranked directly after «Сторінки» in HostRankOrder (its nearest neighbour
+                // by subject), which is a WORSE rank than Slots/Studio/Bookings (all ranked before
+                // Content) but a BETTER one than HostLeases (ranked at the section's own tail before
+                // pro-upgrade) — so within «Заняття» it lands here, last before «Оренда».
+                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
     }
@@ -250,9 +255,10 @@ public sealed class FeedGroupOrderTests
     {
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
-        Assert.Equal(19, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»
+        Assert.Equal(20, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
+        Assert.Contains(FeedGroupPolicy.LearningPathsId, host);
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);
         Assert.Contains(FeedGroupPolicy.NotificationsId, host);

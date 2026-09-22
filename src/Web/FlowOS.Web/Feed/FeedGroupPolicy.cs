@@ -40,6 +40,7 @@ public static class FeedGroupPolicy
     public const string CollaborationRequestsId = "collaboration-requests";
     public const string LeasedHallsId = "leased-halls";
     public const string ProUpgradeId = "pro-upgrade";
+    public const string LearningPathsId = "learning-paths";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
     // the tenant isProSubject, so on a non-Pro tenant they are simply absent from the resolved ring. Named
@@ -95,6 +96,10 @@ public static class FeedGroupPolicy
         // where classes happen, and unlike «Запити» (where nothing has been agreed and there is no hall
         // yet) this cell is about a named space and a window in it.
         [LeasedHallsId] = SectionClasses,
+        // #5243 — a curriculum of steps a client works through is closer kin to a class than to a
+        // content page or a payment: it files beside «Заняття»/«Розклад», not in «Спільнота» with
+        // «Сторінки» (which SectionById below leaves in SectionCommunity as a document/content concern).
+        [LearningPathsId] = SectionClasses,
 
         [DiscoverId] = SectionCommunity,
         [FavoritesId] = SectionCommunity,
@@ -194,6 +199,15 @@ public static class FeedGroupPolicy
         // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
+
+        // «Шляхи» (#5241/#5243) — the studio's authored learning paths, new (epic #4900 shipped the
+        // domain with zero surface). Both facets, ONE data source (unlike «Сторінки»'s Host/Teacher
+        // split): LearningPath is ITenantOwned only, so a teacher instructing at this studio sees and
+        // curates the same set the Host facet already holds natively. AllowsCreate stays FALSE for the
+        // same reason «Сторінки»/«Товари»/«Види абонементів» keep it false — the cell's own create
+        // trigger routes to the editor FORM, not the CreateMenu's event-creation sheet.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(LearningPathsId, "Feed.GroupLearningPaths", AllowsCreate: false, FeedRole.LearningPaths));
 
         // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
         // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
@@ -328,7 +342,12 @@ public static class FeedGroupPolicy
     private static readonly string[] HostRankOrder =
     [
         ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
-        OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId, NotificationsId, AchievementsId,
+        OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
+        // #5243 — inserted directly after «Сторінки», its nearest neighbour by subject (both a
+        // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
+        // authors curricula reads this on the same occasion it reads its content pages.
+        LearningPathsId,
+        NotificationsId, AchievementsId,
         PractitionersId, DiscoverId, FavoritesId,
         // #4646 — at the back edge, one place before «pro-upgrade», which stays last: a lease is
         // proposed occasionally, an upgrade nag is read never. Placed here rather than beside
@@ -356,6 +375,8 @@ public static class FeedGroupPolicy
     [
         ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
         BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
+        // #5243 — same insertion, same reasoning as HostRankOrder above.
+        LearningPathsId,
         AchievementsId, DiscoverId, FavoritesId,
         // #5655 — APPENDED, not inserted, exactly as «pro-upgrade» is on the host list: an append leaves
         // every existing cell at its current position relative to «Актуальне», and a request in flight is
