@@ -5677,6 +5677,75 @@
   <data name="PractDir.Internal" xml:space="preserve">
     <value>internal account</value>
   </data>
+  <data name="PractDir.CountHidden" xml:space="preserve">
+    <value>{0} hidden from the catalogue</value>
+  </data>
+  <data name="PractDir.HideKey" xml:space="preserve">
+    <value>Hide from catalogue</value>
+  </data>
+  <data name="PractDir.RestoreKey" xml:space="preserve">
+    <value>Restore to catalogue</value>
+  </data>
+  <data name="PractDir.StatusHidden" xml:space="preserve">
+    <value>Hidden from catalogue</value>
+  </data>
+  <data name="PractDir.NotInForce" xml:space="preserve">
+    <value>Recorded — not yet in force: platform discovery does not read it yet. The direct link works.</value>
+  </data>
+  <data name="PractDir.Hide.Title" xml:space="preserve">
+    <value>Hide from catalogue</value>
+  </data>
+  <data name="PractDir.Hide.Lead" xml:space="preserve">
+    <value>The practitioner will disappear from search and the catalogue once platform discovery reads this. The direct profile link keeps working; bookings and publishing continue. The practitioner’s own settings and status are not changed, so restoring brings back exactly what was there.</value>
+  </data>
+  <data name="PractDir.Restore.Title" xml:space="preserve">
+    <value>Restore to catalogue</value>
+  </data>
+  <data name="PractDir.Restore.Lead" xml:space="preserve">
+    <value>The practitioner appears in search and the catalogue again, exactly as before the hide. If the account is locked separately, that lock stays.</value>
+  </data>
+  <data name="PractDir.Hide.Reason" xml:space="preserve">
+    <value>Reason (goes in the audit log)</value>
+  </data>
+  <data name="PractDir.Hide.ReasonMin" xml:space="preserve">
+    <value>At least {0} characters.</value>
+  </data>
+  <data name="PractDir.Hide.Confirm" xml:space="preserve">
+    <value>Hide from catalogue</value>
+  </data>
+  <data name="PractDir.Restore.Confirm" xml:space="preserve">
+    <value>Restore to catalogue</value>
+  </data>
+  <data name="PractDir.Hide.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="PractDir.Hide.Done" xml:space="preserve">
+    <value>Hidden from the catalogue: {0}</value>
+  </data>
+  <data name="PractDir.Restore.Done" xml:space="preserve">
+    <value>Restored to the catalogue: {0}</value>
+  </data>
+  <data name="PractDir.Hide.ReasonRequired" xml:space="preserve">
+    <value>Give a reason — at least a few words.</value>
+  </data>
+  <data name="PractDir.Hide.AlreadyHidden" xml:space="preserve">
+    <value>This practitioner was already hidden — the list is refreshed.</value>
+  </data>
+  <data name="PractDir.Hide.NotHidden" xml:space="preserve">
+    <value>This practitioner was already restored — the list is refreshed.</value>
+  </data>
+  <data name="PractDir.Hide.Concurrent" xml:space="preserve">
+    <value>Someone changed this practitioner at the same moment — nothing was applied. Reload the page and look again.</value>
+  </data>
+  <data name="PractDir.Hide.Failed" xml:space="preserve">
+    <value>Failed. Nothing was changed.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.catalogue_hide" xml:space="preserve">
+    <value>Practitioner hidden from the catalogue</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.catalogue_clear" xml:space="preserve">
+    <value>Practitioner restored to the catalogue</value>
+  </data>
   <data name="PractDir.Shown" xml:space="preserve">
     <value>showing {0} of {1}</value>
   </data>

@@ -422,6 +422,38 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("feedback_submissions", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("AccountLockedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("account_locked_at_utc");
+
+                    b.Property<Guid?>("AccountLockedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_locked_by");
+
+                    b.Property<DateTimeOffset?>("CatalogueHiddenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("catalogue_hidden_at_utc");
+
+                    b.Property<Guid?>("CatalogueHiddenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("catalogue_hidden_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("ActorId");
+
+                    b.ToTable("subject_hidings", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Identity.FlowOSRole", b =>
                 {
                     b.Property<Guid>("Id")

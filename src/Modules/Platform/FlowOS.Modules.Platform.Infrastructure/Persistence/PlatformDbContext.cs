@@ -8,6 +8,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Feedback;
+using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -96,6 +97,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<DocumentSigningRequest> DocumentSigningRequests => Set<DocumentSigningRequest>();
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
+    public DbSet<SubjectHiding> SubjectHidings => Set<SubjectHiding>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -366,6 +368,32 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // independent live codes for the same phone number).
             b.HasIndex(nameof(PhoneVerificationCode.Phone), nameof(PhoneVerificationCode.Purpose), nameof(PhoneVerificationCode.CreatedAtUtc))
              .HasDatabaseName("ix_phone_verification_codes_phone_purpose_created_at");
+        });
+
+        // DEC-139 §1 (#6043): one row per person, keyed by the actor itself — a second row for one person
+        // cannot exist. Platform-owned (DEC-011): no tenant column. Version is an ordinary column the aggregate
+        // increments AND the concurrency token: SubjectHidingChanged carries it and consumers order by it, so two
+        // writers reading the same version must not both save — the loser's UPDATE matches no row and fails.
+        builder.Entity<SubjectHiding>(b =>
+        {
+            b.ToTable("subject_hidings", "platform");
+            b.HasKey(h => h.ActorId);
+            b.Property(h => h.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(h => h.CatalogueHiddenAtUtc).HasColumnName("catalogue_hidden_at_utc");
+            b.Property(h => h.CatalogueHiddenBy)
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
+             .HasColumnName("catalogue_hidden_by");
+            b.Property(h => h.AccountLockedAtUtc).HasColumnName("account_locked_at_utc");
+            b.Property(h => h.AccountLockedBy)
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
+             .HasColumnName("account_locked_by");
+            b.Property(h => h.Version).HasColumnName("version").IsConcurrencyToken();
+            b.Ignore(h => h.IsCatalogueHidden);
+            b.Ignore(h => h.IsAccountLocked);
+            b.Ignore(h => h.EffectiveLevel);
+            b.Ignore(h => h.DomainEvents);
         });
 
         // #4617 — the automated answer to a DataExport request. Platform-scoped like the request it

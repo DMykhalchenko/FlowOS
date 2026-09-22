@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a directory of flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md) |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../studios/spec.md`](../studios/spec.md), [`../users/spec.md`](../users/spec.md)) |
-| **Status** | spec-done — **read-only** slice (#5980, parent #5966). The hide / unhide action is **not here**: DEC-139 §5 retires `PractitionerProfile.Suspend()` from the operator flow, and the mechanism that replaces it (`CatalogueHide` over `SubjectHidingChanged`) is a separate piece of work. |
+| **Status** | spec-done — the read-only directory (#5980, parent #5966) plus the **catalogue hide** action (#6043, DEC-139): a per-row key that hides a practitioner from the catalogue and takes it back — see *Catalogue hide*. `PractitionerProfile.Suspend()` stays retired from the operator flow (DEC-139 §5). |
 
 ## Purpose
 
@@ -28,11 +28,10 @@ is authorization, not a facet (DEC-075). A Host must never see this surface.
 
 ## What is NOT here — and why it is a decision, not an omission
 
-- **No action.** No suspend, no unsuspend, no hide, no delete. DEC-139 §5: operator hiding goes **only**
-  through the hiding layer (`CatalogueHide`), because `Suspend()` overwrites `Status` — a prior Draft/Active
-  cannot be restored — and `PractitionerProfileSuspended` has no consumer. Building a button on the retired
-  mechanism would have to be torn out. The row therefore carries **no key and no dock**; when the hiding
-  layer exists its action joins the row, and the hidden state joins the status pill.
+- **No suspend, no unsuspend, no delete.** DEC-139 §5: operator hiding goes **only** through the hiding layer
+  (`CatalogueHide`), because `Suspend()` overwrites `Status` — a prior Draft/Active cannot be restored — and
+  `PractitionerProfileSuspended` has no consumer. The one action a row carries is the catalogue hide
+  (*Catalogue hide* below); there is **no dock**.
 - **No practitioner-private data.** No bookings, no prices, no clients, no messages, no contact data. A row is
   a public identity (name, address) plus a status.
 - **No detail route.** Nothing on a practitioner's page is needed by an operator that the public profile does
@@ -95,11 +94,48 @@ Inspector, no table. Status is not a filter: the directory is **grouped** by sta
 - **Responsive** — one column at every width; a row's second line wraps rather than truncating. Every control
   ≥44px hit area, 16px body text.
 
+## Catalogue hide (#6043, DEC-139)
+
+One per-row key, **«Сховати з каталогу»**, or **«Повернути в каталог»** on a row that is hidden. It is a
+**sibling of the row link, never inside it** (a button inside an anchor is invalid and would make the whole row
+a mis-tap target). It opens **one confirmation sheet** — a bottom sheet on a phone, a centred dialog ≤ 640px
+from tablet up (the sheet of [`../users/spec.md`](../users/spec.md) → *Account controls*): the action's name ·
+what will and will not happen · the ONE practitioner as the same name + address the row shows · **Reason**
+(required, ≥10 characters — `AccountControlRules.MinReasonLength`) · Cancel · a primary that is **disabled
+until the reason is long enough** and is never pre-focused or the Enter default of the field.
+
+- **What it does.** Records the source `CatalogueHide` on the person's hiding row (a Platform aggregate keyed by
+  the actor — it sits *over* the person's settings and `PractitionerProfile.Status` and modifies neither, so
+  «Повернути» restores exactly what was there), writes **one** operator audit entry with the reason
+  (`platform.practitioners.catalogue_hide` / `catalogue_clear`) in the same transaction, and raises
+  `SubjectHidingChanged` (effective level + a per-actor version) through the outbox.
+- **What it does not do.** The direct link `/p/{slug}` keeps working; booking and publishing continue
+  (DEC-139 §4). It hides from **discover, search and the sitemap** only. An account lock (DEC-141) is a
+  different source and is not touched here — clearing the catalogue hide leaves a lock in force.
+- **Honesty — recorded is not in force.** Until the discover consumer of `SubjectHidingChanged` lands, the hide
+  is **recorded but has no effect on any surface**. The page says so plainly: a hidden row carries the line
+  «Записано — ще не діє: пошук платформи цього поки не читає», and the sheet says the same before the operator
+  confirms. It never reads as if the person has already disappeared. That text is removed by the discover
+  consumer's task, not by this one.
+- **Hidden state.** A **second pill** in words — «Схований з каталогу» — beside the status pill, never
+  replacing it: the status is the person's own; the hide is the operator's. The header line counts hidden
+  practitioners when there are any («1 схований з каталогу · …»).
+- **Errors, in words.** Reason too short (`hiding.reason_required`), already hidden / not hidden (someone else
+  acted first — the row refreshes, the operator is told), and a generic «Не вдалося» that changes nothing.
+  A failed change is never shown as done. The hidden set is read together with the page; a failed read of it is
+  a failed read (**never** «не схований»).
+- **Auth.** The same in-page gate as the rest of the page. DEC-138 puts the hide at **Operator** level; the
+  page moves to the Operator policy with the other `/platform` pages when level policies are wired in, and the
+  policy already admits Operator, Admin and Owner (`AuthorizationPolicies.PlatformOperator`).
+
 ## Decisions and open items
 
 **Decided elsewhere and applied here:** the read-audit rule and its granularity (ADR-0022); the role floor for
 reading (DEC-138); no operator use of `Suspend()` (DEC-139 §5).
 
-**Open — the hide action.** #5980 asked for suspend and unsuspend with an actor. DEC-139 supersedes that
-mechanism. The action is a follow-up on the hiding layer; the existing `/admin/practitioners/*/suspend`
-endpoints are left as they are and are not touched by this slice.
+**Superseded — suspend / unsuspend.** #5980 asked for them; DEC-139 replaced the mechanism, and the action
+above is that replacement. The existing `/admin/practitioners/*/suspend` endpoints are left as they are and are
+not touched.
+
+**Open — the consumers.** Discover, feed and schedule each need a handler + local projection of
+`SubjectHidingChanged` (DEC-139 §3, §6–§8); until discover has one, the hide is recorded and not in force.

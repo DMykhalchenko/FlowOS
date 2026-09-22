@@ -16,8 +16,10 @@ namespace FlowOS.Tests.Component;
 /// </summary>
 /// <remarks>
 /// What a screenshot cannot state: a Host is refused BEFORE any data call; a search runs on submit, not per
-/// keystroke (each one is audited); a failed audit write shows NO rows; a failed read is never «none»; and the
-/// directory carries no action — DEC-139 §5 keeps operator hiding off <c>Suspend()</c>.
+/// keystroke (each one is audited); a failed audit write shows NO rows; a failed read is never «none»; and the one
+/// action a row carries is the catalogue hide (#6043) — DEC-139 §5 keeps operator hiding off <c>Suspend()</c>. The hide
+/// needs a reason before it can be confirmed, is said to be recorded and NOT yet in force, and a failed change is never
+/// shown as done.
 /// </remarks>
 public sealed class PractitionersPageTests : FlowOSTestContext
 {
@@ -59,7 +61,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ARow_LinksToThePublicProfile_MarksAnInternalAccount_AndCarriesNoAction()
+    public void ARow_LinksToThePublicProfile_MarksAnInternalAccount_AndItsKeyIsASiblingOfTheLink()
     {
         _client.Page = Page(Item("FlowOS Admin", PractitionerStatus.Active, internalAccount: true));
 
@@ -69,7 +71,100 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         var row = cut.Find("a.pd-row");
         Assert.StartsWith("/p/", row.GetAttribute("href"), StringComparison.Ordinal);
         Assert.Contains("internal account", row.TextContent, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll("button:not([type=submit])"));
+        Assert.Empty(cut.FindAll("a.pd-row button"));
+        Assert.Single(cut.FindAll("li.pd-row-item > button.pd-act"));
+    }
+
+    [Fact]
+    public void AHiddenRow_KeepsItsStatusPill_AddsAHiddenPill_AndSaysTheHideIsNotYetInForce()
+    {
+        var hidden = Item("Ірина", PractitionerStatus.Active);
+        _client.Page = Page(hidden, Item("Олена", PractitionerStatus.Active));
+        _client.Hidden = [hidden.ActorId];
+
+        var cut = Render();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("li.pd-row-item").Count));
+        var row = cut.FindAll("li.pd-row-item")[0];
+        Assert.Contains("Active", row.QuerySelector("a.pd-row")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Hidden from catalogue", row.QuerySelector("a.pd-row")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("not yet in force", row.QuerySelector("p.pd-fact")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Restore to catalogue", row.QuerySelector("button.pd-act")!.TextContent, StringComparison.Ordinal);
+        Assert.Null(cut.FindAll("li.pd-row-item")[1].QuerySelector("p.pd-fact"));
+        Assert.Contains("1 hidden from the catalogue", cut.Find("p.pd-sub").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Hiding_NeedsAReason_BeforeItCanBeConfirmed_AndThenHidesThatPractitioner()
+    {
+        var target = Item("Ірина", PractitionerStatus.Active);
+        _client.Page = Page(target);
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
+
+        cut.Find("button.pd-act").Click();
+
+        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        cut.Find("input.chs-fld-in").Input("short");
+        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        cut.Find("input.chs-fld-in").Input("wrongly public profile");
+        Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled"));
+
+        cut.Find("button.chs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("div.chs")));
+        var call = Assert.Single(_client.Changes);
+        Assert.Equal((target.ActorId, "wrongly public profile", true), (call.ActorId, call.Reason, call.Hide));
+        Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Hidden from the catalogue: Ірина", cut.Find("p.pd-done").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AHideThatFails_IsNeverShownAsDone_AndKeepsTheSheetOpen()
+    {
+        _client.Page = Page(Item("Ірина", PractitionerStatus.Active));
+        _client.Change = PractitionersResult<bool>.Fail(PractitionersAdminClient.ErrorChangeFailed);
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
+        cut.Find("button.pd-act").Click();
+        cut.Find("input.chs-fld-in").Input("wrongly public profile");
+
+        cut.Find("button.chs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was changed", cut.Find("div.chs").TextContent, StringComparison.Ordinal));
+        Assert.Contains("Hide from catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("p.pd-done"));
+    }
+
+    // Someone else hid the person first: the row is brought in line and the sheet CLOSES. Leaving it open would
+    // flip it to «restore» under a reason typed for «hide».
+    [Fact]
+    public void AHideRefusedAsAlreadyHidden_ClosesTheSheet_AndShowsTheRowAsHidden()
+    {
+        _client.Page = Page(Item("Ірина", PractitionerStatus.Active));
+        _client.Change = PractitionersResult<bool>.Fail("hiding.catalogue_already_hidden");
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
+        cut.Find("button.pd-act").Click();
+        cut.Find("input.chs-fld-in").Input("wrongly public profile");
+
+        cut.Find("button.chs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("div.chs")));
+        Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
+        Assert.Contains("already hidden", cut.Find("p.pd-done").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheHideSheet_SaysBeforeConfirming_ThatTheHideIsOnlyRecorded()
+    {
+        _client.Page = Page(Item("Ірина", PractitionerStatus.Active));
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
+
+        cut.Find("button.pd-act").Click();
+
+        Assert.Contains("not yet in force", cut.Find("div.chs").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -100,7 +195,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     [Fact]
     public void AFailedAuditWrite_ShowsNoPractitioners_AndSaysWhy()
     {
-        _client.List = PractitionersResult<PractitionerPage>.Fail(PractitionersAdminClient.ErrorAuditFailed);
+        _client.List = PractitionersResult<OperatorPractitionerList>.Fail(PractitionersAdminClient.ErrorAuditFailed);
 
         var cut = Render();
 
@@ -111,7 +206,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     [Fact]
     public void AFailedRead_IsAnError_NeverAnEmptyDirectory()
     {
-        _client.List = PractitionersResult<PractitionerPage>.Fail(PractitionersAdminClient.ErrorReadFailed);
+        _client.List = PractitionersResult<OperatorPractitionerList>.Fail(PractitionersAdminClient.ErrorReadFailed);
 
         var cut = Render();
 
@@ -157,7 +252,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
             "test"))));
 
     private static PractitionerListItem Item(string name, PractitionerStatus status, bool internalAccount = false)
-        => new(Guid.NewGuid(), name, name.ToLowerInvariant().Replace(' ', '-'), status, internalAccount);
+        => new(Guid.NewGuid(), Guid.NewGuid(), name, name.ToLowerInvariant().Replace(' ', '-'), status, internalAccount);
 
     private static PractitionerPage Page(params PractitionerListItem[] items)
         => new(items, items.Length, items.GroupBy(i => i.Status).ToDictionary(g => g.Key, g => g.Count()));
@@ -169,20 +264,38 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
     private sealed class FakePractitionersAdminClient : IPractitionersAdminClient
     {
-        public PractitionersResult<PractitionerPage>? List { get; set; }
+        public PractitionersResult<OperatorPractitionerList>? List { get; set; }
 
         public PractitionerPage Page { get; set; } = new([], 0, new Dictionary<PractitionerStatus, int>());
+
+        public HashSet<Guid> Hidden { get; set; } = [];
+
+        public PractitionersResult<bool> Change { get; set; } = PractitionersResult<bool>.Success(true);
+
+        public List<(Guid ActorId, string Reason, bool Hide)> Changes { get; } = [];
 
         public int ListCalls { get; private set; }
 
         public string? LastTerm { get; private set; }
 
-        public Task<PractitionersResult<PractitionerPage>> ListAsync(
+        public Task<PractitionersResult<OperatorPractitionerList>> ListAsync(
             string? term, int skip, string operatorId, CancellationToken cancellationToken)
         {
             ListCalls++;
             LastTerm = term;
-            return Task.FromResult(List ?? PractitionersResult<PractitionerPage>.Success(Page));
+            return Task.FromResult(List ?? PractitionersResult<OperatorPractitionerList>.Success(new OperatorPractitionerList(Page, Hidden)));
+        }
+
+        public Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken)
+        {
+            Changes.Add((actorId, reason, true));
+            return Task.FromResult(Change);
+        }
+
+        public Task<PractitionersResult<bool>> RestoreToCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken)
+        {
+            Changes.Add((actorId, reason, false));
+            return Task.FromResult(Change);
         }
     }
 }

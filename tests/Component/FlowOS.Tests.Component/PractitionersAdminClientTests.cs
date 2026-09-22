@@ -1,4 +1,7 @@
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Hiding;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Practitioner.Application.PlatformAdmin;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -77,6 +80,7 @@ public sealed class PractitionersAdminClientTests
         var services = new ServiceCollection();
         services.AddSingleton<IOperatorAuditRepository>(_audit);
         services.AddSingleton<IPlatformAdminPractitionerRepository>(_practitioners);
+        services.AddSingleton<ISubjectHidingStore>(new FakeSubjectHidingStore());
         services.AddScoped<OperatorAuditTrail>();
         services.AddScoped<ListPractitionersForOperatorHandler>();
         return new PractitionersAdminClient(
@@ -100,6 +104,17 @@ public sealed class PractitionersAdminClientTests
                 ? throw new InvalidOperationException("boom")
                 : Task.FromResult(new PractitionerPage([], 0, new Dictionary<PractitionerStatus, int>()));
         }
+    }
+
+    // No test here exercises the hidden set itself (PractitionersPageTests / CatalogueHideHandlerTests do) — this
+    // fake exists only so the client's dependency resolves; it reports nothing hidden.
+    private sealed class FakeSubjectHidingStore : ISubjectHidingStore
+    {
+        public Task<SubjectHiding?> FindAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult<SubjectHiding?>(null);
+        public void Add(SubjectHiding hiding) { }
+        public Task<IReadOnlySet<Guid>> CatalogueHiddenAmongAsync(IReadOnlyCollection<Guid> actorIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeAuditRepository : IOperatorAuditRepository

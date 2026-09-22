@@ -4,8 +4,9 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 namespace FlowOS.Modules.Practitioner.Application.PlatformAdmin;
 
 /// <summary>One practitioner as the operator directory shows it: a public identity and a status, nothing private.</summary>
+/// <param name="ActorId">The person the profile belongs to — what a platform-level action (the catalogue hide, #6043) is keyed by.</param>
 public sealed record PractitionerListItem(
-    Guid Id, string DisplayName, string Slug, PractitionerStatus Status, bool IsInternal);
+    Guid Id, Guid ActorId, string DisplayName, string Slug, PractitionerStatus Status, bool IsInternal);
 
 /// <param name="TotalMatches">Every practitioner matching the term, across all pages.</param>
 /// <param name="CountsByStatus">Across ALL practitioners, not the matches — the header line states the whole set.</param>

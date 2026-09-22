@@ -22,6 +22,8 @@ public static class OperatorAuditActions
 
     public const string PractitionersSearch = "platform.practitioners.search";
     public const string PractitionersSuspend = "platform.practitioners.suspend";
+    public const string PractitionersCatalogueHide = "platform.practitioners.catalogue_hide";
+    public const string PractitionersCatalogueClear = "platform.practitioners.catalogue_clear";
 
     public const string PrivacyComplete = "platform.privacy.complete";
     public const string PrivacyReject = "platform.privacy.reject";

@@ -31,7 +31,7 @@ public sealed class PlatformAdminPractitionerRepository : IPlatformAdminPractiti
         var internalActors = (await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
 
         var all = rows
-            .Select(r => new PractitionerListItem(r.Id.Value, r.DisplayName, r.Slug.Value, r.Status, internalActors.Contains(r.ActorId)))
+            .Select(r => new PractitionerListItem(r.Id.Value, r.ActorId.Value, r.DisplayName, r.Slug.Value, r.Status, internalActors.Contains(r.ActorId)))
             .ToList();
 
         var matches = term is null
