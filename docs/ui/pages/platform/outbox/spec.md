@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/platform/outbox` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Outbox/StuckOutboxPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Outbox/StuckOutboxPage.razor` — **not yet created** (#5987) |
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check (DEC-138) — **list read at `PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`), same level `/platform/metrics` and `/platform/notifications` use; **requeue at `PlatformAdmin`** (`PlatformAdmin`/`PlatformOwner` only), enforced at the client the same way `/platform/metrics`' payment-funnel section is — a Support/Operator caller never receives a requeue affordance, not merely a UI that hides it. Not a route attribute — see *Required states*. |
 | **Archetype** | Tenant-Desktop — flat divided rows grouped by event type, no ring, no facet. See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
