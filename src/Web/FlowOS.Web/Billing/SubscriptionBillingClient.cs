@@ -42,6 +42,17 @@ public interface ISubscriptionBillingClient
     Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken);
     Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 
+    // #6084 — the self-service counterpart SetSignerIdentityCommand's own doc comment names: the subject
+    // (not an operator) names who signs on its behalf, settable more than once. Mirrors the two
+    // RequestCancellation methods above, one per subject. On success the caller (SubscriptionSettingsBody)
+    // is expected to also call ISigningClient's backfill methods — this method only writes the identity,
+    // it never re-drives a deferred signing request itself (SubscriptionBillingClient has no dependency on
+    // ISigningDocumentRenderer/ISignedArtifactStore, and DomainSignerIdentity has no view of DocumentSigningRequest).
+    Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
+        PlatformActorId actor, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken);
+    Task<SignerIdentityResult> SetSignerIdentityForTenantAsync(
+        TenantId tenant, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken);
+
     // #4890 — the editions a purchase started RIGHT NOW would be concluded under, so the checkout can name
     // them before the buyer accepts. Deliberately the same resolver the purchase records from, not a second
     // read of the same documents: a checkout that displayed one edition while the row recorded another would
@@ -65,6 +76,13 @@ public sealed record SubscriptionPurchaseResult(bool Success, string? ErrorCode,
 }
 
 public sealed record SubscriptionCancellationResult(bool Success, string? ErrorCode);
+
+// #6084 — SetSignerIdentityCommand's own two refusals: no subscription for this subject (a caller-bug
+// guard, same reasoning RequestCancellationResult's NotFound carries — this client is only ever reached
+// from a surface that already loaded the subject's own view) and Status == Cancelled (nothing left to
+// sign for, same reasoning GrantDiscount refuses there). Neither is user-facing prose in this slice —
+// mirrors the Subscription module's own "no localization needed" convention for invalid_transition.
+public sealed record SignerIdentityResult(bool Success, string? ErrorCode);
 
 // The lifecycle state the «Підписка» body renders — a Web-owned projection of Subscription.Status plus the
 // Free (no-row) case, so the Razor switches on a UI type and never on the domain enum.
@@ -99,7 +117,15 @@ public sealed record SubscriptionBillingView(
     // tried to derive it read `State != Free` — i.e. "a row exists" — and so told a Suspended, Cancelled or
     // trial-expired subject they were already subscribed while every gate treated them as free. Free is the
     // no-row case, so `State == Free` implies no entitlement, but the converse never held.
-    bool GrantsPro);
+    bool GrantsPro,
+    // #6084 — null until SetSignerIdentityCommand has been called at least once (Subscription.SignerIdentity
+    // is nullable). Trailing, defaulted parameter so every pre-existing positional call site (fakes, tests)
+    // predating this field keeps compiling unchanged.
+    SignerIdentityView? SignerIdentity = null);
+
+// Flat projection of Subscription.SignerIdentity (SigningIdentity) for the «Особа, що підписує» section —
+// pre-fills the form so a second save is an edit, never a blind re-entry (#6084).
+public sealed record SignerIdentityView(string FullName, SignerRole Role, string? TaxIdentifier);
 
 // ADR-0014: every operation resolves its repositories from a FRESH IServiceScopeFactory child scope rather
 // than constructor-injecting them, so the «Підписка» body never shares (and races on) the circuit-scoped
@@ -180,7 +206,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
         var subscription = await subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
-            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false, null);
 
         var (brand, last) = await ResolveCardAsync(scope, subscription.PaymentMethodId, cancellationToken).ConfigureAwait(false);
 
@@ -205,7 +231,39 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
             brand,
             last,
             subscription.CancelRequested,
-            subscription.GrantsPro(DateTimeOffset.UtcNow));
+            subscription.GrantsPro(DateTimeOffset.UtcNow),
+            subscription.SignerIdentity is { } signer
+                ? new SignerIdentityView(signer.FullName, signer.Role, signer.TaxIdentifier)
+                : null);
+    }
+
+    public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
+        PlatformActorId actor, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+        => SetSignerIdentityAsync(SubscriptionSubject.Practitioner(actor), fullName, role, taxIdentifier, cancellationToken);
+
+    public Task<SignerIdentityResult> SetSignerIdentityForTenantAsync(
+        TenantId tenant, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+        => SetSignerIdentityAsync(SubscriptionSubject.Studio(tenant), fullName, role, taxIdentifier, cancellationToken);
+
+    private async Task<SignerIdentityResult> SetSignerIdentityAsync(
+        SubscriptionSubject subject, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetSignerIdentityHandler>();
+
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new SetSignerIdentityCommand(subject, new SigningIdentity(fullName, role, taxIdentifier)),
+                    DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return new SignerIdentityResult(true, null);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new SignerIdentityResult(false, ex.Message);
+        }
     }
 
     // The card the subscription will actually charge is the one it points at (PaymentMethodId), not "some

@@ -94,6 +94,18 @@
   .key[disabled]{ color:var(--sumi-3); cursor:default; }
   .doclink{ display:inline-block; margin:8px 0 0 14px; font-size:13px; color:var(--sumi-2); text-decoration:underline; text-underline-offset:3px; }
   .err{ font-size:13px; color:var(--ouchre); margin-top:8px; }
+  .ok{ font-size:13px; color:var(--take); margin-top:8px; }
+
+  /* signer-identity form (#6084) — flat line-fields, no card (§4a) */
+  .field{ margin:12px 0 0; }
+  .field .flabel{ font-size:11px; color:var(--sumi-3); margin-bottom:4px; display:block; }
+  .field input[type=text]{ width:100%; box-sizing:border-box; font:inherit; font-size:14px; color:var(--sumi);
+    background:transparent; border:none; border-bottom:1px solid var(--line-1); padding:6px 0; }
+  .seg{ display:flex; border:1px solid var(--line-1); border-radius:10px; overflow:hidden; margin-top:4px; }
+  .seg button{ flex:1; padding:8px 10px; font:inherit; font-size:13px; border:none; background:transparent;
+    color:var(--sumi-2); cursor:pointer; border-left:1px solid var(--line-1); }
+  .seg button:first-child{ border-left:none; }
+  .seg button.sel{ background:var(--take-lo); color:var(--take); font-weight:500; }
 </style>
 </head>
 <body>
@@ -388,6 +400,75 @@
             <div class="title">Акт за травень 2026</div>
             <div class="status"><span class="dot"></span><div class="txt"><div class="head">Скасовано</div><div class="meta calm">Вичерпано спроби підпису</div></div></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <h1 style="margin-top:44px">«Особа, що підписує» — signer identity form (#6084, specced)</h1>
+  <p class="lead">A new section between «Спосіб оплати» and «Документи до підпису», rendered whenever the subject holds a subscription (any non-Free state) — <b>before</b> any signing request exists, so the identity is on file before <span class="num">SubscriptionInvoiceSettlementConfirmed</span>/<span class="num">SubscriptionActivated</span> need it (the spec's own «captured at request time» gap, #6036/DEC-144). Full name and role are required; tax id is optional. <b>Settable more than once</b> — the form is always editable, pre-filled with the current value, never a read-only row with a separate edit mode. Saving re-drives any signing request an earlier settlement/activation had to defer for a missing identity (DEC-144 point 2).</p>
+
+  <div class="grid">
+
+    <div class="frame">
+      <div class="cap">never set · first fill · Save disabled until name+role present</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Особа, що підписує</div>
+          <div class="field"><span class="flabel">Повне ім'я</span><input type="text" placeholder="Іваненко Іван Іванович"></div>
+          <div class="field"><span class="flabel">Роль підписанта</span>
+            <div class="seg"><button type="button" class="sel">Власник акаунта</button><button type="button">Уповноважений представник</button></div>
+          </div>
+          <div class="field"><span class="flabel">ІПН / ЄДРПОУ (необов'язково)</span><input type="text" placeholder=""></div>
+          <button class="key" type="button" disabled>Зберегти</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">already on file · editable, not read-only</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Особа, що підписує</div>
+          <div class="field"><span class="flabel">Повне ім'я</span><input type="text" value="Іваненко Іван Іванович"></div>
+          <div class="field"><span class="flabel">Роль підписанта</span>
+            <div class="seg"><button type="button" class="sel">Власник акаунта</button><button type="button">Уповноважений представник</button></div>
+          </div>
+          <div class="field"><span class="flabel">ІПН / ЄДРПОУ (необов'язково)</span><input type="text" value="1234567890"></div>
+          <button class="key" type="button">Зберегти</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">saved · success line · any deferred request now re-driven</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Особа, що підписує</div>
+          <div class="field"><span class="flabel">Повне ім'я</span><input type="text" value="Іваненко Іван Іванович"></div>
+          <div class="field"><span class="flabel">Роль підписанта</span>
+            <div class="seg"><button type="button" class="sel">Власник акаунта</button><button type="button">Уповноважений представник</button></div>
+          </div>
+          <div class="field"><span class="flabel">ІПН / ЄДРПОУ (необов'язково)</span><input type="text" value="1234567890"></div>
+          <button class="key" type="button">Зберегти</button>
+          <div class="ok" role="status">Дані підписанта збережено.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">save error · inline, fields unchanged</div>
+      <div class="body">
+        <div class="sec">
+          <div class="eyebrow">Особа, що підписує</div>
+          <div class="field"><span class="flabel">Повне ім'я</span><input type="text" value="Іваненко Іван Іванович"></div>
+          <div class="field"><span class="flabel">Роль підписанта</span>
+            <div class="seg"><button type="button" class="sel">Власник акаунта</button><button type="button">Уповноважений представник</button></div>
+          </div>
+          <div class="field"><span class="flabel">ІПН / ЄДРПОУ (необов'язково)</span><input type="text" value="1234567890"></div>
+          <button class="key" type="button">Зберегти</button>
+          <div class="err" role="alert">Не вдалося зберегти. Спробуйте ще раз.</div>
         </div>
       </div>
     </div>

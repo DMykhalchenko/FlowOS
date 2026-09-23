@@ -123,6 +123,46 @@ else
                     <p class="sub-muted">@Shared["Subscription.NoCard"]</p>
                 }
             </section>
+
+            @* #6084 — «Особа, що підписує». Rendered whenever the subject holds a subscription, BEFORE any
+               signing request exists — the two outbox handlers that open one have no live user to ask, so
+               the identity must already be on file. Always editable (never a read-only row): the value is
+               expected to change (a new authorised representative), so re-entering it is the common case. *@
+            <section class="sub-grp" aria-label="@Shared["Subscription.Signer.Section"]">
+                <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.Signer.Section"]</span><span class="rule" aria-hidden="true"></span></div>
+
+                <FlowLineField Label="@Shared["Subscription.Signer.FullNameLabel"]"
+                               Name="signer-full-name"
+                               MaxLength="200"
+                               @bind-Value="_signerFullName" />
+
+                <OptionPicker TValue="SignerRole?"
+                              Label="@Shared["Subscription.Signer.RoleLabel"]"
+                              Options="SignerRoleOptions"
+                              Value="_signerRole"
+                              ValueChanged="v => _signerRole = v"
+                              Required="true" />
+
+                <FlowLineField Label="@Shared["Subscription.Signer.TaxIdLabel"]"
+                               Name="signer-tax-id"
+                               MaxLength="20"
+                               @bind-Value="_signerTaxId" />
+
+                <button type="button" class="sub-signer-key"
+                        disabled="@(_savingSigner || string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is null)"
+                        @onclick="SaveSignerIdentityAsync">
+                    @(_savingSigner ? Shared["Common.Loading"] : Shared["Subscription.Signer.Save"])
+                </button>
+
+                @if (_signerSaved)
+                {
+                    <p class="flow-inline-message flow-inline-message-success" role="status">@Shared["Subscription.Signer.SaveSuccess"]</p>
+                }
+                else if (_signerSaveFailed)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Subscription.Signer.SaveError"]</p>
+                }
+            </section>
         }
 
         @* #5363 — «Документи до підпису». Renders only when the subject has ≥1 signing request; absence is
@@ -200,6 +240,21 @@ else
     private bool _cancelling;
     private bool _cancelFailed;
 
+    // #6084 — «Особа, що підписує». Always editable, pre-filled from the loaded view's SignerIdentity when
+    // one is already on file.
+    private IReadOnlyList<PickerOption<SignerRole?>> SignerRoleOptions =>
+    [
+        new(SignerRole.AccountHolder, Shared["Subscription.Signer.Role.AccountHolder"]),
+        new(SignerRole.AuthorizedRepresentative, Shared["Subscription.Signer.Role.AuthorizedRepresentative"]),
+    ];
+
+    private string? _signerFullName;
+    private SignerRole? _signerRole;
+    private string? _signerTaxId;
+    private bool _savingSigner;
+    private bool _signerSaved;
+    private bool _signerSaveFailed;
+
     // #5363 — «Документи до підпису». A separate, optional read: a failure here degrades the section to
     // hidden (same as zero requests), it never turns the whole body into the Error state — the subject's
     // OWN subscription read above is what that state guards.
@@ -217,6 +272,7 @@ else
             // the free plan. A read FAILURE throws below and is also the error state. Never show either as Free
             // (billing-subscription-ux: reflect state, do not guess); "no subscription" is a non-null Free view.
             _state = _view is null ? BodyState.Error : BodyState.Ready;
+            ApplySignerIdentityToFields(_view?.SignerIdentity);
         }
         catch (Exception)
         {
@@ -377,6 +433,83 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // #6084 — pre-fills the always-editable form from the loaded view; a null identity leaves the fields
+    // blank (never set yet).
+    private void ApplySignerIdentityToFields(SignerIdentityView? identity)
+    {
+        _signerFullName = identity?.FullName;
+        _signerRole = identity?.Role;
+        _signerTaxId = identity?.TaxIdentifier;
+    }
+
+    // #6084 — writes SetSignerIdentityCommand, then re-drives any signing request an earlier settlement/
+    // activation had to defer for the missing identity (DEC-144 point 2), then re-reads both the view (so
+    // the section's own fields reflect what actually saved) and the signing-request list (so a backfilled
+    // row appears without a manual refresh). Server-authoritative throughout, same rule as cancel/start/
+    // submit/retry above — nothing here flips local state on an assumption.
+    private async Task SaveSignerIdentityAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is not { } role)
+            return;
+
+        _savingSigner = true;
+        _signerSaved = false;
+        _signerSaveFailed = false;
+        try
+        {
+            var fullName = _signerFullName.Trim();
+            var taxId = string.IsNullOrWhiteSpace(_signerTaxId) ? null : _signerTaxId.Trim();
+
+            var result = Tenant is { } tenant
+                ? await SubscriptionClient.SetSignerIdentityForTenantAsync(tenant, fullName, role, taxId, CancellationToken.None)
+                : await SetSignerIdentityForPractitionerAsync(fullName, role, taxId);
+
+            if (!result.Success)
+            {
+                _signerSaveFailed = true;
+                return;
+            }
+
+            if (Tenant is { } t)
+                await SigningClient.BackfillMissingSigningRequestsForTenantAsync(t, CancellationToken.None);
+            else
+                await BackfillMissingSigningRequestsForPractitionerAsync();
+
+            _view = await LoadAsync();
+            ApplySignerIdentityToFields(_view?.SignerIdentity);
+            await LoadSigningRequestsAsync();
+
+            // Set only once every step above has actually succeeded (code review finding, #6084): setting
+            // this right after the write and before the reload meant a reload failure fell into the catch
+            // below, which set _signerSaveFailed but left THIS true — the template checks _signerSaved
+            // first, so the subject saw "saved" while the view/list were left stale with no error shown.
+            _signerSaved = true;
+        }
+        catch (Exception)
+        {
+            _signerSaveFailed = true;
+        }
+        finally
+        {
+            _savingSigner = false;
+        }
+    }
+
+    private async Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(string fullName, SignerRole role, string? taxId)
+    {
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? new SignerIdentityResult(false, "platform.subscription.not_found")
+            : await SubscriptionClient.SetSignerIdentityForPractitionerAsync(actorId.Value, fullName, role, taxId, CancellationToken.None);
+    }
+
+    private async Task BackfillMissingSigningRequestsForPractitionerAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null) return;
+        await SigningClient.BackfillMissingSigningRequestsForPractitionerAsync(actorId.Value, CancellationToken.None);
     }
 
     // #5363 — Pending → AwaitingSignature. FileKey is the only enabled provider (spec: no provider picker

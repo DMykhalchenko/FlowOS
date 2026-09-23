@@ -1506,6 +1506,33 @@ Email: {Email}
   <data name="Subscription.CancelError" xml:space="preserve">
     <value>Не вдалося скасувати підписку. Спробуйте ще раз.</value>
   </data>
+  <data name="Subscription.Signer.Section" xml:space="preserve">
+    <value>Особа, що підписує</value>
+  </data>
+  <data name="Subscription.Signer.FullNameLabel" xml:space="preserve">
+    <value>Повне ім'я</value>
+  </data>
+  <data name="Subscription.Signer.RoleLabel" xml:space="preserve">
+    <value>Роль підписанта</value>
+  </data>
+  <data name="Subscription.Signer.Role.AccountHolder" xml:space="preserve">
+    <value>Власник акаунта</value>
+  </data>
+  <data name="Subscription.Signer.Role.AuthorizedRepresentative" xml:space="preserve">
+    <value>Уповноважений представник</value>
+  </data>
+  <data name="Subscription.Signer.TaxIdLabel" xml:space="preserve">
+    <value>ІПН / ЄДРПОУ (необов'язково)</value>
+  </data>
+  <data name="Subscription.Signer.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Subscription.Signer.SaveSuccess" xml:space="preserve">
+    <value>Дані підписанта збережено.</value>
+  </data>
+  <data name="Subscription.Signer.SaveError" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
   <data name="Subscription.Signing.Section" xml:space="preserve">
     <value>Документи до підпису</value>
   </data>

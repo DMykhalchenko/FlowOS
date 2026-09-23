@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — built.** Start/Submit shipped ahead of this line being updated; Retry (decision §3, capped at 5) wired by #6038, unorphaning `RetrySigningHandler`. Mockup owner-approved (Danylo, 2026-09-21). Still open: `SigningIdentity` capture, failure-reason copy mapping, and the post-exhaustion support path (spec § *Still open*). |
+| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — built.** Start/Submit shipped ahead of this line being updated; Retry (decision §3, capped at 5) wired by #6038, unorphaning `RetrySigningHandler`. Mockup owner-approved (Danylo, 2026-09-21). Failure-reason copy mapping and the post-exhaustion support path remain open (spec § *Still open*). **Signer-identity form (#6084) — built.** Resolves the `SigningIdentity` capture gap DEC-144 named as this section's own "still open" item 1; unorphans `SetSignerIdentityHandler`. |
 
 ## Purpose
 
@@ -72,7 +72,7 @@ Invoice/receipt history has **no persistence today** — there is no `Invoice` e
 
 ## Layout (canon §1.3 / §4a)
 
-- **No `.flow-panel` cards.** One flat column; sections separated by a quiet tonal step + a single faded hairline (`--line`) with a small serif eyebrow label (§1.3 — "if you reach for a box, stop"). Sections: **Plan & state** · **Спосіб оплати** · **Документи до підпису** *(only when the subject has at least one signing request, #5363)* · **Історія рахунків**.
+- **No `.flow-panel` cards.** One flat column; sections separated by a quiet tonal step + a single faded hairline (`--line`) with a small serif eyebrow label (§1.3 — "if you reach for a box, stop"). Sections: **Plan & state** · **Спосіб оплати** · **Особа, що підписує** *(only when the subject holds a subscription — any non-Free state, #6084)* · **Документи до підпису** *(only when the subject has at least one signing request, #5363)* · **Історія рахунків**.
 - **State = a status line** (§4): `--take` dot for Active/Trialing-healthy, `--ouchre` for PastDue/expiring, `--sumi` muted for Suspended/Cancelled/free — always dot **and** text, plus a lucide glyph at the correct optical tier; no filled pill, no colour-only signal.
 - **Dates are localized and human** — relative for a countdown («ще 9 днів»), absolute date (no ISO, no time-of-day) for a renewal/active-until. Never a raw `DateTimeOffset` or GUID.
 - **A forward CTA is an `AssistRow`** (§6a) — icon avatar · title in `--take` · detail line · trailing chevron — not a full-width button (§4 forbids full-width single-action buttons in this surface). In 3184a the only live assist row is the free-plan → plans forward-nav.
@@ -116,6 +116,32 @@ The body must **not** constructor-inject a repository, an application handler, o
 - **Composes:** status line (§4), `AssistRow` (§6a, free→plans forward-nav), line-rows (§1.3, plan/date/card), the loading line-skeleton.
 - **Composed by:** the §4a settings shell — the practitioner «Підписка» drum cell (this slice), and later the Host `/admin/settings` «Підписка» cell (slice b).
 
+## Signer identity — «Особа, що підписує» (#6084, built)
+
+Who actually executes a signature, as distinct from who pays (#4507, DEC-144): `Subscription.SignerIdentity` (nullable, settable more than once — a ФОП signs for themselves, a ТОВ needs its director or an authorised representative, and either can change). Not itself evidence of what a past document was signed under — each `DocumentSigningRequest.Request()` call snapshots the identity at that moment into the request's own immutable `Signer`.
+
+**Governing constraint — the two outbox handlers that open a signing request (`PeriodActSigningRequestOnSettlementHandler`, `LicenceContractSigningRequestOnActivationHandler`) fire from a domain event with no live user to ask, so the identity must already be on file before the event drains.** This section is therefore placed to be filled *proactively*, before a Trialing subject activates or a first invoice settles — not reached only after a signing request already needs it (that reactive shape is what the parent «Документи до підпису» section's own "still open" item 1 originally proposed, and DEC-144 decided against: by the time a request row exists to prompt from, the handler that would have opened it has already deferred and logged a warning, per the next paragraph).
+
+**Archetype: Settings** (§4a) — flat line-fields, **always editable**, never a separate read-only row with a promote-to-edit interaction (unlike `OptionPicker`'s Static mode) — because the value is expected to change (a new authorised representative) and re-entering the same value is the common case, not the exception. No dock; a plain secondary key ends the field group (component-canon §4 forbids a full-width single-action bar). No new primitive: `FlowLineField` (full name, tax id) · `OptionPicker<SignerRole>` in its Inline mode (two options, a segmented control — TS-001) for role. **No component-canon § change is needed.**
+
+**Visibility.** The section renders whenever the subject holds a subscription — `view.State != Free` — regardless of whether any signing request exists yet (contrast the Documents-to-sign section below, gated on ≥1 request). A Free subject has nothing to sign for and sees nothing here, mirroring `Subscription.SetSignerIdentity`'s own guard (refused once `Status == Cancelled`, for the same reason `GrantDiscount` refuses there — nothing left to sign for).
+
+**Fields.**
+
+| Field | Control | Required | Notes |
+|---|---|---|---|
+| Full name | `FlowLineField` | yes | `SigningIdentity.FullName`; Save stays disabled while blank (client-side, ahead of the domain's `signer_name_required`) |
+| Role | `OptionPicker<SignerRole>` (Inline — 2 options ≤ `InlineLimit`) | yes | «Власник акаунта» (`AccountHolder`) / «Уповноважений представник» (`AuthorizedRepresentative`); Save stays disabled while unset |
+| Tax id (ІПН / ЄДРПОУ) | `FlowLineField` | no | `SigningIdentity.TaxIdentifier` — distinguishes an authorised representative's own ІПН/ЄДРПОУ from the studio's own, when the studio is a ТОВ |
+
+Pre-filled from `SubscriptionBillingView.SignerIdentity` when one is already on file; blank fields otherwise. The Save key is a plain secondary key (`.sub-signer-key` — same geometry as the Documents-to-sign section's own `.sub-doc-key`, ≥44px hit area, a distinct class only because the two sections can render at once and a shared class would make a single-element lookup ambiguous between them), not a dock — this body has none (§4a, line 79 above).
+
+**Re-drive on save.** A successful save calls `SetSignerIdentityCommand` (already re-read, server-authoritative — the view never marks itself saved locally) **and then re-drives any signing request an earlier settlement/activation event had to defer** for the missing identity (DEC-144 point 2's own named gap), reading idempotency the SAME way the two outbox handlers themselves do — never a capped bulk list, which could silently exclude an old request and open a duplicate (code review finding): for each of the subject's `Confirmed` invoices, `FindByInvoiceIdAsync` — if none exists yet, open the PeriodAct; and — if the subscription is currently `Active` — `FindOpenLicenceContractRequestAsync` — if no request is currently OPEN (a prior request that already reached Signed/Expired/Cancelled does not count, matching the live handler's own resubscription rule, DEC-144 point 4) — open the licence contract. Both are rendered and opened exactly as their outbox-handler counterparts would have, using the identity just saved. This is a best-effort backfill (logged, not surfaced as a save failure): the identity write is the thing the subject asked for, and a rendering/storage hiccup on the backfill half must not make that look like it failed. The signing-request list re-reads afterward either way, so a backfilled row appears immediately when it succeeds.
+
+**Required states:** loading (deferred to the parent body's own loading state — no separate skeleton) · ready, editable (pre-filled or blank) · saving (Save key shows a loading label, both fields and the key disable) · save success (an inline `flow-inline-message-success` line, fields keep their saved values) · save error (an inline `flow-inline-message-error` line under the fields; nothing is cleared, the subject can retry).
+
+**Mobile-first (390px).** Single column, same as every other field group in this body; the Save key sits below the fields, ≥44px hit area, no hover-only affordance.
+
 ## Documents to sign — «Документи до підпису» (#5363, built)
 
 The qualified-signature counterpart to the subscription (DEC-125, #4507): the one-time licence contract and a recurring Акт per confirmed invoice, each a `DocumentSigningRequest` (`Pending → AwaitingSignature → Signed | VerificationFailed | Expired | Cancelled`). This section is the **only place in the product a signer reaches** `StartSigningSessionCommand` and `SubmitSignedArtifactCommand`.
@@ -153,7 +179,7 @@ One line-row per request, newest first. Title: «Ліцензійний дого
 
 ### Still open — flagged, not decided
 
-1. **Who supplies `SigningIdentity`** (full name, role, tax id)? Captured *at request time*, not taken from the account, so whichever slice opens requests must collect it — possibly a small form belonging to that slice.
+1. ~~**Who supplies `SigningIdentity`**~~ — **RESOLVED (#6084, DEC-144).** The «Особа, що підписує» section above, *not* a form inline in this one — captured proactively (before a request needs it), not at request-opening time, since the two outbox handlers that would prompt for it have no live user to ask.
 2. **Failure reasons are keys/strings, not copy** — they need a mapping to localized text (including the new hash-mismatch reason) before the UI shows them; a raw key must never render.
 3. **What happens after attempts are exhausted?** The row says «Вичерпано спроби підпису» and offers nothing. A support path (and who reopens the request) is an owner call; the copy on that row waits for it.
 4. **Where the contract text comes from.** The licence contract lives in `ContentHub.LegalDocument` (versioned, published); Platform may not reference ContentHub, so the text reaches the renderer through an explicit contract. The Акт is built from invoice data Platform already owns.

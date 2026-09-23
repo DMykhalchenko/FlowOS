@@ -446,6 +446,109 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #6084 — «Особа, що підписує». Rendered whenever the subject holds a subscription (any non-Free
+    // state), before any signing request exists.
+    [Fact]
+    public void Free_HidesSignerSection()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Who signs", cut.Markup));
+    }
+
+    [Fact]
+    public void Active_NoSignerIdentity_ShowsBlankForm_SaveDisabled()
+    {
+        _client.View = ActiveView();
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Who signs", cut.Markup);
+            var save = cut.Find(".sub-signer-key");
+            Assert.True(save.HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void Active_WithSignerIdentity_PrefillsForm()
+    {
+        _client.View = ActiveView() with
+        {
+            SignerIdentity = new SignerIdentityView("Іваненко Іван Іванович", SignerRole.AuthorizedRepresentative, "1234567890")
+        };
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Іваненко Іван Іванович", cut.Markup);
+            Assert.Contains("1234567890", cut.Markup);
+            var selected = cut.FindAll(".opt-chip--sel");
+            Assert.Single(selected);
+            Assert.Equal("Authorised representative", selected[0].TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void SaveSignerIdentity_Succeeds_BackfillsViewAndSigningRequests()
+    {
+        _client.View = ActiveView();
+        _signingClient.Requests = [];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Who signs", cut.Markup));
+
+        cut.Find("input[name=signer-full-name]").Change("Іваненко Іван Іванович");
+        cut.FindAll(".opt-chip").First(c => c.TextContent.Trim() == "Account holder").Click();
+
+        // #6038's own OnStart precedent for a fake side-effect fired from a re-read: swap the row set that
+        // ListForPractitionerAsync returns as soon as the backfill call lands, mirroring what a real
+        // backfilled PeriodAct request opening would look like from the UI's point of view.
+        var backfilledId = DocumentSigningRequestId.New();
+        _signingClient.OnBackfill = () => _signingClient.Requests =
+            [new SigningRequestView(backfilledId, DocumentKind.PeriodAct, null, SigningStatus.Pending, null, null, null)];
+
+        cut.Find(".sub-signer-key").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.SignerIdentitySetForPractitioner);
+            Assert.Equal("Іваненко Іван Іванович", _client.LastSignerFullName);
+            Assert.Equal(SignerRole.AccountHolder, _client.LastSignerRole);
+            Assert.True(_signingClient.BackfilledForPractitioner);
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Signer details saved", visible);
+            // The re-read after backfill picks up the row the backfill just opened.
+            Assert.Contains("sub-doc", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void SaveSignerIdentity_Failure_ShowsError_NeverBackfills()
+    {
+        _client.View = ActiveView();
+        _client.SignerIdentityResult = new SignerIdentityResult(false, "platform.subscription.invalid_transition");
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Who signs", cut.Markup));
+
+        cut.Find("input[name=signer-full-name]").Change("Іваненко Іван Іванович");
+        cut.FindAll(".opt-chip").First(c => c.TextContent.Trim() == "Account holder").Click();
+        cut.Find(".sub-signer-key").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Couldn't save", visible);
+            // A save failure must not re-drive the backfill — nothing succeeded to backfill FOR.
+            Assert.False(_signingClient.BackfilledForPractitioner);
+        });
+    }
+
     private static SubscriptionBillingView ActiveView() => new(
         SubscriptionViewState.Active, null,
         new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
@@ -500,6 +603,39 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
             CancellationRequestedForTenant = true;
             ApplySuccessSideEffect();
             return Task.FromResult(CancellationResult);
+        }
+
+        // #6084
+        public SignerIdentityResult SignerIdentityResult { get; set; } = new(true, null);
+        public bool SignerIdentitySetForPractitioner { get; private set; }
+        public bool SignerIdentitySetForTenant { get; private set; }
+        public string? LastSignerFullName { get; private set; }
+        public SignerRole? LastSignerRole { get; private set; }
+        public string? LastSignerTaxId { get; private set; }
+
+        public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
+            PlatformActorId actor, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+        {
+            SignerIdentitySetForPractitioner = true;
+            RecordSignerIdentity(fullName, role, taxIdentifier);
+            return Task.FromResult(SignerIdentityResult);
+        }
+
+        public Task<SignerIdentityResult> SetSignerIdentityForTenantAsync(
+            TenantId tenant, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+        {
+            SignerIdentitySetForTenant = true;
+            RecordSignerIdentity(fullName, role, taxIdentifier);
+            return Task.FromResult(SignerIdentityResult);
+        }
+
+        private void RecordSignerIdentity(string fullName, SignerRole role, string? taxIdentifier)
+        {
+            LastSignerFullName = fullName;
+            LastSignerRole = role;
+            LastSignerTaxId = taxIdentifier;
+            if (SignerIdentityResult.Success)
+                View = View with { SignerIdentity = new SignerIdentityView(fullName, role, taxIdentifier) };
         }
 
         private void ApplySuccessSideEffect()
@@ -580,6 +716,25 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
             RetriedForTenant = true;
             OnRetry?.Invoke();
             return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        // #6084
+        public bool BackfilledForPractitioner { get; private set; }
+        public bool BackfilledForTenant { get; private set; }
+        public Action? OnBackfill { get; set; }
+
+        public Task BackfillMissingSigningRequestsForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            BackfilledForPractitioner = true;
+            OnBackfill?.Invoke();
+            return Task.CompletedTask;
+        }
+
+        public Task BackfillMissingSigningRequestsForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        {
+            BackfilledForTenant = true;
+            OnBackfill?.Invoke();
+            return Task.CompletedTask;
         }
     }
 }

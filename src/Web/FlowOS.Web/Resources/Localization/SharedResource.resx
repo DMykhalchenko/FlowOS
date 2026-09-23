@@ -1531,6 +1531,33 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.CancelError" xml:space="preserve">
     <value>Couldn't cancel your subscription. Try again.</value>
   </data>
+  <data name="Subscription.Signer.Section" xml:space="preserve">
+    <value>Who signs</value>
+  </data>
+  <data name="Subscription.Signer.FullNameLabel" xml:space="preserve">
+    <value>Full name</value>
+  </data>
+  <data name="Subscription.Signer.RoleLabel" xml:space="preserve">
+    <value>Signer's role</value>
+  </data>
+  <data name="Subscription.Signer.Role.AccountHolder" xml:space="preserve">
+    <value>Account holder</value>
+  </data>
+  <data name="Subscription.Signer.Role.AuthorizedRepresentative" xml:space="preserve">
+    <value>Authorised representative</value>
+  </data>
+  <data name="Subscription.Signer.TaxIdLabel" xml:space="preserve">
+    <value>Tax ID (optional)</value>
+  </data>
+  <data name="Subscription.Signer.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Subscription.Signer.SaveSuccess" xml:space="preserve">
+    <value>Signer details saved.</value>
+  </data>
+  <data name="Subscription.Signer.SaveError" xml:space="preserve">
+    <value>Couldn't save. Try again.</value>
+  </data>
   <data name="Subscription.Signing.Section" xml:space="preserve">
     <value>Documents to sign</value>
   </data>

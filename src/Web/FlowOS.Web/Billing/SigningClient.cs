@@ -3,7 +3,9 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Web.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Billing;
 
@@ -46,6 +48,17 @@ public interface ISigningClient
 
     Task<SigningActionResult> RetrySigningForTenantAsync(
         TenantId tenant, DocumentSigningRequestId requestId, CancellationToken cancellationToken);
+
+    // #6084/DEC-144 point 2 — the named, accepted gap: PeriodActSigningRequestOnSettlementHandler and
+    // LicenceContractSigningRequestOnActivationHandler READ Subscription.SignerIdentity and DEFER (open
+    // nothing) when it is absent, because their triggering event has already drained and nothing re-fires
+    // it. Called right after a successful SetSignerIdentityCommand (SubscriptionSettingsBody's own «Особа,
+    // що підписує» section), this re-opens exactly what those handlers would have opened had the identity
+    // already been on file — best-effort: a rendering/storage failure here must not read as the identity
+    // SAVE having failed, so failures are swallowed (logged), never thrown to the caller.
+    Task BackfillMissingSigningRequestsForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
+    Task BackfillMissingSigningRequestsForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 }
 
 public sealed record SigningActionResult(bool Success, string? ErrorCode)
@@ -181,6 +194,125 @@ public sealed class SigningClient : ISigningClient
         {
             return SigningActionResult.Fail(ex.Message);
         }
+    }
+
+    public Task BackfillMissingSigningRequestsForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => BackfillMissingSigningRequestsAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
+
+    public Task BackfillMissingSigningRequestsForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        => BackfillMissingSigningRequestsAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
+
+    // Read-then-write against the same two idempotency checks the outbox handlers themselves guard with —
+    // no stronger than that. A settlement/activation event queued just before this call drains through
+    // OutboxDrainWorker in the same narrow window can race this method exactly as two redeliveries of the
+    // SAME handler could already race each other (no DB unique constraint backs either check); this is not
+    // a new risk shape, just a second caller exercising an already-accepted one (code review finding,
+    // #6084). Worth a real fix (a unique index on InvoiceId, or routing both through one path) if it is
+    // ever observed, not speculatively here.
+    private async Task BackfillMissingSigningRequestsAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<SigningClient>>();
+
+        try
+        {
+            var subscriptions = scope.ServiceProvider.GetRequiredService<ISubscriptionRepository>();
+            var subscription = await subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
+            if (subscription is null || subscription.SignerIdentity is not { } signer)
+                return;
+
+            var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
+            var now = DateTimeOffset.UtcNow;
+
+            // Targeted per-invoice lookup — the SAME idempotency read PeriodActSigningRequestOnSettlementHandler
+            // itself uses (FindByInvoiceIdAsync), not a capped ListBySubscriptionIdAsync bulk read. A subject
+            // with more than the list's display cap (50, DEC-093) of accumulated requests would otherwise have
+            // its oldest invoices silently excluded from "existing", making this backfill open a DUPLICATE
+            // request for an invoice that already has one (code review finding, #6084).
+            var confirmedInvoices = subscription.Invoices.Where(i => i.Status == SubscriptionInvoiceStatus.Confirmed);
+            foreach (var invoice in confirmedInvoices)
+            {
+                if (await requests.FindByInvoiceIdAsync(invoice.Id, cancellationToken).ConfigureAwait(false) is not null)
+                    continue;
+
+                await OpenPeriodActAsync(scope, subscription, invoice, signer, now, cancellationToken).ConfigureAwait(false);
+            }
+
+            // Same targeted idempotency read LicenceContractSigningRequestOnActivationHandler itself uses
+            // (FindOpenLicenceContractRequestAsync — an OPEN request already covers this activation). Not
+            // "has any LicenceContract request ever existed": that reading (this method's own earlier shape)
+            // would refuse to open one for a genuine resubscription whose FIRST contract already reached a
+            // terminal state, which is exactly the case the live handler's own idempotency deliberately
+            // allows through (a lapsed subject who resubscribes concludes a NEW contract, DEC-144 point 4).
+            if (subscription.Status == SubscriptionStatus.Active
+                && await requests.FindOpenLicenceContractRequestAsync(subscription.Id, cancellationToken).ConfigureAwait(false) is null)
+            {
+                await OpenLicenceContractAsync(scope, subscription, signer, now, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Best-effort: the identity write already succeeded and was already reported to the caller as
+            // a success. A backfill hiccup (rendering, storage, an unpublished licence document) must not
+            // retroactively make that read as a failure — it stays a documented, logged gap, same as the
+            // two outbox handlers' own deferral.
+            logger.LogWarning(ex, "Signing-request backfill failed for subject {SubjectKind}/{SubjectId}.", subject.Kind, subject.Id);
+        }
+    }
+
+    private static async Task OpenPeriodActAsync(
+        AsyncServiceScope scope, Subscription subscription, SubscriptionInvoice invoice, SigningIdentity signer,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var renderer = scope.ServiceProvider.GetRequiredService<ISigningDocumentRenderer>();
+        var artifacts = scope.ServiceProvider.GetRequiredService<ISignedArtifactStore>();
+        var displayNames = scope.ServiceProvider.GetRequiredService<ISubscriptionSubjectDisplayNameResolver>();
+        var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
+
+        var displayName = await displayNames.ResolveAsync(subscription.Subject, cancellationToken).ConfigureAwait(false) ?? signer.FullName;
+        var rendered = await renderer.RenderPeriodActAsync(
+            new PeriodActRenderInput(invoice.Reference, invoice.AmountKopecks, invoice.Period, invoice.IssuedAt, displayName, signer),
+            cancellationToken).ConfigureAwait(false);
+
+        var request = DocumentSigningRequest.Request(
+            subscription.Id, subscription.Subject, DocumentKind.PeriodAct, documentVersion: 1, signer, invoice.Id,
+            rendered.Sha256Hex, now);
+
+        await artifacts.PutAsync(
+            RenderedSigningDocumentReference.For(request.Id), rendered.Content, SigningDocumentContentTypes.Pdf, cancellationToken)
+            .ConfigureAwait(false);
+
+        await requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
+        await requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task OpenLicenceContractAsync(
+        AsyncServiceScope scope, Subscription subscription, SigningIdentity signer, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var text = scope.ServiceProvider.GetRequiredService<ILicenceContractTextResolver>();
+        var resolved = await text.ResolveCurrentAsync(SupportedCultures.Default, cancellationToken).ConfigureAwait(false);
+        if (resolved is null)
+            return;
+
+        var renderer = scope.ServiceProvider.GetRequiredService<ISigningDocumentRenderer>();
+        var artifacts = scope.ServiceProvider.GetRequiredService<ISignedArtifactStore>();
+        var displayNames = scope.ServiceProvider.GetRequiredService<ISubscriptionSubjectDisplayNameResolver>();
+        var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
+
+        var displayName = await displayNames.ResolveAsync(subscription.Subject, cancellationToken).ConfigureAwait(false) ?? signer.FullName;
+        var rendered = await renderer.RenderLicenceContractAsync(
+            new LicenceContractRenderInput(resolved, displayName, signer), cancellationToken).ConfigureAwait(false);
+
+        var request = DocumentSigningRequest.Request(
+            subscription.Id, subscription.Subject, DocumentKind.LicenceContract, resolved.Version, signer, invoiceId: null,
+            rendered.Sha256Hex, now);
+
+        await artifacts.PutAsync(
+            RenderedSigningDocumentReference.For(request.Id), rendered.Content, SigningDocumentContentTypes.Pdf, cancellationToken)
+            .ConfigureAwait(false);
+
+        await requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
+        await requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<SigningActionResult> SubmitSignedArtifactAsync(
