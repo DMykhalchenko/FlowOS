@@ -217,6 +217,10 @@ public sealed class OrphanedHandlerGuardTests
         // wired both through the new FlowOS.Web.Billing.SigningClient (ADR-0014, same pattern as
         // SubscriptionBillingClient), reached from the «Документи до підпису» section on
         // SubscriptionSettingsBody. Removed from this list — they have a real caller now.
+
+        // #6037 built RetrySigningHandler ahead of its caller, same shape as StartSigningSessionHandler/
+        // SubmitSignedArtifactHandler above — #6038 (ISigningClient's Retry) is the named successor.
+        ["RetrySigningHandler"] = "#6038 — ISigningClient's Retry is the intended caller",
     };
 
     [Fact]

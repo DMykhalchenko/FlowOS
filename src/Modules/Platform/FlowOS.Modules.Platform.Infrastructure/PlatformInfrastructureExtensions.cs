@@ -354,6 +354,7 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.DocumentSigningRequestRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.StartSigningSessionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.SubmitSignedArtifactHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RetrySigningHandler>();
 
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",

@@ -19,6 +19,10 @@ public sealed record DocumentSigned(
 public sealed record SignatureVerificationFailed(
     DocumentSigningRequestId RequestId, SubscriptionId SubscriptionId, string Reason, DateTimeOffset At);
 
+public sealed record SigningRetryStarted(
+    DocumentSigningRequestId RequestId, SubscriptionId SubscriptionId, SignatureProvider Provider,
+    int AttemptCount, DateTimeOffset At);
+
 public sealed record SigningRequestExpired(
     DocumentSigningRequestId RequestId, SubscriptionId SubscriptionId, DateTimeOffset At);
 
