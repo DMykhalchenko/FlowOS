@@ -90,6 +90,32 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         Assert.Contains("Next", cut.Markup);
     }
 
+    // #4728 — community feedback: step 3's discipline list had no way to filter by typing, forcing a
+    // scroll through the full taxonomy. DisciplineMultiSelect has supported search since #4104
+    // (EnableSearch defaults true); step 3 was the one caller that explicitly turned it off with
+    // nothing else on the page to replace it (unlike DisciplineGate, which disables the inner search
+    // because its own drum toolbar already filters — see DisciplineGate.razor).
+    [Fact]
+    public async Task Step3_DisciplineSearch_FiltersRowsByPrefix()
+    {
+        var authState = BuildAuthState();
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+        cut.Find("input[type=text]").Input("Studio");
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
+
+        Assert.Equal(3, cut.FindAll(".dms-row").Count);
+
+        var search = cut.Find(".dms-search input");
+        search.Input("Vin");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+    }
+
     [Fact]
     public async Task Step3_DisciplineRow_TogglesSelected_WithElementTone()
     {
