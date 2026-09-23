@@ -146,17 +146,21 @@ public sealed class AttendanceDbContext : DbContext
             b.Property(p => p.Fulfilment).HasColumnName("fulfilment");
             b.Property(p => p.CommitKind).HasColumnName("commit_kind");
             // DEC-057 — the ONE place a surrogate (non-platform-rooted) subject can actually be
-            // persisted: an unlinked walk-in's ParticipantPart.Subject. Two columns, not one — a
-            // discriminated (Kind, Guid), same shape and same reasoning as Payments' ClientId
-            // (#4638): a platform actor and a tenant-scoped CRM client are independently-generated
-            // Guids from incompatible identity spaces, and Kind is what says which one `subject`
-            // names, so a reload can still tell a surrogate apart from a platform actor.
-            b.ComplexProperty(p => p.Subject, sb =>
-            {
-                sb.IsRequired(false);
-                sb.Property(s => s.Kind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
-                sb.Property(s => s.Opaque).HasColumnName("subject");
-            });
+            // persisted: an unlinked walk-in's ParticipantPart.Subject. Encoded as a single
+            // "Kind:Guid" string column, not EF's ComplexProperty — a nullable complex property
+            // whose member carries its own HasConversion hit a KeyNotFoundException in the InMemory
+            // provider's query shaper (InMemoryShapedQueryCompilingExpressionVisitor), reproducible
+            // only under full-suite concurrent test execution, never in isolation — a race in that
+            // newer materialization path, not a real Postgres defect (the Npgsql-backed migration
+            // built and applied cleanly). A converted string keeps this on the exact same
+            // single-column-conversion machinery already proven stable for RecordedBy/Signaller/
+            // From/To below, and still tells a surrogate apart from a platform actor on reload.
+            b.Property(p => p.Subject)
+             .HasConversion(
+                 sub => sub.HasValue ? FormatSubject(sub.Value) : null,
+                 raw => raw == null ? (TrustSubjectRef?)null : ParseSubject(raw))
+             .HasColumnName("subject")
+             .HasMaxLength(64);
             // RecordedBy is always platform-rooted by construction — only an authenticated actor
             // (host, teacher, or the participant themselves) ever records a part; a surrogate has no
             // account to record anything with. Single-column, unlike Subject above.
@@ -178,5 +182,18 @@ public sealed class AttendanceDbContext : DbContext
             // promises it is never stored; this is what keeps that promise true.
             b.Ignore(p => p.Evidence);
         });
+    }
+
+    // DEC-057 — the "Kind:Guid" encoding ParticipantPart.Subject's conversion above uses. Kept as
+    // plain string formatting/parsing (not JSON, not a converter type) to match the single-column
+    // pattern every other TrustSubjectRef slot in this file already uses.
+    private static string FormatSubject(TrustSubjectRef subject) => $"{subject.Kind}:{subject.Opaque:D}";
+
+    private static TrustSubjectRef ParseSubject(string raw)
+    {
+        var separator = raw.IndexOf(':');
+        var kind = Enum.Parse<TrustSubjectKind>(raw[..separator]);
+        var opaque = Guid.Parse(raw[(separator + 1)..]);
+        return new TrustSubjectRef(kind, opaque);
     }
 }
