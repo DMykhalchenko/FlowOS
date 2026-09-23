@@ -770,6 +770,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingCance
 // #6113 — the Telegram-side re-pointing of an account merge, behind the outbox like every other module
 // PlatformAccountsMerged reaches (#6090-6095), closing the one deviation flagged in review of PR #6105.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.PlatformAccountsMergedTelegramBindingHandler>();
+// #6090 — the Practitioner module's own step of the same merge: move the retired account's
+// PractitionerProfile onto the survivor, or refuse as a conflict if both hold one (DEC-137 §4/§5).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PlatformAccountsMergedPractitionerProfileHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
