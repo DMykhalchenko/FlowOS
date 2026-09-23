@@ -1561,19 +1561,19 @@
     <value>Архів</value>
   </data>
   <data name="Feed.GroupLearningPaths" xml:space="preserve">
-    <value>Шляхи</value>
+    <value>Навч. шляхи</value>
   </data>
   <data name="Feed.LearningPathsEmpty" xml:space="preserve">
-    <value>Шляхів ще немає.</value>
+    <value>Навчальних шляхів ще немає.</value>
   </data>
   <data name="Feed.LearningPathsCreate" xml:space="preserve">
-    <value>Створити шлях</value>
+    <value>Створити навчальний шлях</value>
   </data>
   <data name="Feed.LearningPathsCreateHint" xml:space="preserve">
-    <value>Авторизувати новий навчальний шлях</value>
+    <value>Створити новий навчальний шлях</value>
   </data>
   <data name="LearningPath.RowKind" xml:space="preserve">
-    <value>Шлях</value>
+    <value>Навчальний шлях</value>
   </data>
   <data name="LearningPath.Draft" xml:space="preserve">
     <value>Чернетка</value>
