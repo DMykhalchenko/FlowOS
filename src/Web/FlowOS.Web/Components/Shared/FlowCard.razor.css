@@ -31,6 +31,17 @@
 .fc-nebula {
     position: absolute;
     inset: 0;
+    /* #6116 — CONTAINMENT, not the visual clip the #5939 comment above forbids: the nested .fa-ambient
+       (below) is intentionally wider than this box (width:234%, translateX(-50%)) so its own falloff can
+       fade out past the row before the mask below cuts it — but nothing bounded its LAYOUT box before
+       this, so the always-transparent-by-then overflow (mask fades to 0 well inside 100%) still counted
+       toward the row's, and so the page's, scrollable overflow, adding a horizontal scrollbar to every
+       feed cell. Clipping at this element's own inset:0 box (= the row's own bounds) removes only paint
+       the mask had already zeroed — nothing visible moves — while stopping it from registering as
+       overflow. Kept OFF .fc-card itself (not here): .fc-avatar's box-shadow glow (.fc-focus .fc-av,
+       below) is a SIBLING of this element and needs its own room to bleed past the avatar's box; clipping
+       the shared row ancestor instead of this field specifically would cut that glow too. */
+    overflow: hidden;
     pointer-events: none;
     filter: blur(8px);
     opacity: .6;
