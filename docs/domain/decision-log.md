@@ -6851,7 +6851,7 @@ broken one (#4788).
      |---|---|
      | external logins, email, platform Telegram binding | **move** (DEC-136 §3, unchanged; Telegram: revoke the retired binding first, then the survivor takes it — DEC-132 satisfied, not bypassed) |
      | practitioner profile | **move** if the survivor has none; **conflict** if both have one |
-     | client links (`crm.clients.linked_actor_id`), bookings, attendance, memberships, payments, gamification, learning paths, shop | **move** by re-pointing the person reference; never copy |
+     | client links (`crm.clients.linked_actor_id`), bookings, attendance, memberships, payments, gamification, learning paths, shop | **move** by re-pointing the person reference; never copy — **except Gamification, LearningPaths and Shop, verified (#6094) to hold no person reference of their own**: `Achievement`/`PointTransaction`/`RewardGrant`/`Enrollment`/`Order` all key on CRM's `Client.Id`, a stable tenant-scoped id the merge never changes, not on `PlatformActorId` (`GetEnrollmentsAcrossTenantsQuery`'s own comment states this is deliberate — the module "must not know CRM exists"). Those three modules need no re-pointing step of their own; they resolve to the survivor automatically once the client-links row (above) moves |
      | consents and accepted legal documents | **move**, keeping each record's original timestamp and version; a duplicate of the same document+version keeps the earlier acceptance |
      | notification preferences | survivor's win; the retired account's are **dropped** |
      | roles and tenant-owner membership | **conflict** — never moved automatically |
