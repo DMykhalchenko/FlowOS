@@ -7,6 +7,7 @@ using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -134,6 +135,15 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await contentHub.Database.MigrateAsync();
+        }
+
+        // #6078 — the Practitioner probe integration tests need their own tables here too. Shares the
+        // public.__EFMigrationsHistory table like Booking/Scheduling/Payments/Leasing/Messenger above;
+        // its own first migration id does not collide with any of theirs.
+        await using (var practitioner = new PractitionerDbContext(
+            new DbContextOptionsBuilder<PractitionerDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await practitioner.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.

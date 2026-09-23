@@ -137,6 +137,9 @@ public static class PlatformInfrastructureExtensions
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IEmptinessProbe, OpenIddictSubjectEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, SubjectHidingEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, DataExportPackageEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PrivacyRequestEmptinessProbe>();
         services.AddScoped<ITenantStatusQuery, TenantRepository>();
         services.AddScoped<SuspendTenantHandler>();
         services.AddScoped<ActivateTenantHandler>();
