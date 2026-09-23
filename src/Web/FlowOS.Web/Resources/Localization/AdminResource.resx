@@ -4330,6 +4330,42 @@
   <data name="SubscriptionDetail.NoInvoices" xml:space="preserve">
     <value>No invoices have been issued.</value>
   </data>
+  <data name="SubscriptionDetail.ConfirmInvoice" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SubscriptionDetail.IssueInvoice" xml:space="preserve">
+    <value>Issue invoice</value>
+  </data>
+  <data name="SubscriptionDetail.IssueSubmit" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodLabel" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodMonth" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodSixMonth" xml:space="preserve">
+    <value>Six months</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodYear" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="SubscriptionDetail.ReferenceLabel" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="SubscriptionDetail.ErrReferenceRequired" xml:space="preserve">
+    <value>Enter a reference — it identifies which invoice this settles.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrInvoiceAlreadyOpen" xml:space="preserve">
+    <value>This subject already has an unconfirmed invoice — confirm or wait for it before issuing another.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrTermsNotPublished" xml:space="preserve">
+    <value>No subscription offer is currently published — an invoice cannot be issued yet.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrTermsChanged" xml:space="preserve">
+    <value>The published offer changed while this was open — reopen the form and try again.</value>
+  </data>
   <data name="SubscriptionDetail.ConfirmedBy" xml:space="preserve">
     <value>Confirmed {0} by {1}</value>
   </data>
@@ -4468,6 +4504,12 @@
   <data name="SubscriptionDetail.Sheet.Body.Cancel" xml:space="preserve">
     <value>The subscription will become unavailable at the end of the current paid period ({0}) — not immediately.</value>
   </data>
+  <data name="SubscriptionDetail.Sheet.Title.ConfirmSettlement" xml:space="preserve">
+    <value>Confirm the payment for invoice #{0}, {1}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.ConfirmSettlement" xml:space="preserve">
+    <value>Confirming activates or renews the subscription.</value>
+  </data>
   <data name="SubscriptionDetail.Sheet.Primary.ExtendTrial" xml:space="preserve">
     <value>Extend</value>
   </data>
@@ -4482,6 +4524,9 @@
   </data>
   <data name="SubscriptionDetail.Sheet.Primary.Cancel" xml:space="preserve">
     <value>Cancel subscription</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.ConfirmSettlement" xml:space="preserve">
+    <value>Confirm</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ReasonLabel" xml:space="preserve">
     <value>Reason</value>
@@ -4539,6 +4584,18 @@
   </data>
   <data name="SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled" xml:space="preserve">
     <value>A cancellation is already scheduled for this subscription.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvoiceNotFound" xml:space="preserve">
+    <value>This invoice no longer exists.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvoiceAlreadyConfirmed" xml:space="preserve">
+    <value>This invoice was already confirmed — possibly by someone else just now.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription" xml:space="preserve">
+    <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
+    <value>Your identity could not be read — sign in again and retry the confirmation.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>The action could not be completed.</value>

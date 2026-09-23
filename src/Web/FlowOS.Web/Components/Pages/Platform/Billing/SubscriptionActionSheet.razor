@@ -31,17 +31,20 @@
         }
     }
 
-    <label class="sas-lbl" for="sas-reason">@ReasonLabel</label>
-    <div class="sas-fld @(ReasonInvalid ? "sas-bad" : string.Empty)">
-        <input id="sas-reason" @ref="_reasonInput" @bind="_reason" @bind:event="oninput"
-               disabled="@Busy" autocomplete="off" aria-invalid="@(ReasonInvalid ? "true" : "false")"
-               aria-describedby="sas-reason-hint" class="sas-in" />
-    </div>
-    @if (ReasonInvalid)
+    @if (ShowReasonField)
     {
-        <p class="sas-err">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.ReasonTooShort"].Value, SubscriptionOperatorActionRules.MinReasonLength)</p>
+        <label class="sas-lbl" for="sas-reason">@ReasonLabel</label>
+        <div class="sas-fld @(ReasonInvalid ? "sas-bad" : string.Empty)">
+            <input id="sas-reason" @ref="_reasonInput" @bind="_reason" @bind:event="oninput"
+                   disabled="@Busy" autocomplete="off" aria-invalid="@(ReasonInvalid ? "true" : "false")"
+                   aria-describedby="sas-reason-hint" class="sas-in" />
+        </div>
+        @if (ReasonInvalid)
+        {
+            <p class="sas-err">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.ReasonTooShort"].Value, SubscriptionOperatorActionRules.MinReasonLength)</p>
+        }
+        <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
     }
-    <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
 
     <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
 
@@ -67,7 +70,7 @@
     [Parameter, EditorRequired]
     public string Body { get; set; } = string.Empty;
 
-    [Parameter, EditorRequired]
+    [Parameter]
     public string ReasonLabel { get; set; } = string.Empty;
 
     [Parameter, EditorRequired]
@@ -76,6 +79,14 @@
     /// <summary>Extend trial only — every other action carries no extra field (DEC-140's own action table).</summary>
     [Parameter]
     public bool ShowDaysField { get; set; }
+
+    /// <summary>
+    /// False only for Confirm settlement (DEC-140): the invoice reference already typed at issuing time
+    /// is that action's "reason", so this sheet asks for nothing (spec → Operator actions → The
+    /// confirmation sheet, point 3).
+    /// </summary>
+    [Parameter]
+    public bool ShowReasonField { get; set; } = true;
 
     /// <summary>Cancel only — it ends paid access even though the subject asked (component-canon §4a).</summary>
     [Parameter]
@@ -96,9 +107,9 @@
 
     // Shown only once the operator has typed something: an empty field on opening is not yet a mistake
     // (StudioStatusSheet's own rule, reused).
-    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+    private bool ReasonInvalid => ShowReasonField && _reason.Length > 0 && !ReasonValid;
 
-    private bool ReasonValid => _reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
+    private bool ReasonValid => !ShowReasonField || _reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
 
     private bool DaysInvalid => ShowDaysField && _days is { } d && d is < 1 or > 14;
 
@@ -111,7 +122,14 @@
         if (!firstRender)
             return;
 
-        await (ShowDaysField ? _daysInput : _reasonInput).FocusAsync();
+        // Never the primary — same "never pre-focused" rule this sheet always applied, just no longer
+        // assuming a reason field is always there to receive it.
+        if (ShowDaysField)
+            await _daysInput.FocusAsync();
+        else if (ShowReasonField)
+            await _reasonInput.FocusAsync();
+        else
+            await _cancel.FocusAsync();
     }
 
     private async Task ConfirmAsync()
@@ -119,7 +137,7 @@
         if (!CanConfirm)
             return;
 
-        await OnConfirm.InvokeAsync((_reason.Trim(), ShowDaysField ? _days : null));
+        await OnConfirm.InvokeAsync((ShowReasonField ? _reason.Trim() : string.Empty, ShowDaysField ? _days : null));
     }
 
     private async Task OnKeyDown(KeyboardEventArgs e)
