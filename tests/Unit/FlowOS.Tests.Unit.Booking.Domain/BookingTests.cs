@@ -597,4 +597,36 @@ public sealed class BookingTests
         Assert.Null(cancelled.TenantIdOrNull);
         Assert.Equal(BookingSubjectKind.PlatformActor, cancelled.Subject.Kind);
     }
+
+    // #6092, DEC-137 §4 — the account-merge re-point step.
+    [Fact]
+    public void MoveSubjectToActor_OnAVenuelessBooking_ReassignsSubjectAndRaisesEvent()
+    {
+        var retiredActorId = PlatformActorId.New();
+        var survivorActorId = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForVenuelessEvent(retiredActorId, SlotId.New(),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        booking.MoveSubjectToActor(survivorActorId);
+
+        Assert.Equal(BookingSubjectKind.PlatformActor, booking.SubjectKind);
+        Assert.Equal(survivorActorId, booking.Subject.AsPlatformActorId());
+        var reassigned = booking.DomainEvents.OfType<BookingSubjectReassignedOnMerge>().Single();
+        Assert.Equal(booking.Id, reassigned.BookingId);
+        Assert.Equal(survivorActorId, reassigned.SurvivorActorId);
+        Assert.Equal(retiredActorId, reassigned.RetiredActorId);
+    }
+
+    [Fact]
+    public void MoveSubjectToActor_OnAClientSubjectBooking_ThrowsSubjectNotPlatformActor()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.MoveSubjectToActor(PlatformActorId.New()));
+
+        Assert.Equal("booking.subject_not_platform_actor", ex.Message);
+    }
 }
