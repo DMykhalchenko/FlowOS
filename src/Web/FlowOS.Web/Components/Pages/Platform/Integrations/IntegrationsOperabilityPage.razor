@@ -1,0 +1,196 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/integrations"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Hosting
+@inject IPlatformIntegrationsAdminClient IntegrationsAdmin
+@inject IPlatformRoleGate Roles
+@inject IHostEnvironment Env
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Two cross-tenant operability reads (#5989, parent feature #5969): integration failures grouped by
+   studio/provider/error code, and this process's worker heartbeats. Each section fetches and fails on its
+   own — the same discipline /platform/notifications uses — so one section's outage never blanks the other.
+   Gated at the graded PlatformSupport policy (DEC-138), same level /platform/notifications uses. The
+   environment is stated by name because the worker section describes ONE process, not a fleet — spec:
+   docs/ui/pages/platform/integrations/spec.md → *Worker heartbeats describe THIS process*. *@
+
+<PageTitle>@Localizer["PlatformIntegrations.Heading"] — FlowOS</PageTitle>
+
+<section class="ig" aria-labelledby="ig-region-title">
+    <header class="ig-head">
+        <PlatformBackLink />
+        <h1 id="ig-region-title" class="ig-title">@Localizer["PlatformIntegrations.Heading"]</h1>
+        <p class="ig-sub">@Localizer["PlatformIntegrations.Sub"]</p>
+        @if (_state != PageState.Denied)
+        {
+            <p class="ig-env">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformIntegrations.Environment"].Value, Env.EnvironmentName)</p>
+        }
+    </header>
+
+    @if (_state == PageState.Denied)
+    {
+        <div class="ig-state" role="status">
+            <b>@Localizer["PlatformIntegrations.DeniedHeading"]</b>
+            <p>@Localizer["PlatformIntegrations.DeniedBody"]</p>
+            <a class="ig-back" href="/me/feed">@Localizer["PlatformIntegrations.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == PageState.Loading)
+    {
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="ig-sk" aria-busy="true"><i></i></div>
+        }
+    }
+    else
+    {
+        @FailuresSection()
+        @WorkersSection()
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PageState _state = PageState.Loading;
+
+    private OperabilitySection<IReadOnlyList<IntegrationFailureView>>? _failures;
+    private OperabilitySection<IReadOnlyList<WorkerHeartbeatView>>? _workers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same shape as every sibling /platform/* page: evaluated in OnInitializedAsync, not a route
+        // attribute, so a denied caller sees an in-page message rather than /error/403.
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        var user = state?.User;
+
+        if (user is null || !await Roles.IsAtLeastSupportAsync(user))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = PageState.Loading;
+        StateHasChanged();
+
+        var failures = IntegrationsAdmin.GetFailuresAsync(CancellationToken.None);
+        var workers = IntegrationsAdmin.GetWorkerHeartbeatsAsync(CancellationToken.None);
+        await Task.WhenAll(failures, workers);
+
+        _failures = await failures;
+        _workers = await workers;
+        _state = PageState.Ready;
+    }
+
+    private async Task RetryFailuresAsync() { _failures = await IntegrationsAdmin.GetFailuresAsync(CancellationToken.None); }
+    private async Task RetryWorkersAsync() { _workers = await IntegrationsAdmin.GetWorkerHeartbeatsAsync(CancellationToken.None); }
+
+    private RenderFragment FailuresSection() => @<text>
+        <h2 class="ig-group">@Localizer["PlatformIntegrations.FailuresGroup"]</h2>
+        @if (_failures!.Known)
+        {
+            var groups = _failures.Value!;
+            if (groups.Count == 0)
+            {
+                <p class="ig-empty">@Localizer["PlatformIntegrations.FailuresEmpty"]</p>
+            }
+            else
+            {
+                <p class="ig-fresh">@WindowLine()</p>
+                foreach (var studio in groups.GroupBy(g => g.StudioName ?? g.TenantId.ToString()))
+                {
+                    <h3 class="ig-sub-group">@studio.Key</h3>
+                    <ul class="ig-rows" role="list">
+                        @foreach (var row in studio)
+                        {
+                            <li>@FailureRow(row)</li>
+                        }
+                    </ul>
+                }
+            }
+        }
+        else
+        {
+            @UnknownRow(RetryFailuresAsync)
+        }
+    </text>;
+
+    private RenderFragment WorkersSection() => @<text>
+        <h2 class="ig-group">@Localizer["PlatformIntegrations.WorkersGroup"]</h2>
+        @if (_workers!.Known)
+        {
+            <ul class="ig-rows" role="list">
+                @foreach (var worker in _workers.Value!)
+                {
+                    <li>@WorkerRow(worker)</li>
+                }
+            </ul>
+        }
+        else
+        {
+            @UnknownRow(RetryWorkersAsync)
+        }
+    </text>;
+
+    private RenderFragment FailureRow(IntegrationFailureView row) => @<div class="ig-row">
+        <span class="ig-name">@row.Provider.ToString() <small>@row.ErrorCode</small></span>
+        <span class="ig-count">@row.Count.ToString("N0", CultureInfo.CurrentCulture)</span>
+    </div>;
+
+    private RenderFragment WorkerRow(WorkerHeartbeatView worker) => @<div class="ig-row">
+        <span class="ig-name">@worker.Name <small>@WorkerDetail(worker)</small></span>
+        <span class="ig-status"><i class="ig-dot @(worker.IsStale ? "stale" : "ok")" aria-hidden="true"></i>@(worker.IsStale ? Localizer["PlatformIntegrations.WorkerStale"] : Localizer["PlatformIntegrations.WorkerActive"])</span>
+    </div>;
+
+    private RenderFragment UnknownRow(Func<Task> retry) => @<div class="ig-unknown">
+        <span class="ig-unknown-text"><i class="ig-dot unk" aria-hidden="true"></i>@Localizer["PlatformIntegrations.Unknown"]</span>
+        <button type="button" class="ig-retry" @onclick="retry">@Localizer["PlatformIntegrations.Retry"]</button>
+    </div>;
+
+    private string WorkerDetail(WorkerHeartbeatView worker)
+    {
+        if (worker.LastError is { Length: > 0 } error)
+            return string.Format(CultureInfo.CurrentCulture, Localizer["PlatformIntegrations.WorkerLastError"].Value, Truncate(error));
+
+        return worker.LastSuccessUtc is { } lastSuccess
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformIntegrations.WorkerLastSuccess"].Value, RelativeAge(lastSuccess))
+            : Localizer["PlatformIntegrations.WorkerNeverSucceeded"].Value;
+    }
+
+    private static string Truncate(string text) => text.Length <= 80 ? text : text[..80] + "…";
+
+    private string WindowLine()
+    {
+        var days = (int)IntegrationsOperabilityAdminClient.Window.TotalDays;
+        return string.Format(CultureInfo.CurrentCulture, Localizer["PlatformIntegrations.Window"], days);
+    }
+
+    // Same relative-time labels /platform/outbox's row already uses — a generic "how long ago", not
+    // outbox-specific content, so reused rather than duplicated under a new key.
+    private string RelativeAge(DateTimeOffset atUtc)
+    {
+        var span = DateTimeOffset.UtcNow - atUtc;
+        var culture = CultureInfo.CurrentCulture;
+        if (span.TotalMinutes < 1)
+            return Localizer["Outbox.JustNow"];
+        if (span.TotalHours < 1)
+            return string.Format(culture, Localizer["Outbox.MinutesAgo"].Value, (int)span.TotalMinutes);
+        if (span.TotalDays < 1)
+            return string.Format(culture, Localizer["Outbox.HoursAgo"].Value, (int)span.TotalHours);
+        return string.Format(culture, Localizer["Outbox.DaysAgo"].Value, (int)span.TotalDays);
+    }
+
+    private enum PageState { Loading, Ready, Denied }
+}

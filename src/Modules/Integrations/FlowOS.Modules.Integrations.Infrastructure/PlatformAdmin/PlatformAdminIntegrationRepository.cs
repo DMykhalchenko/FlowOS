@@ -76,4 +76,30 @@ public sealed class PlatformAdminIntegrationRepository : IPlatformAdminIntegrati
                 failures.Count > 0 ? failures.Max() : null);
         }).ToList();
     }
+
+    public async Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    {
+        // No TenantId predicate — this is the cross-tenant read itself (ADR-0022 §3). ErrorCode != null is
+        // how IntegrationEventLog marks a connect/token-refresh failure (EfIntegrationEventLogger.LogFailureAsync);
+        // the log is append-only, so unlike NotificationRequest's mutable Status this counts every occurrence
+        // in the window, not a current state.
+        var rows = await _db.IntegrationEventLogs.AsNoTracking()
+            .Where(e => e.ErrorCode != null && e.OccurredAt >= fromUtc && e.OccurredAt <= toUtc)
+            .GroupBy(e => new { e.TenantId, e.Provider, e.ErrorCode })
+            .Select(g => new
+            {
+                g.Key.TenantId,
+                g.Key.Provider,
+                ErrorCode = g.Key.ErrorCode!,
+                Count = g.Count(),
+                LastOccurredAtUtc = g.Max(e => e.OccurredAt),
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return rows
+            .Select(r => new IntegrationFailureGroup(
+                r.TenantId.Value, r.Provider, r.ErrorCode, r.Count, r.LastOccurredAtUtc))
+            .ToList();
+    }
 }

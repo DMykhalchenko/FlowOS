@@ -6391,6 +6391,57 @@
   <data name="PlatformNotifications.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
+  <data name="PlatformIntegrations.Heading" xml:space="preserve">
+    <value>Integrations &amp; workers</value>
+  </data>
+  <data name="PlatformIntegrations.Sub" xml:space="preserve">
+    <value>cross-studio</value>
+  </data>
+  <data name="PlatformIntegrations.Environment" xml:space="preserve">
+    <value>Environment: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedHeading" xml:space="preserve">
+    <value>Platform access only</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedBody" xml:space="preserve">
+    <value>This page is visible to the platform's support team and above, not a studio.</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedBack" xml:space="preserve">
+    <value>To feed</value>
+  </data>
+  <data name="PlatformIntegrations.FailuresGroup" xml:space="preserve">
+    <value>Integration failures</value>
+  </data>
+  <data name="PlatformIntegrations.FailuresEmpty" xml:space="preserve">
+    <value>No integration failures in the last 30 days.</value>
+  </data>
+  <data name="PlatformIntegrations.Window" xml:space="preserve">
+    <value>over {0} days</value>
+  </data>
+  <data name="PlatformIntegrations.WorkersGroup" xml:space="preserve">
+    <value>Workers</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerLastSuccess" xml:space="preserve">
+    <value>last success: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerNeverSucceeded" xml:space="preserve">
+    <value>never succeeded</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerLastError" xml:space="preserve">
+    <value>error: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerStale" xml:space="preserve">
+    <value>Stale</value>
+  </data>
+  <data name="PlatformIntegrations.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PlatformIntegrations.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
   <data name="PlatformMetrics.Heading" xml:space="preserve">
     <value>Platform metrics</value>
   </data>

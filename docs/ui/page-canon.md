@@ -484,6 +484,20 @@ Patterns locked from the ratified per-page/per-component mockups (illustrations,
   (`platform.outbox.requeue`); the list read is not (ADR-0022 §2, same reasoning
   `/platform/notifications` states). **Unknown is not zero**: a failed read renders «Невідомо» with
   Retry (`pages/platform/outbox/spec.md`).
+- **Platform integrations — cross-tenant integration failures, worker heartbeats**
+  (`pages/platform/integrations/mockup.html`, #5989 / parent #5969): at **`/platform/integrations`**, a
+  **read-only** operator surface gated at the graded `PlatformSupport` policy (DEC-138, same level
+  `/platform/notifications` uses). Flat divided rows grouped by section heading — **integration failures**,
+  `IntegrationEventLog` rows with `ErrorCode != null` over 30 days, grouped by **studio sub-heading** then
+  provider + error code, each row a count with no idempotency key, no free-text detail (a queue-list count,
+  ADR-0022 §2); and **worker heartbeats**, every registered `PeriodicWorker`'s liveness in **this process**
+  from `IWorkerHeartbeatRegistry.Snapshot()` — name, last-tick age, and a stale marker conveyed by icon and
+  text, never colour alone. **The page states its environment by name** (`IHostEnvironment.EnvironmentName`)
+  because the heartbeat section describes one process, not a fleet, and staging/production are separate
+  machines (`AGENTS.md` → *Production*). **Unknown is not zero**: a section whose read failed renders its
+  own «Невідомо» row with Retry, same mechanism as `/platform/metrics` and `/platform/notifications`.
+  Deep telemetry stays in Grafana — this page links out rather than duplicating traces/logs
+  (`pages/platform/integrations/spec.md`).
 - **Platform home — work queues** (`pages/platform/home/mockup.html`, #5972 / epic #5878): at **`/platform`**, the one door into the operator surface and an **overview, not a workspace** — same family and same reason as *Platform users* (`PlatformAdmin` is authorization, not a facet, DEC-075, so no ring to project a cell into). Flat divided rows, one per work queue that **exists today**: the name, the count **in words** («відкритих: 3 · прострочених: 1», never a bare badge number), and a status dot + text — «Потребує уваги» · «Є що робити» · «Порожньо» · «Невідомо» (own hollow dot). The whole row is the link to the queue's page; nothing is done on this page, so there is no action dock. **Unknown is not zero, and absent is not zero:** a count that could not be computed renders «Невідомо» and degrades only its own row, and a queue whose feature is not built yet has **no row at all** — a «0» there would assert someone looked. «Прострочений» reads `PrivacyResponseDeadlines.FulfilmentPromise`, the constant the queue page and its escalation sweep already read, so the home and the queue cannot disagree. Below the queues, plain «Розділи» rows for non-queue platform pages; every platform page links back here, and `FlowAccountMenu`'s platform group collapses to the single entry «Платформа» (`pages/platform/home/spec.md`).
 
 **Brand mark / favicon** (`components/FlowWordmark/brand/favicon/*`): the **triskelion** (triad — three roles, one flow; three eyes), **take-on-washi** with a dark pair; sizes 16/32/180/512 + transparent mark.
