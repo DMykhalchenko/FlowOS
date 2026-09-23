@@ -115,6 +115,15 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     public bool IsOperatorLocked => OperatorLockKind is not null;
 
+    // #5975, action A / DEC-137 §4 — presence means this account row was the RETIRED side of an account
+    // merge: kept, disabled, its keys freed, so the merge audit entry's account id keeps resolving to
+    // something (DEC-137 §4's own wording). Deliberately a separate field from OperatorLockKind: a merged
+    // account did nothing wrong and is not shown the account-controls "locked" pill — it is a different
+    // fact (DEC-137 §2: no undo, so this is permanent in a way an operator lock is not).
+    public Guid? RetiredByMergeId { get; private set; }
+
+    public bool IsRetiredByMerge => RetiredByMergeId is not null;
+
     // Identity's lockout is an END instant, and «indefinite» has no representation of its own. A fixed
     // far-future date rather than DateTimeOffset.MaxValue: MaxValue rounds up past the year 9999 when the
     // provider truncates to its own precision, which is a write that fails only against a real database.
@@ -280,4 +289,36 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // the floor (owner ruling: 7 days), not this method — same split as MarkInternal taking a reason
     // rather than inventing one.
     public void DismissPasskeyOffer(DateTimeOffset until) => PasskeyOfferDismissedUntil = until;
+
+    // #5975, action A / DEC-137 §4 — the survivor takes the retired account's email only when it has none
+    // of its own; a survivor that already carries an email keeps it, and the retired one is simply dropped
+    // (DEC-137 §5's "conflicts refuse, they are not auto-resolved" reasoning extended to this narrower
+    // case: the merge never overwrites the survivor's own identity data). Copies the already-normalized
+    // value rather than recomputing it, since the source account's own normalization is already correct.
+    public void ReceiveMergedEmail(string? email, string? normalizedEmail)
+    {
+        if (Email is not null || email is null)
+            return;
+
+        Email = email;
+        NormalizedEmail = normalizedEmail;
+    }
+
+    // #5975, action A / DEC-137 §4 — the RETIRED side of a merge: password, security stamp and any
+    // recovery codes are dropped (never move to the survivor); the row stays but signs in for nobody ever
+    // again. Idempotent (DEC-137 §6: a merge step must be safe to run twice) — retiring an already-retired
+    // account is a no-op, not an error, since outbox-driven re-pointing is at-least-once.
+    public void RetireForMerge(Guid mergeId)
+    {
+        if (IsRetiredByMerge)
+            return;
+
+        RetiredByMergeId = mergeId;
+        Email = null;
+        NormalizedEmail = null;
+        PasswordHash = null;
+        LockoutEnabled = true;
+        LockoutEnd = LockedIndefinitely;
+        RotateSecurityStamp();
+    }
 }

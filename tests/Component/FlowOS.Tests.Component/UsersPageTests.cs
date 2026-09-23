@@ -550,6 +550,18 @@ public sealed class UsersPageTests : FlowOSTestContext
             OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
             Record("telegram_revoke", accountId, null, reason);
 
+        // #5975, action A / DEC-137.
+        public UsersResult<MergeAccountsOutcomeView> MergeResult { get; set; } =
+            UsersResult<MergeAccountsOutcomeView>.Success(new MergeAccountsOutcomeView(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), false));
+        public List<(Guid AccountIdA, Guid AccountIdB, string Reason)> Merges { get; } = [];
+
+        public Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
+            OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken)
+        {
+            Merges.Add((accountIdA, accountIdB, reason));
+            return Task.FromResult(MergeResult);
+        }
+
         private Task<UsersResult<AccountControlResult>> Record(string action, Guid accountId, AccountLockKind? kind, string reason)
         {
             Controls.Add((action, accountId, kind, reason));

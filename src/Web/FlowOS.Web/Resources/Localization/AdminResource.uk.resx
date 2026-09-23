@@ -6331,6 +6331,51 @@
   <data name="Users.Repair.Err.Generic" xml:space="preserve">
     <value>Не вдалося виконати дію. Нічого не змінено.</value>
   </data>
+  <data name="Users.Repair.Merge" xml:space="preserve">
+    <value>Об'єднати акаунти</value>
+  </data>
+  <data name="Users.Repair.Title.Merge" xml:space="preserve">
+    <value>Об'єднати акаунти</value>
+  </data>
+  <data name="Users.Repair.Lead.Merge" xml:space="preserve">
+    <value>Дані відкликаного акаунта буде перенесено на акаунт нижче. Ключем є телефон — саме він визначає, який акаунт лишається, а не вибір тут.</value>
+  </data>
+  <data name="Users.Repair.Merge.Survivor" xml:space="preserve">
+    <value>Лишається (ключ — телефон)</value>
+  </data>
+  <data name="Users.Repair.Merge.Retired" xml:space="preserve">
+    <value>Буде відкликано — збережено, вимкнено</value>
+  </data>
+  <data name="Users.Repair.Merge.Irreversible" xml:space="preserve">
+    <value>Це неможливо скасувати. Зворотного шляху немає — на продакшні спершу зробіть резервну копію.</value>
+  </data>
+  <data name="Users.Repair.Confirm.Merge" xml:space="preserve">
+    <value>Об'єднати</value>
+  </data>
+  <data name="Users.Repair.Done.Merge" xml:space="preserve">
+    <value>Акаунти об'єднано. Вхід через email тепер веде на акаунт з телефоном.</value>
+  </data>
+  <data name="Users.Repair.InProgress.Merge" xml:space="preserve">
+    <value>Об'єднання триває.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.not_a_pair" xml:space="preserve">
+    <value>Ця пара більше не відповідає звіту про дублікати — оновлюємо.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.no_phone_keyed_survivor" xml:space="preserve">
+    <value>Жоден з акаунтів не має ключа-телефону — обʼєднувати нічого.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.emptiness_unknown" xml:space="preserve">
+    <value>Порожність відкликаного акаунта не підтверджено. Без цього об'єднання не пропонуємо.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.practitioner_profile_conflict" xml:space="preserve">
+    <value>Обидва акаунти мають профіль практика — об'єднання вручну.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.role_conflict" xml:space="preserve">
+    <value>Конфлікт ролей — об'єднання вручну.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.merge_in_progress" xml:space="preserve">
+    <value>Об'єднання цієї пари вже виконується.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Пакети експорту</value>
   </data>

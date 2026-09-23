@@ -52,6 +52,8 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<IPlatformTelegramBindingAdminReader, PlatformTelegramBindingAdminReader>();
         // #5975, action B.
         services.AddScoped<RevokePlatformTelegramBindingByOperatorHandler>();
+        // #5975, action A / DEC-137 §4 — the Telegram binding's own step of the merge.
+        services.AddScoped<TransferPlatformTelegramBindingOnMergeHandler>();
         // #6029 — the studio detail's Telegram-bot section: a cross-tenant read, reachable only from PlatformAdmin/.
         services.AddScoped<FlowOS.Modules.Telegram.Application.PlatformAdmin.IPlatformAdminTelegramBotRepository,
             FlowOS.Modules.Telegram.Infrastructure.PlatformAdmin.PlatformAdminTelegramBotRepository>();

@@ -563,6 +563,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("RetiredByMergeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retired_by_merge_id");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -647,6 +651,53 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_phone_verification_codes_phone_purpose_created_at");
 
                     b.ToTable("phone_verification_codes", "platform");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Merges.AccountMerge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RetiredAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retired_account_id");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SurvivorAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survivor_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SurvivorAccountId", "RetiredAccountId", "Status")
+                        .HasDatabaseName("ix_account_merges_pair_status");
+
+                    b.ToTable("account_merges", "platform");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics", b =>

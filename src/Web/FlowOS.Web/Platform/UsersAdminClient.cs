@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -94,7 +97,18 @@ public interface IUsersAdminClient
     // the same shape RevokeAllSessionsAsync/MarkInternalAsync/ClearInternalAsync already use.
     Task<UsersResult<AccountControlResult>> RevokeTelegramBindingAsync(
         OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
+
+    // #5975, action A / DEC-137. The caller passes the two accounts a duplicate-phone group names — never
+    // which one is the survivor; that is DEC-116's rule (the phone-keyed account), re-derived here from the
+    // live report, not from what the page happened to render.
+    Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
+        OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken);
 }
+
+/// <param name="TelegramBindingTransferred">Whether the retired account had an active Telegram binding to
+/// move — not every merged pair does, so false is an ordinary outcome, not a partial failure.</param>
+public sealed record MergeAccountsOutcomeView(
+    Guid MergeId, Guid SurvivorAccountId, Guid RetiredAccountId, bool TelegramBindingTransferred);
 
 // Every step resolves what it needs from its OWN fresh DI child scope (#2453, ADR-0014): the identity
 // reader, the Telegram reader and the audit writer live on different DbContexts, and one circuit-scoped
@@ -273,6 +287,84 @@ public sealed class UsersAdminClient : IUsersAdminClient
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return UsersResult<AccountControlResult>.Fail(ErrorControlFailed);
+        }
+    }
+
+    public async Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
+        OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Re-resolve the pair from the LIVE duplicate report, never from what the page rendered
+            // earlier (spec → Repair actions → "server-side re-proof").
+            var duplicatePhones = await WithScope(
+                (sp, ct) => sp.GetRequiredService<IPersonAccountReader>().ListDuplicatePhonesAsync(ct), cancellationToken);
+            var group = duplicatePhones.FirstOrDefault(g =>
+                g.Accounts.Count == 2
+                && g.Accounts.Any(a => a.AccountId == accountIdA)
+                && g.Accounts.Any(a => a.AccountId == accountIdB));
+            if (group is null)
+                return UsersResult<MergeAccountsOutcomeView>.Fail("identity_repair.not_a_pair");
+
+            var phoneKeyed = group.Accounts.Where(a => a.KeyShape == AccountKeyShape.Phone).ToList();
+            if (phoneKeyed.Count != 1)
+                return UsersResult<MergeAccountsOutcomeView>.Fail("identity_repair.no_phone_keyed_survivor");
+            var survivorAccount = phoneKeyed[0];
+            var retiredAccount = group.Accounts.Single(a => a.AccountId != survivorAccount.AccountId);
+
+            // Emptiness and the practitioner-profile conflict are cross-module reads composed HERE, in the
+            // Web layer (ADR-0014) — MergeAccountsHandler only re-proves what the Platform module alone
+            // can answer (role/tenant-owner conflict, merge-in-progress).
+            var emptiness = await ComputeEmptinessAsync([retiredAccount.AccountId], @operator.Actor.Value.ToString(), cancellationToken);
+            if (emptiness.GetValueOrDefault(retiredAccount.AccountId, EmptinessState.Unknown) == EmptinessState.Unknown)
+                return UsersResult<MergeAccountsOutcomeView>.Fail("identity_repair.emptiness_unknown");
+
+            var survivorHasProfile = await WithScope(
+                (sp, ct) => sp.GetRequiredService<IPractitionerProfileConflictProbe>()
+                    .HasProfileAsync(PlatformActorId.From(survivorAccount.AccountId), ct),
+                cancellationToken);
+            var retiredHasProfile = await WithScope(
+                (sp, ct) => sp.GetRequiredService<IPractitionerProfileConflictProbe>()
+                    .HasProfileAsync(PlatformActorId.From(retiredAccount.AccountId), ct),
+                cancellationToken);
+            if (survivorHasProfile && retiredHasProfile)
+                return UsersResult<MergeAccountsOutcomeView>.Fail("identity_repair.practitioner_profile_conflict");
+
+            var mergeResult = await WithScope(
+                (sp, ct) => sp.GetRequiredService<MergeAccountsHandler>().HandleAsync(
+                    new MergeAccountsCommand(@operator, survivorAccount.AccountId, retiredAccount.AccountId, reason), ct),
+                cancellationToken);
+
+            // Behind its own outbox-style step, same as the other five sibling modules (#6090-6095) will
+            // be — but reached synchronously here because it lives in a module (Telegram) this Web-layer
+            // composition can already call directly, and DEC-137 §4's own copy ("merge completed
+            // synchronously") assumes this step ran.
+            var telegramBindings = await WithScope(
+                (sp, ct) => sp.GetRequiredService<IPlatformTelegramBindingRepository>()
+                    .ListActiveByActorAsync(PlatformActorId.From(retiredAccount.AccountId), ct),
+                cancellationToken);
+            var hadBinding = telegramBindings.Count > 0;
+            if (hadBinding)
+            {
+                await WithScope(async (sp, ct) =>
+                {
+                    await sp.GetRequiredService<TransferPlatformTelegramBindingOnMergeHandler>().HandleAsync(
+                        new TransferPlatformTelegramBindingOnMergeCommand(survivorAccount.AccountId, retiredAccount.AccountId), ct)
+                        .ConfigureAwait(false);
+                    return true;
+                }, cancellationToken).ConfigureAwait(false);
+            }
+
+            return UsersResult<MergeAccountsOutcomeView>.Success(new MergeAccountsOutcomeView(
+                mergeResult.MergeId, survivorAccount.AccountId, retiredAccount.AccountId, hadBinding));
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return UsersResult<MergeAccountsOutcomeView>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return UsersResult<MergeAccountsOutcomeView>.Fail(ErrorControlFailed);
         }
     }
 
