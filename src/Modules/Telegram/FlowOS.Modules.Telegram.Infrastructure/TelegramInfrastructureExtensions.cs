@@ -39,6 +39,10 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<IPlatformTelegramWebhookProcessor, PlatformTelegramWebhookProcessor>();
         services.AddScoped<ITelegramBotIdentityProvider, TelegramBotIdentityProvider>();
         services.AddScoped<IEmptinessProbe, TelegramBindingEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TelegramIdentityBindingEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TelegramLinkCodeEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TelegramAnnouncementChannelEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TelegramGroupLinkCodeEmptinessProbe>();
         services.AddScoped<ITelegramLinkCodeRepository, TelegramLinkCodeRepository>();
         services.AddScoped<IssueTelegramLinkCodeHandler>();
         services.AddScoped<ConsumeTelegramLinkCodeHandler>();
