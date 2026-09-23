@@ -1576,6 +1576,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.Signing.Meta.Cancelled" xml:space="preserve">
     <value>This request was cancelled.</value>
   </data>
+  <data name="Subscription.Signing.Meta.AttemptsExhausted" xml:space="preserve">
+    <value>Signing attempts exhausted.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.AttemptCount" xml:space="preserve">
+    <value>Attempt {0} of 5.</value>
+  </data>
   <data name="Subscription.Signing.Failure.Generic" xml:space="preserve">
     <value>The signature could not be verified.</value>
   </data>
@@ -1593,6 +1599,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Subscription.Signing.Start" xml:space="preserve">
     <value>Sign</value>
+  </data>
+  <data name="Subscription.Signing.Retry" xml:space="preserve">
+    <value>Try again</value>
   </data>
   <data name="Subscription.Signing.Upload" xml:space="preserve">
     <value>Upload signed file</value>
