@@ -2581,6 +2581,12 @@
   <data name="Detail.Edit" xml:space="preserve">
     <value>Редагувати</value>
   </data>
+  <data name="Detail.AddParticipant" xml:space="preserve">
+    <value>Додати учасника</value>
+  </data>
+  <data name="Detail.AddParticipantStepAria" xml:space="preserve">
+    <value>Додати учасника до цього заняття</value>
+  </data>
   <data name="Detail.YouAreBooked" xml:space="preserve">
     <value>Ви записані</value>
   </data>
