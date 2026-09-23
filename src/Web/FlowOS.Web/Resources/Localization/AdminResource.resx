@@ -5596,6 +5596,9 @@
   <data name="Audit.Action.platform.users.telegram_revoke" xml:space="preserve">
     <value>Revoked a Telegram binding</value>
   </data>
+  <data name="Audit.Action.platform.users.merge" xml:space="preserve">
+    <value>Merged two accounts</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>

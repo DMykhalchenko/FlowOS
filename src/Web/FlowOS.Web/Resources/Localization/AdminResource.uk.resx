@@ -5596,6 +5596,9 @@
   <data name="Audit.Action.platform.users.telegram_revoke" xml:space="preserve">
     <value>Відкликано Telegram-привʼязку</value>
   </data>
+  <data name="Audit.Action.platform.users.merge" xml:space="preserve">
+    <value>Об'єднано два акаунти</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Пошук студії</value>
   </data>
