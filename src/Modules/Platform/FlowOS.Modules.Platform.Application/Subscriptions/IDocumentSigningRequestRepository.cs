@@ -19,4 +19,18 @@ public interface IDocumentSigningRequestRepository
     // same reasoning as ISubscriptionRepository.ListAllAsync's own bound (DEC-093).
     Task<IReadOnlyList<DocumentSigningRequest>> ListBySubscriptionIdAsync(
         SubscriptionId subscriptionId, int limit, CancellationToken cancellationToken);
+
+    // #6036 — the PeriodAct outbox handler's idempotency guard: at most one request exists per confirmed
+    // invoice, since a redelivered SubscriptionInvoiceSettlementConfirmed must not open a second one.
+    Task<DocumentSigningRequest?> FindByInvoiceIdAsync(
+        SubscriptionInvoiceId invoiceId, CancellationToken cancellationToken);
+
+    // #6036 — the LicenceContract-on-activation handler's idempotency guard: an OPEN (non-terminal)
+    // LicenceContract request already covers this activation, so a redelivered/resubscription-adjacent
+    // SubscriptionActivated must not open a second one while one is still pending or awaiting a signature.
+    // A prior request that reached Signed/Expired/Cancelled does not count — a lapsed subject who
+    // resubscribes concludes a NEW contract (the same reasoning SubscriptionTermsAccepted's own re-raise
+    // on resubscription already applies to acceptance evidence).
+    Task<DocumentSigningRequest?> FindOpenLicenceContractRequestAsync(
+        SubscriptionId subscriptionId, CancellationToken cancellationToken);
 }

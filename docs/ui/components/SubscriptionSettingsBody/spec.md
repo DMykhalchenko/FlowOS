@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — specced, NOT built; mockup owner-approved (Danylo, 2026-09-21), delivery + retry decisions ratified the same day.** |
+| **Status** | **shipped — practitioner (#3221) + Studio (#3231/3184b) reads, cancel action (#4482/3184c)** — both subjects. Mockup owner-approved (Danylo, 2026-07-22) for the read-only shape; the cancel link + inline confirm are new UI not yet in the mockup (flagged below). The «subscription» category rendered `SettingsStubBody` until 3184a/b. Renew needs no UI — it fires automatically from the webhook (#3180). Convert/fix/restore and undoing a scheduled cancellation remain unbuilt. **Documents-to-sign section (#5363) — built.** Start/Submit shipped ahead of this line being updated; Retry (decision §3, capped at 5) wired by #6038, unorphaning `RetrySigningHandler`. Mockup owner-approved (Danylo, 2026-09-21). Still open: `SigningIdentity` capture, failure-reason copy mapping, and the post-exhaustion support path (spec § *Still open*). |
 
 ## Purpose
 
@@ -116,7 +116,7 @@ The body must **not** constructor-inject a repository, an application handler, o
 - **Composes:** status line (§4), `AssistRow` (§6a, free→plans forward-nav), line-rows (§1.3, plan/date/card), the loading line-skeleton.
 - **Composed by:** the §4a settings shell — the practitioner «Підписка» drum cell (this slice), and later the Host `/admin/settings` «Підписка» cell (slice b).
 
-## Documents to sign — «Документи до підпису» (#5363, specced, not built)
+## Documents to sign — «Документи до підпису» (#5363, built)
 
 The qualified-signature counterpart to the subscription (DEC-125, #4507): the one-time licence contract and a recurring Акт per confirmed invoice, each a `DocumentSigningRequest` (`Pending → AwaitingSignature → Signed | VerificationFailed | Expired | Cancelled`). This section is the **only place in the product a signer reaches** `StartSigningSessionCommand` and `SubmitSignedArtifactCommand`.
 

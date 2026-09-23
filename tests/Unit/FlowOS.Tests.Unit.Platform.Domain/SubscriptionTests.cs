@@ -995,4 +995,63 @@ public sealed class SubscriptionTests
 
         Assert.Equal(0m, discounted.Uah);
     }
+
+    // --- #6036 — SigningIdentity ---
+
+    [Fact]
+    public void SetSignerIdentity_SetsIt_AndRaisesAnEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        var identity = new SigningIdentity("Наталя Коваль", SignerRole.AuthorizedRepresentative, "1234567890");
+
+        sub.SetSignerIdentity(identity, Now);
+
+        Assert.Equal(identity, sub.SignerIdentity);
+        var e = Assert.IsType<SubscriptionSignerIdentitySet>(sub.DomainEvents.Last());
+        Assert.Equal("Наталя Коваль", e.FullName);
+        Assert.Equal(SignerRole.AuthorizedRepresentative, e.Role);
+    }
+
+    [Fact]
+    public void SetSignerIdentity_CalledAgain_Replaces_TheIdentity()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.SetSignerIdentity(new SigningIdentity("First Signer", SignerRole.AccountHolder, null), Now);
+
+        var replacement = new SigningIdentity("Second Signer", SignerRole.AuthorizedRepresentative, "0987654321");
+        sub.SetSignerIdentity(replacement, Now);
+
+        Assert.Equal(replacement, sub.SignerIdentity);
+    }
+
+    [Fact]
+    public void SetSignerIdentity_OnACancelledSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.Cancel(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.SetSignerIdentity(new SigningIdentity("Name", SignerRole.AccountHolder, null), Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void SetSignerIdentity_WithABlankName_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.SetSignerIdentity(new SigningIdentity("   ", SignerRole.AccountHolder, null), Now));
+        Assert.Equal("platform.subscription.signer_name_required", ex.Message);
+    }
+
+    [Fact]
+    public void SetSignerIdentity_WithAnUndefinedRole_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.SetSignerIdentity(new SigningIdentity("Name", (SignerRole)999, null), Now));
+        Assert.Equal("platform.subscription.signer_role_required", ex.Message);
+    }
 }

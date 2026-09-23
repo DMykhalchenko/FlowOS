@@ -7248,3 +7248,67 @@ broken one (#4788).
   and #6034/#6037 (verification against the pinned hash, retry) are the follow-ups that actually call
   `ISigningDocumentRenderer`/`ILicenceContractTextResolver` and decide where the SHA-256 this issue returns
   gets pinned on `DocumentSigningRequest`.
+
+## DEC-144
+- Title: #6036 — signer identity lives on `Subscription`, not on the request; the two outbox handlers that
+  open a signing request read-and-defer rather than invent one; a `SubscriptionActivated`-keyed idempotency
+  guard distinguishes redelivery from a genuine resubscription; the UI to collect it is a named, deferred
+  successor (#6084), not a silent gap
+- Status: Decided
+- Priority: P3
+- Owner: — (implemented per #6036; the underlying "where/how is signer identity collected" question was
+  put to the repo owner directly — not assumed — given #4507's own acceptance criterion that this is a
+  legal/UX decision, not a technical one. Answer: a one-time field on the subscription, editable, read by
+  the outbox handlers rather than collected inline)
+- Related: DEC-143/#6035 (renderer/store this issue calls), DEC-125 (marker-less `DocumentSigningRequest`),
+  #4507 (signature follows payment, never gates it; "who signs is not always the person paying"), #5364 (the
+  resubscription-concludes-a-new-contract precedent this issue's idempotency mirrors), #6084 (the deferred
+  UI successor), #6037/PR #6083 (the `documentSha256` parameter this issue's `Request()` calls depend on)
+- Context: #6035 shipped rendering/storage with no caller. This issue wires the two triggers named in its
+  own task objective — `SubscriptionInvoiceSettlementConfirmed` (PeriodAct) and `SubscriptionActivated`
+  (LicenceContract, per the owner's "follows payment" ruling on #4507, not a purchase-intent event) — and
+  had to resolve a genuine, canon-acknowledged gap along the way: nothing in the product had anywhere to
+  collect `SigningIdentity` (full name, role, tax id). `docs/ui/components/SubscriptionSettingsBody/spec.md`
+  itself names this as unresolved, assigned to "whichever slice opens requests."
+- Decision:
+  1. **`Subscription.SignerIdentity` (nullable, settable more than once) is the CURRENT identity; each
+     `DocumentSigningRequest.Request()` call snapshots it into that request's own immutable `Signer`.** Not
+     stored on the request-opening command itself, because both outbox handlers fire from a domain event
+     with no live user to ask — the identity must already exist before the event drains, or the handler
+     cannot proceed. `SetSignerIdentityCommand`/`SetSignerIdentityHandler` (self-service, mirroring
+     `RequestSubscriptionCancellationCommand`'s shape) exist to set it, but are unwired to any UI —
+     documented via `OrphanedHandlerGuardTests.KnownOrphans["SetSignerIdentityHandler"]` citing #6084, the
+     tracking issue filed and native-sub-issue-linked to #5356 in this same change.
+  2. **Both outbox handlers READ Subscription.SignerIdentity and DEFER (log a warning, open nothing) when
+     it is absent**, rather than inventing a placeholder or blocking the outbox drain. This is the literal
+     shape of the DoD's "SigningIdentity is collected and validated before a request is opened." Known,
+     accepted gap: nothing re-drives a deferred event once the identity is later set — #6084's DoD names
+     this as something its own implementer must resolve (manual re-drive or a backfill sweep), rather than
+     leaving it undiscoverable.
+  3. **`ISignedArtifactStore`'s reference for a rendered document is `RenderedSigningDocumentReference.For(requestId)`
+     — a pure function of the request's own id, not a new column.** `DocumentSigningRequest` carries no
+     "where is the unsigned PDF" field; one is unnecessary when any future reader (a "preview before you
+     sign" surface) can recompute the same string from the id it already has.
+  4. **Idempotency is two different shapes for two different reasons**, both read-before-write against the
+     target repository rather than trusting the event alone (mirrors `MembershipGrantOnSettlementHandler`'s
+     precedent, cited in both handlers' own remarks): PeriodAct keys on `(InvoiceId)` — at most one request
+     per confirmed invoice, ever. LicenceContract keys on "an OPEN (non-terminal) request already exists for
+     this subscription" — a redelivered `SubscriptionActivated` must not open a second one, but a genuine
+     resubscription AFTER the first contract reached Signed/Expired/Cancelled legitimately opens a new one,
+     the same reasoning `Subscription.RecordTermsAcceptance` already applies to accepted-terms evidence
+     (#5364).
+  5. **`ISubscriptionSubjectDisplayNameResolver`** (Studio → `Tenant.Name`; Practitioner → null, since
+     `FlowOSUser` carries no display name at all per DEC-126) supplies the "Замовник" name a rendered
+     document prints, mirroring `IBillingReceiptEmailResolver`'s exact Studio/Practitioner split. Callers
+     fall back to the signer's own name when it resolves null — always present and validated by the time a
+     request can open, so the fallback is never itself null.
+  6. **`SubscriptionSignerIdentitySet` implements `ICarriesPersonalData`** (#4618): a Practitioner subject
+     attributes to that actor's own export (`PersonalDataSubject.Actor`); a Studio subject reports UNKNOWN
+     rather than attributing a representative's name to the studio account's export — a representative may
+     hold no FlowOS account at all, and there is no export to attribute it to.
+- Impacted Docs: `docs/domain/decision-log.md`; `tests/Architecture/FlowOS.Tests.Architecture/OrphanedHandlerGuardTests.cs`
+  (`SetSignerIdentityHandler` → #6084).
+- Next Action: #6084 builds the collection UI (canon-first — no spec/mockup exists yet) and decides how to
+  re-drive any subscription whose settlement/activation event already drained with no identity on file.
+  #6034 is the next consumer of `DocumentSha256`/the rendered artefact (verifying an uploaded signature
+  against the pinned hash).
