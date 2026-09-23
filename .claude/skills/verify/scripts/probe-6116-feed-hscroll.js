@@ -1,7 +1,10 @@
 // Bug report probe — user-reported horizontal scroll in the feed's «Актуальне» cell, and possibly
-// other feed cells (Discover/Навчання/Обране). Measures document + FlowFeedGroupBar-level scrollWidth
-// vs clientWidth across cells at mobile width, where the ring's own horizontal scroll (by design) can
-// be confused with an unintended PAGE-level horizontal scroll.
+// other feed cells (Discover/Навчання/Обране). Measures MAIN.flow-content scrollWidth vs clientWidth
+// (the real scroll surface a user feels) plus document/body (which stay clipped at the app-shell level
+// regardless — html/body/.flow-shell are overflow:hidden by design, so they can NEVER show this defect;
+// checking only them is a false negative that matches this issue's own first failed local-repro note)
+// across cells at mobile width, where the ring's own horizontal scroll (by design) can be confused with
+// an unintended surface-level horizontal scroll.
 const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp.js');
 
 const port = Number(process.argv[2] || 9222);
@@ -14,6 +17,7 @@ const CELLS = ['Досліджуйте', 'Актуальне', 'Навчання
 const MEASURE = `(() => {
   const doc = document.documentElement;
   const body = document.body;
+  const flowContent = document.querySelector('main.flow-content, .flow-content');
   const ring = document.querySelector('.ffg-ring, [class*="ffg-ring"]');
   const drum = document.querySelector('.ff-drum, [class*="drum"]');
   const card = document.querySelector('.fc-card');
@@ -21,6 +25,8 @@ const MEASURE = `(() => {
   const ambient = document.querySelector('.fc-nebula .fa-ambient, .fa-ambient');
   const rect = el => el ? (() => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) }; })() : null;
   return JSON.stringify({
+    flowContentScrollW: flowContent ? flowContent.scrollWidth : null,
+    flowContentClientW: flowContent ? flowContent.clientWidth : null,
     docScrollW: doc.scrollWidth, docClientW: doc.clientWidth,
     bodyScrollW: body.scrollWidth, bodyClientW: body.clientWidth,
     ringScrollW: ring ? ring.scrollWidth : null, ringClientW: ring ? ring.clientWidth : null,
@@ -58,9 +64,9 @@ const clickByText = async (send, text) => {
     if (!clicked) console.log(`  (no clickable «${cell}» tab found — measuring current cell)`);
     await new Promise(r => setTimeout(r, 900));
     const m = JSON.parse(await evaluate(send, MEASURE));
-    const pageFits = m.docScrollW <= m.docClientW + 1 && m.bodyScrollW <= m.bodyClientW + 1;
-    if (!pageFits) failures++;
-    console.log(`${pageFits ? 'PASS' : 'FAIL'}  cell=${cell}  active=${m.activeTab}  doc ${m.docClientW}->${m.docScrollW}  body ${m.bodyClientW}->${m.bodyScrollW}  ring ${m.ringClientW}->${m.ringScrollW}`);
+    const flowContentFits = m.flowContentScrollW === null || m.flowContentScrollW <= m.flowContentClientW + 1;
+    if (!flowContentFits) failures++;
+    console.log(`${flowContentFits ? 'PASS' : 'FAIL'}  cell=${cell}  active=${m.activeTab}  flow-content ${m.flowContentClientW}->${m.flowContentScrollW}  doc ${m.docClientW}->${m.docScrollW}  body ${m.bodyClientW}->${m.bodyScrollW}  ring ${m.ringClientW}->${m.ringScrollW}`);
     if (m.card) console.log(`    card  left=${m.card.left} right=${m.card.right} width=${m.card.width}`);
     if (m.nebula) console.log(`    nebula left=${m.nebula.left} right=${m.nebula.right} width=${m.nebula.width}`);
     if (m.ambient) console.log(`    ambient left=${m.ambient.left} right=${m.ambient.right} width=${m.ambient.width}${m.card && m.ambient.right > m.card.right ? '  <-- EXCEEDS card right edge by ' + (m.ambient.right - m.card.right) + 'px' : ''}`);
