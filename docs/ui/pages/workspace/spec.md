@@ -59,6 +59,32 @@ icon (`--sumi-2` stroke) on the shared tone, no discipline-hue coding. §7's ele
 in five hues would read as decoration, not information — the hues mean something specific
 (discipline) elsewhere and would mean nothing here.
 
+### Rest vs. interaction fill (#6107) — the `--paper-1` tone is feedback, not permanent chrome
+
+Version 3 above shipped the `--paper-1` fill **unconditionally on every tile, at rest** — #6107
+(reported on staging) found that this is exactly what reads as "selected"/"current" to an actual
+user: with 4–19 tiles all permanently in the one visual state this app uses elsewhere for an active
+dock key (`FlowDock.razor.css` `.dk-key.is-on`) or a pressed control, a user cannot tell "a
+destination" from "the destination I'm on" — there is no such thing on a launcher page (Workspace
+unmounts the instant a tile navigates you away, so no tile is ever actually "current" while the grid
+renders), but the visual language said otherwise.
+
+**Ratified split, owner ruling 2026-09-23:**
+- **Rest** — no fill. A thin `--line-1` inset ring (`box-shadow: inset 0 0 0 1px var(--line-1)`),
+  closer to the **squircle-outline** option explored and shelved during version 2 above (§7's
+  avatar-ring language) than to a filled box. This is not a new exception either: an outline carries
+  no tone-fill at all, so §0's rounded-fill law has nothing to say about it.
+- **Hover** (`@media (hover: hover)` only — no sticky hover on touch): ring darkens to `--sumi-3`.
+- **Active (press) and focus-visible** — the `--paper-1` fill returns, exactly as it looked
+  permanently before this change. This is the **same token, the same visual**, now scoped to real
+  interaction feedback instead of resting state — matching how `FlowDock` itself uses `--key-press`
+  only on `:active`/`.is-on`, never as a resting tile fill. Focus-visible keeps its existing `--take`
+  outline ring on top of the fill, for parity with the fill a touch/mouse press already gets.
+
+The button-group-fill exception (§0, version 3's own reasoning above) still explains *why* `--paper-1`
+is the right tone for this surface's interaction feedback — it does not license a *permanent* fill,
+which was this task's actual finding.
+
 ## Content — real destinations, not placeholders
 
 Feed tiles are drawn from `FeedGroupPolicy`'s per-role rank order
@@ -149,8 +175,9 @@ computed; where a figure appears it is a rendered measurement at the stated view
   the surface's name printed twice on one screen, which is the same duplication this page's Content
   section already rejected once for tiles. Removing it also returns ~105px of vertical field, which is
   what makes the bottom-anchoring below fit on a phone at all.
-- **Squircle tile: 54×54px at every width, permanently.** `border-radius: 22%`, filled `--paper-1`
-  (no border) — the nav-dock/`FlowPlate` tone plane, not a new fill. Icon: 32px line glyph,
+- **Squircle tile: 54×54px at every width, permanently.** `border-radius: 22%`. At rest, a thin
+  `--line-1` ring, no fill; `--paper-1` (the nav-dock/`FlowPlate` tone plane, not a new fill) on
+  press/focus-visible only — see *Rest vs. interaction fill (#6107)* above. Icon: 32px line glyph,
   `--sumi-2` stroke, 1.6px weight, no fill — monochrome, no per-discipline colour. **The tile never
   grows**: what changes with viewport is the number of columns, never the tile. Ratified 2026-09-08
   against the alternative of a one-time 54→72px desktop step.
@@ -209,6 +236,8 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
 
 ## Discrepancies / backlog
 
+- **Tile fill scoped to interaction feedback, not resting state (#6107).** See *Rest vs. interaction
+  fill* above.
 - **Dock label renamed «Воркспейс» → «Робочий простір»** (owner, 2026-09-19, #5892): the anglicism was an
   unfinished part, not a choice. Canon, mockups, resx (`Nav.Workspace`, `Workspace.PageTitle`) and the guard
   tests changed together. The history bullets below keep the old name, because that is what #5335 shipped.
