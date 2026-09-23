@@ -1,10 +1,11 @@
 <!-- Mockup for docs/ui/pages/workspace/spec.md — /me/workspace (Робочий простір, SHELL-tier).
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Squircle tiles: filled --paper-1 (the nav-dock/FlowPlate button-group tone, §0 — NOT a new fill
-     exception, an application of the existing one), 22% border-radius, no border. Icon: 32px line
-     glyph, --sumi-2, monochrome (no per-discipline colour — §7's element hues are deliberately not
-     extended here). Label: single line, ellipsis-truncated (#5169's AssistRow rule, reused). 4 tiles
-     per row on mobile, matching the owner's iOS reference.
+     Squircle tiles: quiet --line-1 ring at rest, 22% border-radius, no border; --paper-1 (the
+     nav-dock/FlowPlate button-group tone, §0 — NOT a new fill exception, an application of the
+     existing one) fills on press/focus-visible only, reserved for interaction feedback rather than
+     permanent chrome (#6107). Icon: 32px line glyph, --sumi-2, monochrome (no per-discipline colour —
+     §7's element hues are deliberately not extended here). Label: single line, ellipsis-truncated
+     (#5169's AssistRow rule, reused). 4 tiles per row on mobile, matching the owner's iOS reference.
      Content is real: feed tiles mirror FeedGroupPolicy's per-role rank order
      (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs); Student's one extra tile (Дисципліни,
      DisciplinesSettingsPage) is the sole genuinely-unsurfaced route — added because Student is the
@@ -62,18 +63,24 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 }
 .grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;}
-.tile:active .sq{background:var(--key-press);}
+@media (hover:hover){ .tile:hover .sq{box-shadow:inset 0 0 0 1px var(--sumi-3);} }
+.tile:active .sq{background:var(--paper-1);box-shadow:none;}
 .tile:focus-visible{outline:none;}
-.tile:focus-visible .sq{outline:2px solid var(--take);outline-offset:2px;}
+.tile:focus-visible .sq{background:var(--paper-1);box-shadow:none;outline:2px solid var(--take);outline-offset:2px;}
 
-/* squircle — filled with the SAME tone plane as the nav-dock/FlowPlate (--paper-1), the one place
-   component-canon §0 already permits a rounded fill outside the dock itself: a button GROUP, which
-   is what this grid is. No per-tile colour — tone only, the icon carries the ink. */
+/* squircle — quiet ring at rest (#6107): a permanent --paper-1 fill on every tile read as
+   "selected"/"current" to a real user, indistinguishable from FlowDock's own .is-on state. --paper-1
+   (the SAME tone plane as the nav-dock/FlowPlate, the one place component-canon §0 already permits a
+   rounded fill outside the dock itself — a button GROUP, which is what this grid is) is now reserved
+   for press/focus-visible feedback; rest is a thin --line-1 ring, no fill (closer to the squircle-
+   outline option explored and shelved in this spec's own history than to a filled box). No per-tile
+   colour — tone only, the icon carries the ink. */
 .sq{
   width:54px;height:54px;border-radius:22%;
-  background:var(--paper-1);
+  background:none;
+  box-shadow:inset 0 0 0 1px var(--line-1);
   display:grid;place-items:center;
-  transition:background .1s;
+  transition:background .1s,box-shadow .1s;
 }
 .sq svg{width:32px;height:32px;stroke:var(--sumi-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 
