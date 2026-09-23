@@ -226,9 +226,9 @@ public sealed class OrphanedHandlerGuardTests
         // #6036 built SetSignerIdentityHandler ahead of its caller, deliberately: the two outbox handlers
         // that need a signer identity on file (PeriodActSigningRequestOnSettlementHandler,
         // LicenceContractSigningRequestOnActivationHandler) only READ Subscription.SignerIdentity and
-        // cannot themselves prompt a live user for it. #6084 is the named successor — a small form,
-        // canon-first, most naturally alongside #6038's "Documents to sign" section.
-        ["SetSignerIdentityHandler"] = "#6084 — the signer-identity collection form is the intended caller",
+        // cannot themselves prompt a live user for it. #6084 wired it through SubscriptionBillingClient.
+        // SetSignerIdentityFor*Async, reached from the new «Особа, що підписує» section on
+        // SubscriptionSettingsBody. Removed from this list — it has a real caller now.
     };
 
     [Fact]

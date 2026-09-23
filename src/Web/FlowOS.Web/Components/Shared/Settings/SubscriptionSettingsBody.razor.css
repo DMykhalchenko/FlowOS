@@ -316,6 +316,35 @@
     color: var(--ouchre-ink);
 }
 
+/* #6084 — «Особа, що підписує». Same secondary-key geometry as .sub-doc-key, distinct class: this section
+   and «Документи до підпису» can both render at once, and a shared class would make `cut.Find(".x")`
+   ambiguous between the Save key and a row's Sign/Retry key. */
+.sub-signer-key {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    margin-top: 12px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--take-ink);
+    background: transparent;
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+}
+
+.sub-signer-key:disabled { color: var(--sumi-3); cursor: default; }
+
+.sub-signer-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .sub-signer-key:hover:not(:disabled) { background: var(--paper-1); }
+}
+
 /* loading — line-skeletons reserving the final row dimensions (zero layout shift) */
 .sub-sk {
     height: 12px;

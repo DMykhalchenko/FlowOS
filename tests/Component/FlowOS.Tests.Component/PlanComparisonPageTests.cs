@@ -424,5 +424,14 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken)
             => TermsThrow is not null ? Task.FromException<IReadOnlyList<AcceptedTermsEdition>>(TermsThrow) : Task.FromResult(Terms);
+
+        // #6084 — not exercised by this page (the plan-comparison surface reads and purchases only).
+        public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+            => Task.FromResult(new SignerIdentityResult(false, "not_used_by_this_test"));
+
+        public Task<SignerIdentityResult> SetSignerIdentityForTenantAsync(
+            TenantId tenant, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+            => Task.FromResult(new SignerIdentityResult(false, "not_used_by_this_test"));
     }
 }
