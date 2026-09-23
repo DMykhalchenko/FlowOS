@@ -124,6 +124,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `crm.client_duplicate`
 
+### INV-CRM-003
+- Context: CRM
+- Aggregate: Client
+- Rule: A client must carry a name; email and phone are both optional contact on `Create()` — a host may register a named, fully contact-less person (DEC-137, #6123). `UpdateProfile`/`CreateLinked` enforce the stricter email-or-phone-at-least-one rule instead (DEC-133): those paths edit or link a person already presumed reachable, so they must not leave them unreachable. A non-blank email or phone must still parse regardless of path.
+- Severity: Medium
+- Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
+
 ---
 
 ## Relationships

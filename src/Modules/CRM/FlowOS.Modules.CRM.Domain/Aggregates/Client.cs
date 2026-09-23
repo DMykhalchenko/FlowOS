@@ -70,11 +70,15 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = phone;
     }
 
+    // DEC-137/#6123 — Q2/Q3: Create() accepts email-or-phone-or-neither. A host-added participant may
+    // carry no contact at all (a named, contact-less record); UpdateProfile/CreateLinked still require
+    // at least one (INV-CRM-003 vs. their own DEC-133 "never unreachable" contract — those paths edit or
+    // link an already-reachable person, this one may be the first record of someone who isn't yet).
     public static Client Create(
         TenantId tenantId,
         string firstName,
         string lastName,
-        string email,
+        string? email = null,
         string? phone = null,
         bool gdprConsentGiven = false)
     {
@@ -82,20 +86,19 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("crm.client_name_required");
         if (string.IsNullOrWhiteSpace(lastName))
             throw new InvalidOperationException("crm.client_name_required");
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("crm.client_email_required");
-        if (!ContactEmail.TryCreate(email, out var parsedEmail))
-            throw new InvalidOperationException("crm.client_email_invalid");
         if (!gdprConsentGiven)
             throw new InvalidOperationException("crm.gdpr_consent_required");
+
+        var normalizedPhone = NormalizePhone(phone);
+        var parsedEmail = ParseOptionalEmail(email);
 
         var client = new Client(
             ClientId.New(),
             tenantId,
             firstName.Trim(),
             lastName.Trim(),
-            parsedEmail.Value,
-            NormalizePhone(phone))
+            parsedEmail,
+            normalizedPhone)
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
@@ -160,19 +163,26 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = NormalizePhone(canonicalPhone);
     }
 
-    // Email or phone, at least one: a blank email is absent, a non-blank one must parse.
-    private static string? ParseOptionalEmail(string? email, string? normalizedPhone)
+    // A blank email is absent, never required by itself; a non-blank one must still parse (INV-CRM-003).
+    private static string? ParseOptionalEmail(string? email)
     {
         if (string.IsNullOrWhiteSpace(email))
-        {
-            if (normalizedPhone is null)
-                throw new InvalidOperationException("crm.client_email_required");
             return null;
-        }
 
         if (!ContactEmail.TryCreate(email, out var parsedEmail))
             throw new InvalidOperationException("crm.client_email_invalid");
         return parsedEmail.Value;
+    }
+
+    // Email or phone, at least one — for the paths (UpdateProfile/CreateLinked) that edit or link an
+    // already-reachable person and must not leave them unreachable (DEC-133). Create() does not use this
+    // overload: a host-added participant may carry neither (INV-CRM-003).
+    private static string? ParseOptionalEmail(string? email, string? normalizedPhone)
+    {
+        var parsedEmail = ParseOptionalEmail(email);
+        if (parsedEmail is null && normalizedPhone is null)
+            throw new InvalidOperationException("crm.client_email_required");
+        return parsedEmail;
     }
 
     // Optional contact phone: blank → null; otherwise validated/normalized via the shared VO.

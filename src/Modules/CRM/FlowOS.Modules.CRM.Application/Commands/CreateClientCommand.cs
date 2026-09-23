@@ -5,7 +5,7 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 
 namespace FlowOS.Modules.CRM.Application.Commands;
 
-public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string Email, string? Phone, bool GdprConsentGiven = false);
+public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string? Email, string? Phone, bool GdprConsentGiven = false);
 
 public sealed class CreateClientHandler
 {
