@@ -354,6 +354,10 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.DocumentSigningRequestRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.StartSigningSessionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.SubmitSignedArtifactHandler>();
+        // #6035 — Act/licence-contract PDF rendering. Stateless (holds only the embedded fonts), so a
+        // singleton, like the verification service above.
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISigningDocumentRenderer,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.PdfSharpSigningDocumentRenderer>();
 
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",

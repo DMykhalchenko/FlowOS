@@ -18,9 +18,13 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- #6035 — the licence contract's ContentHub markdown, flattened to PDF text blocks. -->
+    <PackageReference Include="Markdig" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="OpenIddict.AspNetCore" />
     <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+    <!-- #6035 — Act/licence-contract PDF rendering (PdfSharpSigningDocumentRenderer). -->
+    <PackageReference Include="PDFsharp" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
@@ -31,6 +35,14 @@
          worth a test (a key that rotates, and a re-fetch that must not be free to an attacker), so the test
          assembly sees internals rather than the seam being widened to public for the test's benefit. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Unit.Platform.Application" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- #6035 — bundled so a PDF renders the same Cyrillic-capable glyphs regardless of which fonts the
+         host running the app happens to have installed (PDFsharp needs a custom IFontResolver on Linux;
+         see SigningDocumentFontResolver). License: Subscriptions/Fonts/LICENSE.txt. -->
+    <EmbeddedResource Include="Subscriptions\Fonts\DejaVuSans.ttf" />
+    <EmbeddedResource Include="Subscriptions\Fonts\DejaVuSans-Bold.ttf" />
   </ItemGroup>
 
   <PropertyGroup>

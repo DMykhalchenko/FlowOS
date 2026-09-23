@@ -177,7 +177,8 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
         // closed is a real, reachable outcome, not a defensive check against something that can't happen.
         if (GetSigningTime(cms) is not { } signedAt)
             return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signing_time_missing"));
-        var artifactStorageRef = $"filekey/{signerCertificate.Thumbprint}/{Guid.NewGuid():N}";
+        // #6035 — ISignedArtifactStore no longer appends an extension; a reference carries its own.
+        var artifactStorageRef = $"filekey/{signerCertificate.Thumbprint}/{Guid.NewGuid():N}.p7s";
 
         return Task.FromResult(SignatureVerificationOutcome.Verified(signerCertificate.Subject, artifactStorageRef, signedAt));
     }

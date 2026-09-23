@@ -425,6 +425,10 @@ builder.Services.AddScoped<FlowOS.Web.Billing.ISigningClient, FlowOS.Web.Billing
 // because it is the only place ContentHub (publisher) and Platform (subscription) are both visible.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IAcceptedTermsResolver,
     FlowOS.Web.Billing.AcceptedTermsResolver>();
+// #6035 — the licence-contract text a signing request pins, for the same ContentHub/Platform-visibility
+// reason as IAcceptedTermsResolver immediately above.
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ILicenceContractTextResolver,
+    FlowOS.Web.Billing.LicenceContractTextResolver>();
 // #3111 — the sign-up list with contacts. Scope-isolated like StudioSettingsClient (ADR-0014): it is
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();

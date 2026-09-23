@@ -7183,3 +7183,68 @@ broken one (#4788).
   exception mechanism + new nullability guard); `docs/domain/decision-log.md`.
 - Next Action: none — #6022's interim exception is now ratified as-is and the nullability guard is added in
   the same change that records this entry.
+
+## DEC-143
+- Title: Act/licence-contract PDF rendering (#6035) — PDFsharp + a bundled font, a generalised
+  `ISignedArtifactStore`, `LegalDocumentKind.LicenceContract` as a new, non-public-route ContentHub
+  document, and the discovered ceiling on "renders deterministically for the same input"
+- Status: Decided
+- Priority: P3
+- Owner: — (implemented per #6035; no separate owner ruling sought — a rendering/storage implementation
+  detail, not a product or legal decision. The PDFsharp package choice itself was already owner-approved,
+  2026-09-21, per the issue body)
+- Related: #5356/DEC-125 (deferred "the Act-rendering design" explicitly to this issue), #4507 (the licence
+  agreement is a draft prepared FROM the public offer, not the same document), ADR-0004 (module boundary /
+  contract model), ADR-0011 (media storage precedent for a through-app-only store)
+- Context: #5356 shipped signature verification and left rendering the two documents a
+  `DocumentSigningRequest` can be opened for — the licence contract and the recurring Акт
+  приймання-передачі — as a named, deliberately deferred gap (`ISigningDocumentRenderer` did not exist).
+  The existing `ISignedArtifactStore` (#5356/#5363) stored only the post-signature `.p7s` container, with
+  its extension and content type hardcoded in both adapters. The licence text lives in
+  ContentHub's `LegalDocument`, and Platform may not reference ContentHub (ADR-0004).
+- Decision:
+  1. **PDFsharp 6.2.4** (MIT), owner-approved. It needs a custom `IFontResolver` on Linux (no system fonts
+     to fall back to) and Cyrillic support (the product's own language), so `SigningDocumentFontResolver`
+     bundles DejaVu Sans/Bold (Bitstream Vera license — permissive, embedding explicitly permitted; text at
+     `Subscriptions/Fonts/LICENSE.txt`) as embedded resources rather than reading installed fonts.
+  2. **`ISignedArtifactStore` is generalised, not duplicated.** Its `PutAsync` now takes a `contentType`
+     parameter (`SigningDocumentContentTypes.Pdf` / `.Pkcs7Signature`), and the two adapters no longer
+     append a hardcoded extension — the reference itself now carries one (`FileKeyVerifier` mints
+     `"filekey/<thumbprint>/<guid>.p7s"`; a renderer's caller mints its own `.pdf` reference). The store's
+     own shape (opaque key, Put/Get, no listing, no delete — legal evidence, never collected) is unchanged
+     and still the right one for a rendered-but-unsigned document, per the store's own doc comment.
+  3. **The ContentHub boundary is crossed through an explicit contract**, mirroring `IAcceptedTermsResolver`
+     exactly: `ILicenceContractTextResolver` (Platform.Application, no ContentHub reference) is implemented
+     by `LicenceContractTextResolver` in the Web composition root, which calls ContentHub's
+     `GetPublishedLegalDocumentQueryHandler` and maps its DTO into Platform's own `LicenceContractText`
+     record. `ISigningDocumentRenderer` and `PdfSharpSigningDocumentRenderer` never see a ContentHub type;
+     `PlatformModule_DoesNotReferenceOtherModuleProjects` continues to pass unmodified because nothing new
+     violates it.
+  4. **`LegalDocumentKind.LicenceContract` is a new ContentHub value, not a reuse of `PublicOffer`.** #4507's
+     own design sources name the licence agreement as "the FlowOS draft prepared from" the owner's example,
+     distinct from "the live /offer" — three separately-reviewed artefacts, not one. It carries no public
+     route (unlike the other four kinds): it is read only through the signing flow, never at an anonymous
+     URL. `docs/ui/pages/platform/legal/spec.md` is corrected accordingly (it previously asserted exactly
+     four groups); no `LegalDocumentAdminClient`/`LegalDocumentSeeder`/`SitemapEndpoints` change is needed
+     or made — those already handle an arbitrary kind count (the admin client) or are correctly silent for a
+     kind with no public route (the seeder/sitemap), so extending them is a content/ops task for whoever
+     first authors the licence-contract text, not this issue.
+  5. **"Renders deterministically for the same input" (the issue's own DoD) does not mean byte-identical,
+     and that ceiling is PDFsharp's, not this renderer's — verified by decompiling PDFsharp 6.2.4, not
+     assumed.** Three independent, unconditional `Guid.NewGuid()` call sites exist in its own save
+     pipeline with no public override: `PdfFontDescriptor.CreateEmbeddedFontSubsetName`'s six-letter font
+     tag (PDF Reference §5.5.3, regardless of embedding mode), `PdfMetadata.GenerateXmp`'s
+     `xmpMM:DocumentID`/`InstanceID`, and `PdfTrailer.CreateNewDocumentIDs`'s trailer `/ID` array. Nothing
+     in `PdfSharpSigningDocumentRenderer`/`PdfTextFlow` reads the wall clock or calls `System.Random`, so
+     those three ids are the ONLY source of variation between two renders of the same input —
+     `PdfSharpSigningDocumentRendererTests` proves this by redacting precisely those three shapes and
+     asserting equality (plus exact length equality unredacted). The real usage pattern (DEC-125's
+     successor: render ONCE, pin the SHA-256 the renderer returns, never re-render to compare) never
+     depends on the stronger, unachievable guarantee — recorded here so a future reader who wants true
+     byte-determinism does not re-discover this by trial and error.
+- Impacted Docs: `docs/ui/pages/platform/legal/spec.md` (group count no longer hardcoded to four);
+  `docs/domain/decision-log.md`.
+- Next Action: none for this issue. #6036 (open a signing request on confirmed settlement / on purchase)
+  and #6034/#6037 (verification against the pinned hash, retry) are the follow-ups that actually call
+  `ISigningDocumentRenderer`/`ILicenceContractTextResolver` and decide where the SHA-256 this issue returns
+  gets pinned on `DocumentSigningRequest`.
