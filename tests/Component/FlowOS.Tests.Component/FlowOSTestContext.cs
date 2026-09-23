@@ -258,6 +258,9 @@ public abstract class FlowOSTestContext : BunitContext
         // EventDetail injects IRescheduleClient for the «Перенести» step (#2847).
         Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient, NullRescheduleClient>();
 
+        // EventDetail injects IBookingAdminClient for the «Додати учасника» pre-class add step (#6125).
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient, NullBookingAdminClient>();
+
         // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
         // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
         // page's own test file: a new @inject on a rendered page breaks every test that renders it, and
@@ -448,6 +451,36 @@ public abstract class FlowOSTestContext : BunitContext
             Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
+    }
+
+    private sealed class NullBookingAdminClient : FlowOS.Web.Booking.IBookingAdminClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetInWindowAsync(
+            TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>>([]);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CancelBookingWithReasonAsync(
+            TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TimeSpan.FromHours(24));
+
+        public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetClientBookingsAsync(
+            TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CreateBookingAsync(
+            TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?> GetSlotAvailabilityAsync(
+            TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?>(null);
+
+        public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
+            TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

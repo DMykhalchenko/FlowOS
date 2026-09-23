@@ -19,8 +19,10 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.CRM.Application.Queries
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IEventDetailClient Client
+@inject IBookingAdminClient BookingAdmin
 @inject IRescheduleClient Reschedule
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
@@ -364,6 +366,29 @@
                 else
                 {
                     <p class="ev-step-hint">@Localizer["Detail.PayUnavailable"]</p>
+                }
+            </div>
+        }
+
+        @* #6125 — the pre-class add-participant step. Not a nested sheet (component-canon §6b): the same
+           FlowParticipants + FlowClientPicker pair CreateSlotPage's own «Учасники» section already uses,
+           each pick booking through IBookingAdminClient.CreateBookingAsync immediately (no batch confirm,
+           so there is no dock key here — see RefreshDock). *@
+        @if (_step == Step.AddParticipant && _model is not null)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.AddParticipantStepAria"]">
+                <FlowParticipants Participants="_addedParticipants"
+                                  ShowSectionLabel="false"
+                                  AddLabel="@Localizer["Detail.AddParticipant"]"
+                                  ShowSettlement="false"
+                                  OnAdd="ToggleAddParticipantPicker"
+                                  OnRemove="RemoveAddedParticipant" />
+                @if (_addParticipantPickerOpen)
+                {
+                    <FlowClientPicker TenantId="@(new TenantId(_model.TenantId))"
+                                      Selected="null"
+                                      SelectedChanged="AddParticipantFromClient"
+                                      Label="@Localizer["Detail.AddParticipant"].Value" />
                 }
             </div>
         }
@@ -713,9 +738,16 @@
         && !CanCancelBooking && DateTimeOffset.UtcNow < _model.StartUtc;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay, AddParticipant }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
+
+    // #6125 — the pre-class add-participant step's own local state. Unlike CreateSlotPage's
+    // `_participantActors` (Id → actor id, resolved at save time), this tracks Id → BOOKING id, because
+    // each pick already booked and «remove» must cancel that real booking, not just splice a list.
+    private readonly List<FlowParticipant> _addedParticipants = [];
+    private readonly Dictionary<string, Guid> _addedParticipantBookingIds = [];
+    private bool _addParticipantPickerOpen;
 
     // #3402 — whether the existing booking still needs an online payment, and the checkout for it once
     // generated. OwesPayment drives the dock key (#3637 — NeedsPayment did, and offering the key on a
@@ -1016,6 +1048,11 @@
                 // third-party host, so ITS OWN submit button is the confirm action, not a C# delegate
                 // the dock could call. «Назад» is enough here.
             }
+            else if (_step == Step.AddParticipant)
+            {
+                // #6125 — no dock confirm key, same shape as Step.Pay above: each pick books immediately
+                // via AddParticipantFromClient, so there is nothing left for a batch confirm to do.
+            }
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmCancel), DockKeyKind.Danger,
@@ -1039,6 +1076,15 @@
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
+            }
+
+            // #6125 — a pre-class add-participant key, same ownership + not-yet-begun gates as «Редагувати»
+            // directly above (component-canon §6b's "create affordance" pattern applied to a second surface,
+            // not a second create pattern — see the spec). It reuses CreateSlotPage's own
+            // FlowParticipants/FlowClientPicker/BookingAdminClient.CreateBookingAsync mechanism.
+            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
+            {
+                keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -1210,6 +1256,77 @@
         return Task.CompletedTask;
     }
 
+    // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
+    // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
+    // matching every other entrypoint in this file.
+    private Task OpenAddParticipantFromDock()
+    {
+        if (_busy || _model is null || !_canEdit || _model.StartUtc <= DateTimeOffset.UtcNow)
+            return Task.CompletedTask;
+        _addedParticipants.Clear();
+        _addedParticipantBookingIds.Clear();
+        _addParticipantPickerOpen = true;
+        EnterStep(Step.AddParticipant);
+        return Task.CompletedTask;
+    }
+
+    private void ToggleAddParticipantPicker() => _addParticipantPickerOpen = !_addParticipantPickerOpen;
+
+    // Each pick is its own commit (component-canon §6b's create-affordance pattern, no batch confirm) —
+    // the same Booking.Create write CreateSlotPage's own participants section already makes, just from a
+    // dock key on an existing class instead of a field in the create form. The picker stays open (matches
+    // CreateSlotPage's own AddParticipantFromClient) so several people can be added in a row; duplicates
+    // by ClientId are ignored.
+    private async Task AddParticipantFromClient(ClientDto? client)
+    {
+        if (client is null || _model is null || _busy) return;
+        var id = client.Id.ToString();
+        if (_addedParticipants.Any(p => p.Id == id)) return;
+
+        _notice = null;
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        try
+        {
+            var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId), client.Id, SlotId, _model.Capacity, CancellationToken.None);
+            _addedParticipantBookingIds[id] = booking.Id;
+            _addedParticipants.Add(new FlowParticipant(id, $"{client.FirstName} {client.LastName}".Trim(), client.Email ?? client.Phone ?? string.Empty));
+            await OnBookingChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        _busy = false;
+        RefreshDock(); StateHasChanged();
+    }
+
+    // Removing a row here cancels the booking it just created (a same-session correction, not the
+    // viewer-facing «Скасувати» flow BookingDetail asks a reason for above) — this step books
+    // immediately on pick, so there is a real booking to undo, not just a local list entry.
+    private async Task RemoveAddedParticipant(FlowParticipant participant)
+    {
+        if (_model is null || _busy || !_addedParticipantBookingIds.TryGetValue(participant.Id, out var bookingId))
+            return;
+
+        _notice = null;
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        try
+        {
+            await BookingAdmin.CancelBookingWithReasonAsync(new TenantId(_model.TenantId), bookingId, "host_added_in_error", CancellationToken.None);
+            _addedParticipants.Remove(participant);
+            _addedParticipantBookingIds.Remove(participant.Id);
+            await OnBookingChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        _busy = false;
+        RefreshDock(); StateHasChanged();
+    }
+
     // #2847 — opens the reschedule step and loads the tenant's candidate slots (its own async load, unlike
     // the synchronous Booking/Cancel steps). The original slot is excluded; only bookable future slots come
     // back (a full slot cannot be a move target — the orchestration still guards the fill-in-between race).
@@ -1278,6 +1395,7 @@
         _payTiming = null;
         _selectedNewSlotId = null;
         _checkout = null;
+        _addParticipantPickerOpen = false;
         RefreshDock();
         StateHasChanged();
         return Task.CompletedTask;

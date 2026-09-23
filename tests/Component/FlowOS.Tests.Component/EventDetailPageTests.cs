@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
@@ -289,6 +290,151 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
+    }
+
+    // ── #6125 — the pre-class «Додати учасника» key. Same ownership + not-yet-begun gates as «Редагувати»
+    // directly above, so the two tests mirror HostOfThisTenant_SeesEditKeyOnDock_AndNoHeroFollow /
+    // HostOfThisTenant_OnBegunClass_SeesNeitherEditKeyNorStudioFollow.
+    [Fact]
+    public void HostOfThisTenant_OnFutureClass_SeesAddParticipantKeyOnDock()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant");
+    }
+
+    [Fact]
+    public void HostOfThisTenant_OnBegunClass_SeesNoAddParticipantKey()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        // Start is 2025-06-01 — well in the past, i.e. the class has begun (same fixture as the Edit-key
+        // begun-class test above).
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero-ctx").InnerHtml));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add participant");
+    }
+
+    // Opening the key renders an add-participant STEP in this component's own body (component-canon §6b —
+    // never a sheet), the same FlowParticipants + FlowClientPicker pair CreateSlotPage's own «Учасники»
+    // section already uses. The candidate list already includes an UNLINKED CRM client (no LinkedActorId
+    // filter, per the #6125 canon note) — this test seeds one to prove that directly rather than trusting
+    // the absence of a filter never added.
+    [Fact]
+    public async Task AddParticipantDockKey_OpensStepInBody_WithUnlinkedClientCandidate()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var unlinkedClient = new ClientDto(Guid.NewGuid(), "Ірина", "Коваль", null, null, "Active", GdprConsentGiven: true, IsErased: false);
+        var crmClient = new FakeCrmAdminClient();
+        crmClient.ClientsByTenant[tenantId] = [unlinkedClient];
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => crmClient);
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => new FakeBookingAdminClient());
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        // Never a sheet — a step in the same body, alongside the roster/reschedule/pay steps (§6b).
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-client-picker")));
+        Assert.Empty(cut.FindAll(".ev-sheet"));
+
+        // FlowClientPicker is search-on-click (Searchable="true", never AutoLoad) — trigger it, same as a
+        // host would by pressing the picker's own «Search» button.
+        var picker = cut.Find(".flow-client-picker");
+        await cut.InvokeAsync(() => picker.QuerySelector("button")!.Click());
+
+        // The picker's own search resolves the seeded client — unlinked, no widening needed here (#6125).
+        cut.WaitForAssertion(() => Assert.Contains("Ірина", cut.Find(".flow-client-picker").TextContent));
+    }
+
+    private sealed class FakeCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
+
+        public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<ClientDto>> SearchClientsAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            ClientsByTenant.TryGetValue(tenantId.Value, out var clients);
+            clients ??= [];
+            return Task.FromResult(new FlowOS.BuildingBlocks.Application.Pagination.PagedResult<ClientDto>(clients, clients.Count, page, pageSize));
+        }
+
+        public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ClientDto>>([]);
+        public Task<ClientDto?> GetClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.CRM.ClientCardModel?> GetClientCardAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> CreateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> UpdateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> InactivateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> SetClientNoteAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<string> InviteClientAsStudentAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto?> GetClientByActorAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientDto?>(null);
+        public Task<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId, Guid, string)>>([]);
+    }
+
+    private sealed class FakeBookingAdminClient : FlowOS.Web.Booking.IBookingAdminClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetInWindowAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>>([]);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CancelBookingWithReasonAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
+
+        public Task<TimeSpan> GetCancellationWindowAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(TimeSpan.FromHours(24));
+
+        public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetClientBookingsAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CreateBookingAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+
+        public Task<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?> GetSlotAvailabilityAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?>(null);
+
+        public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
     }
 
     [Fact]
