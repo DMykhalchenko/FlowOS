@@ -14,6 +14,8 @@ public static class OperatorAuditActions
     public const string UsersInternalClear = "platform.users.internal_clear";
     // #5975, action B — the independent Telegram-binding revoke, distinct from the merge (A).
     public const string UsersTelegramRevoke = "platform.users.telegram_revoke";
+    // #5975, action A / DEC-137 — the account merge itself (the Platform-local step of it).
+    public const string UsersMerge = "platform.users.merge";
     public const string StudiosSearch = "platform.studios.search";
     public const string StudiosOpen = "platform.studios.open";
 

@@ -451,6 +451,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient,
 // wires one cannot resolve the handler at all.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
+// #5975, action A / DEC-137 — the account merge.
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.MergeAccountsHandler>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.CatalogueHideHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
 builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();

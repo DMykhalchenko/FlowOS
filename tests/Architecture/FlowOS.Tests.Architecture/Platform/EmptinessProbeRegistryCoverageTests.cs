@@ -135,6 +135,13 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission"] =
             "its only PlatformActorId member (ResolvedBy) is audit-attribution, not the submitter's own "
           + "account — probing it would misattribute like OperatorAuditEntry; not deferred",
+
+        // #5975, action A / DEC-137 — same reasoning as OperatorAuditEntry above: ActorId here is the
+        // OPERATOR who initiated the merge (attribution), never either account merged, so probing it would
+        // make every operator who has ever merged a pair read as HasData regardless of their own account's
+        // data. Excluded on purpose, not deferred.
+        ["FlowOS.Modules.Platform.Domain.Merges.AccountMerge"] =
+            "ActorId is the OPERATOR who initiated the merge, not either account merged — same reasoning as OperatorAuditEntry above; excluded on purpose, not deferred",
     };
 
     [Fact]

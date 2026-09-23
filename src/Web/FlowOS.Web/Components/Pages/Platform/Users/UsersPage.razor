@@ -135,6 +135,14 @@
                                      RowContent="@AccountRow(revokeTarget, withControls: false)"
                                      OnConfirm="ConfirmTelegramRevokeAsync" OnCancel="CancelTelegramRevoke" />
     }
+
+    @if (_mergeTarget is { } mergeGroup && MergeSurvivor(mergeGroup) is { } survivor && MergeRetired(mergeGroup) is { } retired)
+    {
+        <MergeAccountsSheet Busy="_mergeBusy" Error="@_mergeError"
+                             SurvivorRowContent="@AccountRow(survivor, withControls: false)"
+                             RetiredRowContent="@AccountRow(retired, withControls: false)"
+                             OnConfirm="ConfirmMergeAsync" OnCancel="CancelMerge" />
+    }
 </section>
 
 @code {
@@ -159,10 +167,15 @@
     private string? _controlError;
     private string? _controlNotice;
 
-    // #5975, action B — independent of the merge (A, not yet implemented): revokes one door, never an account.
+    // #5975, action B — independent of the merge (A): revokes one door, never an account.
     private UserAccountView? _telegramRevokeTarget;
     private bool _telegramRevokeBusy;
     private string? _telegramRevokeError;
+
+    // #5975, action A / DEC-137 — the merge. Offered only from a phone-duplicate group of exactly two.
+    private UserDuplicateGroup? _mergeTarget;
+    private bool _mergeBusy;
+    private string? _mergeError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -383,7 +396,94 @@
         }
     }
 
-    private string TelegramRevokeErrorText(string? code)
+    private string TelegramRevokeErrorText(string? code) => RepairErrorText(code);
+
+    // The phone-keyed account of the pair — DEC-116's rule, never an operator choice. Null when neither
+    // (or, defensively, both) is phone-keyed; the button is then disabled with its own reason rather than
+    // reaching a click that could only refuse.
+    private static UserAccountView? MergeSurvivor(UserDuplicateGroup group) =>
+        group.Accounts.Count(a => a.Account.KeyShape == AccountKeyShape.Phone) == 1
+            ? group.Accounts.Single(a => a.Account.KeyShape == AccountKeyShape.Phone)
+            : null;
+
+    private static UserAccountView? MergeRetired(UserDuplicateGroup group) =>
+        MergeSurvivor(group) is { } survivor
+            ? group.Accounts.SingleOrDefault(a => a.Account.AccountId != survivor.Account.AccountId)
+            : null;
+
+    // The two CHEAP refusals a row can already know from data it has already loaded (spec → Repair actions
+    // → Eligibility): the rest (practitioner-profile and role conflicts) need reads this page does not
+    // otherwise make for every duplicate row, so those are re-proved server-side and surface as the
+    // sheet's own error instead of a disabled hint here — consistent with the spec's own "server-side
+    // re-proof" rule, just drawing the client/server split at a different, cheaper line.
+    private string? MergeRefusalReason(UserDuplicateGroup group)
+    {
+        if (MergeSurvivor(group) is null || MergeRetired(group) is not { } retired)
+            return "Users.Repair.Err.identity_repair.no_phone_keyed_survivor";
+        if (retired.Emptiness == EmptinessState.Unknown)
+            return "Users.Repair.Err.identity_repair.emptiness_unknown";
+        return null;
+    }
+
+    private void OpenMerge(UserDuplicateGroup group)
+    {
+        _mergeTarget = group;
+        _mergeError = null;
+        _controlNotice = null;
+    }
+
+    private void CancelMerge()
+    {
+        _mergeTarget = null;
+        _mergeError = null;
+    }
+
+    private async Task ConfirmMergeAsync(string reason)
+    {
+        if (_mergeTarget is not { } group || _mergeBusy)
+            return;
+        if (MergeSurvivor(group) is not { } survivor || MergeRetired(group) is not { } retired)
+            return;
+
+        _mergeBusy = true;
+        _mergeError = null;
+        try
+        {
+            if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+            {
+                _state = PageState.Denied;
+                return;
+            }
+
+            var state = await AuthenticationStateTask!;
+            var operatorContext = OperatorContextFactory.From(state.User);
+            var result = await UsersAdmin.MergeAsync(
+                operatorContext, survivor.Account.AccountId, retired.Account.AccountId, reason, CancellationToken.None);
+
+            if (!result.Ok)
+            {
+                _mergeError = RepairErrorText(result.Error);
+                return;
+            }
+
+            _mergeTarget = null;
+            // Re-reads the duplicates report, same as the other repair actions: the row must show its new
+            // state — a completed merge means the pair is gone, an in-progress one shows its own row state.
+            await ReloadDuplicatesAsync();
+            _controlNotice = Localizer["Users.Repair.Done.Merge"].Value;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _mergeError = RepairErrorText(ex.Message);
+        }
+        finally
+        {
+            _mergeBusy = false;
+        }
+    }
+
+    // Shared by both repair-action sheets (action A and action B raise the same identity_repair.* keys).
+    private string RepairErrorText(string? code)
     {
         var localized = code is null ? default : Localizer[$"Users.Repair.Err.{code}"];
         return localized is { ResourceNotFound: false } ? localized.Value : Localizer["Users.Repair.Err.Generic"].Value;
@@ -525,9 +625,7 @@
                                 @AccountRow(view)
                                 @* Action B (#5975, DEC-136/DEC-137) — reached only from a duplicate-group row, never
                                    from a lookup result alone: the eligibility this button needs (a Telegram user held
-                                   ACTIVE by more than one actor) is exactly what put this row in this group. Action A
-                                   (the merge, for the phone group) has no control here yet — its orchestration has not
-                                   shipped. *@
+                                   ACTIVE by more than one actor) is exactly what put this row in this group. *@
                                 @if (isTelegramGroup)
                                 {
                                     <div class="us-act">
@@ -537,6 +635,20 @@
                             </li>
                         }
                     </ul>
+                    @* Action A (#5975, DEC-137) — a GROUP-level action, never a per-account one: the operator
+                       never picks which account survives (DEC-116's phone-key rule decides), only offered
+                       under a phone value held by exactly two accounts. *@
+                    @if (!isTelegramGroup)
+                    {
+                        var refusal = MergeRefusalReason(group);
+                        <div class="us-act">
+                            <button type="button" class="us-key" disabled="@(_mergeBusy || refusal is not null)" @onclick="() => OpenMerge(group)">@Localizer["Users.Repair.Merge"]</button>
+                            @if (refusal is not null)
+                            {
+                                <span class="us-act-why">@Localizer[refusal]</span>
+                            }
+                        </div>
+                    }
                 </div>
             }
         }

@@ -105,6 +105,27 @@ public sealed class PlatformTelegramBinding : IPlatformOwned, IHasDomainEvents
         };
     }
 
+    /// <summary>#5975, action A / DEC-137 §4 — the survivor of an account merge takes the retired
+    /// account's already-verified Telegram binding. Created pre-activated, deliberately skipping
+    /// <see cref="Issue"/>/<see cref="Activate"/>'s deep-link flow: the Telegram identity was already
+    /// proven when the RETIRED account activated it, and DEC-137 §4 moves that proof rather than asking
+    /// the person to reverify. Caller revokes the retired account's binding FIRST (DEC-132's guard:
+    /// exactly one active platform binding per Telegram user, satisfied throughout, never bypassed).
+    /// </summary>
+    public static PlatformTelegramBinding IssueActiveForMerge(
+        PlatformActorId actorId, long telegramUserId, long telegramChatId, DateTimeOffset now) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            ActorId = actorId,
+            Code = NewCode(),
+            TelegramUserId = telegramUserId,
+            TelegramChatId = telegramChatId,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.Add(TelegramLinkCode.Lifetime),
+            ActivatedAtUtc = now,
+        };
+
     /// <summary>The deep link was followed. Refused by the AGGREGATE rather than by the caller, for the
     /// same reason <see cref="TelegramBindingAdoptionCode.Consume"/> gives: Telegram redelivers webhooks,
     /// and a person can tap a link twice.</summary>

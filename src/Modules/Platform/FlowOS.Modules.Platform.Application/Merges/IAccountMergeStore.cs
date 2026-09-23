@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Merges;
+
+namespace FlowOS.Modules.Platform.Application.Merges;
+
+/// <summary>
+/// Everything <see cref="MergeAccountsHandler"/> needs from the Platform module's own data, sharing the
+/// unit of work with the operator audit trail (ADR-0022) exactly as <c>IAccountControlStore</c> does — one
+/// <see cref="SaveChangesAsync"/> commits the merge row, the account changes and the audit entry together.
+/// </summary>
+public interface IAccountMergeStore
+{
+    Task<FlowOSUser?> FindAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>An <see cref="AccountMerge"/> already <see cref="AccountMergeStatus.InProgress"/> for this
+    /// unordered pair — <c>identity_repair.merge_in_progress</c>. In this slice a merge's own (Platform-
+    /// local) step always completes synchronously in the same call that starts it, so this only catches a
+    /// genuinely concurrent double-submit, not a long-running one.</summary>
+    Task<bool> HasMergeInProgressAsync(Guid accountIdA, Guid accountIdB, CancellationToken cancellationToken);
+
+    /// <summary>Either account holds a platform-privileged role (<see cref="FlowOSRoles.PlatformRoles"/>)
+    /// or the <see cref="FlowOSRoles.Host"/> tenant-owner facet — DEC-137 §5's role/tenant-owner-membership
+    /// conflict. <c>Teacher</c>/<c>Student</c> are deliberately excluded: DEC-137 names roles and
+    /// tenant-owner membership, not every facet a person may wear.</summary>
+    Task<bool> HasPrivilegedRoleConflictAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken);
+
+    /// <summary>Reassigns every external-login row (<c>AspNetUserLogins</c>) from the retired account to
+    /// the survivor — DEC-137 §4, unconditional move.</summary>
+    Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken);
+
+    void Add(AccountMerge merge);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

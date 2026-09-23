@@ -1,0 +1,67 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation sheet for action A — "Об'єднати акаунти" (spec: docs/ui/pages/platform/users →
+   Repair actions, #5975, DEC-137). Unlike TelegramBindingRevokeSheet (action B, one account), this shows
+   BOTH accounts and states irreversibility in words (DEC-137 §2) — never only in this file. Same sheet
+   shape otherwise: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet up; the primary is
+   disabled until the reason is long enough and is never pre-focused or the Enter default of the reason
+   field. *@
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="mas-scrim" @onclick="CancelAsync"></div>
+<div class="mas" role="dialog" aria-modal="true" aria-labelledby="mas-title" tabindex="-1" @onkeydown="OnKeyDown">
+    <h2 id="mas-title" class="mas-title">@Localizer["Users.Repair.Title.Merge"]</h2>
+    <p class="mas-lead">@Localizer["Users.Repair.Lead.Merge"]</p>
+
+    <div class="mas-row">
+        <p class="mas-row-label">@Localizer["Users.Repair.Merge.Survivor"]</p>
+        @SurvivorRowContent
+    </div>
+    <div class="mas-row">
+        <p class="mas-row-label">@Localizer["Users.Repair.Merge.Retired"]</p>
+        @RetiredRowContent
+    </div>
+
+    <p class="mas-warn" role="alert">@Localizer["Users.Repair.Merge.Irreversible"]</p>
+
+    <label class="mas-fld">
+        <span class="mas-fld-label">@Localizer["Users.Ctl.Reason"]</span>
+        <input class="mas-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="mas-reason-hint" />
+    </label>
+    <p id="mas-reason-hint" class="mas-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="mas-keys">
+        <button type="button" class="mas-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
+        @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
+        <button type="button" class="mas-key mas-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.Merge"]</button>
+    </div>
+</div>
+
+@code {
+    // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces
+    // (MergeAccountsHandler reuses the same constant as the account controls).
+    private const int MinReasonLength = FlowOS.Modules.Platform.Application.Identity.AccountControlRules.MinReasonLength;
+
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public RenderFragment? SurvivorRowContent { get; set; }
+    [Parameter] public RenderFragment? RetiredRowContent { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
+
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}

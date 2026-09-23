@@ -5596,6 +5596,9 @@
   <data name="Audit.Action.platform.users.telegram_revoke" xml:space="preserve">
     <value>Revoked a Telegram binding</value>
   </data>
+  <data name="Audit.Action.platform.users.merge" xml:space="preserve">
+    <value>Merged two accounts</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>
@@ -6330,6 +6333,51 @@
   </data>
   <data name="Users.Repair.Err.Generic" xml:space="preserve">
     <value>The action could not be completed. Nothing was changed.</value>
+  </data>
+  <data name="Users.Repair.Merge" xml:space="preserve">
+    <value>Merge accounts</value>
+  </data>
+  <data name="Users.Repair.Title.Merge" xml:space="preserve">
+    <value>Merge accounts</value>
+  </data>
+  <data name="Users.Repair.Lead.Merge" xml:space="preserve">
+    <value>The retired account's data moves onto the account below. The phone key is what decides which account survives — not a choice made here.</value>
+  </data>
+  <data name="Users.Repair.Merge.Survivor" xml:space="preserve">
+    <value>Survives (phone-keyed)</value>
+  </data>
+  <data name="Users.Repair.Merge.Retired" xml:space="preserve">
+    <value>Retired — kept, disabled</value>
+  </data>
+  <data name="Users.Repair.Merge.Irreversible" xml:space="preserve">
+    <value>This cannot be undone. There is no reverse path — take a backup first on production.</value>
+  </data>
+  <data name="Users.Repair.Confirm.Merge" xml:space="preserve">
+    <value>Merge</value>
+  </data>
+  <data name="Users.Repair.Done.Merge" xml:space="preserve">
+    <value>Accounts merged. Signing in with the email now leads to the phone-keyed account.</value>
+  </data>
+  <data name="Users.Repair.InProgress.Merge" xml:space="preserve">
+    <value>Merge in progress.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.not_a_pair" xml:space="preserve">
+    <value>This pair no longer matches the duplicate report — reloading.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.no_phone_keyed_survivor" xml:space="preserve">
+    <value>Neither account has a phone key — there is nothing to merge.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.emptiness_unknown" xml:space="preserve">
+    <value>The retired account's emptiness could not be confirmed. A merge is not offered without it.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.practitioner_profile_conflict" xml:space="preserve">
+    <value>Both accounts hold a practitioner profile — merge by hand.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.role_conflict" xml:space="preserve">
+    <value>A role conflict — merge by hand.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.merge_in_progress" xml:space="preserve">
+    <value>A merge on this pair is already running.</value>
   </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Export packages</value>

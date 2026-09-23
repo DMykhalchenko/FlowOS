@@ -450,4 +450,69 @@ public sealed class FlowOSUserTests
 
         Assert.Equal(later, user.PasskeyOfferDismissedUntil);
     }
+
+    // #5975, action A / DEC-137 §4.
+    [Fact]
+    public void ReceiveMergedEmail_SetsEmail_WhenSurvivorHasNone()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key);
+
+        user.ReceiveMergedEmail("retired@example.com", "RETIRED@EXAMPLE.COM");
+
+        Assert.Equal("retired@example.com", user.Email);
+        Assert.Equal("RETIRED@EXAMPLE.COM", user.NormalizedEmail);
+    }
+
+    // DEC-137 §4: the survivor's own email is never overwritten — the retired one is simply dropped.
+    [Fact]
+    public void ReceiveMergedEmail_DoesNothing_WhenSurvivorAlreadyHasAnEmail()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "survivor@example.com");
+
+        user.ReceiveMergedEmail("retired@example.com", "RETIRED@EXAMPLE.COM");
+
+        Assert.Equal("survivor@example.com", user.Email);
+    }
+
+    [Fact]
+    public void ReceiveMergedEmail_DoesNothing_WhenSourceEmailIsNull()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key);
+
+        user.ReceiveMergedEmail(null, null);
+
+        Assert.Null(user.Email);
+    }
+
+    [Fact]
+    public void RetireForMerge_ClearsEmailAndPassword_AndLocksTheAccountIndefinitely()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "retired@example.com");
+        var mergeId = Guid.NewGuid();
+
+        user.RetireForMerge(mergeId);
+
+        Assert.Equal(mergeId, user.RetiredByMergeId);
+        Assert.True(user.IsRetiredByMerge);
+        Assert.Null(user.Email);
+        Assert.Null(user.NormalizedEmail);
+        Assert.Null(user.PasswordHash);
+        Assert.True(user.LockoutEnabled);
+        Assert.NotNull(user.LockoutEnd);
+        Assert.True(user.LockoutEnd > DateTimeOffset.UtcNow.AddYears(100));
+    }
+
+    // DEC-137 §6 — a merge step must be safe to run twice: re-retiring an already-retired account keeps
+    // the original merge id rather than being overwritten by a second, unrelated merge attempt.
+    [Fact]
+    public void RetireForMerge_IsIdempotent_KeepsTheOriginalMergeId()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "retired@example.com");
+        var firstMergeId = Guid.NewGuid();
+        user.RetireForMerge(firstMergeId);
+
+        user.RetireForMerge(Guid.NewGuid());
+
+        Assert.Equal(firstMergeId, user.RetiredByMergeId);
+    }
 }

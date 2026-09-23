@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Merges;
+using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Events;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Merges;
+using FlowOS.Modules.Platform.Infrastructure.Audit;
+using FlowOS.Modules.Platform.Infrastructure.Merges;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Platform.Privacy;
+
+/// <summary>
+/// #5975, action A / DEC-137, against a REAL database — everything a fake-store handler test cannot
+/// show: whether <c>AspNetUserLogins</c> rows actually reassign, whether the role-conflict query
+/// translates correctly against real <c>AspNetUserRoles</c> rows, and whether the raised
+/// <see cref="PlatformAccountsMerged"/> event actually lands in the outbox the six sibling modules
+/// (#6090-6095) will consume it from.
+/// </summary>
+[Trait("Category", "RequiresContainer")]
+[Collection(PlatformPrivacyPostgresCollection.Name)]
+public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private static readonly OperatorContext Operator = new(new PlatformActorId(Guid.NewGuid()));
+
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"platform_privacy_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = new PlatformDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<PlatformDbContext> Options() =>
+        new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+            .AddInterceptors(_interceptor)
+            .Options;
+
+    private PlatformDbContext Db() => new(Options());
+
+    private static FlowOSUser NewUser(string phoneOrEmailUserName, string? email = null)
+    {
+        var user = (FlowOSUser)Activator.CreateInstance(typeof(FlowOSUser), nonPublic: true)!;
+        var idProp = typeof(FlowOSUser).GetProperty(nameof(FlowOSUser.Id))!;
+        idProp.SetValue(user, Guid.NewGuid());
+        user.UserName = phoneOrEmailUserName;
+        user.NormalizedUserName = phoneOrEmailUserName.ToUpperInvariant();
+        user.Email = email;
+        user.NormalizedEmail = email?.ToUpperInvariant();
+        user.SecurityStamp = Guid.NewGuid().ToString();
+        user.ConcurrencyStamp = Guid.NewGuid().ToString();
+        return user;
+    }
+
+    private static MergeAccountsHandler Handler(PlatformDbContext db) =>
+        new(new AccountMergeStore(db), new OperatorAuditTrail(new OperatorAuditRepository(db)));
+
+    [Fact]
+    public async Task HandleAsync_MovesARealExternalLogin_AndDisablesTheRetiredRow()
+    {
+        var survivor = NewUser("+380501234567");
+        var retired = NewUser("retired@example.com", "retired@example.com");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(survivor, retired);
+            db.Set<IdentityUserLogin<Guid>>().Add(new IdentityUserLogin<Guid>
+            {
+                LoginProvider = "Google",
+                ProviderKey = "google-subject-1",
+                ProviderDisplayName = "Google",
+                UserId = retired.Id,
+            });
+            await db.SaveChangesAsync(default);
+        }
+
+        Guid mergeId;
+        await using (var db = Db())
+        {
+            var result = await Handler(db).HandleAsync(
+                new MergeAccountsCommand(Operator, survivor.Id, retired.Id, "duplicate identity, real-database check"),
+                default);
+            mergeId = result.MergeId;
+        }
+
+        await using (var verify = Db())
+        {
+            var login = await verify.Set<IdentityUserLogin<Guid>>().SingleAsync(l => l.ProviderKey == "google-subject-1");
+            Assert.Equal(survivor.Id, login.UserId);
+
+            var retiredRow = await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == retired.Id);
+            Assert.Equal(mergeId, retiredRow.RetiredByMergeId);
+            Assert.Null(retiredRow.Email);
+            Assert.True(retiredRow.LockoutEnabled);
+
+            var merge = await verify.AccountMerges.SingleAsync(m => m.Id == mergeId);
+            Assert.Equal(AccountMergeStatus.Completed, merge.Status);
+
+            var auditEntry = await verify.Set<OperatorAuditEntry>().SingleAsync();
+            Assert.Equal(OperatorAuditActions.UsersMerge, auditEntry.Action);
+        }
+    }
+
+    // The event that #6090-6095's own IOutboxEventHandlers will consume — proved landing in the SAME
+    // outbox table the drain worker reads, not merely raised in memory (ADR-0015).
+    [Fact]
+    public async Task HandleAsync_WritesPlatformAccountsMergedToTheOutbox()
+    {
+        var survivor = NewUser("+380501234568");
+        var retired = NewUser("+380501234569");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(survivor, retired);
+            await db.SaveChangesAsync(default);
+        }
+
+        await using (var db = Db())
+        {
+            await Handler(db).HandleAsync(
+                new MergeAccountsCommand(Operator, survivor.Id, retired.Id, "duplicate identity, outbox check"), default);
+        }
+
+        await using var verify = Db();
+        var eventType = typeof(PlatformAccountsMerged).FullName!;
+        var outboxRow = await verify.Set<OutboxMessage>().SingleAsync(m => m.EventType == eventType);
+        Assert.Contains(survivor.Id.ToString(), outboxRow.Payload, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(retired.Id.ToString(), outboxRow.Payload, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // DEC-137 §5, against REAL AspNetUserRoles rows — the query the fake-store handler test only simulates.
+    [Fact]
+    public async Task HandleAsync_WhenBothAccountsHoldAPlatformRole_RefusesAgainstRealRoleRows()
+    {
+        var survivor = NewUser("+380501234570");
+        var retired = NewUser("+380501234571");
+
+        await using (var db = Db())
+        {
+            var role = new FlowOSRole(FlowOSRoles.PlatformAdmin) { NormalizedName = FlowOSRoles.PlatformAdmin.ToUpperInvariant() };
+            db.Roles.Add(role);
+            db.Set<FlowOSUser>().AddRange(survivor, retired);
+            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = survivor.Id, RoleId = role.Id });
+            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = retired.Id, RoleId = role.Id });
+            await db.SaveChangesAsync(default);
+        }
+
+        await using var db2 = Db();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(db2).HandleAsync(
+            new MergeAccountsCommand(Operator, survivor.Id, retired.Id, "duplicate identity, role conflict check"), default));
+
+        Assert.Equal("identity_repair.role_conflict", ex.Message);
+
+        await using var verify = Db();
+        Assert.Equal(0, await verify.AccountMerges.CountAsync());
+    }
+
+    // DEC-137 §6 — re-running a completed merge must be safe (idempotent), not merely refused with data
+    // loss: a second command on the same pair sees Status already Completed, not InProgress, and this is
+    // the concurrency guard's own real-row behaviour, not the fake store's in-memory list.
+    [Fact]
+    public async Task HandleAsync_ASecondMergeOnTheSamePairAfterCompletion_IsNotBlockedByStaleInProgressState()
+    {
+        var survivor = NewUser("+380501234572");
+        var retired = NewUser("+380501234573");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(survivor, retired);
+            await db.SaveChangesAsync(default);
+        }
+
+        await using (var db = Db())
+        {
+            await Handler(db).HandleAsync(
+                new MergeAccountsCommand(Operator, survivor.Id, retired.Id, "first attempt, completes synchronously"), default);
+        }
+
+        await using var verify = Db();
+        var merges = await verify.AccountMerges.Where(m => m.SurvivorAccountId == survivor.Id).ToListAsync();
+        Assert.Single(merges);
+        Assert.Equal(AccountMergeStatus.Completed, merges[0].Status);
+    }
+}

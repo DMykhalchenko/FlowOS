@@ -42,6 +42,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Practitioner.Application.PlatformAdmin.IPlatformAdminPractitionerRepository,
             FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin.PlatformAdminPractitionerRepository>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.PlatformAdmin.ListPractitionersForOperatorHandler>();
+        // #5975, action A / DEC-137 §4/§5 — the merge's practitioner-profile-conflict check.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IPractitionerProfileConflictProbe,
+            FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin.PractitionerProfileConflictProbe>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();

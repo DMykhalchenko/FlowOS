@@ -35,6 +35,11 @@
          worth a test (a key that rotates, and a re-fetch that must not be free to an attacker), so the test
          assembly sees internals rather than the seam being widened to public for the test's benefit. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Unit.Platform.Application" />
+    <!-- #5975, action A / DEC-137 — AccountMergeStore is internal for the same reason: it is an EF
+         persistence detail behind IAccountMergeStore, and the real-database behaviour it owns (a real
+         login reassignment, a real role-conflict query) is worth proving against real Postgres rather
+         than only against the fake the handler unit tests use. -->
+    <InternalsVisibleTo Include="FlowOS.Tests.Integration.Platform.Privacy" />
   </ItemGroup>
 
   <ItemGroup>

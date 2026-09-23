@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Merges;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -98,6 +99,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
     public DbSet<SubjectHiding> SubjectHidings => Set<SubjectHiding>();
+    public DbSet<AccountMerge> AccountMerges => Set<AccountMerge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -185,6 +187,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #5619 — the offer's 7-day re-show floor, on the account so it survives a device change.
             b.Property(u => u.PasskeyOfferDismissedUntil)
              .HasColumnName("passkey_offer_dismissed_until");
+            // #5975, action A / DEC-137 §4 — presence means this row was the RETIRED side of a merge.
+            b.Property(u => u.RetiredByMergeId)
+             .HasColumnName("retired_by_merge_id");
         });
 
         builder.Entity<Tenant>(b =>
@@ -504,6 +509,31 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // of the same source event hits this index instead of writing a second row.
             b.HasIndex(e => e.SourceEventId).IsUnique().HasFilter("source_event_id IS NOT NULL")
              .HasDatabaseName("uq_operator_audit_entries_source_event");
+        });
+
+        // #5975, action A / DEC-137 — one row per operator-initiated account merge. Platform-owned
+        // (IPlatformOwned): ActorId is the OPERATOR who initiated it, not either account merged.
+        builder.Entity<AccountMerge>(b =>
+        {
+            b.ToTable("account_merges", "platform");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id).HasColumnName("id");
+            b.Property(m => m.ActorId).HasColumnName("actor_id")
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw));
+            b.Property(m => m.SurvivorAccountId).HasColumnName("survivor_account_id");
+            b.Property(m => m.RetiredAccountId).HasColumnName("retired_account_id");
+            b.Property(m => m.Reason).HasColumnName("reason").HasMaxLength(OperatorAuditEntry.MaxReasonLength);
+            // A STRING, not the ordinal (AGENTS.md's enum-persistence rule): this column has no prior
+            // stored history and there is no reason to bet on member order as more values are added.
+            b.Property(m => m.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(m => m.StartedAtUtc).HasColumnName("started_at_utc");
+            b.Property(m => m.CompletedAtUtc).HasColumnName("completed_at_utc");
+            b.Ignore(m => m.DomainEvents);
+
+            // identity_repair.merge_in_progress's backstop: HasMergeInProgressAsync checks this in the
+            // application, this index is the hard concurrency floor against a genuine double-submit.
+            b.HasIndex(m => new { m.SurvivorAccountId, m.RetiredAccountId, m.Status })
+             .HasDatabaseName("ix_account_merges_pair_status");
         });
 
         builder.Entity<ConversionLead>(b =>
