@@ -82,6 +82,8 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         _client.Versions[LegalDocumentKind.TermsOfService] = [Draft(2), Superseded(1)];
         _client.Versions[LegalDocumentKind.PublicOffer] = [Draft(1)];
         _client.Versions[LegalDocumentKind.RefundPolicy] = [Draft(1)];
+        // #6035 — a fifth kind, given a draft too so PrivacyPolicy stays the only one with none.
+        _client.Versions[LegalDocumentKind.LicenceContract] = [Draft(1)];
 
         var cut = RenderList();
 
@@ -96,8 +98,9 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("lg-state", cut.Markup));
         Assert.Contains("/privacy", cut.Markup);
-        // All four kinds can still be started from the empty state.
-        Assert.Equal(4, cut.FindAll("button.lg-add").Count);
+        // Every kind can still be started from the empty state — not hardcoded to today's count (#6035
+        // added a fifth), because the page itself iterates Enum.GetValues<LegalDocumentKind>().
+        Assert.Equal(Enum.GetValues<LegalDocumentKind>().Length, cut.FindAll("button.lg-add").Count);
     }
 
     [Fact]
