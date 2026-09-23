@@ -59,15 +59,29 @@ public sealed class EmptinessProbeRegistryCoverageTests
     {
         ["FlowOS.Modules.CRM.Domain.Aggregates.Client"] = "CRM.Client",
         ["FlowOS.Modules.Telegram.Domain.Entities.PlatformTelegramBinding"] = "Telegram.PlatformTelegramBinding",
+
+        // #6064 — the CRM linked_actor_id resolution hop (ICrmLinkedClientIdsResolver) plus every
+        // exclusion it closed.
+        ["FlowOS.Modules.Attendance.Domain.Entities.AttendanceRecord"] = "Attendance.AttendanceRecord",
+        ["FlowOS.Modules.CRM.Domain.Aggregates.ClientInvitation"] = "CRM.ClientInvitation",
+        ["FlowOS.Modules.ContentHub.Domain.Aggregates.PlatformContentPage"] = "ContentHub.PlatformContentPage",
+        ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
+        ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
+        ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
+        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramAnnouncementChannel"] = "Telegram.TelegramAnnouncementChannel",
+        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramGroupLinkCode"] = "Telegram.TelegramGroupLinkCode",
+        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramIdentityBinding"] = "Telegram.TelegramIdentityBinding",
+        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramLinkCode"] = "Telegram.TelegramLinkCode",
     };
 
-    // Tracks every remaining probe and the CRM client-scoped resolution hop — filed alongside this slice
-    // rather than left an unfiled intention (AGENTS.md → "file issues immediately for parallel work").
-    private const string FollowUp = "follow-up: #6064";
+    // Tracks every remaining probe — split off into #6078 once #6064 closed the CRM resolution hop and its
+    // own batch, rather than left an unfiled intention (AGENTS.md → "file issues immediately for parallel
+    // work").
+    private const string FollowUp = "follow-up: #6078";
 
     // Every other type this scan finds, or that a module-local TrustSubjectRef wrapper hides from it, with
     // the reason it is not probed today. Each of these — unless marked "not a person-kind carrier" — is
-    // real, un-probed coverage: tracked by FollowUp (#6064), not silently dropped. A row here is a
+    // real, un-probed coverage: tracked by FollowUp (#6078), not silently dropped. A row here is a
     // decision, not an omission (DEC-115's own register-row pattern).
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
@@ -75,29 +89,13 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the
         // member type is Attendance's own TrustSubjectRef, not PlatformActorId. Not follow-up work.
+        // AttendanceRecord itself is covered (#6064) — see Covered above.
         ["FlowOS.Modules.Attendance.Domain.Entities.ParticipantPart"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
         ["FlowOS.Modules.Attendance.Domain.Entities.IssuedTrustSignal"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
         ["FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
-        // attendance_records.client_id is a module-local CRM client id, not an actor id — needs the CRM
-        // linked_actor_id resolution hop this slice does not implement.
-        ["FlowOS.Modules.Attendance.Domain.Entities.AttendanceRecord"] =
-            "client_id is CRM-client-scoped, not actor-keyed — needs the CRM linked_actor_id resolution hop; " + FollowUp,
-
-        // CRM — Client itself is covered; the invitation record is not.
-        ["FlowOS.Modules.CRM.Domain.Aggregates.ClientInvitation"] = "not yet probed; " + FollowUp,
-
-        // ContentHub
-        ["FlowOS.Modules.ContentHub.Domain.Aggregates.PlatformContentPage"] = "not yet probed; " + FollowUp,
-
-        // Leasing
-        ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "not yet probed; " + FollowUp,
-
-        // Messenger
-        ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "not yet probed; " + FollowUp,
 
         // Notifications — actor-typed preference rows.
         ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformDigestPreference"] = "not yet probed; " + FollowUp,
@@ -146,12 +144,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Scheduling.Domain.Entities.LeasedHostGrant"] = "not yet probed; " + FollowUp,
         ["FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability"] = "not yet probed; " + FollowUp,
         ["FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor"] = "not yet probed; " + FollowUp,
-
-        // Telegram — PlatformTelegramBinding is covered; these sibling entities are not.
-        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramAnnouncementChannel"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramGroupLinkCode"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramIdentityBinding"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Telegram.Domain.Entities.TelegramLinkCode"] = "not yet probed; " + FollowUp,
     };
 
     [Fact]

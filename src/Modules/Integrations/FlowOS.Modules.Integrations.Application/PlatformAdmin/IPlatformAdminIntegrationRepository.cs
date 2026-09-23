@@ -21,12 +21,30 @@ public sealed record StudioIntegration(
     DateTimeOffset? LastFailureAtUtc);
 
 /// <summary>
-/// The cross-tenant read behind the studio detail's «Інтеграції» section. <see cref="CrossTenantReadAttribute"/>
-/// keeps it reachable only from an <c>Application.PlatformAdmin</c> namespace (ADR-0022 §3).
+/// One (studio, provider, error code) group, within the window, for #5989's cross-tenant operability view.
+/// Carries no idempotency key and no free-text detail — a queue-list count, never a subject (ADR-0022 §2:
+/// "not audited: queue lists that carry no personal data").
+/// </summary>
+public sealed record IntegrationFailureGroup(
+    Guid TenantId, ExternalProvider Provider, string ErrorCode, int Count, DateTimeOffset LastOccurredAtUtc);
+
+/// <summary>
+/// The cross-tenant read behind the studio detail's «Інтеграції» section, and #5989's
+/// <c>/platform/integrations</c> failures section. <see cref="CrossTenantReadAttribute"/> keeps it reachable
+/// only from an <c>Application.PlatformAdmin</c> namespace (ADR-0022 §3).
 /// </summary>
 [CrossTenantRead]
 public interface IPlatformAdminIntegrationRepository
 {
     /// <summary>One row per (provider, capability) the studio has ever set up. Empty means none, not «unknown».</summary>
     Task<IReadOnlyList<StudioIntegration>> ListForStudioAsync(Guid studioId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Rows with <c>ErrorCode != null</c> (a connect or token-refresh failure — see
+    /// <c>ConnectExternalProviderCommand</c>/<c>RefreshExternalTokenCommand</c>), within the window, grouped
+    /// by studio, provider and error code. No cap: the operator page bounds itself by window, not by row
+    /// count, the same choice <c>IPlatformAdminNotificationRepository.ListFailureGroupsAsync</c> makes.
+    /// </summary>
+    Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
 }

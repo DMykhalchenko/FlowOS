@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
@@ -6,6 +7,7 @@ using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Application.Registry;
 using FlowOS.Modules.Messenger.Application.Security;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
+using FlowOS.Modules.Messenger.Infrastructure.PlatformAdmin;
 using FlowOS.Modules.Messenger.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +37,8 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<IMessengerIdentityBindingRepository, MessengerIdentityBindingRepository>();
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
         services.AddScoped<IMessengerLinkCodeRepository, MessengerLinkCodeRepository>();
+        services.AddScoped<IEmptinessProbe, MessengerIdentityBindingEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, MessengerLinkCodeEmptinessProbe>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
         // CompleteMessengerPersonConnectHandler is deliberately absent: #3854 retired that flow, and
         // #3858's link-code + inbound webhook (BindMessengerIdentityHandler) replaces it — including the

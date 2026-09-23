@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.ContentHub.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +40,7 @@ public static class ContentHubInfrastructureExtensions
         services.AddScoped<GetPublishedPageBySlugQueryHandler>();
 
         services.AddScoped<IPlatformContentPageRepository, PlatformContentPageRepository>();
+        services.AddScoped<IEmptinessProbe, PlatformContentPageEmptinessProbe>();
         services.AddScoped<CreatePlatformContentPageHandler>();
         services.AddScoped<UpdatePlatformContentPageHandler>();
         services.AddScoped<ChangePlatformContentPageSlugHandler>();

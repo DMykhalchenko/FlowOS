@@ -16,6 +16,7 @@ public sealed class SubmitSignedArtifactHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 9, 7, 12, 0, 0, TimeSpan.Zero);
     private static readonly SigningIdentity Signer = new("Наталя Коваль", SignerRole.AccountHolder, null);
     private static readonly byte[] Artifact = [1, 2, 3];
+    private const string DocumentSha256 = "53a3e43502b80d90a05ebdbd77ca82e78f8b300bdfb741595bd82fc537dacd81";
 
     [Fact]
     public async Task Handle_AVerifiedArtifact_RecordsSignatureVerified_AndStoresTheArtifact()
@@ -63,7 +64,7 @@ public sealed class SubmitSignedArtifactHandlerTests
     public async Task Handle_ARequestNotAwaitingSignature_Refuses_WithoutCallingTheVerifier()
     {
         var request = DocumentSigningRequest.Request(
-            SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1, Signer, null, Now.AddMinutes(-5));
+            SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1, Signer, null, DocumentSha256, Now.AddMinutes(-5));
         var requests = new FakeDocumentSigningRequestRepository(request);
         var artifacts = new FakeSignedArtifactStore();
         var verification = Substitute.For<ISignatureVerificationService>();
@@ -94,7 +95,7 @@ public sealed class SubmitSignedArtifactHandlerTests
     private static DocumentSigningRequest MakeAwaitingRequest(SignatureProvider provider)
     {
         var request = DocumentSigningRequest.Request(
-            SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1, Signer, null, Now.AddMinutes(-5));
+            SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1, Signer, null, DocumentSha256, Now.AddMinutes(-5));
         request.BeginSigningSession(provider, Now.AddMinutes(-1));
         return request;
     }

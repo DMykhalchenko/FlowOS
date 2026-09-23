@@ -16,7 +16,8 @@ public sealed class StartSigningSessionHandlerTests
     {
         var request = DocumentSigningRequest.Request(
             SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1,
-            new SigningIdentity("Наталя Коваль", SignerRole.AccountHolder, null), null, Now.AddMinutes(-5));
+            new SigningIdentity("Наталя Коваль", SignerRole.AccountHolder, null), null,
+            "53a3e43502b80d90a05ebdbd77ca82e78f8b300bdfb741595bd82fc537dacd81", Now.AddMinutes(-5));
         var requests = new FakeDocumentSigningRequestRepository(request);
         var handler = new StartSigningSessionHandler(requests);
 
@@ -32,7 +33,8 @@ public sealed class StartSigningSessionHandlerTests
     {
         var request = DocumentSigningRequest.Request(
             SubscriptionId.New(), Subject, DocumentKind.LicenceContract, 1,
-            new SigningIdentity("Наталя Коваль", SignerRole.AccountHolder, null), null, Now.AddMinutes(-5));
+            new SigningIdentity("Наталя Коваль", SignerRole.AccountHolder, null), null,
+            "53a3e43502b80d90a05ebdbd77ca82e78f8b300bdfb741595bd82fc537dacd81", Now.AddMinutes(-5));
         request.BeginSigningSession(SignatureProvider.FileKey, Now);
         var requests = new FakeDocumentSigningRequestRepository(request);
         var handler = new StartSigningSessionHandler(requests);

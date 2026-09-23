@@ -19,6 +19,7 @@ namespace FlowOS.Tests.Integration.Platform.Privacy;
 public sealed class SubscriptionDetailRepositoriesTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 22, 12, 0, 0, TimeSpan.Zero);
+    private const string ADocumentSha256 = "53a3e43502b80d90a05ebdbd77ca82e78f8b300bdfb741595bd82fc537dacd81";
 
     private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
 
@@ -53,11 +54,11 @@ public sealed class SubscriptionDetailRepositoriesTests(SharedPostgresContainer 
         var signer = new SigningIdentity("Test Signer", SignerRole.AccountHolder, null);
 
         var older = DocumentSigningRequest.Request(
-            subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, Now.AddDays(-2));
+            subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, ADocumentSha256, Now.AddDays(-2));
         var newer = DocumentSigningRequest.Request(
-            subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, Now.AddDays(-1));
+            subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, ADocumentSha256, Now.AddDays(-1));
         var someoneElses = DocumentSigningRequest.Request(
-            otherSubscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, Now);
+            otherSubscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, ADocumentSha256, Now);
 
         await using (var db = Db())
         {
@@ -85,7 +86,7 @@ public sealed class SubscriptionDetailRepositoriesTests(SharedPostgresContainer 
             for (var i = 0; i < 5; i++)
             {
                 db.DocumentSigningRequests.Add(DocumentSigningRequest.Request(
-                    subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, Now.AddMinutes(i)));
+                    subscriptionId, subject, DocumentKind.LicenceContract, 1, signer, null, ADocumentSha256, Now.AddMinutes(i)));
             }
             await db.SaveChangesAsync();
         }

@@ -57,5 +57,9 @@ public sealed class StudioIntegrationsForOperatorTests
             LastStudio = studioId;
             return Fail ? throw new InvalidOperationException("read failed") : Task.FromResult(rows);
         }
+
+        public Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(
+            DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+            => throw new NotSupportedException("not exercised by this test");
     }
 }

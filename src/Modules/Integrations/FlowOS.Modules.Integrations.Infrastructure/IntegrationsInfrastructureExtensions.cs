@@ -49,6 +49,8 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Integrations.Application.PlatformAdmin.IPlatformAdminIntegrationRepository,
             FlowOS.Modules.Integrations.Infrastructure.PlatformAdmin.PlatformAdminIntegrationRepository>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.PlatformAdmin.ListStudioIntegrationsForOperatorHandler>();
+        // #5989 — /platform/integrations' cross-tenant failures section.
+        services.AddScoped<FlowOS.Modules.Integrations.Application.PlatformAdmin.ListIntegrationFailuresForOperatorHandler>();
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4410) — no dedicated retry/timeout policy: this adapter
         // is consumed by the outbox drain path, which already retries the whole handler on failure
         // (docs/architecture/integration-guidelines.md "Retry baseline"), so a second retry layer here
