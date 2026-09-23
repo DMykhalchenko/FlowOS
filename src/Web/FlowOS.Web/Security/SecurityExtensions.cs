@@ -117,6 +117,22 @@ internal static class SecurityExtensions
         var accountEmailPermitLimit = accountEmailSection.GetValue("PermitLimit", 3);
         var accountEmailWindowMinutes = accountEmailSection.GetValue("WindowMinutes", 10);
 
+        // #5063 — split off /account/change-email, which used to share "account-email" (below) with
+        // /account/resend-confirmation. That counter had two jobs at once: capping outbound mail AND
+        // being the only per-request brake on the CurrentPassword guess this door runs, because
+        // UserManager.CheckPasswordAsync (unlike PasswordSignInAsync) never consults Identity lockout.
+        // Sharing meant a few mistyped passwords here spent the SAME budget resend-confirmation needs —
+        // exactly the person #5015 exists to help, mid-recovery on their own account, locked out of a
+        // second try. HandleChangeEmail now also runs the guess through SignInManager.CheckPasswordSignInAsync
+        // (Identity's own 5-attempts/15-minutes lockout, PlatformInfrastructureExtensions), so this
+        // counter is free to be sized for its own combined job — its own mail send on success, plus the
+        // per-request throttle around the guess before lockout ever engages — rather than inheriting the
+        // mail-only number "account-email" was picked for.
+        var accountEmailChangeSection = configuration.GetSection("RateLimiting:AccountEmailChange");
+        var accountEmailChangeEnabled = accountEmailChangeSection.GetValue("Enabled", true);
+        var accountEmailChangePermitLimit = accountEmailChangeSection.GetValue("PermitLimit", 5);
+        var accountEmailChangeWindowMinutes = accountEmailChangeSection.GetValue("WindowMinutes", 15);
+
         // #5249 — the anonymous password-reset door. Its own section rather than AccountEmail's, which
         // is authenticated and partitioned per account: this door has no account to partition by, and
         // #5063's lesson is that one counter serving two jobs gets tuned for one of them.
@@ -260,13 +276,17 @@ internal static class SecurityExtensions
                 });
             });
 
-            // #5015 — the two account-email doors (change-email and resend-confirmation) share ONE
-            // allowance, because they spend one resource: outbound mail to a person-supplied address, paid
-            // for in this domain's sending reputation. Partitioned per ACCOUNT rather than per IP:
-            // the endpoint is authenticated, so the account is the thing worth capping, and an IP partition
-            // would let one person on a studio's wifi spend everyone else's allowance. Keyed on the user id
-            // claim rather than on the name, because the sibling change-email write moves UserName — a name
-            // partition would hand a person a fresh allowance by changing their address.
+            // #5015 — /account/resend-confirmation's own allowance: one job only — capping outbound mail
+            // to a person-supplied address, paid for in this domain's sending reputation. It used to also
+            // guard /account/change-email's password check, sharing ONE counter across two jobs; #5063
+            // split that door off onto "account-email-change" below, because three mistyped passwords
+            // there spent this door's budget too, leaving the person #5015 exists to help — already
+            // struggling with their address — unable to resend the letter for the rest of the window.
+            // Partitioned per ACCOUNT rather than per IP: the endpoint is authenticated, so the account is
+            // the thing worth capping, and an IP partition would let one person on a studio's wifi spend
+            // everyone else's allowance. Keyed on the user id claim rather than on the name, because the
+            // sibling change-email write moves UserName — a name partition would hand a person a fresh
+            // allowance by changing their address.
             //
             // 3 per 10 minutes: a person who did not get the letter tries again, checks spam, tries once
             // more. Anything above that is a script or a mistake, and each permit spends real mail
@@ -284,6 +304,33 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = accountEmailPermitLimit,
                     Window = TimeSpan.FromMinutes(accountEmailWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #5063 — /account/change-email's own allowance, split off "account-email" above. Two jobs,
+            // now stated rather than inherited silently: it caps this door's OWN outbound confirmation
+            // mail on success, and it is the per-request throttle around the CurrentPassword guess
+            // HandleChangeEmail runs on every call — including a failed one — before Identity's own
+            // lockout (5 attempts / 15 minutes, PlatformInfrastructureExtensions) engages via
+            // SignInManager.CheckPasswordSignInAsync. 5 per 15 minutes, matching Identity's own lockout
+            // window rather than the mail-only number this inherited before the split: a genuine person
+            // fixing a typo'd password gets the same headroom Identity already grants them account-wide,
+            // and nothing here reaches back into resend-confirmation's separate mail budget.
+            options.AddPolicy("account-email-change", context =>
+            {
+                var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.User.FindFirst("sub")?.Value
+                    ?? ResolveClientIp(context);
+
+                if (!accountEmailChangeEnabled)
+                    return RateLimitPartition.GetNoLimiter(key);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = accountEmailChangePermitLimit,
+                    Window = TimeSpan.FromMinutes(accountEmailChangeWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

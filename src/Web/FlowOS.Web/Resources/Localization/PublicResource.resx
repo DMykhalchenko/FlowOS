@@ -2944,6 +2944,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Status.PasswordIncorrect" xml:space="preserve">
     <value>That password is not right. Changing your email needs it, because your email is how you sign in.</value>
   </data>
+  <data name="SecuritySettings.Status.AccountLockedOut" xml:space="preserve">
+    <value>Too many wrong passwords. Please wait a few minutes and try again.</value>
+  </data>
   <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
     <value>The letter could not be sent right now. Please try again in a few minutes.</value>
   </data>

@@ -229,6 +229,52 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
         Assert.Equal(SeedPhones.For("social@flowos.local").Value, user.UserName);
     }
 
+    // #5063 — the regression this task exists to close: change-email and resend-confirmation used to
+    // share ONE rate-limit counter ("account-email"), so a few mistyped passwords on change-email spent
+    // the mail budget resend-confirmation needed. change-email now sits behind its own
+    // "account-email-change" policy; this asserts the two counters are actually independent rather than
+    // asserting the number moved.
+    [Fact]
+    public async Task FailedChangeEmailAttempts_DoNotSpendResendConfirmationsSeparateBudget()
+    {
+        var userId = await SeedUserAsync("mistyped@flowos.local", confirmed: false, password: Pw);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var attempt = await PostAsync(userId, "/account/change-email",
+                ("Email", "someone-else@flowos.local"), ("CurrentPassword", "not-the-password"));
+            Assert.Contains("error=password_incorrect", attempt.Headers.Location?.OriginalString);
+        }
+
+        // account-email's own default is 3 per 10 minutes (SecurityExtensions) — the three failed
+        // change-email attempts above would have exhausted it entirely under the old, shared counter.
+        var resend = await PostAsync(userId, "/account/resend-confirmation");
+
+        Assert.Contains("ok=confirmation_sent", resend.Headers.Location?.OriginalString);
+        Assert.Equal("mistyped@flowos.local", _factory.Mailer.LastRecipient);
+    }
+
+    // #5063 — the second half of the fix: HandleChangeEmail now runs the CurrentPassword guess through
+    // SignInManager.CheckPasswordSignInAsync(lockoutOnFailure: true) rather than the plain
+    // CheckPasswordAsync it used to call, so Identity's own lockout (5 attempts / 15 minutes,
+    // PlatformInfrastructureExtensions) brakes the guess instead of the rate limiter being the only
+    // thing that does. "account-email-change"'s own default (5 per 15 minutes) is sized to match, so
+    // the 5th wrong attempt is still within the rate limiter's budget and reaches the handler.
+    [Fact]
+    public async Task FiveWrongPasswords_OnChangeEmail_ReportsLockedOut_NotPlainIncorrect()
+    {
+        var userId = await SeedUserAsync("guessed@flowos.local", confirmed: true, password: Pw);
+
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 5; i++)
+        {
+            last = await PostAsync(userId, "/account/change-email",
+                ("Email", "attacker@flowos.local"), ("CurrentPassword", "not-the-password"));
+        }
+
+        Assert.Contains("error=account_locked_out", last!.Headers.Location?.OriginalString);
+    }
+
     [Fact]
     public async Task ResendingConfirmation_SendsToTheAccountsOwnAddress_WithNoInputAtAll()
     {

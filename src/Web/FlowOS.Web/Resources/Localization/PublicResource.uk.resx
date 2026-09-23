@@ -2947,6 +2947,9 @@
   <data name="SecuritySettings.Status.PasswordIncorrect" xml:space="preserve">
     <value>Пароль неправильний. Для зміни пошти він потрібен, бо саме поштою ви входите.</value>
   </data>
+  <data name="SecuritySettings.Status.AccountLockedOut" xml:space="preserve">
+    <value>Забагато неправильних паролів. Зачекайте кілька хвилин і спробуйте ще раз.</value>
+  </data>
   <data name="SecuritySettings.Status.ConfirmationSendFailed" xml:space="preserve">
     <value>Зараз не вдалося надіслати лист. Спробуйте ще раз за кілька хвилин.</value>
   </data>
