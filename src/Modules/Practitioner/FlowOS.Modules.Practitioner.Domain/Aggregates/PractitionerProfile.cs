@@ -341,6 +341,17 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         DefaultGalleryItem = null;
     }
 
+    // #6090, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: the retired
+    // account's profile moves onto the survivor. Deliberately does NOT call EnsureNotDeleted — a
+    // Deleted profile is still a real record that must not be silently dropped by a merge; the merge
+    // moves it as-is rather than refusing on a status the merge orchestrator has no reason to police.
+    public void MoveToActor(PlatformActorId newActorId)
+    {
+        var previous = ActorId;
+        ActorId = newActorId;
+        AddDomainEvent(new PractitionerProfileMovedOnMerge(newActorId, Id, previous, DateTimeOffset.UtcNow));
+    }
+
     private void EnsureNotDeleted()
     {
         if (Status == PractitionerStatus.Deleted)
