@@ -69,7 +69,20 @@ destination" from "the destination I'm on" — there is no such thing on a launc
 unmounts the instant a tile navigates you away, so no tile is ever actually "current" while the grid
 renders), but the visual language said otherwise.
 
-**Ratified split, owner ruling 2026-09-23:**
+**Ratified split, owner ruling (Danylo, 2026-09-23, asked directly in the implementing agent session
+per this task's own DoD first checkbox — quoted rather than inferred, since the only other record on
+#6107/PR #6119 was the implementer's own screenshot post):**
+- Asked: *"The Workspace grid fills every tile identically (--paper-1, dock/button-group tone) with
+  no per-tile 'currently open' state. Which direction for #6107?"* — chrome-as-is (close
+  working-as-intended) vs. **"Add a 'current' state"** (reserve a distinct visual for the tile
+  matching the current route, quiet the uniform fill at rest). Owner picked the latter.
+- The agent then found the route-matching half of that answer structurally impossible on this page
+  (Workspace unmounts before any tile's destination renders, so no href can ever equal the page's own
+  route) and asked a follow-up: *"Given that, what should the 'distinct visual for a genuinely
+  current/pressed tile' mean here?"* — **"Press/interaction state"** (proper hover/focus-visible/
+  active states, no route matching) vs. flagging it back as blocked. Owner picked the former.
+
+**Split:**
 - **Rest** — no fill. A thin `--line-1` inset ring (`box-shadow: inset 0 0 0 1px var(--line-1)`),
   closer to the **squircle-outline** option explored and shelved during version 2 above (§7's
   avatar-ring language) than to a filled box. This is not a new exception either: an outline carries
