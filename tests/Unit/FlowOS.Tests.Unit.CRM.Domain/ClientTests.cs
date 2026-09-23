@@ -45,16 +45,52 @@ public sealed class ClientTests
     }
 
     [Theory]
-    [InlineData("", "Doe", "ana@example.com")]
-    [InlineData("   ", "Doe", "ana@example.com")]
-    [InlineData("Ana", "", "ana@example.com")]
-    [InlineData("Ana", "   ", "ana@example.com")]
-    [InlineData("Ana", "Doe", "")]
-    [InlineData("Ana", "Doe", "   ")]
-    public void Create_MissingRequiredField_Throws(string first, string last, string email)
+    [InlineData("", "Doe")]
+    [InlineData("   ", "Doe")]
+    [InlineData("Ana", "")]
+    [InlineData("Ana", "   ")]
+    public void Create_MissingName_Throws(string first, string last)
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Client.Create(Tenant, first, last, email, gdprConsentGiven: true));
-        Assert.True(ex.Message is "crm.client_name_required" or "crm.client_email_required");
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.Create(Tenant, first, last, "ana@example.com", gdprConsentGiven: true));
+        Assert.Equal("crm.client_name_required", ex.Message);
+    }
+
+    // INV-CRM-003 (#6123, DEC-137): unlike UpdateProfile/CreateLinked, Create() does not require
+    // email-or-phone — a blank email with no phone either is a valid, contact-less record.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Create_BlankEmailNoPhone_DoesNotThrow(string? email)
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", email, gdprConsentGiven: true);
+
+        Assert.Null(client.Email);
+        Assert.Null(client.Phone);
+    }
+
+    [Fact]
+    public void Create_PhoneOnly_Succeeds()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", email: null, phone: "+380501234567", gdprConsentGiven: true);
+
+        Assert.Null(client.Email);
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
+    [Fact]
+    public void Create_NeitherEmailNorPhone_ProducesNamedContactlessClient()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", email: null, phone: null, gdprConsentGiven: true);
+
+        Assert.Equal("Ana", client.FirstName);
+        Assert.Equal("Doe", client.LastName);
+        Assert.Null(client.Email);
+        Assert.Null(client.Phone);
+
+        var evt = Assert.Single(client.DomainEvents.OfType<ClientCreated>());
+        Assert.Null(evt.Email);
     }
 
     [Theory]
